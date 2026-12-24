@@ -26,12 +26,23 @@ import java.util.List;
  * @param x any place of the tile
  * @param height a multiple of 8, the step of the format
  * @param walls in world coordinates; nobody leaves a cell of them
+ * @param slope the cells east of {@code x} that rise, each by {@link #RISE}; the ground stays as high behind them
  */
-public record Ground(int x, int y, int height, List<Rectangle> walls) {
+public record Ground(int x, int y, int height, List<Rectangle> walls, int slope) {
+    public static final int RISE = 8;
+
     private static final int TILE = 32_768;
     private static final int CELL = 16;
     private static final int BLOCKS = 256;
     private static final int BLOCK_CELLS = 8;
+
+    public Ground(int x, int y, int height, List<Rectangle> walls) {
+        this(x, y, height, walls, 0);
+    }
+
+    private int heightAt(int cellX) {
+        return height + (Math.clamp(Math.floorDiv(cellX - x, CELL), 0, slope) * RISE);
+    }
 
     /** The world has no other ground until {@link #leave}. */
     Geodata enter() {
@@ -67,8 +78,9 @@ public record Ground(int x, int y, int height, List<Rectangle> walls) {
             final int blockX = west + ((block / BLOCKS) * BLOCK_CELLS * CELL);
             final int blockY = north + ((block % BLOCKS) * BLOCK_CELLS * CELL);
             final Rectangle area = new Rectangle(blockX, blockY, BLOCK_CELLS * CELL, BLOCK_CELLS * CELL);
-            if (walls.stream().noneMatch(area::intersects)) {
-                file.put((byte) 0).putShort((short) height);
+            if (walls.stream().noneMatch(area::intersects)
+                    && (heightAt(blockX) == heightAt(blockX + (BLOCK_CELLS * CELL) - 1))) {
+                file.put((byte) 0).putShort((short) heightAt(blockX));
                 continue;
             }
             file.put((byte) 1);
@@ -76,7 +88,7 @@ public record Ground(int x, int y, int height, List<Rectangle> walls) {
                 final int cellX = blockX + ((cell / BLOCK_CELLS) * CELL) + (CELL / 2);
                 final int cellY = blockY + ((cell % BLOCK_CELLS) * CELL) + (CELL / 2);
                 final boolean wall = walls.stream().anyMatch(place -> place.contains(cellX, cellY));
-                file.putShort((short) ((height << 1) | (wall ? 0 : Direction.ALL)));
+                file.putShort((short) ((heightAt(cellX) << 1) | (wall ? 0 : Direction.ALL)));
             }
         }
         final byte[] content = new byte[file.flip().remaining()];
