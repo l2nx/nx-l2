@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p557.decoder;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.inventory.command.ArrangeInventory;
 import app.l2nx.highfive.inventory.command.ArrangeInventory.Place;
+import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
@@ -15,6 +16,7 @@ import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p557.clientpackets.CUseItem;
 import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import app.l2nx.protocol.game.p557.wire.CDropItem;
@@ -69,5 +71,9 @@ public final class InventoryDecoders {
     public static Object autoSoulshot(ByteBuf frame, GameConnection connection) {
         final CExAutoSoulshot packet = CExAutoSoulshot.decode(frame);
         return new SwitchAutoShots(packet.itemId(), packet.active());
+    }
+
+    public static Object crystallize(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("CCrystallizeItem", frame, in -> new CrystallizeItem(in.readIntLE(), in.readLongLE()));
     }
 }
