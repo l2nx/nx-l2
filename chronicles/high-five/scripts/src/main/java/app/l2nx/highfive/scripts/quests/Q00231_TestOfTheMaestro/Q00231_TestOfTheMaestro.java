@@ -153,7 +153,7 @@ public class Q00231_TestOfTheMaestro extends Quest {
                     takeItems(player, PAINT_OF_TELEPORT_DEVICE, 1);
                     player.teleToLocation(140352, -194133, -3146);
                     startQuestTimer("SPAWN_KING_BUGBEAR", 5000, npc, player);
-                    htmltext = event;
+                    htmltext = "30556-05.html";
                 }
                 break;
             }
