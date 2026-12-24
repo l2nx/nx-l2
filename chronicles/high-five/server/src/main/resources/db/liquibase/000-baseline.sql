@@ -609,7 +609,9 @@ CREATE TABLE rainbow_springs_attackers (
 -- No row: the territory owns only its own ward (ARRAY[territory_id]); the loader applies it.
 CREATE TABLE territory_states (
     territory_id             integer PRIMARY KEY,
-    owned_ward_territory_ids integer[] NOT NULL CHECK (cardinality(owned_ward_territory_ids) <= 9)
+    owned_ward_territory_ids integer[] NOT NULL CHECK (cardinality(owned_ward_territory_ids) <= 9),
+    npc_kill_count           integer NOT NULL DEFAULT 0 CHECK (npc_kill_count >= 0),
+    captured_ward_count      integer NOT NULL DEFAULT 0 CHECK (captured_ward_count >= 0)
 );
 
 -- registrant_id is a clan or, for a mercenary, a character: no foreign key (target varies).
@@ -784,6 +786,20 @@ CREATE TABLE character_instance_times (
     instance_template_id integer NOT NULL,
     reenter_at           timestamptz NOT NULL,
     PRIMARY KEY (character_id, instance_template_id)
+);
+
+-- What the character has done in the last territory war; the row goes when they take the badges for it.
+CREATE TABLE character_territory_points (
+    character_id        uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+    -- Points of an earlier war than the last one are worth nothing.
+    war_started_at      timestamptz NOT NULL,
+    territory_id        integer NOT NULL,
+    player_kill_count   integer NOT NULL CHECK (player_kill_count >= 0),
+    quest_count         integer NOT NULL CHECK (quest_count >= 0),
+    npc_kill_count      integer NOT NULL CHECK (npc_kill_count >= 0),
+    catapult_kill_count integer NOT NULL CHECK (catapult_kill_count >= 0),
+    ward_count          integer NOT NULL CHECK (ward_count >= 0),
+    online_minutes      integer NOT NULL CHECK (online_minutes >= 0)
 );
 
 CREATE TABLE character_raid_points (
