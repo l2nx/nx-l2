@@ -2099,7 +2099,7 @@ public abstract non-sealed class Creature extends Damageable {
         // Where nobody sees it a monster takes the straight way, through walls too; a sleepless one would be met inside
         // of one.
         final boolean sleepless = (this instanceof Attackable walker) && walker.isSleepless();
-        move.disregardingGeodata = (region == null) || !(region.areNeighborsActive() || sleepless);
+        move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
             // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
