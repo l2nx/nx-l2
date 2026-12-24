@@ -60,6 +60,8 @@ enum GameMasterStates {
                 state.end.accept(player);
             }
         }
+        // Who is invisible by a skill stays so.
+        HiddenGameMasters.refresh(player);
         Questions.withdraw(player, AdminCommandHandler.class);
 
         if (player.isGM()) {
