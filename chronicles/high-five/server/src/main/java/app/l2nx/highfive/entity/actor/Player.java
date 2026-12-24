@@ -127,7 +127,6 @@ import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -150,6 +149,7 @@ import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -228,7 +228,6 @@ import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
-import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
@@ -322,8 +321,6 @@ public class Player extends Playable {
     private ScheduledFuture<?> teleportWatchdog;
 
     private int teleMode = 0;
-
-    private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
     private final PlayerInventory inventory = new PlayerInventory(this);
 
@@ -454,22 +451,6 @@ public class Player extends Playable {
     public void setTeleMode(int teleMode) {
         WorldPartition.assertOwner();
         this.teleMode = teleMode;
-    }
-
-    public Map<Integer, PremiumItem> getPremiumItemList() {
-        WorldPartition.assertOwner();
-        return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(premiumItemList));
-    }
-
-    /** @return the premium item of the given number, {@code null} for none */
-    public PremiumItem getPremiumItem(int itemNum) {
-        WorldPartition.assertOwner();
-        return premiumItemList.get(itemNum);
-    }
-
-    public boolean hasPremiumItems() {
-        WorldPartition.assertOwner();
-        return !premiumItemList.isEmpty();
     }
 
     public PlayerInventory getInventory() {
@@ -1682,7 +1663,7 @@ public class Player extends Playable {
         player.getFreight().restore(stored.freight());
 
         player.restoreClasses(stored);
-        player.loadPremiumItemList(stored.premiumItems());
+        PremiumItems.load(player, stored.premiumItems());
         PetInventory.restoreFor(player, stored.petItems());
         Rebirths.load(player, stored.rebirthCount(), stored.rebirthSkillIds());
         ClassSkills.grant(player);
@@ -1824,35 +1805,6 @@ public class Player extends Playable {
     public void clearStoredWorldEntry() {
         WorldPartition.assertOwner();
         storedWorldEntry = null;
-    }
-
-    private void loadPremiumItemList(List<CharacterPremiumItem> stored) {
-        for (CharacterPremiumItem item : stored) {
-            premiumItemList.put(
-                    item.id().itemNum(), new PremiumItem(item.itemTemplateId(), item.count(), item.senderName()));
-        }
-    }
-
-    public void updatePremiumItem(int itemNum, long newcount) {
-        WorldPartition.assertOwner();
-        premiumItemList.get(itemNum).updateCount(newcount);
-    }
-
-    public void deletePremiumItem(int itemNum) {
-        WorldPartition.assertOwner();
-        premiumItemList.remove(itemNum);
-    }
-
-    public List<CharacterPremiumItem> premiumItemRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterPremiumItem> rows = new ArrayList<>(premiumItemList.size());
-        premiumItemList.forEach((itemNum, item) -> rows.add(CharacterPremiumItem.builder()
-                .id(new CharacterPremiumItem.Key(characterId, itemNum))
-                .itemTemplateId(item.getItemId())
-                .count(item.getCount())
-                .senderName(item.getSender())
-                .build()));
-        return rows;
     }
 
     /**

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -62,7 +63,7 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
             RefusalLog.write(player, ImpossibleRequest.PREMIUM_ITEM, "names another owner");
             return;
         }
-        if (!player.hasPremiumItems()) {
+        if (!PremiumItems.hasAny(player)) {
             // The window stays open after the last one.
             player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
             return;
@@ -78,7 +79,7 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
             return;
         }
 
-        final PremiumItem item = player.getPremiumItem(command.number());
+        final PremiumItem item = PremiumItems.find(player, command.number());
         if ((item == null) || (item.getCount() < command.count())) {
             return;
         }
@@ -90,13 +91,9 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
 
         final long left = item.getCount() - command.count();
         Items.grant(ItemProcessType.TRANSFER, player, item.getItemId(), command.count(), player.getTarget());
-        if (left > 0) {
-            player.updatePremiumItem(command.number(), left);
-        } else {
-            player.deletePremiumItem(command.number());
-        }
+        PremiumItems.leave(player, command.number(), left);
 
-        if (player.hasPremiumItems()) {
+        if (PremiumItems.hasAny(player)) {
             player.tell(PremiumItemsShown.of(player));
         } else {
             player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
