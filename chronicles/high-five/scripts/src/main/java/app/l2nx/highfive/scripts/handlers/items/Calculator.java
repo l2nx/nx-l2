@@ -22,8 +22,8 @@ package app.l2nx.highfive.scripts.handlers.items;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
+import app.l2nx.highfive.item.view.CalculatorShown;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowCalculator;
 
 /**
  * @author Zoey76
@@ -36,7 +36,7 @@ public class Calculator implements IItemHandler {
             return false;
         }
 
-        playable.sendPacket(new ShowCalculator(item.getId()));
+        playable.tell(new CalculatorShown(item.getId()));
         return true;
     }
 }

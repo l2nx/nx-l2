@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
@@ -13,6 +14,7 @@ import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
+import app.l2nx.highfive.item.view.CalculatorShown;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
@@ -31,6 +33,7 @@ import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p557.serverpackets.SExUserInfoInvenweight;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
+import app.l2nx.protocol.game.p557.wire.SDice;
 import app.l2nx.protocol.game.p557.wire.SEtcStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoAbnormalVisualEffect;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoCubic;
@@ -39,6 +42,7 @@ import app.l2nx.protocol.game.p557.wire.SNicknameChanged;
 import app.l2nx.protocol.game.p557.wire.SPetStatusShow;
 import app.l2nx.protocol.game.p557.wire.SRide;
 import app.l2nx.protocol.game.p557.wire.SSetSummonRemainTime;
+import app.l2nx.protocol.game.p557.wire.SShowCalc;
 import app.l2nx.protocol.game.p557.wire.SUserInfo;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -62,6 +66,17 @@ final class CharacterMappers implements P557Table {
                 shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
                 shared(SummonWindowShown.class, event -> new SPetStatusShow(event.pet())),
                 shared(ServitorTimeShown.class, event -> new SSetSummonRemainTime(event.whole(), event.remaining())),
+                shared(
+                        DiceRolled.class,
+                        event -> SDice.builder()
+                                .objectId(event.handle())
+                                .itemId(event.itemTemplateId())
+                                .number(event.number())
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .build()),
+                shared(CalculatorShown.class, event -> new SShowCalc(event.itemTemplateId())),
                 shared(TitleChanged.class, event -> new SNicknameChanged(event.handle(), event.title())),
                 shared(
                         MountChanged.class,

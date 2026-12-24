@@ -22,58 +22,37 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /** The try-on items are filtered at construction because the packet is written on an IO thread. */
 public class ShopPreviewList extends ServerPacket {
-    private final int listId;
-    private final List<ItemTemplate> items;
-    private final long money;
+    private static final int UNKNOWN = 0x13C0;
 
-    public ShopPreviewList(BuyListHolder list, long currentMoney, int expertiseIndex) {
-        listId = list.getListId();
-        items = new ArrayList<>();
-        for (Product product : list.getProducts()) {
-            final ItemTemplate item = product.getItem();
-            if ((item.getCrystalType().getLevel() <= expertiseIndex) && item.isEquipable()) {
-                items.add(item);
-            }
-        }
+    private final TryOnOffersShown event;
+    private final ItemData items;
 
-        money = currentMoney;
+    public ShopPreviewList(TryOnOffersShown event, ItemData items) {
+        this.event = event;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHOP_PREVIEW_LIST.writeId(this, buffer);
-        buffer.writeByte(0xC0); // ?
-        buffer.writeByte(0x13); // ?
-        buffer.writeByte(0); // ?
-        buffer.writeByte(0); // ?
-        buffer.writeLong(money); // current money
-        buffer.writeInt(listId);
-        buffer.writeShort(items.size());
-        for (ItemTemplate item : items) {
-            buffer.writeInt(item.getId());
-            buffer.writeShort(item.getType2()); // item type2
-            if (item.getType1() != ItemTemplate.TYPE1_ITEM_QUESTITEM_ADENA) {
-                buffer.writeShort(item.getBodyPart()
-                        .getMask()); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-??
-                // 0100-l.hand 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand
-                // 8000-r.hand
-            } else {
-                buffer.writeShort(0); // rev 415 slot 0006-lr.ear 0008-neck 0030-lr.finger 0040-head 0080-?? 0100-l.hand
-                // 0200-gloves 0400-chest 0800-pants 1000-feet 2000-?? 4000-r.hand 8000-r.hand
-            }
-
-            buffer.writeLong(GeneralConfig.WEAR_PRICE);
+        buffer.writeInt(UNKNOWN);
+        buffer.writeLong(event.adena());
+        buffer.writeInt(event.listId());
+        buffer.writeShort(event.itemTemplateIds().size());
+        for (int itemTemplateId : event.itemTemplateIds()) {
+            final ItemTemplate item = items.getTemplate(itemTemplateId);
+            buffer.writeInt(itemTemplateId);
+            buffer.writeShort(item.getType2());
+            buffer.writeShort(item.getBodyPart().getMask());
+            buffer.writeLong(event.price());
         }
     }
 }

@@ -21,17 +21,17 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
 
 /**
  ** @author Gnacik
  */
 public class ShopPreviewInfo extends ServerPacket {
-    private final Map<Integer, Integer> itemlist;
+    private final TriedOnShown event;
 
-    public ShopPreviewInfo(Map<Integer, Integer> itemlist) {
-        this.itemlist = itemlist;
+    public ShopPreviewInfo(TriedOnShown event) {
+        this.event = event;
     }
 
     @Override
@@ -62,6 +62,6 @@ public class ShopPreviewInfo extends ServerPacket {
     }
 
     private int getFromList(int key) {
-        return (itemlist.getOrDefault(key, 0));
+        return event.itemTemplateIds().getOrDefault(key, 0);
     }
 }
