@@ -42,14 +42,16 @@ final class QuestTalks {
 
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
-        if (progress.isCompleted()) {
-            show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
-        } else if (progress.isStarted()) {
+        if (progress.isStarted()) {
             talks.stream()
                     .filter(step -> step.steps().include(progress))
                     .findFirst()
                     .ifPresentOrElse(
                             step -> step.handler().accept(new QuestTalk(talk, progress)), () -> showNothingHere(talk));
+        } else if (!progress.mayBegin()) {
+            if ((start == null) || !start.showDoneToday(talk)) {
+                show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
+            }
         } else if (start != null) {
             start.offerTo(talk);
         } else {

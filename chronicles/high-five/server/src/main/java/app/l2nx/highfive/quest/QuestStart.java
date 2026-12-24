@@ -25,6 +25,8 @@ public final class QuestStart {
     private final Runnable finished;
     private final List<Requirement> requirements = new ArrayList<>();
     private String offerPage;
+    /** {@code null} for a quest that is not daily. */
+    private String doneTodayPage;
 
     @Builder(toBuilder = true)
     private record Requirement(Predicate<Player> condition, String refusalPage) {}
@@ -33,6 +35,18 @@ public final class QuestStart {
     public QuestStart requires(Predicate<Player> condition, String refusalPage) {
         on.requirePage(refusalPage);
         requirements.add(new Requirement(condition, refusalPage));
+        return this;
+    }
+
+    /**
+     * The quest can be done once a day, from 6:30 on.
+     *
+     * @param doneTodayPage for a player who has done it since then
+     */
+    public QuestStart daily(String doneTodayPage) {
+        on.requirePage(doneTodayPage);
+        quest.repeatDaily();
+        this.doneTodayPage = doneTodayPage;
         return this;
     }
 
@@ -75,13 +89,20 @@ public final class QuestStart {
         }
     }
 
+    /** @return {@code false} when the quest has no page of its own for that */
+    boolean showDoneToday(Talk talk) {
+        if (doneTodayPage != null) {
+            talk.open(doneTodayPage);
+        }
+        return doneTodayPage != null;
+    }
+
     void offerTo(Talk talk) {
         talk.open(refusalFor(talk.player()).orElse(offerPage));
     }
 
     private void whenOffered(Click click, Runnable action) {
-        final QuestProgress progress = quest.progressOf(click.player());
-        if (!progress.isStarted() && !progress.isCompleted()) {
+        if (quest.progressOf(click.player()).mayBegin()) {
             refusalFor(click.player()).ifPresentOrElse(click::open, action);
         }
     }

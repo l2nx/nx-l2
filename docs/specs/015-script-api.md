@@ -98,12 +98,10 @@ service of its module, so `script` knows none of them and a boss does not depend
     §4.3.
   - **A lambda captures the NPC or player it needs, not the event object,** which would keep the attacker in memory for
     the whole fight.
-- **D6. What must survive a restart is a saved timer.** `on.savedTimer("respawn", this::respawn)` names the code,
-  `savedTimers.set(this, "respawn", instant)` stores the date in the table `script_timers` (script, name, due at). After
-  a restart the date is read and the code runs when it comes, or at once when it has passed. The code is registered by
-  name because a lambda cannot be stored. `TimerScope.after` refuses more than 24 hours. It is built with the first script that needs it; none of the first five does. The respawn of an epic boss stays with the
-  module that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive
-  a restart, so its end is a timer.
+- **D6. What must survive a restart is stored as a date by the module it belongs to,** never as a timer of a script. The
+  return of an epic boss is kept with the boss's status (`GrandBosses.returnAt`), the day of a daily quest with its
+  progress; a reflection does not survive a restart, so its end is a timer. `TimerScope.after` refuses more than 24 hours.
+  Rejected: saved timers for scripts, since no script needs one.
 - **D7. State is typed and has an owner.** Three places, and no fourth:
   - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
@@ -181,8 +179,9 @@ service of its module, so `script` knows none of them and a boss does not depend
     quest opens at once. Old and new quests stand in one list, so the module `quest` handles `ListQuests` and
     `TalkToScript` for both;
   - the limits before a talk: 40 quests in progress, weight and slots of the inventory;
-  - the end: `finish()` for a quest done once; `finishRepeatable()` and `finishDaily()`, with the restart at 6:30 of the server's
-    day, come with the first quest that repeats. All three take the quest items away and write the journal;
+  - the end: `finish()` for a quest done once and for a daily one, which says so at its start (`daily(page)`) and can be begun
+    again from 6:30 of the server's day; `finishRepeatable()` for one that can be begun again at once; `drop()` for a player who
+    gave up or failed. All three take the quest items away and write the journal;
   - the pages for "nothing for you here" and "already completed".
 
 ## 4. Before and after
