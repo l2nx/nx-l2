@@ -32,7 +32,7 @@ class LordLawsTest {
         commit(
                 List.of(StreamMark.LORD_STORED),
                 row("game.characters", Kind.INSERT, "id", "1", "name", "ann"),
-                row("game.clans", Kind.INSERT, "id", "a", "leader_character_id", "1"),
+                earned(3),
                 treasury(0),
                 adena("1", 10_000_000),
                 adena("a", 1_000_000),
@@ -61,6 +61,29 @@ class LordLawsTest {
 
         assertThat(laws.violation()).isEmpty();
         assertThat(laws.purchases()).isEqualTo(4);
+    }
+
+    @Test
+    void accept_shouldTakeABloodAllianceOfTheClan_upToItsOaths() {
+        commit(earned(0), item("1", ClanLaws.BLOOD_ALLIANCE, 3));
+        commit(item("1", ClanLaws.BLOOD_ALLIANCE, 1), item("1", ClanLaws.BLOOD_OATH, 2 * LordLaws.OATHS));
+
+        assertThat(laws.violation()).isEmpty();
+        assertThat(laws.exchanges()).isOne();
+    }
+
+    @Test
+    void accept_shouldRefuseBloodAlliancesInTheBag_thatTheClanStillHas() {
+        commit(item("1", ClanLaws.BLOOD_ALLIANCE, 3));
+
+        assertThat(laws.violation()).isPresent();
+    }
+
+    @Test
+    void accept_shouldRefuseBloodAlliances_thatNobodyHasAnyMore() {
+        commit(earned(0));
+
+        assertThat(laws.violation()).isPresent();
     }
 
     @Test
@@ -211,6 +234,18 @@ class LordLawsTest {
                 .marks(marks)
                 .changes(List.of(changes))
                 .build());
+    }
+
+    private static RowChange earned(int alliances) {
+        return row(
+                "game.clans",
+                Kind.UPDATE,
+                "id",
+                "a",
+                "leader_character_id",
+                "1",
+                "blood_alliance_count",
+                String.valueOf(alliances));
     }
 
     private static RowChange adena(String owner, long count) {
