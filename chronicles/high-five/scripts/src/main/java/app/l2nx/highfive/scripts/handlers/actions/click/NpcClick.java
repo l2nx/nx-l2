@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.actions.click;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -34,6 +33,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -115,9 +115,7 @@ public class NpcClick implements IActionClickHandler {
                         npc.showChatWindow(player);
                     }
 
-                    if (PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME > 0) {
-                        player.updateNotMoveUntil();
-                    }
+                    TalkPause.begin(player);
 
                     if (npc.isFakePlayer() && Geo.canSee(player, npc)) {
                         player.getAI().setIntentionFollow(npc);
