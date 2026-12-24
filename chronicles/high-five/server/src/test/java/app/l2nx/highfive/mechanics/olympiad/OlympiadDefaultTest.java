@@ -133,7 +133,11 @@ class OlympiadDefaultTest {
     }
 
     private static Participant[] team(int side) {
-        return new Participant[] {participant(side, false), participant(side, false), participant(side, false)};
+        final Participant[] team = {participant(side, false), participant(side, false), participant(side, false)};
+        for (int i = 1; i < team.length; i++) {
+            when(team[i].getName()).thenReturn("Noble" + side + "." + i);
+        }
+        return team;
     }
 
     private void assertDecidedAgainst(int absent) {
@@ -142,8 +146,9 @@ class OlympiadDefaultTest {
         final OlympiadMatchDecided result = decided.getValue();
         assertThat(result.tie()).isFalse();
         assertThat(result.winnerSide()).isEqualTo(3 - absent);
-        assertThat(result.winners()).isNotEmpty().allSatisfy(winner -> {
-            assertThat(winner.name()).isEqualTo("Noble" + (3 - absent));
+        // The client names the team by the first of them.
+        assertThat(result.winners().getFirst().name()).isEqualTo("Noble" + (3 - absent));
+        assertThat(result.winners()).allSatisfy(winner -> {
             assertThat(winner.currentPoints()).isEqualTo(30);
             assertThat(winner.diffPoints()).isZero();
         });
