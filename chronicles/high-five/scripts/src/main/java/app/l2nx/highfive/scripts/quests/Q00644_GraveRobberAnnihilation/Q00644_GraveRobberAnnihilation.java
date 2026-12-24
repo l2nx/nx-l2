@@ -19,20 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00644_GraveRobberAnnihilation;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Grave Robber Annihilation (644)
  * @author netvirus
  */
-public class Q00644_GraveRobberAnnihilation extends Quest {
+@RequiredArgsConstructor
+public final class Q00644_GraveRobberAnnihilation implements Script {
     // NPC
     private static final int KARUDA = 32017;
 
@@ -41,113 +46,71 @@ public class Q00644_GraveRobberAnnihilation extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 20;
-    private static final int ORC_GOODS_REQUIRED_COUNT = 120;
+    private static final int REQUIRED_GOODS_COUNT = 120;
 
     // Monsters
-    private static final Map<Integer, Double> MONSTER_DROP_CHANCES = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_GOODS = Map.of(
+            22003, 0.714, // Grave Robber Scout
+            22004, 0.841, // Grave Robber Lookout
+            22005, 0.778, // Grave Robber Ranger
+            22006, 0.746, // Grave Robber Guard
+            22008, 0.810); // Grave Robber Fighter
 
     // Rewards
-    private static final Map<String, ItemHolder> REWARDS = new HashMap<>();
+    private static final Map<String, ItemHolder> REWARDS = Map.of(
+            "varnish", Items.item(1865, 30), // Varnish
+            "animalskin", Items.item(1867, 40), // Animal Skin
+            "animalbone", Items.item(1872, 40), // Animal Bone
+            "charcoal", Items.item(1871, 30), // Charcoal
+            "coal", Items.item(1870, 30), // Coal
+            "ironore", Items.item(1869, 30)); // Iron Ore
 
-    static {
-        MONSTER_DROP_CHANCES.put(22003, 0.714); // Grave Robber Scout
-        MONSTER_DROP_CHANCES.put(22004, 0.841); // Grave Robber Lookout
-        MONSTER_DROP_CHANCES.put(22005, 0.778); // Grave Robber Ranger
-        MONSTER_DROP_CHANCES.put(22006, 0.746); // Grave Robber Guard
-        MONSTER_DROP_CHANCES.put(22008, 0.810); // Grave Robber Fighter
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-        REWARDS.put("varnish", new ItemHolder(1865, 30)); // Varnish
-        REWARDS.put("animalskin", new ItemHolder(1867, 40)); // Animal Skin
-        REWARDS.put("animalbone", new ItemHolder(1872, 40)); // Animal Bone
-        REWARDS.put("charcoal", new ItemHolder(1871, 30)); // Charcoal
-        REWARDS.put("coal", new ItemHolder(1870, 30)); // Coal
-        REWARDS.put("ironore", new ItemHolder(1869, 30)); // Iron Ore
-    }
-
-    public Q00644_GraveRobberAnnihilation() {
-        super(644);
-        addStartNpc(KARUDA);
-        addTalkId(KARUDA);
-        addKillId(MONSTER_DROP_CHANCES.keySet());
-        registerQuestItems(ORC_GOODS);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 644).items(ORC_GOODS);
 
-        switch (event) {
-            case "32017-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32017-06.html": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, ORC_GOODS) >= ORC_GOODS_REQUIRED_COUNT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "varnish":
-            case "animalskin":
-            case "animalbone":
-            case "charcoal":
-            case "coal":
-            case "ironore": {
-                if (qs.isCond(2)) {
-                    final ItemHolder reward = REWARDS.get(event);
-                    rewardItems(player, reward.getId(), reward.getCount());
-                    qs.exitQuest(true, true);
-                    htmltext = "32017-07.html";
-                }
-                break;
-            }
-        }
+        quest.start(KARUDA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32017-02.htm")
+                .offer("32017-01.htm")
+                .accept("32017-03.htm");
+        quest.talk(KARUDA).atAnyStep().run(this::report);
+        quest.link(KARUDA, "32017-06.html").atStep(RETURN).run(this::handOver);
+        REWARDS.forEach(
+                (event, reward) -> quest.link(KARUDA, event).atStep(RETURN).run(click -> reward(click, reward)));
 
-        return htmltext;
+        CHANCES_OF_GOODS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(),
-                        npc,
-                        ORC_GOODS,
-                        1,
-                        ORC_GOODS_REQUIRED_COUNT,
-                        MONSTER_DROP_CHANCES.get(npc.getId()),
-                        true)) {
-            qs.setCond(2, true);
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), ORC_GOODS, 1, REQUIRED_GOODS_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((player.getLevel() >= MIN_LEVEL) ? "32017-01.htm" : "32017-02.htm");
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2) && (getQuestItemsCount(player, ORC_GOODS) >= ORC_GOODS_REQUIRED_COUNT)) {
-                    htmltext = "32017-04.html";
-                } else {
-                    htmltext = "32017-05.html";
-                }
-                break;
-            }
-        }
+    private void report(QuestTalk talk) {
+        talk.open(talk.progress().isAtStep(RETURN) && hasTheGoods(talk.player()) ? "32017-04.html" : "32017-05.html");
+    }
 
-        return htmltext;
+    private void handOver(QuestClick click) {
+        if (hasTheGoods(click.player())) {
+            click.open("32017-06.html");
+        }
+    }
+
+    private void reward(QuestClick click, ItemHolder reward) {
+        items.reward(click.player(), reward.getId(), reward.getCount());
+        click.progress().finishRepeatable();
+        click.open("32017-07.html");
+    }
+
+    private boolean hasTheGoods(Player player) {
+        return items.count(player, ORC_GOODS) >= REQUIRED_GOODS_COUNT;
     }
 }

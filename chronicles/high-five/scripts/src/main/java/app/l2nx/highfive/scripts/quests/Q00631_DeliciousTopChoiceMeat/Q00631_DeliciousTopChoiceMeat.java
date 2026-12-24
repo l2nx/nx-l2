@@ -19,18 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00631_DeliciousTopChoiceMeat;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Delicious Top Choice Meat (631)
  * @author Adry_85
  */
-public class Q00631_DeliciousTopChoiceMeat extends Quest {
+@RequiredArgsConstructor
+public final class Q00631_DeliciousTopChoiceMeat implements Script {
     // NPC
     private static final int TUNATUN = 31537;
 
@@ -43,7 +49,7 @@ public class Q00631_DeliciousTopChoiceMeat extends Quest {
     private static final int PRIME_MEAT_COUNT = 120;
 
     // Rewards
-    private static final int[] RECIPE = {
+    private static final int[] RECIPES = {
         10373, // Recipe - Icarus Sawsword (60%)
         10374, // Recipe - Icarus Disperser (60%)
         10375, // Recipe - Icarus Spirit (60%)
@@ -54,7 +60,7 @@ public class Q00631_DeliciousTopChoiceMeat extends Quest {
         10380, // Recipe - Icarus Hall (60%)
         10381, // Recipe - Icarus Spitter (60%)
     };
-    private static final int[] PIECE = {
+    private static final int[] PIECES = {
         10397, // Icarus Sawsword Piece
         10398, // Icarus Disperser Piece
         10399, // Icarus Spirit Piece
@@ -67,126 +73,96 @@ public class Q00631_DeliciousTopChoiceMeat extends Quest {
     };
     private static final int GOLDEN_SPICE_CRATE = 15482;
     private static final int CRYSTAL_SPICE_COMPRESSED_PACK = 15483;
-    private static final Map<Integer, Double> MOBS_MEAT = new HashMap<>();
 
-    static {
-        MOBS_MEAT.put(18878, 0.172); // Full Grown Kookaburra
-        MOBS_MEAT.put(18879, 0.334); // Full Grown Kookaburra
-        MOBS_MEAT.put(18885, 0.172); // Full Grown Cougar
-        MOBS_MEAT.put(18886, 0.334); // Full Grown Cougar
-        MOBS_MEAT.put(18892, 0.182); // Full Grown Buffalo
-        MOBS_MEAT.put(18893, 0.349); // Full Grown Buffalo
-        MOBS_MEAT.put(18899, 0.182); // Full Grown Grendel
-        MOBS_MEAT.put(18900, 0.349); // Full Grown Grendel
-    }
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_MEAT = Map.of(
+            18878, 0.172, // Full Grown Kookaburra
+            18879, 0.334, // Full Grown Kookaburra
+            18885, 0.172, // Full Grown Cougar
+            18886, 0.334, // Full Grown Cougar
+            18892, 0.182, // Full Grown Buffalo
+            18893, 0.349, // Full Grown Buffalo
+            18899, 0.182, // Full Grown Grendel
+            18900, 0.349); // Full Grown Grendel
 
-    public Q00631_DeliciousTopChoiceMeat() {
-        super(631);
-        addStartNpc(TUNATUN);
-        addTalkId(TUNATUN);
-        addKillId(MOBS_MEAT.keySet());
-        registerQuestItems(TOP_QUALITY_MEAT, PRIME_MEAT);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 631).items(TOP_QUALITY_MEAT, PRIME_MEAT);
 
-        String htmltext = null;
-        switch (event) {
-            case "quest_accept": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = "31537-02.html";
-                } else {
-                    htmltext = "31537-03.html";
-                }
-                break;
-            }
-            case "31537-06.html": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, PRIME_MEAT) >= PRIME_MEAT_COUNT)) {
-                    switch (getRandom(10)) {
-                        case 0: {
-                            rewardItems(player, getRandomEntry(RECIPE), 1);
-                            break;
-                        }
-                        case 1: {
-                            rewardItems(player, getRandomEntry(PIECE), 1);
-                            break;
-                        }
-                        case 2: {
-                            rewardItems(player, getRandomEntry(PIECE), 2);
-                            break;
-                        }
-                        case 3: {
-                            rewardItems(player, getRandomEntry(PIECE), 3);
-                            break;
-                        }
-                        case 4: {
-                            rewardItems(player, getRandomEntry(PIECE), getRandom(5) + 2);
-                            break;
-                        }
-                        case 5: {
-                            rewardItems(player, getRandomEntry(PIECE), getRandom(7) + 2);
-                            break;
-                        }
-                        case 6: {
-                            rewardItems(player, GOLDEN_SPICE_CRATE, 1);
-                            break;
-                        }
-                        case 7: {
-                            rewardItems(player, GOLDEN_SPICE_CRATE, 2);
-                            break;
-                        }
-                        case 8: {
-                            rewardItems(player, CRYSTAL_SPICE_COMPRESSED_PACK, 1);
-                            break;
-                        }
-                        case 9: {
-                            rewardItems(player, CRYSTAL_SPICE_COMPRESSED_PACK, 2);
-                            break;
-                        }
-                    }
+        quest.start(TUNATUN)
+                .offer("31537-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31537-03.html")
+                .accept("quest_accept", click -> click.open("31537-02.html"));
+        quest.talk(TUNATUN).atStep(COLLECT).run(this::askForMore);
+        quest.talk(TUNATUN).atStep(RETURN).run(this::askForTheMeat);
+        quest.link(TUNATUN, "31537-06.html").atStep(RETURN).run(this::reward);
 
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES_OF_MEAT.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(), npc, PRIME_MEAT, 1, PRIME_MEAT_COUNT, MOBS_MEAT.get(npc.getId()), true)) {
-            qs.setCond(2, true);
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), PRIME_MEAT, 1, PRIME_MEAT_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = "31537-01.htm";
-        } else if (qs.isStarted()) {
-            if (qs.isCond(1)) {
-                if (getQuestItemsCount(player, PRIME_MEAT) < PRIME_MEAT_COUNT) {
-                    htmltext = "31537-04.html";
-                }
-            } else if (qs.isCond(2) && (getQuestItemsCount(player, PRIME_MEAT) >= PRIME_MEAT_COUNT)) {
-                htmltext = "31537-05.html";
-            }
+    private void askForMore(QuestTalk talk) {
+        if (hasTheMeat(talk)) {
+            talk.openNothingHere();
+        } else {
+            talk.open("31537-04.html");
+        }
+    }
+
+    private void askForTheMeat(QuestTalk talk) {
+        if (hasTheMeat(talk)) {
+            talk.open("31537-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private boolean hasTheMeat(QuestTalk talk) {
+        return items.count(talk.player(), PRIME_MEAT) >= PRIME_MEAT_COUNT;
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), PRIME_MEAT) < PRIME_MEAT_COUNT) {
+            return;
         }
 
-        return htmltext;
+        switch (random(10)) {
+            case 0 -> give(click, pick(RECIPES), 1);
+            case 1 -> give(click, pick(PIECES), 1);
+            case 2 -> give(click, pick(PIECES), 2);
+            case 3 -> give(click, pick(PIECES), 3);
+            case 4 -> give(click, pick(PIECES), random(5) + 2);
+            case 5 -> give(click, pick(PIECES), random(7) + 2);
+            case 6 -> give(click, GOLDEN_SPICE_CRATE, 1);
+            case 7 -> give(click, GOLDEN_SPICE_CRATE, 2);
+            case 8 -> give(click, CRYSTAL_SPICE_COMPRESSED_PACK, 1);
+            default -> give(click, CRYSTAL_SPICE_COMPRESSED_PACK, 2);
+        }
+        click.progress().finishRepeatable();
+        click.open("31537-06.html");
+    }
+
+    private void give(QuestClick click, int itemId, int count) {
+        items.reward(click.player(), itemId, count);
+    }
+
+    private static int pick(int[] itemIds) {
+        return itemIds[random(itemIds.length)];
+    }
+
+    private static int random(int bound) {
+        return ClockBridge.random().nextInt(bound);
     }
 }

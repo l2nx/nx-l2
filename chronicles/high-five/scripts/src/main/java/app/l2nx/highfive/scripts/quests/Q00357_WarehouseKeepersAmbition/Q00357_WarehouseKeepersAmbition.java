@@ -22,18 +22,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00357_WarehouseKeepersAmbition;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Warehouse Keeper's Ambition (357)
  * @author Janiko, Mobius
  */
-public class Q00357_WarehouseKeepersAmbition extends Quest {
+@RequiredArgsConstructor
+public final class Q00357_WarehouseKeepersAmbition implements Script {
     // NPC
     private static final int SILVA = 30686;
 
@@ -41,97 +46,66 @@ public class Q00357_WarehouseKeepersAmbition extends Quest {
     private static final int JADE_CRYSTAL = 5867;
 
     // Monsters
-    private static final Map<Integer, Double> DROP_DATA = new HashMap<>();
-
-    static {
-        DROP_DATA.put(20594, 0.577); // Forest Runner
-        DROP_DATA.put(20595, 0.6); // Fline Elder
-        DROP_DATA.put(20596, 0.638); // Liele Elder
-        DROP_DATA.put(20597, 0.062); // Valley Treant Elder
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_CRYSTAL = Map.of(
+            20594, 0.577, // Forest Runner
+            20595, 0.6, // Fline Elder
+            20596, 0.638, // Liele Elder
+            20597, 0.062); // Valley Treant Elder
 
     // Misc
     private static final int MIN_LEVEL = 47;
+    private static final int CRYSTAL_ADENA = 425;
+    private static final int CRYSTALS_FOR_BIG_BONUS = 100;
+    private static final int SMALL_BONUS = 13500;
+    private static final int BIG_BONUS = 40500;
+    private static final int NO_LIMIT = 0;
 
-    public Q00357_WarehouseKeepersAmbition() {
-        super(357);
-        addStartNpc(SILVA);
-        addTalkId(SILVA);
-        addKillId(DROP_DATA.keySet());
-        registerQuestItems(JADE_CRYSTAL);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30686-03.htm":
-                case "30686-04.htm":
-                case "30686-10.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "30686-05.htm": {
-                    if (qs.isCreated()) {
-                        qs.startQuest();
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30686-09.html": {
-                    final long crystalCount = getQuestItemsCount(player, JADE_CRYSTAL);
-                    if (crystalCount > 0) {
-                        long adenaReward = crystalCount * 425;
-                        if (crystalCount < 100) {
-                            adenaReward += 13500;
-                            htmltext = "30686-08.html";
-                        } else {
-                            adenaReward += 40500;
-                            htmltext = event;
-                        }
-
-                        giveAdena(player, adenaReward, true);
-                        takeItems(player, JADE_CRYSTAL, -1);
-                    }
-                    break;
-                }
-                case "30686-11.html": {
-                    final long crystalCount = getQuestItemsCount(player, JADE_CRYSTAL);
-                    if (crystalCount > 0) {
-                        giveAdena(player, (crystalCount * 425) + ((crystalCount >= 100) ? 40500 : 0), true);
-                        takeItems(player, JADE_CRYSTAL, -1);
-                    }
-
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        if (qs.isCreated()) {
-            htmltext = ((talker.getLevel() < MIN_LEVEL) ? "30686-01.html" : "30686-02.htm");
-        } else if (qs.isStarted()) {
-            htmltext = (hasQuestItems(talker, JADE_CRYSTAL)) ? "30686-07.html" : "30686-06.html";
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 357).items(JADE_CRYSTAL);
 
-        return htmltext;
+        quest.start(SILVA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30686-01.html")
+                .offer("30686-02.htm")
+                .pages("30686-03.htm", "30686-04.htm")
+                .accept("30686-05.htm");
+        quest.talk(SILVA).atAnyStep().run(this::greet);
+        quest.link(SILVA, "30686-10.html").atAnyStep().open();
+        quest.link(SILVA, "30686-09.html").atAnyStep().run(this::reward);
+        quest.link(SILVA, "30686-11.html").atAnyStep().run(this::quit);
+
+        CHANCES_OF_A_CRYSTAL.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, JADE_CRYSTAL, 1, 0, DROP_DATA.get(npc.getId()), true);
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), JADE_CRYSTAL, 1, NO_LIMIT, chance);
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(items.has(talk.player(), JADE_CRYSTAL) ? "30686-07.html" : "30686-06.html");
+    }
+
+    private void reward(QuestClick click) {
+        final long crystals = items.count(click.player(), JADE_CRYSTAL);
+        if (crystals > 0) {
+            final boolean many = crystals >= CRYSTALS_FOR_BIG_BONUS;
+            items.rewardAdena(click.player(), (crystals * CRYSTAL_ADENA) + (many ? BIG_BONUS : SMALL_BONUS));
+            items.takeAll(click.player(), JADE_CRYSTAL);
+            click.open(many ? "30686-09.html" : "30686-08.html");
         }
+    }
+
+    private void quit(QuestClick click) {
+        final long crystals = items.count(click.player(), JADE_CRYSTAL);
+        if (crystals > 0) {
+            final int bonus = crystals >= CRYSTALS_FOR_BIG_BONUS ? BIG_BONUS : 0;
+            items.rewardAdena(click.player(), (crystals * CRYSTAL_ADENA) + bonus);
+        }
+        click.progress().finishRepeatable();
+        click.open("30686-11.html");
     }
 }

@@ -19,21 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00601_WatchingEyes;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Watching Eyes (601)<br>
  * Original Jython script by disKret.
  * @author malyelfik
  */
-public class Q00601_WatchingEyes extends Quest {
+@RequiredArgsConstructor
+public final class Q00601_WatchingEyes implements Script {
     // NPC
     private static final int EYE_OF_ARGOS = 31683;
 
@@ -41,97 +44,67 @@ public class Q00601_WatchingEyes extends Quest {
     private static final int PROOF_OF_AVENGER = 7188;
 
     // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_A_PROOF = Map.of(
+            21306, 0.85,
+            21308, 0.79,
+            21309, 0.82,
+            21310, 0.68,
+            21311, 0.63);
 
-    static {
-        MOBS.put(21308, 790);
-        MOBS.put(21309, 820);
-        MOBS.put(21306, 850);
-        MOBS.put(21310, 680);
-        MOBS.put(21311, 630);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 71;
+    private static final int PROOFS = 100;
 
-    // Reward
-    private static final int[][] REWARD = {
-        {6699, 90000},
-        {6698, 80000},
-        {6700, 40000},
-        {0, 230000}
-    };
+    // Rewards
+    private static final int REWARD_ITEM_COUNT = 5;
 
-    public Q00601_WatchingEyes() {
-        super(601);
-        addStartNpc(EYE_OF_ARGOS);
-        addTalkId(EYE_OF_ARGOS);
-        addKillId(MOBS.keySet());
-        registerQuestItems(PROOF_OF_AVENGER);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 601).items(PROOF_OF_AVENGER);
 
-        String htmltext = event;
-        switch (event) {
-            case "31683-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31683-05.html": {
-                if (getQuestItemsCount(player, PROOF_OF_AVENGER) < 100) {
-                    return "31683-06.html";
-                }
+        quest.start(EYE_OF_ARGOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31683-00.htm")
+                .offer("31683-01.htm")
+                .accept("31683-02.htm");
+        quest.talk(EYE_OF_ARGOS).atStep(COLLECT).open("31683-03.html");
+        quest.talk(EYE_OF_ARGOS).atStep(RETURN).open("31683-04.html");
+        quest.link(EYE_OF_ARGOS, "31683-05.html").atStep(RETURN).run(this::reward);
 
-                final int i = getRandom(4);
-                if (i < 3) {
-                    giveItems(player, REWARD[i][0], 5);
-                    addExpAndSp(player, 120000, 10000);
-                }
-
-                giveAdena(player, REWARD[i][1], true);
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES_OF_A_PROOF.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1) && (getRandom(1000) < MOBS.get(npc.getId()))) {
-            collectItems(player, PROOF_OF_AVENGER, 1);
-            if (getQuestItemsCount(player, PROOF_OF_AVENGER) >= 100) {
-                qs.setCond(2, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), PROOF_OF_AVENGER, 1, PROOFS, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 71) ? "31683-01.htm" : "31683-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31683-03.html" : "31683-04.html";
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), PROOF_OF_AVENGER) < PROOFS) {
+            click.open("31683-06.html");
+            return;
         }
 
-        return htmltext;
+        switch (ClockBridge.random().nextInt(4)) {
+            case 0 -> rewardWithItem(click, 6699, 90000);
+            case 1 -> rewardWithItem(click, 6698, 80000);
+            case 2 -> rewardWithItem(click, 6700, 40000);
+            default -> items.rewardAdena(click.player(), 230000);
+        }
+        click.progress().finishRepeatable();
+        click.open("31683-05.html");
+    }
+
+    private void rewardWithItem(QuestClick click, int itemId, long adena) {
+        items.give(click.player(), itemId, REWARD_ITEM_COUNT);
+        quests.rewardExperience(click.player(), 120000, 10000);
+        items.rewardAdena(click.player(), adena);
     }
 }

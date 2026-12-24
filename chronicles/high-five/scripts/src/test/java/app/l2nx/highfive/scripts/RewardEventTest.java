@@ -25,7 +25,6 @@ import app.l2nx.highfive.scripts.ai.others.MonumentOfHeroes.MonumentOfHeroes;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00278_HomeSecurity.Q00278_HomeSecurity;
 import app.l2nx.highfive.scripts.quests.Q00290_ThreatRemoval.Q00290_ThreatRemoval;
-import app.l2nx.highfive.scripts.quests.Q00356_DigUpTheSeaOfSpores.Q00356_DigUpTheSeaOfSpores;
 import app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman.Q00359_ForASleeplessDeadman;
 import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
 import java.util.stream.Stream;
@@ -68,9 +67,6 @@ class RewardEventTest {
         return Stream.of(
                 Arguments.of(Q00278_HomeSecurity.class, "31537-07.html"),
                 Arguments.of(Q00290_ThreatRemoval.class, "30201-06.html"),
-                Arguments.of(Q00356_DigUpTheSeaOfSpores.class, "30717-09.html"),
-                Arguments.of(Q00356_DigUpTheSeaOfSpores.class, "30717-14.html"),
-                Arguments.of(Q00356_DigUpTheSeaOfSpores.class, "FINISH"),
                 Arguments.of(Q00359_ForASleeplessDeadman.class, "30857-10.html"),
                 Arguments.of(MonumentOfHeroes.class, "6611"));
     }

@@ -19,136 +19,97 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00300_HuntingLetoLizardman;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Hunting Leto Lizardman (300)
  * @author ivantotov
  */
-public class Q00300_HuntingLetoLizardman extends Quest {
+@RequiredArgsConstructor
+public final class Q00300_HuntingLetoLizardman implements Script {
     // NPCs
     private static final int RATH = 30126;
 
     // Items
     private static final int BRACELET_OF_LIZARDMAN = 7139;
-    private static final ItemHolder REWARD_ADENA = new ItemHolder(Inventory.ADENA_ID, 30000);
-    private static final ItemHolder REWARD_ANIMAL_BONE = new ItemHolder(1872, 50);
-    private static final ItemHolder REWARD_ANIMAL_SKIN = new ItemHolder(1867, 50);
+    private static final int ANIMAL_BONE = 1872;
+    private static final int ANIMAL_SKIN = 1867;
 
     // Misc
     private static final int MIN_LEVEL = 34;
     private static final int REQUIRED_BRACELET_COUNT = 60;
 
     // Monsters
-    private static final Map<Integer, Integer> MOBS_SAC = new HashMap<>();
+    private static final Map<Integer, Double> MONSTERS = Map.of(
+            20577, 0.36, // Leto Lizardman
+            20578, 0.39, // Leto Lizardman Archer
+            20579, 0.41, // Leto Lizardman Soldier
+            20580, 0.79, // Leto Lizardman Warrior
+            20582, 0.89); // Leto Lizardman Overlord
 
-    static {
-        MOBS_SAC.put(20577, 360); // Leto Lizardman
-        MOBS_SAC.put(20578, 390); // Leto Lizardman Archer
-        MOBS_SAC.put(20579, 410); // Leto Lizardman Soldier
-        MOBS_SAC.put(20580, 790); // Leto Lizardman Warrior
-        MOBS_SAC.put(20582, 890); // Leto Lizardman Overlord
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00300_HuntingLetoLizardman() {
-        super(300);
-        addStartNpc(RATH);
-        addTalkId(RATH);
-        addKillId(MOBS_SAC.keySet());
-        registerQuestItems(BRACELET_OF_LIZARDMAN);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 300).items(BRACELET_OF_LIZARDMAN);
 
-        String htmltext = null;
-        switch (event) {
-            case "30126-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30126-06.html": {
-                if (getQuestItemsCount(player, BRACELET_OF_LIZARDMAN) >= REQUIRED_BRACELET_COUNT) {
-                    takeItems(player, BRACELET_OF_LIZARDMAN, -1);
-                    final int rand = getRandom(1000);
-                    if (rand < 500) {
-                        giveItems(player, REWARD_ADENA);
-                    } else if (rand < 750) {
-                        giveItems(player, REWARD_ANIMAL_SKIN);
-                    } else if (rand < 1000) {
-                        giveItems(player, REWARD_ANIMAL_BONE);
-                    }
+        quest.start(RATH)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30126-02.htm")
+                .offer("30126-01.htm")
+                .accept("30126-03.htm");
+        quest.talk(RATH).atStep(COLLECT).open("30126-04.html");
+        quest.talk(RATH).atStep(RETURN).run(this::report);
+        quest.link(RATH, "30126-06.html").atStep(COLLECT, RETURN).run(this::reward);
 
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30126-07.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        MONSTERS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs != null) {
-            final Player partyMember = qs.getPlayer();
-            if (qs.isCond(1) && (getRandom(1000) < MOBS_SAC.get(npc.getId()))) {
-                collectItems(partyMember, BRACELET_OF_LIZARDMAN, 1);
-                if (getQuestItemsCount(partyMember, BRACELET_OF_LIZARDMAN) >= REQUIRED_BRACELET_COUNT) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BRACELET_OF_LIZARDMAN, 1, REQUIRED_BRACELET_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30126-01.htm" : "30126-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30126-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, BRACELET_OF_LIZARDMAN) >= REQUIRED_BRACELET_COUNT) {
-                            htmltext = "30126-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void report(QuestTalk talk) {
+        if (items.count(talk.player(), BRACELET_OF_LIZARDMAN) < REQUIRED_BRACELET_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        talk.open("30126-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), BRACELET_OF_LIZARDMAN) < REQUIRED_BRACELET_COUNT) {
+            click.open("30126-07.html");
+            return;
+        }
+
+        final int draw = ClockBridge.random().nextInt(1000);
+        if (draw < 500) {
+            items.give(click.player(), Inventory.ADENA_ID, 30000);
+        } else if (draw < 750) {
+            items.give(click.player(), ANIMAL_SKIN, 50);
+        } else {
+            items.give(click.player(), ANIMAL_BONE, 50);
+        }
+        click.progress().finishRepeatable();
+        click.open("30126-06.html");
     }
 }

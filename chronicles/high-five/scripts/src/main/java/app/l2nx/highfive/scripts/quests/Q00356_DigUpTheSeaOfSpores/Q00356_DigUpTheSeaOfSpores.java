@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00356_DigUpTheSeaOfSpores;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dig Up the Sea of Spores! (356)
  * @author Adry_85
  */
-public class Q00356_DigUpTheSeaOfSpores extends Quest {
+@RequiredArgsConstructor
+public final class Q00356_DigUpTheSeaOfSpores implements Script {
     // NPC
     private static final int GAUEN = 30717;
 
@@ -40,143 +44,109 @@ public class Q00356_DigUpTheSeaOfSpores extends Quest {
     private static final int CARNIVORE_SPORE = 5865;
     private static final int HERBIVOROUS_SPORE = 5866;
 
-    // Misc
-    private static final int MIN_LEVEL = 43;
-
     // Monsters
     private static final int ROTTING_TREE = 20558;
     private static final int SPORE_ZOMBIE = 20562;
-    private static final Map<Integer, Double> MONSTER_DROP_CHANCES = new HashMap<>();
 
-    static {
-        MONSTER_DROP_CHANCES.put(ROTTING_TREE, 0.73);
-        MONSTER_DROP_CHANCES.put(SPORE_ZOMBIE, 0.94);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 43;
+    private static final int SPORES = 50;
 
-    public Q00356_DigUpTheSeaOfSpores() {
-        super(356);
-        addStartNpc(GAUEN);
-        addTalkId(GAUEN);
-        addKillId(ROTTING_TREE, SPORE_ZOMBIE);
-        registerQuestItems(HERBIVOROUS_SPORE, CARNIVORE_SPORE);
-    }
+    private static final int ONE_POUCH_FULL = 2;
+    private static final int BOTH_POUCHES_FULL = 3;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 356).items(HERBIVOROUS_SPORE, CARNIVORE_SPORE);
 
-        String htmltext = null;
-        switch (event) {
-            case "30717-02.htm":
-            case "30717-03.htm":
-            case "30717-04.htm":
-            case "30717-10.html":
-            case "30717-18.html": {
-                htmltext = event;
-                break;
-            }
-            case "30717-05.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30717-09.html": {
-                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
-                        && (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
-                    return null;
-                }
+        quest.start(GAUEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30717-06.htm")
+                .offer("30717-01.htm")
+                .pages("30717-02.htm", "30717-03.htm", "30717-04.htm")
+                .accept("30717-05.htm");
+        quest.talk(GAUEN).atAnyStep().run(this::askForPouches);
+        quest.link(GAUEN, "30717-10.html", "30717-18.html").atAnyStep().open();
+        quest.link(GAUEN, "30717-09.html").atAnyStep().run(this::handOverOnePouch);
+        quest.link(GAUEN, "30717-11.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30717-11.html");
+        });
+        quest.link(GAUEN, "30717-14.html").atAnyStep().run(this::rewardExperience);
+        quest.link(GAUEN, "FINISH").atAnyStep().run(this::rewardAdena);
 
-                addExpAndSp(player, 31850, 0);
-                takeItems(player, CARNIVORE_SPORE, -1);
-                takeItems(player, HERBIVOROUS_SPORE, -1);
-                htmltext = event;
-                break;
-            }
-            case "30717-11.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30717-14.html": {
-                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
-                        || (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
-                    return null;
-                }
-
-                addExpAndSp(player, 45500, 2600);
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "FINISH": {
-                if ((getQuestItemsCount(player, CARNIVORE_SPORE) < 50)
-                        || (getQuestItemsCount(player, HERBIVOROUS_SPORE) < 50)) {
-                    return null;
-                }
-
-                final int value = getRandom(100);
-                int adena = 0;
-                if (value < 20) {
-                    adena = 44000;
-                    htmltext = "30717-15.html";
-                } else if (value < 70) {
-                    adena = 20950;
-                    htmltext = "30717-16.html";
-                } else {
-                    adena = 10400;
-                    htmltext = "30717-17.html";
-                }
-
-                giveAdena(player, adena, true);
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(ROTTING_TREE)
+                .atAnyStep()
+                .byKiller()
+                .run(kill -> collect(kill, HERBIVOROUS_SPORE, CARNIVORE_SPORE, 0.73));
+        quest.kill(SPORE_ZOMBIE)
+                .atAnyStep()
+                .byKiller()
+                .run(kill -> collect(kill, CARNIVORE_SPORE, HERBIVOROUS_SPORE, 0.94));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
+    private void collect(QuestKill kill, int spore, int otherSpore, double chance) {
+        if (items.collect(kill.player(), kill.npc(), spore, 1, SPORES, chance)) {
+            kill.progress().advanceQuietlyTo(isFull(kill.player(), otherSpore) ? BOTH_POUCHES_FULL : ONE_POUCH_FULL);
+        }
+    }
+
+    private void askForPouches(QuestTalk talk) {
+        final boolean herbivorous = isFull(talk.player(), HERBIVOROUS_SPORE);
+        final boolean carnivore = isFull(talk.player(), CARNIVORE_SPORE);
+        if (herbivorous && carnivore) {
+            talk.open("30717-13.html");
+        } else if (carnivore) {
+            talk.open("30717-12.html");
+        } else {
+            talk.open(herbivorous ? "30717-08.html" : "30717-07.html");
+        }
+    }
+
+    private void handOverOnePouch(QuestClick click) {
+        if (isFull(click.player(), CARNIVORE_SPORE) || isFull(click.player(), HERBIVOROUS_SPORE)) {
+            quests.rewardExperience(click.player(), 31850, 0);
+            items.takeAll(click.player(), CARNIVORE_SPORE, HERBIVOROUS_SPORE);
+            click.open("30717-09.html");
+        }
+    }
+
+    private void rewardExperience(QuestClick click) {
+        if (hasBothPouches(click.player())) {
+            quests.rewardExperience(click.player(), 45500, 2600);
+            click.progress().finishRepeatable();
+            click.open("30717-14.html");
+        }
+    }
+
+    private void rewardAdena(QuestClick click) {
+        if (!hasBothPouches(click.player())) {
             return;
         }
 
-        final int dropItem = ((npc.getId() == ROTTING_TREE) ? HERBIVOROUS_SPORE : CARNIVORE_SPORE);
-        final int otherItem = ((dropItem == HERBIVOROUS_SPORE) ? CARNIVORE_SPORE : HERBIVOROUS_SPORE);
-        if (giveItemRandomly(qs.getPlayer(), npc, dropItem, 1, 50, MONSTER_DROP_CHANCES.get(npc.getId()), true)) {
-            if (getQuestItemsCount(killer, otherItem) >= 50) {
-                qs.setCond(3);
-            } else {
-                qs.setCond(2);
-            }
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll < 20) {
+            finishWithAdena(click, 44000, "30717-15.html");
+        } else if (roll < 70) {
+            finishWithAdena(click, 20950, "30717-16.html");
+        } else {
+            finishWithAdena(click, 10400, "30717-17.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30717-01.htm" : "30717-06.htm";
-        } else if (qs.isStarted()) {
-            final boolean hasAllHerbSpores = (getQuestItemsCount(player, HERBIVOROUS_SPORE) >= 50);
-            final boolean hasAllCarnSpores = (getQuestItemsCount(player, CARNIVORE_SPORE) >= 50);
-            if (hasAllHerbSpores && hasAllCarnSpores) {
-                htmltext = "30717-13.html";
-            } else if (hasAllCarnSpores) {
-                htmltext = "30717-12.html";
-            } else if (hasAllHerbSpores) {
-                htmltext = "30717-08.html";
-            } else {
-                htmltext = "30717-07.html";
-            }
-        }
+    private void finishWithAdena(QuestClick click, int adena, String page) {
+        items.rewardAdena(click.player(), adena);
+        click.progress().finishRepeatable();
+        click.open(page);
+    }
 
-        return htmltext;
+    private boolean hasBothPouches(Player player) {
+        return isFull(player, CARNIVORE_SPORE) && isFull(player, HERBIVOROUS_SPORE);
+    }
+
+    private boolean isFull(Player player, int spore) {
+        return items.count(player, spore) >= SPORES;
     }
 }
