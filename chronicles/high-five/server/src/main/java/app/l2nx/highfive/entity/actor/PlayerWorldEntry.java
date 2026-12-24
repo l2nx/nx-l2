@@ -102,7 +102,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -112,10 +111,10 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
+import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.EntryPlace;
@@ -144,13 +143,12 @@ public final class PlayerWorldEntry {
     private static final int TRACE_HWINFO_MAX = 10_000;
 
     // Least recently used trace goes first, so a stream of new routes cannot grow the map without bound.
-    private static final LinkedHashMap<String, ClientHardwareInfoHolder> TRACE_HWINFO =
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, ClientHardwareInfoHolder> eldest) {
-                    return size() > TRACE_HWINFO_MAX;
-                }
-            };
+    private static final LinkedHashMap<String, ClientHardware> TRACE_HWINFO = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ClientHardware> eldest) {
+            return size() > TRACE_HWINFO_MAX;
+        }
+    };
 
     private PlayerWorldEntry() {}
 
@@ -584,16 +582,16 @@ public final class PlayerWorldEntry {
                                 final String trace = sb.toString();
 
                                 // Whether a hardware info packet was received during this session, before any fallback.
-                                final ClientHardwareInfoHolder freshHwInfo =
+                                final ClientHardware freshHwInfo =
                                         client.isHardwareReported() ? client.getHardwareInfo() : null;
 
-                                ClientHardwareInfoHolder hwInfo = freshHwInfo;
+                                ClientHardware hwInfo = freshHwInfo;
                                 if (hwInfo != null) {
-                                    hwInfo.store(player);
+                                    player.getAccountState().setHardware(hwInfo);
                                     TRACE_HWINFO.put(trace, hwInfo);
                                 } else {
                                     // The account's own hardware first: that of the route may be a neighbour's.
-                                    hwInfo = storedHardware(player);
+                                    hwInfo = player.getAccountState().getHardware();
                                     if (hwInfo != null) {
                                         client.rememberHardware(hwInfo);
                                         TRACE_HWINFO.put(trace, hwInfo);
@@ -621,7 +619,7 @@ public final class PlayerWorldEntry {
                                     int count = 0;
                                     for (Player plr : World.getPlayers()) {
                                         if (plr.isOnlineInt() == 1) {
-                                            final ClientHardwareInfoHolder hwi =
+                                            final ClientHardware hwi =
                                                     plr.getClient().getHardwareInfo();
                                             if ((hwi != null) && hwi.equals(hwInfo)) {
                                                 count++;
@@ -692,22 +690,6 @@ public final class PlayerWorldEntry {
                 msg.text(player.getName());
                 apprentice.tell(msg.build());
             }
-        }
-    }
-
-    /** @return {@code null} when the account has none or its text is of an older form */
-    private static ClientHardwareInfoHolder storedHardware(Player player) {
-        final String stored = player.getAccountVariables().getString(AccountVariables.HWID, null);
-        if (stored == null) {
-            return null;
-        }
-
-        try {
-            return new ClientHardwareInfoHolder(stored);
-        } catch (RuntimeException e) {
-            log.warn(
-                    "Could not parse stored hardware info for account {}: {}", player.getAccountName(), e.getMessage());
-            return null;
         }
     }
 }

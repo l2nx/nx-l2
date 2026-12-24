@@ -10,8 +10,11 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import app.l2nx.highfive.repository.account.model.AccountVariable;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
+import app.l2nx.highfive.repository.account.model.AccountHardware;
+import app.l2nx.highfive.repository.account.model.AccountPrimePoints;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -44,7 +47,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -70,7 +72,8 @@ public class StoredCharacterRepository {
     private final CharacterItemReuseRepository itemReuses;
     private final CharacterSkillSaveRepository skillSaves;
     private final CharacterPremiumRepository characterPremiums;
-    private final AccountVariableRepository accountVariables;
+    private final AccountPrimePointsRepository primePoints;
+    private final AccountHardwareRepository hardware;
     private final CharacterTransmogRepository transmogs;
     private final CharacterRebirthRepository rebirths;
     private final CharacterContactRepository contacts;
@@ -118,10 +121,7 @@ public class StoredCharacterRepository {
                 .friends(relations.findTargets(characterId, RelationType.FRIEND))
                 .blocked(relations.findTargets(characterId, RelationType.BLOCK))
                 .contacts(contactNames(characterId))
-                .accountVariables(variables(
-                        accountVariables.findAllByAccountId(accountId),
-                        row -> row.id().name(),
-                        AccountVariable::content))
+                .account(account(accountId))
                 .rebirthCount(rebirth.map(CharacterRebirth::rebirthCount).orElse(0))
                 .rebirthSkillIds(rebirth.map(CharacterRebirth::selectedSkillIds).orElse(List.of()))
                 .summons(summons.findAllByCharacterId(characterId))
@@ -139,11 +139,10 @@ public class StoredCharacterRepository {
     }
 
     // A variable stored without a value is kept by name: memory leaves it unset, so the save deletes its row.
-    private static <R> Map<String, String> variables(
-            List<R> rows, Function<R, String> name, Function<R, String> content) {
-        final Map<String, String> variables = new LinkedHashMap<>();
-        rows.forEach(row -> variables.put(name.apply(row), content.apply(row)));
-        return variables;
+    private StoredAccount account(UUID accountId) {
+        return new StoredAccount(
+                primePoints.findById(accountId).map(AccountPrimePoints::points).orElse(0L),
+                hardware.findById(accountId).map(AccountHardware::hardware).orElse(null));
     }
 
     private Map<UUID, String> contactNames(UUID characterId) {

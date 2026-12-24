@@ -78,7 +78,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
-import app.l2nx.highfive.managers.AccountVariablesManager;
+import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -115,7 +115,9 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import app.l2nx.highfive.recipe.repository.WorkshopTable;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -361,7 +363,7 @@ class PlayerLoadTest {
         }
 
         @Test
-        void load_shouldLeaveTheAccountVariablesOfTheAccount_whenARestoreStepFails() {
+        void load_shouldForgetTheAccount_whenARestoreStepFails() {
             final StoredCharacter broken =
                     stored(null).toBuilder().friends(null).build();
 
@@ -391,7 +393,7 @@ class PlayerLoadTest {
         }
 
         @Test
-        void load_shouldShareTheAccountVariables_betweenTwoCharactersOfOneAccount() {
+        void load_shouldShareTheAccount_betweenTwoCharactersOfOneAccount() {
             final UUID otherId = EntityIds.next();
 
             final List<Object> actual = inWorld(() -> {
@@ -404,9 +406,9 @@ class PlayerLoadTest {
                                 .name("Other")
                                 .build())
                         .inventory(List.of())
-                        .accountVariables(Map.of("PRIME_POINTS", "100"))
+                        .account(new StoredAccount(100, null))
                         .build());
-                return List.of(playing.getAccountVariables() == trader.getAccountVariables(), playing.getGamePoints());
+                return List.of(playing.getAccountState() == trader.getAccountState(), playing.getGamePoints());
             });
 
             assertThat(actual).containsExactly(true, 40L);
@@ -2195,7 +2197,7 @@ class PlayerLoadTest {
                 .friends(List.of(friendId))
                 .blocked(List.of())
                 .contacts(Map.of())
-                .accountVariables(Map.of())
+                .account(StoredAccount.NONE)
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
@@ -2248,9 +2250,11 @@ class PlayerLoadTest {
         singletons.put(SkillData.class, skills);
         singletons.put(ChatService.class, mock(ChatService.class));
         singletons.put(
-                AccountVariablesManager.class,
-                new AccountVariablesManager(
-                        mock(JdbcAggregateOperations.class), mock(AccountVariableRepository.class)));
+                AccountStates.class,
+                new AccountStates(
+                        mock(JdbcAggregateOperations.class),
+                        mock(AccountPrimePointsRepository.class),
+                        mock(AccountHardwareRepository.class)));
         STATIC_DATA.forEach(type -> singletons.put(type, mock(type)));
         STORES.forEach(type -> stores.put(type, mock(type)));
         singletons.putAll(stores);

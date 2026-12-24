@@ -8,7 +8,8 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.entity.PlayerTable;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -50,7 +51,8 @@ public final class StoredCharacterRepositories {
                 data.repository(CharacterItemReuseRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
                 data.repository(CharacterPremiumRepository.class),
-                data.repository(AccountVariableRepository.class),
+                data.repository(AccountPrimePointsRepository.class),
+                data.repository(AccountHardwareRepository.class),
                 data.repository(CharacterTransmogRepository.class),
                 data.repository(CharacterRebirthRepository.class),
                 data.repository(CharacterContactRepository.class),

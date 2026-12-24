@@ -30,12 +30,13 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PrimeShopManager;
-import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.AccountState;
 import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
 import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import app.l2nx.highfive.shop.view.GamePointsShown;
@@ -45,7 +46,6 @@ import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -106,8 +106,8 @@ class BuyMallProductHandlerTest {
         final PrimeShopData products = mock(PrimeShopData.class);
         when(products.getProduct(PRODUCT_ID)).thenReturn(product);
         bind(PrimeShopData.class, PrimeShopData::getInstance, products);
-        final AccountVariables variables =
-                WorldLoopExtension.callInPass(() -> new AccountVariables(accountId, Map.of()));
+        final AccountState account =
+                WorldLoopExtension.callInPass(() -> new AccountState(accountId, StoredAccount.NONE));
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(player);
         when(client.getFloodProtectors()).thenReturn(new FloodProtectors(client));
@@ -115,7 +115,7 @@ class BuyMallProductHandlerTest {
         when(player.getObjectId()).thenReturn(items.registry().handleOf(characterId));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getAccountId()).thenReturn(accountId);
-        when(player.getAccountVariables()).thenReturn(variables);
+        when(player.getAccountState()).thenReturn(account);
         when(player.getGamePoints()).thenCallRealMethod();
         doCallRealMethod().when(player).setGamePoints(anyLong());
         WorldLoopExtension.runInPass(() -> player.setGamePoints(POINTS));
@@ -171,18 +171,10 @@ class BuyMallProductHandlerTest {
                     .containsOnly(false);
         }
 
-        /** The points are kept as text in the database, and as the number that was set after that. */
-        @ParameterizedTest(name = "read from the database: {0}")
-        @ValueSource(booleans = {true, false})
-        void handle_shouldTakeThePrice_whenThePointsAreMoreThanAnIntHolds(boolean stored) {
+        @Test
+        void handle_shouldTakeThePrice_whenThePointsAreMoreThanAnIntHolds() {
             final long points = 3_000_000_000L;
-            if (stored) {
-                final AccountVariables variables = WorldLoopExtension.callInPass(
-                        () -> new AccountVariables(accountId, Map.of("PRIME_POINTS", String.valueOf(points))));
-                when(player.getAccountVariables()).thenReturn(variables);
-            } else {
-                WorldLoopExtension.runInPass(() -> player.setGamePoints(points));
-            }
+            WorldLoopExtension.runInPass(() -> player.setGamePoints(points));
 
             buy(3);
 

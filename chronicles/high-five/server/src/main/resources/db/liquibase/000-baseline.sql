@@ -1035,15 +1035,27 @@ CREATE TABLE account_secondary_passwords (
     wrong_attempts integer NOT NULL DEFAULT 0 CHECK (wrong_attempts >= 0)
 );
 
-CREATE TABLE account_variables (
-    account_id uuid NOT NULL,
-    name       text NOT NULL CHECK (name <> ''),
-    content    text CHECK (content <> ''),
-    PRIMARY KEY (account_id, name)
+CREATE TABLE account_prime_points (
+    account_id uuid PRIMARY KEY,
+    -- An account without points has no row.
+    points     bigint NOT NULL CHECK (points > 0)
 );
 
--- AccountVariables.deleteVariable drops one key for every account (daily and weekly resets).
-CREATE INDEX account_variables_name_idx ON account_variables (name);
+-- What the client of the account has reported last.
+CREATE TABLE account_hardware (
+    account_id            uuid PRIMARY KEY,
+    -- One word: punishments are kept under it.
+    mac_address           text NOT NULL CHECK (mac_address ~ '^[0-9A-Za-z:-]{1,32}$'),
+    windows_platform_id   integer NOT NULL,
+    windows_major_version integer NOT NULL,
+    windows_minor_version integer NOT NULL,
+    windows_build_number  integer NOT NULL,
+    cpu_name              text CHECK (cpu_name <> ''),
+    cpu_speed             integer NOT NULL,
+    cpu_core_count        integer NOT NULL,
+    vga_name              text CHECK (vga_name <> ''),
+    vga_driver_version    text CHECK (vga_driver_version <> '')
+);
 
 CREATE TABLE account_premiums (
     account_id uuid PRIMARY KEY,

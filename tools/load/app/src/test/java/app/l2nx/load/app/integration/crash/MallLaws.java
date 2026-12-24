@@ -30,8 +30,6 @@ final class MallLaws {
     static final int PIECE = 22_025;
     static final long PRICE_OF_A_DAY = 1_000_000;
 
-    /** The variable of the account. */
-    static final String POINTS = "PRIME_POINTS";
     /** The end of the premium the account begins with, later than any run. */
     static final String PREMIUM_BEFORE = "2100-01-01 00:00:00+00";
 
@@ -39,7 +37,7 @@ final class MallLaws {
 
     private static final String CHARACTERS = "game.characters";
     private static final String ITEMS = "game.items";
-    private static final String VARIABLES = "game.account_variables";
+    private static final String POINTS = "game.account_prime_points";
     private static final String PREMIUMS = "game.account_premiums";
     private static final String PURCHASES = "game.prime_shop_transactions";
 
@@ -137,9 +135,9 @@ final class MallLaws {
                     account = row.get("account_id");
                 }
             }
-            case VARIABLES -> {
-                if (row.get("account_id").equals(account) && POINTS.equals(row.get("name"))) {
-                    points = gone ? 0 : Long.parseLong(row.get("content"));
+            case POINTS -> {
+                if (row.get("account_id").equals(account)) {
+                    points = gone ? 0 : Long.parseLong(row.get("points"));
                 }
             }
             case PREMIUMS -> {

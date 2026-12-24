@@ -8,8 +8,8 @@ import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.AccountVariablesManager;
-import app.l2nx.highfive.mechanics.variables.AccountVariables;
+import app.l2nx.highfive.managers.AccountStates;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
 
 /**
- * One shared {@code AccountVariables} per account with a loaded character. A load pins its account while it reads its
+ * One shared {@link AccountState} per account with a loaded character. A load pins its account while it reads its
  * snapshot off the loop, so a release saving meanwhile is not shadowed by the stale snapshot. Loop-confined.
  */
 @Slf4j
@@ -29,22 +29,21 @@ public final class LoadedGameAccounts {
     private final Map<UUID, GameAccount> accounts = new HashMap<>();
 
     /**
-     * @param snapshot the variables the player's load read; dropped when the account already has a live instance
+     * @param snapshot what the player's load read; dropped when the account already has a live instance
      */
-    public AccountVariables attach(Player player, UUID accountId, Map<String, String> snapshot) {
+    public AccountState attach(Player player, UUID accountId, StoredAccount snapshot) {
         final GameAccount account = accounts.computeIfAbsent(accountId, id -> new GameAccount());
-        if (account.variables == null) {
-            account.variables = new AccountVariables(accountId, snapshot);
-            WorldPartition.writeBehind()
-                    .register(AccountVariablesManager.getInstance().aggregate(accountId, snapshot, account.variables));
+        if (account.state == null) {
+            account.state = new AccountState(accountId, snapshot);
+            WorldPartition.writeBehind().register(AccountStates.getInstance().aggregate(accountId, account.state));
         }
         account.holders.add(player);
-        return account.variables;
+        return account.state;
     }
 
     /**
-     * The last holder of an unpinned account saves it and forgets it once the save committed. A failed save keeps the
-     * variables in memory and is retried, so the next load does not read the older rows.
+     * The last holder of an unpinned account saves it and forgets it once the save committed. A failed save keeps
+     * its state in memory and is retried, so the next load does not read the older rows.
      */
     public void detach(Player player, UUID accountId) {
         final GameAccount account = accounts.get(accountId);
@@ -75,7 +74,7 @@ public final class LoadedGameAccounts {
         if (!account.unused() || account.releasing) {
             return;
         }
-        if (account.variables == null) {
+        if (account.state == null) {
             accounts.remove(accountId);
             return;
         }
@@ -84,8 +83,8 @@ public final class LoadedGameAccounts {
     }
 
     /**
-     * An account attached again while its save ran stays loaded: a character that came and left meanwhile changed the
-     * variables after the save's diff, so the account leaves memory only once a save wrote nothing.
+     * An account attached again while its save ran stays loaded: a character that came and left meanwhile changed its
+     * state after the save's diff, so the account leaves memory only once a save wrote nothing.
      */
     private void saveAndRelease(UUID accountId, GameAccount account, BackOffExecution pauses) {
         WorldPartition.writeBehind().save(accountId, CommitMode.SYNCHRONOUS, outcome -> {
@@ -103,7 +102,7 @@ public final class LoadedGameAccounts {
                 case SaveOutcome.Failed failed -> {
                     final long pause = pauses.nextBackOff();
                     log.error(
-                            "Could not save account {}; its variables stay loaded and are saved again in {} ms",
+                            "Could not save account {}; its state stays loaded and is saved again in {} ms",
                             accountId,
                             pause,
                             failed.cause());
@@ -116,7 +115,7 @@ public final class LoadedGameAccounts {
 
     private static final class GameAccount {
         private final Set<Player> holders = Collections.newSetFromMap(new IdentityHashMap<>());
-        private AccountVariables variables;
+        private AccountState state;
         private int pins;
         private boolean releasing;
 

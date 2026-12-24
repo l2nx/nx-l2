@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.skill.SkillSource;
@@ -277,7 +278,7 @@ final class StatScenario implements AutoCloseable {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .accountVariables(Map.of())
+                .account(StoredAccount.NONE)
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())

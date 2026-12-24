@@ -48,7 +48,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.integration.repository.character.StoredCharacterRepositories;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mail.WorldMail;
-import app.l2nx.highfive.managers.AccountVariablesManager;
+import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -78,8 +78,9 @@ import app.l2nx.highfive.quest.repository.QuestTable;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
 import app.l2nx.highfive.reflection.repository.ReentryTable;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
 import app.l2nx.highfive.repository.account.AccountPremiumRepository;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -272,7 +273,10 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 data.repository(SevenSignsParticipantRepository.class),
                 data.repository(SevenSignsStatusRepository.class),
                 data.template());
-        new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
+        new AccountStates(
+                data.template(),
+                data.repository(AccountPrimePointsRepository.class),
+                data.repository(AccountHardwareRepository.class));
         bindStaticData();
         final PlayerLifecycles slices = new PlayerLifecycles(List.of(
                 new QuestLog(quests),
