@@ -210,6 +210,9 @@ class LoginServerLinkTest {
 
     @AfterEach
     void stop() throws Exception {
+        if (connectReleased != null) {
+            connectReleased.countDown();
+        }
         link.destroy();
         logs.close();
         scheduler.shutdown();
@@ -500,7 +503,9 @@ class LoginServerLinkTest {
         final Thread starting = Thread.ofPlatform().start(() -> link.start(GAME_PORT));
         assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 
-        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+        // The stream opens only after this: what has ended by then has not waited for it. The limit measures nothing,
+        // it ends a hang.
+        assertTimeoutPreemptively(Duration.ofMinutes(1), () -> {
             link.accountsEntered(List.of(FIRST));
             link.reportRoute(FIRST, List.of("10.0.0.7"));
             link.accountLeft(FIRST);
@@ -852,7 +857,7 @@ class LoginServerLinkTest {
         connectEntered = null;
         entered.countDown();
         try {
-            connectReleased.await(5, TimeUnit.SECONDS);
+            connectReleased.await();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
