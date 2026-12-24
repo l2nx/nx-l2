@@ -108,6 +108,7 @@ public class AdminSiege implements IAdminCommandHandler {
                                 return false;
                             }
 
+                            ValueDeed.changes(player);
                             clan = player.getClan();
                             // Siegable and auctionable halls share the hideout id, which can be 0 for an owner.
                             if ((clan.getHideoutId() > 0)
@@ -229,6 +230,7 @@ public class AdminSiege implements IAdminCommandHandler {
                                     "castle",
                                     castle.getResidenceId(),
                                     ClanTable.getInstance().getClan(castle.getOwnerId()));
+                            ValueDeed.changes(player);
                             castle.setOwner(player.getClan());
                         }
                         break;

@@ -33,9 +33,11 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Consumer;
 
 /**
  * This class handles all siege commands: Todo: change the class name, and neaten it up
@@ -103,7 +105,19 @@ public class AdminFortSiege implements IAdminCommandHandler {
                     activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 } else {
                     ValueDeed.ownerBefore("fort", fortId, fort.getOwnerClan());
+                    final Fort given = fort;
+                    final Consumer<String> audit = ValueDeed.answerLater();
                     fort.endOfSiege(player.getClan());
+                    // It gives the fort away in the next pass, or to nobody.
+                    WorldPartition.loop()
+                            .execute(() -> audit.accept("fort %d, its owner now: %s"
+                                    .formatted(
+                                            given.getResidenceId(),
+                                            given.getOwnerClan() == null
+                                                    ? "none"
+                                                    : given.getOwnerClan().getName() + " ["
+                                                            + given.getOwnerClan()
+                                                                    .getId() + "]")));
                 }
             } else if (command.equalsIgnoreCase("admin_removefort")) {
                 final Clan clan = fort.getOwnerClan();

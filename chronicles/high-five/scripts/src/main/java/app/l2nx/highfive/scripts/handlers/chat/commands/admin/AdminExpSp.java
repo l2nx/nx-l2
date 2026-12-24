@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -130,6 +131,7 @@ public class AdminExpSp implements IAdminCommandHandler {
 
         if ((expval != 0) || (spval != 0)) {
             // Common character information
+            ValueDeed.changes(player);
             player.sendMessage("Admin is adding you " + expval + " xp and " + spval + " sp.");
             player.getStat().addExp(expval);
             player.getStat().addSp(spval);
@@ -169,6 +171,7 @@ public class AdminExpSp implements IAdminCommandHandler {
 
         if ((expval != 0) || (spval != 0)) {
             // Common character information
+            ValueDeed.changes(player);
             player.sendMessage("Admin is removing you " + expval + " xp and " + spval + " sp.");
             player.removeExpAndSp(expval, spval);
 

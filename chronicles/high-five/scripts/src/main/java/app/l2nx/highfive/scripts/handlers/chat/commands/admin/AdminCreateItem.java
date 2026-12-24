@@ -36,13 +36,13 @@ import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.view.InventoryInspected;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
-import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * This class handles following admin commands: - itemcreate = show menu - create_item <id> [num] = creates num items with respective id, if num is not specified, assumes 1.
@@ -171,23 +171,30 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 return false;
             }
 
-            for (Player onlinePlayer : World.getPlayers()) {
-                if ((activeChar != onlinePlayer)
-                        && onlinePlayer.isOnline()
-                        && ((onlinePlayer.getClient() != null)
-                                && !onlinePlayer.getClient().isDetached())) {
-                    if (ItemTransfers.give(ItemProcessType.REWARD, onlinePlayer, idval, numval, activeChar) == null) {
-                        without.add(onlinePlayer.getName());
-                        continue;
+            try {
+                for (Player onlinePlayer : World.getPlayers()) {
+                    if ((activeChar != onlinePlayer)
+                            && onlinePlayer.isOnline()
+                            && ((onlinePlayer.getClient() != null)
+                                    && !onlinePlayer.getClient().isDetached())) {
+                        final Item given =
+                                ItemTransfers.give(ItemProcessType.REWARD, onlinePlayer, idval, numval, activeChar);
+                        if ((given == null) || isAtTheLimit(given)) {
+                            without.add(onlinePlayer.getName());
+                            continue;
+                        }
+                        onlinePlayer.sendMessage(
+                                "Admin spawned " + numval + " " + template.getName() + " in your inventory.");
+                        counter++;
                     }
-                    onlinePlayer.sendMessage(
-                            "Admin spawned " + numval + " " + template.getName() + " in your inventory.");
-                    counter++;
                 }
-            }
 
+            } finally {
+                // Also for a gift that breaks off in the middle.
+                ValueDeed.add("item %d, %d each, to %d players, not or not all of it to %s"
+                        .formatted(idval, numval, counter, without));
+            }
             activeChar.sendMessage(counter + " players rewarded with " + template.getName());
-            ValueDeed.add("item %d, %d each, to %d players, not to %s".formatted(idval, numval, counter, without));
         } else if (command.startsWith("admin_delete_item")) {
             final String val = command.substring(18);
             final StringTokenizer st = new StringTokenizer(val);
@@ -217,6 +224,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     return false;
                 }
 
+                ValueDeed.changes(player);
                 if (numval == 0) {
                     numval = item.getCount();
                 }
@@ -250,6 +258,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     return false;
                 }
 
+                ValueDeed.changes(player);
                 // equip
                 if (item.isEquipable()) {
                     player.useEquippableItem(item, false);
@@ -286,19 +295,8 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 "admin_use_item");
     }
 
-    /** Who creates an item gets it; an item that is deleted or used names its owner. */
-    @Override
-    public Player valueReceiver(String command, Player player) {
-        final String[] words = command.split(" ");
-        return switch (words[0]) {
-            case "admin_create_item", "admin_create_coin", "admin_give_item_to_all" -> player;
-            case "admin_delete_item", "admin_use_item" -> {
-                final Item item = words.length > 1 ? LiveItems.find(NumberUtils.toInt(words[1])) : null;
-                final Player owner = item == null ? null : World.getPlayer(item.getOwnerId());
-                yield owner == null ? player : owner;
-            }
-            default -> IAdminCommandHandler.super.valueReceiver(command, player);
-        };
+    private static boolean isAtTheLimit(Item item) {
+        return (item.getId() == Inventory.ADENA_ID) && (item.getCount() >= PlayerConfig.MAX_ADENA);
     }
 
     /** Tells the GM why not. */
@@ -327,6 +325,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
+        ValueDeed.changes(target);
         ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
         if (activeChar != target) {
             target.sendMessage("Admin spawned " + num + " " + template.getName() + " in your inventory.");
@@ -349,6 +348,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
             return;
         }
 
+        ValueDeed.changes(target);
         final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
         if ((item != null) && item.isEnchantable() && (enchant > 0)) {
             item.setEnchantLevel(

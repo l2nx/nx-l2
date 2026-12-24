@@ -15,8 +15,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Questions;
@@ -106,12 +104,9 @@ class AdminCommandHandlerTest {
         final Player player = mock(Player.class);
         when(player.isGM()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
-        when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
-        when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         final IAdminCommandHandler gift = mock(IAdminCommandHandler.class);
         when(gift.getCommandList()).thenReturn(new String[] {"admin_gift"});
         when(gift.valueCommands()).thenReturn(marked ? Set.of("admin_gift") : Set.of());
-        when(gift.valueReceiver("admin_gift 57 1", player)).thenReturn(player);
         final AdminData rights = mock(AdminData.class);
         when(rights.hasAccess("admin_gift", player.getAccessLevel())).thenReturn(allowed);
 
@@ -133,5 +128,36 @@ class AdminCommandHandlerTest {
                     .hasSize(lines)
                     .allMatch(line -> line.endsWith(allowed ? "nothing changed" : "refused: no right to it"));
         }
+    }
+
+    @Test
+    void onCommand_shouldWriteThatItIsRefused_whenTheRightIsGoneBeforeTheCommandRuns() {
+        final Player player = mock(Player.class);
+        when(player.isGM()).thenReturn(true);
+        when(player.isOnline()).thenReturn(true);
+        final IAdminCommandHandler gift = mock(IAdminCommandHandler.class);
+        when(gift.getCommandList()).thenReturn(new String[] {"admin_gift"});
+        when(gift.valueCommands()).thenReturn(Set.of("admin_gift"));
+        final AdminData rights = mock(AdminData.class);
+        when(rights.hasAccess("admin_gift", player.getAccessLevel())).thenReturn(true, false);
+
+        try (RecordedLogs logs = RecordedLogs.of("gmvalues");
+                MockedStatic<AdminData> data = mockStatic(AdminData.class);
+                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+            data.when(AdminData::getInstance).thenReturn(rights);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            WorldLoopExtension.runInPass(() -> {
+                final AdminCommandHandler commands = new AdminCommandHandler();
+                commands.registerHandler(gift);
+                commands.onCommand(player, "admin_gift 57 1", false);
+            });
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .singleElement()
+                    .satisfies(line -> assertThat(line).endsWith("refused: no right to it"));
+        }
+        verify(gift, never()).onCommand(any(), any());
     }
 }

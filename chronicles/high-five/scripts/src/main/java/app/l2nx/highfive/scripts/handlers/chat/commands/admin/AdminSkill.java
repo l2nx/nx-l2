@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.data.xml.ClassListData;
@@ -172,6 +173,7 @@ public class AdminSkill implements IAdminCommandHandler {
             }
 
             final Player player = target.asPlayer();
+            ValueDeed.changes(player);
             LearnedSkills.forgetClass(player, PlayerClasses.of(player).getIndex());
 
             activeChar.sendSysMessage("You have removed all skills from " + player.getName() + ".");
@@ -190,6 +192,7 @@ public class AdminSkill implements IAdminCommandHandler {
             final int id = Integer.parseInt(split[1]);
             final int level = Integer.parseInt(split[2]);
             final Skill skill = SkillData.getInstance().getSkill(id, level);
+            ValueDeed.changes(activeChar);
             Skills.add(activeChar, SkillSource.GAME_MASTER, skill);
             activeChar.sendSkillList();
             activeChar.sendSysMessage("You added yourself skill " + skill.getName() + "(" + id + ") level " + level);
@@ -213,6 +216,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
         // Notify player and admin.
         final Player player = target.asPlayer();
+        ValueDeed.changes(player);
         activeChar.sendSysMessage("You gave " + player.giveAvailableSkills(includeByFs, true, includeRequiredItems)
                 + " skills to " + player.getName());
         player.sendSkillList();
@@ -244,6 +248,7 @@ public class AdminSkill implements IAdminCommandHandler {
             activeChar.tell(sm.build());
         }
 
+        ValueDeed.changes(player);
         final Map<Integer, SkillLearn> skills = SkillTreeData.getInstance().getMaxPledgeSkills(clan, includeSquad);
         for (SkillLearn s : skills.values()) {
             ClanSkillGrants.learn(clan, SkillData.getInstance().getSkill(s.getSkillId(), s.getSkillLevel()));
@@ -517,6 +522,7 @@ public class AdminSkill implements IAdminCommandHandler {
         if (player.getName().equals(activeChar.getName())) {
             player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
+            ValueDeed.changes(activeChar);
             adminSkills = learnedBy(activeChar);
             learnInstead(activeChar, learnedBy(player));
 
@@ -547,7 +553,9 @@ public class AdminSkill implements IAdminCommandHandler {
         if (adminSkills == null) {
             activeChar.sendSysMessage("You must get the skills of someone in order to do this.");
         } else {
+            ValueDeed.changes(player);
             learnInstead(player, learnedBy(activeChar));
+            ValueDeed.changes(activeChar);
             learnInstead(activeChar, adminSkills);
 
             player.sendMessage("[GM]" + activeChar.getName() + " updated your skills.");
@@ -589,6 +597,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
                 // Player's info.
                 player.sendMessage("Admin gave you the skill " + name + ".");
+                ValueDeed.changes(player);
                 LearnedSkills.learn(player, skill);
                 player.sendSkillList();
 
@@ -615,6 +624,7 @@ public class AdminSkill implements IAdminCommandHandler {
         if (skill != null) {
             final String skillname = skill.getName();
             player.sendMessage("Admin removed the skill " + skillname + " from your skills list.");
+            ValueDeed.changes(player);
             LearnedSkills.forget(player, skill.getId());
 
             // Admin information
@@ -662,6 +672,7 @@ public class AdminSkill implements IAdminCommandHandler {
         player.tell(sm.build());
         final Clan clan = player.getClan();
         clan.broadcastToOnlineMembers(sm.build());
+        ValueDeed.changes(player);
         ClanSkillGrants.learn(clan, skill);
         activeChar.sendSysMessage("You gave the Clan Skill: " + skillname + " to the clan " + clan.getName() + ".");
         clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
@@ -700,7 +711,6 @@ public class AdminSkill implements IAdminCommandHandler {
     @Override
     public Set<String> valueCommands() {
         return Set.of(
-                "admin_remove_skills",
                 "admin_add_skill",
                 "admin_remove_skill",
                 "admin_get_skills",

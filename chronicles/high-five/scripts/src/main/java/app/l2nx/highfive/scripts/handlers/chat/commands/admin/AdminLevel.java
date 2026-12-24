@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -49,6 +50,7 @@ public class AdminLevel implements IAdminCommandHandler {
         if (actualCommand.equalsIgnoreCase("admin_add_level")) {
             try {
                 if ((targetChar != null) && targetChar.isPlayable()) {
+                    ValueDeed.changes(targetChar.controller());
                     targetChar.asPlayable().getStat().addLevel(Byte.parseByte(val));
                 }
             } catch (NumberFormatException e) {
@@ -61,6 +63,7 @@ public class AdminLevel implements IAdminCommandHandler {
             }
 
             final Player targetPlayer = targetChar.asPlayer();
+            ValueDeed.changes(targetPlayer);
             int maxLevel = ExperienceData.getInstance().getMaxLevel();
             if (PlayerClasses.of(targetPlayer).isSubclassInPlay() && (PlayerConfig.MAX_SUBCLASS_LEVEL < maxLevel)) {
                 maxLevel = PlayerConfig.MAX_SUBCLASS_LEVEL;

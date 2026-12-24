@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -139,6 +140,7 @@ public class AdminEnchant implements IAdminCommandHandler {
         if (itemInstance != null) {
             final int curEnchant = itemInstance.getEnchantLevel();
 
+            ValueDeed.changes(player);
             // Set enchant value.
             int enchant = ench;
             if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {

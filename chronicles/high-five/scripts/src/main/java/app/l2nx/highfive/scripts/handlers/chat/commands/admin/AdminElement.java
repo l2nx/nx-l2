@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -124,6 +125,7 @@ public class AdminElement implements IAdminCommandHandler {
                 old = element.toString();
             }
 
+            ValueDeed.changes(player);
             // set enchant value
             player.getInventory().unEquipItemInSlot(armorType);
             if (type == -1) {
