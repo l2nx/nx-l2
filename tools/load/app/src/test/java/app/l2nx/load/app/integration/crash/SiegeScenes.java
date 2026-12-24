@@ -118,6 +118,9 @@ final class SiegeScenes {
         enter(protocol);
         CrashRunTest.await("the siege is under way", () -> count("castle_sieges") == 1);
         CrashRunTest.await("the gate is in sight", () -> marshal.sees(SiegeClient.GATE));
+        assertThat(isBesideTheMarshal())
+                .as("the attacker has entered the game on the battlefield")
+                .isFalse();
         marshal.recall(SiegeClient.NAME);
         CrashRunTest.await("the attacker is on the battlefield", this::isBesideTheMarshal);
         attacker.build("headquarters", attacker::buildHeadquarters, () -> count("castle_siege_headquarters") == 1);
