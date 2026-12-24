@@ -66,6 +66,9 @@ first in the next pass. Stats are calculated after that work, so they see what i
   Measured with that crowd (CI, 4 cores): all at once 17 ms of walks or 26 ms of blows; with 10 ms the longest pass is
   10 and 16 ms and the last client waits 19 and 36 ms, with 5 ms it waits 28 and 55 ms. With 25 ms of timers, 15 ms of
   the pass budget are left to the rest.
+- **Messages have no bound,** all that wait at the begin of a pass run in it: answers of the database and of other
+  threads, and what a task puts off to the next pass. So only what is short goes there. What is done for a crowd, or
+  for many at the same moment, is a timer or a piece of `MassWork` (§8).
 - **Whoever has had a turn goes behind all who still wait,** so under overload the order is the one in which clients
   began to wait. `l2nx.engine.pass.input.waiting` counts them.
 - **A timer may overtake input that was left over,** or a crowd that keeps asking would slow the world down. For the
