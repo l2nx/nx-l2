@@ -160,10 +160,12 @@ import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.login.ListingAttribute;
@@ -216,6 +218,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -10273,6 +10276,237 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** What a player carries slows them down in steps, and more than the most they can carry holds them. */
+    @Nested
+    @Order(3)
+    class LoadCarried {
+        private static final int POTION = 1_060;
+        private static final int WEIGHT_OF_A_POTION = 5;
+
+        private static void carry(RecordedFight fight, int permille) {
+            fight.act(() -> {
+                final Player porter = fight.creature("porter");
+                final long wanted = Math.ceilDiv((long) porter.getMaxLoad() * permille, 1_000L * WEIGHT_OF_A_POTION);
+                final long held = porter.getInventory().getInventoryItemCount(POTION, -1);
+                if (wanted > held) {
+                    fight.give(porter, POTION, wanted - held);
+                } else {
+                    Items.charge(ItemProcessType.DESTROY, porter, POTION, held - wanted, null);
+                }
+            });
+        }
+
+        private static String penalty(RecordedFight fight) {
+            final String[] penalty = new String[1];
+            fight.act(() -> {
+                final Player porter = fight.creature("porter");
+                penalty[0] = Skills.levelFrom(porter, SkillSource.WEIGHT, CommonSkill.WEIGHT_PENALTY.getId())
+                        + (porter.isOverloaded() ? " held" : "");
+            });
+            return penalty[0];
+        }
+
+        @Test
+        void penalty_shouldFollowTheLoad_upAndDown() {
+            final List<String> penalties = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("porter", PlayerClass.WARRIOR, 1));
+                for (int permille : new int[] {490, 510, 660, 670, 790, 810, 990, 1_100, 990, 700, 510, 490}) {
+                    carry(fight, permille);
+                    penalties.add(permille + ": " + penalty(fight));
+                }
+            }));
+
+            assertThat(penalties)
+                    .containsExactly(
+                            "490: 0",
+                            "510: 1",
+                            "660: 1",
+                            "670: 2",
+                            "790: 2",
+                            "810: 3",
+                            "990: 3",
+                            "1100: 4 held",
+                            "990: 3",
+                            "700: 2",
+                            "510: 1",
+                            "490: 0");
+        }
+
+        @Test
+        void penalty_shouldNotBeOfAGameMasterOnADiet() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("porter", PlayerClass.WARRIOR, 1).setDietMode(true));
+                carry(fight, 1_100);
+                assertThat(penalty(fight)).isEqualTo("0");
+            }));
+        }
+    }
+
+    /** Who wears what is above their grade fights worse for it. */
+    @Nested
+    @Order(3)
+    class GradePenalty {
+        private static final int FALCHION = 68;
+        private static final int SWORD_OF_NIGHTMARE_C = 134;
+        private static final int KRIS_B = 229;
+        private static final int ZUBEIS_BREASTPLATE_B = 357;
+        private static final int TALLUM_BLADE_A = 80;
+        private static final int GRADE_C = 2;
+
+        private static String afterPuttingOn(RecordedFight fight, int item) {
+            final String[] penalties = new String[1];
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                fight.equip(hero, item);
+                hero.updateAndBroadcastStatus();
+            });
+            fight.play(Duration.ofMillis(200));
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                penalties[0] = "weapon "
+                        + Skills.levelFrom(hero, SkillSource.GRADE_PENALTY, CommonSkill.WEAPON_GRADE_PENALTY.getId())
+                        + ", armour "
+                        + Skills.levelFrom(hero, SkillSource.GRADE_PENALTY, CommonSkill.ARMOR_GRADE_PENALTY.getId());
+            });
+            return penalties[0];
+        }
+
+        @Test
+        void penalty_shouldBeTheDistanceToTheGrade_apartForWeaponAndArmour() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> Skills.add(
+                        fight.player("hero", PlayerClass.WARRIOR, 1),
+                        SkillSource.LEARNED,
+                        SkillData.getInstance().getSkill(CommonSkill.EXPERTISE.getId(), GRADE_C)));
+
+                assertThat(afterPuttingOn(fight, FALCHION)).isEqualTo("weapon 0, armour 0");
+                assertThat(afterPuttingOn(fight, SWORD_OF_NIGHTMARE_C)).isEqualTo("weapon 0, armour 0");
+                assertThat(afterPuttingOn(fight, KRIS_B)).isEqualTo("weapon 1, armour 0");
+                assertThat(afterPuttingOn(fight, ZUBEIS_BREASTPLATE_B)).isEqualTo("weapon 1, armour 1");
+                assertThat(afterPuttingOn(fight, TALLUM_BLADE_A)).isEqualTo("weapon 2, armour 1");
+                assertThat(afterPuttingOn(fight, FALCHION)).isEqualTo("weapon 0, armour 1");
+            }));
+        }
+    }
+
+    /** Arrows come into the hand by themselves, and shots are used up swing by swing while the player keeps them on. */
+    @Nested
+    @Order(3)
+    class ShotsAndArrows {
+        private static final int FALCHION = 68;
+        private static final int BASTARD_SWORD_D = 69;
+        private static final int BOW = 13;
+        private static final int ARROW = 17;
+        private static final int SOULSHOT = 1_835;
+        private static final String SHOTS_ON = "fe0c002b07000001000000";
+        private static final String SHOTS_OFF = "fe0c002b07000000000000";
+
+        private void against(int weapon, Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 1);
+                    hero.setInvul(true);
+                    fight.equip(hero, weapon);
+                    fight.monster("dummy", 40).setInvul(true);
+                });
+                fight.record();
+                scene.accept(fight);
+            }));
+        }
+
+        private static void attack(RecordedFight fight) {
+            fight.send("hero", "1f <dummy> 00000000 00000000 00000000 00");
+            fight.play(Duration.ofSeconds(1));
+            fight.send("hero", "1f <dummy> 00000000 00000000 00000000 00");
+        }
+
+        private static long held(Player hero, int item) {
+            return hero.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static Player hero(RecordedFight fight) {
+            return fight.creature("hero");
+        }
+
+        @SuppressWarnings("unchecked")
+        private void switchShots(RecordedFight fight, boolean on) {
+            fight.act(() -> ((ContextCommandHandler<Player, SwitchAutoShots>)
+                            context.getBean(SwitchAutoShots.class.getPackageName() + ".SwitchAutoShotsHandler"))
+                    .handle(hero(fight), new SwitchAutoShots(SOULSHOT, on)));
+        }
+
+        @Test
+        void arrows_shouldComeIntoTheHand_andLeaveItEmptyAfterTheLast() {
+            against(BOW, fight -> {
+                fight.act(() -> fight.give(hero(fight), ARROW, 3));
+                fight.require(
+                        "the hand is empty",
+                        () -> hero(fight).getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null);
+
+                attack(fight);
+                fight.playUntil(() -> held(hero(fight), ARROW) == 2);
+                fight.require(
+                        "the arrows are in the hand",
+                        () -> hero(fight)
+                                        .getInventory()
+                                        .getPaperdollItem(Inventory.PAPERDOLL_LHAND)
+                                        .getId()
+                                == ARROW);
+
+                fight.playUntil(() -> held(hero(fight), ARROW) == 0);
+                fight.require(
+                        "the hand is empty again",
+                        () -> hero(fight).getInventory().getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null);
+            });
+        }
+
+        @Test
+        void shots_shouldBeUsedUp_andSwitchThemselvesOff_whenTooFewAreLeft() {
+            against(FALCHION, fight -> {
+                fight.act(() -> fight.give(hero(fight), SOULSHOT, 5));
+                switchShots(fight, true);
+                assertThat(fight.got("hero", SHOTS_ON)).isTrue();
+                fight.require("two are in the weapon", () -> held(hero(fight), SOULSHOT) == 3);
+
+                attack(fight);
+                fight.playUntil(() -> held(hero(fight), SOULSHOT) == 1);
+                fight.playUntil(() -> fight.got("hero", SHOTS_OFF));
+                fight.require("one is left", () -> held(hero(fight), SOULSHOT) == 1);
+            });
+        }
+
+        @Test
+        void shots_shouldRest_whileTheWeaponIsOfAnotherGrade() {
+            against(BASTARD_SWORD_D, fight -> {
+                fight.act(() -> fight.give(hero(fight), SOULSHOT, 5));
+                switchShots(fight, true);
+                attack(fight);
+                fight.play(Duration.ofSeconds(5));
+                assertThat(fight.got("hero", SHOTS_OFF)).isFalse();
+                fight.require("none is used", () -> held(hero(fight), SOULSHOT) == 5);
+
+                fight.act(() -> fight.equip(hero(fight), FALCHION));
+                attack(fight);
+                fight.playUntil(() -> held(hero(fight), SOULSHOT) == 3);
+            });
+        }
+
+        @Test
+        void shots_shouldNotBeUsed_onceThePlayerSwitchesThemOff() {
+            against(FALCHION, fight -> {
+                fight.act(() -> fight.give(hero(fight), SOULSHOT, 50));
+                switchShots(fight, true);
+                switchShots(fight, false);
+                assertThat(fight.got("hero", SHOTS_OFF)).isTrue();
+
+                attack(fight);
+                fight.play(Duration.ofSeconds(5));
+                fight.require("only those of the first charge are gone", () -> held(hero(fight), SOULSHOT) == 48);
+            });
         }
     }
 
