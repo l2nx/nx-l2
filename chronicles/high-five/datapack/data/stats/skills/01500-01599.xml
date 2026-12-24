@@ -154,7 +154,7 @@
 		<!-- Sacrifices oneself to allow all other party members (excluding oneself) to fully recover their HP/MP/CP and to become invincible for 15 seconds. -->
 		<icon>icon.skill1505</icon>
 		<operateType>A2</operateType>
-		<targetType>AURA_FRIENDLY</targetType>
+		<targetType>PARTY_NOTME</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>INVINCIBILITY</abnormalType>

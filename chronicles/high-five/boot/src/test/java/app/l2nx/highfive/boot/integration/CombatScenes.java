@@ -39,6 +39,8 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -1215,6 +1217,40 @@ abstract class CombatScenes extends HighFiveServerTest {
 
         private static Skill skill(int id) {
             return SkillData.getInstance().getSkill(id, 1);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class SelfSacrifice {
+        private static final int SUBLIME_SELF_SACRIFICE = 1_505;
+
+        /** By its description: "all other party members (excluding oneself)". */
+        @Test
+        void selfSacrifice_shouldReachThePartyWithoutItsCaster_andNobodyElse() {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    // The skill takes 4,000 HP.
+                    final Player hero = fight.player("hero", PlayerClass.DREADNOUGHT, 85, 1_000);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    fight.player("mate", PlayerClass.CARDINAL, 85, 1_050).joinParty(party);
+                    fight.player("stranger", PlayerClass.CARDINAL, 85, 1_100);
+                    Health.fill(hero);
+                    assertThat(app.l2nx.highfive.skill.Casts.start(
+                                    hero, SkillData.getInstance().getSkill(SUBLIME_SELF_SACRIFICE, 1), false))
+                            .isTrue();
+                });
+                fight.play(Duration.ofSeconds(8));
+
+                fight.require("the party is invincible", () -> isUnder(fight, "mate"));
+                fight.require("the caster is not", () -> !isUnder(fight, "hero"));
+                fight.require("nor a stranger beside them", () -> !isUnder(fight, "stranger"));
+            }));
+        }
+
+        private static boolean isUnder(RecordedFight fight, String name) {
+            return fight.<Player>creature(name).isAffectedBySkill(SUBLIME_SELF_SACRIFICE);
         }
     }
 
