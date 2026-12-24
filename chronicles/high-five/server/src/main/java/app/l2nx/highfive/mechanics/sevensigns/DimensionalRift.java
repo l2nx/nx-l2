@@ -213,13 +213,17 @@ public class DimensionalRift {
         createTeleporterTimer(false);
     }
 
+    private boolean areTooFewInside() {
+        return (party.getMemberCount() - left.size()) < GeneralConfig.RIFT_MIN_PARTY_SIZE;
+    }
+
     public void partyMemberExited(Player player) {
         WorldPartition.assertOwner();
         deadMemberList.remove(player);
 
         left.remove(player);
 
-        if ((party.getMemberCount() < GeneralConfig.RIFT_MIN_PARTY_SIZE) || (party.getMemberCount() == 1)) {
+        if (areTooFewInside() || (party.getMemberCount() == 1)) {
             end();
         }
     }
@@ -377,7 +381,7 @@ public class DimensionalRift {
         }
 
         deadMemberList.add(player);
-        if ((party.getMemberCount() - left.size()) < GeneralConfig.RIFT_MIN_PARTY_SIZE) {
+        if (areTooFewInside()) {
             end();
         }
     }
