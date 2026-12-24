@@ -29,6 +29,7 @@ final class Holdings {
 
     static Holdings of(Player player) {
         final Map<String, Object> values = new LinkedHashMap<>();
+        values.put("access level", player.getAccessLevel().getLevel());
         values.put("class", player.getPlayerClass());
         values.put("level", player.getLevel());
         values.put("exp", player.getExp());
