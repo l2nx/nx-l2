@@ -8,6 +8,8 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -70,14 +72,14 @@ public final class ScriptRegistration {
     /** From now on the script is asked. @param conflicts gets one line for each first talk another script answers */
     void react(List<String> conflicts) {
         for (ConsumerEventListener listener : listeners) {
-            final NpcTemplate template = (NpcTemplate) listener.getContainer();
             if (listener.getType() == EventType.ON_NPC_FIRST_TALK) {
+                final NpcTemplate template = (NpcTemplate) listener.getContainer();
                 template.getListeners(EventType.ON_NPC_FIRST_TALK)
                         .forEach(other -> conflicts.add(script.getClass().getName() + ": the first talk with the NPC "
                                 + template.getId() + " belongs to "
                                 + other.getOwner().getClass().getName()));
             }
-            template.addListener(listener);
+            listener.getContainer().addListener(listener);
         }
         listeners.clear();
     }
@@ -93,6 +95,20 @@ public final class ScriptRegistration {
     /** For a scope such as a reflection or an event: outside it the script is not asked. */
     public NpcHooks npcWhen(Predicate<Npc> scope, int... npcIds) {
         return new NpcHooks(this, scope, npcIds);
+    }
+
+    public ZoneHooks zone(int... zoneIds) {
+        return new ZoneHooks(this, zoneIds);
+    }
+
+    <E extends IBaseEvent> void listenToZone(int zoneId, EventType type, String hook, Consumer<E> handler) {
+        final ZoneType zone = ZoneManager.getInstance().getZoneById(zoneId);
+        if (zone == null) {
+            mistake("no zone " + zoneId);
+            return;
+        }
+        final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
+        listeners.add(new ConsumerEventListener(zone, type, guarded, script));
     }
 
     void addTalk(int npcId, Predicate<Npc> scope, Consumer<Talk> handler) {

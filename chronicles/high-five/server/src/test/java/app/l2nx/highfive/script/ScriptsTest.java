@@ -5,16 +5,23 @@
 package app.l2nx.highfive.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -115,6 +122,46 @@ class ScriptsTest {
         });
 
         assertThat(heard).containsSubsequence("Q00003", "Q00020", "A", "B");
+    }
+
+    @Test
+    void zone_shouldTellWhoComesAndGoes_andRefuseOneThatIsNot() {
+        final int zoneId = 40_101;
+        final ListenersContainer listeners = new ListenersContainer();
+        final ZoneType zone = mock(ZoneType.class);
+        when(zone.addListener(any())).thenAnswer(call -> listeners.addListener(call.getArgument(0)));
+        final ZoneManager zones = mock(ZoneManager.class);
+        when(zones.getZoneById(zoneId)).thenReturn(zone);
+        final Creature traveller = mock(Creature.class);
+        final List<ZoneVisit> came = new ArrayList<>();
+        final List<ZoneVisit> left = new ArrayList<>();
+        final List<String> mistakes = new ArrayList<>();
+        final Scripts several = new Scripts(new ScriptGuard(meters));
+
+        try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
+            manager.when(ZoneManager::getInstance).thenReturn(zones);
+            WorldLoopExtension.runInPass(() -> {
+                several.register(
+                        on -> {
+                            on.zone(zoneId).enter(came::add).exit(left::add);
+                            on.zone(7).enter(came::add);
+                        },
+                        "",
+                        mistakes);
+                several.react();
+                listeners
+                        .getListeners(EventType.ON_CREATURE_ZONE_ENTER)
+                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(traveller, zone), null));
+                assertThat(left).isEmpty();
+                listeners
+                        .getListeners(EventType.ON_CREATURE_ZONE_EXIT)
+                        .forEach(listener -> listener.executeEvent(new OnCreatureZoneExit(traveller, zone), null));
+            });
+        }
+
+        assertThat(came).containsExactly(new ZoneVisit(traveller, zoneId));
+        assertThat(left).containsExactly(new ZoneVisit(traveller, zoneId));
+        assertThat(mistakes).singleElement().asString().contains("no zone 7");
     }
 
     private void click(int npcId, String event) {
