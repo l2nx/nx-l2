@@ -48,10 +48,10 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
@@ -199,7 +199,13 @@ public class LastImperialTomb extends InstanceScript {
             case "FRINTEZZA_INTRO_START": {
                 later("FRINTEZZA_INTRO_1", 17000, world);
                 later("FRINTEZZA_INTRO_2", 20000, world);
-                world.broadcastPacket(new Earthquake(-87784, -155083, -9087, 45, 27));
+                world.tell(EarthquakeFelt.builder()
+                        .x(-87784)
+                        .y(-155083)
+                        .z(-9087)
+                        .intensity(45)
+                        .duration(Duration.ofSeconds(27))
+                        .build());
                 break;
             }
             case "FRINTEZZA_INTRO_1": {

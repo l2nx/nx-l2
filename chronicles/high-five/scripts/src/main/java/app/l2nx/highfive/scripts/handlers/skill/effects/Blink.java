@@ -27,7 +27,8 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.movement.Flights;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
+import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 
@@ -71,6 +72,6 @@ public class Blink extends AbstractEffect {
         effected.abortAttack();
         effected.abortCast();
         effected.setXYZ(destination);
-        effected.broadcastPacket(new ValidateLocation(effected));
+        Replication.emit(effected, PositionCorrected.of(effected));
     }
 }
