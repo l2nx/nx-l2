@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Collection;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -159,6 +161,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
             }
         }
 
+        ValueDeed.add("%d PC cafe points each to %d players".formatted(value, counter));
         return counter;
     }
 
@@ -181,5 +184,10 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(ADMIN_COMMANDS);
     }
 }

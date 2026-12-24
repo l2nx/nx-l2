@@ -35,6 +35,7 @@ import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
@@ -140,6 +141,7 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -294,6 +296,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10156,6 +10159,149 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** What a game master gives or takes is written down with what was there before and after. */
+    @Nested
+    @Order(3)
+    class ValuesOfGameMasters {
+        private static final int SWORD = 52;
+        private static final String END = "end of the scene";
+        private static final String MOVE_NO_VALUES = """
+                add_attacker add_defender add_exp_sp_to_character add_fortattacker admin admin1 admin2 admin3
+                admin4 admin5 admin6 admin7 changename character_info character_list checkolympiad clanhall
+                clanhallclosedoors clanhallopendoors clanhallteleportself clear_fortsiege_list clear_siege_list
+                config_server count_game_points current_player cw_goto cw_info cw_info_menu diet edit_character
+                enchant endfortsiege endolympiad endsiege find_account find_character find_dualbox find_ip
+                fortsiege fullfood gamepoints gmlistoff gmliston gmon itemcreate list_fortsiege_clans
+                list_siege_clans move_defenders partyinfo premium_info premium_menu rec remove_clan_penalty
+                res_monster set_cp set_hp set_mod set_mp set_pvp_flag setcolor setconfig setpk setpvp setsex
+                setsiegetime settcolor settitle show_characters show_pet_inv show_skills siege silence
+                skill_add_list skill_class skill_index skill_list skill_race spawn_doors spawn_fortdoors
+                startfortsiege startsiege strict_find_dualbox summon_info tracert tradeoff unsummon
+                """;
+
+        /** @return the lines of one command after another, the game master aims at the other player */
+        private List<String> linesOf(List<String> commands) {
+            final List<String> lines = new CopyOnWriteArrayList<>();
+            final Logger channel = (Logger) LogManager.getLogger("gmvalues");
+            final Appender appender = new AbstractAppender("values", null, null, true, Property.EMPTY_ARRAY) {
+                @Override
+                public void append(LogEvent event) {
+                    lines.add(event.getMessage().getFormattedMessage());
+                }
+            };
+            appender.start();
+            channel.addAppender(appender);
+            try {
+                StatCalculation.onLoop(() -> RecordedFight.stage(
+                        context,
+                        StatScenario::player,
+                        1,
+                        fight -> fight.act(() -> {
+                            final Player master = fight.player("master", PlayerClass.WARRIOR, 1);
+                            final Player other = fight.player("other", PlayerClass.WARRIOR, 2);
+                            for (String command : commands) {
+                                master.setTarget(other);
+                                run(master, command);
+                            }
+                        })));
+                // The logger writes in the background, in the order of the lines.
+                channel.info(END);
+                await().until(() -> lines.contains(END));
+            } finally {
+                channel.removeAppender(appender);
+                appender.stop();
+            }
+            return lines.subList(0, lines.indexOf(END));
+        }
+
+        private static void run(Player master, String command) {
+            final IAdminCommandHandler handler =
+                    AdminCommandHandler.getInstance().getHandler(command);
+            ValueDeed.run(
+                    master, handler.valueReceiver(command, master), command, () -> handler.onCommand(command, master));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource(delimiter = '|', textBlock = """
+                admin_add_game_points 100        | other  | mall points: 0 -> 100
+                admin_set_game_points 7          | other  | mall points: 0 -> 7
+                admin_add_exp_sp 0 5             | other  | sp:
+                admin_set_level 1                | other  | level:
+                admin_setfame 9                  | other  | fame: 0 -> 9
+                admin_setkarma 11                | other  | karma: 0 -> 11
+                admin_setnoble                   | other  | noble:
+                admin_sethero                    | other  | hero:
+                admin_pccafepoints set 3         | other  | PC cafe points: 0 -> 3
+                admin_give_item_target 57 10     | other  | item 57 #
+                admin_create_item 57 10          | master | item 57 #
+                admin_create_coin adena 10       | master | item 57 #
+                admin_add_skill 3 1              | other  | LEARNED skill 3: - -> 1
+                admin_add_game_points 0          | other  | nothing changed
+                admin_setfort 101                | other  | nothing changed
+                admin_res                        | master | nothing changed
+                admin_give_item_target 99999999  | other  | nothing changed
+                admin_delete_item 1 1            | master | nothing changed
+                """)
+        void command_shouldLeaveALineWithWhatItHasChanged(String command, String receiver, String change) {
+            final List<String> lines = linesOf(List.of(command));
+
+            assertThat(lines)
+                    .singleElement()
+                    .satisfies(line -> assertThat(line)
+                            .startsWith("master [")
+                            .contains(">" + receiver + " [", ">" + command + ">", change));
+        }
+
+        /** Two of one kind side by side are told apart. */
+        @Test
+        void enchant_shouldNameTheItemAndBothLevels() {
+            assertThat(linesOf(List.of("admin_create_item " + SWORD + " 1 4", "admin_destroy_all_items")))
+                    .anySatisfy(line -> assertThat(line).contains("item " + SWORD + " #", ": - -> 1 +4"))
+                    .anySatisfy(line -> assertThat(line).contains("item " + SWORD + " #", ": 1 +4 -> -"));
+        }
+
+        @Test
+        void resurrection_shouldNameWhoGotTheExperienceBack() {
+            final List<String> lines = linesOf(List.of("admin_set_level 40", "admin_kill", "admin_res"));
+
+            assertThat(lines.getLast()).contains(">admin_res>other [", "] exp: ");
+        }
+
+        @Test
+        void gift_shouldLeaveOneLine_forEverybodyWhoGotIt() {
+            assertThat(linesOf(List.of("admin_give_item_to_all 57 5")))
+                    .anySatisfy(line -> assertThat(line).contains("item 57, 5 each, to ", " players, not to ["));
+        }
+
+        /**
+         * What is marked is a command of its handler, and a new command beside it is asked about here: it moves values and is
+         * marked, or it joins the list.
+         */
+        @Test
+        void commandsBesideTheMarkedOnes_shouldAllBeKnownToMoveNoValues() {
+            final Set<String> without = StatCalculation.onLoop(() -> {
+                final Map<?, ?> handlers =
+                        (Map<?, ?>) ReflectionTestUtils.getField(AdminCommandHandler.getInstance(), "datatable");
+                final Set<String> beside = new TreeSet<>();
+                for (Object each : Set.copyOf(handlers.values())) {
+                    final IAdminCommandHandler handler = (IAdminCommandHandler) each;
+                    final Set<String> marked = handler.valueCommands();
+                    final List<String> all = List.of(handler.getCommandList());
+                    assertThat(all).containsAll(marked);
+                    if (!marked.isEmpty()) {
+                        all.stream()
+                                .filter(command -> !marked.contains(command))
+                                .map(command -> command.substring("admin_".length()))
+                                .forEach(beside::add);
+                    }
+                }
+                return beside;
+            });
+
+            assertThat(without).containsExactlyInAnyOrder(MOVE_NO_VALUES.split("\\s+"));
         }
     }
 

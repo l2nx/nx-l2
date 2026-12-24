@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 public class AdminLevel implements IAdminCommandHandler {
@@ -97,5 +98,10 @@ public class AdminLevel implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(ADMIN_COMMANDS);
     }
 }

@@ -36,6 +36,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import java.util.Locale;
+import java.util.Set;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -205,5 +206,10 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_cw_add", "admin_cw_remove");
     }
 }

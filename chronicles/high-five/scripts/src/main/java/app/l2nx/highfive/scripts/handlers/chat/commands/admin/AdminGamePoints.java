@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.Set;
 
 /**
  * Admin game point commands.
@@ -172,5 +173,10 @@ public class AdminGamePoints implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_add_game_points", "admin_set_game_points", "admin_subtract_game_points");
     }
 }

@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -72,6 +73,11 @@ public class AdminExpSp implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_add_exp_sp", "admin_remove_exp_sp");
     }
 
     private void addExpSp(Player activeChar) {

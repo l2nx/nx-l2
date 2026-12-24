@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clan.Alliances;
 import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanFounding;
@@ -35,7 +36,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Consumer;
 
 /**
  * <b>Pledge Manipulation:</b><br>
@@ -109,7 +112,12 @@ public class AdminPledge implements IAdminCommandHandler {
                         player.setClanCreateExpiryTime(0);
                         final String clanName = parameter;
                         final Player leader = player;
+                        final Consumer<String> audit = ValueDeed.answerLater();
                         ClanFounding.getInstance().found(leader, clanName, created -> {
+                            audit.accept(
+                                    created
+                                            ? "clan " + clanName + " is founded"
+                                            : "nothing changed, no clan is founded");
                             if (created) {
                                 activeChar.sendSysMessage("Clan " + clanName + " created. Leader: " + leader.getName());
                                 return;
@@ -235,6 +243,11 @@ public class AdminPledge implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(ADMIN_COMMANDS);
     }
 
     private void showMainPage(Player activeChar) {

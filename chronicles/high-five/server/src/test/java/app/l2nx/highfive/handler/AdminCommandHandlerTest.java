@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.handler;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -14,9 +15,14 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.logging.RecordedLogs;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -90,5 +96,42 @@ class AdminCommandHandlerTest {
         }
 
         verify(delete).onCommand("admin_delete 5", player);
+    }
+
+    /** The holdings of the player are played in the scenes of the server; here only whether a line is written at all. */
+    @ParameterizedTest(name = "a marked command {0}, a right to it {1}: {2} lines")
+    @CsvSource({"true, true, 1", "true, false, 1", "false, true, 0", "false, false, 0"})
+    void onCommand_shouldWriteALine_forEveryCommandThatMovesValues_alsoARefusedOne(
+            boolean marked, boolean allowed, int lines) {
+        final Player player = mock(Player.class);
+        when(player.isGM()).thenReturn(true);
+        when(player.isOnline()).thenReturn(true);
+        when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
+        when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        final IAdminCommandHandler gift = mock(IAdminCommandHandler.class);
+        when(gift.getCommandList()).thenReturn(new String[] {"admin_gift"});
+        when(gift.valueCommands()).thenReturn(marked ? Set.of("admin_gift") : Set.of());
+        when(gift.valueReceiver("admin_gift 57 1", player)).thenReturn(player);
+        final AdminData rights = mock(AdminData.class);
+        when(rights.hasAccess("admin_gift", player.getAccessLevel())).thenReturn(allowed);
+
+        try (RecordedLogs logs = RecordedLogs.of("gmvalues");
+                MockedStatic<AdminData> data = mockStatic(AdminData.class);
+                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
+            data.when(AdminData::getInstance).thenReturn(rights);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            WorldLoopExtension.runInPass(() -> {
+                final AdminCommandHandler commands = new AdminCommandHandler();
+                commands.registerHandler(gift);
+                commands.onCommand(player, "admin_gift 57 1", false);
+            });
+            WorldLoopExtension.runInPass(() -> {});
+
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .filteredOn(line -> line.contains("admin_gift 57 1"))
+                    .hasSize(lines)
+                    .allMatch(line -> line.endsWith(allowed ? "nothing changed" : "refused: no right to it"));
+        }
     }
 }
