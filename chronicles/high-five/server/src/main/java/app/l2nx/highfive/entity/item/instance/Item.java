@@ -111,10 +111,6 @@ public class Item {
 
     private Player owner;
 
-    private long initCount;
-
-    private boolean countDecrease = false;
-
     private final int id;
 
     private final ItemTemplate template;
@@ -202,19 +198,9 @@ public class Item {
         return row.count();
     }
 
-    public long getInitCount() {
-        WorldPartition.assertOwner();
-        return initCount;
-    }
-
     public long getTime() {
         WorldPartition.assertOwner();
         return row.expiresAt() == null ? -1 : row.expiresAt().toEpochMilli();
-    }
-
-    public void setCountDecrease(boolean countDecrease) {
-        WorldPartition.assertOwner();
-        this.countDecrease = countDecrease;
     }
 
     public int getObjectId() {
@@ -504,15 +490,6 @@ public class Item {
         WorldPartition.assertOwner();
         if (template instanceof Weapon) {
             return (Weapon) template;
-        }
-
-        return null;
-    }
-
-    public Armor getArmorItem() {
-        WorldPartition.assertOwner();
-        if (template instanceof Armor) {
-            return (Armor) template;
         }
 
         return null;
@@ -1135,23 +1112,6 @@ public class Item {
     public ItemEntity toEntity(UUID itemId, UUID ownerId) {
         WorldPartition.assertOwner();
         return row.toEntity(itemId, ownerId, version);
-    }
-
-    public boolean getCountDecrease() {
-        WorldPartition.assertOwner();
-        return countDecrease;
-    }
-
-    public void setInitCount(int initCount) {
-        WorldPartition.assertOwner();
-        this.initCount = initCount;
-    }
-
-    public void restoreInitCount() {
-        WorldPartition.assertOwner();
-        if (countDecrease) {
-            setCount(initCount);
-        }
     }
 
     public boolean isTimeLimitedItem() {

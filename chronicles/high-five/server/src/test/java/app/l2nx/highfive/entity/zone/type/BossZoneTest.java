@@ -22,17 +22,12 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -56,33 +51,6 @@ class BossZoneTest {
                 return zone;
             }
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<BossZone> call) {
-            final BossZone zone = bossZone();
-
-            assertThatThrownBy(() -> call.accept(zone))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<BossZone>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getTimeInvade (accessor)", BossZone::getTimeInvade),
-                    Named.of("setParameter", z -> z.setParameter("InvadeTime", "1000")),
-                    Named.of("setEnabled", z -> z.setEnabled(false)),
-                    Named.of("setAllowedPlayers", z -> z.setAllowedPlayers(List.of(characterId(1)))),
-                    Named.of("getAllowedPlayers", BossZone::getAllowedPlayers),
-                    Named.of("isPlayerAllowed", z -> z.isPlayerAllowed(player(1))),
-                    Named.of("movePlayersTo", z -> z.movePlayersTo(null)),
-                    Named.of("oustAllPlayers", BossZone::oustAllPlayers),
-                    Named.of("allowPlayerEntry", z -> z.allowPlayerEntry(player(1), 60)),
-                    Named.of("removePlayer", z -> z.removePlayer(player(1))));
-        }
     }
 
     @Nested

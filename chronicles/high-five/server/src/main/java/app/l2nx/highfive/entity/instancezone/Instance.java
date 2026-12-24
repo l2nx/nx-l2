@@ -124,11 +124,6 @@ public class Instance {
         return template.id();
     }
 
-    public int getEjectTime() {
-        WorldPartition.assertOwner();
-        return ejectTime;
-    }
-
     public void setEjectTime(int ejectTime) {
         WorldPartition.assertOwner();
         this.ejectTime = ejectTime;
@@ -198,11 +193,6 @@ public class Instance {
     public InstanceReenterType getReenterType() {
         WorldPartition.assertOwner();
         return reenterType;
-    }
-
-    public void setReenterType(InstanceReenterType reenterType) {
-        WorldPartition.assertOwner();
-        this.reenterType = reenterType;
     }
 
     /**

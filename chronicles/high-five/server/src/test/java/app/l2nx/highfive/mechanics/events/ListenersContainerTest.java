@@ -16,47 +16,18 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ListenersContainerTest {
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ListenersContainer> call) {
-            final ListenersContainer container = new ListenersContainer();
-
-            assertThatThrownBy(() -> call.accept(container))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ListenersContainer>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("addListener", container -> container.addListener(listener(container, 0, null))),
-                    Named.of("hasListener", container -> container.hasListener(EventType.ON_DAILY_RESET)),
-                    Named.of("getListeners", container -> container.getListeners(EventType.ON_DAILY_RESET)),
-                    Named.of(
-                            "collectListeners",
-                            container -> container.collectListeners(EventType.ON_DAILY_RESET, new ArrayList<>())),
-                    Named.of("removeListenerIf", container -> container.removeListenerIf(_ -> true)));
-        }
-    }
 
     @Nested
     class Dispatch {

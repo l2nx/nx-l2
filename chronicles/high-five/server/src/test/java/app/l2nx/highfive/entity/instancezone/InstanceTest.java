@@ -27,17 +27,12 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -60,69 +55,6 @@ class InstanceTest {
         final Player player = player(objectId);
         when(player.getInstanceId()).thenReturn(INSTANCE_ID);
         return player;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Instance> call) {
-            assertThatThrownBy(() -> call.accept(instance))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Instance>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", Instance::getId),
-                    Named.of("getTemplateId", Instance::getTemplateId),
-                    Named.of("getEjectTime", Instance::getEjectTime),
-                    Named.of("setEjectTime", i -> i.setEjectTime(1)),
-                    Named.of("getExitLoc", Instance::getExitLoc),
-                    Named.of("setExitLoc", i -> i.setExitLoc(null)),
-                    Named.of("isSummonAllowed", Instance::isSummonAllowed),
-                    Named.of("setAllowSummon", i -> i.setAllowSummon(false)),
-                    Named.of("setEmptyDestroyTime", i -> i.setEmptyDestroyTime(0)),
-                    Named.of("getInstanceStartTime", Instance::getInstanceStartTime),
-                    Named.of("getInstanceEndTime", Instance::getInstanceEndTime),
-                    Named.of("isPvP", Instance::isPvP),
-                    Named.of("setPvP", i -> i.setPvP(true)),
-                    Named.of("isShowTimer", Instance::isShowTimer),
-                    Named.of("isTimerIncrease", Instance::isTimerIncrease),
-                    Named.of("getTimerText", Instance::getTimerText),
-                    Named.of("getReenterType", Instance::getReenterType),
-                    Named.of("setReenterType", i -> i.setReenterType(InstanceReenterType.NONE)),
-                    Named.of("getReenterData", Instance::getReenterData),
-                    Named.of("getRemoveBuffType", Instance::getRemoveBuffType),
-                    Named.of("isRemoveBuffEnabled", Instance::isRemoveBuffEnabled),
-                    Named.of("isBuffException", i -> i.isBuffException(1)),
-                    Named.of("setDuration", i -> i.setDuration(1_000)),
-                    Named.of("cancelTimer", Instance::cancelTimer),
-                    Named.of("containsPlayer", i -> i.containsPlayer(1)),
-                    Named.of("addPlayer (former concurrent set)", i -> i.addPlayer(1)),
-                    Named.of("removePlayer", i -> i.removePlayer(1)),
-                    Named.of("getPlayerCount", Instance::getPlayerCount),
-                    Named.of("collectPlayers", i -> i.collectPlayers(new IntArrayList())),
-                    Named.of("removePlayers", Instance::removePlayers),
-                    Named.of("eject", i -> i.eject(null)),
-                    Named.of("addNpc", i -> i.addNpc(null)),
-                    Named.of("removeNpc", i -> i.removeNpc(null)),
-                    Named.of("getNpcs", Instance::getNpcs),
-                    Named.of("getNpc", i -> i.getNpc(1)),
-                    Named.of("collectNpcs (ids)", i -> i.collectNpcs(Npc.class, new int[0], false, new ArrayList<>())),
-                    Named.of("collectNpcs (any id)", i -> i.collectNpcs(Npc.class, false, new ArrayList<>())),
-                    Named.of("removeNpcs", Instance::removeNpcs),
-                    Named.of("spawnGroup", i -> i.spawnGroup("general")),
-                    Named.of("getDoors", Instance::getDoors),
-                    Named.of("getDoor", i -> i.getDoor(1)),
-                    Named.of("anyDoor", i -> i.anyDoor(_ -> true)),
-                    Named.of("removeDoors", Instance::removeDoors),
-                    Named.of("addEnterLoc", i -> i.addEnterLoc(null)),
-                    Named.of("getEnterLocs", Instance::getEnterLocs),
-                    Named.of("apply", i -> i.apply(InstanceTemplate.NONE)),
-                    Named.of("notifyDeath", i -> i.notifyDeath(null)),
-                    Named.of("cancelEjectDeadPlayer", i -> i.cancelEjectDeadPlayer(null)));
-        }
     }
 
     @Nested

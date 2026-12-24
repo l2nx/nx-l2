@@ -478,11 +478,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return false;
     }
 
-    public boolean isCubic() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     public boolean isDoor() {
         WorldPartition.assertOwner();
         return false;

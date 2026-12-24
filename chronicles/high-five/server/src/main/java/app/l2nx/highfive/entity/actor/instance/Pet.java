@@ -865,12 +865,6 @@ public class Pet extends Summon {
         return weapon != null ? weapon.getId() : 0;
     }
 
-    public int getJewel() {
-        WorldPartition.assertOwner();
-        final Item weapon = inventory.getPaperdollItem(Inventory.PAPERDOLL_NECK);
-        return weapon != null ? weapon.getId() : 0;
-    }
-
     @Override
     public short getSoulShotsPerHit() {
         WorldPartition.assertOwner();
