@@ -55,10 +55,12 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
@@ -991,14 +993,17 @@ public class RimKamaloka extends Script {
             return;
         }
 
-        for (Player player : world.getAllowed()) {
-            if ((player != null) && player.isOnline()) {
-                player.tell(ServerTextShown.builder(ScriptText.KAMALOKA_GRADE)
+        final List<Player> rewarded = world.getAllowed().stream()
+                .filter(player -> (player != null) && player.isOnline())
+                .toList();
+        Replication.tell(
+                rewarded,
+                ServerTextShown.builder(ScriptText.KAMALOKA_GRADE)
                         .number(world.getGrade())
                         .build());
-                for (int i = 0; i < reward.length; i += 2) {
-                    Items.grant(ItemProcessType.REWARD, player, reward[i], reward[i + 1], npc);
-                }
+        for (Player player : rewarded) {
+            for (int i = 0; i < reward.length; i += 2) {
+                Items.grant(ItemProcessType.REWARD, player, reward[i], reward[i + 1], npc);
             }
         }
     }

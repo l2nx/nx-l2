@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
@@ -76,19 +77,8 @@ public class DuelManager {
             }
 
             if (playerInPvP) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    playerA.getParty().collectMembers(members);
-                    for (Player temp : members) {
-                        temp.tell(ServerText.DUEL_CANCELLED_BY_PVP);
-                    }
-                }
-
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    playerB.getParty().collectMembers(members);
-                    for (Player temp : members) {
-                        temp.tell(ServerText.DUEL_CANCELLED_BY_PVP);
-                    }
-                }
+                playerA.getParty().tell(ServerTextShown.of(ServerText.DUEL_CANCELLED_BY_PVP));
+                playerB.getParty().tell(ServerTextShown.of(ServerText.DUEL_CANCELLED_BY_PVP));
                 return;
             }
         } else {

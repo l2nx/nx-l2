@@ -68,6 +68,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.view.PositionCorrected;
@@ -1030,10 +1031,10 @@ public class CrystalCaverns extends InstanceScript {
                 teleportPlayer(player, START_LOC, world.getInstanceId());
                 world.addAllowed(player);
             } else {
+                party.tell(ServerTextShown.of(ScriptText.WELCOME_TO_CRYSTAL_CAVERNS));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
-                        partyMember.tell(ScriptText.WELCOME_TO_CRYSTAL_CAVERNS);
                         teleportPlayer(partyMember, START_LOC, world.getInstanceId());
                         world.addAllowed(partyMember);
                     }

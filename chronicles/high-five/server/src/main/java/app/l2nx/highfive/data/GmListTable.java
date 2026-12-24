@@ -24,7 +24,11 @@ package app.l2nx.highfive.data;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +83,7 @@ public class GmListTable {
 
     public void broadcastMessageToGMs(String message) {
         WorldPartition.assertOwner();
-        getAllGms(true).forEach(gm -> gm.sendMessage(message));
+        Replication.tell(getAllGms(true), MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text(message)));
     }
 
     private Stream<Player> visible(boolean includeHidden) {

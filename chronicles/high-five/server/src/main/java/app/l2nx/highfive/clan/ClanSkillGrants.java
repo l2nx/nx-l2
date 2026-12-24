@@ -15,6 +15,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -39,9 +40,11 @@ public final class ClanSkillGrants {
         final MessageShown learned = MessageShown.builder(MessageKey.THE_CLAN_SKILL_S1_HAS_BEEN_ADDED)
                 .skill(skill.getId(), 1)
                 .build();
-        clan.getOnlineMembers(0).stream()
-                .filter(member -> (unit == ClanSkills.CLAN_WIDE) || (ClanMemberships.subunitOf(member) == unit))
-                .forEach(member -> member.tell(learned));
+        Replication.tell(
+                clan.getOnlineMembers(0).stream()
+                        .filter(member -> (unit == ClanSkills.CLAN_WIDE) || (ClanMemberships.subunitOf(member) == unit))
+                        .toList(),
+                learned);
         refresh(clan);
     }
 
