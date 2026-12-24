@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -47,7 +48,6 @@ import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.bosses.Anais.Anais;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
@@ -189,16 +189,13 @@ class ReadyForTheNextTest {
 
     @Test
     void foundry_shouldBeginToWork_whenHellboundGrowsLater() {
-        final HellboundEngine hellbound = mock(HellboundEngine.class);
-        final MockedStatic<HellboundEngine> engine = mockStatic(HellboundEngine.class);
-        engine.when(HellboundEngine::getInstance).thenReturn(hellbound);
-        statics.add(engine);
+        ServerValuesFixture.startEmpty();
         final AnomicFoundry script = script(AnomicFoundry.class);
         set(script, "spawned", new int[5]);
 
         WorldLoopExtension.runInPass(() -> script.onEvent("make_spawn_1", null, null));
         final List<Npc> before = List.copyOf(spawned);
-        when(hellbound.getLevel()).thenReturn(10);
+        WorldLoopExtension.runInPass(() -> new Hellbound().setLevel(10));
         endTheTimeWithoutThePlayers(script);
 
         assertThat(before).isEmpty();

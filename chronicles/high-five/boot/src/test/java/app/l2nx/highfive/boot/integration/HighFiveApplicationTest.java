@@ -10194,7 +10194,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static List<Object> names(Class<?> kind) {
             return StatCalculation.onLoop(() -> new ClassFileImporter()
-                    .importPackages("app.l2nx.highfive.scripts").stream()
+                    .importPackages("app.l2nx.highfive.scripts", "app.l2nx.highfive.hellbound").stream()
                             .filter(type -> type.getMethodCallsFromSelf().stream()
                                     .anyMatch(call -> call.getTargetOwner().isEquivalentTo(kind)
                                             && call.getName().equals("named")))

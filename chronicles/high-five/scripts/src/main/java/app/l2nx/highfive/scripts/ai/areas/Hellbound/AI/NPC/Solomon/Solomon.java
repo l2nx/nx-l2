@@ -21,14 +21,16 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Solomon;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Solomon AI.
  * @author DS
  */
 public class Solomon extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int SOLOMON = 32355;
 
@@ -38,9 +40,9 @@ public class Solomon extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        if (HellboundEngine.getInstance().getLevel() == 5) {
+        if (HELLBOUND.level() == 5) {
             return "32355-01.htm";
-        } else if (HellboundEngine.getInstance().getLevel() > 5) {
+        } else if (HELLBOUND.level() > 5) {
             return "32355-01a.htm";
         }
 
