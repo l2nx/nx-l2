@@ -9,6 +9,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
 import app.l2nx.highfive.matching.view.RoomShown;
 import app.l2nx.highfive.message.MessageParam;
@@ -28,10 +29,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ChatMappers implements P267Table {
     private final ServerTexts texts;
+    private final ChatMessageMapper lines = new ChatMessageMapper();
 
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                perViewer(
+                                ServerLineShown.class,
+                                (event, viewer) -> lines.map(
+                                        event.line(texts.text(event.key(), event.params(), viewer.language()))))
+                        .sharedByLanguage()
+                        .sizeHint(256),
                 perViewer(
                                 ScreenTextShown.class,
                                 (event, viewer) -> new ExShowScreenMessage(

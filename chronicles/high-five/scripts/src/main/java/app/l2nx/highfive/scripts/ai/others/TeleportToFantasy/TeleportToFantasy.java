@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.ai.others.TeleportToFantasy;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -82,7 +83,8 @@ public class TeleportToFantasy extends Script {
                 } else {
                     npc.say(
                             ChatType.GENERAL,
-                            "If your means of arrival was a bit unconventional, then I'll be sending you back to Rune Township, which is the nearest town.");
+                            NpcStringId
+                                    .IF_YOUR_MEANS_OF_ARRIVAL_WAS_A_BIT_UNCONVENTIONAL_THEN_I_LL_BE_SENDING_YOU_BACK_TO_RUNE_TOWNSHIP_WHICH_IS_THE_NEAREST_TOWN);
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(31320)); // Rune
                 }
             } else {
