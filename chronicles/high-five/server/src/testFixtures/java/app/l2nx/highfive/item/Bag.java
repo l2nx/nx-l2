@@ -8,9 +8,12 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 
 /** The items of the one player of a test, without an inventory behind them. */
 public final class Bag extends Items {
@@ -92,12 +95,29 @@ public final class Bag extends Items {
     }
 
     @Override
-    public boolean exchange(Player player, ItemHolder cost, List<ItemHolder> goods) {
-        if (!take(player, cost.getId(), cost.getCount())) {
-            return false;
+    public Exchanged exchange(Player player, List<ItemHolder> cost, List<ItemHolder> goods) {
+        if (!holds(cost)) {
+            return Exchanged.NOT_ENOUGH;
         }
+        cost.forEach(item -> take(player, item.getId(), item.getCount()));
         goods.forEach(item -> give(player, item.getId(), item.getCount()));
-        return true;
+        return Exchanged.DONE;
+    }
+
+    /** There is room for everything. */
+    @Override
+    public Draw exchangeForOneOf(
+            Player player, List<ItemHolder> cost, Collection<Integer> possible, Supplier<OptionalInt> draw) {
+        if (!holds(cost)) {
+            return new Draw(Exchanged.NOT_ENOUGH, OptionalInt.empty());
+        }
+        final OptionalInt drawn = draw.get();
+        exchange(player, cost, drawn.stream().mapToObj(id -> item(id, 1)).toList());
+        return new Draw(Exchanged.DONE, drawn);
+    }
+
+    private boolean holds(List<ItemHolder> items) {
+        return items.stream().allMatch(item -> counts.getOrDefault(item.getId(), 0L) >= item.getCount());
     }
 
     @Override
