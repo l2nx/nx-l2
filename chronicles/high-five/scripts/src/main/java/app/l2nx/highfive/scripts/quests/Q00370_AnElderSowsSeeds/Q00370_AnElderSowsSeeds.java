@@ -23,9 +23,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.MathUtil;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * An Elder Sows Seeds (370)
@@ -144,7 +144,7 @@ public class Q00370_AnElderSowsSeeds extends Quest {
         final long earthChapters = getQuestItemsCount(player, CHAPTER_OF_EARTH);
         final long windChapters = getQuestItemsCount(player, CHAPTER_OF_WIND);
         final long fireChapters = getQuestItemsCount(player, CHAPTER_OF_FIRE);
-        final long minCount = MathUtil.min(waterChapters, earthChapters, windChapters, fireChapters);
+        final long minCount = NumberUtils.min(waterChapters, earthChapters, windChapters, fireChapters);
         if (minCount > 0) {
             giveAdena(player, minCount * 3600, true);
         }
