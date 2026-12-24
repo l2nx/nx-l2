@@ -128,6 +128,8 @@ class CommandCostArchitectureTest {
             Map.entry(
                     Reason.BOUND_BY_THE_GAME,
                     Set.of(
+                            "CancelPetition",
+                            "SubmitPetition",
                             "DismissPartyFromChannel",
                             "DismissPartyMember",
                             "DismissPartyRoom",
@@ -152,7 +154,7 @@ class CommandCostArchitectureTest {
                             "SendPetToPickUp",
                             "ShowSkills",
                             "TakeOffItem")),
-            Map.entry(Reason.ONCE, Set.of("Authenticate", "EnterWorld", "Logout", "Restart")),
+            Map.entry(Reason.ONCE, Set.of("Authenticate", "EnterWorld", "Logout", "RatePetition", "Restart")),
             Map.entry(Reason.STAFF, Set.of("StopSnooping", "UseAdminCommand")));
 
     /** The commands of the routes that decode one of several. */
