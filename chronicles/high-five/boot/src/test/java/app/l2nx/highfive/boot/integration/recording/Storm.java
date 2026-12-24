@@ -11,6 +11,8 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.network.CrowdConnections;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -192,6 +194,16 @@ final class Storm {
                 } else {
                     player.setRunning();
                     player.getAI().setIntentionAttack(boss);
+                    // Of those who strike every fifth.
+                    if (i % 10 == 1) {
+                        final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
+                        servitor.setLifeTime(3_600_000);
+                        servitor.setLifeTimeRemaining(3_600_000);
+                        servitor.setInvul(true);
+                        player.setPet(servitor);
+                        servitor.spawnMe(player.getX() + 20, player.getY(), player.getZ());
+                        servitor.getAI().setIntentionAttack(boss);
+                    }
                 }
             }
             loop.scheduleAtFixedRate(AttackStanceTaskManager.getInstance()::run, 1_000, 1_000, TimeUnit.MILLISECONDS);
@@ -207,6 +219,13 @@ final class Storm {
                 loop.schedule(() -> timers.add(due, sinceMicros(due)), due, TimeUnit.MILLISECONDS);
             }
         });
+        final long[] fighting = new long[3];
+        fight.act(() -> all.forEach(player -> {
+            fighting[0] += player.isAttackingNow() ? 1 : 0;
+            fighting[1] += player.isMoving() ? 1 : 0;
+            fighting[2] += player.hasSummon() && player.getSummon().isAttackingNow() ? 1 : 0;
+        }));
+        say(System.getenv("PASS_FORM"), "after the run to the boss: strike " + fighting[0] + ", walk " + fighting[1] + ", servitors that strike " + fighting[2]);
         Arrays.fill(MassWork.DONE, 0);
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
