@@ -90,7 +90,7 @@ days limit · name colour · no-damage flag · peace-zone restriction.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflineTraderTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/OfflineTradeConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Offline.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/OfflineTrade.ini`, `nx-l2:chronicles/high-five/datapack/sql/character_offline_trade.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflineTraderTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/OfflineTradeConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Offline.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/OfflineTrade.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java`, `mobius-il:dist/game/config/Custom/OfflineTrade.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java`, `mobius-ess:dist/game/config/Custom/OfflineTrade.ini`
 
@@ -173,7 +173,7 @@ Sub-features: buylist data · limited stock restore · castle tax · sell · zer
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/BuyListData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/BuyListTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Shops,ShopPrices}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/{BuyFromShopHandler,SellToShopHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{BuyList,ExBuySellList}.java`, `nx-l2:chronicles/high-five/datapack/data/buylists/`, `nx-l2:chronicles/high-five/datapack/config/Custom/MerchantZeroSellPrice.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/BuyListData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/BuyListTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Shops,ShopPrices}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/{BuyFromShopHandler,SellToShopHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{BuyList,ExBuySellList}.java`, `nx-l2:chronicles/high-five/datapack/data/buylists/`, `nx-l2:chronicles/high-five/datapack/config/Custom/MerchantZeroSellPrice.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/BuyListData.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/buylist/BuyListHolder.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/BuyListData.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/buylist/{Product,ProductList}.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestBuyItem.java`
 
@@ -205,7 +205,7 @@ price (interface: tab in the shop window).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/TakeRefundHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerRefund.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExBuySellList.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/TakeRefundHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PlayerRefund.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBuySellList.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerRefund.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSellItem.java` (puts items into the container, line 173)
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestRefundItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerRefund.java`
 
@@ -237,7 +237,7 @@ Sub-features: list data · ingredient check · enchant carry-over · tax · coun
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/MultisellData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Multisells,MultisellOffers,Points}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/ExchangeByListHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Multisell.java`, `nx-l2:chronicles/high-five/datapack/data/multisell/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/MultisellData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/{Multisells,MultisellOffers,Points}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/ExchangeByListHandler.java`, `nx-l2:chronicles/high-five/datapack/data/multisell/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/MultisellData.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/MultiSellChoose.java`, `mobius-il:dist/game/data/scripts/handlers/bypass/npc/Multisell.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/MultisellData.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/holders/{MultisellListHolder,MultisellEntryHolder,PreparedMultisellListHolder}.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{MultiSellChoose,RequestMultisellList}.java`
 
@@ -268,7 +268,7 @@ At an NPC the player previews armour/weapon on the character for a few seconds (
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestPreviewItem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ShopPreviewList,ShopPreviewInfo}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Wear.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shop/command/TryOnItemsHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{ShopPreviewList,ShopPreviewInfo}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Wear.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestPreviewItem.java`, `mobius-il:dist/game/data/scripts/handlers/bypass/npc/Wear.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestPreviewItem.java`, `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/Wear.java`
 

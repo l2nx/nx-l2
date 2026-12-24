@@ -18,12 +18,12 @@ Sub-features: attachments · COD · send fee · block-list check · inbox/outbox
 | Chronicle | Present | Builds (evidence)                              | Difference                                                                                                                                                                                   |
 | --------- | ------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | no      | mobius-il, acis, l2jfrozen                     | only the Community Board mail (`MailBBSManager`, `ExMailArrived`); no in-game postbox in the Interlude client                                                                                |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, advanced | baseline: attachments only in a peace zone (`isInsideZone(PEACE)` check), `AllowMail`, `AllowAttachments`                                                                                    |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, advanced | baseline: attachments only in a peace zone (`isInsideZone(PEACE)` check), `AllowMail`, `AllowAttachments`; nx-l2: `l2nx.mail.enabled`, `l2nx.mail.attachments.enabled`                       |
 | Essence   | differs | mobius-ess, l2emu-ess                          | same limits and fee; instead of the peace-zone rule it refuses attachments in combat or when dead, refuses fake players, adds `RequestPostItemFee` / `ExPostItemFee` and `ExUnReadMailCount` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestSendPost,RequestPostItemList}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MailManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/MailMessage.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Mail.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowMail`, `AllowAttachments`)
+- `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/command/{SendMailHandler,ListMailableItemsHandler}.java`, `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/MailService.java`, `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/MailSettings.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestSendPost,RequestPostItemFee,RequestPostItemList}.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/MailManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/MailMessage.java`
 
 Packets
@@ -33,8 +33,7 @@ Packets
 | High Five | `RequestSendPost` `D0:66`, `RequestPostItemList` `D0:65`, `RequestSentPostList` `D0:6C`, `RequestSentPost` `D0:6E`, `RequestExFriendListForPostBox` `D0:87`, `RequestExAddPostFriendForPostBox` `D0:84`, `RequestExDeletePostFriendForPostBox` `D0:85`, `RequestExShowPostFriendForPostBox` `D0:86` | `ExReplyPostItemList` `FE:B2`, `ExNoticePostSent` `FE:B4`, `ExShowSentPostList` `FE:AC`, `ExReplySentPost` `FE:AD`, `ExNoticePostArrived` `FE:A9`, `ExChangePostState` `FE:B3`, `ExConfirmAddingPostFriend` `FE:D2`, `ExReceiveShowPostFriend` `FE:D3` |
 | Essence   | `RequestSendPost` `D0:63`, `RequestPostItemList` `D0:62`, `RequestPostItemFee` `D0:6D`, `RequestSentPostList` `D0:69`, `RequestSentPost` `D0:6B`                                                                                                                                                    | `ExReplyPostItemList` `FE:B3`, `ExPostItemFee` `FE:B6`, `ExNoticePostSent` `FE:B5`, `ExShowSentPostList` `FE:AD`, `ExReplySentPost` `FE:AE`, `ExUnReadMailCount` `FE:013D`, `ExNoticePostArrived` `FE:AA`, `ExChangePostState` `FE:B4`                 |
 
-Notes: the post-friend list packets are in the High Five opcode table; nx-l2 has no handler classes for them (they
-appear in the protocol catalog only). Interlude confirmed against aCis (`Mail.java` is the Community Board mail) and
+Notes: nx-l2 keeps the post-friend list in `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/command/`. Interlude confirmed against aCis (`Mail.java` is the Community Board mail) and
 L2jFrozen (`ExMailArrived`, `Post`, no postbox).
 
 Known fixes: `l2j-server@663b9d70` (2010-01-22, concurrency) — Sorry Dr.House for wrong report it was corrupted db record, not concurrency issue, adding check to prevent
@@ -55,8 +54,10 @@ Sub-features: inbox/outbox · read · take attachments · COD payment · reject 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestReceivedPostList,RequestReceivedPost,RequestPostAttachment,RequestRejectPostAttachment,RequestDeleteReceivedPost,RequestDeleteSentPost,RequestCancelPostAttachment}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MailManager.java`
-- same class names under `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets`, plus `mobius-ess:java/org/l2jmobius/gameserver/network/enums/MailType.java`
+- `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/command/{ListReceivedMailHandler,OpenReceivedMailHandler,ReceiveAttachmentsHandler,ReturnMailHandler,DeleteReceivedMailHandler,DeleteSentMailHandler,CancelMailHandler}.java`, `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/MailService.java`
+- `RequestReceivedPostList`, `RequestReceivedPost`, `RequestPostAttachment`, `RequestRejectPostAttachment`,
+  `RequestDeleteReceivedPost`, `RequestDeleteSentPost` and `RequestCancelPostAttachment` under
+  `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets`, plus `mobius-ess:java/org/l2jmobius/gameserver/network/enums/MailType.java`
 
 Packets
 
@@ -65,7 +66,8 @@ Packets
 | High Five | `RequestReceivedPostList` `D0:67`, `RequestReceivedPost` `D0:69`, `RequestPostAttachment` `D0:6A`, `RequestRejectPostAttachment` `D0:6B`, `RequestDeleteReceivedPost` `D0:68`, `RequestDeleteSentPost` `D0:6D`, `RequestCancelPostAttachment` `D0:6F` | `ExShowReceivedPostList` `FE:AA`, `ExReplyReceivedPost` `FE:AB`, `ExChangePostState` `FE:B3`, `ExNoticePostArrived` `FE:A9`                                |
 | Essence   | `RequestReceivedPostList` `D0:64`, `RequestReceivedPost` `D0:66`, `RequestPostAttachment` `D0:67`, `RequestRejectPostAttachment` `D0:68`, `RequestDeleteReceivedPost` `D0:65`, `RequestDeleteSentPost` `D0:6A`, `RequestCancelPostAttachment` `D0:6C` | `ExShowReceivedPostList` `FE:AB`, `ExReplyReceivedPost` `FE:AC`, `ExChangePostState` `FE:B4`, `ExNoticePostArrived` `FE:AA`, `ExUnReadMailCount` `FE:013D` |
 
-Notes: nx-l2 names the sender kind `MessageSenderType` (`S:network/enums/`); the Essence tree uses `MailType`.
+Notes: both nx-l2 (`nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/MailType.java`: player, system, birthday) and the Essence tree name the kind of a mail
+`MailType`.
 
 Known fixes: `l2j-server@b534a1f8` (2011-06-12, other) — Memory Leak Fix (by JIV)
 
@@ -77,15 +79,15 @@ Letters expire after 15 days (360 hours), COD letters after 12 hours; on expiry 
 the sender (marked returned) and is deleted afterwards; deletion is scheduled by a task manager.
 Sub-features: expiry timer · COD timeout · return to sender · deferred deletion.
 
-| Chronicle | Present | Builds (evidence)                    | Difference                                                                                         |
-| --------- | ------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Interlude | no      | mobius-il, acis, l2jfrozen           | —                                                                                                  |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: `EXPIRATION = 360`, `COD_EXPIRATION = 12` in `MailMessage`; `MessageDeletionTaskManager` |
-| Essence   | yes     | mobius-ess                           | same constants, same task                                                                          |
+| Chronicle | Present | Builds (evidence)                    | Difference                                                                                                                              |
+| --------- | ------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | no      | mobius-il, acis, l2jfrozen           | —                                                                                                                                       |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: `EXPIRATION = 360`, `COD_EXPIRATION = 12` in `MailMessage`; `MessageDeletionTaskManager`; nx-l2: `MailSettings`, `MailExpiry` |
+| Essence   | yes     | mobius-ess                           | same constants, same task                                                                                                               |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/MessageDeletionTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/MailMessage.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MailManager.java`
+- `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/system/MailExpiry.java`, `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/MailService.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/MessageDeletionTaskManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/MailMessage.java`
 
 Packets
@@ -106,15 +108,15 @@ ID: `mail.system-mail` · Shared: **partial**
 Mail created by the server, not by a player: rewards, auction/commission payouts, custom mailing from the
 `custom_mail` SQL table on a timer. Sub-features: custom mail table · system sender type · reward mail.
 
-| Chronicle | Present | Builds (evidence)                    | Difference                                                                                                                                                                         |
-| --------- | ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | differs | mobius-il (custom)                   | `CustomMailManager` does not create a mail: it whispers the subject and text and adds the items straight into the inventory of an online player                                    |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: `CustomMailManager` builds a `MailMessage` with `MessageSenderType` and attaches items from the `items` column (`id count enchant;...`), timer from `DatabaseQueryDelay` |
-| Essence   | yes     | mobius-ess                           | same manager plus typed system mail (`MailType`) used by commission, prime-shop gifts, rewards                                                                                     |
+| Chronicle | Present | Builds (evidence)                    | Difference                                                                                                                                                                                                                                 |
+| --------- | ------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Interlude | differs | mobius-il (custom)                   | `CustomMailManager` does not create a mail: it whispers the subject and text and adds the items straight into the inventory of an online player                                                                                            |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: `CustomMailManager` builds a `MailMessage` with `MessageSenderType` and attaches items from the `items` column (`id count enchant;...`), timer from `DatabaseQueryDelay`; nx-l2 has no such table, its code sends a `SystemMail` |
+| Essence   | yes     | mobius-ess                           | same manager plus typed system mail (`MailType`) used by commission, prime-shop gifts, rewards                                                                                                                                             |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CustomMailManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CustomMailManagerConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/CustomMailManager.ini`, `nx-l2:chronicles/high-five/datapack/sql/custom_mail.sql`
+- `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/SystemMail.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/CustomMailManager.java`, `mobius-il:dist/game/config/Custom/CustomMailManager.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/CustomMailManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/holders/MailMessage.java`
 
@@ -126,4 +128,4 @@ Packets
 | High Five | —               | `ExNoticePostArrived` `FE:A9` |
 | Essence   | —               | `ExNoticePostArrived` `FE:AA` |
 
-Notes: `CustomMailManagerEnabled = False` by default in all three.
+Notes: `CustomMailManagerEnabled = False` by default in both Mobius builds; nx-l2 has no such manager.
