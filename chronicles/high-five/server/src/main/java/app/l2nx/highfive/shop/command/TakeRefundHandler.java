@@ -21,6 +21,7 @@ import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.shop.ShopRefusal;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.model.ShopWindow;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -39,7 +40,7 @@ class TakeRefundHandler implements ContextCommandHandler<Player, TakeRefund> {
 
     @Override
     public void handle(Player player, TakeRefund command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             Shops.refuseDeal(player, ServerText.REFUNDING_TOO_FAST);
             return;
         }

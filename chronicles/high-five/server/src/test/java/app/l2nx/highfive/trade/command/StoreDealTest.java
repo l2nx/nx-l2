@@ -40,6 +40,7 @@ import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreRow;
 import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -79,7 +80,7 @@ class StoreDealTest {
         final GameClient client = mock(GameClient.class);
         final FloodProtectors limits = mock(FloodProtectors.class);
         final AccessLevel level = mock(AccessLevel.class);
-        when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(level.allowTransaction()).thenReturn(true);
         when(player.getClient()).thenReturn(client);
@@ -323,7 +324,7 @@ class StoreDealTest {
                 when(customer.isInsideRadius3D(any(), anyInt())).thenReturn(false);
                 buy(purchase(blade, 1, 0));
                 when(customer.isInsideRadius3D(any(), anyInt())).thenReturn(true);
-                when(customer.getClient().getFloodProtectors().canPerformTransaction())
+                when(customer.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION))
                         .thenReturn(false);
                 buy(purchase(blade, 1, 0));
 

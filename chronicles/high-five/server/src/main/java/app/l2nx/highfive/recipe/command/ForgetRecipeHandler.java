@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.recipe.view.RecipeBookShown;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,7 +26,7 @@ class ForgetRecipeHandler implements ContextCommandHandler<Player, ForgetRecipe>
     @Override
     public void handle(Player player, ForgetRecipe command) {
         final RecipeList recipe = RecipeData.getInstance().getRecipeList(command.recipeId());
-        if ((recipe == null) || !player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if ((recipe == null) || !player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

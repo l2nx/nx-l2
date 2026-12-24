@@ -18,6 +18,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
@@ -36,7 +37,7 @@ class WithdrawItemsHandler implements ContextCommandHandler<Player, WithdrawItem
 
     @Override
     public void handle(Player player, WithdrawItems command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.WITHDRAWING_TOO_FAST);
             return;
         }

@@ -17,6 +17,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.pet.PetBags;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -36,7 +37,7 @@ class UsePetItemHandler implements ContextCommandHandler<Player, UsePetItem> {
             return;
         }
         final Item item = pet.getInventory().getItemByObjectId(command.itemHandle());
-        if (item == null || !player.getClient().getFloodProtectors().canUseItem()) {
+        if (item == null || !player.getClient().getFloodProtectors().admits(PacketLimit.USE_ITEM)) {
             player.tell(ActionCancelled.INSTANCE);
         } else if (!item.getTemplate().isForNpc()) {
             PetBags.refuse(player, MessageKey.THIS_PET_CANNOT_USE_THIS_ITEM);
