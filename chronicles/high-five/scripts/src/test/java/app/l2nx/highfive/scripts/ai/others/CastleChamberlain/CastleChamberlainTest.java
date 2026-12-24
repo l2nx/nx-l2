@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -250,6 +252,56 @@ class CastleChamberlainTest {
 
             verify(castle).deposit(100);
             verify(inventory).planTake(eq(Inventory.ADENA_ID), eq(100L), eq(true), any());
+        }
+    }
+
+    @Nested
+    class UpgradeDoors {
+        private static final int GATE = 19210001;
+        private static final int OTHER_WING = 19210002;
+
+        private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
+        private MockedStatic<TerritoryWarManager> territoryWars;
+
+        @BeforeEach
+        void twoWingsAndAPurse() {
+            territoryWars = mockStatic(TerritoryWarManager.class);
+            territoryWars.when(TerritoryWarManager::getInstance).thenReturn(territories);
+            when(lord.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)).thenReturn(true);
+            when(lord.getAdena()).thenReturn(Long.MAX_VALUE);
+            when(castle.getDoor(GATE)).thenReturn(mock(Door.class));
+        }
+
+        @AfterEach
+        void releaseTheWar() {
+            territoryWars.close();
+        }
+
+        @Test
+        void upgradeDoorsConfirm_shouldStrengthenBothWings_inPeace() {
+            assertThat(buy()).isEqualTo("chamberlain-16.html");
+
+            verify(castle).setDoorUpgrade(GATE, 2);
+            verify(castle).setDoorUpgrade(OTHER_WING, 2);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void upgradeDoorsConfirm_shouldSellNothing_whileTheCastleIsFoughtOver(boolean inASiege) {
+            final Siege siege = mock(Siege.class);
+            when(siege.isInProgress()).thenReturn(inASiege);
+            when(castle.getSiege()).thenReturn(siege);
+            when(territories.isTWInProgress()).thenReturn(!inASiege);
+
+            assertThat(buy()).isEqualTo("chamberlain-08.html");
+            assertThat(say("siege_functions")).isEqualTo("chamberlain-08.html");
+
+            verify(castle, never()).setDoorUpgrade(anyInt(), anyInt());
+            verify(inventory, never()).planTake(anyInt(), anyLong(), eq(true), any());
+        }
+
+        private String buy() {
+            return say("upgrade_doors_confirm 1 2 " + GATE + " " + OTHER_WING);
         }
     }
 

@@ -41,6 +41,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.manor.view.CropPlanShown;
 import app.l2nx.highfive.manor.view.CropProcurementShown;
 import app.l2nx.highfive.manor.view.ManorBasicsShown;
@@ -438,6 +439,12 @@ public class CastleChamberlain extends Script {
         return false;
     }
 
+    /** Its gates are struck in a war of the territories as in a siege. */
+    private static boolean isFoughtOver(Castle castle) {
+        return castle.getSiege().isInProgress()
+                || TerritoryWarManager.getInstance().isTWInProgress();
+    }
+
     private boolean isOwner(Player player, Npc npc) {
         return player.isGM()
                 || ((player.getClan() != null)
@@ -501,7 +508,7 @@ public class CastleChamberlain extends Script {
             }
             case "siege_functions": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    if (castle.getSiege().isInProgress()) {
+                    if (isFoughtOver(castle)) {
                         htmltext = "chamberlain-08.html";
                     } else if (!isDomainFortressInContractStatus(castle.getResidenceId())) {
                         htmltext = "chamberlain-27.html";
@@ -550,7 +557,7 @@ public class CastleChamberlain extends Script {
             }
             case "upgrade_doors_confirm": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    if (castle.getSiege().isInProgress()) {
+                    if (isFoughtOver(castle)) {
                         htmltext = "chamberlain-08.html";
                     } else {
                         final int type = Integer.parseInt(st.nextToken());
