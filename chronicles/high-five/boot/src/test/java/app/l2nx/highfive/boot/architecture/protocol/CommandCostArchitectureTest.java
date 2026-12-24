@@ -109,6 +109,7 @@ class CommandCostArchitectureTest {
                             "ShowPartyOfChannel",
                             "ShowRanks",
                             "ShowReentryLocks",
+                            "ShowFortressSieges",
                             "ShowSeeds",
                             "ShowSkillEnchantPrice",
                             "ShowSkillEnchants",

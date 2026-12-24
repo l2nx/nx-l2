@@ -34,6 +34,8 @@ import app.l2nx.highfive.recipe.command.ShowWorkshop;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.siege.command.ShowSiegeAttackers;
+import app.l2nx.highfive.siege.command.ShowSiegeDefenders;
 import app.l2nx.highfive.trade.command.CloseStore;
 import java.util.Map;
 
@@ -76,6 +78,8 @@ public final class CommandCosts {
             Map.entry(ShowHennaOffers.class, COSTLY),
             Map.entry(ShowQuestLog.class, COSTLY),
             Map.entry(ShowSendableFreight.class, COSTLY),
+            Map.entry(ShowSiegeAttackers.class, COSTLY),
+            Map.entry(ShowSiegeDefenders.class, COSTLY),
             Map.entry(ShowWars.class, COSTLY),
             Map.entry(ShowWorkshop.class, COSTLY),
             // As every other packet of a store: a workshop is closed by the same command.

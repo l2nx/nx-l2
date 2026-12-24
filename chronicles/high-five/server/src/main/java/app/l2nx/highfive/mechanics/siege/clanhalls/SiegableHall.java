@@ -40,10 +40,10 @@ import app.l2nx.highfive.managers.ClanHallSiegeAggregate;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
+import app.l2nx.highfive.siege.SiegeWindows;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
 import java.util.List;
@@ -228,7 +228,7 @@ public class SiegableHall extends ClanHall {
 
     public void showSiegeInfo(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new SiegeInfo(this, player));
+        player.tell(SiegeWindows.of(this, player));
     }
 
     @Override
