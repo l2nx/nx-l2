@@ -11,6 +11,7 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
 | `instances/MithrilMine` | an instanced zone that belongs to a quest |
 | `events/MasterOfEnchanting` | a shop and an event with a period |
 | `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+| `ai/bosses/Sailren` | a raid without a field in the script: it lives on the NPC that began it, each beast knows its raid, a stored date is asked instead of awaited |
 
 ## What the API itself changes
 
