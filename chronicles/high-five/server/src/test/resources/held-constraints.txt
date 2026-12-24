@@ -88,8 +88,6 @@ character_territory_points | CHECK ((quest_count >= 0)) | server
 character_territory_points | CHECK ((ward_count >= 0)) | server
 character_transmogs | CHECK ((num_nonnulls(character_id, account_id) = 1)) | server
 character_transmogs | UNIQUE (character_id, account_id, item_template_id) NULLS NOT DISTINCT | server
-character_variables | CHECK ((content <> ''::text)) | server
-character_variables | CHECK ((name <> ''::text)) | server
 characters | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | client app.l2nx.highfive.clan.command.ClanRankCommandsTest#setMemberRank_shouldKeepTheRank_whenThereIsNoSuchOne
 characters | CHECK (((title_color >= 0) AND (title_color <= 16777215))) | client app.l2nx.highfive.character.command.RecolorTitleHandlerTest#handle_shouldChangeNothing
 characters | CHECK ((academy_join_level > 0)) | server

@@ -249,14 +249,14 @@ class CharacterRepositoryTest extends RepositoryTest {
         @Test
         void delete_shouldCascadeToChildRows() {
             final UUID id = insertCharacter();
-            JDBC.sql("INSERT INTO character_variables (character_id, name, content) VALUES (?, 'a', 'b')")
+            JDBC.sql("INSERT INTO character_script_values (character_id, script, name, value) VALUES (?, 'a', 'b', 1)")
                     .param(id)
                     .update();
 
             repository.delete(registry.handleOf(id));
 
             assertThat(count("characters", id)).isZero();
-            assertThat(count("character_variables", id)).isZero();
+            assertThat(count("character_script_values", id)).isZero();
         }
     }
 

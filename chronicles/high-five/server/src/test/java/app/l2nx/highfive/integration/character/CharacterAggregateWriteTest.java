@@ -96,7 +96,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -107,7 +106,6 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
@@ -207,7 +205,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             DATA.repository(CharacterTeleportBookmarkRepository.class);
     private final CharacterRecommendationRepository recommendationRows =
             DATA.repository(CharacterRecommendationRepository.class);
-    private final CharacterVariableRepository variableRows = DATA.repository(CharacterVariableRepository.class);
     private final CharacterContactRepository contactRows = DATA.repository(CharacterContactRepository.class);
     private final CharacterRelationRepository relationRows = DATA.repository(CharacterRelationRepository.class);
     private final CharacterPremiumItemRepository premiumItemRows =
@@ -267,7 +264,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 skillRows,
                 skillSaveRows,
                 List.of(tables),
-                variableRows,
                 contactRows,
                 relationRows,
                 premiumItemRows,
@@ -518,10 +514,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 final UUID otherId = insertCharacter();
                 final CharacterEntity loaded =
                         characterRows.findById(characterId).orElseThrow();
-                final List<CharacterVariable> variables = List.of(CharacterVariable.builder()
-                        .id(new CharacterVariable.Key(characterId, "UI_KEY_MAPPING"))
-                        .content("1,2")
-                        .build());
                 final List<CharacterContact> contacts = List.of(new CharacterContact(CharacterContact.Key.builder()
                         .characterId(characterId)
                         .contactCharacterId(otherId)
@@ -564,7 +556,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                         .buffIndex(1)
                         .build());
                 when(player.characterRow()).thenReturn(loaded);
-                when(player.variableRows()).thenReturn(variables);
                 when(player.contactRows()).thenReturn(contacts);
                 when(player.relationRows()).thenReturn(relations);
                 when(player.premiumItemRows()).thenReturn(premiumItems);
@@ -582,7 +573,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 WorldLoopExtension.passAfter(Duration.ZERO);
 
                 assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
-                assertThat(variableRows.findAllByCharacterId(characterId)).isEqualTo(variables);
                 assertThat(contactRows.findAllByCharacterId(characterId)).isEqualTo(contacts);
                 assertThat(relationRows.findAllByCharacterId(characterId)).isEqualTo(relations);
                 assertThat(premiumItemRows.findAllByCharacterId(characterId)).isEqualTo(premiumItems);
@@ -771,16 +761,18 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldFail_whenARowToUpdateIsGone_andWriteItWithTheNextOne(Loop loop) {
             final UUID characterId = insertCharacter();
-            final CharacterVariable now = CharacterVariable.builder()
-                    .id(new CharacterVariable.Key(characterId, "visits"))
-                    .content("2")
-                    .build();
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
+            when(player.getCharacterId()).thenReturn(characterId);
             when(player.characterRow()).thenReturn(loaded);
-            when(player.variableRows()).thenReturn(List.of(now));
+            final CharacterSkill saved = CharacterSkill.builder()
+                    .id(new CharacterSkill.Key(characterId, 0, 1177))
+                    .skillLevel(1)
+                    .build();
+            final CharacterSkill now = saved.toBuilder().skillLevel(2).build();
+            WorldLoopExtension.runInPass(() -> LearnedSkills.load(player, Map.of(0, List.of(now))));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
-                    .variables(Map.of("visits", "1"))
+                    .skills(Map.of(0, List.of(saved)))
                     .build();
             WorldLoopExtension.runInPass(() -> writeBehind.register(parts.aggregate(stored, player)));
 
@@ -793,7 +785,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(outcomes)
                     .extracting(outcome -> outcome.getClass().getSimpleName())
                     .containsExactly("Failed", "Committed");
-            assertThat(variableRows.findAllByCharacterId(characterId)).containsExactly(now);
+            assertThat(skillRows.findAllByCharacterId(characterId)).containsExactly(now);
         }
     }
 
@@ -1370,7 +1362,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())

@@ -217,7 +217,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
@@ -257,7 +256,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
@@ -2680,7 +2678,6 @@ public class Player extends Playable {
         player.characterId = character.id();
         final int activeClassId = character.classId();
         // Before anything asks for them: the lazy getters would read.
-        player.addScript(new PlayerVariables(character.id(), stored.variables()));
         player.addScript(
                 WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.accountVariables()));
         player.storedWorldEntry = stored.worldEntry();
@@ -2845,11 +2842,6 @@ public class Player extends Playable {
     public List<CharacterSummonSkillSave> summonSkillSaveRows() {
         WorldPartition.assertOwner();
         return SummonEffectTable.getInstance().rows(this, characterId);
-    }
-
-    public List<CharacterVariable> variableRows() {
-        WorldPartition.assertOwner();
-        return getVariables().rows();
     }
 
     public List<CharacterContact> contactRows() {
@@ -4700,12 +4692,6 @@ public class Player extends Playable {
         originalCp = cp;
         originalHp = hp;
         originalMp = mp;
-    }
-
-    public PlayerVariables getVariables() {
-        WorldPartition.assertOwner();
-        final PlayerVariables vars = getScript(PlayerVariables.class);
-        return vars != null ? vars : addScript(new PlayerVariables(characterId, Map.of()));
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */

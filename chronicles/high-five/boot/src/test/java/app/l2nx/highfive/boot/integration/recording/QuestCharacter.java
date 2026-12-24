@@ -20,9 +20,9 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.script.model.ScriptValues;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import java.nio.charset.StandardCharsets;
@@ -119,7 +119,7 @@ final class QuestCharacter {
         player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(point.level()));
         player.getStat().setSp(0);
         Health.fillHpMp(player);
-        player.addScript(new PlayerVariables(player.getCharacterId(), Map.of()));
+        ScriptValues.KEY.attach(player, ScriptValues.NONE);
         questNames.forEach(name -> QuestLog.remove(player, name));
         completed = point.completed();
         completed.forEach(name -> ScriptManager.getInstance()
@@ -238,7 +238,6 @@ final class QuestCharacter {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .accountVariables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
