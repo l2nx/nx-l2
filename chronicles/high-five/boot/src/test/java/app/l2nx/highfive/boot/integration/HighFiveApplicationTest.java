@@ -10864,6 +10864,23 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .isEqualTo(expected);
         }
 
+        /** The more, the lower the level; what a little experience is worth rounds to nothing. */
+        @ParameterizedTest(name = "{0} experience, {1}: {2} left")
+        @CsvSource({
+            "10000, first with karma, 475",
+            "100, first with karma, 500",
+            "10000000, first with karma, 0",
+            "10000, 'first with karma, first in an arena', 500",
+            "10000, nothing, 0"
+        })
+        void experience_shouldWorkKarmaOff(long exp, String words, String left) {
+            assertThat(after(words, pair -> {
+                        pair.first.getStat().addExp(exp);
+                        return Integer.toString(pair.first.getKarma());
+                    }))
+                    .isEqualTo(left);
+        }
+
         /** Seconds, 0 for no flag. */
         @ParameterizedTest(name = "{0}: {1}")
         @CsvSource(delimiter = '|', textBlock = """
