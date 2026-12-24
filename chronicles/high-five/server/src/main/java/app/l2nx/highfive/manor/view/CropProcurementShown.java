@@ -1,0 +1,47 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.manor.view;
+
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
+import java.util.List;
+import java.util.stream.Stream;
+import lombok.Builder;
+
+/**
+ * What a manor buys in a period.
+ *
+ * @param readOnly without the button that leads to the sale
+ */
+public record CropProcurementShown(int castleId, boolean readOnly, List<Row> rows) implements ViewEvent {
+    /** Nothing for a castle without a manor, nor for the next period while its plan is not approved. */
+    public static CropProcurementShown of(int castleId, boolean nextPeriod, boolean readOnly) {
+        final CastleManorManager manor = CastleManorManager.getInstance();
+        final List<CropProcure> crops =
+                nextPeriod && !manor.isManorApproved() ? null : manor.getCropProcure(castleId, nextPeriod);
+        return new CropProcurementShown(
+                castleId,
+                readOnly,
+                Stream.ofNullable(crops)
+                        .flatMap(List::stream)
+                        .map(crop -> Row.builder()
+                                .cropId(crop.getId())
+                                .left(crop.getAmount())
+                                .planned(crop.getStartAmount())
+                                .price(crop.getPrice())
+                                .reward(crop.getReward())
+                                .traits(SeedTraits.of(manor.getSeedByCrop(crop.getId())))
+                                .build())
+                        .toList());
+    }
+
+    /**
+     * @param planned how many it wanted at the start of the period
+     * @param reward 1 or 2
+     */
+    @Builder(toBuilder = true)
+    public record Row(int cropId, long left, long planned, long price, int reward, SeedTraits traits) {}
+}

@@ -41,6 +41,11 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.CastleManorManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.manor.view.CropPlanShown;
+import app.l2nx.highfive.manor.view.CropProcurementShown;
+import app.l2nx.highfive.manor.view.ManorBasicsShown;
+import app.l2nx.highfive.manor.view.SeedPlanShown;
+import app.l2nx.highfive.manor.view.SeedProductionShown;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.Id;
@@ -55,11 +60,6 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1197,17 +1197,17 @@ public class CastleChamberlain extends Script {
             switch (event.request()) {
                 case 3: // Seed info
                 {
-                    player.sendPacket(new ExShowSeedInfo(castleId, event.nextPeriod(), true));
+                    player.tell(SeedProductionShown.of(castleId, event.nextPeriod(), true));
                     break;
                 }
                 case 4: // Crop info
                 {
-                    player.sendPacket(new ExShowCropInfo(castleId, event.nextPeriod(), true));
+                    player.tell(CropProcurementShown.of(castleId, event.nextPeriod(), true));
                     break;
                 }
                 case 5: // Basic info
                 {
-                    player.sendPacket(new ExShowManorDefaultInfo(true));
+                    player.tell(ManorBasicsShown.of(true));
                     break;
                 }
                 case 7: // Seed settings
@@ -1217,7 +1217,7 @@ public class CastleChamberlain extends Script {
                         return;
                     }
 
-                    player.sendPacket(new ExShowSeedSetting(castleId));
+                    player.tell(SeedPlanShown.of(castleId));
                     break;
                 }
                 case 8: // Crop settings
@@ -1227,7 +1227,7 @@ public class CastleChamberlain extends Script {
                         return;
                     }
 
-                    player.sendPacket(new ExShowCropSetting(castleId));
+                    player.tell(CropPlanShown.of(castleId));
                     break;
                 }
                 default: {
