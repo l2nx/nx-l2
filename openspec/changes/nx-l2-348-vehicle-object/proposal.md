@@ -9,7 +9,7 @@
 
 ## What Changes
 
-- `Vehicle` is one final class on `WorldObject`, in the slice `vehicle`. `Boat`, `AirShip` and `ControllableAirShip` become data: its kind and the components `Voyage`, `Passengers` and `Helm`.
+- `Vehicle` is one final class on `WorldObject`. What a ship may do, its routes, docks and licences are in the slice `vehicle`. `Boat`, `AirShip` and `ControllableAirShip` become data: its kind and the components `Voyage`, `Passengers` and `Helm`.
 - A ship has a movement of its own: its place follows from the game time since the leg began. A pass that comes late puts it where it has to be, and every point of the way that does something (a dock, an announcement, a teleport) is still carried out, in order and once.
 - A player on board holds the handle of the ship and its place on the deck (`Aboard`); `Player` loses the two fields and their methods.
 - A full ship puts its passengers ashore in portions. Whoever waits for its turn is on board by every rule, and the ship does not leave before the last one has gone.

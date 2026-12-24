@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.vehicle.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +21,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -35,12 +36,9 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,8 +88,13 @@ class BoatPeaceTest {
         doReturn(true).when(player).isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
         doNothing().when(player).revalidateZone(anyBoolean());
-        doNothing().when(player).broadcastPacket(any());
-        doNothing().when(player).sendPacket(any(ServerPacket.class));
+        doNothing().when(player).forEachViewerPort(any());
+        doReturn(ClientPort.DETACHED).when(player).getPort();
+        final GameClient client = mock(GameClient.class);
+        doReturn(client).when(player).getClient();
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.DECK)).thenReturn(true);
+        when(client.getFloodProtectors()).thenReturn(limits);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isBoat()).thenReturn(true);
         doCallRealMethod().when(boat).isWith(any());
@@ -139,12 +142,12 @@ class BoatPeaceTest {
 
     @Test
     void boat_shouldKeepNoPeaceAshore_howeverOftenTheClientSaysThatItBoards() {
-        run(new RequestGetOnVehicle(), 3);
-        run(new RequestGetOnVehicle(), 3);
-        run(new RequestGetOnVehicle(), 3);
+        board();
+        board();
+        board();
         final String onBoard = zone();
 
-        run(new RequestGetOffVehicle(), 3);
+        leave();
 
         assertThat(onBoard).isEqualTo(PEACE);
         assertThat(zone()).isEqualTo(PVP);
@@ -153,7 +156,7 @@ class BoatPeaceTest {
     /** On foot, by a skill or a teleport: how does not matter, the player still counts as a passenger. */
     @Test
     void boat_shouldGiveNoPeace_farAwayFromIt() {
-        run(new RequestGetOnVehicle(), 3);
+        board();
         final String onBoard = zone();
 
         near(boat, false);
@@ -166,10 +169,10 @@ class BoatPeaceTest {
     /** The boarding packet again, in the middle of a fight, took the passenger back on board. */
     @Test
     void boat_shouldNotFetchAPassenger_whoIsFarAway() {
-        run(new RequestGetOnVehicle(), 3);
+        board();
         near(boat, false);
 
-        run(new RequestGetOnVehicle(), 3);
+        board();
 
         verify(player, times(1)).setXYZ(anyInt(), anyInt(), anyInt());
     }
@@ -201,7 +204,7 @@ class BoatPeaceTest {
         when(boat.isMoving()).thenReturn(atSea);
         doReturn(teleporting).when(player).isTeleporting();
 
-        run(new RequestMoveToLocationInVehicle(), 6);
+        step();
 
         assertThat(WorldLoopExtension.callInPass(player::isInBoat)).isFalse();
     }
@@ -210,7 +213,7 @@ class BoatPeaceTest {
     void boarding_shouldBeRefused_duringATeleport() {
         doReturn(true).when(player).isTeleporting();
 
-        run(new RequestGetOnVehicle(), 3);
+        board();
 
         assertThat(WorldLoopExtension.callInPass(player::isInBoat)).isFalse();
     }
@@ -223,30 +226,32 @@ class BoatPeaceTest {
                 .when(player)
                 .revalidateZone(eq(true));
 
-        run(new RequestMoveToLocationInVehicle(), 6);
-        run(new RequestGetOnVehicle(), 3);
-        run(new RequestGetOffVehicle(), 3);
+        step();
+        board();
+        leave();
 
         assertThat(told).containsExactly(PEACE, PVP);
         verify(player, never()).setInsideZone(eq(ZoneId.PEACE), anyBoolean());
     }
 
-    /** The boat, then coordinates that differ from each other. */
-    private void run(ClientPacket packet, int coordinates) {
-        final GameClient client = mock(GameClient.class);
-        when(client.getPlayer()).thenReturn(player);
-        final FloodProtectors limits = mock(FloodProtectors.class);
-        when(limits.admits(PacketLimit.DECK)).thenReturn(true);
-        when(client.getFloodProtectors()).thenReturn(limits);
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(BOAT);
-        for (int i = 0; i < coordinates; i++) {
-            frame.writeIntLE(i);
-        }
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        WorldLoopExtension.runInPass(packet::run);
+    private void board() {
+        WorldLoopExtension.runInPass(() -> new BoardBoatHandler().handle(player, new BoardBoat(BOAT, 0, 1, 2)));
+    }
+
+    private void leave() {
+        WorldLoopExtension.runInPass(() -> new LeaveBoatHandler().handle(player, new LeaveBoat(BOAT, 0, 1, 2)));
+    }
+
+    private void step() {
+        final WalkOnBoat step = WalkOnBoat.builder()
+                .boatHandle(BOAT)
+                .x(0)
+                .y(1)
+                .z(2)
+                .originX(3)
+                .originY(4)
+                .originZ(5)
+                .build();
+        WorldLoopExtension.runInPass(() -> new WalkOnBoatHandler().handle(player, step));
     }
 }

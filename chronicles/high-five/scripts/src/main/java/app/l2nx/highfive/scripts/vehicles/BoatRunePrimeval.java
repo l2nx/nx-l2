@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -71,34 +69,8 @@ public class BoatRunePrimeval extends Script implements Runnable {
     private int cycle = 0;
     private int shoutCount = 0;
 
-    private final CreatureSay ARRIVED_AT_RUNE;
-    private final CreatureSay ARRIVED_AT_RUNE_2;
-    private final CreatureSay LEAVING_RUNE;
-    private final CreatureSay ARRIVED_AT_PRIMEVAL;
-    private final CreatureSay ARRIVED_AT_PRIMEVAL_2;
-    private final CreatureSay LEAVING_PRIMEVAL;
-    private final CreatureSay BUSY_RUNE;
-
     private SoundPlayedAt runeSound;
     private SoundPlayedAt primevalSound;
-
-    public BoatRunePrimeval() {
-
-        ARRIVED_AT_RUNE = new CreatureSay(ChatType.BOAT, 801, MessageKey.WELCOME_TO_RUNE_HARBOR);
-        ARRIVED_AT_RUNE_2 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_WILL_LEAVE_FOR_PRIMEVAL_ISLE_AFTER_ANCHORING_FOR_THREE_MINUTES);
-        LEAVING_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
-        ARRIVED_AT_PRIMEVAL = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_PRIMEVAL_ISLE);
-        ARRIVED_AT_PRIMEVAL_2 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_RUNE_HARBOR_AFTER_ANCHORING_FOR_THREE_MINUTES);
-        LEAVING_PRIMEVAL = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
-        BUSY_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_PRIMEVAL_ISLE_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
-    }
 
     @Override
     public void onActivate() {
@@ -118,7 +90,11 @@ public class BoatRunePrimeval extends Script implements Runnable {
             switch (cycle) {
                 case 0: {
                     BoatManager.getInstance().releaseDock(boat);
-                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, LEAVING_RUNE);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    PRIMEVAL_DOCK,
+                                    MessageKey.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
                     BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
                     boat.payForRide(8925, 1, 34513, -38009, -3640);
                     boat.executePath(RUNE_TO_PRIMEVAL);
@@ -126,13 +102,21 @@ public class BoatRunePrimeval extends Script implements Runnable {
                 }
                 case 1: {
                     BoatManager.getInstance()
-                            .broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], ARRIVED_AT_PRIMEVAL, ARRIVED_AT_PRIMEVAL_2);
+                            .announce(
+                                    PRIMEVAL_DOCK,
+                                    RUNE_DOCK[0],
+                                    MessageKey.THE_FERRY_HAS_ARRIVED_AT_PRIMEVAL_ISLE,
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_RUNE_HARBOR_AFTER_ANCHORING_FOR_THREE_MINUTES);
                     BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
                     boat.runEngine(180000);
                     break;
                 }
                 case 2: {
-                    BoatManager.getInstance().broadcastPackets(PRIMEVAL_DOCK, RUNE_DOCK[0], LEAVING_PRIMEVAL);
+                    BoatManager.getInstance()
+                            .announce(
+                                    PRIMEVAL_DOCK,
+                                    RUNE_DOCK[0],
+                                    MessageKey.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
                     BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
                     boat.payForRide(8924, 1, 10447, -24982, -3664);
                     boat.executePath(PRIMEVAL_TO_RUNE);
@@ -141,7 +125,11 @@ public class BoatRunePrimeval extends Script implements Runnable {
                 case 3: {
                     if (BoatManager.getInstance().dockBusy(BoatManager.RUNE_HARBOR)) {
                         if (shoutCount == 0) {
-                            BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], PRIMEVAL_DOCK, BUSY_RUNE);
+                            BoatManager.getInstance()
+                                    .announce(
+                                            RUNE_DOCK[0],
+                                            PRIMEVAL_DOCK,
+                                            MessageKey.THE_FERRY_FROM_PRIMEVAL_ISLE_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
                         }
 
                         shoutCount++;
@@ -159,7 +147,12 @@ public class BoatRunePrimeval extends Script implements Runnable {
                 case 4: {
                     BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
                     BoatManager.getInstance()
-                            .broadcastPackets(RUNE_DOCK[0], PRIMEVAL_DOCK, ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2);
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    PRIMEVAL_DOCK,
+                                    MessageKey.WELCOME_TO_RUNE_HARBOR,
+                                    MessageKey
+                                            .THE_FERRY_WILL_LEAVE_FOR_PRIMEVAL_ISLE_AFTER_ANCHORING_FOR_THREE_MINUTES);
                     BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
                     boat.runEngine(180000);
                     break;
