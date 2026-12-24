@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
@@ -768,9 +769,9 @@ public final class RebirthManager {
                     LearnedSkills.forget(player, skill.getId());
                 }
             }
-            player.giveAvailableSkills(true, true, true);
+            ClassSkills.learnAll(player, true, true, true);
             if (RebirthConfig.REBIRTH_DELETE_RESTORE_TEMPORARY_SKILLS) {
-                player.regiveTemporarySkills();
+                ClassSkills.regiveTemporary(player);
             }
         } catch (Exception e) {
             log.error(

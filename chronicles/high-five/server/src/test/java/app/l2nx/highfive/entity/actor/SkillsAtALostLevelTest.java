@@ -18,6 +18,7 @@ import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -49,7 +50,7 @@ class SkillsAtALostLevelTest {
 
     @ParameterizedTest(name = "step {0} at the level {1}: {2}")
     @CsvSource({"28, 65, 28", "28, 64, 27", "28, 40, 1", "101, 65, 101", "101, 64, 27", "101, 40, 1", "130, 64, 27"})
-    void checkPlayerSkills_shouldJudgeAnEnchantedSkill_asItsLastStep(int step, int level, int left) {
+    void lower_shouldJudgeAnEnchantedSkill_asItsLastStep(int step, int level, int left) {
         known = step;
 
         checkAt(PlayerClass.ARCHMAGE, level);
@@ -58,7 +59,7 @@ class SkillsAtALostLevelTest {
     }
 
     @Test
-    void checkPlayerSkills_shouldTakeNothing_whenThePlayerHasRisenAgainInTime() {
+    void lower_shouldTakeNothing_whenThePlayerHasRisenAgainInTime() {
         known = 101;
 
         checkAt(PlayerClass.ARCHMAGE, 65);
@@ -69,7 +70,7 @@ class SkillsAtALostLevelTest {
 
     /** The level is that of the class in play, and only its skills are asked. */
     @Test
-    void checkPlayerSkills_shouldLeaveTheSkillOfAnotherClass() {
+    void lower_shouldLeaveTheSkillOfAnotherClass() {
         known = 101;
 
         checkAt(PlayerClass.DUELIST, 40);
@@ -114,7 +115,7 @@ class SkillsAtALostLevelTest {
                         known = call.<Skill>getArgument(1).getLevel();
                         return null;
                     });
-            WorldLoopExtension.runInPass(player::checkPlayerSkills);
+            WorldLoopExtension.runInPass(() -> ClassSkills.lower(player));
         }
     }
 

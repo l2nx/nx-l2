@@ -46,6 +46,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PremiumManager;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -255,7 +256,7 @@ public class HomeBoard implements IParseBoardHandler {
                 player.getStat().setLevel((byte) newLevel);
                 Health.fill(player);
                 player.broadcastUserInfo();
-                player.checkPlayerSkills(); // Adjust skills according to new level.
+                ClassSkills.lower(player); // Adjust skills according to new level.
                 returnHtml =
                         HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/delevel/complete.html");
             }
