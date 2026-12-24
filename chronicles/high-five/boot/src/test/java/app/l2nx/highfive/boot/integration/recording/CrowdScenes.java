@@ -62,8 +62,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -196,17 +198,48 @@ public final class CrowdScenes {
         return CHSiegeManager.getInstance().getSiegableHall(34);
     }
 
-    /** Of the server itself: the largest fort and the largest clan hall. */
+    /** Of the server itself: the largest fort and the largest clan hall. The spawns of a fort are the same in every siege. */
     private void siegeGuards(Object holder, String field, Runnable begins, Runnable ends) {
+        final Set<Npc> before = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int siege = 1; siege <= 3; siege++) {
             @SuppressWarnings("unchecked")
             final List<Spawn> guards = List.copyOf((Collection<Spawn>) ReflectionTestUtils.getField(holder, field));
-            final BooleanSupplier stand = () -> guards.stream().allMatch(guard -> guard.getLastSpawn() != null && guard.getLastSpawn().isSpawned());
-            say("siege " + siege + " begins, " + guards.size() + " guards", play(begins, null, stand, 20_000) + ", standing "
-                    + guards.stream().filter(guard -> guard.getLastSpawn() != null).count() + ", seen by a player on average "
-                    + guards.stream().filter(guard -> guard.getLastSpawn() != null).mapToInt(guard -> guard.getLastSpawn().viewerCount()).average().orElse(0));
+            final BooleanSupplier stand = () -> guards.stream().map(Spawn::getLastSpawn).allMatch(guard -> guard != null && guard.isSpawned() && !guard.isDead() && !before.contains(guard));
+            final String begun = play(begins, null, stand, 20_000);
+            say("siege " + siege + " begins, " + guards.size() + " guards", begun + ", new ones stand " + stand.getAsBoolean() + count(guards));
+            // One in four falls in the fight, the last ones just before the end.
+            for (int i = 0; i < guards.size(); i += 4) {
+                final Npc guard = guards.get(i).getLastSpawn();
+                fight.act(() -> guard.doDie(guard));
+                live(i < guards.size() / 2 ? 1 : 0);
+            }
+            guards.forEach(guard -> before.addAll(npcsOf(guard)));
             say("siege " + siege + " ends", play(ends, null, () -> false, 3_000));
-            settle(400);
+            // The corpses go, and who fell in the fight would come back after ten minutes.
+            live(650);
+            say("after siege " + siege, "still there" + count(guards));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Npc> npcsOf(Spawn spawn) {
+        return List.copyOf((Collection<Npc>) ReflectionTestUtils.getField(spawn, "spawnedNpcs"));
+    }
+
+    private static String count(List<Spawn> guards) {
+        return ", alive " + guards.stream().flatMap(guard -> npcsOf(guard).stream()).filter(guard -> guard.isSpawned() && !guard.isDead()).count()
+                + ", dead " + guards.stream().flatMap(guard -> npcsOf(guard).stream()).filter(guard -> guard.isSpawned() && guard.isDead()).count()
+                + ", spawns with more than one " + guards.stream().filter(guard -> npcsOf(guard).stream().filter(Npc::isSpawned).count() > 1).count();
+    }
+
+    /** With what the server looks for once a second. */
+    private void live(int seconds) {
+        for (int i = 0; i < seconds; i++) {
+            fight.act(() -> {
+                DecayTaskManager.getInstance().run();
+                RespawnTaskManager.getInstance().run();
+            });
+            settle(20);
         }
     }
 
