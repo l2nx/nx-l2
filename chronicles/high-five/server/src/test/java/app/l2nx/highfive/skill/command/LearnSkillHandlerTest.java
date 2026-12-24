@@ -34,17 +34,20 @@ import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.skill.model.TakenCertificates;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -328,16 +331,13 @@ class LearnSkillHandlerTest {
 
     @Nested
     class OfACertificate {
-        private static final String BOOK_VARIABLE = "EmergentAbility65-1";
+        private static final Certificate CERTIFICATE = new Certificate(65, 1);
 
         private final UUID bookId = UUID.randomUUID();
-        private byte subclasses;
         private MockedStatic<IdManager> ids;
 
         @BeforeEach
         void holdACertificate() {
-            subclasses = PlayerConfig.MAX_SUBCLASS;
-            PlayerConfig.MAX_SUBCLASS = 1;
             final int book = WorldLoopExtension.callInPass(
                     () -> player.getInventory().getItemByItemId(BOOK_ID).getObjectId());
             final IdManager manager = mock(IdManager.class);
@@ -350,40 +350,37 @@ class LearnSkillHandlerTest {
         @AfterEach
         void restore() {
             ids.close();
-            PlayerConfig.MAX_SUBCLASS = subclasses;
         }
 
         @Test
         void handle_shouldTeachTheSkillOfTheBook_andNoteItInItsPlace() {
-            final PlayerVariables variables = variables(bookId.toString());
-            final List<String> noted = new ArrayList<>();
-            doAnswer(_ -> noted.add(variables.getString(BOOK_VARIABLE)))
+            hold(new CertificateProof.Book(bookId));
+            final List<CertificateProof> noted = new ArrayList<>();
+            doAnswer(_ -> noted.add(Certificates.of(player).get(CERTIFICATE)))
                     .when(player)
                     .tell(SkillLearned.INSTANCE);
 
             learn(SkillTreeKind.SUBCLASS, null);
 
-            assertThat(noted).as("noted before anything is told").containsExactly(SKILL_ID + ";");
+            assertThat(noted)
+                    .as("noted before anything is told")
+                    .containsExactly(new CertificateProof.Taught(SKILL_ID));
             assertThat(isKnown()).isTrue();
             verify(learning).show(player, SkillTreeKind.SUBCLASS);
-            assertThat(WorldLoopExtension.callInPass(() -> variables.getString(BOOK_VARIABLE)))
-                    .isEqualTo(SKILL_ID + ";");
         }
 
         @Test
         void handle_shouldTakeNothing_whenTheCertificateIsUsed() {
-            variables("641;");
+            hold(new CertificateProof.Taught(641));
 
             learn(SkillTreeKind.SUBCLASS, null);
 
             assertRefused(MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
         }
 
-        private PlayerVariables variables(String book) {
-            final PlayerVariables variables = WorldLoopExtension.callInPass(
-                    () -> new PlayerVariables(UUID.randomUUID(), Map.of(BOOK_VARIABLE, book)));
-            when(player.getVariables()).thenReturn(variables);
-            return variables;
+        private void hold(CertificateProof proof) {
+            WorldLoopExtension.runInPass(
+                    () -> TakenCertificates.KEY.attach(player, TakenCertificates.NONE.with(CERTIFICATE, proof)));
         }
     }
 
