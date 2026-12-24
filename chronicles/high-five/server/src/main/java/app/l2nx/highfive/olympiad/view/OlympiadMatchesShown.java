@@ -24,7 +24,7 @@ public record OlympiadMatchesShown(List<Match> matches) implements ViewEvent {
                 .toList());
     }
 
-    /** @param fighting {@code false} while the participants still prepare */
+    /** @param fighting {@code false} before the fight and after it */
     @Builder(toBuilder = true)
     public record Match(int stadium, CompetitionType type, boolean fighting, String first, String second) {
         private static Match of(OlympiadGameTask task) {
@@ -32,7 +32,7 @@ public record OlympiadMatchesShown(List<Match> matches) implements ViewEvent {
             return Match.builder()
                     .stadium(game.getStadiumId())
                     .type(game.getType())
-                    .fighting(task.isRunning())
+                    .fighting(task.isBattleStarted())
                     .first(game.getPlayerNames()[0])
                     .second(game.getPlayerNames()[1])
                     .build();

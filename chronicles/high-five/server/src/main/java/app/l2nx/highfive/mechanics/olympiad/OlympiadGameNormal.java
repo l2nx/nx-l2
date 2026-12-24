@@ -341,6 +341,12 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                     }
                 }
 
+                if (!playerOne.isDefaulted()) {
+                    list1.add(resultOf(playerOne, damageP1, 0));
+                } else if (!playerTwo.isDefaulted()) {
+                    list2.add(resultOf(playerTwo, damageP2, 0));
+                }
+
                 stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
                 return;
             } catch (Exception e) {
