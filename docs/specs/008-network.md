@@ -513,7 +513,11 @@ Nothing is sent this way any more: every answer is a view event.
     at once with a queue of `max-queued-hashes`; past it a login is told "system error, log in later" and counts as no
     failure. **The queue is the limit of the wait,** at most about 10 s, since a refused player types the password
     again: 1,000 who come within 5 s make the last one wait 7.9 s (two storms, about 85 hashes a second beside a busy
-    game server). The login server runs 4 at once with `-Xmx512m`, 129 a second, where such a thousand needs 67. With
+    game server). The login server runs half of the processors at once, at most 4: with `-Xmx512m` 4 do 129 a second, where such
+    a thousand needs 67. With all four processors of a machine the game server on it waited for one, and its world stood
+    for up to 381 ms when a dozen players came at once; with two of them for up to 206. That costs the last of 500 players
+    2 s: 11.5 instead of 9.6, on 4 cores with two busy. **On such a machine the wait is longer than 10 s:** about 43 a
+    second, so the last of 1,000 waits about 23 s ([#529](https://github.com/l2nx/nx-l2/issues/529)). With
     256 MB it is 105, and 8 at once are no faster than 4, since the garbage of the hashes comes faster than ZGC takes it
     away; Serial and Parallel did about 80 there. The game server runs 2, which take cores from its world loop, for the
     [secondary password](012-client-input.md#37-an-attempt-at-the-secondary-password-is-counted-before-it-is-checked)

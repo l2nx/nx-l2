@@ -217,7 +217,7 @@ public class LoginServer implements SmartLifecycle {
             LoginProperties.Client client, PasswordProperties passwords, Duration closeWait, MeterRegistry registry) {
         return new BlockingTaskExecutor(
                 "l2nx-login-tasks",
-                client.maxConcurrentTasks() + passwords.maxConcurrentHashes() + passwords.maxQueuedHashes(),
+                client.maxConcurrentTasks() + passwords.hashesAtOnce() + passwords.maxQueuedHashes(),
                 closeWait,
                 registry);
     }

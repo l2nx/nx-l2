@@ -62,10 +62,10 @@ Account passwords and the secondary password of the character selection are stor
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
 hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
 
-| Key                                   | Login server | Game server | Meaning                                              |
-| ------------------------------------- | ------------ | ----------- | ---------------------------------------------------- |
-| `l2nx.password.max-concurrent-hashes` | `4`          | `2`         | hashes that run at once; the others wait their turn  |
-| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again  |
+| Key                                   | Login server | Game server | Meaning                                                                                          |
+| ------------------------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------ |
+| `l2nx.password.max-concurrent-hashes` | `0`          | `2`         | hashes that run at once; the others wait their turn. `0` takes half of the processors, at most 4 |
+| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again                                              |
 
 The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
 Measured on a desktop processor with nothing else running, hashes a second:
@@ -83,7 +83,9 @@ measured alone only, in the table above, not in such a rush of players. The defa
 
 `max-queued-hashes` decides how long a player may wait before the login server says "try again". When 1,000 players came
 back within five seconds, on the same processor with the game server and the database at work beside it, the login server
-did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion. The wait is the timer `executor.idle` with
+did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion: with four
+processors, half of them busy with other work, the login server does about 43 a second, so the last of 500 waits 12 seconds
+and the last of 1,000 about 23. The start of the server logs how many it checks at once. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
@@ -408,6 +410,16 @@ processor of its own at any moment:
   others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine. On Windows the thread of the world
   goes before the others by itself. On Linux it does not, the JVM ignores such a wish there, so the server needs processors
   of its own.
+- **Give the game server at least three processors of its own, not four shared with the login server and the database.**
+  The first seconds after a start are the hardest: everybody logs in at once, and both servers still compile their code.
+  With a dozen players who came in the second the port opened, on four shared processors, the world stood still for up to
+  381 ms at a time, and waited for a processor for most of it: the checks of the passwords alone took nearly one. With
+  three processors of its own two starts of three had no step over 50 ms, the longest of the third was 100 ms. With twelve,
+  on a desktop machine, 1,000 players came within five seconds, and the longest was 33 ms.
+- **With four processors for everything** the login server checks two passwords at once, half of the processors. In the
+  same rush the longest step was 109 to 206 ms then, with all four taken by passwords 149 to 381 ms. With one at a time,
+  `l2nx.password.max-concurrent-hashes: 1`, it was about 100 ms, but the last of 500 players waits 17 seconds then
+  instead of 12.
 - **Network threads:** `l2nx.network.worker-threads` takes half of the processors, at most 8. Leave it there: more threads do
   not make the game faster, they cost the world work and compete with it.
 - **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
