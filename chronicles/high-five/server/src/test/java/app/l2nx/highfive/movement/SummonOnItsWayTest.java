@@ -14,6 +14,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
@@ -61,8 +62,8 @@ class SummonOnItsWayTest {
     private static final int REACH = 36;
     private static final int TOLERANCE = 12;
 
-    private final Summon summon = mock(Summon.class, CALLS_REAL_METHODS);
-    private final Player owner = mock(Player.class);
+    private final Summon summon = mock(Summon.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
+    private final Player owner = mock(Player.class, withSettings().stubOnly());
     private final WalkingClient ownersClient = new WalkingClient();
     private final WalkingClient viewer = new WalkingClient();
     private final List<String> story = new ArrayList<>();
@@ -71,15 +72,15 @@ class SummonOnItsWayTest {
 
     @BeforeEach
     void summonBesideItsOwner() {
-        final SummonStat stat = mock(SummonStat.class);
+        final SummonStat stat = mock(SummonStat.class, withSettings().stubOnly());
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         ReflectionTestUtils.setField(summon, "stat", stat);
         ReflectionTestUtils.setField(summon, "owner", owner);
         ReflectionTestUtils.setField(summon, "location", new Location((int) viewer.x, (int) viewer.y, 0));
-        final WorldRegion region = mock(WorldRegion.class);
+        final WorldRegion region = mock(WorldRegion.class, withSettings().stubOnly());
         when(region.isActive()).thenReturn(true);
         doReturn(region).when(summon).getWorldRegion();
-        final NpcTemplate template = mock(NpcTemplate.class);
+        final NpcTemplate template = mock(NpcTemplate.class, withSettings().stubOnly());
         when(template.getCollisionRadius()).thenReturn(BODY);
         doReturn(template).when(summon).getTemplate();
         doReturn(true).when(summon).isSpawned();
@@ -103,7 +104,7 @@ class SummonOnItsWayTest {
                 .when(summon)
                 .forEachViewerPort(any());
 
-        final ClientView view = mock(ClientView.class);
+        final ClientView view = mock(ClientView.class, withSettings().stubOnly());
         when(view.contains(summon)).thenReturn(true);
         when(owner.clientView()).thenReturn(view);
         when(owner.getPort()).thenReturn(ownersClient);
@@ -111,18 +112,18 @@ class SummonOnItsWayTest {
         when(owner.getY()).thenReturn(1_174);
         when(owner.isCreature()).thenReturn(true);
         when(owner.asCreature()).thenReturn(owner);
-        final CreatureAI ownersMind = mock(CreatureAI.class);
+        final CreatureAI ownersMind = mock(CreatureAI.class, withSettings().stubOnly());
         doReturn(ownersMind).when(owner).getAI();
-        final PlayerTemplate body = mock(PlayerTemplate.class);
+        final PlayerTemplate body = mock(PlayerTemplate.class, withSettings().stubOnly());
         when(body.getCollisionRadius()).thenReturn(BODY);
         doReturn(body).when(owner).getTemplate();
         // Flat and open.
-        final GeoEngine geo = mock(GeoEngine.class);
+        final GeoEngine geo = mock(GeoEngine.class, withSettings().stubOnly());
         when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(true);
         when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
-        final MovementSystems systems = mock(MovementSystems.class);
+        final MovementSystems systems = mock(MovementSystems.class, withSettings().stubOnly());
         doAnswer(_ -> registered = true).when(systems).registerMovingObject(any());
         WorldLoopExtension.runInPass(() -> {
             Geo.bind(geo, null);
@@ -175,7 +176,7 @@ class SummonOnItsWayTest {
             case 5 -> order("stay", () -> summon.getAI().setIntentionIdle());
             case 6 -> order("stand", () -> summon.stopMove(null));
             case 7, 8 -> {
-                final GroundItem item = mock(GroundItem.class);
+                final GroundItem item = mock(GroundItem.class, withSettings().stubOnly());
                 when(item.getX()).thenReturn(x);
                 when(item.getY()).thenReturn(y);
                 order("pick up at %d %d".formatted(x, y), () -> summon.getAI().setIntentionPickUp(item));

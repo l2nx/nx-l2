@@ -10,6 +10,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -143,13 +144,13 @@ class CrowdAppearanceTest {
     }
 
     private static Player player(int objectId) {
-        final Player player = mock(Player.class, CALLS_REAL_METHODS);
+        final Player player = mock(Player.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
         ReflectionTestUtils.setField(player, "objectId", objectId);
         ReflectionTestUtils.setField(player, "spawned", true);
         stand(player, 0);
         WorldTestObjects.giveView(player);
         doReturn(new RecordingPort()).when(player).getPort();
-        doReturn(mock(PlayerStatus.class)).when(player).getStatus();
+        doReturn(mock(PlayerStatus.class, withSettings().stubOnly())).when(player).getStatus();
         doReturn(null).when(player).getAI();
         doReturn(new Stats()).when(player).getStats();
         doReturn(0).when(player).getTransformationDisplayId();

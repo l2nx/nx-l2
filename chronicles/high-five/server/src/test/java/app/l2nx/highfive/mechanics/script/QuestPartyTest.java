@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -41,7 +42,7 @@ class QuestPartyTest {
     private static final int DRAWS = 20_000;
 
     private final int range = PlayerConfig.ALT_PARTY_RANGE;
-    private final Npc npc = mock(Npc.class);
+    private final Npc npc = mock(Npc.class, withSettings().stubOnly());
     private final Player killer = player(STEP);
     private final Player near = player(STEP);
     private final Player other = player(STEP);
@@ -51,7 +52,7 @@ class QuestPartyTest {
     void kill() {
         PlayerConfig.ALT_PARTY_RANGE = RANGE;
         try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
-            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class, withSettings().stubOnly()));
             quest = WorldLoopExtension.callInPass(() -> new Quest(-1));
         }
     }
@@ -167,8 +168,8 @@ class QuestPartyTest {
     }
 
     private static Player player(int step) {
-        final Player player = mock(Player.class);
-        final QuestState state = mock(QuestState.class);
+        final Player player = mock(Player.class, withSettings().stubOnly());
+        final QuestState state = mock(QuestState.class, withSettings().stubOnly());
         when(state.isStarted()).thenReturn(true);
         when(state.isCond(step)).thenReturn(true);
         when(state.getPlayer()).thenReturn(player);
@@ -177,7 +178,7 @@ class QuestPartyTest {
     }
 
     private static void party(Player... members) {
-        final Party party = mock(Party.class);
+        final Party party = mock(Party.class, withSettings().stubOnly());
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(members)))
                 .when(party)
                 .collectMembers(any());
