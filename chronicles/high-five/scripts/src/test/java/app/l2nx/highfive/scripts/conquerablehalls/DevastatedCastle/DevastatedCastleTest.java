@@ -7,7 +7,6 @@ package app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -23,7 +22,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.conquerablehalls.ClanDamage;
 import app.l2nx.highfive.world.ai.NpcAi;
-import java.util.function.Consumer;
+import java.util.Optional;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -50,14 +49,7 @@ class DevastatedCastleTest {
     @CsvSource({"99, false, true, 1", "100, false, true, 0", "99, true, true, 0", "99, false, false, 0"})
     void gustav_shouldRetreat_onceHeIsNearlyDead(double health, boolean casting, boolean underWay, int times) {
         when(sieges.<ClanDamage>of(anyInt(), any())).thenReturn(siege);
-        doAnswer(call -> {
-                    if (underWay) {
-                        call.<Consumer<ClanDamage>>getArgument(0).accept(new ClanDamage());
-                    }
-                    return null;
-                })
-                .when(siege)
-                .inBattle(any());
+        when(siege.battle()).thenReturn(underWay ? Optional.of(new ClanDamage()) : Optional.empty());
         try (ScriptPlay play = new ScriptPlay(new DevastatedCastle(sieges, speech, ai))) {
             final Attackable gustav = play.npc(GUSTAV);
             when(gustav.getMaxHp()).thenReturn(1_200);

@@ -18,6 +18,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -25,21 +28,26 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
+import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -54,6 +62,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -125,8 +134,10 @@ class ClanHallSiegeTest {
 
     @Nested
     class Restart {
-        private static final int ATTACKER = 268_435_457;
-
+        private final IdentityRegistry registry =
+                new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
+        private final UUID attackerId = EntityIds.next();
+        private final int attacker = registry.handleOf(attackerId);
         private final List<SiegeNews> news = new ArrayList<>();
         private MockedStatic<DomainEvents> events;
         private MockedStatic<ClanTable> clanTable;
@@ -145,7 +156,12 @@ class ClanHallSiegeTest {
             when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
             when(hall.getNextSiegeTime()).thenReturn(Long.MAX_VALUE / 2);
             when(hall.getSiegeBeganAt()).thenReturn(ClockBridgeExtension.WALL_START);
-            when(halls.findSiegeAttackers(HALL_ID)).thenReturn(List.of(ATTACKER));
+            new IdManager(registry);
+            when(halls.registrationRows(HALL_ID))
+                    .thenReturn(RegistrationRows.builder()
+                            .attackers(List.of(
+                                    new ClanHallSiegeAttacker(new ClanHallSiegeAttacker.Key(HALL_ID, attackerId))))
+                            .build());
             engine = WorldLoopExtension.callInPass(() -> {
                 final Engine loaded = new Engine(hall);
                 ReflectionTestUtils.setField(loaded, "guards", List.of());
@@ -172,7 +188,7 @@ class ClanHallSiegeTest {
 
             verify(hall).updateSiegeStatus(SiegeStatus.RUNNING);
             assertThat(news).singleElement().satisfies(told -> {
-                assertThat(told.clanIds()).containsExactly(ATTACKER);
+                assertThat(told.clanIds()).containsExactly(attacker);
                 assertThat(told.messages())
                         .containsExactly(ServerTextShown.builder(ServerText.CLAN_HALL_SIEGE_BEGINS_ANEW)
                                 .text("Bandit Stronghold")
@@ -273,16 +289,16 @@ class ClanHallSiegeTest {
         }
 
         @Test
-        void inBattle_shouldKnowTheBattle_onlyWhileTheSiegeGoesOn() {
+        void battle_shouldBeThere_onlyWhileTheSiegeGoesOn() {
             final List<Object> battles = new ArrayList<>();
-            WorldLoopExtension.runInPass(() -> engine.inBattle(battles::add));
+            WorldLoopExtension.runInPass(() -> engine.battle().ifPresent(battles::add));
             assertThat(battles).as("before the siege").isEmpty();
 
             for (int siege = 0; siege < 2; siege++) {
                 WorldLoopExtension.runInPass(engine::startSiege);
-                WorldLoopExtension.runInPass(() -> engine.inBattle(battles::add));
+                WorldLoopExtension.runInPass(() -> engine.battle().ifPresent(battles::add));
                 WorldLoopExtension.runInPass(engine::endInADraw);
-                WorldLoopExtension.runInPass(() -> engine.inBattle(battles::add));
+                WorldLoopExtension.runInPass(() -> engine.battle().ifPresent(battles::add));
                 WorldLoopExtension.runInPass(() -> engine.addAttacker(new SiegeClan(ATTACKER, SiegeClanType.ATTACKER)));
             }
 
@@ -305,6 +321,32 @@ class ClanHallSiegeTest {
     }
 
     @Nested
+    class JoinFor {
+        /** A stop of the server between the two would leave a clan that has paid and is not registered. */
+        @ParameterizedTest(name = "paid: {0}")
+        @ValueSource(booleans = {true, false})
+        void joinFor_shouldSaveThePaymentWithTheClan(boolean paid) {
+            final UUID hallId = EntityIds.next();
+            final UUID payerId = EntityIds.next();
+            final Clan clan = mock(Clan.class);
+            when(clan.getId()).thenReturn(7);
+            when(hall.getPersistentId()).thenReturn(hallId);
+            final Engine engine = WorldLoopExtension.callInPass(() -> new Engine(hall));
+
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> List.of(
+                    engine.joinFor(clan, () -> {
+                        WorldPartition.writeBehind().join(payerId);
+                        return paid;
+                    }),
+                    engine.checkIsAttacker(clan),
+                    WorldPartition.writeBehind().isLinked(payerId)
+                            && WorldPartition.writeBehind().isLinked(hallId)));
+
+            assertThat(actual).containsExactly(paid, paid, paid);
+        }
+    }
+
+    @Nested
     class Winner {
         @ParameterizedTest(name = "a clan that owns hall {0}: {1}")
         @CsvSource({"0, true", "35, true", "22, false"})
@@ -323,12 +365,14 @@ class ClanHallSiegeTest {
         }
     }
 
-    static class Engine extends ClanHallSiege<Object> {
+    static class Fight implements HallBattle {}
+
+    static class Engine extends ClanHallSiege<Fight> {
         int prepared;
         boolean preparesTheOwner;
 
         Engine(SiegableHall hall) {
-            super(hall, Object::new);
+            super(hall, HallSiegeKind.STORM, new PlainRegistrations(HALL_ID), Fight::new);
         }
 
         @Override

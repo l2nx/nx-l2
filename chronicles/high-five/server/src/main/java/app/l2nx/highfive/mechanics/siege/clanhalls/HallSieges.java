@@ -20,7 +20,17 @@ public class HallSieges {
      *
      * @param battles makes what is true of one siege only: each begins with a new one
      */
-    public <B> ClanHallSiege<B> of(int hallId, Supplier<B> battles) {
-        return new ClanHallSiege<>(halls.getSiegableHall(hallId), battles);
+    public <B extends HallBattle> ClanHallSiege<B> of(int hallId, Supplier<B> battles) {
+        return of(hallId, HallSiegeKind.STORM, new PlainRegistrations(hallId), battles);
+    }
+
+    /** For a siege that is no plain storm of the hall. */
+    public <B extends HallBattle> ClanHallSiege<B> of(
+            int hallId, HallSiegeKind kind, SiegeRegistrations registrations, Supplier<B> battles) {
+        return new ClanHallSiege<>(hall(hallId), kind, registrations, battles);
+    }
+
+    public SiegableHall hall(int hallId) {
+        return halls.getSiegableHall(hallId);
     }
 }
