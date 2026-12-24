@@ -52,6 +52,7 @@ import app.l2nx.highfive.party.view.PartyDistributionDecided;
 import app.l2nx.highfive.party.view.PartyMemberLeft;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -183,10 +184,10 @@ public class Party extends AbstractPlayerGroup {
                 if (member != null) {
                     member.tell(new PartyClosed());
                     member.tell(PartyWindows.shown(this, member));
-                    member.broadcastUserInfo();
                 }
             }
         }
+        RelationUpdates.changedAmong(members);
     }
 
     public void broadcastToPartyMembers(Player player, ViewEvent event) {
@@ -250,13 +251,13 @@ public class Party extends AbstractPlayerGroup {
                 if (member != null) {
                     member.updateEffectIcons(true);
                     final Summon summon = member.getSummon();
-                    member.broadcastUserInfo();
                     if (summon != null) {
                         summon.updateEffectIcons();
                     }
                 }
             }
         }
+        tellRelationsWith(player, members);
 
         if (dimensionalRift != null) {
             dimensionalRift.partyMemberInvited();
@@ -281,6 +282,14 @@ public class Party extends AbstractPlayerGroup {
         removePartyMember(getPlayerByName(name), type);
     }
 
+    /** Who comes or goes changes the places of the others too, and is of the command channel with them or no more. */
+    private void tellRelationsWith(Player player, List<Player> together) {
+        RelationUpdates.changedAmong(together);
+        if (commandChannel != null) {
+            RelationUpdates.changedBetween(List.of(player), commandChannel.getMembers());
+        }
+    }
+
     public void removePartyMember(Player player, PartyMessageType type) {
         WorldPartition.assertOwner();
         if (members.contains(player)) {
@@ -294,6 +303,7 @@ public class Party extends AbstractPlayerGroup {
                 return;
             }
 
+            tellRelationsWith(player, members);
             members.remove(player);
             // As when somebody joins: the votes were given by another party.
             finishLootRequest(false);

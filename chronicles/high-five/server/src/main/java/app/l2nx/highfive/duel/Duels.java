@@ -8,9 +8,11 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -148,6 +150,11 @@ public final class Duels {
 
     // The only place that changes what hostility asks about a duel.
     private static void change(Player player, Duelist duelist) {
+        final Duelist before = DUELIST.get(player);
+        final Duel duel = DuelManager.getInstance().getDuel((duelist == null ? before : duelist).duel());
+        if (duel != null) {
+            duel.tellRelations();
+        }
         if (duelist == null) {
             DUELIST.detach(player);
         } else {

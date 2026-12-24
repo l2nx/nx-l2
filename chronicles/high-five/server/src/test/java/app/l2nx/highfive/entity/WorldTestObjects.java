@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +14,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.replication.ChangedState;
 import org.springframework.test.util.ReflectionTestUtils;
 
 public final class WorldTestObjects {
@@ -25,6 +27,7 @@ public final class WorldTestObjects {
         when(player.isPlayable()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
         when(player.controller()).thenReturn(player);
+        when(player.changedState(any())).thenReturn(new ChangedState());
         StandIns.withVitals(player);
         place(player);
         final ClientPort port = new PacketPort(player);
