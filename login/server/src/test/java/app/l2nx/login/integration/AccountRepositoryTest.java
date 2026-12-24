@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -64,7 +65,8 @@ class AccountRepositoryTest extends RepositoryTest {
             final String login = uniqueLogin();
             insertAccount(login, PASSWORD, 0);
 
-            assertThat(repository.findAccountInfo(login.toUpperCase(), NOW)).isPresent();
+            assertThat(repository.findAccountInfo(login.toUpperCase(Locale.ROOT), NOW))
+                    .isPresent();
         }
 
         @ParameterizedTest(name = "ban ends {0} s from now -> access level {1}")
