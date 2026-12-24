@@ -17,20 +17,19 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.mechanics.events.holders.actor.playable;
+package app.l2nx.highfive.mechanics.events.holders.actor.player;
 
-import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
-import lombok.Builder;
 
 /**
- * @author UnAfraid
+ * What a player has earned by a kill, a quest or a contest, whether it is taken or refused. A resurrection and a GM give
+ * experience that is not earned.
  */
-@Builder(toBuilder = true)
-public record OnPlayableExpChanged(Playable activeChar, long oldExp, long newExp) implements IBaseEvent {
+public record OnPlayerExpEarned(Player player, long exp) implements IBaseEvent {
     @Override
     public EventType getType() {
-        return EventType.ON_PLAYABLE_EXP_CHANGED;
+        return EventType.ON_PLAYER_EXP_EARNED;
     }
 }

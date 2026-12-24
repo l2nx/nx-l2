@@ -49,6 +49,7 @@ import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.DeathPenalty;
@@ -166,7 +167,9 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
+import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -232,6 +235,7 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -7518,6 +7522,84 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         player.doRevive(100);
                         assertThat(player.getExp()).isEqualTo(before + 1_000);
                     })));
+        }
+
+        /** Souls are counted from what is earned, and who refuses experience refuses that and nothing else. */
+        @Test
+        void experience_shouldBeEarnedByKillsAndRewards_notByGmsAndResurrections() {
+            final Map<String, Consumer<Player>> ways = new LinkedHashMap<>();
+            ways.put("a kill or a contest", player -> player.addExpAndSp(1_000, 0, true));
+            ways.put("a quest", player -> Quest.addExpAndSp(player, 1_000, 0));
+            ways.put("a GM adds experience", player -> command(player, "admin_add_exp_sp 1000 0"));
+            ways.put("a GM sets the level", player -> command(player, "admin_set_level " + (player.getLevel() + 1)));
+            ways.put("a resurrection", player -> {
+                LostExp.load(player, player.getExp() + 1_000);
+                LostExp.giveBack(player, 100);
+            });
+            final List<String> earned = new ArrayList<>();
+            final List<String> refused = new ArrayList<>();
+
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player player = fight.player("hunter", PlayerClass.WARRIOR, 1);
+                        ExperienceSwitch.turnOff(player);
+                        ways.forEach((way, give) -> {
+                            final AbstractEventListener listener = new ConsumerEventListener(
+                                    player,
+                                    EventType.ON_PLAYER_EXP_EARNED,
+                                    (OnPlayerExpEarned event) -> earned.add(way),
+                                    this);
+                            player.addListener(listener);
+                            final long before = player.getExp();
+                            give.accept(player);
+                            player.removeListener(listener);
+                            if (player.getExp() == before) {
+                                refused.add(way);
+                            }
+                        });
+                    })));
+
+            assertThat(earned).containsExactly("a kill or a contest", "a quest");
+            assertThat(refused).isEqualTo(earned);
+        }
+
+        /** The target of the command is the GM itself. */
+        private static void command(Player player, String command) {
+            player.setTarget(player);
+            AdminCommandHandler.getInstance()
+                    .getHandler(command.substring(0, command.indexOf(' ')))
+                    .onCommand(command, player);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void soulEating_shouldTakeASoulForEveryKill_whetherTheExperienceIsRefusedOrNot(boolean refused) {
+            final int souls = StatCalculation.onLoop(() -> {
+                final AtomicInteger held = new AtomicInteger();
+                RecordedFight.stage(
+                        context,
+                        StatScenario::player,
+                        1,
+                        fight -> fight.act(() -> {
+                            final Player player = fight.player("hunter", PlayerClass.TROOPER, 1);
+                            Skills.add(
+                                    player,
+                                    SkillSource.LEARNED,
+                                    SkillData.getInstance().getSkill(467, 1));
+                            if (refused) {
+                                ExperienceSwitch.turnOff(player);
+                            }
+                            player.addExpAndSp(1_000, 0, true);
+                            player.addExpAndSp(1_000, 0, true);
+                            held.set(Souls.of(player));
+                        }));
+                return held.get();
+            });
+
+            assertThat(souls).isEqualTo(2);
         }
 
         /** The penalty of the death would take it. */
