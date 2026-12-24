@@ -58,18 +58,24 @@ public final class QuestKillReceiver {
         return creditedTo(kill -> atStep(kill.player().getParty(), kill, PlayerConfig.ALT_PARTY_RANGE));
     }
 
-    /** Of the command channel of the killer, else of the party. */
+    /** Of the command channel of the killer, else of the party; a player without one is credited alone. */
     public QuestKillAnswer byEveryRaidMember() {
-        return byEveryRaidMember(PlayerConfig.ALT_PARTY_RANGE);
+        return creditedTo(kill -> atStep(raidOf(kill), kill, PlayerConfig.ALT_PARTY_RANGE));
     }
 
-    /** @param reach how far a member may stand from the monster */
-    public QuestKillAnswer byEveryRaidMember(int reach) {
-        return creditedTo(kill -> {
-            final Party party = kill.player().getParty();
-            return atStep(
-                    (party != null) && party.isInCommandChannel() ? party.getCommandChannel() : party, kill, reach);
-        });
+    /**
+     * As {@link #byEveryRaidMember()}, but a player without a party gets nothing.
+     *
+     * @param reach how far a member may stand from the monster
+     */
+    public QuestKillAnswer byRaidOnly(int reach) {
+        return creditedTo(kill -> kill.player().isInParty() ? atStep(raidOf(kill), kill, reach) : List.of());
+    }
+
+    /** @return {@code null} for a player alone */
+    private static AbstractPlayerGroup raidOf(Kill kill) {
+        final Party party = kill.player().getParty();
+        return (party != null) && party.isInCommandChannel() ? party.getCommandChannel() : party;
     }
 
     private QuestKillAnswer creditedTo(Function<Kill, List<Player>> credited) {

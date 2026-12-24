@@ -56,7 +56,7 @@ a CI step: a comparison with half a record finds nothing.
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
-| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()`, with the command channel (`executeForEachPlayer(.., true, true)`) `.byEveryRaidMember()` |
+| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()`, with the command channel (`executeForEachPlayer(.., true, true)`) `.byEveryRaidMember()`, and `.byRaidOnly(reach)` where a player without a party gets nothing |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
 | `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |
