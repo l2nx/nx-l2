@@ -6,6 +6,7 @@ package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mail.WorldMail;
@@ -131,6 +133,17 @@ class ItemsTest {
             final MessageParam name = new MessageParam.ItemTemplate(HERB_ID);
             verify(port).emit(MessageShown.of(MessageKey.ITEM_EARNED, name));
             verify(port).emit(MessageShown.of(MessageKey.ITEMS_EARNED, name, new MessageParam.Numeric(2)));
+        }
+
+        @Test
+        void give_shouldPutTheAttributeIn() {
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, RING_ID, new Elementals(Elementals.FIRE, 10));
+
+                assertThat(inventory.getItemByItemId(RING_ID).getElementals())
+                        .extracting(Elementals::getElement, Elementals::getValue)
+                        .containsExactly(tuple(Elementals.FIRE, 10));
+            });
         }
 
         @Test
