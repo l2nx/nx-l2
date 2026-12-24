@@ -740,6 +740,9 @@ public abstract non-sealed class Creature extends Damageable {
             return;
         }
 
+        if (this instanceof Player) {
+            org.slf4j.LoggerFactory.getLogger("PROBE").warn("TELEPORT {} from {} to {} {} {}", this, getLocation(), xValue, yValue, zValue, new RuntimeException("PROBE"));
+        }
         DomainEvents.publish(new TeleportStarted(this));
 
         int x = xValue;
