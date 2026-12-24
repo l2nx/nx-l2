@@ -265,7 +265,11 @@ public interface IXmlReader {
 
         final int poolSize = Math.min(sources.size(), threads);
         final ExecutorService pool = Executors.newFixedThreadPool(
-                poolSize, Thread.ofPlatform().name(PARSE_POOL + "-", 1).factory());
+                poolSize,
+                Thread.ofPlatform()
+                        .name(PARSE_POOL + "-", 1)
+                        .priority(Thread.NORM_PRIORITY)
+                        .factory());
         final MeterRegistry registry = Metrics.globalRegistry;
         try (ExecutorService monitored = ExecutorServiceMetrics.monitor(registry, pool, PARSE_POOL)) {
             final Iterator<S> pending = sources.iterator();
