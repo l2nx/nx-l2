@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00172_NewHorizons;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * New Horizons (172)
  * @author malyelfik
  */
-public class Q00172_NewHorizons extends Quest {
+@RequiredArgsConstructor
+public final class Q00172_NewHorizons implements Script {
     // NPCs
     private static final int ZENYA = 32140;
     private static final int RAGARA = 32163;
@@ -42,76 +45,29 @@ public class Q00172_NewHorizons extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00172_NewHorizons() {
-        super(172);
-        addStartNpc(ZENYA);
-        addTalkId(ZENYA, RAGARA);
-    }
+    private static final int ADVICE_OF_ZENYA = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 172);
 
-        String htmltext = event;
-        switch (event) {
-            case "32140-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32163-02.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
-                giveItems(player, MARK_OF_TRAVELER, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.start(ZENYA)
+                .requires(player -> player.getRace() == Race.KAMAEL, "32140-03.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32140-02.htm")
+                .offer("32140-01.htm")
+                .accept("32140-04.htm");
+        quest.talk(ZENYA).atStep(ADVICE_OF_ZENYA).open("32140-05.html");
+        quest.talk(RAGARA).atStep(ADVICE_OF_ZENYA).open("32163-01.html");
+        quest.link(RAGARA, "32163-02.html").atStep(ADVICE_OF_ZENYA).run(this::sendToGiran);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ZENYA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.KAMAEL)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "32140-01.htm" : "32140-02.htm"
-                                : "32140-03.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "32140-05.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case RAGARA: {
-                if (qs.isStarted()) {
-                    htmltext = "32163-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void sendToGiran(QuestClick click) {
+        items.give(click.player(), SCROLL_OF_ESCAPE_GIRAN, 1);
+        items.give(click.player(), MARK_OF_TRAVELER, 1);
+        click.progress().finish();
+        click.open("32163-02.html");
     }
 }

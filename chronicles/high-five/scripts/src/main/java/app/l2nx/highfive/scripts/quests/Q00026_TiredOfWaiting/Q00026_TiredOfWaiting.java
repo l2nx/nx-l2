@@ -19,115 +19,95 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00026_TiredOfWaiting;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Tired Of Waiting (26)
  * @author corbin12
  */
-public class Q00026_TiredOfWaiting extends Quest {
+@RequiredArgsConstructor
+public final class Q00026_TiredOfWaiting implements Script {
     // NPCs
     private static final int ISAEL_SILVERSHADOW = 30655;
     private static final int KITZKA = 31045;
 
     // Items
     private static final int DELIVERY_BOX = 17281;
-    private static final Map<String, Integer> REWARDS = new HashMap<>();
+    private static final int LARGE_DRAGON_BONE = 17248;
+    private static final int WILL_OF_ANTHARAS = 17266;
+    private static final int SEALED_BLOOD_CRYSTAL = 17267;
 
-    static {
-        REWARDS.put("31045-10.html", 17248); // Large Dragon Bone
-        REWARDS.put("31045-11.html", 17266); // Will of Antharas
-        REWARDS.put("31045-12.html", 17267); // Sealed Blood Crystal
-    }
+    // Misc
+    private static final int MIN_LEVEL = 80;
 
-    public Q00026_TiredOfWaiting() {
-        super(26);
-        addStartNpc(ISAEL_SILVERSHADOW);
-        addTalkId(ISAEL_SILVERSHADOW, KITZKA);
-        registerQuestItems(DELIVERY_BOX);
-    }
+    private static final int DELIVER_THE_BOX = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 26).items(DELIVERY_BOX);
 
-        switch (event) {
-            case "30655-02.htm":
-            case "30655-03.htm":
-            case "30655-05.html":
-            case "30655-06.html":
-            case "31045-02.html":
-            case "31045-03.html":
-            case "31045-05.html":
-            case "31045-06.html":
-            case "31045-07.html":
-            case "31045-08.html":
-            case "31045-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "30655-04.html": {
-                if (qs.isCreated()) {
-                    giveItems(player, DELIVERY_BOX, 1);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31045-04.html": {
-                if (qs.isStarted()) {
-                    takeItems(player, DELIVERY_BOX, -1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31045-10.html":
-            case "31045-11.html":
-            case "31045-12.html": {
-                if (qs.isStarted()) {
-                    giveItems(player, REWARDS.get(event), 1);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(ISAEL_SILVERSHADOW)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30655-00.html")
+                .offer("30655-01.htm")
+                .pages("30655-02.htm", "30655-03.htm")
+                .accept("30655-04.html", this::handOverTheBox);
+        quest.talk(ISAEL_SILVERSHADOW).atStep(DELIVER_THE_BOX).open("30655-07.html");
+        quest.talkAfterwards(ISAEL_SILVERSHADOW).open("30655-08.html");
+        quest.link(ISAEL_SILVERSHADOW, "30655-05.html", "30655-06.html")
+                .atStep(DELIVER_THE_BOX)
+                .open();
 
-        return htmltext;
+        quest.talk(KITZKA).atStep(DELIVER_THE_BOX).run(this::receive);
+        quest.link(
+                        KITZKA,
+                        "31045-02.html",
+                        "31045-03.html",
+                        "31045-05.html",
+                        "31045-06.html",
+                        "31045-07.html",
+                        "31045-08.html",
+                        "31045-09.html")
+                .atStep(DELIVER_THE_BOX)
+                .open();
+        quest.link(KITZKA, "31045-04.html").atStep(DELIVER_THE_BOX).run(this::takeTheBox);
+        quest.link(KITZKA, "31045-10.html")
+                .atStep(DELIVER_THE_BOX)
+                .run(click -> reward(click, LARGE_DRAGON_BONE, "31045-10.html"));
+        quest.link(KITZKA, "31045-11.html")
+                .atStep(DELIVER_THE_BOX)
+                .run(click -> reward(click, WILL_OF_ANTHARAS, "31045-11.html"));
+        quest.link(KITZKA, "31045-12.html")
+                .atStep(DELIVER_THE_BOX)
+                .run(click -> reward(click, SEALED_BLOOD_CRYSTAL, "31045-12.html"));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ISAEL_SILVERSHADOW: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() >= 80) ? "30655-01.htm" : "30655-00.html";
-                } else if (qs.isStarted()) {
-                    htmltext = "30655-07.html";
-                } else {
-                    htmltext = "30655-08.html";
-                }
-                break;
-            }
-            case KITZKA: {
-                if (qs.isStarted()) {
-                    htmltext = hasQuestItems(player, DELIVERY_BOX) ? "31045-01.html" : "31045-09.html";
-                }
-                break;
-            }
-        }
+    private void handOverTheBox(QuestClick click) {
+        items.give(click.player(), DELIVERY_BOX, 1);
+        click.open("30655-04.html");
+    }
 
-        return htmltext;
+    private void receive(QuestTalk talk) {
+        talk.open(items.has(talk.player(), DELIVERY_BOX) ? "31045-01.html" : "31045-09.html");
+    }
+
+    private void takeTheBox(QuestClick click) {
+        items.takeAll(click.player(), DELIVERY_BOX);
+        click.open("31045-04.html");
+    }
+
+    private void reward(QuestClick click, int itemId, String page) {
+        items.give(click.player(), itemId, 1);
+        click.progress().finish();
+        click.open(page);
     }
 }
