@@ -49,6 +49,7 @@ import app.l2nx.highfive.character.BreakAdvice;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
+import app.l2nx.highfive.character.SavedVitals;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.character.view.WorldLeft;
@@ -436,10 +437,6 @@ public class Player extends Playable {
     private int cursedWeaponEquippedId = 0;
 
     private boolean canRevive = true;
-
-    private double originalCp = .0;
-    private double originalHp = .0;
-    private double originalMp = .0;
 
     private Map<Stat, Double> servitorShare;
 
@@ -2006,7 +2003,7 @@ public class Player extends Playable {
         Health.setHp(player, currentHp);
         Health.setMp(player, currentMp);
 
-        player.setOriginalCpHpMp(currentCp, currentHp, currentMp);
+        SavedVitals.keep(player, currentCp, currentHp, currentMp);
         if (currentHp < 0.5) {
             player.vitals().setDead(true);
         }
@@ -2722,15 +2719,7 @@ public class Player extends Playable {
         }
 
         if (!isDead()) {
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                Health.setHp(this, originalHp);
-                                Health.setMp(this, originalMp);
-                                Health.setCp(this, originalCp);
-                            },
-                            300,
-                            TimeUnit.MILLISECONDS);
+            SavedVitals.giveBackSoon(this);
         }
     }
 
@@ -3493,13 +3482,6 @@ public class Player extends Playable {
     public boolean isRegisteredOnEvent() {
         WorldPartition.assertOwner();
         return registeredOnEvent || onEvent;
-    }
-
-    public void setOriginalCpHpMp(double cp, double hp, double mp) {
-        WorldPartition.assertOwner();
-        originalCp = cp;
-        originalHp = hp;
-        originalMp = mp;
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
