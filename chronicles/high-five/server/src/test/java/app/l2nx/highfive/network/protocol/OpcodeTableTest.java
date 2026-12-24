@@ -125,16 +125,15 @@ class OpcodeTableTest {
         }
 
         @Test
-        void legacyCount_shouldCountDistinctLegacyOpcodes_andEveryPacketBehindADispatchingRoute() {
+        void legacyCount_shouldCountTheLegacyOpcodesOfBothKinds() {
             final OpcodeTable table = OpcodeTable.builder(0xD0)
                     .route(0x10, RouteKind.LEGACY, (f, c) -> null)
                     .command(0x11, StubAdapter.Probe.class, (f, c) -> null)
                     .route(0x12, RouteKind.IGNORE, (frame, c) -> OpcodeTable.IGNORED)
                     .exRoute(0x20, RouteKind.LEGACY, (f, c) -> null)
-                    .exLegacy(0x51, (f, c) -> null, 6)
                     .build();
 
-            assertThat(table.legacyCount()).isEqualTo(1 + 1 + 6);
+            assertThat(table.legacyCount()).isEqualTo(2);
         }
 
         @Test

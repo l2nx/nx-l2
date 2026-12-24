@@ -397,7 +397,7 @@ What a real 557 client has confirmed and what not:
 | enchanting | the requests, item and support put in, both results; kind 3 changes the route of a skill | that a scroll opens its window by `S_CHOOSE_INVENTORY_ITEM`, taking an attribute off, kind 2, the windows of a skill and its result |
 | augmentation | the lengths of the requests but those that put a thing in, the result of a roll | the windows, the other answers |
 | crafting | what the client sends but a title and forgetting a recipe | every answer |
-| bookmarks | the answer for a player without any | |
+| bookmarks | the answer for a player without any | a saved place, the six requests |
 | nothing at all | | titles and mounts of others, states of NPCs, the name of a pet, crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel, the windows of a siege and of a war of territories, the second password, the Olympiad with its heroes and viewers, the windows of the manor and of the Seven Signs, the points for raids, the ranking of the fishers, the address book of the mail, the colour of a title, premium items, points of the PC cafe, the item mall, the auction of items, the tables of the games (Block Checker, Kratei's Cube, the Underground Coliseum, the monster race), what a game master sees of another player (all but the window of its state) and the lines drawn for it, a red sky, day and night; quest and tutorial windows, summons, ships, fishing, the bag of a pet, party matching, the command channel, reentry locks, `S_EX_AUTO_SOULSHOT`, an item linked in the chat |
 
 What is tried on goes out for the first 19 slots of the paperdoll, up to the left bracelet: there the packet of High Five
@@ -477,15 +477,13 @@ events.
 - **The gate:** the count of legacy opcodes and the references to server packets outside `network/protocol/p267/` only
   fall; a migrated slice has none.
 - **Each packet moves once:** with its slice (E10), the replicated world state with the replication phase (E8).
-- **Eleven requests of High Five stay legacy on purpose:**
+- **Five requests of High Five stay legacy on purpose:**
   - `GAME_GUARD_REPLY` (`CB`): the answer of the protection of that client; nothing in the game reads it.
   - `REQUEST_HARDWARE_INFO` (`D0:96`): bans by hardware need its fields; client 557 sends a packet of its own, whose
     fields are not known.
   - `REQUEST_KEY_MAPPING`, `REQUEST_SAVE_KEY_MAPPING` (`D0:21`, `D0:22`): the bytes of that client are still stored as a
     variable of the player, those of client 557 in a table of their own, by commands.
   - `BR_EVENT_RANKER_LIST` (`D0:7B`): no event has a ranking, so the answer is always empty.
-  - The six requests behind `EX_BOOKMARK_PACKET` (`D0:51`): the places a player keeps to teleport to have no slice yet,
-    and client 557 is only told that there are none.
 
 ## 9. Login
 

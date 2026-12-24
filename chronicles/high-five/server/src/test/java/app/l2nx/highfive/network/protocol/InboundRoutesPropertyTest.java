@@ -127,7 +127,8 @@ class InboundRoutesPropertyTest {
         final long before = THREADS.getCurrentThreadAllocatedBytes();
         try {
             final Object input = route.adapter().lookup(frame).decoder().decode(frame, connection);
-            if (route.route().kind() == RouteKind.COMMAND) {
+            // One of several that share an opcode may have nothing to do.
+            if ((route.route().kind() == RouteKind.COMMAND) && (input != OpcodeTable.IGNORED)) {
                 assertThat(input)
                         .as("input of %s", route)
                         .isInstanceOf(route.route().command());
