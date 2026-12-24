@@ -30,7 +30,7 @@ dependencies {
     testImplementation(project(":libs:protocol-p557"))
     testImplementation(project(":engine:geo"))
     // Alone: with the engine would come its asynchronous logging, which needs a library the load bots do not have.
-    testImplementation(testFixtures(project(":engine:core"))) { isTransitive = false }
+    testImplementation(testFixtures(project(":engine:core")) as ModuleDependency) { isTransitive = false }
 }
 
 application {
