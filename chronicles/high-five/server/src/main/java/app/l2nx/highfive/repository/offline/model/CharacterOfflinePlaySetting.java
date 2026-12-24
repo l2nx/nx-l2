@@ -14,7 +14,7 @@ import org.springframework.data.relational.core.mapping.Table;
 @Table("character_offline_play_settings")
 public record CharacterOfflinePlaySetting(
         @Id @Embedded.Nullable Key id) {
-    /** @param targetId item template, skill or action id by type; {@code null} for {@link OfflinePlayEntryType#CUSTOM_AUTO_POTION_SYSTEM} */
+    /** @param targetId an item template; {@code null} for a flag */
     @Builder(toBuilder = true)
     public record Key(UUID characterId, OfflinePlayEntryType entryType, Integer targetId) {}
 }

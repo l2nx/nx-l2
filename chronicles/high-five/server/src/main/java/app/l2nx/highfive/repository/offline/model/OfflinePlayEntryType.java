@@ -4,17 +4,11 @@
  */
 package app.l2nx.highfive.repository.offline.model;
 
-/**
- * What an offline play setting holds; the names of the {@code OfflinePlayTable.TYPE_*} constants Mobius stored as
- * numbers.
- */
+/** What is kept of a character that plays without its client, beside its settings of auto play. */
 public enum OfflinePlayEntryType {
+    /** The character plays: it comes back after a restart. A flag without a target. */
+    PLAYING,
     ACTIVE_SOULSHOT,
-    AUTO_SUPPLY_ITEM,
-    AUTO_BUFF,
-    AUTO_SKILL,
-    AUTO_ACTION,
-    AUTO_POTION_ITEM,
     /** A flag without a target. */
     CUSTOM_AUTO_POTION_SYSTEM
 }

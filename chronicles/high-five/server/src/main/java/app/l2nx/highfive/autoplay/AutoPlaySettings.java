@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.autoplay;
+
+import app.l2nx.highfive.autoplay.repository.AutoPlaySettingsTable;
+import app.l2nx.highfive.autoplay.repository.AutoUseTable;
+import app.l2nx.highfive.autoplay.repository.CharacterAutoPlaySettings;
+import app.l2nx.highfive.autoplay.repository.CharacterAutoUse;
+import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
+import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
+import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
+import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** What a player has chosen for auto play comes into the game with the character. */
+@Component
+@RequiredArgsConstructor
+public class AutoPlaySettings implements PlayerLifecycle {
+    private static final ComponentKey<HuntLeft> HUNT_LEFT = ComponentKey.of(HuntLeft.class);
+
+    private final AutoUseTable uses;
+    private final AutoPlaySettingsTable settings;
+
+    @Override
+    public void loaded(Player player, SavedRows saved) {
+        final AutoUseSettingsHolder used = player.getAutoUseSettings();
+        for (CharacterAutoUse use : saved.of(uses)) {
+            final int id = use.id().targetId();
+            switch (use.id().kind()) {
+                case ACTION -> used.addAutoAction(id);
+                case BUFF -> used.addAutoBuff(id);
+                case SKILL -> used.addAutoSkill(id);
+                case SUPPLY_ITEM -> used.addAutoSupplyItem(id);
+                case POTION_ITEM -> used.setAutoPotionItem(id);
+            }
+        }
+        for (CharacterAutoPlaySettings row : saved.of(settings)) {
+            final AutoPlaySettingsHolder held = player.getAutoPlaySettings();
+            held.setPickup(row.pickUp());
+            held.setNextTargetMode(row.nextTargetMode());
+            held.setShortRange(row.shortRange());
+            held.setRespectfulHunting(row.respectfulHunting());
+            held.setAutoPotionPercent(row.potionPercent());
+            if (row.active()) {
+                HUNT_LEFT.attach(player, new HuntLeft());
+            }
+        }
+    }
+
+    @Override
+    public void entered(Player player) {
+        final boolean leftAHunt = HUNT_LEFT.get(player) != null;
+        HUNT_LEFT.detach(player);
+        if (leftAHunt && AutoPlayConfig.ENABLE_AUTO_PLAY && AutoPlayConfig.RESUME_AUTO_PLAY) {
+            AutoPlayTaskManager.getInstance().startAutoPlay(player);
+            AutoUseTaskManager.getInstance().startAutoUseTask(player);
+        }
+    }
+
+    /** The player hunted when the character was saved last; until it enters the world. */
+    private record HuntLeft() {}
+}

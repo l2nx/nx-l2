@@ -2935,24 +2935,9 @@ public class Player extends Playable {
             return List.of();
         }
         final List<CharacterOfflinePlaySetting> rows = new ArrayList<>();
+        rows.add(offlinePlaySetting(OfflinePlayEntryType.PLAYING, null));
         autoSoulShot.forEach(
                 (int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
-        autoUseSettings
-                .getAutoSupplyItems()
-                .forEach((int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_SUPPLY_ITEM, itemId)));
-        autoUseSettings
-                .getAutoBuffs()
-                .forEach((int skillId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_BUFF, skillId)));
-        autoUseSettings
-                .getAutoSkills()
-                .forEach((int skillId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_SKILL, skillId)));
-        autoUseSettings
-                .getAutoActions()
-                .forEach((int actionId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_ACTION, actionId)));
-        final int autoPotionItem = autoUseSettings.getAutoPotionItem();
-        if (autoPotionItem > 0) {
-            rows.add(offlinePlaySetting(OfflinePlayEntryType.AUTO_POTION_ITEM, autoPotionItem));
-        }
         if (AutoPotionsConfig.AUTO_POTIONS_ENABLED
                 && AutoPotionTaskManager.getInstance().hasPlayer(this)) {
             rows.add(offlinePlaySetting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null));

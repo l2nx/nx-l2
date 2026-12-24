@@ -49,6 +49,7 @@ public final class SliceLayoutRules {
             "character",
             "combat",
             "augmentation",
+            "autoplay",
             "enchant",
             "exchange",
             "henna",

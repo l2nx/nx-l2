@@ -128,7 +128,7 @@ class CharacterLoaderReadTest extends RepositoryTest {
                 """).params(id, sword).update();
             JDBC.sql("""
                 INSERT INTO character_offline_play_settings (character_id, entry_type, target_id)
-                VALUES (?, 'AUTO_SKILL', 1177), (?, 'CUSTOM_AUTO_POTION_SYSTEM', NULL)\
+                VALUES (?, 'ACTIVE_SOULSHOT', 1835), (?, 'CUSTOM_AUTO_POTION_SYSTEM', NULL)\
                 """).params(id, id).update();
             final UUID leader = insertCharacter();
             JDBC.sql("""
@@ -152,8 +152,8 @@ class CharacterLoaderReadTest extends RepositoryTest {
                     .containsExactly(
                             new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
                                     .characterId(id)
-                                    .entryType(OfflinePlayEntryType.AUTO_SKILL)
-                                    .targetId(1177)
+                                    .entryType(OfflinePlayEntryType.ACTIVE_SOULSHOT)
+                                    .targetId(1835)
                                     .build()),
                             new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
                                     .characterId(id)

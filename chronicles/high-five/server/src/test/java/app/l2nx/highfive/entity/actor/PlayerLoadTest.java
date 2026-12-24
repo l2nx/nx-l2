@@ -1786,14 +1786,13 @@ class PlayerLoadTest {
         }
 
         @Test
-        void offlinePlaySettingRows_shouldCarryTheAutoUseOfMemory_whileInOfflinePlay() {
+        void offlinePlaySettingRows_shouldTellThatTheCharacterPlaysAndItsSoulshots_onlyInOfflinePlay() {
             OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = true;
 
             final List<List<CharacterOfflinePlaySetting>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 player.setAutoPlaying(true);
                 player.addAutoSoulShot(1835);
-                player.getAutoUseSettings().addAutoSkill(1177);
                 player.setOfflinePlay(true);
                 final List<CharacterOfflinePlaySetting> offline = player.offlinePlaySettingRows();
                 player.setOfflinePlay(false);
@@ -1805,13 +1804,13 @@ class PlayerLoadTest {
                             List.of(
                                     new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
                                             .characterId(characterId)
-                                            .entryType(OfflinePlayEntryType.ACTIVE_SOULSHOT)
-                                            .targetId(1835)
+                                            .entryType(OfflinePlayEntryType.PLAYING)
+                                            .targetId(null)
                                             .build()),
                                     new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
                                             .characterId(characterId)
-                                            .entryType(OfflinePlayEntryType.AUTO_SKILL)
-                                            .targetId(1177)
+                                            .entryType(OfflinePlayEntryType.ACTIVE_SOULSHOT)
+                                            .targetId(1835)
                                             .build())),
                             List.of());
         }

@@ -39,7 +39,6 @@ import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
@@ -100,17 +99,11 @@ public class OfflinePlayTable {
                     player = characterLoader.restore(stored);
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
 
-                    final AutoUseSettingsHolder settings = player.getAutoUseSettings();
                     for (CharacterOfflinePlaySetting setting : stored.offlinePlaySettings()) {
-                        final CharacterOfflinePlaySetting.Key entry = setting.id();
-                        final Integer id = entry.targetId();
-                        switch (entry.entryType()) {
-                            case ACTIVE_SOULSHOT -> player.addAutoSoulShot(id);
-                            case AUTO_SUPPLY_ITEM -> settings.addAutoSupplyItem(id);
-                            case AUTO_BUFF -> settings.addAutoBuff(id);
-                            case AUTO_SKILL -> settings.addAutoSkill(id);
-                            case AUTO_ACTION -> settings.addAutoAction(id);
-                            case AUTO_POTION_ITEM -> settings.setAutoPotionItem(id);
+                        switch (setting.id().entryType()) {
+                            case PLAYING -> {}
+                            case ACTIVE_SOULSHOT ->
+                                player.addAutoSoulShot(setting.id().targetId());
                             case CUSTOM_AUTO_POTION_SYSTEM -> {
                                 if (AutoPotionsConfig.AUTO_POTIONS_ENABLED) {
                                     AutoPotionTaskManager.getInstance().add(player);
