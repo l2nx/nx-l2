@@ -98,8 +98,8 @@ One pass runs in a fixed order: inbox, due deadlines, due periodic systems, defe
 one wake-up of the network threads.
 
 The clock distinguishes game time (cooldowns, casts, effects, movement) from wall-clock time (siege start, olympiad
-periods, daily resets). Today both run at the same rate; the split keeps a future slowdown of an overloaded partition
-a clock policy rather than a redesign.
+periods, daily resets). Both always run at the same rate: a crowd does not slow the game down, its work goes in portions
+between everything else.
 
 ## Entity model
 
