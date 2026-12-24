@@ -487,8 +487,6 @@ public class Player extends Playable {
     private double originalHp = .0;
     private double originalMp = .0;
 
-    private long lastItemAuctionInfoRequest = 0;
-
     private long notMoveUntil = 0;
 
     private Map<Stat, Double> servitorShare;
@@ -4095,18 +4093,6 @@ public class Player extends Playable {
         return appearance.isFemale()
                 ? getBaseTemplate().getFCollisionHeightFemale()
                 : getBaseTemplate().getFCollisionHeight();
-    }
-
-    /** @return {@code true} while falling, but {@code false} on the first tick of a fall, for correct coordinate sync */
-    public void updateLastItemAuctionRequest() {
-        WorldPartition.assertOwner();
-        lastItemAuctionInfoRequest = ClockBridge.gameMillis();
-    }
-
-    /** @return {@code true} when the last item auction request was less than 2 seconds ago */
-    public boolean isItemAuctionPolling() {
-        WorldPartition.assertOwner();
-        return (ClockBridge.gameMillis() - lastItemAuctionInfoRequest) < 2000;
     }
 
     @Override
