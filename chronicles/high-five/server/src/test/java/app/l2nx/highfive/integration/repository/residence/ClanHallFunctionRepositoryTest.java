@@ -25,8 +25,8 @@ class ClanHallFunctionRepositoryTest extends RepositoryTest {
 
     private static void insertFunction(int clanHallId, int type) {
         JDBC.sql("""
-            INSERT INTO clan_hall_functions (clan_hall_id, function_type, function_level, lease, rate_ms)
-            VALUES (?, ?, 3, 2000, 604800000)\
+            INSERT INTO clan_hall_functions (clan_hall_id, function_type, function_level, lease, rate_ms, ends_at)
+            VALUES (?, ?, 3, 2000, 604800000, now())\
             """).param(clanHallId).param(type).update();
     }
 
