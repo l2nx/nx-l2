@@ -355,6 +355,7 @@ class CrashRunTest {
     private CertificateScenes certifying;
     private DeletionScenes deleting;
     private ErrandScenes errands;
+    private RegistrationScenes registering;
     private int charactersDeleted;
     /** Each kind at least once. */
     private boolean errandsDone;
@@ -413,6 +414,7 @@ class CrashRunTest {
         HallScenes.write(gameDistribution);
         LordScenes.write(gameDistribution);
         ErrandScenes.write(gameDistribution);
+        RegistrationScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -765,6 +767,12 @@ class CrashRunTest {
             final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
             final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
             final ErrandClient dwarf = errands.enter(protocol(servers.loginPort(), servers.serverId()));
+            final List<RegistrationClient> registrants =
+                    registering.enter(protocol(servers.loginPort(), servers.serverId()));
+            await("both clans are registered", registering::areRegistered);
+            for (RegistrationClient registrant : registrants) {
+                leave(registrant);
+            }
             deleting.playTheRest(protocol(servers.loginPort(), servers.serverId()));
             for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept, dwarf)) {
                 await(
@@ -905,6 +913,7 @@ class CrashRunTest {
         others.addAll(FortScenes.NAMES);
         others.addAll(DeletionScenes.NAMES);
         others.addAll(LeaseScenes.NAMES);
+        others.addAll(RegistrationScenes.NAMES);
         final List<GameClient> first = new ArrayList<>();
         names.forEach(name -> first.add(newcomer(loop, name, name)));
         others.forEach(name -> first.add(newcomer(loop, name, name)));
@@ -1001,6 +1010,10 @@ class CrashRunTest {
         errands = new ErrandScenes(loop, connection, random.split());
         errands.store();
         CommitStream.mark(connection, StreamMark.ERRANDS_STORED);
+        connection.commit();
+        registering = new RegistrationScenes(loop, connection);
+        registering.store();
+        CommitStream.mark(connection, StreamMark.REGISTRANTS_STORED);
         connection.commit();
         new LeaseScenes(connection).store();
         connection.commit();
@@ -1249,6 +1262,7 @@ class CrashRunTest {
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         certifying.place();
         errands.place();
+        registering.place();
         cursing.place();
         siege.place();
         territories.place();
@@ -1331,6 +1345,8 @@ class CrashRunTest {
         final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
         final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
         final ErrandClient dwarf = errands.enter(protocol(servers.loginPort(), servers.serverId()));
+        final List<RegistrationClient> registrants =
+                registering.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
@@ -1355,6 +1371,9 @@ class CrashRunTest {
         assertOneToldIsStored(loop, leader, growing.stored(), killedAtNanos);
         assertOneToldIsStored(loop, adept, certifying.stored(), killedAtNanos);
         assertOneToldIsStored(loop, dwarf, errands.stored(), killedAtNanos);
+        for (RegistrationClient registrant : registrants) {
+            assertOneToldIsStored(loop, registrant, registering.stored(registrant.account()), killedAtNanos);
+        }
         // Nobody tells the lord of the seeds that are sold.
         final long income = harvest.seeds() * ManorLaws.SEED_PRICE;
         assertOneToldIsStored(
@@ -3692,6 +3711,11 @@ class CrashRunTest {
         final DeletionLaws deletions = new DeletionLaws(DeletionScenes.DOOMED);
         final LeaseLaws leases = new LeaseLaws(LeaseScenes.LEADERS);
         final ErrandLaws running = new ErrandLaws();
+        final RegistrationLaws registration = new RegistrationLaws(
+                RegistrationScenes.OF_THE_FORTRESS,
+                RegistrationScenes.FORT,
+                RegistrationScenes.OF_THE_HALL,
+                RegistrationScenes.HALL);
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3702,8 +3726,8 @@ class CrashRunTest {
             war.accept(commit);
             loot.accept(commit);
             laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(
-                            shopping.accept(deletions.accept(leases.accept(running.accept(commit)))))))))))))));
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(
+                            deletions.accept(leases.accept(running.accept(registration.accept(commit))))))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3787,6 +3811,11 @@ class CrashRunTest {
         assertThat(deletions.violation()).as("the laws of a deletion").isEmpty();
         charactersDeleted = deletions.deleted();
         log.info("{} characters are deleted", charactersDeleted);
+        assertThat(registration.hasBegun())
+                .as("the laws of registrations know the beginning")
+                .isTrue();
+        assertThat(registration.violation()).as("the laws of registrations").isEmpty();
+        log.info("Registered for a siege: {}", registration.registered());
         assertThat(running.hasBegun())
                 .as("the laws of errands know the beginning")
                 .isTrue();
