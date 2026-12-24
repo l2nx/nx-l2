@@ -5,6 +5,7 @@
 package app.l2nx.highfive.character;
 
 import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
@@ -52,7 +53,7 @@ public record StoredCharacter(
         List<UUID> friends,
         List<UUID> blocked,
         Map<UUID, String> contacts,
-        Map<String, String> accountVariables,
+        StoredAccount account,
         int rebirthCount,
         List<Integer> rebirthSkillIds,
         List<CharacterSummon> summons,

@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
+import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.util.HtmlUtil;
 
 /**
@@ -48,7 +48,7 @@ public class AdminHwid implements IAdminCommandHandler {
             return true;
         }
 
-        final ClientHardwareInfoHolder info = client.getHardwareInfo();
+        final ClientHardware info = client.getHardwareInfo();
         if (info == null) {
             return true;
         }
@@ -58,16 +58,16 @@ public class AdminHwid implements IAdminCommandHandler {
         html.replace("%name%", targetPlayer.getName());
         html.replace(
                 "%macAddress%",
-                client.getMacAddress() == null ? info.getMacAddress() + " (of a neighbour)" : info.getMacAddress());
-        html.replace("%windowsPlatformId%", info.getWindowsPlatformId());
-        html.replace("%windowsMajorVersion%", info.getWindowsMajorVersion());
-        html.replace("%windowsMinorVersion%", info.getWindowsMinorVersion());
-        html.replace("%windowsBuildNumber%", info.getWindowsBuildNumber());
-        html.replace("%cpuName%", HtmlUtil.playerText(info.getCpuName()));
-        html.replace("%cpuSpeed%", info.getCpuSpeed());
-        html.replace("%cpuCoreCount%", info.getCpuCoreCount());
-        html.replace("%vgaName%", HtmlUtil.playerText(info.getVgaName()));
-        html.replace("%vgaDriverVersion%", HtmlUtil.playerText(info.getVgaDriverVersion()));
+                client.getMacAddress() == null ? info.macAddress() + " (of a neighbour)" : info.macAddress());
+        html.replace("%windowsPlatformId%", info.windowsPlatformId());
+        html.replace("%windowsMajorVersion%", info.windowsMajorVersion());
+        html.replace("%windowsMinorVersion%", info.windowsMinorVersion());
+        html.replace("%windowsBuildNumber%", info.windowsBuildNumber());
+        html.replace("%cpuName%", HtmlUtil.playerText(info.cpuName()));
+        html.replace("%cpuSpeed%", info.cpuSpeed());
+        html.replace("%cpuCoreCount%", info.cpuCoreCount());
+        html.replace("%vgaName%", HtmlUtil.playerText(info.vgaName()));
+        html.replace("%vgaDriverVersion%", HtmlUtil.playerText(info.vgaDriverVersion()));
         activeChar.showHtml(html);
         return true;
     }

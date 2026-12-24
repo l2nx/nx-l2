@@ -24,7 +24,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
+import app.l2nx.highfive.security.ClientHardware;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -40,18 +40,9 @@ public class RequestHardWareInfo extends ClientPacket {
     private int windowsMajorVersion;
     private int windowsMinorVersion;
     private int windowsBuildNumber;
-    private int directxVersion;
-    private int directxRevision;
     private String cpuName;
     private int cpuSpeed;
     private int cpuCoreCount;
-    private int vgaCount;
-    private int vgaPcxSpeed;
-    private int physMemorySlot1;
-    private int physMemorySlot2;
-    private int physMemorySlot3;
-    private int videoMemory;
-    private int vgaVersion;
     private String vgaName;
     private String vgaDriverVersion;
 
@@ -62,52 +53,43 @@ public class RequestHardWareInfo extends ClientPacket {
         windowsMajorVersion = readInt();
         windowsMinorVersion = readInt();
         windowsBuildNumber = readInt();
-        directxVersion = readInt();
-        directxRevision = readInt();
+        readInt(); // directxVersion
+        readInt(); // directxRevision
         readBytes(16);
-        cpuName = StringUtils.truncate(readString(), MAX_NAME);
+        cpuName = StringUtils.truncate(StringUtils.trimToNull(readString()), MAX_NAME);
         cpuSpeed = readInt();
         cpuCoreCount = readByte();
         readInt();
-        vgaCount = readInt();
-        vgaPcxSpeed = readInt();
-        physMemorySlot1 = readInt();
-        physMemorySlot2 = readInt();
-        physMemorySlot3 = readInt();
+        readInt(); // vgaCount
+        readInt(); // vgaPcxSpeed
+        readInt(); // physMemorySlot1
+        readInt(); // physMemorySlot2
+        readInt(); // physMemorySlot3
         readByte();
-        videoMemory = readInt();
+        readInt(); // videoMemory
         readInt();
-        vgaVersion = readShort();
-        vgaName = StringUtils.truncate(readString(), MAX_NAME);
-        vgaDriverVersion = StringUtils.truncate(readString(), MAX_NAME);
+        readShort(); // vgaVersion
+        vgaName = StringUtils.truncate(StringUtils.trimToNull(readString()), MAX_NAME);
+        vgaDriverVersion = StringUtils.truncate(StringUtils.trimToNull(readString()), MAX_NAME);
     }
 
     @Override
     protected void runImpl() {
-        if (!ClientHardwareInfoHolder.isMacAddress(macAddress)) {
+        if (!ClientHardware.isMacAddress(macAddress)) {
             log.debug("{} reported a MAC address that is none, its hardware is unknown", getClient());
             return;
         }
 
         getClient()
-                .reportHardware(new ClientHardwareInfoHolder(
+                .reportHardware(new ClientHardware(
                         macAddress,
                         windowsPlatformId,
                         windowsMajorVersion,
                         windowsMinorVersion,
                         windowsBuildNumber,
-                        directxVersion,
-                        directxRevision,
                         cpuName,
                         cpuSpeed,
                         cpuCoreCount,
-                        vgaCount,
-                        vgaPcxSpeed,
-                        physMemorySlot1,
-                        physMemorySlot2,
-                        physMemorySlot3,
-                        videoMemory,
-                        vgaVersion,
                         vgaName,
                         vgaDriverVersion));
 

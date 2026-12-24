@@ -48,7 +48,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.managers.AccountVariablesManager;
+import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -79,7 +79,9 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.StateReplication;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
+import app.l2nx.highfive.repository.account.AccountHardwareRepository;
+import app.l2nx.highfive.repository.account.AccountPrimePointsRepository;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumItemRepository;
 import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
@@ -432,7 +434,7 @@ final class CharacterFixture implements AutoCloseable {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .accountVariables(Map.of())
+                .account(StoredAccount.NONE)
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
@@ -604,9 +606,11 @@ final class CharacterFixture implements AutoCloseable {
         STATIC_DATA.forEach(type -> singletons.put(type, mock(type, inline())));
         STORES.forEach(type -> singletons.put(type, mock(type, inline())));
         singletons.put(
-                AccountVariablesManager.class,
-                new AccountVariablesManager(
-                        mock(JdbcAggregateOperations.class), mock(AccountVariableRepository.class)));
+                AccountStates.class,
+                new AccountStates(
+                        mock(JdbcAggregateOperations.class),
+                        mock(AccountPrimePointsRepository.class),
+                        mock(AccountHardwareRepository.class)));
         final List<MockedStatic<?>> bound = new ArrayList<>();
         bound.add(mockStatic(Geo.class, inline()));
         singletons.forEach((type, instance) -> bound.add(bind(type, instance)));

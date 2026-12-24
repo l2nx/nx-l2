@@ -231,12 +231,12 @@ Key-value storage shared by all characters of an account (`account_gsdata`): fla
 | Chronicle | Present | Builds (evidence)                                | Difference                                  |
 | --------- | ------- | ------------------------------------------------ | ------------------------------------------- |
 | Interlude | yes     | mobius-il, mobius-c6                             | baseline                                    |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, lineage2ts | same                                        |
+| High Five | yes     | l2j-server, sunrise, eternity, lineage2ts        | same; nx-l2: a table for each value         |
 | Essence   | yes     | mobius-ess                                       | more predefined keys (13 lines), same store |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/AccountVariables.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/partition/AccountState.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/variables/AccountVariables.java`
 

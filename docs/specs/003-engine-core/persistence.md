@@ -455,7 +455,8 @@ commit: neither lost after a commit nor sent for one rolled back. Mechanism:
 - **Whether a character is in the game is a column of its row,** written by its saves and by nothing else
   ([#482](https://github.com/l2nx/nx-l2/issues/482)): a write of its own was lost when the database did not answer. It
   is for readers outside the server and may be one window late; after a crash the start resets it.
-- **Account variables have one instance per account,** shared by all its loaded characters
+- **What an account keeps has one instance per account** (`AccountState`: the points of the item mall and the
+  hardware its client has reported), shared by all its loaded characters
   ([#206](https://github.com/l2nx/nx-l2/issues/206)). It leaves memory when no player holds it, no load pins it and it
   is saved: a load reads its snapshot off the loop, and a character released meanwhile saves after that read, so the
   build takes the live instance and not the stale snapshot. The secondary password has a table of its own
