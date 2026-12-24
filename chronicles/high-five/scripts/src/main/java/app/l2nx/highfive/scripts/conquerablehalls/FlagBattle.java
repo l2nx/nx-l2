@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.conquerablehalls;
 
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,6 +47,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -202,12 +204,12 @@ final class FlagBattle implements HallBattle {
     /** Its flag, its warrior, and those of its members who are here. */
     private void sendAway(int clanId, Camp camp) {
         clear(camp);
-        for (int member : servedBy(clanId, camp)) {
-            final Player player = World.getPlayer(member);
-            if ((player != null) && hall.getSiegeZone().isInsideZone(player)) {
-                player.teleToLocation(TeleportWhereType.TOWN);
-            }
-        }
+        final List<Player> members = servedBy(clanId, camp).stream()
+                .map(World::getPlayer)
+                .filter(Objects::nonNull)
+                .toList();
+        Parting.sendAway(
+                members, hall.getSiegeZone()::isInsideZone, player -> player.teleToLocation(TeleportWhereType.TOWN));
     }
 
     /** One whose clan is out has no camp any more. */
