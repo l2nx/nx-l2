@@ -6198,7 +6198,7 @@ public class Player extends Playable {
 
     public long getGamePoints() {
         WorldPartition.assertOwner();
-        return getAccountVariables().getInt(GAME_POINTS_VAR, 0);
+        return getAccountVariables().getLong(GAME_POINTS_VAR, 0);
     }
 
     public void setGamePoints(long points) {

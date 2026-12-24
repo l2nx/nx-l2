@@ -50,6 +50,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -154,6 +156,26 @@ class RequestBrBuyProductTest {
             assertThat(unsaved(accountId, characterId))
                     .as("unsaved after the retry")
                     .containsOnly(false);
+        }
+
+        /** The points are kept as text in the database, and as the number that was set after that. */
+        @ParameterizedTest(name = "read from the database: {0}")
+        @ValueSource(booleans = {true, false})
+        void run_shouldTakeThePrice_whenThePointsAreMoreThanAnIntHolds(boolean stored) {
+            final long points = 3_000_000_000L;
+            if (stored) {
+                final AccountVariables variables = WorldLoopExtension.callInPass(
+                        () -> new AccountVariables(accountId, Map.of("PRIME_POINTS", String.valueOf(points))));
+                when(player.getAccountVariables()).thenReturn(variables);
+            } else {
+                WorldLoopExtension.runInPass(() -> player.setGamePoints(points));
+            }
+
+            buy(3);
+
+            assertThat(held(ITEM_ID)).isEqualTo(30);
+            assertThat(WorldLoopExtension.<Long>callInPass(player::getGamePoints))
+                    .isEqualTo(points - 300);
         }
 
         @Test
