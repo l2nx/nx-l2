@@ -27,6 +27,8 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -57,7 +59,6 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
@@ -760,11 +761,15 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     private void sendInstanceUpdate(Instance instance, boolean hide) {
         final int startTime = (int) ((ClockBridge.gameMillis() - instance.getInstanceStartTime()) / 1000);
         final int endTime = (int) ((instance.getInstanceEndTime() - instance.getInstanceStartTime()) / 1000);
-        if (instance.isTimerIncrease()) {
-            sendPacket(new ExSendUIEvent(controller(), hide, true, startTime, endTime, instance.getTimerText()));
-        } else {
-            sendPacket(new ExSendUIEvent(controller(), hide, false, endTime - startTime, 0, instance.getTimerText()));
-        }
+        final boolean countsUp = instance.isTimerIncrease();
+        tell(TimerShown.builder()
+                .handle(controller().getObjectId())
+                .gone(hide)
+                .countsUp(countsUp)
+                .from(countsUp ? startTime : (endTime - startTime))
+                .to(countsUp ? endTime : 0)
+                .line((instance.getTimerText() == null) ? null : new NpcLine.Text(instance.getTimerText()))
+                .build());
     }
 
     @Override

@@ -32,6 +32,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -70,7 +71,6 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -425,13 +425,8 @@ public class TvT extends Event {
 
                 // add event FIGHT_TIME
                 for (Player participant : PLAYER_LIST) {
-                    participant.sendPacket(new ExSendUIEvent(
-                            participant,
-                            false,
-                            false,
-                            (int) MINUTES.toSeconds(FIGHT_TIME),
-                            10,
-                            NpcStringId.TIME_REMAINING));
+                    participant.tell(TimerShown.down(
+                            participant, (int) MINUTES.toSeconds(FIGHT_TIME), 10, NpcStringId.TIME_REMAINING));
                 }
 
                 // Send message.
@@ -542,8 +537,7 @@ public class TvT extends Event {
 
                 // remove event FIGHT_TIME
                 for (Player participant : PLAYER_LIST) {
-                    participant.sendPacket(
-                            new ExSendUIEvent(participant, false, false, 0, 0, NpcStringId.TIME_REMAINING));
+                    participant.tell(TimerShown.down(participant, 0, 0, NpcStringId.TIME_REMAINING));
                 }
                 break;
             }
@@ -662,7 +656,7 @@ public class TvT extends Event {
                     }
                 }
 
-                player.sendPacket(new ExSendUIEvent(player, false, false, 0, 0, NpcStringId.TIME_REMAINING));
+                player.tell(TimerShown.down(player, 0, 0, NpcStringId.TIME_REMAINING));
                 player.sendPacket(
                         new ExPVPMatchCCRecord(ExPVPMatchCCRecord.FINISH, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
@@ -914,7 +908,7 @@ public class TvT extends Event {
         RED_TEAM.remove(player);
 
         if (IS_STARTED()) {
-            player.sendPacket(new ExSendUIEvent(player, false, false, 0, 0, NpcStringId.TIME_REMAINING));
+            player.tell(TimerShown.down(player, 0, 0, NpcStringId.TIME_REMAINING));
         }
 
         // Manage forfeit.
@@ -1025,7 +1019,7 @@ public class TvT extends Event {
             }
 
             if (IS_STARTED()) {
-                participant.sendPacket(new ExSendUIEvent(participant, false, false, 0, 0, NpcStringId.TIME_REMAINING));
+                participant.tell(TimerShown.down(participant, 0, 0, NpcStringId.TIME_REMAINING));
             }
         }
 
