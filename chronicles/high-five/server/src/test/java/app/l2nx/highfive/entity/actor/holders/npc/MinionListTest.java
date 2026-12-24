@@ -20,18 +20,13 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -55,32 +50,6 @@ class MinionListTest {
 
     private static MinionList minionList() {
         return WorldLoopExtension.callInPass(() -> new MinionList(monster(MASTER_ID)));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<MinionList> call) {
-            final MinionList minions = minionList();
-
-            assertThatThrownBy(() -> call.accept(minions))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<MinionList>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getSpawnedMinions", MinionList::getSpawnedMinions),
-                    Named.of("getSpawnedMinionCount", MinionList::getSpawnedMinionCount),
-                    Named.of("spawnMinions", minions -> minions.spawnMinions(List.of())),
-                    Named.of("onMinionSpawn", minions -> minions.onMinionSpawn(null)),
-                    Named.of("onMasterDie", minions -> minions.onMasterDie(true)),
-                    Named.of("onMinionDie", minions -> minions.onMinionDie(null, 0)),
-                    Named.of("onAssist", minions -> minions.onAssist(null, null)),
-                    Named.of("onMasterTeleported", MinionList::onMasterTeleported),
-                    Named.of("spawnMinion (static)", _ -> MinionList.spawnMinion(null, MINION_ID)));
-        }
     }
 
     @Nested

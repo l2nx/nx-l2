@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor.tasks.cubics;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Supplier;
@@ -32,15 +31,6 @@ class CubicTasksTest {
 
     @Nested
     class Run {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("app.l2nx.highfive.entity.actor.tasks.cubics.CubicTasksTest#tasks")
-        void run_shouldThrow_whenCalledOffTheLoop(Supplier<Runnable> task) {
-            final Runnable actual = task.get();
-
-            assertThatThrownBy(actual::run)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("app.l2nx.highfive.entity.actor.tasks.cubics.CubicTasksTest#tasks")

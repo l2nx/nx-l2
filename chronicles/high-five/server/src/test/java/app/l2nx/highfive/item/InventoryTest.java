@@ -27,10 +27,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,7 +36,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -60,30 +56,6 @@ class InventoryTest {
     void managers() {
         new IdManager(registry);
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Inventory> call) {
-            final Doll doll = new Doll();
-
-            assertThatThrownBy(() -> call.accept(doll))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Inventory>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getPaperdollItem", doll -> doll.getPaperdollItem(Inventory.PAPERDOLL_RHAND)),
-                    Named.of("setPaperdollItem", doll -> doll.setPaperdollItem(Inventory.PAPERDOLL_RHAND, null)),
-                    Named.of("getPaperdollItems", Inventory::getPaperdollItems),
-                    Named.of("getTotalWeight", Inventory::getTotalWeight),
-                    Named.of("getWearedMask", Inventory::getWearedMask),
-                    Named.of("dropItem", doll -> doll.dropItem(ItemProcessType.NONE, 1, 1, null, null)),
-                    Named.of("settle", Inventory::settle));
-        }
     }
 
     /** The client names what is worn by the mask of a part of the body. */

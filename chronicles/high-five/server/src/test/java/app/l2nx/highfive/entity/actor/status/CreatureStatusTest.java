@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor.status;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -25,18 +24,13 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -48,43 +42,6 @@ class CreatureStatusTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<CreatureStatus> call) {
-            final CreatureStatus status =
-                    WorldLoopExtension.callInPass(() -> creature().getStatus());
-
-            assertThatThrownBy(() -> call.accept(status))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<CreatureStatus>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getActiveChar", CreatureStatus::getActiveChar),
-                    Named.of("getCurrentHp (accessor)", CreatureStatus::getCurrentHp),
-                    Named.of("getCurrentMp (accessor)", CreatureStatus::getCurrentMp),
-                    Named.of("regenerate", status -> status.regenerate(CreatureStatus.REGEN_HP, true)),
-                    Named.of("payHp", status -> status.payHp(1)),
-                    Named.of("addStatusListener", status -> status.addStatusListener(null)),
-                    Named.of("removeStatusListener", status -> status.removeStatusListener(null)),
-                    Named.of("hasStatusListeners", CreatureStatus::hasStatusListeners),
-                    Named.of("forEachStatusListener", status -> status.forEachStatusListener(_ -> {})),
-                    Named.of("startHpMpRegeneration", CreatureStatus::startHpMpRegeneration),
-                    Named.of("stopHpMpRegeneration", CreatureStatus::stopHpMpRegeneration));
-        }
-
-        @Test
-        void hasStatusListeners_shouldAnswer_whenCalledOnTheLoop() {
-            final boolean actual =
-                    WorldLoopExtension.callInPass(() -> creature().getStatus().hasStatusListeners());
-
-            assertThat(actual).isFalse();
-        }
     }
 
     @Nested

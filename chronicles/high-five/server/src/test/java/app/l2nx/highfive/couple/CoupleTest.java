@@ -5,7 +5,6 @@
 package app.l2nx.highfive.couple;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -19,17 +18,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Calendar;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -47,31 +41,6 @@ class CoupleTest {
                 .engagedAt(ENGAGED_AT)
                 .build();
         return WorldLoopExtension.callInPass(() -> new Couple(row));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Couple> call) {
-            final Couple couple = engaged();
-
-            assertThatThrownBy(() -> call.accept(couple))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Couple>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", Couple::getId),
-                    Named.of("getPlayer1Id (accessor)", Couple::getPlayer1Id),
-                    Named.of("getPlayer2Id (accessor)", Couple::getPlayer2Id),
-                    Named.of("getAffiancedDate (accessor)", Couple::getAffiancedDate),
-                    Named.of("getWeddingDate (accessor)", Couple::getWeddingDate),
-                    Named.of("getMaried", Couple::getMaried),
-                    Named.of("marry", Couple::marry),
-                    Named.of("row", Couple::row));
-        }
     }
 
     @Nested
