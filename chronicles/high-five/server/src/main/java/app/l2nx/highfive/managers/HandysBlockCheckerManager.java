@@ -21,6 +21,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
@@ -137,7 +138,7 @@ public class HandysBlockCheckerManager {
             }
         }
 
-        if (player.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player)) {
             player.tell(MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
             return false;
         }

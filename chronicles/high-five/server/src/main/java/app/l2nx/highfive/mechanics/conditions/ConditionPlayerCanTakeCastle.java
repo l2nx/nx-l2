@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -41,7 +42,7 @@ public class ConditionPlayerCanTakeCastle extends Condition {
         if (!(effector instanceof Player player)) {
             return false;
         }
-        if (player.isAlikeDead() || player.isCursedWeaponEquipped() || !player.isClanLeader()) {
+        if (player.isAlikeDead() || CursedHolders.isHolder(player) || !player.isClanLeader()) {
             return false;
         }
 

@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -130,8 +131,8 @@ public final class Death {
 
     /** Who holds a cursed weapon or a flag loses that one and nothing else. */
     private static void takeThePrice(Player dead, Creature killer) {
-        if (dead.isCursedWeaponEquipped()) {
-            CursedWeaponsManager.getInstance().drop(dead.getCursedWeaponEquippedId(), killer);
+        if (CursedHolders.isHolder(dead)) {
+            CursedWeaponsManager.getInstance().drop(CursedHolders.weaponOf(dead), killer);
             return;
         }
         if (CombatFlags.isHeldBy(dead)) {
@@ -139,7 +140,7 @@ public final class Death {
             return;
         }
         final Player player = killer.controller();
-        if ((player != null) && player.isCursedWeaponEquipped()) {
+        if ((player != null) && CursedHolders.isHolder(player)) {
             return;
         }
 

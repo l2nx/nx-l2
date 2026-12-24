@@ -26,6 +26,7 @@ package app.l2nx.highfive.inventory.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -73,7 +74,7 @@ class TakeOffItemHandler implements ContextCommandHandler<Player, TakeOffItem> {
     }
 
     private static boolean isWeaponThatStays(Player player, Item item) {
-        return item.isWeapon() && (player.isCursedWeaponEquipped() || CombatFlags.isHeldBy(player));
+        return item.isWeapon() && (CursedHolders.isHolder(player) || CombatFlags.isHeldBy(player));
     }
 
     private static boolean isHelpless(Player player) {

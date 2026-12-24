@@ -44,6 +44,7 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.DynamicExpRateData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -761,7 +762,7 @@ public class Npc extends Creature {
             return;
         }
 
-        if (player.isCursedWeaponEquipped()
+        if (CursedHolders.isHolder(player)
                 && (!(player.getTarget() instanceof ClanHallManager) || !(player.getTarget() instanceof Doorman))) {
             player.setTarget(player);
             return;

@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -85,7 +86,7 @@ public class RentPet implements IBypassHandler {
                 || player.isMounted()
                 || Mounts.isRented(player)
                 || player.isTransformed()
-                || player.isCursedWeaponEquipped()) {
+                || CursedHolders.isHolder(player)) {
             return;
         }
 

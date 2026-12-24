@@ -29,6 +29,7 @@ import app.l2nx.highfive.augmentation.view.GemstonesPlaced;
 import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
 import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -291,7 +292,7 @@ public final class Augmentations {
         if (player.isSitting()) {
             return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN;
         }
-        return player.isCursedWeaponEquipped() || EnchantWindows.isEnchanting(player)
+        return CursedHolders.isHolder(player) || EnchantWindows.isEnchanting(player)
                 ? MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM
                 : null;
     }

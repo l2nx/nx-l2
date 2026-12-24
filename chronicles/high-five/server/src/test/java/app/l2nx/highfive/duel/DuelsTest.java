@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels.DuelRefusal;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -139,7 +140,7 @@ class DuelsTest {
                             player -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0)),
                             DuelRefusal.IN_THE_OLYMPIAD),
                     obstacle(
-                            player -> when(player.isCursedWeaponEquipped()).thenReturn(true),
+                            player -> WorldLoopExtension.runInPass(() -> CursedHolders.take(player, 8_190)),
                             DuelRefusal.HOLDS_A_CURSED_WEAPON),
                     obstacle(
                             player -> WorldLoopExtension.runInPass(

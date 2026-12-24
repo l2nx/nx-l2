@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.actor.holders.player;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
@@ -272,7 +273,7 @@ public class CursedWeapon {
 
             player.setKarma(playerKarma);
             Kills.setMurders(player, playerPkKills);
-            player.setCursedWeaponEquippedId(0);
+            CursedHolders.lose(player);
             removeSkill();
 
             ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
@@ -360,7 +361,7 @@ public class CursedWeapon {
             lying = held == null ? null : GroundItems.putAtTheFeet(this.player, held, killer);
             this.player.setKarma(playerKarma);
             Kills.setMurders(this.player, playerPkKills);
-            this.player.setCursedWeaponEquippedId(0);
+            CursedHolders.lose(this.player);
             removeSkill();
             this.player.abortAttack();
         }
@@ -386,13 +387,13 @@ public class CursedWeapon {
 
         final MessageShownBuilder msg = MessageShown.builder(MessageKey.S2_S_OWNER_HAS_LOGGED_INTO_THE_S1_REGION);
         msg.place(player.getX(), player.getY(), player.getZ());
-        msg.item(player.getCursedWeaponEquippedId());
+        msg.item(CursedHolders.weaponOf(player));
         CursedWeaponsManager.announce(msg.build());
 
-        final CursedWeapon cw = CursedWeaponsManager.getInstance().getCursedWeapon(player.getCursedWeaponEquippedId());
+        final CursedWeapon cw = CursedWeaponsManager.getInstance().getCursedWeapon(CursedHolders.weaponOf(player));
         final MessageShownBuilder msg2 = MessageShown.builder(MessageKey.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);
         final int timeLeft = (int) (cw.getTimeLeft() / 60000);
-        msg2.item(player.getCursedWeaponEquippedId());
+        msg2.item(CursedHolders.weaponOf(player));
         msg2.number(timeLeft);
         player.tell(msg2.build());
     }
@@ -487,7 +488,7 @@ public class CursedWeapon {
         playerPkKills = Kills.murders(this.player);
         saveData();
 
-        this.player.setCursedWeaponEquippedId(itemId);
+        CursedHolders.take(this.player, itemId);
         this.player.setKarma(9999999);
         Kills.setMurders(this.player, 0);
         if (this.player.isInParty()) {

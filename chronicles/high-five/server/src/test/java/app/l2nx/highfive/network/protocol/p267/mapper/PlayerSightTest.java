@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -118,10 +119,8 @@ class PlayerSightTest {
                 player -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0));
         final Consumer<Player> aboard = PlayerSightTest::aboard;
         final Consumer<Player> flying = player -> when(player.isFlying()).thenReturn(true);
-        final Consumer<Player> cursed = player -> {
-            when(player.isCursedWeaponEquipped()).thenReturn(true);
-            when(player.getCursedWeaponEquippedId()).thenReturn(CURSED_WEAPON);
-        };
+        final Consumer<Player> cursed =
+                player -> WorldLoopExtension.runInPass(() -> CursedHolders.take(player, CURSED_WEAPON));
         return Stream.of(
                 arguments("every field", nothing, Map.of()),
                 arguments("on foot", onFoot, Map.of("<glow>", "06")),
