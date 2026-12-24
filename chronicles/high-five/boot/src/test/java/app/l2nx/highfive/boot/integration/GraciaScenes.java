@@ -29,10 +29,10 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -709,7 +709,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
         private static void stage(int stage) {
             onLoop(() -> {
-                SeedOfInfinityManager.setCurrentStage(stage);
+                SeedOfInfinity.setCurrentStage(stage);
                 return stage;
             });
         }

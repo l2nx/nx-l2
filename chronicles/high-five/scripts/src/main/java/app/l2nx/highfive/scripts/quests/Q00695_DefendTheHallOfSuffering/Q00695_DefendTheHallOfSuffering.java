@@ -28,7 +28,7 @@ package app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.HallOfSufferingQuest;
@@ -67,7 +67,7 @@ public class Q00695_DefendTheHallOfSuffering extends HallOfSufferingQuest {
         switch (qs.getState()) {
             case State.CREATED: {
                 if ((player.getLevel() >= 75) && (player.getLevel() <= 82)) {
-                    if (SeedOfInfinityManager.getCurrentStage() == 4) {
+                    if (SeedOfInfinity.getCurrentStage() == 4) {
                         htmltext = "32603-01.htm";
                     } else {
                         htmltext = "32603-04.html";
