@@ -634,6 +634,19 @@ class ItemsTest {
         }
     }
 
+    @ParameterizedTest(name = "two items, {0} slots: {1}")
+    @CsvSource({"1, true", "2, true", "3, false"})
+    void isBagFull_shouldBeSo_atTheLimitAndAboveIt(int slots, boolean full) {
+        when(player.getInventoryLimit()).thenReturn(2);
+        WorldLoopExtension.runInPass(() -> {
+            items.give(player, RING_ID, 1);
+            items.give(player, RING_ID, 1);
+            when(player.getInventoryLimit()).thenReturn(slots);
+
+            assertThat(items.isBagFull(player)).isEqualTo(full);
+        });
+    }
+
     @Nested
     class Exchange {
         @BeforeEach
