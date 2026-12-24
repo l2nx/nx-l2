@@ -17,6 +17,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -27,19 +28,53 @@ import org.springframework.transaction.PlatformTransactionManager;
 public final class SceneLoop {
     private SceneLoop() {}
 
+    /** How much one pass may do. The budgets are real time, whatever clock the scene has. */
+    public enum Budgets {
+        /**
+         * For a record: a slow machine would spend them and put due timers and sends off to the next pass. A pass does all
+         * there is, so its length says nothing about a server.
+         */
+        ENDLESS {
+            @Override
+            public LongSupplier nanoClock() {
+                return () -> 0;
+            }
+
+            @Override
+            EngineProperties settings() {
+                return EngineProperties.defaults().toBuilder()
+                        .deadlineBudget(Duration.ofDays(1))
+                        .inputBudget(Duration.ofDays(1))
+                        .passBudget(Duration.ofDays(1))
+                        .build();
+            }
+        },
+        /** For a measurement: work goes in portions, as when people play. */
+        OF_THE_SERVER {
+            @Override
+            public LongSupplier nanoClock() {
+                return System::nanoTime;
+            }
+
+            @Override
+            EngineProperties settings() {
+                return EngineProperties.defaults();
+            }
+        };
+
+        /** For whatever has a budget of its own. */
+        public abstract LongSupplier nanoClock();
+
+        abstract EngineProperties settings();
+    }
+
     /** @param scene drives the passes itself */
-    public static void run(GameClock clock, long seed, Consumer<Loop> scene) {
+    public static void run(GameClock clock, long seed, Budgets budgets, Consumer<Loop> scene) {
         final Object ofTheServer = bound();
-        // The budgets are real time: a slow machine would spend them and put due timers and sends off to the next pass.
-        final EngineProperties settings = EngineProperties.defaults().toBuilder()
-                .deadlineBudget(Duration.ofDays(1))
-                .inputBudget(Duration.ofDays(1))
-                .passBudget(Duration.ofDays(1))
-                .build();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-        final Loop loop = new Loop(PartitionRuntime.WORLD, clock, seed, settings, registry);
+        final Loop loop = new Loop(PartitionRuntime.WORLD, clock, seed, budgets.settings(), registry);
         WorldPartition.bind(loop);
-        final MassWork workOfTheServer = MassWork.swap(new MassWork(() -> 0));
+        final MassWork workOfTheServer = MassWork.swap(new MassWork(budgets.nanoClock()));
         try {
             loop.execute(() -> installWriteBehind(loop));
             scene.accept(loop);

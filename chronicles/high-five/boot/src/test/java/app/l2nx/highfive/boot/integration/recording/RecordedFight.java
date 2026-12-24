@@ -35,6 +35,7 @@ import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
+import app.l2nx.highfive.partition.SceneLoop.Budgets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -113,17 +114,28 @@ public final class RecordedFight {
     /** Inside a task of the server's loop, which waits until the scene is over. Returns the transcript. */
     public static List<String> stage(
             ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
-        return stage(server, characters, seed, false, scene);
+        return stage(server, characters, seed, false, Budgets.ENDLESS, scene);
+    }
+
+    /** Work goes in portions, as on a server: only here the length of a pass can be measured. It does not repeat itself. */
+    public static List<String> stageForMeasuring(
+            ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
+        return stage(server, characters, seed, false, Budgets.OF_THE_SERVER, scene);
     }
 
     /** The same, and everybody walks, follows and thinks, also what a script brings into the world. */
     public static List<String> stageAlive(
             ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
-        return stage(server, characters, seed, true, scene);
+        return stage(server, characters, seed, true, Budgets.ENDLESS, scene);
     }
 
     private static List<String> stage(
-            ApplicationContext server, Characters characters, long seed, boolean alive, Consumer<RecordedFight> scene) {
+            ApplicationContext server,
+            Characters characters,
+            long seed,
+            boolean alive,
+            Budgets budgets,
+            Consumer<RecordedFight> scene) {
         // Made by a scene, they would set their timers on its loop, which ends with it.
         AttackStanceTaskManager.getInstance();
         CreatureFollowTaskManager.getInstance();
@@ -135,14 +147,14 @@ public final class RecordedFight {
         final StateReplication replication = new StateReplication(
                 server.getBean(ReplicationProperties.class),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
-                () -> 0,
+                budgets.nanoClock(),
                 server.getBean(P267StatePackets.class));
         final StateReplication ofTheServer = Replication.swap(replication);
-        final MassWork workOfTheServer = MassWork.swap(new MassWork(() -> 0));
+        final MassWork workOfTheServer = MassWork.swap(new MassWork(budgets.nanoClock()));
         final SceneClock clock = new SceneClock();
         final List<String> transcript = new ArrayList<>();
         try {
-            SceneLoop.run(clock, seed, loop -> {
+            SceneLoop.run(clock, seed, budgets, loop -> {
                 loop.execute(() -> replication.install(loop));
                 final RecordedFight fight = new RecordedFight(loop, clock, server, characters);
                 if (alive) {
