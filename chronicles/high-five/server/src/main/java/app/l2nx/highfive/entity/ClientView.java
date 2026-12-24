@@ -331,12 +331,22 @@ public final class ClientView {
         }
     }
 
-    /** Without the characters it is parted from: they have told its client already, and it is none of their viewers any more. */
-    void part() {
+    /**
+     * Without the characters it is parted from. Only those: who is about to leave with another crowd is still a viewer of the rest, and its
+     * number has to stay its own until that is over.
+     */
+    void part(Parting from) {
+        final boolean leaves = isParting(from);
         final List<WorldObject> kept = new ArrayList<>();
         for (WorldObject object : objects) {
-            // Anything else stays with whoever sees it, and goes as at any other time.
-            if (!(object instanceof Playable) || object.getInstanceId() == viewer.getInstanceId()) {
+            // Who leaves loses everybody. Parting has taken it out of their viewers and told its client:
+            // vanish for its own crowd, forgetThem for all others near, also for who waits to leave with
+            // another crowd. Things and NPCs stay, and go as at any other time.
+            final boolean gone = object instanceof Playable playable
+                    && (leaves
+                            ? object.getInstanceId() != viewer.getInstanceId()
+                            : from.includes(playable.controller()));
+            if (!gone) {
                 kept.add(object);
             }
         }
