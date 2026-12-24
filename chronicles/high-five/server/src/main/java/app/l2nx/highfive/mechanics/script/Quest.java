@@ -187,6 +187,8 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     @Getter
     private final int id;
 
+    private final int titledAs;
+
     @Getter
     private boolean customQuest = false;
 
@@ -203,6 +205,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         initializeAnnotationListeners();
 
         id = questId;
+        titledAs = questId;
         if (questId > 0) {
             ScriptManager.getInstance().addQuest(this);
         } else {
@@ -214,8 +217,14 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
 
     /** For the quest of a script that does not build on this class. */
     public Quest(int questId, String name) {
+        this(questId, name, questId);
+    }
+
+    /** @param titledAs the quest whose title the client shows instead, see {@link #getNpcStringId} */
+    public Quest(int questId, String name, int titledAs) {
         this.name = name;
         id = questId;
+        this.titledAs = titledAs;
     }
 
     @Override
@@ -273,7 +282,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @return the NpcStringId of the current quest, used in Quest link bypass
      */
     public int getNpcStringId() {
-        return id > 10000 ? id - 5000 : id;
+        return titledAs > 10000 ? titledAs - 5000 : titledAs;
     }
 
     /** Kept until the quest registers, as every side effect of a constructor. */
