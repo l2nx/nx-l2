@@ -134,6 +134,14 @@ public final class ScriptPlay implements AutoCloseable {
         });
     }
 
+    /** As if the player had completed it for good, long ago. */
+    public void finishQuest(Player player, String quest) {
+        WorldLoopExtension.runInPass(() -> ScriptManager.getInstance()
+                .getScript(quest)
+                .newQuestState(player)
+                .setState(State.COMPLETED));
+    }
+
     public int stepOf(Player player, String quest) {
         return WorldLoopExtension.callInPass(
                 () -> QuestLog.stateOf(player, quest).getCond());

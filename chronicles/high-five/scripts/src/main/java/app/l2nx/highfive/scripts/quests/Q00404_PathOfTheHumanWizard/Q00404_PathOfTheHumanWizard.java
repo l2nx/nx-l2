@@ -113,6 +113,8 @@ public final class Q00404_PathOfTheHumanWizard implements Script {
                 .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30391-02.htm")
                 .requires(click -> !items.has(click.player(), BEAD_OF_SEASON), "30391-03.htm")
                 .accept("ACCEPT", click -> click.open("30391-07.htm"));
+        quest.talkAfterwards(PARINA, player -> items.has(player, BEAD_OF_SEASON))
+                .open("30391-03.htm");
         // The elements may be visited out of the order of the steps: what the player holds tells what each still wants.
         quest.talk(PARINA).atAnyStep().run(this::talkToParina);
         quest.talk(EARTH_SNAKE).atAnyStep().run(this::talkToTheSnake);
