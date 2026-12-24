@@ -359,27 +359,9 @@ public class KrateisCubeManager implements IXmlReader {
         periodTask = WorldPartition.loop().schedule(this::recalcEventTime, 180000, TimeUnit.MILLISECONDS);
     }
 
-    public void abortEvent() {
-        WorldPartition.assertOwner();
-        for (KrateiArena arena : arenas.values()) {
-            if ((arena != null) && arena.isBattleNow()) {
-                arena.endEvent();
-            }
-        }
-
-        if (!registerTime) {
-            recalcEventTime();
-        }
-    }
-
     public boolean isActive() {
         WorldPartition.assertOwner();
         return state == EventState.STARTED;
-    }
-
-    public boolean isPreparing() {
-        WorldPartition.assertOwner();
-        return state == EventState.PREPARING;
     }
 
     public void setIsActivate(boolean val) {

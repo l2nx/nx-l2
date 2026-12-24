@@ -38,8 +38,7 @@ import java.util.concurrent.ScheduledFuture;
 @SingleWriter
 public class WalkInfo {
     private static final int FLAG_BLOCKED = 0x01;
-    private static final int FLAG_SUSPENDED = 0x02;
-    private static final int FLAG_STOPPED_BY_ATTACK = 0x04;
+    private static final int FLAG_STOPPED_BY_ATTACK = 0x02;
 
     private static final int STEP_FORWARD = 1;
 
@@ -92,22 +91,6 @@ public class WalkInfo {
             flags |= FLAG_BLOCKED;
         } else {
             flags &= ~FLAG_BLOCKED;
-        }
-        stateFlags = flags;
-    }
-
-    public boolean isSuspended() {
-        WorldPartition.assertOwner();
-        return (stateFlags & FLAG_SUSPENDED) != 0;
-    }
-
-    public void setSuspended(boolean value) {
-        WorldPartition.assertOwner();
-        int flags = stateFlags;
-        if (value) {
-            flags |= FLAG_SUSPENDED;
-        } else {
-            flags &= ~FLAG_SUSPENDED;
         }
         stateFlags = flags;
     }
@@ -241,8 +224,6 @@ public class WalkInfo {
         sb.append(step);
         sb.append(", blocked=");
         sb.append((stateFlags & FLAG_BLOCKED) != 0);
-        sb.append(", suspended=");
-        sb.append((stateFlags & FLAG_SUSPENDED) != 0);
         sb.append(", stoppedByAttack=");
         sb.append((stateFlags & FLAG_STOPPED_BY_ATTACK) != 0);
         sb.append(']');

@@ -101,14 +101,6 @@ public class TeleporterData implements IXmlReader {
     }
 
     /**
-     * Retrieves the total count of teleporters registered in the data.
-     * @return the number of teleporters available
-     */
-    public int getTeleporterCount() {
-        return teleporters.size();
-    }
-
-    /**
      * Registers teleport data for a specific NPC to the global teleporter list.
      * <p>
      * If a teleporter with the given {@code npcId} already exists, the new {@code teleList} data will be merged into the existing data.

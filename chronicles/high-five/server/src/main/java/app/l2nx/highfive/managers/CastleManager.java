@@ -256,11 +256,6 @@ public class CastleManager {
         }
     }
 
-    public int getCirclet() {
-        WorldPartition.assertOwner();
-        return getCircletByCastleId(1);
-    }
-
     public int getCircletByCastleId(int castleId) {
         WorldPartition.assertOwner();
         if ((castleId > 0) && (castleId < 10)) {

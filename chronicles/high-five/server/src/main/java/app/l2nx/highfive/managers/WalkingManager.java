@@ -214,7 +214,7 @@ public class WalkingManager implements IXmlReader {
 
         final WalkInfo walk =
                 monster != null ? activeRoutes.get(monster.getObjectId()) : activeRoutes.get(npc.getObjectId());
-        return !walk.isStoppedByAttack() && !walk.isSuspended();
+        return !walk.isStoppedByAttack();
     }
 
     public WalkRoute getRoute(String route) {
@@ -303,7 +303,7 @@ public class WalkingManager implements IXmlReader {
                         return;
                     }
 
-                    if (walk.isBlocked() || walk.isSuspended()) {
+                    if (walk.isBlocked()) {
                         return;
                     }
 
@@ -345,18 +345,7 @@ public class WalkingManager implements IXmlReader {
         }
     }
 
-    public void resumeMoving(Npc npc) {
-        WorldPartition.assertOwner();
-        final WalkInfo walk = activeRoutes.get(npc.getObjectId());
-        if (walk != null) {
-            walk.setSuspended(false);
-            walk.setStoppedByAttack(false);
-            startMoving(npc, walk.getRoute().getName());
-        }
-    }
-
-    /** A suspended walk restarts only through {@link #resumeMoving}. */
-    public void stopMoving(Npc npc, boolean suspend, boolean stoppedByAttack) {
+    public void stopForAnAttack(Npc npc) {
         WorldPartition.assertOwner();
         final Monster monster = npc.isMonster()
                 ? npc.asMonster().getLeader() == null
@@ -369,8 +358,7 @@ public class WalkingManager implements IXmlReader {
 
         final WalkInfo walk =
                 monster != null ? activeRoutes.get(monster.getObjectId()) : activeRoutes.get(npc.getObjectId());
-        walk.setSuspended(suspend);
-        walk.setStoppedByAttack(stoppedByAttack);
+        walk.setStoppedByAttack(true);
 
         if (monster != null) {
             monster.stopMove(null);

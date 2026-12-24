@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -871,11 +870,6 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             nobleInfo.set(COMP_DONE_WEEK_NON_CLASSED, 0);
             nobleInfo.set(COMP_DONE_WEEK_TEAM, 0);
         }
-    }
-
-    public boolean playerInStadia(Player player) {
-        WorldPartition.assertOwner();
-        return ZoneManager.getInstance().getOlympiadStadium(player) != null;
     }
 
     public List<OlympiadStatus> statusRows() {
