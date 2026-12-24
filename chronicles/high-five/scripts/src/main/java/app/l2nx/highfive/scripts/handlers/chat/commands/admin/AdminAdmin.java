@@ -60,7 +60,6 @@ public class AdminAdmin implements IAdminCommandHandler {
         "admin_silence",
         "admin_diet",
         "admin_tradeoff",
-        "admin_set",
         "admin_set_mod",
         "admin_checkolympiad",
         "admin_sethero",
