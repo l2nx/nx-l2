@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["quarter quarter-hits", "quarter-hits quarter"]
+        part: ["old new new-hits old-hits", "new old old-hits new-hits", "old-alone new-alone old-300 new-300 old-300-alone new-300-alone", "new-300-alone old-300-alone new-300 old-300 new-alone old-alone"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
