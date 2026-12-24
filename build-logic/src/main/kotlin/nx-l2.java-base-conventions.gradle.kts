@@ -53,6 +53,11 @@ sourceSets.configureEach {
     dependencies.add(annotationProcessorConfigurationName, lombok)
 }
 
+// A benchmark that an API change has broken is found by the build, not when its number is wanted.
+plugins.withId("me.champeau.jmh") {
+    tasks.named("check") { dependsOn("jmhClasses") }
+}
+
 /** Hands Mockito to the test JVM as an agent, as its documentation asks for since Java 21. */
 class MockitoAgent(@get:Internal val testClasspath: FileCollection) : CommandLineArgumentProvider {
     override fun asArguments() = testClasspath
