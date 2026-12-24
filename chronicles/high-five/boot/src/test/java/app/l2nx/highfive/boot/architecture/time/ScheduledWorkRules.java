@@ -32,7 +32,8 @@ final class ScheduledWorkRules {
 
     static final String PARSE_POOL = "app.l2nx.highfive.data.xml.IXmlReader";
     static final String BRIDGES = "app.l2nx.highfive.partition..";
-    // Its shutdown waits for the login server on the Spring lifecycle thread, never on the world loop.
+    // Writes to the login server on a thread of its own, which touches no game state: the world loop would wait for the
+    // stream. Its start and shutdown wait on the Spring lifecycle thread, never on the world loop.
     static final String GS_LINK = "app.l2nx.highfive.network.gslink.LoginServerLink";
 
     private static final List<List<String>> OBJECT_WAIT_PARAMETERS =
@@ -68,6 +69,8 @@ final class ScheduledWorkRules {
             .resideOutsideOfPackage(BRIDGES)
             .and()
             .doNotHaveFullyQualifiedName(PARSE_POOL)
+            .and()
+            .doNotHaveFullyQualifiedName(GS_LINK)
             .should()
             .beAssignableTo(Thread.class)
             .orShould()
@@ -86,6 +89,9 @@ final class ScheduledWorkRules {
             .and()
             .areDeclaredInClassesThat()
             .doNotHaveFullyQualifiedName(PARSE_POOL)
+            .and()
+            .areDeclaredInClassesThat()
+            .doNotHaveFullyQualifiedName(GS_LINK)
             .should()
             .haveRawType(assignableTo(ExecutorService.class))
             .allowEmptyShould(true)

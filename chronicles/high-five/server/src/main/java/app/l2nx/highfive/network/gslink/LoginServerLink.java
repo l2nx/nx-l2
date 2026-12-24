@@ -68,10 +68,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedTransferQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.event.Level;
 import org.springframework.beans.factory.DisposableBean;
@@ -109,12 +114,26 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private final ObjectProvider<LoginService> login;
     private final RateLimitedLog rate = RateLimitedLog.everyTenSeconds();
 
-    // Published only once Register is queued on it, so every other message follows Register.
-    private volatile Stream current;
+    // Everything about the stream happens on this one thread. The world loop sends too, so handing a message over takes
+    // no lock. What comes after the shutdown is dropped, as while the link is down.
+    private final ExecutorService sender = new ThreadPoolExecutor(
+            1,
+            1,
+            0,
+            TimeUnit.MILLISECONDS,
+            new LinkedTransferQueue<>(),
+            Thread.ofPlatform().name("l2nx-gs-link").daemon(true).factory(),
+            new ThreadPoolExecutor.DiscardPolicy());
+    private final AtomicBoolean shutDown = new AtomicBoolean();
+
+    // Set before the stream opens, cleared before the requests of a lost one are failed: a request sent meanwhile is
+    // answered or failed.
+    private volatile boolean linked;
 
     private volatile Health health = Health.down().build();
 
-    // Guarded by this.
+    // On the sender only. Set once Register is written, so every other message follows Register.
+    private Stream current;
     private BackOffExecution backOff;
     private boolean stopping;
     private ScheduledFuture<?> pendingOpen;
@@ -150,35 +169,26 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     public void start(int gamePort) {
         this.gamePort = gamePort;
         load();
-        open();
+        CompletableFuture.runAsync(this::open, sender).join();
     }
 
     /**
      * Sends the down status, ends the stream and shuts the channel down, all within {@code timeout}.
      */
     public void shutdown(Duration timeout) {
-        final Stream stream;
-        synchronized (this) {
-            // Shutdown ends the link first; the context close calls this again.
-            if (stopping) {
-                return;
-            }
-            stopping = true;
-            stream = current;
-            current = null;
-            if (pendingOpen != null) {
-                pendingOpen.cancel(false);
-            }
+        // Shutdown ends the link first; the context close calls this again.
+        if (!shutDown.compareAndSet(false, true)) {
+            return;
         }
         final Instant deadline = scheduler.getClock().instant().plus(timeout);
-        final boolean ended = (stream == null) || endStream(stream, deadline);
-        if (ended) {
+        if (isEnded(CompletableFuture.supplyAsync(this::end, sender).thenCompose(Function.identity()), deadline)) {
             channel.shutdown();
             awaitTermination(deadline);
         } else {
             log.warn("The login server did not end the GS-link within {}.", timeout);
             channel.shutdownNow();
         }
+        sender.shutdown();
     }
 
     /** UP while the login server lists this server, DOWN with the status the last stream ended with otherwise. */
@@ -193,7 +203,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
 
     @Override
     public boolean authenticate(UUID requestId, String login, SessionKey key) {
-        return send(GameServerMessage.newBuilder()
+        return request(GameServerMessage.newBuilder()
                 .setAuthenticate(GsLinkProto.Authenticate.newBuilder()
                         .setRequestId(requestId.toString())
                         .setLogin(login)
@@ -232,15 +242,17 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     @Override
-    public synchronized void sendCommand(LoginCommand command) {
+    public void sendCommand(LoginCommand command) {
         final GameServerMessage message = message(command);
-        pendingCommands.put(command.commandId(), message);
-        send(message);
+        onSender(() -> {
+            pendingCommands.put(command.commandId(), message);
+            write(message);
+        });
     }
 
     @Override
-    public synchronized void commandApplied(UUID commandId) {
-        pendingCommands.remove(commandId);
+    public void commandApplied(UUID commandId) {
+        onSender(() -> pendingCommands.remove(commandId));
     }
 
     private static GameServerMessage message(LoginCommand command) {
@@ -272,7 +284,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     @Override
     public boolean changePassword(
             UUID requestId, UUID accountId, String characterName, String oldPassword, String newPassword) {
-        return send(GameServerMessage.newBuilder()
+        return request(GameServerMessage.newBuilder()
                 .setChangePassword(GsLinkProto.ChangePassword.newBuilder()
                         .setRequestId(requestId.toString())
                         .setAccountId(accountId.toString())
@@ -321,36 +333,54 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         return listing.build();
     }
 
-    // Holds the monitor of open(), so nothing published between the snapshot of Register and the new stream is lost.
-    private synchronized boolean send(GameServerMessage message) {
-        final Stream stream = current;
-        if (stream == null) {
+    /** Every state change is made before its message is handed over, so Register has it or the message follows Register. */
+    private void send(GameServerMessage message) {
+        onSender(() -> write(message));
+    }
+
+    /** @return {@code false} when the link is down; one that goes down meanwhile fails the request in {@link #lost} */
+    private boolean request(GameServerMessage message) {
+        if (!linked) {
             return false;
         }
-        stream.writer.send(message);
+        send(message);
         return true;
     }
 
-    private synchronized void open() {
+    private void onSender(Runnable task) {
+        sender.execute(() -> {
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                log.error("Work of the GS-link failed.", e);
+            }
+        });
+    }
+
+    private void write(GameServerMessage message) {
+        if (current != null) {
+            current.writer.send(message);
+        }
+    }
+
+    private void open() {
         if (stopping) {
             return;
         }
+        linked = true;
         final Stream stream = new Stream();
         stub.connect(stream);
         stream.writer.send(
                 GameServerMessage.newBuilder().setRegister(registration()).build());
         pendingCommands.values().forEach(stream.writer::send);
         current = stream;
-        if (stream.ended.isDone()) {
-            // The call ended before it was published, so its own end could not reopen it.
-            reopen(stream);
-        }
     }
 
-    private synchronized boolean reopen(Stream ended) {
+    private void reopen(Stream ended) {
         if (stopping || (current != ended)) {
-            return false;
+            return;
         }
+        linked = false;
         current = null;
         if (backOff == null) {
             backOff = reconnectDelay.start();
@@ -359,12 +389,12 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         log.info("Opening a new GS-link to the login server in {} ms.", delay);
         try {
             pendingOpen = scheduler.schedule(
-                    this::open, scheduler.getClock().instant().plusMillis(delay));
+                    () -> onSender(this::open), scheduler.getClock().instant().plusMillis(delay));
         } catch (TaskRejectedException e) {
             // Boot's scheduler stops on the context close, before Shutdown ends the link.
             log.info("The GS-link is not reopened: the application is stopping.");
         }
-        return true;
+        lost();
     }
 
     private void lost() {
@@ -376,11 +406,11 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     }
 
     private void registered(GsLinkProto.RegistrationResult result) {
-        synchronized (this) {
+        onSender(() -> {
             backOff = null;
             // With an alternative id accepted, asking for the configured id again would take yet another id.
             desiredServerId = result.getServerId();
-        }
+        });
         health = Health.up().build();
         commands.getObject()
                 .submit(RegistrationResult.builder()
@@ -390,14 +420,29 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                         .build());
     }
 
-    private boolean endStream(Stream stream, Instant deadline) {
+    /** @return done once the login server has ended its side too */
+    private CompletableFuture<Void> end() {
+        stopping = true;
+        linked = false;
+        if (pendingOpen != null) {
+            pendingOpen.cancel(false);
+        }
+        if (current == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        final Stream stream = current;
+        current = null;
         stream.writer.send(GameServerMessage.newBuilder()
                 .setPublishListing(GsLinkProto.PublishListing.newBuilder()
                         .setStatus(GsLinkProto.ListingStatus.LISTING_STATUS_DOWN))
                 .build());
         stream.writer.complete();
+        return stream.ended;
+    }
+
+    private boolean isEnded(CompletableFuture<Void> ended, Instant deadline) {
         try {
-            stream.ended.get(remaining(deadline).toMillis(), TimeUnit.MILLISECONDS);
+            ended.get(remaining(deadline).toMillis(), TimeUnit.MILLISECONDS);
             return true;
         } catch (TimeoutException | ExecutionException e) {
             return false;
@@ -577,18 +622,14 @@ public class LoginServerLink implements LoginPort, DisposableBean {
                             status.getCode(),
                             status.getDescription(),
                             (cause != null) ? " (" + cause.getMessage() + ")" : "");
-            if (reopen(this)) {
-                lost();
-            }
+            onSender(() -> reopen(this));
         }
 
         @Override
         public void onCompleted() {
             ended.complete(null);
             health = down(Status.UNAVAILABLE.withDescription("The login server ended the stream."));
-            if (reopen(this)) {
-                lost();
-            }
+            onSender(() -> reopen(this));
         }
     }
 }
