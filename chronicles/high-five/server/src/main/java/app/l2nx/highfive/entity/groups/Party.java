@@ -286,7 +286,7 @@ public class Party extends AbstractPlayerGroup {
     private void tellRelationsWith(Player player, List<Player> together) {
         RelationUpdates.changedAmong(together);
         if (commandChannel != null) {
-            RelationUpdates.changedBetween(List.of(player), commandChannel.getMembers());
+            RelationUpdates.changedBothWays(player);
         }
     }
 
