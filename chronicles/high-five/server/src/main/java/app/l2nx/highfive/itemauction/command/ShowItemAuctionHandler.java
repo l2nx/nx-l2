@@ -24,6 +24,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
+import app.l2nx.highfive.itemauction.AuctionNews;
 import app.l2nx.highfive.itemauction.view.ItemAuctionShown;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.session.GameContexts;
@@ -45,7 +46,7 @@ class ShowItemAuctionHandler implements ContextCommandHandler<Player, ShowItemAu
         final ItemAuctionInstance auctions =
                 ItemAuctionManager.getInstance().getManagerInstance(command.auctioneerId());
         if ((auctions != null) && (auctions.getCurrentAuction() != null)) {
-            player.updateLastItemAuctionRequest();
+            AuctionNews.asked(player);
             player.tell(ItemAuctionShown.of(auctions, true));
         }
     }
