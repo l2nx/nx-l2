@@ -1241,7 +1241,7 @@ class CrashRunTest {
     private void launchGame(Round round, String phase) throws Exception {
         final List<String> options = new ArrayList<>();
         options.add("--l2nx.persistence.write-behind-interval=" + SAVE_WINDOW.toSeconds() + "s");
-        options.add("--l2nx.mail.send-interval=0s");
+        options.add("--l2nx.mail.send-interval=never");
         if (round.linkedOneByOne()) {
             options.add("--l2nx.persistence.linked-share=0ms");
         }
