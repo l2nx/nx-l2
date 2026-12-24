@@ -9,13 +9,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.UUID;
+import org.apache.commons.lang3.StringUtils;
 
 /** Legacy callers use 0, -1 and "" for "no value"; the schema stores NULL. */
 public final class LegacyValues {
     private LegacyValues() {}
 
     public static String textOrNull(String value) {
-        return (value == null) || value.isEmpty() ? null : value;
+        return StringUtils.isBlank(value) ? null : value;
     }
 
     public static Integer nullIfZero(int value) {
