@@ -75,8 +75,9 @@ final class LordClient extends DialogClient<HeldCastle> {
             deed = next.ofGates() ? strongerGates(next.kind()) : function(next.kind());
         } else if (has().earned() + has().alliances() > 0 && random.nextInt(ONE_IN) == 0) {
             deed = has().earned() > 0 ? receipt() : exchange();
-        } else if (has().treasury() > 0 && random.nextBoolean()) {
-            deed = withdrawal(1 + random.nextLong(has().treasury()));
+        } else if (has().treasury() > LordScenes.PRICE_OF_A_PERIOD && random.nextBoolean()) {
+            // With less than that the manor has no next period, and nobody can buy seeds.
+            deed = withdrawal(1 + random.nextLong(has().treasury() - LordScenes.PRICE_OF_A_PERIOD));
         } else {
             deed = deposit(1 + random.nextLong(has().adena() / LARGEST_SHARE));
         }

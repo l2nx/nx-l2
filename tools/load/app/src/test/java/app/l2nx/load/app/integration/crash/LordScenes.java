@@ -45,6 +45,9 @@ final class LordScenes {
     private static final long CROPS = 100_000;
     /** The grower does not come to the end of it, and the limits of the manor allow it. */
     private static final int PLAN = 4_000;
+    /** What the treasury pays for a period of the manor. */
+    static final long PRICE_OF_A_PERIOD = PLAN * (ManorLaws.SEED_COST + ManorLaws.CROP_PRICE);
+
     /** By the kind a manor names it. */
     private static final int REWARD_TYPE = 1;
 
