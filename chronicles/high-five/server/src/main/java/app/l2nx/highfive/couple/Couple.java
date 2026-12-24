@@ -95,12 +95,6 @@ public class Couple {
         return (Calendar) affiancedDate.clone();
     }
 
-    /** @return a copy, the couple's own calendar stays unchanged */
-    public Calendar getWeddingDate() {
-        WorldPartition.assertOwner();
-        return (Calendar) weddingDate.clone();
-    }
-
     public void marry() {
         WorldPartition.assertOwner();
         weddingDate = ClockBridge.calendar();
