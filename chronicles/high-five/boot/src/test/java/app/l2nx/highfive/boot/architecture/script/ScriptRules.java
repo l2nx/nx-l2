@@ -118,6 +118,15 @@ final class ScriptRules {
             .should(keepWhatTheConstructorGave())
             .because("a field of a script lives until the server restarts");
 
+    /** The scripts of the old API are frozen by name: a converted one leaves the list. */
+    static final ArchRule NO_NEW_SCRIPT_OF_THE_OLD_API = noClasses()
+            .that()
+            .resideInAPackage("app.l2nx.highfive.scripts..")
+            .should()
+            .beAssignableTo(Quest.class)
+            .as(
+                    "scripts implement the interface Script, those of the old API are converted and not joined by new ones");
+
     static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
             .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
             .and()

@@ -19,6 +19,7 @@ public final class QuestRegistration {
     private final ScriptRegistration on;
     private final Quest quest;
     private final Map<Integer, QuestTalks> talks = new HashMap<>();
+    private boolean daily;
 
     /** The items that leave the player with the end of the quest. */
     public QuestRegistration items(int... itemIds) {
@@ -56,7 +57,11 @@ public final class QuestRegistration {
     }
 
     QuestProgress progressOf(Player player) {
-        return new QuestProgress(quest, player);
+        return new QuestProgress(quest, player, daily);
+    }
+
+    void repeatDaily() {
+        daily = true;
     }
 
     /** The talks with one NPC share one handler, which chooses by the progress of the player. */

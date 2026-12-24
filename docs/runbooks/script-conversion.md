@@ -18,7 +18,8 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
    `./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*"`, result in `chronicles/high-five/boot/build/quest-records`.
 2. **Write down what the quest is,** not what the code does: who gives it, its steps in words, what each step needs, what it pays. The
    steps become named constants.
-3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`.
+3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`. It leaves
+   the frozen list of old scripts (`archunit-store`); a new script never joins it.
 4. **Play the same cases:** the same command with `"-Pquest.plans=<the kept folder>"`, then compare the two folders with `diff`.
 5. **Explain each difference** in one line: was, is, reason. A difference without a reason is a mistake.
 6. **Test what the record does not see** (§4), break the script once to see the test fail.
@@ -110,5 +111,5 @@ Not seen: a hit by a summon, what an NPC says that the script has just brought, 
 
 Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
 Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
-it. Known to be missing: a chance below 1 in `items.collect`, input typed into a link, repeatable and daily quests, saved timers, hooks for spawn, zones, sight of a creature
+it. Known to be missing: a chance below 1 in `items.collect`, input typed into a link, hooks for zones, sight of a creature
 and sight of a skill, links on a page without an NPC.

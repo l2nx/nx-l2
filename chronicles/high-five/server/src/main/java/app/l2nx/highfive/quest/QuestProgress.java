@@ -7,6 +7,8 @@ package app.l2nx.highfive.quest;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.QuestType;
+import app.l2nx.highfive.mechanics.script.State;
 import java.util.Arrays;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public final class QuestProgress {
     private final Quest quest;
     private final Player player;
+    private final boolean daily;
 
     public boolean isStarted() {
         final QuestState state = state();
@@ -47,8 +50,18 @@ public final class QuestProgress {
         return state().getCond();
     }
 
+    /** Whether the player never began the quest, or did a daily one before the last restart of the day. */
+    boolean mayBegin() {
+        return !isStarted() && (!isCompleted() || (daily && state().isNowAvailable()));
+    }
+
+    /** Only when the player {@link #mayBegin}. */
     void start() {
-        quest.getQuestState(player, true).startQuest();
+        final QuestState state = quest.getQuestState(player, true);
+        if (state.isCompleted()) {
+            state.setState(State.CREATED);
+        }
+        state.startQuest();
     }
 
     /** Only of a started quest. */
@@ -56,9 +69,19 @@ public final class QuestProgress {
         state().setCond(step, true);
     }
 
-    /** For a quest done once: takes the quest items away and marks it completed. */
+    /** Takes the quest items away and marks the quest completed: for good, or a {@link QuestStart#daily} one until 6:30. */
     public void finish() {
-        state().exitQuest(false, true);
+        state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, true);
+    }
+
+    /** Takes the quest items away and forgets the quest: the player may begin it again at once. */
+    public void finishRepeatable() {
+        state().exitQuest(QuestType.REPEATABLE, true);
+    }
+
+    /** As {@link #finishRepeatable}, without the sound of a finished quest: the player gave up or failed. */
+    public void drop() {
+        state().exitQuest(QuestType.REPEATABLE, false);
     }
 
     /** @return {@code null} for a player who never started the quest */

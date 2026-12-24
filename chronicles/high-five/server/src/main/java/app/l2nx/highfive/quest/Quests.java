@@ -51,9 +51,13 @@ public class Quests {
         return new QuestRegistration(on, quest);
     }
 
-    /** @param quest the script of the quest, old or new */
+    /**
+     * To ask and to advance. Only the script of the quest finishes it.
+     *
+     * @param quest the script of the quest, old or new
+     */
     public QuestProgress of(Player player, Class<?> quest) {
-        return new QuestProgress(ScriptManager.getInstance().getScript(quest.getSimpleName()), player);
+        return new QuestProgress(ScriptManager.getInstance().getScript(quest.getSimpleName()), player, false);
     }
 
     /** The sound of a new step, where the quest stays at its step. */
