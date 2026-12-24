@@ -1736,19 +1736,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int LONG_SWORD = 2;
         private static final int SERVITOR = 14_111;
 
-        // Every piece takes the share of many intervals: whatever comes after the first one waits.
+        // Every piece takes the share of its interval, however late the test begins: whatever comes after the first one
+        // waits.
         private final AtomicLong nanos = new AtomicLong();
         private MassWork previous;
 
         @BeforeEach
         void letEverythingWait() {
-            StatCalculation.onLoop(() -> {
-                previous = MassWork.swap(new MassWork(nanos::get));
-                MassWork.run(
-                        MassWork.Kind.CROWD,
-                        () -> nanos.addAndGet(Duration.ofHours(1).toNanos()));
-                return null;
-            });
+            previous = StatCalculation.onLoop(() -> MassWork.swap(
+                    new MassWork(() -> nanos.addAndGet(Duration.ofHours(1).toNanos()))));
         }
 
         @AfterEach
