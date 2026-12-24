@@ -287,7 +287,12 @@ public final class MassWork {
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
-        if (running || !mayRunAtOnce(kind)) {
+        if (running) {
+            // Whatever runs now looks for those that wait when it ends, and only then is its time known.
+            enqueue(piece, first);
+            return;
+        }
+        if (!mayRunAtOnce(kind)) {
             enqueue(piece, first);
             wakeUp();
             return;
