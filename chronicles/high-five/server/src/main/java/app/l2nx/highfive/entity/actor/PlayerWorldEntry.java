@@ -289,7 +289,7 @@ public final class PlayerWorldEntry {
 
                 if (GeneralConfig.GM_STARTUP_DIET_MODE
                         && AdminData.getInstance().hasAccess("admin_diet", player.getAccessLevel())) {
-                    player.setDietMode(true);
+                    GameMasterStates.setDiet(player, true);
                     LoadPenalty.refresh(player);
                 }
             }
