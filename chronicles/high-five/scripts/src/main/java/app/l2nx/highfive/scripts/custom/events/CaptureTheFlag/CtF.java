@@ -261,7 +261,7 @@ public class CtF extends Event {
                 break;
             }
             case "CancelParticipation": {
-                if (player.isOnEvent()) {
+                if (player.isOnEvent() || !PLAYER_LIST.contains(player)) {
                     return null;
                 }
 
