@@ -121,7 +121,6 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
@@ -3709,6 +3708,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 new Location(153_892, -127_530, -2_214),
                 new Location(155_657, -125_752, -2_214));
         private static final List<String> CLANS = List.of("Gold", "Silver", "Bronze", "Copper", "Iron");
+        private static final int LETTER_A = 8_035;
+        /** Of the items from there on; 8044 is none. */
+        private static final String LETTERS = "ABCDEFGHI_KLNOPRSTUWY";
+
+        private static final List<String> WORDS =
+                List.of("BABYDUCK", "ALBATROS", "PELICAN", "KINGFISHER", "CYGNUS", "TRITON", "RAINBOW", "SPRING");
         private static final Duration UNTIL_THE_SIEGE = Duration.ofHours(1);
 
         @Autowired
@@ -3716,13 +3721,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Test
         void clan_shouldWinTheHall_andKeepNothingOfTheSiegeInTheNextOne() {
-            stage(SiegesOfRainbowSprings::play);
+            stage(this::play);
         }
 
         /** The clans play from the beginning, those who were in their arena without passing the caretaker again. */
         @Test
         void clan_shouldWinTheHall_inTheSiegeThatGoesOnAfterARestart() {
-            stage(SiegesOfRainbowSprings::playOverARestart);
+            stage(this::playOverARestart);
         }
 
         private void stage(Consumer<RecordedFight> play) {
@@ -3752,37 +3757,39 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
-        private static void play(RecordedFight fight) {
-            fight.act(() -> {
-                assertThat(register(fight, "Gold", 40)).isEqualTo("35604-06.htm");
-                assertThat(register(fight, "Silver", 30)).isEqualTo("35604-06.htm");
-                assertThat(register(fight, "Bronze", 20)).isEqualTo("35604-06.htm");
-                assertThat(register(fight, "Copper", 50)).isEqualTo("35604-06.htm");
-                assertThat(register(fight, "Iron", 10)).as("the fifth").isEqualTo("35604-18.htm");
-            });
+        private void play(RecordedFight fight) {
+            fight.record();
+            register(fight, "Gold", 40);
+            register(fight, "Silver", 30);
+            register(fight, "Bronze", 20);
+            register(fight, "Copper", 50);
+            register(fight, "Iron", 10);
+            for (String clan : List.of("Gold", "Silver", "Bronze", "Copper")) {
+                fight.require(clan + " has registered", () -> takesPart(fight, clan));
+            }
+            fight.require("the fifth is told that it is late", () -> fight.read("Iron0", "Four clans have already"));
+            fight.require("and keeps its decrees", () -> count(fight, "Iron", WAR_DECREE) == 10);
             fight.require("the decrees are paid", () -> count(fight, "Gold", WAR_DECREE) == 0);
-            fight.act(
-                    () -> assertThat(ask(fight, MESSENGER, "Cancel", "Copper")).isEqualTo("35604-14.htm"));
+            click(fight, "Copper", MESSENGER, "35604-15.htm", "Cancel");
             fight.require("who withdraws has half of them back", () -> count(fight, "Copper", WAR_DECREE) == 25);
-            fight.act(() -> assertThat(ask(fight, MESSENGER, "Register", "Iron"))
-                    .as("the place is free")
-                    .isEqualTo("35604-06.htm"));
+            click(fight, "Iron", MESSENGER, "Register");
+            fight.require("the place is free", () -> takesPart(fight, "Iron"));
 
             final long[] date = new long[1];
+            click(fight, "Gold", COORDINATOR);
+            fight.require(
+                    "before the last hour the arenas are closed",
+                    () -> fight.read("Gold0", "The arena is closed at this time"));
             fight.act(() -> {
-                assertThat(ask(fight, COORDINATOR, "GoToArena", "Gold"))
-                        .as("before the last hour")
-                        .isEqualTo("35603-00.htm");
                 date[0] = hall().getSiegeDate().getTimeInMillis();
                 siege().prepareOwner();
-                assertThat(ask(fight, MESSENGER, "Register", "Copper"))
-                        .as("the registration is over")
-                        .isEqualTo("35604-11.htm");
             });
+            click(fight, "Copper", MESSENGER, "Register");
+            fight.require(
+                    "the registration is over",
+                    () -> fight.read("Copper0", "Registration for the Clan Hall war game is finished"));
             final List<String> byDecrees = List.of("Gold", "Silver", "Bronze", "Iron");
-            fight.act(() -> byDecrees.forEach(name -> assertThat(ask(fight, COORDINATOR, "GoToArena", name))
-                    .as(name)
-                    .isNull()));
+            byDecrees.forEach(name -> click(fight, name, COORDINATOR, "GoToArena"));
             for (int arena = 0; arena < ARENAS.size(); arena++) {
                 final int here = arena;
                 fight.require(
@@ -3805,11 +3812,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         () -> chests(leader(fight, byDecrees.get(here))).size() == 4);
             }
 
-            fight.act(() -> {
-                lettersOfTheWord()
-                        .forEach(letter -> fight.give(leader(fight, "Iron"), letter.getId(), letter.getCount()));
-                ask(fight, YETIS.getLast(), "getItem", "Iron");
-            });
+            click(fight, "Iron", YETIS.getLast(), "seeItem");
+            fight.act(() -> wordOf(fight, "Iron")
+                    .chars()
+                    .forEach(letter -> fight.give(leader(fight, "Iron"), itemOf(letter), 1)));
+            click(fight, "Iron", YETIS.getLast(), "getItem");
             fight.require(
                     "the letters of the word are worth a drink",
                     () -> DRINKS.stream()
@@ -3818,7 +3825,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             == 1);
             fight.require(
                     "and are gone",
-                    () -> lettersOfTheWord().stream().allMatch(letter -> count(fight, "Iron", letter.getId()) == 0));
+                    () -> wordOf(fight, "Iron").chars().allMatch(letter -> count(fight, "Iron", itemOf(letter)) == 0));
 
             final double[] health = new double[1];
             fight.act(() -> {
@@ -3849,17 +3856,21 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .noneMatch(member ->
                                     ARENAS.stream().anyMatch(arena -> member.isInsideRadius2D(arena, 1_000))));
 
-            fight.act(() -> {
-                assertThat(register(fight, "Copper", 5)).isEqualTo("35604-06.htm");
-                siege().prepareOwner();
-                assertThat(ask(fight, COORDINATOR, "GoToArena", "Silver"))
-                        .as("who has not registered this time")
-                        .isEqualTo("35603-10.htm");
-                assertThat(ask(fight, COORDINATOR, "GoToArena", "Gold"))
-                        .as("the owner plays for its hall")
-                        .isNull();
-                assertThat(ask(fight, COORDINATOR, "GoToArena", "Copper")).isNull();
-            });
+            register(fight, "Copper", 5);
+            fight.require("Copper takes part this time", () -> takesPart(fight, "Copper"));
+            fight.act(() -> siege().prepareOwner());
+            for (String clan : List.of("Silver", "Gold", "Copper")) {
+                click(fight, clan, COORDINATOR, "GoToArena");
+            }
+            fight.require(
+                    "who has not registered this time stays out",
+                    () -> fight.read("Silver0", "Have you registered for the game?")
+                            && party(fight, "Silver").noneMatch(member -> isInAnArena(member)));
+            fight.require(
+                    "the owner plays for its hall, against the other",
+                    () -> Stream.of("Gold", "Copper")
+                            .flatMap(clan -> party(fight, clan))
+                            .allMatch(member -> isInAnArena(member)));
             fight.skip(UNTIL_THE_SIEGE);
             fight.play(Duration.ofSeconds(12));
             fight.require("the next siege has begun", () -> hall().isInSiege());
@@ -3873,14 +3884,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.require("and leaves nothing", () -> isEmptyOf(fight, List.of("Gold", "Copper")));
         }
 
-        private static void playOverARestart(RecordedFight fight) {
+        private void playOverARestart(RecordedFight fight) {
             final List<String> besiegers = List.of("Gold", "Silver");
-            fight.act(() -> {
-                register(fight, "Gold", 40);
-                register(fight, "Silver", 30);
-                siege().prepareOwner();
-                besiegers.forEach(name -> ask(fight, COORDINATOR, "GoToArena", name));
-            });
+            register(fight, "Gold", 40);
+            register(fight, "Silver", 30);
+            fight.act(() -> siege().prepareOwner());
+            besiegers.forEach(name -> click(fight, name, COORDINATOR, "GoToArena"));
             fight.skip(UNTIL_THE_SIEGE);
             fight.play(Duration.ofSeconds(12));
             fight.act(() -> {
@@ -3892,12 +3901,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
             fight.play(Duration.ofSeconds(1));
             fight.require("nobody plays yet", () -> hall().isWaitingBattle() && isEmptyOf(fight, besiegers));
-            fight.act(() -> {
-                party(fight, "Silver").forEach(Player::onTeleported);
-                assertThat(ask(fight, COORDINATOR, "GoToArena", "Silver"))
-                        .as("the arenas are open")
-                        .isNull();
-            });
+            fight.act(() -> party(fight, "Silver").forEach(Player::onTeleported));
+            click(fight, "Silver", COORDINATOR, "GoToArena");
+            fight.require("the arenas are open", () -> party(fight, "Silver").allMatch(member -> isInAnArena(member)));
 
             fight.skip(Duration.ofMinutes(5));
             fight.play(Duration.ofSeconds(12));
@@ -3923,23 +3929,37 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                     ARENAS.stream().anyMatch(arena -> member.isInsideRadius2D(arena, 1_000))));
         }
 
-        /** What is left of the siege is its rows: the clans with their War Decrees, and its begin. */
+        /** What is left of the siege is its rows, read into a script that has just been loaded. */
         @SuppressWarnings("unchecked")
         private static void restart(Duration afterTheBegin) {
-            final Class<?> type = script().getClass();
-            final Map<Integer, Long> decrees =
-                    (Map<Integer, Long>) ReflectionTestUtils.getField(type, "warDecreesCount");
-            final Map<Integer, Long> stored = Map.copyOf(decrees);
-            siege().cancelSiegeTask();
-            ((List<Integer>) ReflectionTestUtils.getField(type, "playersOnArena")).clear();
-            ReflectionTestUtils.invokeMethod(siege(), "onSiegeEnds");
-            siege().clearAttackers();
+            final CHSiegeManager halls = CHSiegeManager.getInstance();
+            final StoredSiegableHall rows = StoredSiegableHall.builder()
+                    .functions(List.of())
+                    .attackers(List.of())
+                    .flagWarAttackers(List.of())
+                    .flagWarMembers(List.of())
+                    .rainbowSpringsAttackers(siege().registrations().rows().rainbowSpringsAttackers())
+                    .build();
+            final ClanHallSiege<?> siege = siege();
+            siege.cancelSiegeTask();
+            forgetTheGames(siege);
+            siege.clearAttackers();
             hall().updateSiegeZone(false);
             hall().updateSiegeStatus(SiegeStatus.REGISTERING);
-            decrees.putAll(stored);
+            final Map<Integer, StoredSiegableHall> stored =
+                    new HashMap<>((Map<Integer, StoredSiegableHall>) ReflectionTestUtils.getField(halls, "stored"));
+            stored.put(ClanHallSiege.RAINBOW_SPRINGS, rows);
+            ReflectionTestUtils.setField(halls, "stored", stored);
+            hall().setSiege(null);
             ReflectionTestUtils.setField(
                     hall(), "siegeBeganAt", ClockBridge.wallClock().instant().minus(afterTheBegin));
-            siege().load();
+            siege.load();
+        }
+
+        /** The script of today keeps them in fields of its own. */
+        private static void forgetTheGames(ClanHallSiege<?> siege) {
+            ((List<?>) ReflectionTestUtils.getField(script().getClass(), "playersOnArena")).clear();
+            ReflectionTestUtils.invokeMethod(siege, "onSiegeEnds");
         }
 
         /** Its leader and four members, all of them in one party before the messenger. */
@@ -3948,7 +3968,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .mapToObj(number -> fight.player(name + number, PlayerClass.WARLORD, 80, 0))
                     .toList();
             final Player leader = members.getFirst();
-            final Clan clan = new Clan(leader.getObjectId(), row, name);
+            final Clan clan = new Clan(IdManager.getInstance().handleOf(row), row, name);
             members.forEach(member -> clan.addClanMember(member, 0));
             clan.setLeader(clan.getClanMember(leader.getObjectId()));
             clan.setLevel(5);
@@ -3971,15 +3991,48 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return id;
         }
 
-        private static String register(RecordedFight fight, String clan, int decrees) {
-            fight.give(leader(fight, clan), WAR_DECREE, decrees);
-            return ask(fight, MESSENGER, "Register", clan);
+        private void register(RecordedFight fight, String clan, int decrees) {
+            fight.act(() -> fight.give(leader(fight, clan), WAR_DECREE, decrees));
+            click(fight, clan, MESSENGER, "Register");
         }
 
-        private static String ask(RecordedFight fight, int npc, String event, String clan) {
-            final String page = script().onEvent(event, World.getNpc(npc), leader(fight, clan));
-            party(fight, clan).forEach(Player::onTeleported);
-            return page;
+        /** Its leader talks to the NPC and follows the links, one after the other. */
+        private void click(RecordedFight fight, String clan, int npc, String... links) {
+            fight.act(() -> {
+                final Player leader = leader(fight, clan);
+                leader.teleToLocation(World.getNpc(npc).getLocation(), 0, 0);
+                leader.onTeleported();
+                World.getNpc(npc).openTalk(leader, 0);
+            });
+            for (String link : links) {
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    ((ContextCommandHandler<Player, FollowLink>)
+                                    context.getBean(FollowLink.class.getPackageName() + ".FollowLinkHandler"))
+                            .handle(leader(fight, clan), new FollowLink("Script RainbowSpringsChateau " + link));
+                    party(fight, clan).forEach(Player::onTeleported);
+                });
+            }
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static boolean takesPart(RecordedFight fight, String clan) {
+            return siege().checkIsAttacker(clan(fight, clan));
+        }
+
+        private static boolean isInAnArena(Player player) {
+            return ARENAS.stream().anyMatch(arena -> player.isInsideRadius2D(arena, 300));
+        }
+
+        private static String wordOf(RecordedFight fight, String clan) {
+            return WORDS.stream()
+                    .filter(word -> fight.read(clan + 0, word))
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private static int itemOf(int letter) {
+            return LETTER_A + LETTERS.indexOf(letter);
         }
 
         private static Stream<Player> party(RecordedFight fight, String clan) {
@@ -4013,13 +4066,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return Stream.concat(YETIS.stream(), GOURDS.stream()).allMatch(id -> World.getNpc(id) == null)
                     && clans.stream()
                             .allMatch(clan -> chests(leader(fight, clan)).isEmpty());
-        }
-
-        private static List<ItemHolder> lettersOfTheWord() {
-            final Object siege = script();
-            final Object[] words = (Object[]) ReflectionTestUtils.getField(siege.getClass(), "WORLD_LIST");
-            final int word = (int) ReflectionTestUtils.getField(siege.getClass(), "generated");
-            return ReflectionTestUtils.invokeMethod(words[word], "getItems");
         }
 
         @SuppressWarnings("unchecked")
