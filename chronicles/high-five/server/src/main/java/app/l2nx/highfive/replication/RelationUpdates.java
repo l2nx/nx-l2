@@ -132,6 +132,10 @@ public final class RelationUpdates {
      */
     public static void tellViewers(Player shown) {
         WorldPartition.assertOwner();
+        // One that is only being loaded has karma too. Whoever sees it later is told at first sight.
+        if (shown.viewerCount() == 0) {
+            return;
+        }
         MassWork.run(Kind.FLAG, () -> {
             final Crowd crowd = shown.crowd();
             if (crowd == null) {
