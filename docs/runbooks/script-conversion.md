@@ -44,6 +44,7 @@ a CI step: a comparison with half a record finds nothing.
 | `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
 | the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
 | `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
+| `startQuest` in `onTalk`: nobody is asked | `.startAtOnce(page)` instead of `offer` |
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
@@ -51,7 +52,7 @@ a CI step: a comparison with half a record finds nothing.
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
-| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()` |
+| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()`, with the command channel (`executeForEachPlayer(.., true, true)`) `.byEveryRaidMember()` |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
 | `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |

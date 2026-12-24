@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
@@ -37,6 +38,8 @@ class QuestKillTest {
     private static final int BY_KILLER = 2;
     private static final int BY_RANDOM_MEMBER = 3;
     private static final int BY_EVERY_MEMBER = 4;
+    private static final int BY_EVERY_RAID_MEMBER = 5;
+    private static final int REACH = 8_000;
 
     private final List<Player> credited = new ArrayList<>();
     private ScriptPlay play;
@@ -111,6 +114,35 @@ class QuestKillTest {
         assertThat(credited).containsExactly(killer);
     }
 
+    @Test
+    void byEveryRaidMember_shouldCreditTheWholeChannel_inTheReachOfTheRaid() {
+        final Player ofAnotherParty = play.player();
+        final Player tooFar = play.player();
+        play.click(ofAnotherParty, GIVER, "start.htm");
+        play.click(tooFar, GIVER, "start.htm");
+        when(ofAnotherParty.getX()).thenReturn(REACH);
+        when(tooFar.getX()).thenReturn(REACH + 1);
+        final CommandChannel channel = mock(CommandChannel.class);
+        doAnswer(call -> call.<List<Player>>getArgument(0)
+                        .addAll(List.of(killer, friend, stranger, ofAnotherParty, tooFar)))
+                .when(channel)
+                .collectMembers(any());
+        final Party party = killer.getParty();
+        when(party.isInCommandChannel()).thenReturn(true);
+        when(party.getCommandChannel()).thenReturn(channel);
+
+        play.kill(killer, BY_EVERY_RAID_MEMBER);
+
+        assertThat(credited).containsExactly(killer, friend, ofAnotherParty);
+    }
+
+    @Test
+    void byEveryRaidMember_shouldCreditTheParty_withoutAChannel() {
+        play.kill(killer, BY_EVERY_RAID_MEMBER);
+
+        assertThat(credited).containsExactly(killer, friend);
+    }
+
     private final class Hunt implements Script {
         @Override
         public void register(ScriptRegistration on) {
@@ -118,6 +150,10 @@ class QuestKillTest {
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.kill(BY_KILLER).atStep(1).byKiller().run(kill -> credited.add(kill.player()));
             quest.kill(BY_RANDOM_MEMBER).atStep(1).byRandomMember().run(kill -> credited.add(kill.player()));
+            quest.kill(BY_EVERY_RAID_MEMBER)
+                    .atAnyStep()
+                    .byEveryRaidMember(REACH)
+                    .run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_MEMBER).atAnyStep().byEveryMember().run(kill -> credited.add(kill.player()));
         }
     }
