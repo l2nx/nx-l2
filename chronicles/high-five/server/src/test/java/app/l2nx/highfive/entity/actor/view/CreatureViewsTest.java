@@ -17,12 +17,17 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.world.view.SpeedView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@ResourceLock(WorldLoopExtension.LOCK)
 class CreatureViewsTest {
     private final Player player = mock(Player.class);
     private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
@@ -120,7 +125,8 @@ class CreatureViewsTest {
 
             assertThat(looks.title()).isNull();
             assertThat(looks.transformationId()).isNull();
-            assertThat(looks.mountNpcId()).isNull();
+            assertThat(WorldLoopExtension.<Integer>callInPass(looks::mountNpcId))
+                    .isNull();
             assertThat(looks.agathionId()).isNull();
             assertThat(clan.clanId()).isNull();
             assertThat(clan.allianceCrestId()).isNull();

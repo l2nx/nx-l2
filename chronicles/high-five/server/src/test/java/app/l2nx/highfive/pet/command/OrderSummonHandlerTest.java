@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.pet.SummonOrder;
@@ -210,13 +211,14 @@ class OrderSummonHandlerTest {
         order(STOP);
         when(player.isOutOfControl()).thenReturn(false);
         when(player.isTransformed()).thenReturn(true);
-        order(MOUNT);
+        try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
+            order(MOUNT);
+            mounts.verifyNoInteractions();
+        }
         order(PANTHER_CANCEL);
 
         verify(player, times(4)).tell(ActionCancelled.INSTANCE);
         verify(servitor, never()).cancelAction();
-        verify(player, never()).mountPlayer(any());
-        verify(player, never()).mountPlayer(null);
 
         order(STOP);
         verify(servitor).cancelAction();
@@ -240,9 +242,11 @@ class OrderSummonHandlerTest {
     void handle_shouldLeaveTheAnswerToTheMount() {
         when(player.getSummon()).thenReturn(pet);
 
-        order(MOUNT);
+        try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
+            order(MOUNT);
 
-        verify(player).mountPlayer(pet);
+            mounts.verify(() -> Mounts.mountOrDismount(player, pet));
+        }
     }
 
     /** From the window of the pet a servitor obeys too. */

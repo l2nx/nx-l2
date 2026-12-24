@@ -23,6 +23,7 @@ import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 
 public class AdminRide implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
@@ -84,7 +85,7 @@ public class AdminRide implements IAdminCommandHandler {
                 return false;
             }
 
-            player.mount(petRideId, 0, false);
+            Mounts.mount(player, petRideId, false);
             return false;
         } else if (command.startsWith("admin_unride")) {
             if (player.getTransformationId() == PURPLE_MANED_HORSE_TRANSFORMATION_ID) {
@@ -94,7 +95,7 @@ public class AdminRide implements IAdminCommandHandler {
             if (player.getTransformationId() == JET_BIKE_TRANSFORMATION_ID) {
                 player.untransform();
             } else {
-                player.dismount();
+                Mounts.dismount(player);
             }
         }
 

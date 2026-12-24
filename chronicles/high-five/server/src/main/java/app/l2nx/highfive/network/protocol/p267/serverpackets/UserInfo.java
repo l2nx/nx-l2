@@ -41,6 +41,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -177,7 +178,7 @@ public class UserInfo extends ServerPacket {
         // siege flags: attacker - 0x180 sword over name, defender - 0x80 shield, 0xC0 crown (|leader), 0x1C0 flag
         // (|leader)
         buffer.writeInt(relation);
-        buffer.writeByte(player.getMountType().ordinal());
+        buffer.writeByte(Mounts.typeOf(player).ordinal());
         buffer.writeByte(PrivateStores.kindOf(player).getId());
         buffer.writeByte(RecipeBooks.dwarvenCraftLevelOf(player) > 0);
         buffer.writeInt(player.getPkKills());
@@ -198,7 +199,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(ClanMemberships.privilegesOf(player).mask());
         buffer.writeShort(Recommendations.leftToGive(player));
         buffer.writeShort(Recommendations.receivedBy(player));
-        buffer.writeInt(player.getMountNpcId() > 0 ? player.getMountNpcId() + 1000000 : 0);
+        buffer.writeInt(Mounts.npcIdOf(player) > 0 ? Mounts.npcIdOf(player) + 1000000 : 0);
         buffer.writeShort(player.getInventoryLimit());
         buffer.writeInt(player.getPlayerClass().getId());
         buffer.writeInt(0); // special effects? circles around player...

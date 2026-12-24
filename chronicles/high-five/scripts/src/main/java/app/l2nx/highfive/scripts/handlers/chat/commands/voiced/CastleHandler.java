@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.scripts.ScriptText;
 
 public class CastleHandler implements IVoicedCommandHandler {
@@ -109,7 +110,7 @@ public class CastleHandler implements IVoicedCommandHandler {
             }
             case "ridewyvern": {
                 if (activeChar.isClanLeader() && (activeChar.getClan().getCastleId() > 0)) {
-                    activeChar.mount(12621, 0, true);
+                    Mounts.mount(activeChar, 12621, true);
                 }
                 break;
             }

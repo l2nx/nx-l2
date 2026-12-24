@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
@@ -112,7 +113,7 @@ class CrowdTest {
             when(shown.getTransformationDisplayId()).thenReturn(5);
             assertThat(viewers.crowd().changeShape(shown)).as("transformed").isTrue();
 
-            when(shown.getMountNpcId()).thenReturn(12_526);
+            Riders.onAStrider(shown, 12_526, 0);
             assertThat(viewers.crowd().changeShape(shown)).as("mounted").isTrue();
         });
     }

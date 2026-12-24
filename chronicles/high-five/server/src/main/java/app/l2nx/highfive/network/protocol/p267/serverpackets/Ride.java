@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.character.view.MountChanged;
+import app.l2nx.highfive.mount.view.MountChanged;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 

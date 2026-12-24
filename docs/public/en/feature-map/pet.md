@@ -57,7 +57,7 @@ Sub-features: feed task · pet food item handler · hunger penalty.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/PetFeedTask.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/PetFood.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/PetFood.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/PetFeedTask.java`, `mobius-il:dist/game/data/scripts/handlers/items/PetFood.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/PetFeedTask.java`, `mobius-ess:dist/game/data/scripts/handlers/items/PetFood.java`
 
@@ -273,10 +273,10 @@ Sub-features: mount / dismount · rent pet · wyvern manager · free mounts (cus
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/RentPet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/RentPetTask.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WyvernManager/WyvernManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FreeMountsConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FreeMounts.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/RentPet.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WyvernManager/WyvernManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FreeMountsConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FreeMounts.ini`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`, `mobius-il:dist/game/data/scripts`
 - `mobius-ess:dist/game/data/scripts/handlers/skill/targets/WyvernTarget.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/conditions/OpWyvernSkillCondition.java`, `mobius-ess:java/org/l2jmobius/gameserver/config/custom/FreeMountsConfig.java`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/DismountTask.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Dismount.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Mount.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mount/Mounts.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Dismount.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/Mount.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/DismountTask.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/user/Dismount.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/user/Mount.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/DismountTask.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/user/Dismount.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/user/Mount.java`
 

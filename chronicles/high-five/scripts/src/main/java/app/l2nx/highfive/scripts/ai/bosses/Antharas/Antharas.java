@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.raidboss.BossStatus;
@@ -436,7 +437,7 @@ public final class Antharas implements Script, BossFight {
         }
 
         fight.lastHit = ClockBridge.gameMillis();
-        if ((attacker.getMountType() == MountType.STRIDER)
+        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
                 && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
                 && casting.canCast(boss, HINDER_STRIDER)) {
             ai.cast(boss, attacker, HINDER_STRIDER, SKILL_HATE);

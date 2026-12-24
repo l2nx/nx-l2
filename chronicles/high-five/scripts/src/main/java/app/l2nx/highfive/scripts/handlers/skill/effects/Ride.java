@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -50,6 +51,6 @@ public class Ride extends AbstractEffect {
             return;
         }
 
-        effected.asPlayer().mount(npcId, 0, false);
+        Mounts.mount(effected.asPlayer(), npcId, false);
     }
 }

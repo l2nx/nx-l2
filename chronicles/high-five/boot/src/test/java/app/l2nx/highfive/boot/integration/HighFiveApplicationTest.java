@@ -192,6 +192,7 @@ import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.minigame.KrateiCube;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
@@ -7067,7 +7068,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     /** A mount is hungry with its own hunger, whoever else walks beside its rider. */
     @Nested
     @Order(3)
-    class Mounts {
+    class Riding {
         private static final int WYVERN = 12_621;
         private static final int SERVITOR = 14_111;
 
@@ -7084,16 +7085,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         rider.setPet(servitor);
                         fight.place("servitor", servitor, 10);
                     }
-                    assertThat(rider.mount(WYVERN, 0, true)).isTrue();
-                    full[0] = rider.getCurrentFeed();
+                    assertThat(Mounts.mount(rider, WYVERN, true)).isTrue();
+                    full[0] = Mounts.foodOf(rider);
                     assertThat(full[0]).isPositive();
                 });
                 fight.play(Duration.ofSeconds(11));
 
                 fight.act(() -> {
                     final Player rider = fight.creature("rider");
-                    assertThat(rider.getCurrentFeed()).isLessThan(full[0]);
-                    rider.dismount();
+                    assertThat(Mounts.foodOf(rider)).isLessThan(full[0]);
+                    Mounts.dismount(rider);
                 });
             }));
         }
@@ -7113,14 +7114,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Player rider = fight.creature("rider");
                     if (before != 0) {
-                        assertThat(rider.mount(before, 0, true)).isTrue();
-                        assertThat(rider.dismount()).isTrue();
+                        assertThat(Mounts.mount(rider, before, true)).isTrue();
+                        assertThat(Mounts.dismount(rider)).isTrue();
                     }
-                    assertThat(rider.mount(WYVERN, 0, true)).isTrue();
-                    food[0] = rider.getCurrentFeed();
+                    assertThat(Mounts.mount(rider, WYVERN, true)).isTrue();
+                    food[0] = Mounts.foodOf(rider);
                 });
                 fight.play(Duration.ofMillis(10_100));
-                fight.act(() -> food[1] = fight.<Player>creature("rider").getCurrentFeed());
+                fight.act(() -> food[1] = Mounts.foodOf(rider(fight)));
             });
 
             assertThat(food[0] - food[1]).isEqualTo(eaten);
@@ -7131,8 +7132,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(ride(fight -> {
                         fight.act(() -> {
                             final Player rider = fight.creature("rider");
-                            rider.mount(STRIDER, 0, true);
-                            rider.setCurrentFeed(5);
+                            Mounts.mount(rider, STRIDER, true);
+                            Mounts.feed(rider, 5 - Mounts.foodOf(rider));
                         });
                         fight.play(Duration.ofMillis(10_100));
                         fight.act(() ->
@@ -7147,15 +7148,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
             ride(fight -> {
                 fight.act(() -> {
                     final Player rider = fight.creature("rider");
-                    rider.mount(STRIDER, 0, false);
-                    rider.startRentPet(60);
+                    Mounts.rent(rider, STRIDER, 60);
                 });
                 fight.play(Duration.ofSeconds(59));
                 fight.act(() -> assertThat(isRiding(fight)).isTrue());
                 fight.play(Duration.ofSeconds(2));
                 fight.act(() -> {
                     assertThat(isRiding(fight)).isFalse();
-                    assertThat(fight.<Player>creature("rider").isRentedPet()).isFalse();
+                    assertThat(Mounts.isRented(rider(fight))).isFalse();
                 });
             });
         }
@@ -7166,13 +7166,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
             ride(fight -> {
                 fight.act(() -> {
                     final Player rider = fight.creature("rider");
-                    rider.mount(WYVERN, 0, false);
-                    rider.enteredNoLanding(5);
+                    Mounts.mount(rider, WYVERN, false);
+                    Mounts.landWithin(rider, 5);
                 });
                 fight.play(Duration.ofSeconds(4));
                 fight.act(() -> {
                     if (leaves) {
-                        fight.<Player>creature("rider").exitedNoLanding();
+                        Mounts.flyOn(rider(fight));
                     }
                     assertThat(isRiding(fight)).isTrue();
                 });
@@ -7188,15 +7188,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     collar[0] = strider(fight);
                     fight.<Pet>creature("strider").setCurrentFed(3_000);
-                    assertThat(fight.<Player>creature("rider").mountPlayer(fight.creature("strider")))
+                    assertThat(Mounts.mountOrDismount(rider(fight), fight.creature("strider")))
                             .isTrue();
                 });
                 fight.play(Duration.ofMillis(10_100));
                 fight.act(() -> {
                     final Player rider = fight.creature("rider");
-                    assertThat(rider.getCurrentFeed()).isBetween(2_950, 2_999);
-                    final int left = rider.getCurrentFeed();
-                    assertThat(rider.mountPlayer(null)).isTrue();
+                    assertThat(Mounts.foodOf(rider)).isBetween(2_950, 2_999);
+                    final int left = Mounts.foodOf(rider);
+                    assertThat(Mounts.mountOrDismount(rider, null)).isTrue();
                     assertThat(isRiding(fight)).isFalse();
                     assertThat(collar[0].getPet().fed()).isEqualTo(left);
                 });
@@ -7208,11 +7208,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void rent_shouldEndWithTheRide_andLeaveTheNextOneAlone() {
             ride(fight -> {
                 fight.act(() -> {
-                    rider(fight).mount(STRIDER, 0, false);
-                    rider(fight).startRentPet(60);
-                    rider(fight).dismount();
-                    assertThat(rider(fight).isRentedPet()).isFalse();
-                    rider(fight).mount(STRIDER, 0, false);
+                    Mounts.rent(rider(fight), STRIDER, 60);
+                    Mounts.dismount(rider(fight));
+                    assertThat(Mounts.isRented(rider(fight))).isFalse();
+                    Mounts.mount(rider(fight), STRIDER, false);
                 });
                 fight.play(Duration.ofSeconds(61));
                 fight.act(() -> assertThat(isRiding(fight)).isTrue());
@@ -7225,9 +7224,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void mount_shouldKeepItsHunger_throughTheDeathOfItsRider(boolean eats, int food) {
             ride(fight -> {
                 fight.act(() -> {
-                    rider(fight).mount(STRIDER, 0, eats);
+                    Mounts.mount(rider(fight), STRIDER, eats);
                     if (eats) {
-                        rider(fight).setCurrentFeed(1_500);
+                        Mounts.feed(rider(fight), 1_500 - Mounts.foodOf(rider(fight)));
                     }
                     rider(fight).doDie(null);
                 });
@@ -7235,11 +7234,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     assertThat(isRiding(fight)).as("still on it").isTrue();
                     rider(fight).doRevive();
-                    assertThat(rider(fight).getCurrentFeed()).isEqualTo(food);
+                    assertThat(Mounts.foodOf(rider(fight))).isEqualTo(food);
                 });
                 fight.play(Duration.ofMillis(10_100));
                 // Four units a meal at this level.
-                fight.act(() -> assertThat(rider(fight).getCurrentFeed()).isEqualTo(eats ? food - 4 : 0));
+                fight.act(() -> assertThat(Mounts.foodOf(rider(fight))).isEqualTo(eats ? food - 4 : 0));
             });
         }
 
@@ -7279,7 +7278,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.act(() ->
                             present.forEach(reason -> hindrances().get(reason).accept(fight)));
                     fight.record();
-                    fight.act(() -> rides[0] = rider(fight).mountPlayer(fight.creature("strider")));
+                    fight.act(() -> rides[0] = Mounts.mountOrDismount(rider(fight), fight.creature("strider")));
                 });
                 assertThat(rides[0]).as("with " + present).isEqualTo(from == reasons.size());
                 // Those before it are of the hindrances themselves.
