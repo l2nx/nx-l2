@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.mechanics.siege.SiegeGuards;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -77,7 +78,8 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     private final Map<Integer, SiegeClan> attackers = new LinkedHashMap<>();
 
-    private Collection<Spawn> guards;
+    private List<Spawn> guards;
+    private final SiegeGuards turnsOfGuards = new SiegeGuards();
 
     protected final SiegableHall hall;
     private ScheduledFuture<?> siegeTask;
@@ -187,22 +189,17 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     }
 
     private void spawnSiegeGuards() {
-        for (Spawn guard : guards) {
+        turnsOfGuards.bring(guards, guard -> {
             guard.init();
             if (guard.getRespawnDelay() == 0) {
                 guard.stopRespawn();
             }
-        }
+        });
     }
 
     private void unSpawnSiegeGuards() {
         if (guards != null) {
-            for (Spawn guard : guards) {
-                guard.stopRespawn();
-                if (guard.getLastSpawn() != null) {
-                    guard.getLastSpawn().deleteMe();
-                }
-            }
+            turnsOfGuards.sendAway(guards, Npc::deleteMe);
         }
     }
 
