@@ -6,6 +6,7 @@ package app.l2nx.engine.core.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.net.URL;
 import java.net.URLClassLoader;
 import org.assertj.core.api.AbstractAssert;
@@ -31,11 +32,30 @@ class LinkedClassesTest {
         }
     }
 
+    static final class WithItsLibrary {
+        private WithItsLibrary() {}
+
+        static Object map() {
+            return new Int2ObjectOpenHashMap<>();
+        }
+    }
+
+    @Test
+    void start_shouldLoadTheClassesOfALibrary_onlyThoseNamedAlongTheWay() throws Exception {
+        try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class), placeOf(Int2ObjectOpenHashMap.class))) {
+            new LinkedClasses(loader).start();
+
+            final String map = Int2ObjectOpenHashMap.class.getName();
+            assertThat(loader.hasLoaded(map)).isTrue();
+            assertThat(loader.hasLoaded(map + "$ValueIterator")).isTrue();
+            assertThat(loader.hasLoaded("it.unimi.dsi.fastutil.io.FastBufferedReader"))
+                    .isFalse();
+        }
+    }
+
     @Test
     void start_shouldLoadTheClassesAndRunNothingOfThem_alsoWhenALibraryIsMissing() throws Exception {
-        final URL tests =
-                LinkedClassesTest.class.getProtectionDomain().getCodeSource().getLocation();
-        try (OwnLoader loader = new OwnLoader(tests)) {
+        try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class))) {
             final LinkedClasses classes = new LinkedClasses(loader);
 
             classes.start();
@@ -47,10 +67,14 @@ class LinkedClassesTest {
         }
     }
 
-    /** Sees the tests and the JDK only: neither our libraries nor what this JVM has loaded already. */
+    private static URL placeOf(Class<?> type) {
+        return type.getProtectionDomain().getCodeSource().getLocation();
+    }
+
+    /** Sees what it is given and the JDK only, nothing of what this JVM has loaded already. */
     private static final class OwnLoader extends URLClassLoader {
-        private OwnLoader(URL classes) {
-            super(new URL[] {classes}, ClassLoader.getPlatformClassLoader());
+        private OwnLoader(URL... classes) {
+            super(classes, ClassLoader.getPlatformClassLoader());
         }
 
         private boolean hasLoaded(String name) {

@@ -5,6 +5,15 @@
 package app.l2nx.engine.core.partition;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.constantpool.ClassEntry;
+import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.constant.ClassDesc;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,8 +22,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Loads and links every class of the server before the world runs. Otherwise the JVM does it when a class is first used,
- * and the first player to log in uses so many that the world stands still meanwhile.
+ * Loads and links every class of the server before the world runs, and every class of a library or the JDK they name, and
+ * what those name in turn. Otherwise the JVM does it when a class is first used: it reads the jar, and the world stands still for as
+ * long as the disk takes.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -30,19 +40,33 @@ class LinkedClasses implements SmartLifecycle {
     @Override
     public void start() {
         final long start = System.nanoTime();
+        final Set<String> known = new HashSet<>();
+        final Deque<String> toLink = new ArrayDeque<>();
         int linked = 0;
         int failed = 0;
         try {
             for (Resource file : new PathMatchingResourcePatternResolver(classLoader)
                     .getResources("classpath*:" + ROOT + "**/*" + SUFFIX)) {
-                if (link(nameOf(file))) {
-                    linked++;
-                } else {
+                final String name = nameOf(file);
+                if (known.add(name)) {
+                    toLink.add(name);
+                }
+            }
+            while (!toLink.isEmpty()) {
+                final String type = toLink.poll();
+                if (!link(type)) {
                     failed++;
+                    continue;
+                }
+                linked++;
+                for (String named : namesIn(type)) {
+                    if (known.add(named)) {
+                        toLink.add(named);
+                    }
                 }
             }
         } catch (IOException e) {
-            log.warn("The classes of the server are linked at their first use: they cannot be listed", e);
+            log.warn("Classes are linked at their first use: the files of the classes cannot be read", e);
         }
         log.info(
                 "Linked {} classes in {} ms, {} lack a library",
@@ -58,7 +82,7 @@ class LinkedClasses implements SmartLifecycle {
                 .replace('/', '.');
     }
 
-    /** {@code false} for a class that names one of an optional library which is not there; nothing uses it then. */
+    /** {@code false} for a class that is not there or names one of an optional library that is not; nothing uses it then. */
     private boolean link(String name) {
         try {
             // Asked for its methods, the JVM links a class and runs none of its code, not even the static one.
@@ -68,6 +92,34 @@ class LinkedClasses implements SmartLifecycle {
             log.debug("{} is not linked", name, e);
             return false;
         }
+    }
+
+    private Set<String> namesIn(String type) throws IOException {
+        final Set<String> names = new HashSet<>();
+        try (InputStream file = classLoader.getResourceAsStream(type.replace('.', '/') + SUFFIX)) {
+            if (file == null) {
+                return names;
+            }
+            for (PoolEntry entry : ClassFile.of().parse(file.readAllBytes()).constantPool()) {
+                if (entry instanceof ClassEntry named) {
+                    final ClassDesc element = elementOf(named.asSymbol());
+                    if (element.isClassOrInterface()) {
+                        final String descriptor = element.descriptorString();
+                        names.add(
+                                descriptor.substring(1, descriptor.length() - 1).replace('/', '.'));
+                    }
+                }
+            }
+        }
+        return names;
+    }
+
+    private static ClassDesc elementOf(ClassDesc type) {
+        ClassDesc element = type;
+        while (element.isArray()) {
+            element = element.componentType();
+        }
+        return element;
     }
 
     @Override
