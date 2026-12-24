@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00652_AnAgedExAdventurer;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.homeward.HomewardCourse;
+import app.l2nx.highfive.scripts.quests.homeward.HomewardErrand;
+import lombok.RequiredArgsConstructor;
 
 /**
  * An Aged Ex-Adventurer (652)
  * @author malyelfik
  */
-public class Q00652_AnAgedExAdventurer extends Quest {
+@RequiredArgsConstructor
+public final class Q00652_AnAgedExAdventurer implements Script {
     // NPCs
     private static final int TANTAN = 32012;
     private static final int SARA = 30180;
@@ -38,71 +42,39 @@ public class Q00652_AnAgedExAdventurer extends Quest {
     private static final int SOULSHOT_C = 1464;
     private static final int ENCHANT_ARMOR_D = 956;
 
-    public Q00652_AnAgedExAdventurer() {
-        super(652);
-        addStartNpc(TANTAN);
-        addTalkId(TANTAN, SARA);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 46;
+    private static final int SOULSHOTS = 100;
+    private static final int ADENA_WITH_THE_SCROLL = 5026;
+    private static final int ADENA_ALONE = 10000;
+
+    private final HomewardCourse course;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (event.equals("32012-04.htm")) {
-            if (getQuestItemsCount(player, SOULSHOT_C) < 100) {
-                return "32012-05.htm";
-            }
-
-            qs.startQuest();
-            takeItems(player, SOULSHOT_C, 100);
-            npc.deleteMe();
-            htmltext = event;
-        } else if (event.equals("32012-03.html")) {
-            htmltext = event;
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                HomewardErrand.builder()
+                        .questId(652)
+                        .traveller(TANTAN)
+                        .family(SARA)
+                        .minLevel(MIN_LEVEL)
+                        .need(Items.item(SOULSHOT_C, SOULSHOTS))
+                        .startedPage("32012-02.html")
+                        .acceptedPage(() -> "32012-04.htm")
+                        .reward(this::pay)
+                        .build());
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case TANTAN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 46) ? "32012-01.htm" : "32012-01a.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "32012-02.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case SARA: {
-                if (qs.isStarted()) {
-                    if (getRandom(10) <= 4) {
-                        giveItems(player, ENCHANT_ARMOR_D, 1);
-                        giveAdena(player, 5026, true);
-                        htmltext = "30180-01.html";
-                    } else {
-                        giveAdena(player, 10000, true);
-                        htmltext = "30180-02.html";
-                    }
-
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
+    private String pay(Player player) {
+        if (ClockBridge.random().nextInt(10) <= 4) {
+            items.give(player, ENCHANT_ARMOR_D, 1);
+            items.rewardAdena(player, ADENA_WITH_THE_SCROLL);
+            return "30180-01.html";
         }
 
-        return htmltext;
+        items.rewardAdena(player, ADENA_ALONE);
+        return "30180-02.html";
     }
 }

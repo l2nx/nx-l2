@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00113_StatusOfTheBeaconTower;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Status of the Beacon Tower (113)<br>
  * Original Jython script by Kerberos.
  * @author malyelfik
  */
-public class Q00113_StatusOfTheBeaconTower extends Quest {
+@RequiredArgsConstructor
+public final class Q00113_StatusOfTheBeaconTower implements Script {
     // NPCs
     private static final int MOIRA = 31979;
     private static final int TORRANT = 32016;
@@ -39,86 +42,44 @@ public class Q00113_StatusOfTheBeaconTower extends Quest {
     private static final int FLAME_BOX = 14860;
     private static final int FIRE_BOX = 8086;
 
-    public Q00113_StatusOfTheBeaconTower() {
-        super(113);
-        addStartNpc(MOIRA);
-        addTalkId(MOIRA, TORRANT);
-        registerQuestItems(FIRE_BOX, FLAME_BOX);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 80;
+
+    private static final int GO_TO_THE_BEACON_TOWER = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 113).items(FIRE_BOX, FLAME_BOX);
 
-        String htmltext = event;
-        switch (event) {
-            case "31979-02.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(MOIRA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31979-00.htm")
+                .offer("31979-01.htm")
+                .accept("31979-02.htm", this::handOverTheBox);
+        quest.talk(MOIRA).atStep(GO_TO_THE_BEACON_TOWER).open("31979-03.html");
 
-                qs.startQuest();
-                giveItems(player, FLAME_BOX, 1);
-                break;
-            }
-            case "32016-02.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                if (hasQuestItems(player, FIRE_BOX)) {
-                    giveAdena(player, 21578, true);
-                    addExpAndSp(player, 76665, 5333);
-                } else {
-                    giveAdena(player, 154800, true);
-                    addExpAndSp(player, 619300, 44200);
-                }
-
-                qs.exitQuest(false, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(TORRANT).atStep(GO_TO_THE_BEACON_TOWER).open("32016-01.html");
+        quest.link(TORRANT, "32016-02.html").atStep(GO_TO_THE_BEACON_TOWER).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MOIRA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 80) ? "31979-01.htm" : "31979-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "31979-03.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case TORRANT: {
-                if (qs.isStarted()) {
-                    htmltext = "32016-01.html";
-                }
-                break;
-            }
+    private void handOverTheBox(QuestClick click) {
+        items.give(click.player(), FLAME_BOX, 1);
+        click.open("31979-02.htm");
+    }
+
+    private void reward(QuestClick click) {
+        // The box of an earlier chronicle, which pays less.
+        if (items.has(click.player(), FIRE_BOX)) {
+            items.rewardAdena(click.player(), 21578);
+            quests.rewardExperience(click.player(), 76665, 5333);
+        } else {
+            items.rewardAdena(click.player(), 154800);
+            quests.rewardExperience(click.player(), 619300, 44200);
         }
 
-        return htmltext;
+        click.progress().finish();
+        click.open("32016-02.html");
     }
 }

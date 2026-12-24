@@ -22,105 +22,59 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00015_SweetWhispers;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sweet Whisper (15)<br>
  * Original jython script by disKret.
  * @author nonom
  */
-public class Q00015_SweetWhispers extends Quest {
+@RequiredArgsConstructor
+public final class Q00015_SweetWhispers implements Script {
     // NPCs
     private static final int VLADIMIR = 31302;
     private static final int HIERARCH = 31517;
     private static final int M_NECROMANCER = 31518;
 
-    public Q00015_SweetWhispers() {
-        super(15);
-        addStartNpc(VLADIMIR);
-        addTalkId(VLADIMIR, HIERARCH, M_NECROMANCER);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 60;
+
+    private static final int MEET_THE_NECROMANCER = 1;
+    private static final int MEET_THE_HIERARCH = 2;
+
+    private final Quests quests;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 15);
 
-        switch (event) {
-            case "31302-01.html": {
-                qs.startQuest();
-                break;
-            }
-            case "31518-01.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2);
-                }
-                break;
-            }
-            case "31517-01.html": {
-                if (qs.isCond(2)) {
-                    addExpAndSp(player, 350531, 28204);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
+        quest.start(VLADIMIR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31302-00a.html")
+                .offer("31302-00.htm")
+                .accept("31302-01.html");
+        quest.talk(VLADIMIR).atStep(MEET_THE_NECROMANCER).open("31302-01a.html");
 
-        return htmltext;
+        quest.talk(M_NECROMANCER).atStep(MEET_THE_NECROMANCER).open("31518-00.html");
+        quest.talk(M_NECROMANCER).atStep(MEET_THE_HIERARCH).open("31518-01a.html");
+        quest.link(M_NECROMANCER, "31518-01.html").atStep(MEET_THE_NECROMANCER).run(this::sendToTheHierarch);
+
+        quest.talk(HIERARCH).atStep(MEET_THE_HIERARCH).open("31517-00.html");
+        quest.link(HIERARCH, "31517-01.html").atStep(MEET_THE_HIERARCH).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
+    private void sendToTheHierarch(QuestClick click) {
+        click.progress().advanceQuietlyTo(MEET_THE_HIERARCH);
+        click.open("31518-01.html");
+    }
 
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npcId == VLADIMIR) {
-                    htmltext = (player.getLevel() >= 60) ? "31302-00.htm" : "31302-00a.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npcId) {
-                    case VLADIMIR: {
-                        if (qs.isCond(1)) {
-                            htmltext = "31302-01a.html";
-                        }
-                        break;
-                    }
-                    case M_NECROMANCER: {
-                        final int cond = qs.getCond();
-                        if (cond == 1) {
-                            htmltext = "31518-00.html";
-                        } else if (cond == 2) {
-                            htmltext = "31518-01a.html";
-                        }
-                        break;
-                    }
-                    case HIERARCH: {
-                        if (qs.isCond(2)) {
-                            htmltext = "31517-00.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestClick click) {
+        quests.rewardExperience(click.player(), 350531, 28204);
+        click.progress().finish();
+        click.open("31517-01.html");
     }
 }

@@ -22,18 +22,19 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00013_ParcelDelivery;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.delivery.Delivery;
+import app.l2nx.highfive.scripts.quests.delivery.DeliveryCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Parcel Delivery (13)<br>
  * Original Jython script by Emperorc.
  * @author nonom
  */
-public class Q00013_ParcelDelivery extends Quest {
+@RequiredArgsConstructor
+public final class Q00013_ParcelDelivery implements Script {
     // NPCs
     private static final int FUNDIN = 31274;
     private static final int VULCAN = 31539;
@@ -41,75 +42,20 @@ public class Q00013_ParcelDelivery extends Quest {
     // Item
     private static final int PACKAGE = 7263;
 
-    public Q00013_ParcelDelivery() {
-        super(13);
-        addStartNpc(FUNDIN);
-        addTalkId(FUNDIN, VULCAN);
-        registerQuestItems(PACKAGE);
-    }
+    private final DeliveryCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31274-02.html": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, PACKAGE, 1);
-                break;
-            }
-            case "31539-01.html": {
-                if (qs.isCond(1) && hasQuestItems(player, PACKAGE)) {
-                    giveAdena(player, 157834, true);
-                    addExpAndSp(player, 589092, 58794);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "31539-02.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
-
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npcId == FUNDIN) {
-                    htmltext = (player.getLevel() >= 74) ? "31274-00.htm" : "31274-01.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    if (npcId == FUNDIN) {
-                        htmltext = "31274-02.html";
-                    } else if (npcId == VULCAN) {
-                        htmltext = "31539-00.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                Delivery.builder()
+                        .questId(13)
+                        .sender(FUNDIN)
+                        .receiver(VULCAN)
+                        .item(PACKAGE)
+                        .adena(157834)
+                        .exp(589092)
+                        .sp(58794)
+                        .build());
     }
 }
