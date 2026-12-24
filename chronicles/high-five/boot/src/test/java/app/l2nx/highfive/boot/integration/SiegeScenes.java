@@ -19,6 +19,7 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -64,6 +65,7 @@ import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -93,6 +95,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -103,6 +106,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -362,6 +366,263 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
         private Player player(String name) {
             return fight.creature(name);
+        }
+    }
+
+    /** Each with the real skill, at the camp before Giran or at the fortress of Shanty. */
+    @Nested
+    @Order(3)
+    class RaisesInASiege {
+        private static final int GIRAN = 3;
+        private static final int SHANTY = 101;
+        private static final Location BEFORE_GIRAN = new Location(110_000, 145_000, -2_700);
+        private static final Location BEFORE_SHANTY = new Location(-56_000, 156_500, -2_000);
+        private static final int FAR_AWAY = 1_000;
+        private static final int RESURRECTION = 1_016;
+        private static final int MASS_RESURRECTION = 1_254;
+        private static final int BATTLEGROUND_SCROLL = 2_393;
+        private static final int ITEM_OF_THE_SCROLL = 10_150;
+        private static final String NO_BASE_CAMP = message(716);
+        private static final String TOWER_DESTROYED = message(717);
+        private static final String NOT_ON_A_BATTLEFIELD = message(1_053);
+
+        private final Map<String, UUID> rows = new HashMap<>();
+        private final List<UUID> leaders = new ArrayList<>();
+
+        @Autowired
+        JdbcClient jdbc;
+
+        @BeforeEach
+        void storeTheClans() {
+            for (String name : List.of("Besiegers", "Defenders")) {
+                final UUID id = EntityIds.next();
+                final UUID leader = insertCharacter(jdbc);
+                jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                        .params(id, "r" + id.toString().replace("-", "").substring(17), leader)
+                        .update();
+                leaders.add(leader);
+                rows.put(name, id);
+            }
+        }
+
+        @AfterEach
+        void forgetTheClans() {
+            rows.values()
+                    .forEach(id ->
+                            jdbc.sql("DELETE FROM clans WHERE id = ?").param(id).update());
+            leaders.forEach(id ->
+                    jdbc.sql("DELETE FROM characters WHERE id = ?").param(id).update());
+        }
+
+        private static String message(int id) {
+            return "62%08x".formatted(Integer.reverseBytes(id));
+        }
+
+        @Test
+        void attacker_shouldBeRaised_onlyWhileTheHeadquartersStand() {
+            atGiran("Besiegers", fight -> {
+                assertRefused(fight, RESURRECTION, NO_BASE_CAMP);
+
+                fight.act(() -> SiegeFlag.stand(giran(), clan(fight), BEFORE_GIRAN, false));
+                assertAsked(fight, RESURRECTION);
+            });
+        }
+
+        @Test
+        void attacker_shouldNotBeRaised_onceTheHeadquartersHaveFallen() {
+            atGiran("Besiegers", fight -> {
+                fight.act(() -> SiegeFlag.stand(giran(), clan(fight), BEFORE_GIRAN, false));
+                fight.act(() -> giran().getAttackerClan(clan(fight)).removeFlags());
+                fight.play(Duration.ofSeconds(1));
+
+                assertRefused(fight, RESURRECTION, NO_BASE_CAMP);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} of three towers have fallen")
+        @CsvSource({"0, true", "1, true", "2, false", "3, false"})
+        void defender_shouldBeRaised_whileTwoTowersStand(int fallen, boolean raised) {
+            atGiran("Defenders", fight -> {
+                fight.act(() -> towers().subList(0, fallen).forEach(tower -> tower.doDie(null)));
+
+                if (raised) {
+                    assertAsked(fight, RESURRECTION);
+                } else {
+                    assertRefused(fight, RESURRECTION, TOWER_DESTROYED);
+                }
+            });
+        }
+
+        @Test
+        void scroll_shouldRaiseADefender_whenNoTowerIsLeft() {
+            atGiran("Defenders", fight -> {
+                fight.act(() -> {
+                    towers().forEach(tower -> tower.doDie(null));
+                    fight.give(fight.creature("healer"), ITEM_OF_THE_SCROLL, 1);
+                });
+
+                assertAsked(fight, BATTLEGROUND_SCROLL);
+            });
+        }
+
+        @Test
+        void passerBy_shouldNotBeRaised() {
+            atGiran(null, fight -> assertRefused(fight, RESURRECTION, NOT_ON_A_BATTLEFIELD));
+        }
+
+        @Test
+        void massResurrection_shouldReachOnlyWhoLiesOutsideTheBattlefield_withoutHeadquarters() {
+            atGiran("Besiegers", fight -> {
+                fight.act(() -> {
+                    // The zone ends at 108,972.
+                    final Player outside = arrives(fight, "outside", new Location(108_500, 145_000, -2_700));
+                    clan(fight).addClanMember(outside, 0);
+                    outside.doDie(null);
+                    arrives(fight, "healer", new Location(109_200, 145_000, -2_700));
+                });
+                fight.play(Duration.ofSeconds(1));
+
+                cast(fight, MASS_RESURRECTION);
+                fight.playUntil(() -> Resurrections.isOffered(fight.creature("outside")));
+                fight.require("nobody asks the one before the castle", () -> !Resurrections.isOffered(dead(fight)));
+            });
+        }
+
+        @Test
+        void attackerOfAFortress_shouldBeRaised_onlyWhileTheHeadquartersStand() {
+            atShanty(fight -> {
+                assertRefused(fight, RESURRECTION, NO_BASE_CAMP);
+
+                fight.act(() -> SiegeFlag.stand(shanty().getSiege(), clan(fight), BEFORE_SHANTY, false));
+                assertAsked(fight, RESURRECTION);
+            });
+        }
+
+        private void atGiran(String side, Consumer<RecordedFight> play) {
+            besiege(
+                    RaisesInASiege::giran,
+                    () -> {
+                        final SiegeManager sieges = SiegeManager.getInstance();
+                        sieges.saveSiegeClan(GIRAN, found("Besiegers").getId(), SiegeClanType.ATTACKER);
+                        sieges.saveSiegeClan(GIRAN, found("Defenders").getId(), SiegeClanType.DEFENDER);
+                        giran().startAutoTask();
+                    },
+                    clan -> SiegeManager.getInstance().deleteSiegeClan(GIRAN, clan),
+                    fight -> playAt(fight, BEFORE_GIRAN, side, play));
+        }
+
+        private void atShanty(Consumer<RecordedFight> play) {
+            besiege(
+                    () -> shanty().getSiege(),
+                    () -> {
+                        FortSiegeManager.getInstance()
+                                .saveSiegeClan(SHANTY, found("Besiegers").getId());
+                        ReflectionTestUtils.invokeMethod(shanty().getSiege(), "loadSiegeClan");
+                    },
+                    clan -> FortSiegeManager.getInstance().deleteSiegeClan(SHANTY, clan),
+                    fight -> playAt(fight, BEFORE_SHANTY, "Besiegers", play));
+        }
+
+        /** Whatever fails, the siege ends and nobody stays registered. */
+        private void besiege(
+                Supplier<Siegable> siege, Runnable register, IntConsumer unregister, Consumer<RecordedFight> play) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                try {
+                    fight.act(() -> {
+                        register.run();
+                        siege.get().startSiege();
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    play.accept(fight);
+                } finally {
+                    fight.act(() -> siege.get().endSiege());
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> rows.values().forEach(row -> {
+                        final int clan = IdManager.getInstance().handleOf(row);
+                        unregister.accept(clan);
+                        clans().remove(clan);
+                    }));
+                }
+            }));
+        }
+
+        /** The healer stands beside the dead one, both of the side; {@code null} for passers-by. */
+        private void playAt(RecordedFight fight, Location place, String side, Consumer<RecordedFight> play) {
+            fight.act(() -> {
+                for (String name : List.of("dead", "healer")) {
+                    final Player player = arrives(fight, name, place);
+                    if (side != null) {
+                        clans().get(IdManager.getInstance().handleOf(rows.get(side)))
+                                .addClanMember(player, 0);
+                    }
+                }
+                dead(fight).doDie(null);
+                // The guards of the siege would break the cast, which takes twelve seconds.
+                fight.<Player>creature("healer").setInvul(true);
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.record();
+            play.accept(fight);
+        }
+
+        private static Player arrives(RecordedFight fight, String name, Location place) {
+            final Player player = fight.creature(name) == null
+                    ? fight.player(name, PlayerClass.BISHOP, 80, FAR_AWAY)
+                    : fight.creature(name);
+            player.teleToLocation(place, 0, 0);
+            player.onTeleported();
+            return player;
+        }
+
+        private static void cast(RecordedFight fight, int skillId) {
+            fight.act(() -> {
+                final Player healer = fight.creature("healer");
+                healer.setTarget(dead(fight));
+                healer.useMagic(SkillData.getInstance().getSkill(skillId, 1), false, false);
+            });
+        }
+
+        private static void assertAsked(RecordedFight fight, int skillId) {
+            cast(fight, skillId);
+            fight.playUntil(() -> Resurrections.isOffered(dead(fight)));
+        }
+
+        private static void assertRefused(RecordedFight fight, int skillId, String reason) {
+            cast(fight, skillId);
+            assertThat(fight.got("healer", reason)).isTrue();
+            fight.require(
+                    "nothing is cast", () -> !fight.<Player>creature("healer").isCastingNow());
+        }
+
+        private Clan found(String name) {
+            final UUID row = rows.get(name);
+            final Clan clan = new Clan(IdManager.getInstance().handleOf(row), row, name);
+            clans().put(clan.getId(), clan);
+            return clan;
+        }
+
+        private static Player dead(RecordedFight fight) {
+            return fight.creature("dead");
+        }
+
+        private static Clan clan(RecordedFight fight) {
+            return dead(fight).getClan();
+        }
+
+        private static Int2ObjectMap<Clan> clans() {
+            return (Int2ObjectMap<Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
+        }
+
+        private static List<ControlTower> towers() {
+            return List.copyOf((List<ControlTower>) ReflectionTestUtils.getField(giran(), "controlTowers"));
+        }
+
+        private static Siege giran() {
+            return CastleManager.getInstance().getCastleById(GIRAN).getSiege();
+        }
+
+        private static Fort shanty() {
+            return FortManager.getInstance().getFortById(SHANTY);
         }
     }
 
