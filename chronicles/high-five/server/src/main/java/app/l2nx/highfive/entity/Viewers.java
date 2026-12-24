@@ -19,6 +19,8 @@ import org.apache.commons.lang3.ArrayUtils;
  * group. A walk goes over those it started with, whoever comes or goes meanwhile. World loop only.
  */
 final class Viewers {
+    // Temporary: 0 as it is, 1 ids and the last one takes the place, 2 also a new port instead of a copied one.
+    public static final int FORM = Integer.parseInt(System.getenv().getOrDefault("FORM", "0"));
     private static final Group[] NONE = {};
 
     private Group[] groups = NONE;
@@ -188,6 +190,7 @@ final class Viewers {
     private final class Group {
         private final Lane lane;
         private Player[] players;
+        private int[] ids;
         private int size;
         // Made for the first broadcast to more than one, and kept up to date from then on.
         private GameClientGroup clients;
@@ -196,6 +199,10 @@ final class Viewers {
             this.lane = lane;
             this.players = players;
             this.size = size;
+            ids = new int[FORM == 0 ? 0 : players.length];
+            for (int i = 0; FORM != 0 && i < size; i++) {
+                ids[i] = players[i].getObjectId();
+            }
         }
 
         private ClientPort port() {
@@ -219,6 +226,10 @@ final class Viewers {
         private void append(Player viewer) {
             if (size == players.length) {
                 players = Arrays.copyOf(players, size * 2);
+                ids = FORM == 0 ? ids : Arrays.copyOf(ids, size * 2);
+            }
+            if (FORM != 0) {
+                ids[size] = viewer.getObjectId();
             }
             players[size++] = viewer;
             if (clients != null) {
@@ -230,7 +241,16 @@ final class Viewers {
         private Group with(Player viewer) {
             final Player[] grown = size == players.length ? Arrays.copyOf(players, size * 2) : players;
             grown[size] = viewer;
-            final Group more = new Group(lane, grown, size + 1);
+            final Group more;
+            if (FORM == 0) {
+                more = new Group(lane, grown, size + 1);
+            } else {
+                final int[] grownIds = grown == players ? ids : Arrays.copyOf(ids, grown.length);
+                grownIds[size] = viewer.getObjectId();
+                more = new Group(lane, grown, 0);
+                more.ids = grownIds;
+                more.size = size + 1;
+            }
             more.clients = clients;
             if (clients != null) {
                 clients.add(viewer.getPort());
@@ -239,6 +259,23 @@ final class Viewers {
         }
 
         private Group without(int index) {
+            if (FORM != 0) {
+                final Group rest = walks == 0 ? this : new Group(lane, players.clone(), size);
+                final int last = rest.size - 1;
+                rest.players[index] = rest.players[last];
+                rest.players[last] = null;
+                rest.ids[index] = rest.ids[last];
+                rest.size = last;
+                if (FORM == 1) {
+                    rest.clients = clients;
+                    if (clients != null) {
+                        clients.remove(index);
+                    }
+                } else {
+                    rest.clients = null;
+                }
+                return rest;
+            }
             final Group rest = walks == 0 ? this : new Group(lane, players.clone(), size);
             rest.clients = clients;
             System.arraycopy(rest.players, index + 1, rest.players, index, size - index - 1);
@@ -251,6 +288,15 @@ final class Viewers {
         }
 
         private int indexOf(Player viewer) {
+            if (FORM != 0) {
+                final int id = viewer.getObjectId();
+                for (int i = 0; i < size; i++) {
+                    if (ids[i] == id) {
+                        return i;
+                    }
+                }
+                return -1;
+            }
             for (int i = 0; i < size; i++) {
                 if (players[i] == viewer) {
                     return i;

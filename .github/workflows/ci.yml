@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["true gc", "true none", "false gc", "false none"]
+        part: ["true gc 012", "true gc 210", "false gc 120", "true none 012"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

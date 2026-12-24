@@ -53,7 +53,11 @@ public final class GameClientGroup implements ClientPort {
 
     /** @param index in the order the members were added; those behind it move up */
     public void remove(int index) {
-        System.arraycopy(members, index + 1, members, index, size - index - 1);
+        if (OutboundGroup.FORM == 0) {
+            System.arraycopy(members, index + 1, members, index, size - index - 1);
+        } else {
+            members[index] = members[size - 1];
+        }
         members[--size] = null;
         outbound.remove(index);
     }

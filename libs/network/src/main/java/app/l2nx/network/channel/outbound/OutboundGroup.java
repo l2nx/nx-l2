@@ -12,6 +12,7 @@ import java.util.List;
 /** Connections of one event loop that get their frames together. Its members come and go between two sends, at no more than the price of an array. */
 public final class OutboundGroup {
     private final EventExecutor eventLoop;
+    public static final int FORM = Integer.parseInt(System.getenv().getOrDefault("FORM", "0"));
     private OutboundBatch.Receiver[] receivers;
     private int size;
     // A batch still reads the array on the event loop, so only what lies behind its members may change.
@@ -47,7 +48,11 @@ public final class OutboundGroup {
             receivers = receivers.clone();
             handedOver = false;
         }
-        System.arraycopy(receivers, index + 1, receivers, index, size - index - 1);
+        if (FORM == 0) {
+            System.arraycopy(receivers, index + 1, receivers, index, size - index - 1);
+        } else {
+            receivers[index] = receivers[size - 1];
+        }
         receivers[--size] = null;
     }
 
