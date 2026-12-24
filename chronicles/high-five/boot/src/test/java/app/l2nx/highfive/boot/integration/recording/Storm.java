@@ -58,6 +58,8 @@ final class Storm {
     private volatile boolean inPass;
     private static final boolean BLOW =
             String.valueOf(System.getenv("PASS_FORM")).startsWith("blow");
+    // Not at a full second, when all that ticks by the second does, and not when the debuff of the last blow ends.
+    private static final boolean APART = String.valueOf(System.getenv("PASS_FORM")).endsWith("apart");
     // The number of the blow whose pass runs now, 0 in all other passes.
     private volatile int blow;
     private int blows;
@@ -387,7 +389,7 @@ final class Storm {
     void play() {
         final Loop loop = fight.loop();
         final Skill curse = SkillData.getInstance().getSkill(4_109, 1);
-        ReflectionTestUtils.setField(curse, "abnormalTime", Math.max(1, CURSE_EVERY / 1_000));
+        ReflectionTestUtils.setField(curse, "abnormalTime", APART ? 6 : Math.max(1, CURSE_EVERY / 1_000));
         final List<Clicks> walkers = new ArrayList<>();
         final List<Clicks> casters = new ArrayList<>();
         ReflectionTestUtils.setField(strike, "hitTime", 600);
@@ -455,7 +457,7 @@ final class Storm {
         final long[] worstInbox = new long[3];
         long took = 0;
         int asleep = 0;
-        long nextCurse = 1_000;
+        long nextCurse = APART ? 1_370 : 1_000;
         long gone = 0;
         long half = 0;
         final List<Player> leavers = List.copyOf(all.subList(all.size() - LEAVERS, all.size()));

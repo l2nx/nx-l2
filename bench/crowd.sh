@@ -13,7 +13,7 @@ for PART in "$@"; do
 export STORM_SECONDS=${SECONDS_OF:-55} SCENE=storm PASS_FORM=$PART
 H=chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/CrowdHit.java
 git checkout -q $GITHUB_SHA -- $M $H
-[ "$PART" = blow-old ] && git show 6ec917d829:$H > $H
+[[ "$PART" == blow-old* ]] && git show 6ec917d829:$H > $H
 echo "FORM == $PART "
 timeout 900 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
 grep -E "^ *SCENE |error:|^BUILD|FAILED|OutOfMemory|IllegalState" /tmp/t.log | cut -c1-1100 | sed "s/^ */FORM /"
