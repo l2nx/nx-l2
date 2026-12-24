@@ -71,7 +71,7 @@ a CI step: a comparison with half a record finds nothing.
 | `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
 | `startQuest` in `onTalk`: nobody is asked | `.startAtOnce(page)` instead of `offer` |
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
-| a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)` |
+| a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
