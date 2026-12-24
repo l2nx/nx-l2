@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.script;
+
+import app.l2nx.engine.core.event.DomainEvent;
+
+/** A change of the whole world that scripts live by, such as the next stage of a seed. They hear of it with {@link ScriptRegistration#happened}. */
+public interface WorldFact extends DomainEvent {}
