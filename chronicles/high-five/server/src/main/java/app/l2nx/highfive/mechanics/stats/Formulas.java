@@ -26,12 +26,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.HitConditionBonusData;
-import app.l2nx.highfive.data.xml.KarmaLossData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -1490,33 +1488,6 @@ public class Formulas {
                 < ((((((skill.getMagicLevel() + baseChance) - target.getLevel()) + 30) - target.getINT())
                                 * calcAttributeBonus(attacker, target, skill))
                         * calcGeneralTraitBonus(attacker, target, skill.getTraitType(), false));
-    }
-
-    public static int calculateKarmaLost(Player player, long finalExp) {
-        final double karmaLossMod = KarmaLossData.getInstance().getModifier(player.getLevel());
-        if (finalExp > 0) {
-            return (int) ((Math.abs(finalExp / RatesConfig.RATE_KARMA_LOST) / karmaLossMod) / 30);
-        }
-
-        return (int) ((Math.abs(finalExp) / karmaLossMod) / 30);
-    }
-
-    public static int calculateKarmaGain(int pkCount, boolean isSummon) {
-        int result = 43200;
-        if (isSummon) {
-            result = (int) ((((pkCount * 0.375) + 1) * 60) * 4) - 150;
-            if (result > 10800) {
-                return 10800;
-            }
-        }
-
-        if (pkCount < 99) {
-            result = (int) ((((pkCount * 0.5) + 1) * 60) * 12);
-        } else if (pkCount < 180) {
-            result = (int) ((((pkCount * 0.125) + 37.75) * 60) * 12);
-        }
-
-        return result;
     }
 
     public static double calcGeneralTraitBonus(

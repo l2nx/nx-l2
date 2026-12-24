@@ -13,7 +13,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.DuelManager;
-import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** The part of a player in a duel. The duel itself keeps its two sides. */
@@ -86,18 +85,19 @@ public final class Duels {
         moveTo(player, Duelist.Stage.INTERRUPTED);
     }
 
-    /** The duel lets the player go, before its start too. A player who fights in another duel stays in that one. */
-    public static void end(Player player, int duel) {
+    /**
+     * The duel lets the player go, before its start too. A player who fights in another duel stays in that one.
+     *
+     * @return whether the player has lost and stands frozen
+     */
+    public static boolean end(Player player, int duel) {
         DUEL_AGREED.detach(player);
         if (!isInDuel(player) || (duelOf(player) != duel)) {
-            return;
+            return false;
         }
-        // A defeated duelist stands frozen.
-        if (isDefeated(player)) {
-            Cooldowns.turnSkillsOn(player);
-            player.getStatus().startHpMpRegeneration();
-        }
+        final boolean frozen = isDefeated(player);
         change(player, null);
+        return frozen;
     }
 
     /** @return {@code null} when the player can be challenged */

@@ -222,6 +222,8 @@ import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
@@ -7802,7 +7804,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         static Map<String, Crossing> crossings() {
-            final Consumer<Pair> flag = pair -> pair.rival.updatePvPFlag(1);
+            final Consumer<Pair> flag = pair -> PvpFlag.set(pair.rival, 1);
             final Map<String, Crossing> crossings = new LinkedHashMap<>();
             crossings.put("both into an arena", new Crossing(_ -> {}, pair -> cross(pair.both(), ZoneId.PVP, true)));
             crossings.put(
@@ -7932,7 +7934,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     Health.fillHpMp(summon[0]);
                     pair[0].hero.setPet(summon[0]);
                     fight.place("kat", summon[0], 20);
-                    pair[0].hero.updatePvPFlag(1);
+                    PvpFlag.set(pair[0].hero, 1);
                 });
                 fight.play(Duration.ofSeconds(1));
                 fight.act(() -> assertThatItIsKnown(pair[0].rival, summon[0], true));
@@ -9573,7 +9575,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 }
 
                 assertThat(player.getY()).isEqualTo(LINE + STEP);
-                assertThat(player.getPvpFlag())
+                assertThat(PvpFlag.of(player))
                         .as("the flag of who leaves a siege")
                         .isZero();
                 assertThat(player.isInsideZone(ZoneId.SIEGE)).isTrue();
@@ -9607,7 +9609,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 } finally {
                     ZoneManager.getInstance().getRegion(player).removeFromZones(player);
                     field.setActive(false);
-                    player.stopPvPFlag();
+                    PvpFlag.end(player);
                     player.getStatus().stopHpMpRegeneration();
                     player.decayMe();
                 }
@@ -10186,7 +10188,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             private void prepare(String word) {
                 switch (word) {
                     case "nothing" -> {}
-                    case "second flagged" -> second.updatePvPFlag(1);
+                    case "second flagged" -> PvpFlag.set(second, 1);
                     case "second with karma" -> second.setKarma(500);
                     case "first with karma" -> first.setKarma(500);
                     case "first in an arena" -> first.setInsideZone(ZoneId.PVP, true);
@@ -10199,7 +10201,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     case "war of the first" -> war(true, false);
                     case "war of the second" -> war(false, true);
                     case "war of both" -> war(true, true);
-                    default -> first.setPkKills(Integer.parseInt(word.replace(" murders before", "")));
+                    default -> Kills.setMurders(first, Integer.parseInt(word.replace(" murders before", "")));
                 }
             }
 
@@ -10270,7 +10272,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(after(words, pair -> {
                         pair.second.doDie(pair.first);
                         return "%d won, %d murders, karma %d"
-                                .formatted(pair.first.getPvpKills(), pair.first.getPkKills(), pair.first.getKarma());
+                                .formatted(Kills.won(pair.first), Kills.murders(pair.first), pair.first.getKarma());
                     }))
                     .isEqualTo(expected);
         }
@@ -10309,7 +10311,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 """)
         void blow_shouldFlagWhoDealsIt(String words, long seconds) {
             assertThat(after(words, pair -> {
-                        pair.first.updatePvPStatus(pair.second);
+                        PvpFlag.raiseAgainst(pair.first, pair.second);
                         return flagOf(pair.first);
                     }))
                     .isEqualTo(Long.toString(seconds));
@@ -10324,7 +10326,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 """)
         void help_shouldFlagWhoGivesIt(String words, long seconds) {
             assertThat(after(words, pair -> {
-                        pair.first.updatePvPStatus();
+                        PvpFlag.raise(pair.first);
                         return flagOf(pair.first);
                     }))
                     .isEqualTo(Long.toString(seconds));
@@ -10334,9 +10336,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void secondBlow_shouldSetTheTimeAnew() {
             assertThat(after("nothing", pair -> {
-                        pair.first.updatePvPStatus(pair.second);
-                        pair.second.updatePvPFlag(1);
-                        pair.first.updatePvPStatus(pair.second);
+                        PvpFlag.raiseAgainst(pair.first, pair.second);
+                        PvpFlag.set(pair.second, 1);
+                        PvpFlag.raiseAgainst(pair.first, pair.second);
                         return flagOf(pair.first);
                     }))
                     .isEqualTo("60");
@@ -10344,7 +10346,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static String flagOf(Player player) {
             return Long.toString(
-                    player.getPvpFlag() == 0 ? 0 : (player.getPvpFlagLasts() - ClockBridge.gameMillis()) / 1000);
+                    PvpFlag.of(player) == 0 ? 0 : (PvpFlag.until(player) - ClockBridge.gameMillis()) / 1000);
         }
     }
 

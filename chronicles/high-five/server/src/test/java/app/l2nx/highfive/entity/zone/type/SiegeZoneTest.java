@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,8 @@ class SiegeZoneTest {
             });
 
             assertThat(state).isLessThanOrEqualTo(0);
-            verify(inside, never()).startPvPFlag();
+            assertThat(WorldLoopExtension.<Byte>callInPass(() -> PvpFlag.of(inside)))
+                    .isZero();
         }
 
         @Test
@@ -161,7 +163,8 @@ class SiegeZoneTest {
                 zone.removeCharacter(inside);
             });
 
-            verify(inside).startPvPFlag();
+            assertThat(WorldLoopExtension.<Byte>callInPass(() -> PvpFlag.of(inside)))
+                    .isOne();
         }
     }
 }

@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -306,7 +307,7 @@ public final class CastRules {
         if (target.isInsideZone(ZoneId.PEACE)) {
             return false;
         }
-        final boolean peaceful = (other.getPvpFlag() == 0) && (other.getKarma() == 0);
+        final boolean peaceful = (PvpFlag.of(other) == 0) && (other.getKarma() == 0);
         if (skill.isPvPOnly() && peaceful && !caster.isInsideZone(ZoneId.PVP) && !caster.isInsideZone(ZoneId.SIEGE)) {
             return false;
         }

@@ -11,12 +11,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.SummonShown;
@@ -174,7 +176,9 @@ class SummonSightTest {
         when(summon.getY()).thenReturn(258_271);
         when(summon.getZ()).thenReturn(-3_104);
         when(summon.getHeading()).thenReturn(16_384);
-        when(summon.getPvpFlag()).thenReturn((byte) 1);
+        final Player owner = summon.getOwner();
+        when(summon.controller()).thenReturn(owner);
+        WorldLoopExtension.runInPass(() -> PvpFlag.set(owner, 1));
         when(summon.getKarma()).thenReturn(5);
         when(summon.getMAtkSpd()).thenReturn(333);
         when(summon.getPAtkSpd()).thenReturn(444.9);

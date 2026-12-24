@@ -52,6 +52,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collections;
 import java.util.List;
@@ -405,7 +406,7 @@ public class Cubic {
                 }
 
                 Player enemy = null;
-                if (((owner.getPvpFlag() > 0) && !owner.isInsideZone(ZoneId.PEACE)) || owner.isInsideZone(ZoneId.PVP)) {
+                if (((PvpFlag.of(owner) > 0) && !owner.isInsideZone(ZoneId.PEACE)) || owner.isInsideZone(ZoneId.PVP)) {
                     if (!ownerTarget.asCreature().isDead()) {
                         enemy = ownerTarget.controller();
                     }
@@ -435,7 +436,7 @@ public class Cubic {
                             }
                         }
 
-                        if ((enemy.getPvpFlag() == 0) && !enemy.isInsideZone(ZoneId.PVP)) {
+                        if ((PvpFlag.of(enemy) == 0) && !enemy.isInsideZone(ZoneId.PVP)) {
                             targetIt = false;
                         }
 

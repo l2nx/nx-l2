@@ -29,6 +29,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -148,7 +149,7 @@ public final class CastRefusals {
                 "a flag on the rival",
                 fight -> fight.act(() -> {
                     if (fight.creature("rival") instanceof Player rival) {
-                        rival.updatePvPFlag(1);
+                        PvpFlag.set(rival, 1);
                     }
                 }));
         CIRCUMSTANCES.put("a monster of an event", CastRefusals::selectAMonsterOfAnEvent);
