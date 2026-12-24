@@ -35,7 +35,6 @@ import app.l2nx.highfive.util.StatSet;
  * @author UnAfraid
  */
 public class OutpostCreate extends AbstractEffect {
-    private static final int HQ_NPC_ID = 36590;
 
     public OutpostCreate(StatSet set, StatSet params) {
         super(set, params);
@@ -55,7 +54,8 @@ public class OutpostCreate extends AbstractEffect {
 
         if (TerritoryWarManager.getInstance().isTWInProgress()) {
             // Spawn a new flag
-            final SiegeFlag flag = new SiegeFlag(player, NpcData.getInstance().getTemplate(HQ_NPC_ID), true, true);
+            final SiegeFlag flag =
+                    new SiegeFlag(player, NpcData.getInstance().getTemplate(SiegeFlag.OUTPOST), true, true);
             final Clan clan = player.getClan();
             flag.setTitle(clan.getName());
             Health.fillHpMp(flag);

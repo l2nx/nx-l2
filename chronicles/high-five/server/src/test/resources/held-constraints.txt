@@ -168,3 +168,4 @@ pets | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPl
 pets | CHECK ((pet_level > 0)) | server
 pets | CHECK ((sp >= 0)) | server
 siegable_hall_flag_war_attackers | UNIQUE (clan_hall_id, flag_npc_id) | server
+territory_wars | CHECK ((course = ANY (ARRAY['PLANNED'::text, 'UNDER_WAY'::text, 'OVER'::text]))) | enum app.l2nx.highfive.repository.territory.model.TerritoryWar$Course
