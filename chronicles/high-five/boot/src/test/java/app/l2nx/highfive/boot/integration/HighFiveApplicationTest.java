@@ -67,6 +67,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
@@ -233,6 +234,12 @@ import java.util.stream.Stream;
 import javax.management.JMException;
 import javax.management.ObjectName;
 import javax.sql.DataSource;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -268,6 +275,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -2529,6 +2537,39 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         .isEqualTo(List.of(afterACrash.x(), afterACrash.y(), afterACrash.z()));
                 return null;
             });
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class SpawnFiles {
+        private static final int FIRST_FAKE_PLAYER = 80_000;
+        private static final int UNKNOWN = 99_999;
+
+        /** The templates of the fake players are not loaded while they are off, and nobody has made a mistake. */
+        @Test
+        void spawnOfAnUnknownNpc_shouldBeLogged_unlessItIsAFakePlayer() {
+            final List<String> warnings = new CopyOnWriteArrayList<>();
+            final Appender appender = new AbstractAppender("spawns", null, null, true, Property.EMPTY_ARRAY) {
+                @Override
+                public void append(LogEvent event) {
+                    warnings.add(event.getMessage().getFormattedMessage());
+                }
+            };
+            appender.start();
+            final Logger logger = (Logger) LogManager.getLogger(SpawnData.class);
+            logger.addAppender(appender);
+            try {
+                StatCalculation.onLoop(() -> Stream.of(FIRST_FAKE_PLAYER, UNKNOWN)
+                        .map(id ->
+                                ReflectionTestUtils.<Boolean>invokeMethod(SpawnData.getInstance(), "checkTemplate", id))
+                        .toList());
+
+                await().untilAsserted(() ->
+                        assertThat(warnings).containsExactly("Requested spawn for non-existing NPC: 99999."));
+            } finally {
+                logger.removeAppender(appender);
+            }
         }
     }
 
