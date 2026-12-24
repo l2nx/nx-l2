@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.view.SoundPlayed;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Predicate;
@@ -179,11 +180,22 @@ public class Items {
     }
 
     private static long atRate(ItemTemplate template, long count) {
-        return template.isQuestItem() ? atQuestItemRate(count) : count;
+        return template.isQuestItem() ? (long) (atQuestItemRate(count) + luckFor(count)) : count;
     }
 
-    private static long atQuestItemRate(long count) {
-        return (long) (count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER);
+    private static double atQuestItemRate(long count) {
+        return (double) count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    }
+
+    /**
+     * What a rate leaves of an item is the chance of one more: with a rate of 0.5 one trophy comes in two kills, not none.
+     *
+     * @return to add before the fraction is cut off; 0 without a roll where the rate leaves none
+     */
+    private static double luckFor(long... counts) {
+        return Arrays.stream(counts).mapToDouble(Items::atQuestItemRate).allMatch(amount -> amount == Math.rint(amount))
+                ? 0
+                : ClockBridge.random().nextDouble();
     }
 
     private static long atRewardRate(ItemTemplate template, long count) {
@@ -255,8 +267,10 @@ public class Items {
             return true;
         }
 
-        long least = atQuestItemRate(min);
-        long most = atQuestItemRate(max);
+        // One for both ends, or the least could pass the most.
+        final double luck = luckFor(min, max);
+        long least = (long) (atQuestItemRate(min) + luck);
+        long most = (long) (atQuestItemRate(max) + luck);
         double likely = chance;
         if ((from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion()) {
             final boolean money = (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
