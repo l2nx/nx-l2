@@ -379,9 +379,7 @@ public final class Hostility {
     }
 
     private static boolean isAggressiveToPlayers(Attackable npc, Creature target) {
-        final boolean spared = !NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE
-                && target.isInsideZone(ZoneId.PEACE)
-                && target.isInsideZone(ZoneId.NO_PVP);
+        final boolean spared = !NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE && isInPeace(target);
         final boolean passive = npc.isChampion() && ChampionMonstersConfig.CHAMPION_PASSIVE;
         return npc.isAggressive() && !spared && !passive;
     }
