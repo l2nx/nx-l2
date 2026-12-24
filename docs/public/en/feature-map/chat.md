@@ -71,11 +71,11 @@ Words from `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt` are maske
 the replacement characters.
 Sub-features: word filter file · replacement chars.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                          |
-| --------- | ------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | `mobius-il:dist/game/config/chatfilter.txt` + `ChatFilterReturn` event hook (Mobius IL)                                                                                             |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Say2.java:199-207`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`) |
-| Essence   | yes     | mobius-ess                                    | same word list file `mobius-ess:dist/game/config/chatfilter.txt`; the event hook was not compared line by line                                                                      |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                    |
+| --------- | ------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | `mobius-il:dist/game/config/chatfilter.txt` + `ChatFilterReturn` event hook (Mobius IL)                                                                                       |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/command/SendChatHandler.java`, `nx-l2:chronicles/high-five/datapack/config/chatfilter.txt`) |
+| Essence   | yes     | mobius-ess                                    | same word list file `mobius-ess:dist/game/config/chatfilter.txt`; the event hook was not compared line by line                                                                |
 
 Entry points
 

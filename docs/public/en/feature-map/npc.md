@@ -22,7 +22,7 @@ Sub-features: stats and skills · AI type and instance type · drop lists · loc
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/NpcData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/NpcNameLocalisationData.java`, `nx-l2:chronicles/high-five/datapack/data/stats/npcs/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/NpcData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/data/stats/npcs/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/NpcData.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java`, `mobius-il:dist/game/data/stats/npcs`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/NpcData.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java`, `mobius-ess:dist/game/data/stats/npcs`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/xml/NpcData.java`
@@ -59,7 +59,7 @@ Sub-features: HTML cache · per-language lookup · `NpcHtmlMessage` building · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/cache/HtmCache.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/NpcHtmlMessage.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/html/IBypassFormatter.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/cache/HtmCache.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/html/HtmlDialog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/html/IBypassFormatter.java`
 - `mobius-il:java/org/l2jmobius/gameserver/cache/HtmCache.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/NpcHtmlMessage.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/cache/HtmCache.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/NpcHtmlMessage.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/cache/HtmCache.java`
@@ -98,7 +98,7 @@ commands via bypass · item bypass · admin build-command bypass.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/BypassHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/IBypassHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestBypassToServer.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/` (≈40 handlers), `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/BypassHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/IBypassHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/html/command/FollowLinkHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/LinkCommandRoute.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/` (≈40 handlers), `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/`
 - `mobius-il:java/org/l2jmobius/gameserver/handler/BypassHandler.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestBypassToServer.java`, `mobius-il:dist/game/data/scripts/handlers/bypass/npc`
 - `mobius-ess:java/org/l2jmobius/gameserver/handler/BypassHandler.java`, `mobius-ess:dist/game/data/scripts/handlers/bypass/npc`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/RequestBypassToServer.java`
@@ -134,7 +134,7 @@ Sub-features: newbie support magic (`SupportMagic`) · scheme buffer (saved prof
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/SupportMagic.java`, `nx-l2:.../SupportBlessing.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SchemeBuffer.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/SchemeBufferTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/SchemeBufferConfig.java`, `nx-l2:chronicles/high-five/datapack/data/SchemeBufferSkills.xml`, `nx-l2:chronicles/high-five/datapack/config/Custom/SchemeBuffer.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/SupportMagic.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/SupportBlessing.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SchemeBuffer.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/SchemeBufferTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/SchemeBufferConfig.java`, `nx-l2:chronicles/high-five/datapack/data/SchemeBufferSkills.xml`, `nx-l2:chronicles/high-five/datapack/config/Custom/SchemeBuffer.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java`, `mobius-il:dist/game/data/scripts/handlers/bypass/npc/SupportMagic.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/SchemeBuffer.java`, `mobius-ess:dist/game/config/Custom/SchemeBuffer.ini`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/manager/BufferManager.java` (data `acis:aCis_datapack/data/xml/bufferSkills.xml`)
@@ -167,7 +167,7 @@ Sub-features: fixed viewpoint list · adena fee · observer return · olympiad o
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Observation.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/BroadcastingTower.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/ObserverReturn.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ObservationMode,ObservationReturn}.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Observation.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/BroadcastingTower.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/teleport/command/LeaveObservationHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{ObservationMode,ObservationReturn}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/BroadcastingTower.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/ObservationEnter.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/BroadcastingTower.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/castlewar/ExCastleWarObserverStart.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/ObserverReturn.java`

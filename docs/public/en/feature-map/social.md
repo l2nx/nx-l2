@@ -72,16 +72,17 @@ ID: `social.contact-list` · Shared: **partial (HF+Ess)**
 A contact list (up to 100 names) used as the address book of the mail window; add, delete, show.
 Sub-features: add · delete · show · size limit 100.
 
-| Chronicle | Present | Builds (evidence)          | Difference                                                                                                                               |
-| --------- | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | no      | mobius-il, acis, l2jfrozen | Mobius IL has a `ContactList` holder referenced by `Player` but no packets (dead code)                                                   |
-| High Five | yes     | nx-l2, l2j-server, sunrise | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java:96` limit 100) |
-| Essence   | yes     | mobius-ess                 | same packets                                                                                                                             |
+| Chronicle | Present | Builds (evidence)          | Difference                                                                                                                            |
+| --------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | no      | mobius-il, acis, l2jfrozen | Mobius IL has a `ContactList` holder referenced by `Player` but no packets (dead code)                                                |
+| High Five | yes     | nx-l2, l2j-server, sunrise | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java` limit 100) |
+| Essence   | yes     | mobius-ess                 | same packets                                                                                                                          |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestExAddContactToContactList,RequestExDeleteContactFromContactList,RequestExShowContactList}.java`
-- same names under `mobius-ess:java/org/l2jmobius/gameserver`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/command/{AddMailContactHandler,RemoveMailContactHandler,ShowMailContactsHandler}.java`
+- `ContactList` and the packets `RequestExAddContactToContactList`, `RequestExDeleteContactFromContactList`,
+  `RequestExShowContactList` under `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
 
@@ -108,7 +109,7 @@ Sub-features: player social action · multi-social (couple) action · NPC random
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/SocialAction.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/SocialAction.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSocialAction.java`; Mobius Essence: `mobius-ess:dist/game/data/scripts/handlers/actions/user/SocialAction.java`
 
 Packets
@@ -137,7 +138,7 @@ Sub-features: engage · ceremony · teleport to spouse · divorce · formal wear
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/couple/CoupleManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/couple/Couple.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Wedding/Wedding.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Wedding.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Wedding.ini`; also: `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/RequestPartner.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/couple/CoupleManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/couple/Couple.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/events/Wedding/Wedding.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Wedding.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Wedding.ini`; also: `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/request/PlayerRequests.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/CoupleManager.java`, `mobius-il:dist/game/data/scripts/custom/events/Wedding/Wedding.java`, `mobius-il:dist/game/config/Custom/Wedding.ini`; Mobius Essence: same under `mobius-ess:java/org/l2jmobius/gameserver` / `mobius-ess:dist/game/data/scripts` / `mobius-ess:dist/game/config`; also: `mobius-il:java/org/l2jmobius/gameserver/network/holders/RequestPartner.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/holders/RequestPartner.java`
 
