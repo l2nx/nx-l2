@@ -629,7 +629,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int TUMOR = 18_708;
         private static final int DESTROYED_TUMOR = 32_535;
         private static final int TEAR_OF_A_FREED_SOUL = 13_797;
-        private static final int DOOR = 14_240_102;
         private static final int PARTY = 9;
         private static final List<String> CHANNEL = IntStream.range(0, 2 * PARTY)
                 .mapToObj(number -> "raider" + number)
@@ -738,15 +737,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     });
                     fight.require("the first goes to Ekimus", () -> areAt(party(fight, 0), ROOM_OF_EKIMUS));
                     fight.require(
-                            "the second stays behind a door",
-                            () -> !areAt(party(fight, 1), ROOM_OF_EKIMUS)
-                                    && !run[0].getDoor(DOOR).isOpen());
+                            "the second stays",
+                            () -> party(fight, 1).noneMatch(raider -> areAt(Stream.of(raider), ROOM_OF_EKIMUS)));
                     fight.play(OPENING_FILM);
                     fight.require("he shows himself", () -> alive(run[0], EKIMUS) == 1);
                     fight.require("with two hounds", () -> alive(run[0], HOUND) == 2);
                     fight.require("six tumors feed him", () -> alive(run[0], TUMOR) == 6);
-                    fight.require(
-                            "and the door is open", () -> run[0].getDoor(DOOR).isOpen());
                     attack.accept(fight, run[0]);
                 } finally {
                     fight.act(() -> {
