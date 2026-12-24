@@ -42,6 +42,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
@@ -247,7 +248,7 @@ public class UserInfo extends ServerPacket {
 
         // T2 Starts
         buffer.writeInt(Fame.of(player));
-        buffer.writeInt(player.isMinimapAllowed()); // Minimap on Hellbound
+        buffer.writeInt(Radar.isMapAllowed(player));
         buffer.writeInt(Vitality.pointsOf(player));
         buffer.writeInt(player.getAbnormalVisualEffectSpecial());
         // buffer.writeInt(territoryId); // CT2.3
