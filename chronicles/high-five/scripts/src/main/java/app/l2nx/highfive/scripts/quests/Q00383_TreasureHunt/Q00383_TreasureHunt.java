@@ -19,17 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00383_TreasureHunt;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Treasure Hunt (383)
  * @author Adry_85
  */
-public class Q00383_TreasureHunt extends Quest {
+@RequiredArgsConstructor
+public final class Q00383_TreasureHunt implements Script {
     // NPCs
     private static final int ESPEN = 30890;
     private static final int PIRATES_CHEST = 31148;
@@ -40,209 +52,138 @@ public class Q00383_TreasureHunt extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 42;
+    private static final int PRICE_OF_THE_MAP = 1000;
+
+    private static final int DECIPHER_THE_MAP = 1;
+    private static final int FIND_THE_CHEST = 2;
 
     // Rewards
-    private static final ItemHolder SCROLL_ENCHANT_ARMOR_C = new ItemHolder(952, 1);
-    private static final ItemHolder SCROLL_ENCHANT_ARMOR_D = new ItemHolder(956, 1);
-    private static final ItemHolder EMERALD = new ItemHolder(1337, 1);
-    private static final ItemHolder BLUE_ONYX = new ItemHolder(1338, 2);
-    private static final ItemHolder ONYX = new ItemHolder(1339, 2);
-    private static final ItemHolder MITHRIL_GLOVES = new ItemHolder(2450, 1);
-    private static final ItemHolder SAGES_WORN_GLOVES = new ItemHolder(2451, 1);
-    private static final ItemHolder MOONSTONE = new ItemHolder(3447, 2);
-    private static final ItemHolder ALEXANDRITE = new ItemHolder(3450, 1);
-    private static final ItemHolder FIRE_EMERALD = new ItemHolder(3453, 1);
-    private static final ItemHolder IMPERIAL_DIAMOND = new ItemHolder(3456, 1);
-    private static final ItemHolder MUSICAL_SCORE_THEME_OF_LOVE = new ItemHolder(4408, 1);
-    private static final ItemHolder MUSICAL_SCORE_THEME_OF_BATTLE = new ItemHolder(4409, 1);
-    private static final ItemHolder MUSICAL_SCORE_THEME_OF_CELEBRATION = new ItemHolder(4418, 1);
-    private static final ItemHolder MUSICAL_SCORE_THEME_OF_COMEDY = new ItemHolder(4419, 1);
-    private static final ItemHolder DYE_S1C3_C = new ItemHolder(4481, 1); // Greater Dye of STR <Str+1 Con-3>
-    private static final ItemHolder DYE_S1D3_C = new ItemHolder(4482, 1); // Greater Dye of STR <Str+1 Dex-3>
-    private static final ItemHolder DYE_C1S3_C = new ItemHolder(4483, 1); // Greater Dye of CON<Con+1 Str-3>
-    private static final ItemHolder DYE_C1C3_C = new ItemHolder(4484, 1); // Greater Dye of CON<Con+1 Dex-3>
-    private static final ItemHolder DYE_D1S3_C = new ItemHolder(4485, 1); // Greater Dye of DEX <Dex+1 Str-3>
-    private static final ItemHolder DYE_D1C3_C = new ItemHolder(4486, 1); // Greater Dye of DEX <Dex+1 Con-3>
-    private static final ItemHolder DYE_I1M3_C = new ItemHolder(4487, 1); // Greater Dye of INT <Int+1 Men-3>
-    private static final ItemHolder DYE_I1W3_C = new ItemHolder(4488, 1); // Greater Dye of INT <Int+1 Wit-3>
-    private static final ItemHolder DYE_M1I3_C = new ItemHolder(4489, 1); // Greater Dye of MEN <Men+1 Int-3>
-    private static final ItemHolder DYE_M1W3_C = new ItemHolder(4490, 1); // Greater Dye of MEN <Men+1 Wit-3>
-    private static final ItemHolder DYE_W1I3_C = new ItemHolder(4491, 1); // Greater Dye of WIT <Wit+1 Int-3>
-    private static final ItemHolder DYE_W1M3_C = new ItemHolder(4492, 1); // Greater Dye of WIT <Wit+1 Men-3>
+    private static final List<Draw> TREASURE = List.of(
+            Draw.builder()
+                    .range(100)
+                    .adenaOtherwise(500)
+                    .prizesBelow(prizes(Map.of(
+                            5, Items.item(2450, 1), // Mithril Gloves
+                            6, Items.item(2451, 1), // Sage's Worn Gloves
+                            18, Items.item(956, 1), // Scroll: Enchant Armor (D)
+                            28, Items.item(952, 1)))) // Scroll: Enchant Armor (C)
+                    .build(),
+            // Greater dyes of STR, CON, DEX, INT, MEN and WIT, two of each
+            Draw.builder()
+                    .range(1000)
+                    .adenaOtherwise(300)
+                    .prizesBelow(prizes(Map.ofEntries(
+                            Map.entry(25, Items.item(4481, 1)),
+                            Map.entry(50, Items.item(4482, 1)),
+                            Map.entry(75, Items.item(4483, 1)),
+                            Map.entry(100, Items.item(4484, 1)),
+                            Map.entry(125, Items.item(4485, 1)),
+                            Map.entry(150, Items.item(4486, 1)),
+                            Map.entry(175, Items.item(4487, 1)),
+                            Map.entry(200, Items.item(4488, 1)),
+                            Map.entry(225, Items.item(4489, 1)),
+                            Map.entry(250, Items.item(4490, 1)),
+                            Map.entry(275, Items.item(4491, 1)),
+                            Map.entry(300, Items.item(4492, 1)))))
+                    .build(),
+            Draw.builder()
+                    .range(100)
+                    .adenaOtherwise(500)
+                    .prizesBelow(prizes(Map.of(
+                            4, Items.item(1337, 1), // Emerald
+                            8, Items.item(1338, 2), // Blue Onyx
+                            12, Items.item(1339, 2), // Onyx
+                            16, Items.item(3447, 2), // Moonstone
+                            20, Items.item(3450, 1), // Alexandrite
+                            25, Items.item(3453, 1), // Fire Emerald
+                            27, Items.item(3456, 1)))) // Imperial Diamond
+                    .build(),
+            Draw.builder()
+                    .range(100)
+                    .adenaOtherwise(500)
+                    .prizesBelow(prizes(Map.of(
+                            20, Items.item(4408, 1), // Musical Score: Theme of Love
+                            40, Items.item(4409, 1), // Musical Score: Theme of Battle
+                            60, Items.item(4418, 1), // Musical Score: Theme of Celebration
+                            80, Items.item(4419, 1)))) // Musical Score: Theme of Comedy
+                    .build());
 
-    public Q00383_TreasureHunt() {
-        super(383);
-        addStartNpc(ESPEN);
-        addTalkId(ESPEN, PIRATES_CHEST);
-    }
+    /** One roll: the prize of the first bound above it, adena when it is above them all. */
+    @Builder(toBuilder = true)
+    private record Draw(int range, long adenaOtherwise, NavigableMap<Integer, ItemHolder> prizesBelow) {}
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30890-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30890-05.htm": {
-                if (hasQuestItems(player, PIRATES_TREASURE_MAP)) {
-                    giveAdena(player, 1000, false);
-                    takeItems(player, PIRATES_TREASURE_MAP, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30890-06.htm": {
-                htmltext = (hasQuestItems(player, PIRATES_TREASURE_MAP)) ? event : "30890-12.html";
-                break;
-            }
-            case "30890-07.htm": {
-                if (hasQuestItems(player, PIRATES_TREASURE_MAP)) {
-                    qs.startQuest();
-                    takeItems(player, PIRATES_TREASURE_MAP, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30890-08.html":
-            case "30890-09.html":
-            case "30890-10.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30890-11.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31148-02.html": {
-                if (qs.isCond(2)) {
-                    if (hasQuestItems(player, THIEF_KEY)) {
-                        takeItems(player, THIEF_KEY, 1);
-                        qs.exitQuest(true, true);
-                        htmltext = event;
-                        int bonus = 0;
-                        int random = getRandom(100);
-                        if (random < 5) {
-                            rewardItems(player, MITHRIL_GLOVES);
-                        } else if (random < 6) {
-                            rewardItems(player, SAGES_WORN_GLOVES);
-                        } else if (random < 18) {
-                            rewardItems(player, SCROLL_ENCHANT_ARMOR_D);
-                        } else if (random < 28) {
-                            rewardItems(player, SCROLL_ENCHANT_ARMOR_C);
-                        } else {
-                            bonus += 500;
-                        }
-
-                        random = getRandom(1000);
-                        if (random < 25) {
-                            rewardItems(player, DYE_S1C3_C);
-                        } else if (random < 50) {
-                            rewardItems(player, DYE_S1D3_C);
-                        } else if (random < 75) {
-                            rewardItems(player, DYE_C1S3_C);
-                        } else if (random < 100) {
-                            rewardItems(player, DYE_C1C3_C);
-                        } else if (random < 125) {
-                            rewardItems(player, DYE_D1S3_C);
-                        } else if (random < 150) {
-                            rewardItems(player, DYE_D1C3_C);
-                        } else if (random < 175) {
-                            rewardItems(player, DYE_I1M3_C);
-                        } else if (random < 200) {
-                            rewardItems(player, DYE_I1W3_C);
-                        } else if (random < 225) {
-                            rewardItems(player, DYE_M1I3_C);
-                        } else if (random < 250) {
-                            rewardItems(player, DYE_M1W3_C);
-                        } else if (random < 275) {
-                            rewardItems(player, DYE_W1I3_C);
-                        } else if (random < 300) {
-                            rewardItems(player, DYE_W1M3_C);
-                        } else {
-                            bonus += 300;
-                        }
-
-                        random = getRandom(100);
-                        if (random < 4) {
-                            rewardItems(player, EMERALD);
-                        } else if (random < 8) {
-                            rewardItems(player, BLUE_ONYX);
-                        } else if (random < 12) {
-                            rewardItems(player, ONYX);
-                        } else if (random < 16) {
-                            rewardItems(player, MOONSTONE);
-                        } else if (random < 20) {
-                            rewardItems(player, ALEXANDRITE);
-                        } else if (random < 25) {
-                            rewardItems(player, FIRE_EMERALD);
-                        } else if (random < 27) {
-                            rewardItems(player, IMPERIAL_DIAMOND);
-                        } else {
-                            bonus += 500;
-                        }
-
-                        random = getRandom(100);
-                        if (random < 20) {
-                            rewardItems(player, MUSICAL_SCORE_THEME_OF_LOVE);
-                        } else if (random < 40) {
-                            rewardItems(player, MUSICAL_SCORE_THEME_OF_BATTLE);
-                        } else if (random < 60) {
-                            rewardItems(player, MUSICAL_SCORE_THEME_OF_CELEBRATION);
-                        } else if (random < 80) {
-                            rewardItems(player, MUSICAL_SCORE_THEME_OF_COMEDY);
-                        } else {
-                            bonus += 500;
-                        }
-
-                        giveAdena(player, bonus, true);
-                    } else {
-                        htmltext = "31148-03.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (player.getLevel() < MIN_LEVEL) {
-                htmltext = "30890-01.html";
-            } else if (!hasQuestItems(player, PIRATES_TREASURE_MAP)) {
-                htmltext = "30890-02.html";
-            } else {
-                htmltext = "30890-03.htm";
-            }
-        } else if (qs.isStarted()) {
-            if (npc.getId() == ESPEN) {
-                if (qs.isCond(1)) {
-                    htmltext = "30890-13.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "30890-14.html";
-                }
-            } else {
-                if (qs.isCond(2)) {
-                    htmltext = "31148-01.html";
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 383);
+
+        quest.start(ESPEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30890-01.html")
+                .offer(player -> hasMap(player) ? "30890-03.htm" : "30890-02.html")
+                .requires(click -> hasMap(click.player()), "30890-12.html")
+                .pages("30890-04.htm")
+                .link("30890-06.htm", player -> hasMap(player) ? "30890-06.htm" : "30890-12.html")
+                .accept("30890-07.htm", this::handOverTheMap);
+        on.requirePage("30890-05.htm");
+        // A link of the offer that starts nothing.
+        on.npc(ESPEN).link("30890-05.htm", this::sellTheMap);
+        quest.talk(ESPEN).atStep(DECIPHER_THE_MAP).open("30890-13.html");
+        quest.talk(ESPEN).atStep(FIND_THE_CHEST).open("30890-14.html");
+        quest.link(ESPEN, "30890-08.html", "30890-09.html", "30890-10.html")
+                .atStep(DECIPHER_THE_MAP)
+                .open();
+        quest.link(ESPEN, "30890-11.html").atStep(DECIPHER_THE_MAP).run(click -> {
+            click.progress().advanceTo(FIND_THE_CHEST);
+            click.open("30890-11.html");
+        });
+
+        quest.talk(PIRATES_CHEST).atStep(FIND_THE_CHEST).open("31148-01.html");
+        quest.link(PIRATES_CHEST, "31148-02.html").atStep(FIND_THE_CHEST).run(this::openTheChest);
+    }
+
+    private boolean hasMap(Player player) {
+        return items.has(player, PIRATES_TREASURE_MAP);
+    }
+
+    private void sellTheMap(Click click) {
+        final Player player = click.player();
+        if (quests.of(player, getClass()).mayBegin()
+                && (player.getLevel() >= MIN_LEVEL)
+                && items.exchange(player, Items.item(PIRATES_TREASURE_MAP, 1), Items.adena(PRICE_OF_THE_MAP))) {
+            click.open("30890-05.htm");
+        }
+    }
+
+    private void handOverTheMap(QuestClick click) {
+        items.take(click.player(), PIRATES_TREASURE_MAP, 1);
+        click.open("30890-07.htm");
+    }
+
+    private void openTheChest(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, THIEF_KEY, 1)) {
+            click.open("31148-03.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().finishRepeatable();
+        long adena = 0;
+        for (Draw draw : TREASURE) {
+            final Map.Entry<Integer, ItemHolder> prize =
+                    draw.prizesBelow().higherEntry(ClockBridge.random().nextInt(draw.range()));
+            if (prize == null) {
+                adena += draw.adenaOtherwise();
+            } else {
+                items.reward(player, prize.getValue().getId(), prize.getValue().getCount());
+            }
+        }
+        items.rewardAdena(player, adena);
+        click.open("31148-02.html");
+    }
+
+    private static NavigableMap<Integer, ItemHolder> prizes(Map<Integer, ItemHolder> byBound) {
+        return new TreeMap<>(byBound);
     }
 }

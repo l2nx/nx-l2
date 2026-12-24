@@ -5,23 +5,23 @@
 package app.l2nx.highfive.scripts.quests.Q00247_PossessorOfAPreciousSoul4;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
-import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.character.Nobility;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,84 +29,99 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
 /** Only a subclass may do this quest, so the record of the quests never comes as far as its end. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class Q00247_PossessorOfAPreciousSoul4Test {
+    private static final String NAME = "Q00247_PossessorOfAPreciousSoul4";
     private static final String BLESSING = "31745-5.html";
+    private static final String NO_SUBCLASS = "no_sub.html";
+    private static final int CARADINE = 31740;
+    private static final int LADY_OF_LAKE = 31745;
     private static final int NOBLESS_TIARA = 7694;
+    private static final int GO_WITH_CARADINE = 1;
+    private static final int MEET_THE_LADY = 2;
 
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
-    private final HeldItems items = new HeldItems();
-    private final Q00247_PossessorOfAPreciousSoul4 quest =
-            mock(Q00247_PossessorOfAPreciousSoul4.class, CALLS_REAL_METHODS);
-    private final Player player = items.player(80, 80, 1_000);
-    private final QuestState progress = mock(QuestState.class);
-    private int step = 2;
+    private final Bag bag = new Bag();
+    private final Movements movements = mock(Movements.class);
+    private final Casting casting = mock(Casting.class);
+    private final Nobility nobility = mock(Nobility.class);
+    private ScriptPlay play;
+    private Player player;
 
     @BeforeEach
-    void startTheQuest() {
-        // Nothing has loaded the rates, and 0 would let a test of nothing pass.
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
-        items.template(NOBLESS_TIARA);
-        when(progress.isStarted()).thenReturn(true);
-        when(progress.isCond(anyInt())).thenAnswer(call -> call.<Integer>getArgument(0) == step);
-        when(player.getQuestState(anyString())).thenReturn(progress);
+    void playASubclass() {
+        play = new ScriptPlay(new Q00247_PossessorOfAPreciousSoul4(new Quests(), bag, movements, casting, nobility));
+        player = play.player();
         WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
     }
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
-        items.close();
+        play.close();
     }
 
-    @ParameterizedTest(name = "rate {0}")
-    @ValueSource(ints = {1, 3})
-    void ladyOfTheLake_shouldMakeNoble_andGiveOneTiara(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
+    @Test
+    void ladyOfTheLake_shouldMakeNoble_andGiveOneTiara() {
+        play.startQuest(player, NAME, MEET_THE_LADY);
 
-        assertThat(askForTheBlessing()).isEqualTo(BLESSING);
+        play.click(player, LADY_OF_LAKE, BLESSING);
+        play.click(player, LADY_OF_LAKE, BLESSING);
 
-        assertThat(tiaras()).isEqualTo(1);
-        verify(player).setNoble(true);
-        verify(progress).exitQuest(false, true);
+        assertThat(play.pagesOf(player)).containsExactly(BLESSING);
+        assertThat(bag.content()).isEqualTo(Map.of(NOBLESS_TIARA, 1L));
+        assertThat(WorldLoopExtension.<Boolean>callInPass(
+                        () -> player.getQuestState(NAME).isCompleted()))
+                .isTrue();
+        verify(nobility).grant(player);
+        verify(casting).cast(any(), eq(player), any());
     }
 
     @Test
     void ladyOfTheLake_shouldGiveNothing_beforeHerTurn() {
-        step = 1;
+        play.startQuest(player, NAME, GO_WITH_CARADINE);
 
-        askForTheBlessing();
+        play.click(player, LADY_OF_LAKE, BLESSING);
 
-        assertThat(tiaras()).isZero();
-        verify(player, never()).setNoble(true);
+        assertThat(play.pagesOf(player)).isEmpty();
+        assertThat(bag.content()).isEmpty();
+        verifyNoInteractions(nobility);
     }
 
     @Test
     void ladyOfTheLake_shouldGiveNothing_toABaseClass() {
+        play.startQuest(player, NAME, MEET_THE_LADY);
         WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 0));
 
-        assertThat(askForTheBlessing()).isEqualTo("no_sub.html");
+        play.talk(player, LADY_OF_LAKE);
+        play.click(player, LADY_OF_LAKE, BLESSING);
 
-        assertThat(tiaras()).isZero();
-        verify(player, never()).setNoble(true);
+        assertThat(play.pagesOf(player)).containsExactly(NO_SUBCLASS, NO_SUBCLASS);
+        assertThat(bag.content()).isEmpty();
+        verifyNoInteractions(nobility);
     }
 
-    private String askForTheBlessing() {
-        try (MockedStatic<SkillData> skills = mockStatic(SkillData.class)) {
-            skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
-            return WorldLoopExtension.callInPass(() -> quest.onEvent(BLESSING, mock(Npc.class), player));
-        }
+    @Test
+    void caradine_shouldSendToTheLady() {
+        play.startQuest(player, NAME, GO_WITH_CARADINE);
+
+        play.click(player, CARADINE, "TELEPORT");
+
+        assertThat(play.stepOf(player, NAME)).isEqualTo(MEET_THE_LADY);
+        verify(movements).teleport(eq(player), any(Location.class));
     }
 
-    private long tiaras() {
-        return WorldLoopExtension.<Long>callInPass(
-                () -> player.getInventory().getInventoryItemCount(NOBLESS_TIARA, -1));
+    @Test
+    void caradine_shouldNotSendABaseClass() {
+        play.startQuest(player, NAME, GO_WITH_CARADINE);
+        WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 0));
+
+        play.click(player, CARADINE, "TELEPORT");
+
+        assertThat(play.stepOf(player, NAME)).isEqualTo(GO_WITH_CARADINE);
+        assertThat(play.pagesOf(player)).containsExactly(NO_SUBCLASS);
+        verifyNoInteractions(movements);
     }
 }

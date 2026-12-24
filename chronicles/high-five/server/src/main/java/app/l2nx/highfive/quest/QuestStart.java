@@ -79,6 +79,13 @@ public final class QuestStart {
         finished.run();
     }
 
+    /** The quest can no longer be begun: the NPC only says why. */
+    public void closed(String page) {
+        on.requirePage(page);
+        offerPage = _ -> page;
+        finished.run();
+    }
+
     /** What the offer page leads to. */
     public final class Offer {
         private Offer() {}

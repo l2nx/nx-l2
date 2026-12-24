@@ -22,18 +22,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00347_GoGetTheCalculator;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Go Get the Calculator (347)
  * @author Mobius
  */
-public class Q00347_GoGetTheCalculator extends Quest {
+@RequiredArgsConstructor
+public final class Q00347_GoGetTheCalculator implements Script {
     // NPCs
     private static final int BRUNON = 30526;
     private static final int SILVERA = 30527;
@@ -53,182 +58,116 @@ public class Q00347_GoGetTheCalculator extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 12;
+    private static final int PRICE_OF_THE_HINT = 100;
+    private static final int GEMSTONES = 10;
+    private static final double CHANCE = 0.4;
 
-    public Q00347_GoGetTheCalculator() {
-        super(347);
-        addStartNpc(BRUNON);
-        addTalkId(BRUNON, SILVERA, SPIRON, BALANKI);
-        addKillId(GEMSTONE_BEAST);
-        registerQuestItems(STOLEN_CALCULATOR, GEMSTONE);
-    }
+    // The two guilds are asked in any order.
+    private static final int ASK_THE_GUILDS = 1;
+    private static final int HEARD_OF_THE_DWARF = 2;
+    private static final int HEARD_THAT_IT_IS_CLOSE = 3;
+    private static final int MEET_SILVERA = 4;
+    private static final int COLLECT_GEMSTONES = 5;
+    private static final int TAKE_THE_CALCULATOR = 6;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30526-03.htm":
-            case "30526-04.htm":
-            case "30526-05.htm":
-            case "30526-06.htm":
-            case "30526-07.htm":
-            case "30532-03.html":
-            case "30532-04.html": {
-                htmltext = event;
-                break;
-            }
-            case "30526-08.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30526-10.html": {
-                if (qs.isCond(6)) {
-                    takeItems(player, STOLEN_CALCULATOR, -1);
-                    rewardItems(player, CALCULATOR, 1);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30526-09.html";
-                }
-                break;
-            }
-            case "30526-11.html": {
-                if (qs.isCond(6)) {
-                    takeItems(player, STOLEN_CALCULATOR, -1);
-                    giveAdena(player, ADENA, true);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30532-02.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30533-02.html": {
-                if ((qs.isCond(2)) && (player.getAdena() > 100)) {
-                    takeItems(player, Inventory.ADENA_ID, 100);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == BRUNON) {
-                    htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30526-01.htm" : "30526-02.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case BRUNON: {
-                        if (hasQuestItems(talker, CALCULATOR)) {
-                            qs.setCond(6);
-                        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 347).items(STOLEN_CALCULATOR, GEMSTONE);
 
-                        switch (qs.getCond()) {
-                            case 1:
-                            case 2: {
-                                htmltext = "30526-13.html";
-                                break;
-                            }
-                            case 3:
-                            case 4: {
-                                htmltext = "30526-14.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30526-15.html";
-                                break;
-                            }
-                            case 6: {
-                                htmltext = "30526-09.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case SPIRON: {
-                        htmltext = qs.isCond(1) ? "30532-01.html" : "30532-05.html";
-                        break;
-                    }
-                    case BALANKI: {
-                        if (qs.isCond(2)) {
-                            htmltext = "30533-01.html";
-                        } else if (qs.getCond() > 2) {
-                            htmltext = "30533-04.html";
-                        } else {
-                            htmltext = "30533-03.html";
-                        }
-                        break;
-                    }
-                    case SILVERA: {
-                        switch (qs.getCond()) {
-                            case 1:
-                            case 2: {
-                                htmltext = "30527-01.html";
-                                break;
-                            }
-                            case 3: {
-                                qs.setCond(4, true);
-                                htmltext = "30527-02.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30527-04.html";
-                                break;
-                            }
-                            case 5: {
-                                takeItems(talker, GEMSTONE, -1);
-                                giveItems(talker, STOLEN_CALCULATOR, 1);
-                                qs.setCond(6, true);
-                                htmltext = "30527-03.html";
-                                break;
-                            }
-                            case 6: {
-                                htmltext = "30527-05.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(talker);
-                break;
-            }
-        }
+        quest.start(BRUNON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30526-02.html")
+                .offer("30526-01.htm")
+                .pages("30526-03.htm", "30526-04.htm", "30526-05.htm", "30526-06.htm", "30526-07.htm")
+                .accept("30526-08.htm");
+        quest.talk(BRUNON).atStep(ASK_THE_GUILDS).open("30526-13.html");
+        quest.talk(BRUNON).atStep(HEARD_OF_THE_DWARF, HEARD_THAT_IT_IS_CLOSE).open("30526-14.html");
+        quest.talk(BRUNON).atStep(MEET_SILVERA, COLLECT_GEMSTONES).open("30526-15.html");
+        quest.talk(BRUNON).atStep(TAKE_THE_CALCULATOR).open("30526-09.html");
+        quest.link(BRUNON, "30526-10.html").atStep(TAKE_THE_CALCULATOR).run(this::giveTheCalculator);
+        quest.link(BRUNON, "30526-11.html").atStep(TAKE_THE_CALCULATOR).run(this::payAdena);
 
-        return htmltext;
+        quest.talk(SPIRON).atStep(ASK_THE_GUILDS, HEARD_OF_THE_DWARF).open("30532-01.html");
+        quest.link(SPIRON, "30532-02.html")
+                .atStep(ASK_THE_GUILDS, HEARD_OF_THE_DWARF)
+                .run(this::hearSpiron);
+        quest.link(SPIRON, "30532-03.html", "30532-04.html")
+                .atStep(ASK_THE_GUILDS, HEARD_OF_THE_DWARF)
+                .open();
+        quest.talk(SPIRON)
+                .atStep(HEARD_THAT_IT_IS_CLOSE, MEET_SILVERA, COLLECT_GEMSTONES, TAKE_THE_CALCULATOR)
+                .open("30532-05.html");
+
+        quest.talk(BALANKI).atStep(ASK_THE_GUILDS, HEARD_THAT_IT_IS_CLOSE).open("30533-01.html");
+        quest.link(BALANKI, "30533-02.html")
+                .atStep(ASK_THE_GUILDS, HEARD_THAT_IT_IS_CLOSE)
+                .run(this::payForTheHint);
+        quest.talk(BALANKI)
+                .atStep(HEARD_OF_THE_DWARF, MEET_SILVERA, COLLECT_GEMSTONES, TAKE_THE_CALCULATOR)
+                .open("30533-04.html");
+
+        quest.talk(SILVERA)
+                .atStep(ASK_THE_GUILDS, HEARD_OF_THE_DWARF, HEARD_THAT_IT_IS_CLOSE)
+                .open("30527-01.html");
+        quest.talk(SILVERA).atStep(MEET_SILVERA).run(this::askForGemstones);
+        quest.talk(SILVERA).atStep(COLLECT_GEMSTONES).run(this::tradeGemstones);
+        quest.talk(SILVERA).atStep(TAKE_THE_CALCULATOR).open("30527-05.html");
+
+        quest.kill(GEMSTONE_BEAST)
+                .atStep(COLLECT_GEMSTONES)
+                .byRandomMember(player -> !hasGemstones(player))
+                .run(kill -> items.collect(kill.player(), kill.npc(), GEMSTONE, 1, GEMSTONES, CHANCE));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 4, 3, npc);
-        if ((qs != null) && giveItemRandomly(qs.getPlayer(), npc, GEMSTONE, 1, 10, 0.4, true)) {
-            qs.setCond(5);
+    private void hearSpiron(QuestClick click) {
+        click.progress()
+                .advanceTo(click.progress().isAtStep(HEARD_OF_THE_DWARF) ? MEET_SILVERA : HEARD_THAT_IT_IS_CLOSE);
+        click.open("30532-02.html");
+    }
+
+    private void payForTheHint(QuestClick click) {
+        if (!items.take(click.player(), Inventory.ADENA_ID, PRICE_OF_THE_HINT)) {
+            click.open("30533-03.html");
+            return;
         }
+
+        click.progress()
+                .advanceTo(click.progress().isAtStep(HEARD_THAT_IT_IS_CLOSE) ? MEET_SILVERA : HEARD_OF_THE_DWARF);
+        click.open("30533-02.html");
+    }
+
+    private void askForGemstones(QuestTalk talk) {
+        talk.progress().advanceTo(COLLECT_GEMSTONES);
+        talk.open("30527-02.html");
+    }
+
+    private boolean hasGemstones(Player player) {
+        return items.count(player, GEMSTONE) >= GEMSTONES;
+    }
+
+    private void tradeGemstones(QuestTalk talk) {
+        if (!hasGemstones(talk.player())) {
+            talk.open("30527-04.html");
+            return;
+        }
+
+        items.takeAll(talk.player(), GEMSTONE);
+        items.give(talk.player(), STOLEN_CALCULATOR, 1);
+        talk.progress().advanceTo(TAKE_THE_CALCULATOR);
+        talk.open("30527-03.html");
+    }
+
+    private void giveTheCalculator(QuestClick click) {
+        items.reward(click.player(), CALCULATOR, 1);
+        click.progress().finishRepeatable();
+        click.open("30526-10.html");
+    }
+
+    private void payAdena(QuestClick click) {
+        items.rewardAdena(click.player(), ADENA);
+        click.progress().finishRepeatable();
+        click.open("30526-11.html");
     }
 }

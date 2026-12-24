@@ -19,208 +19,205 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * How to Oppose Evil (692)
  * @author Gigiikun
  */
-public class Q00692_HowtoOpposeEvil extends Quest {
+@RequiredArgsConstructor
+public final class Q00692_HowtoOpposeEvil implements Script {
+    // NPCs
     private static final int DILIOS = 32549;
     private static final int KIRKLAN = 32550;
+
+    // Items
     private static final int LEKONS_CERTIFICATE = 13857;
-    private static final int[] QUEST_ITEMS = {13863, 13864, 13865, 13866, 13867, 15535, 15536};
+    private static final int FREED_SOUL_FRAGMENT = 13863;
+    private static final int SEAL_OF_TIAT = 13864;
+    private static final int DRAGONKIN_CHARM_FRAGMENT = 13865;
+    private static final int RESTLESS_SOUL = 13866;
+    private static final int TIAT_CHARM = 13867;
+    private static final int CONCENTRATED_SPIRIT_ENERGY = 15535;
+    private static final int SPIRIT_STONE_DUST = 15536;
 
-    private static final Map<Integer, ItemHolder> QUEST_MOBS = new HashMap<>();
+    // Rewards
+    private static final int ADENA = 57;
+    private static final int FREED_SOUL = 13796;
+    private static final int PORTION_OF_A_SOUL = 13798;
+    private static final int DRAGONKIN_CHARM = 13841;
+    private static final int SPIRIT_STONE_FRAGMENT = 15486;
 
-    static {
-        // Seed of Infinity
-        QUEST_MOBS.put(22509, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22510, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22511, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22512, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22513, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22514, new ItemHolder(13863, 500));
-        QUEST_MOBS.put(22515, new ItemHolder(13863, 500));
-        // Seed of Destruction
-        QUEST_MOBS.put(22537, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22538, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22539, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22540, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22541, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22542, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22543, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22544, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22546, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22547, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22548, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22549, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22550, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22551, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22552, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22593, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22596, new ItemHolder(13865, 250));
-        QUEST_MOBS.put(22597, new ItemHolder(13865, 250));
-        // Seed of Annihilation
-        QUEST_MOBS.put(22746, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22747, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22748, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22749, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22750, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22751, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22752, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22753, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22754, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22755, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22756, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22757, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22758, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22759, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22760, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22761, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22762, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22763, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22764, new ItemHolder(15536, 125));
-        QUEST_MOBS.put(22765, new ItemHolder(15536, 125));
-    }
+    // Monsters
+    private static final int[] SEED_OF_INFINITY = {22509, 22510, 22511, 22512, 22513, 22514, 22515};
+    private static final int[] SEED_OF_DESTRUCTION = {
+        22537, 22538, 22539, 22540, 22541, 22542, 22543, 22544, 22546, 22547, 22548, 22549, 22550, 22551, 22552, 22593,
+        22596, 22597
+    };
+    private static final int[] SEED_OF_ANNIHILATION = {
+        22746, 22747, 22748, 22749, 22750, 22751, 22752, 22753, 22754, 22755, 22756, 22757, 22758, 22759, 22760, 22761,
+        22762, 22763, 22764, 22765
+    };
 
-    public Q00692_HowtoOpposeEvil() {
-        super(692);
-        addStartNpc(DILIOS);
-        addTalkId(DILIOS, KIRKLAN);
-        addKillId(QUEST_MOBS.keySet());
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int NO_LIMIT = 0;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    private static final int PROOF_OF_POWER = 1;
+    private static final int MEET_KIRKLAN = 2;
+    private static final int OPPOSE_THE_EVIL = 3;
 
-        switch (event) {
-            case "32549-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32550-04.htm": {
-                qs.setCond(3);
-                break;
-            }
-            case "32550-07.htm": {
-                if (!giveReward(player, 13863, 5, 13796, 1)) {
-                    return "32550-08.htm";
-                }
-                break;
-            }
-            case "32550-09.htm": {
-                if (!giveReward(player, 13798, 1, 57, 5000)) {
-                    return "32550-10.htm";
-                }
-                break;
-            }
-            case "32550-12.htm": {
-                if (!giveReward(player, 13865, 5, 13841, 1)) {
-                    return "32550-13.htm";
-                }
-                break;
-            }
-            case "32550-14.htm": {
-                if (!giveReward(player, 13867, 1, 57, 5000)) {
-                    return "32550-15.htm";
-                }
-                break;
-            }
-            case "32550-17.htm": {
-                if (!giveReward(player, 15536, 5, 15486, 1)) {
-                    return "32550-18.htm";
-                }
-                break;
-            }
-            case "32550-19.htm": {
-                if (!giveReward(player, 15535, 1, 57, 5000)) {
-                    return "32550-20.htm";
-                }
-                break;
-            }
-        }
+    private static final List<Exchange> EXCHANGES = List.of(
+            Exchange.builder()
+                    .item(FREED_SOUL_FRAGMENT)
+                    .lot(5)
+                    .reward(FREED_SOUL)
+                    .perLot(1)
+                    .paidPage("32550-07.htm")
+                    .shortPage("32550-08.htm")
+                    .build(),
+            Exchange.builder()
+                    .item(PORTION_OF_A_SOUL)
+                    .lot(1)
+                    .reward(ADENA)
+                    .perLot(5000)
+                    .paidPage("32550-09.htm")
+                    .shortPage("32550-10.htm")
+                    .build(),
+            Exchange.builder()
+                    .item(DRAGONKIN_CHARM_FRAGMENT)
+                    .lot(5)
+                    .reward(DRAGONKIN_CHARM)
+                    .perLot(1)
+                    .paidPage("32550-12.htm")
+                    .shortPage("32550-13.htm")
+                    .build(),
+            Exchange.builder()
+                    .item(TIAT_CHARM)
+                    .lot(1)
+                    .reward(ADENA)
+                    .perLot(5000)
+                    .paidPage("32550-14.htm")
+                    .shortPage("32550-15.htm")
+                    .build(),
+            Exchange.builder()
+                    .item(SPIRIT_STONE_DUST)
+                    .lot(5)
+                    .reward(SPIRIT_STONE_FRAGMENT)
+                    .perLot(1)
+                    .paidPage("32550-17.htm")
+                    .shortPage("32550-18.htm")
+                    .build(),
+            Exchange.builder()
+                    .item(CONCENTRATED_SPIRIT_ENERGY)
+                    .lot(1)
+                    .reward(ADENA)
+                    .perLot(5000)
+                    .paidPage("32550-19.htm")
+                    .shortPage("32550-20.htm")
+                    .build());
 
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
+
+    /** @param paidPage also the name of the link */
+    @Builder(toBuilder = true)
+    private record Exchange(int item, int lot, int reward, int perLot, String paidPage, String shortPage) {}
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 692);
+
+        quest.start(DILIOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32549-00.htm")
+                .offer("32549-01.htm")
+                .pages("32549-02.htm")
+                .accept("32549-03.htm");
+
+        quest.talk(DILIOS).atStep(PROOF_OF_POWER).run(this::takeCertificate);
+        quest.talk(DILIOS).atStep(MEET_KIRKLAN).open("32549-05.htm");
+        quest.talk(KIRKLAN).atStep(MEET_KIRKLAN).open("32550-01.htm");
+        quest.talk(KIRKLAN)
+                .atStep(OPPOSE_THE_EVIL)
+                .run(talk -> talk.open(hasAnyFind(talk.player()) ? "32550-05.htm" : "32550-04.htm"));
+
+        quest.link(KIRKLAN, "32550-01.htm", "32550-02.htm", "32550-03.htm")
+                .atStep(MEET_KIRKLAN, OPPOSE_THE_EVIL)
+                .open();
+        quest.link(KIRKLAN, "32550-04.htm")
+                .atStep(MEET_KIRKLAN, OPPOSE_THE_EVIL)
+                .run(click -> {
+                    click.progress().advanceQuietlyTo(OPPOSE_THE_EVIL);
+                    click.open("32550-04.htm");
+                });
+        quest.link(KIRKLAN, "32550-05.htm", "32550-06.htm", "32550-11.htm", "32550-16.htm", "32550-21.htm")
+                .atStep(OPPOSE_THE_EVIL)
+                .open();
+        EXCHANGES.forEach(deal ->
+                quest.link(KIRKLAN, deal.paidPage()).atStep(OPPOSE_THE_EVIL).run(click -> exchange(click, deal)));
+
+        quest.kill(SEED_OF_INFINITY)
+                .atStep(OPPOSE_THE_EVIL)
+                .byRandomMember()
+                .run(kill -> collect(kill, FREED_SOUL_FRAGMENT, 0.5));
+        quest.kill(SEED_OF_DESTRUCTION)
+                .atStep(OPPOSE_THE_EVIL)
+                .byRandomMember()
+                .run(kill -> collect(kill, DRAGONKIN_CHARM_FRAGMENT, 0.25));
+        quest.kill(SEED_OF_ANNIHILATION)
+                .atStep(OPPOSE_THE_EVIL)
+                .byRandomMember()
+                .run(kill -> collect(kill, SPIRIT_STONE_DUST, 0.125));
+    }
+
+    private void collect(QuestKill kill, int item, double chance) {
+        items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT, chance);
+    }
+
+    private void takeCertificate(QuestTalk talk) {
+        if (!items.has(talk.player(), LEKONS_CERTIFICATE)) {
+            talk.openNothingHere();
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        final int npcId = npc.getId();
-        if (QUEST_MOBS.containsKey(npcId)) {
-            int chance = (int) QUEST_MOBS.get(npcId).getCount();
-            int numItems = chance / 1000;
-            chance = chance % 1000;
-            if (getRandom(1000) < chance) {
-                numItems++;
-            }
-
-            if (numItems > 0) {
-                collectItems(partyMember, QUEST_MOBS.get(npcId).getId(), numItems);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
+        items.takeAll(talk.player(), LEKONS_CERTIFICATE);
+        talk.progress().advanceQuietlyTo(MEET_KIRKLAN);
+        talk.open("32549-04.htm");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= 75) ? "32549-01.htm" : "32549-00.htm";
-        } else {
-            if (npc.getId() == DILIOS) {
-                if (qs.isCond(1) && hasQuestItems(player, LEKONS_CERTIFICATE)) {
-                    htmltext = "32549-04.htm";
-                    takeItems(player, LEKONS_CERTIFICATE, -1);
-                    qs.setCond(2);
-                } else if (qs.isCond(2)) {
-                    htmltext = "32549-05.htm";
-                }
-            } else {
-                if (qs.isCond(2)) {
-                    htmltext = "32550-01.htm";
-                } else if (qs.isCond(3)) {
-                    for (int i : QUEST_ITEMS) {
-                        if (getQuestItemsCount(player, i) > 0) {
-                            return "32550-05.htm";
-                        }
-                    }
-
-                    htmltext = "32550-04.htm";
-                }
-            }
-        }
-
-        return htmltext;
+    private boolean hasAnyFind(Player player) {
+        return IntStream.of(
+                        FREED_SOUL_FRAGMENT,
+                        SEAL_OF_TIAT,
+                        DRAGONKIN_CHARM_FRAGMENT,
+                        RESTLESS_SOUL,
+                        TIAT_CHARM,
+                        CONCENTRATED_SPIRIT_ENERGY,
+                        SPIRIT_STONE_DUST)
+                .anyMatch(item -> items.has(player, item));
     }
 
-    private static boolean giveReward(Player player, int itemId, int minCount, int rewardItemId, long rewardCount) {
-        long count = getQuestItemsCount(player, itemId);
-        if (count < minCount) {
-            return false;
+    private void exchange(QuestClick click, Exchange deal) {
+        final long lots = items.count(click.player(), deal.item()) / deal.lot();
+        if (lots == 0) {
+            click.open(deal.shortPage());
+            return;
         }
 
-        count /= minCount;
-        takeItems(player, itemId, count * minCount);
-        rewardItems(player, rewardItemId, rewardCount * count);
-        return true;
+        items.reward(click.player(), deal.reward(), deal.perLot() * lots);
+        items.take(click.player(), deal.item(), deal.lot() * lots);
+        click.open(deal.paidPage());
     }
 }

@@ -19,19 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Adept Of Taste (330)
  * @author ivantotov
  */
-public class Q00330_AdeptOfTaste extends Quest {
+@RequiredArgsConstructor
+public final class Q00330_AdeptOfTaste implements Script {
     // NPCs
     private static final int ACCESSORY_MERCHANT_SONIA = 30062;
     private static final int PRIESTESS_GLYVKA = 30067;
@@ -96,1034 +106,398 @@ public class Q00330_AdeptOfTaste extends Quest {
     // Misc
     private static final int MIN_LEVEL = 24;
 
-    public Q00330_AdeptOfTaste() {
-        super(330);
-        addStartNpc(JONAS);
-        addTalkId(
-                JONAS,
-                ACCESSORY_MERCHANT_SONIA,
-                PRIESTESS_GLYVKA,
-                MAGISTER_ROLLANT,
-                GUARD_JACOB,
-                GROCER_PANO,
-                MAGISTER_MIRIEN);
-        addKillId(
-                HOBGOBLIN,
-                MANDRAGORA_SPROUT1,
-                MANDRAGORA_SAPLING,
-                MANDRAGORA_BLOSSOM,
-                BLOODY_BEE,
-                MANDRAGORA_SPROUT2,
-                GRAY_ANT,
-                GIANT_CRIMSON_ANT,
-                STINGER_WASP,
-                MONSTER_EYE_SEARCHER,
-                MONSTER_EYE_GAZER);
-        registerQuestItems(
-                INGREDIENT_LIST,
-                SONIAS_BOTANY_BOOK,
-                RED_MANDRAGORA_ROOT,
-                WHITE_MANDRAGORA_ROOT,
-                RED_MANDRAGORA_SAP,
-                WHITE_MANDRAGORA_SAP,
-                JACOBS_INSECT_BOOK,
-                NECTAR,
-                ROYAL_JELLY,
-                HONEY,
-                GOLDEN_HONEY,
-                PANOS_CONTRACT,
-                HOBGOBLIN_AMULET,
-                DIONIAN_POTATO,
-                GLYVKAS_BOTANY_BOOK,
-                GREEN_MARSH_MOSS,
-                BROWN_MARSH_MOSS,
-                GREEN_MOSS_BUNDLE,
-                BROWN_MOSS_BUNDLE,
-                ROLLANTS_CREATURE_BOOK,
-                BODY_OF_MONSTER_EYE,
-                MONSTER_EYE_MEAT,
-                JONASS_1ST_STEAK_DISH,
-                JONASS_2ND_STEAK_DISH,
-                JONASS_3RD_STEAK_DISH,
-                JONASS_4TH_STEAK_DISH,
-                JONASS_5TH_STEAK_DISH,
-                MIRIENS_REVIEW_1,
-                MIRIENS_REVIEW_2,
-                MIRIENS_REVIEW_3,
-                MIRIENS_REVIEW_4,
-                MIRIENS_REVIEW_5);
+    private static final int INGREDIENTS = 5;
+    private static final int[] FINE_INGREDIENTS = {WHITE_MANDRAGORA_SAP, GOLDEN_HONEY, BROWN_MOSS_BUNDLE};
+    private static final int[] ALL_INGREDIENTS = {
+        RED_MANDRAGORA_SAP,
+        WHITE_MANDRAGORA_SAP,
+        HONEY,
+        GOLDEN_HONEY,
+        DIONIAN_POTATO,
+        GREEN_MOSS_BUNDLE,
+        BROWN_MOSS_BUNDLE,
+        MONSTER_EYE_MEAT
+    };
+    private static final double CHANCE_OF_A_BETTER_DISH = 0.5;
+
+    private static final Harvest MANDRAGORA = Harvest.builder()
+            .npc(ACCESSORY_MERCHANT_SONIA)
+            .book(SONIAS_BOTANY_BOOK)
+            .plain(RED_MANDRAGORA_ROOT)
+            .plainCount(40)
+            .fine(WHITE_MANDRAGORA_ROOT)
+            .fineCount(40)
+            .fineFillsUp(true)
+            .ingredient(RED_MANDRAGORA_SAP)
+            .fineIngredient(WHITE_MANDRAGORA_SAP)
+            .build();
+    private static final Harvest MOSS = Harvest.builder()
+            .npc(PRIESTESS_GLYVKA)
+            .book(GLYVKAS_BOTANY_BOOK)
+            .plain(GREEN_MARSH_MOSS)
+            .plainCount(20)
+            .fine(BROWN_MARSH_MOSS)
+            .fineCount(20)
+            .fineFillsUp(true)
+            .ingredient(GREEN_MOSS_BUNDLE)
+            .fineIngredient(BROWN_MOSS_BUNDLE)
+            .build();
+    private static final Harvest NECTAR_AND_JELLY = Harvest.builder()
+            .npc(GUARD_JACOB)
+            .book(JACOBS_INSECT_BOOK)
+            .plain(NECTAR)
+            .plainCount(20)
+            .fine(ROYAL_JELLY)
+            .fineCount(10)
+            .ingredient(HONEY)
+            .fineIngredient(GOLDEN_HONEY)
+            .build();
+
+    private static final Hunt AMULETS = Hunt.builder()
+            .npc(GROCER_PANO)
+            .paper(PANOS_CONTRACT)
+            .trophy(HOBGOBLIN_AMULET)
+            .count(30)
+            .ingredient(DIONIAN_POTATO)
+            .build();
+    private static final Hunt MONSTER_EYES = Hunt.builder()
+            .npc(MAGISTER_ROLLANT)
+            .paper(ROLLANTS_CREATURE_BOOK)
+            .trophy(BODY_OF_MONSTER_EYE)
+            .count(30)
+            .ingredient(MONSTER_EYE_MEAT)
+            .build();
+
+    /** From the worst to the best. */
+    private static final List<Dish> DISHES = List.of(
+            Dish.builder()
+                    .number(1)
+                    .item(JONASS_1ST_STEAK_DISH)
+                    .review(MIRIENS_REVIEW_1)
+                    .adena(10_000)
+                    .build(),
+            Dish.builder()
+                    .number(2)
+                    .item(JONASS_2ND_STEAK_DISH)
+                    .review(MIRIENS_REVIEW_2)
+                    .adena(14_870)
+                    .build(),
+            Dish.builder()
+                    .number(3)
+                    .item(JONASS_3RD_STEAK_DISH)
+                    .review(MIRIENS_REVIEW_3)
+                    .adena(6_490)
+                    .recipe(JONASS_SALAD_RECIPE)
+                    .build(),
+            Dish.builder()
+                    .number(4)
+                    .item(JONASS_4TH_STEAK_DISH)
+                    .review(MIRIENS_REVIEW_4)
+                    .adena(12_220)
+                    .recipe(JONASS_SAUCE_RECIPE)
+                    .build(),
+            Dish.builder()
+                    .number(5)
+                    .item(JONASS_5TH_STEAK_DISH)
+                    .review(MIRIENS_REVIEW_5)
+                    .adena(16_540)
+                    .recipe(JONASS_STEAK_RECIPE)
+                    .build());
+
+    private final Quests quests;
+    private final Items items;
+
+    /**
+     * An NPC who makes a plain ingredient, or a fine one for who has brought enough of the rare trophy.
+     *
+     * @param fineFillsUp whether the rare trophy counts for the plain ingredient as well
+     */
+    @Builder(toBuilder = true)
+    private record Harvest(
+            int npc,
+            int book,
+            int plain,
+            int plainCount,
+            int fine,
+            int fineCount,
+            boolean fineFillsUp,
+            int ingredient,
+            int fineIngredient) {
+        String page(String ending) {
+            return npc + ending;
+        }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    /** An NPC who makes an ingredient of one trophy. */
+    @Builder(toBuilder = true)
+    private record Hunt(int npc, int paper, int trophy, int count, int ingredient) {
+        String page(String ending) {
+            return npc + ending;
         }
-
-        String htmltext = null;
-        switch (event) {
-            case "30469-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, INGREDIENT_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30062-05.html": {
-                if (hasQuestItems(player, SONIAS_BOTANY_BOOK)
-                        && ((getQuestItemsCount(player, RED_MANDRAGORA_ROOT)
-                                        + getQuestItemsCount(player, WHITE_MANDRAGORA_ROOT))
-                                >= 40)
-                        && (getQuestItemsCount(player, WHITE_MANDRAGORA_ROOT) < 40)) {
-                    takeItems(player, SONIAS_BOTANY_BOOK, 1);
-                    takeItems(player, RED_MANDRAGORA_ROOT, -1);
-                    takeItems(player, WHITE_MANDRAGORA_ROOT, -1);
-                    giveItems(player, RED_MANDRAGORA_SAP, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30067-05.html": {
-                if (hasQuestItems(player, GLYVKAS_BOTANY_BOOK)
-                        && ((getQuestItemsCount(player, GREEN_MARSH_MOSS)
-                                        + getQuestItemsCount(player, BROWN_MARSH_MOSS))
-                                >= 20)
-                        && (getQuestItemsCount(player, BROWN_MARSH_MOSS) < 20)) {
-                    takeItems(player, GLYVKAS_BOTANY_BOOK, 1);
-                    takeItems(player, GREEN_MARSH_MOSS, -1);
-                    takeItems(player, BROWN_MARSH_MOSS, -1);
-                    giveItems(player, GREEN_MOSS_BUNDLE, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30073-05.html": {
-                if ((hasQuestItems(player, JACOBS_INSECT_BOOK) && (getQuestItemsCount(player, NECTAR) >= 20))
-                        && (getQuestItemsCount(player, ROYAL_JELLY) < 10)) {
-                    takeItems(player, JACOBS_INSECT_BOOK, 1);
-                    takeItems(player, NECTAR, -1);
-                    takeItems(player, ROYAL_JELLY, -1);
-                    giveItems(player, HONEY, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30062-04.html":
-            case "30067-04.html":
-            case "30073-04.html":
-            case "30469-04.html":
-            case "30469-04t1.html":
-            case "30469-04t2.html":
-            case "30469-04t3.html":
-            case "30469-04t4.html":
-            case "30469-04t5.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case HOBGOBLIN: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, PANOS_CONTRACT)
-                            && (getQuestItemsCount(killer, HOBGOBLIN_AMULET) < 30)) {
-                        collectItems(killer, HOBGOBLIN_AMULET, 1);
-                        if (getQuestItemsCount(killer, HOBGOBLIN_AMULET) >= 30) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MANDRAGORA_SPROUT1:
-                case MANDRAGORA_SPROUT2: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, SONIAS_BOTANY_BOOK)
-                            && !hasAtLeastOneQuestItem(killer, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 70) {
-                            if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else if (i0 < 77) {
-                            if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case MANDRAGORA_SAPLING: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, SONIAS_BOTANY_BOOK)
-                            && !hasAtLeastOneQuestItem(killer, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 77) {
-                            if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else if (i0 < 85) {
-                            if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case MANDRAGORA_BLOSSOM: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, SONIAS_BOTANY_BOOK)
-                            && !hasAtLeastOneQuestItem(killer, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 87) {
-                            if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, RED_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, RED_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else if (i0 < 96) {
-                            if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) < 40) {
-                                collectItems(killer, WHITE_MANDRAGORA_ROOT, 1);
-                                if (getQuestItemsCount(killer, WHITE_MANDRAGORA_ROOT) >= 40) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case BLOODY_BEE: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, JACOBS_INSECT_BOOK)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 80) {
-                            if (getQuestItemsCount(killer, NECTAR) < 20) {
-                                collectItems(killer, NECTAR, 1);
-                                if (getQuestItemsCount(killer, NECTAR) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else if (i0 < 95) {
-                            if (getQuestItemsCount(killer, ROYAL_JELLY) < 10) {
-                                collectItems(killer, ROYAL_JELLY, 1);
-                                if (getQuestItemsCount(killer, ROYAL_JELLY) >= 10) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case GRAY_ANT: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, GLYVKAS_BOTANY_BOOK)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 87) {
-                            if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) < 20) {
-                                collectItems(killer, GREEN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else if (i0 < 96) {
-                            if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) < 20) {
-                                collectItems(killer, BROWN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case GIANT_CRIMSON_ANT: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, GLYVKAS_BOTANY_BOOK)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 90) {
-                            if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) < 20) {
-                                collectItems(killer, GREEN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, GREEN_MARSH_MOSS) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else {
-                            if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) < 20) {
-                                collectItems(killer, BROWN_MARSH_MOSS, 1);
-                                if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case STINGER_WASP: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, JACOBS_INSECT_BOOK)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 92) {
-                            if (getQuestItemsCount(killer, NECTAR) < 20) {
-                                collectItems(killer, NECTAR, 1);
-                                if (getQuestItemsCount(killer, NECTAR) >= 20) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        } else {
-                            if (getQuestItemsCount(killer, ROYAL_JELLY) < 10) {
-                                collectItems(killer, ROYAL_JELLY, 1);
-                                if (getQuestItemsCount(killer, ROYAL_JELLY) >= 10) {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                                } else {
-                                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case MONSTER_EYE_SEARCHER: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, ROLLANTS_CREATURE_BOOK)
-                            && (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) < 30)) {
-                        final int i0 = getRandom(100);
-                        if (i0 < 77) {
-                            if (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) == 29) {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 2);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            }
-                        } else if (i0 < 97) {
-                            if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) == 28) {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 2);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) == 29) {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 3);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case MONSTER_EYE_GAZER: {
-                    if (((getQuestItemsCount(killer, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(killer, HONEY)
-                                            + getQuestItemsCount(killer, GOLDEN_HONEY)
-                                            + getQuestItemsCount(killer, DIONIAN_POTATO)
-                                            + getQuestItemsCount(killer, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(killer, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasQuestItems(killer, INGREDIENT_LIST, ROLLANTS_CREATURE_BOOK)
-                            && (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) < 30)) {
-                        final int i0 = getRandom(10);
-                        if (i0 < 7) {
-                            collectItems(killer, BODY_OF_MONSTER_EYE, 1);
-                            if (getQuestItemsCount(killer, BODY_OF_MONSTER_EYE) >= 30) {
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else {
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            }
-                        } else {
-                            if (getQuestItemsCount(killer, BROWN_MARSH_MOSS) == 29) {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else {
-                                collectItems(killer, BODY_OF_MONSTER_EYE, 2);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
+    /**
+     * What Jonas cooks, the review Mirien writes of it, and what the player gets for that.
+     *
+     * @param recipe {@code null} for none
+     */
+    @Builder(toBuilder = true)
+    private record Dish(int number, int item, int review, int adena, Integer recipe) {
+        String page(String beginning) {
+            return beginning + number + ".html";
         }
     }
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == JONAS) {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30469-01.htm";
-                } else {
-                    htmltext = "30469-02.htm";
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 330)
+                .items(
+                        INGREDIENT_LIST,
+                        SONIAS_BOTANY_BOOK,
+                        RED_MANDRAGORA_ROOT,
+                        WHITE_MANDRAGORA_ROOT,
+                        RED_MANDRAGORA_SAP,
+                        WHITE_MANDRAGORA_SAP,
+                        JACOBS_INSECT_BOOK,
+                        NECTAR,
+                        ROYAL_JELLY,
+                        HONEY,
+                        GOLDEN_HONEY,
+                        PANOS_CONTRACT,
+                        HOBGOBLIN_AMULET,
+                        DIONIAN_POTATO,
+                        GLYVKAS_BOTANY_BOOK,
+                        GREEN_MARSH_MOSS,
+                        BROWN_MARSH_MOSS,
+                        GREEN_MOSS_BUNDLE,
+                        BROWN_MOSS_BUNDLE,
+                        ROLLANTS_CREATURE_BOOK,
+                        BODY_OF_MONSTER_EYE,
+                        MONSTER_EYE_MEAT,
+                        JONASS_1ST_STEAK_DISH,
+                        JONASS_2ND_STEAK_DISH,
+                        JONASS_3RD_STEAK_DISH,
+                        JONASS_4TH_STEAK_DISH,
+                        JONASS_5TH_STEAK_DISH,
+                        MIRIENS_REVIEW_1,
+                        MIRIENS_REVIEW_2,
+                        MIRIENS_REVIEW_3,
+                        MIRIENS_REVIEW_4,
+                        MIRIENS_REVIEW_5);
+
+        quest.start(JONAS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30469-01.htm")
+                .offer("30469-02.htm")
+                .accept("30469-03.htm", click -> {
+                    items.give(click.player(), INGREDIENT_LIST, 1);
+                    click.open("30469-03.htm");
+                });
+        quest.talk(JONAS).atAnyStep().run(this::talkToJonas);
+        quest.link(
+                        JONAS,
+                        "30469-04.html",
+                        "30469-04t1.html",
+                        "30469-04t2.html",
+                        "30469-04t3.html",
+                        "30469-04t4.html",
+                        "30469-04t5.html")
+                .atAnyStep()
+                .open();
+        quest.talk(MAGISTER_MIRIEN).atAnyStep().run(this::talkToMirien);
+
+        registerHarvest(quest, MANDRAGORA);
+        harvest(quest, MANDRAGORA, 0.7, 0.07, MANDRAGORA_SPROUT1, MANDRAGORA_SPROUT2);
+        harvest(quest, MANDRAGORA, 0.77, 0.08, MANDRAGORA_SAPLING);
+        harvest(quest, MANDRAGORA, 0.87, 0.09, MANDRAGORA_BLOSSOM);
+
+        registerHarvest(quest, MOSS);
+        harvest(quest, MOSS, 0.87, 0.09, GRAY_ANT);
+        harvest(quest, MOSS, 0.9, 0.1, GIANT_CRIMSON_ANT);
+
+        registerHarvest(quest, NECTAR_AND_JELLY);
+        harvest(quest, NECTAR_AND_JELLY, 0.8, 0.15, BLOODY_BEE);
+        harvest(quest, NECTAR_AND_JELLY, 0.92, 0.08, STINGER_WASP);
+
+        quest.talk(AMULETS.npc()).atAnyStep().run(talk -> talkAboutTheHunt(talk, AMULETS));
+        quest.kill(HOBGOBLIN).atAnyStep().byKiller().run(kill -> collectForTheHunt(kill, AMULETS, 1));
+
+        quest.talk(MONSTER_EYES.npc()).atAnyStep().run(talk -> talkAboutTheHunt(talk, MONSTER_EYES));
+        quest.kill(MONSTER_EYE_SEARCHER).atAnyStep().byKiller().run(this::cutUpASearcher);
+        quest.kill(MONSTER_EYE_GAZER).atAnyStep().byKiller().run(this::cutUpAGazer);
+    }
+
+    private void registerHarvest(QuestRegistration quest, Harvest harvest) {
+        quest.talk(harvest.npc()).atAnyStep().run(talk -> talkAboutTheHarvest(talk, harvest));
+        quest.link(harvest.npc(), harvest.page("-04.html")).atAnyStep().open();
+        quest.link(harvest.npc(), harvest.page("-05.html"))
+                .atAnyStep()
+                .run(click -> settleForThePlainIngredient(click, harvest));
+    }
+
+    private void harvest(QuestRegistration quest, Harvest harvest, double chance, double chanceOfFine, int... prey) {
+        quest.kill(prey).atAnyStep().byKiller().run(kill -> {
+            if (!items.has(kill.player(), harvest.book())) {
+                return;
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case JONAS: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)) {
-                        if ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, HONEY)
-                                        + getQuestItemsCount(player, GOLDEN_HONEY)
-                                        + getQuestItemsCount(player, DIONIAN_POTATO)
-                                        + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                < 5) {
-                            htmltext = "30469-04.html";
-                        } else {
-                            if ((getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE))
-                                    == 0) {
-                                if (getRandom(10) < 5) {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_2ND_STEAK_DISH, 1);
-                                    htmltext = "30469-05t2.html";
-                                } else {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_1ST_STEAK_DISH, 1);
-                                    htmltext = "30469-05t1.html";
-                                }
-                            }
 
-                            if ((getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE))
-                                    == 1) {
-                                if (getRandom(10) < 5) {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_3RD_STEAK_DISH, 1);
-                                    htmltext = "30469-05t3.html";
-                                } else {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_2ND_STEAK_DISH, 1);
-                                    htmltext = "30469-05t2.html";
-                                }
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE))
-                                    == 2) {
-                                if (getRandom(10) < 5) {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_4TH_STEAK_DISH, 1);
-                                    htmltext = "30469-05t4.html";
-                                } else {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_3RD_STEAK_DISH, 1);
-                                    htmltext = "30469-05t3.html";
-                                }
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE))
-                                    == 3) {
-                                if (getRandom(10) < 5) {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_5TH_STEAK_DISH, 1);
-                                    playSound(player, QuestSound.ITEMSOUND_QUEST_JACKPOT);
-                                    htmltext = "30469-05t5.html";
-                                } else {
-                                    takeItems(player, INGREDIENT_LIST, -1);
-                                    takeItems(player, RED_MANDRAGORA_SAP, -1);
-                                    takeItems(player, WHITE_MANDRAGORA_SAP, -1);
-                                    takeItems(player, HONEY, -1);
-                                    takeItems(player, GOLDEN_HONEY, -1);
-                                    takeItems(player, DIONIAN_POTATO, -1);
-                                    takeItems(player, GREEN_MOSS_BUNDLE, -1);
-                                    takeItems(player, BROWN_MOSS_BUNDLE, -1);
-                                    takeItems(player, MONSTER_EYE_MEAT, -1);
-                                    giveItems(player, JONASS_4TH_STEAK_DISH, 1);
-                                    htmltext = "30469-05t4.html";
-                                }
-                            }
-                        }
-                    } else {
-                        if ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, HONEY)
-                                        + getQuestItemsCount(player, GOLDEN_HONEY)
-                                        + getQuestItemsCount(player, DIONIAN_POTATO)
-                                        + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                == 0) {
-                            if ((getQuestItemsCount(player, JONASS_1ST_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_2ND_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_3RD_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_4TH_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_5TH_STEAK_DISH))
-                                    == 1) {
-                                if ((getQuestItemsCount(player, MIRIENS_REVIEW_1)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_2)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_3)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_4)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_5))
-                                        == 0) {
-                                    htmltext = "30469-06.html";
-                                }
-                            } else {
-                                if ((getQuestItemsCount(player, MIRIENS_REVIEW_1)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_2)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_3)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_4)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_5))
-                                        == 1) {
-                                    if (hasQuestItems(player, MIRIENS_REVIEW_1)) {
-                                        takeItems(player, MIRIENS_REVIEW_1, 1);
-                                        giveAdena(player, 10000, true);
-                                        htmltext = "30469-06t1.html";
-                                    }
-
-                                    if (hasQuestItems(player, MIRIENS_REVIEW_2)) {
-                                        takeItems(player, MIRIENS_REVIEW_2, 1);
-                                        giveAdena(player, 14870, true);
-                                        htmltext = "30469-06t2.html";
-                                    }
-
-                                    if (hasQuestItems(player, MIRIENS_REVIEW_3)) {
-                                        takeItems(player, MIRIENS_REVIEW_3, 1);
-                                        giveAdena(player, 6490, true);
-                                        giveItems(player, JONASS_SALAD_RECIPE, 1);
-                                        htmltext = "30469-06t3.html";
-                                    }
-
-                                    if (hasQuestItems(player, MIRIENS_REVIEW_4)) {
-                                        takeItems(player, MIRIENS_REVIEW_4, 1);
-                                        giveAdena(player, 12220, true);
-                                        giveItems(player, JONASS_SAUCE_RECIPE, 1);
-                                        htmltext = "30469-06t4.html";
-                                    }
-
-                                    if (hasQuestItems(player, MIRIENS_REVIEW_5)) {
-                                        takeItems(player, MIRIENS_REVIEW_5, 1);
-                                        giveAdena(player, 16540, true);
-                                        giveItems(player, JONASS_STEAK_RECIPE, 1);
-                                        htmltext = "30469-06t5.html";
-                                    }
-
-                                    qs.exitQuest(true, true);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                case ACCESSORY_MERCHANT_SONIA: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(
-                                    player, SONIAS_BOTANY_BOOK, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        giveItems(player, SONIAS_BOTANY_BOOK, 1);
-                        htmltext = "30062-01.html";
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, SONIAS_BOTANY_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(player, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        if ((getQuestItemsCount(player, RED_MANDRAGORA_ROOT)
-                                        + getQuestItemsCount(player, WHITE_MANDRAGORA_ROOT))
-                                < 40) {
-                            htmltext = "30062-02.html";
-                        } else {
-                            if (getQuestItemsCount(player, WHITE_MANDRAGORA_ROOT) < 40) {
-                                htmltext = "30062-03.html";
-                            } else {
-                                takeItems(player, SONIAS_BOTANY_BOOK, 1);
-                                takeItems(player, RED_MANDRAGORA_ROOT, -1);
-                                takeItems(player, WHITE_MANDRAGORA_ROOT, -1);
-                                giveItems(player, WHITE_MANDRAGORA_SAP, 1);
-                                htmltext = "30062-06.html";
-                            }
-                        }
-                    } else if (hasQuestItems(player, INGREDIENT_LIST)
-                            && !hasQuestItems(player, SONIAS_BOTANY_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasAtLeastOneQuestItem(player, RED_MANDRAGORA_SAP, WHITE_MANDRAGORA_SAP)) {
-                        htmltext = "30062-07.html";
-                    }
-                    break;
-                }
-                case PRIESTESS_GLYVKA: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(
-                                    player, GLYVKAS_BOTANY_BOOK, GREEN_MOSS_BUNDLE, BROWN_MOSS_BUNDLE)) {
-                        giveItems(player, GLYVKAS_BOTANY_BOOK, 1);
-                        htmltext = "30067-01.html";
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, GLYVKAS_BOTANY_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        if ((getQuestItemsCount(player, GREEN_MARSH_MOSS)
-                                        + getQuestItemsCount(player, BROWN_MARSH_MOSS))
-                                < 20) {
-                            htmltext = "30067-02.html";
-                        } else {
-                            if (getQuestItemsCount(player, BROWN_MARSH_MOSS) < 20) {
-                                htmltext = "30067-03.html";
-                            } else {
-                                takeItems(player, GLYVKAS_BOTANY_BOOK, 1);
-                                takeItems(player, GREEN_MARSH_MOSS, -1);
-                                takeItems(player, BROWN_MARSH_MOSS, -1);
-                                giveItems(player, BROWN_MOSS_BUNDLE, 1);
-                                htmltext = "30067-06.html";
-                            }
-                        }
-                    } else if (hasQuestItems(player, INGREDIENT_LIST)
-                            && !hasQuestItems(player, GLYVKAS_BOTANY_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasAtLeastOneQuestItem(player, GREEN_MOSS_BUNDLE, BROWN_MOSS_BUNDLE)) {
-                        htmltext = "30067-07.html";
-                    }
-                    break;
-                }
-                case MAGISTER_ROLLANT: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(player, ROLLANTS_CREATURE_BOOK, MONSTER_EYE_MEAT)) {
-                        giveItems(player, ROLLANTS_CREATURE_BOOK, 1);
-                        htmltext = "30069-01.html";
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, ROLLANTS_CREATURE_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        if (getQuestItemsCount(player, BODY_OF_MONSTER_EYE) < 30) {
-                            htmltext = "30069-02.html";
-                        } else {
-                            takeItems(player, ROLLANTS_CREATURE_BOOK, 1);
-                            takeItems(player, BODY_OF_MONSTER_EYE, -1);
-                            giveItems(player, MONSTER_EYE_MEAT, 1);
-                            htmltext = "30069-03.html";
-                        }
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, MONSTER_EYE_MEAT)
-                            && !hasQuestItems(player, ROLLANTS_CREATURE_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        htmltext = "30069-04.html";
-                    }
-                    break;
-                }
-                case GUARD_JACOB: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(player, JACOBS_INSECT_BOOK, HONEY, GOLDEN_HONEY)) {
-                        giveItems(player, JACOBS_INSECT_BOOK, 1);
-                        htmltext = "30073-01.html";
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, JACOBS_INSECT_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        if (getQuestItemsCount(player, NECTAR) < 20) {
-                            htmltext = "30073-02.html";
-                        } else {
-                            if (getQuestItemsCount(player, ROYAL_JELLY) < 10) {
-                                htmltext = "30073-03.html";
-                            } else {
-                                takeItems(player, JACOBS_INSECT_BOOK, 1);
-                                takeItems(player, NECTAR, -1);
-                                takeItems(player, ROYAL_JELLY, -1);
-                                giveItems(player, GOLDEN_HONEY, 1);
-                                htmltext = "30073-06.html";
-                            }
-                        }
-                    } else if (hasQuestItems(player, INGREDIENT_LIST)
-                            && !hasQuestItems(player, JACOBS_INSECT_BOOK)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && hasAtLeastOneQuestItem(player, HONEY, GOLDEN_HONEY)) {
-                        htmltext = "30073-07.html";
-                    }
-                    break;
-                }
-                case GROCER_PANO: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)
-                            && !hasAtLeastOneQuestItem(player, PANOS_CONTRACT, DIONIAN_POTATO)) {
-                        giveItems(player, PANOS_CONTRACT, 1);
-                        htmltext = "30078-01.html";
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, PANOS_CONTRACT)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        if (getQuestItemsCount(player, HOBGOBLIN_AMULET) < 30) {
-                            htmltext = "30078-02.html";
-                        } else {
-                            takeItems(player, PANOS_CONTRACT, 1);
-                            takeItems(player, HOBGOBLIN_AMULET, -1);
-                            giveItems(player, DIONIAN_POTATO, 1);
-                            htmltext = "30078-03.html";
-                        }
-                    } else if (hasQuestItems(player, INGREDIENT_LIST, DIONIAN_POTATO)
-                            && !hasQuestItems(player, PANOS_CONTRACT)
-                            && ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                            + getQuestItemsCount(player, HONEY)
-                                            + getQuestItemsCount(player, GOLDEN_HONEY)
-                                            + getQuestItemsCount(player, DIONIAN_POTATO)
-                                            + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                            + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                    < 5)) {
-                        htmltext = "30078-04.html";
-                    }
-                    break;
-                }
-                case MAGISTER_MIRIEN: {
-                    if (hasQuestItems(player, INGREDIENT_LIST)) {
-                        htmltext = "30461-01.html";
-                    } else {
-                        if ((getQuestItemsCount(player, RED_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, WHITE_MANDRAGORA_SAP)
-                                        + getQuestItemsCount(player, HONEY)
-                                        + getQuestItemsCount(player, GOLDEN_HONEY)
-                                        + getQuestItemsCount(player, DIONIAN_POTATO)
-                                        + getQuestItemsCount(player, GREEN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, BROWN_MOSS_BUNDLE)
-                                        + getQuestItemsCount(player, MONSTER_EYE_MEAT))
-                                == 0) {
-                            if ((getQuestItemsCount(player, JONASS_1ST_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_2ND_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_3RD_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_4TH_STEAK_DISH)
-                                            + getQuestItemsCount(player, JONASS_5TH_STEAK_DISH))
-                                    == 1) {
-                                if ((getQuestItemsCount(player, MIRIENS_REVIEW_1)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_2)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_3)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_4)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_5))
-                                        == 0) {
-                                    if (hasQuestItems(player, JONASS_1ST_STEAK_DISH)) {
-                                        takeItems(player, JONASS_1ST_STEAK_DISH, 1);
-                                        giveItems(player, MIRIENS_REVIEW_1, 1);
-                                        htmltext = "30461-02t1.html";
-                                    }
-
-                                    if (hasQuestItems(player, JONASS_2ND_STEAK_DISH)) {
-                                        takeItems(player, JONASS_2ND_STEAK_DISH, 1);
-                                        giveItems(player, MIRIENS_REVIEW_2, 1);
-                                        htmltext = "30461-02t2.html";
-                                    }
-
-                                    if (hasQuestItems(player, JONASS_3RD_STEAK_DISH)) {
-                                        takeItems(player, JONASS_3RD_STEAK_DISH, 1);
-                                        giveItems(player, MIRIENS_REVIEW_3, 1);
-                                        htmltext = "30461-02t3.html";
-                                    }
-
-                                    if (hasQuestItems(player, JONASS_4TH_STEAK_DISH)) {
-                                        takeItems(player, JONASS_4TH_STEAK_DISH, 1);
-                                        giveItems(player, MIRIENS_REVIEW_4, 1);
-                                        htmltext = "30461-02t4.html";
-                                    }
-
-                                    if (hasQuestItems(player, JONASS_5TH_STEAK_DISH)) {
-                                        takeItems(player, JONASS_5TH_STEAK_DISH, 1);
-                                        giveItems(player, MIRIENS_REVIEW_5, 1);
-                                        htmltext = "30461-02t5.html";
-                                    }
-                                }
-                            } else {
-                                if ((getQuestItemsCount(player, MIRIENS_REVIEW_1)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_2)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_3)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_4)
-                                                + getQuestItemsCount(player, MIRIENS_REVIEW_5))
-                                        == 1) {
-                                    htmltext = "30461-04.html";
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
+            // One roll for both: a champion would raise the chance of each, and the fine one would never come.
+            final double roll = ClockBridge.random().nextDouble();
+            if (roll < chance) {
+                items.collect(kill.player(), kill.npc(), harvest.plain(), 1, harvest.plainCount());
+            } else if (roll < (chance + chanceOfFine)) {
+                items.collect(kill.player(), kill.npc(), harvest.fine(), 1, harvest.fineCount());
             }
+        });
+    }
+
+    private void cutUpASearcher(QuestKill kill) {
+        final double roll = ClockBridge.random().nextDouble();
+        if (roll < 0.77) {
+            collectForTheHunt(kill, MONSTER_EYES, 2);
+        } else if (roll < 0.97) {
+            collectForTheHunt(kill, MONSTER_EYES, 3);
         }
+    }
 
-        return htmltext;
+    private void cutUpAGazer(QuestKill kill) {
+        collectForTheHunt(kill, MONSTER_EYES, ClockBridge.random().nextDouble() < 0.7 ? 1 : 2);
+    }
+
+    private void collectForTheHunt(QuestKill kill, Hunt hunt, int count) {
+        if (items.has(kill.player(), hunt.paper())) {
+            items.collect(kill.player(), kill.npc(), hunt.trophy(), count, hunt.count());
+        }
+    }
+
+    private void talkAboutTheHarvest(QuestTalk talk, Harvest harvest) {
+        final Player player = talk.player();
+        if (!needsIngredients(player)) {
+            talk.openNothingHere();
+        } else if (items.has(player, harvest.ingredient()) || items.has(player, harvest.fineIngredient())) {
+            talk.open(harvest.page("-07.html"));
+        } else if (!items.has(player, harvest.book())) {
+            items.give(player, harvest.book(), 1);
+            talk.open(harvest.page("-01.html"));
+        } else if (!isEnough(player, harvest)) {
+            talk.open(harvest.page("-02.html"));
+        } else if (isFine(player, harvest)) {
+            bringTheHarvest(player, harvest, harvest.fineIngredient());
+            talk.open(harvest.page("-06.html"));
+        } else {
+            talk.open(harvest.page("-03.html"));
+        }
+    }
+
+    private void settleForThePlainIngredient(QuestClick click, Harvest harvest) {
+        final Player player = click.player();
+        if (items.has(player, harvest.book()) && isEnough(player, harvest) && !isFine(player, harvest)) {
+            bringTheHarvest(player, harvest, harvest.ingredient());
+            click.open(harvest.page("-05.html"));
+        }
+    }
+
+    private void bringTheHarvest(Player player, Harvest harvest, int ingredient) {
+        items.takeAll(player, harvest.book(), harvest.plain(), harvest.fine());
+        items.give(player, ingredient, 1);
+    }
+
+    private void talkAboutTheHunt(QuestTalk talk, Hunt hunt) {
+        final Player player = talk.player();
+        if (!needsIngredients(player)) {
+            talk.openNothingHere();
+        } else if (items.has(player, hunt.ingredient())) {
+            talk.open(hunt.page("-04.html"));
+        } else if (!items.has(player, hunt.paper())) {
+            items.give(player, hunt.paper(), 1);
+            talk.open(hunt.page("-01.html"));
+        } else if (items.count(player, hunt.trophy()) < hunt.count()) {
+            talk.open(hunt.page("-02.html"));
+        } else {
+            items.takeAll(player, hunt.paper(), hunt.trophy());
+            items.give(player, hunt.ingredient(), 1);
+            talk.open(hunt.page("-03.html"));
+        }
+    }
+
+    private void talkToJonas(QuestTalk talk) {
+        final Player player = talk.player();
+        final Optional<Dish> reviewed = reviewedDish(player);
+        if (reviewed.isPresent()) {
+            reward(talk, reviewed.get());
+        } else if (servedDish(player).isPresent()) {
+            talk.open("30469-06.html");
+        } else if (kindsOf(player, ALL_INGREDIENTS) < INGREDIENTS) {
+            talk.open("30469-04.html");
+        } else {
+            cook(talk);
+        }
+    }
+
+    private void cook(QuestTalk talk) {
+        final Player player = talk.player();
+        final int fineIngredients = kindsOf(player, FINE_INGREDIENTS);
+        final boolean better = ClockBridge.random().nextDouble() < CHANCE_OF_A_BETTER_DISH;
+        final Dish dish = DISHES.get(better ? fineIngredients + 1 : fineIngredients);
+
+        items.takeAll(player, INGREDIENT_LIST);
+        items.takeAll(player, ALL_INGREDIENTS);
+        items.give(player, dish.item(), 1);
+        if (dish.equals(DISHES.getLast())) {
+            player.tell(new SoundPlayed("ItemSound.quest_jackpot"));
+        }
+        talk.open(dish.page("30469-05t"));
+    }
+
+    private void talkToMirien(QuestTalk talk) {
+        final Player player = talk.player();
+        final Optional<Dish> served = servedDish(player);
+        if (reviewedDish(player).isPresent()) {
+            talk.open("30461-04.html");
+        } else if (served.isPresent()) {
+            final Dish dish = served.get();
+            items.takeAll(player, dish.item());
+            items.give(player, dish.review(), 1);
+            talk.open(dish.page("30461-02t"));
+        } else {
+            talk.open("30461-01.html");
+        }
+    }
+
+    private void reward(QuestTalk talk, Dish dish) {
+        items.rewardAdena(talk.player(), dish.adena());
+        if (dish.recipe() != null) {
+            items.give(talk.player(), dish.recipe(), 1);
+        }
+        talk.progress().finishRepeatable();
+        talk.open(dish.page("30469-06t"));
+    }
+
+    private Optional<Dish> servedDish(Player player) {
+        return DISHES.stream().filter(dish -> items.has(player, dish.item())).findFirst();
+    }
+
+    private Optional<Dish> reviewedDish(Player player) {
+        return DISHES.stream().filter(dish -> items.has(player, dish.review())).findFirst();
+    }
+
+    private boolean needsIngredients(Player player) {
+        return (kindsOf(player, ALL_INGREDIENTS) < INGREDIENTS)
+                && servedDish(player).isEmpty()
+                && reviewedDish(player).isEmpty();
+    }
+
+    private boolean isEnough(Player player, Harvest harvest) {
+        final long plain = items.count(player, harvest.plain());
+        return (harvest.fineFillsUp() ? plain + items.count(player, harvest.fine()) : plain) >= harvest.plainCount();
+    }
+
+    private boolean isFine(Player player, Harvest harvest) {
+        return items.count(player, harvest.fine()) >= harvest.fineCount();
+    }
+
+    private int kindsOf(Player player, int... itemIds) {
+        return (int) Arrays.stream(itemIds)
+                .filter(itemId -> items.has(player, itemId))
+                .count();
     }
 }

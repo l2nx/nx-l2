@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00237_WindsOfChange;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00238_SuccessFailureOfBusiness.Q00238_SuccessFailureOfBusiness;
 import app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs.Q00239_WontYouJoinUs;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Winds of Change (237)<br>
  * Original Jython script by Bloodshed.
  * @author Joxit
  */
-public class Q00237_WindsOfChange extends Quest {
+@RequiredArgsConstructor
+public final class Q00237_WindsOfChange implements Script {
     // NPCs
     private static final int FLAUEN = 30899;
     private static final int IASON = 30969;
@@ -51,247 +55,122 @@ public class Q00237_WindsOfChange extends Quest {
     // Misc
     private static final int MIN_LEVEL = 82;
 
-    public Q00237_WindsOfChange() {
-        super(237);
-        addStartNpc(FLAUEN);
-        addTalkId(FLAUEN, IASON, ROMAN, MORELYN, HELVETICA, ATHENIA);
-        registerQuestItems(FLAUENS_LETTER, DOSKOZER_LETTER, ATHENIA_LETTER);
-    }
+    private static final int MEET_IASON = 1;
+    private static final int MEET_ROMAN = 2;
+    private static final int MEET_MORELYN = 3;
+    private static final int CHOOSE_A_SIDE = 4;
+    private static final int SUPPORT_HELVETICA = 5;
+    private static final int SUPPORT_ATHENIA = 6;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 237).items(FLAUENS_LETTER, DOSKOZER_LETTER, ATHENIA_LETTER);
 
-        String htmltext = null;
-        switch (event) {
-            case "30899-02.htm": // FLAUEN
-            case "30899-03.htm":
-            case "30899-04.htm":
-            case "30899-05.htm":
-            case "30969-03.html": // IASON
-            case "30969-03a.html":
-            case "30969-03b.html":
-            case "30969-04.html":
-            case "30969-08.html":
-            case "30969-08a.html":
-            case "30969-08b.html":
-            case "30969-08c.html":
-            case "30897-02.html": // ROMAN
-            case "30925-02.html": // MORELYN
-            {
-                htmltext = event;
-                break;
-            }
-            case "30899-06.html": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        registerFlauen(quest);
+        registerIason(quest);
 
-                qs.startQuest();
-                giveItems(player, FLAUENS_LETTER, 1);
-                htmltext = event;
-                break;
-            }
-            case "30969-02.html": {
-                takeItems(player, FLAUENS_LETTER, -1);
-                htmltext = event;
-                break;
-            }
-            case "30969-05.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30897-03.html": {
-                if (qs.isCond(2)) {
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30925-03.html": {
-                if (qs.isCond(3)) {
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30969-09.html": {
-                if (qs.isCond(4)) {
-                    giveItems(player, DOSKOZER_LETTER, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30969-10.html": {
-                if (qs.isCond(4)) {
-                    giveItems(player, ATHENIA_LETTER, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32641-02.html": {
-                if (qs.getCond() != 5) {
-                    return null;
-                }
+        quest.talk(ROMAN).atStep(MEET_ROMAN).open("30897-01.html");
+        quest.link(ROMAN, "30897-02.html").atStep(MEET_ROMAN).open();
+        quest.link(ROMAN, "30897-03.html").atStep(MEET_ROMAN).run(click -> {
+            click.progress().advanceTo(MEET_MORELYN);
+            click.open("30897-03.html");
+        });
+        quest.talk(ROMAN).atStep(MEET_MORELYN, CHOOSE_A_SIDE).open("30897-04.html");
 
-                giveAdena(player, 213876, true);
-                giveItems(player, VICINITY_OF_FOS, 1);
-                addExpAndSp(player, 892773, 60012);
-                qs.exitQuest(false, true);
-                htmltext = event;
-                break;
-            }
-            case "32643-02.html": {
-                if (qs.getCond() != 6) {
-                    return null;
-                }
+        quest.talk(MORELYN).atStep(MEET_MORELYN).open("30925-01.html");
+        quest.link(MORELYN, "30925-02.html").atStep(MEET_MORELYN).open();
+        quest.link(MORELYN, "30925-03.html").atStep(MEET_MORELYN).run(click -> {
+            click.progress().advanceTo(CHOOSE_A_SIDE);
+            click.open("30925-03.html");
+        });
+        quest.talk(MORELYN).atStep(CHOOSE_A_SIDE).open("30925-04.html");
 
-                giveAdena(player, 213876, true);
-                giveItems(player, SUPPORT_CERTIFICATE, 1);
-                addExpAndSp(player, 892773, 60012);
-                qs.exitQuest(false, true);
-                htmltext = event;
-                break;
-            }
-        }
+        quest.talk(HELVETICA).atStep(SUPPORT_HELVETICA).open("32641-01.html");
+        quest.link(HELVETICA, "32641-02.html").atStep(SUPPORT_HELVETICA).run(click -> {
+            reward(click, VICINITY_OF_FOS);
+            click.open("32641-02.html");
+        });
+        quest.talk(HELVETICA).atStep(SUPPORT_ATHENIA).open("32641-04.html");
+        quest.talkAfterwards(HELVETICA)
+                .run(talk -> talk.open(
+                        hasSupported(talk.player(), VICINITY_OF_FOS, Q00238_SuccessFailureOfBusiness.class)
+                                ? "32641-03.html"
+                                : "32641-05.html"));
 
-        return htmltext;
+        quest.talk(ATHENIA).atStep(SUPPORT_ATHENIA).open("32643-01.html");
+        quest.link(ATHENIA, "32643-02.html").atStep(SUPPORT_ATHENIA).run(click -> {
+            reward(click, SUPPORT_CERTIFICATE);
+            click.open("32643-02.html");
+        });
+        quest.talk(ATHENIA).atStep(SUPPORT_HELVETICA).open("32643-04.html");
+        quest.talkAfterwards(ATHENIA)
+                .run(talk -> talk.open(
+                        hasSupported(talk.player(), SUPPORT_CERTIFICATE, Q00239_WontYouJoinUs.class)
+                                ? "32643-03.html"
+                                : "32643-05.html"));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
+    private void registerFlauen(QuestRegistration quest) {
+        quest.start(FLAUEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30899-00.html")
+                .offer("30899-01.htm")
+                .pages("30899-02.htm", "30899-03.htm", "30899-04.htm", "30899-05.htm")
+                .accept("30899-06.html", click -> {
+                    items.give(click.player(), FLAUENS_LETTER, 1);
+                    click.open("30899-06.html");
+                });
+        quest.talk(FLAUEN).atStep(MEET_IASON, CHOOSE_A_SIDE).open("30899-07.html");
+        quest.talk(FLAUEN).atStep(MEET_ROMAN).open("30899-10.html");
+        quest.talk(FLAUEN).atStep(MEET_MORELYN).open("30899-11.html");
+        quest.talk(FLAUEN).atStep(SUPPORT_HELVETICA, SUPPORT_ATHENIA).open("30899-08.html");
+        quest.talkAfterwards(FLAUEN).open("30899-09.html");
+    }
 
-        switch (npc.getId()) {
-            case FLAUEN: {
-                switch (qs.getState()) {
-                    case State.COMPLETED: {
-                        htmltext = "30899-09.html";
-                        break;
-                    }
-                    case State.CREATED: {
-                        htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30899-01.htm" : "30899-00.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1:
-                            case 4: {
-                                htmltext = "30899-07.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30899-10.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30899-11.html";
-                                break;
-                            }
-                            case 5:
-                            case 6: {
-                                htmltext = "30899-08.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case IASON: {
-                if (qs.isCompleted()) {
-                    htmltext = Quest.getNoQuestMsg(talker);
-                } else {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30969-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30969-06.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "30969-07.html";
-                            break;
-                        }
-                        case 5:
-                        case 6: {
-                            htmltext = "30969-11.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case ROMAN: {
-                switch (qs.getCond()) {
-                    case 2: {
-                        htmltext = "30897-01.html";
-                        break;
-                    }
-                    case 3:
-                    case 4: {
-                        htmltext = "30897-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case MORELYN: {
-                switch (qs.getCond()) {
-                    case 3: {
-                        htmltext = "30925-01.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30925-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case HELVETICA: {
-                if (qs.isCompleted()) {
-                    final QuestState q238 =
-                            qs.getPlayer().getQuestState(Q00238_SuccessFailureOfBusiness.class.getSimpleName());
-                    htmltext =
-                            (hasQuestItems(qs.getPlayer(), VICINITY_OF_FOS) || ((q238 != null) && q238.isCompleted()))
-                                    ? "32641-03.html"
-                                    : "32641-05.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "32641-01.html";
-                } else if (qs.isCond(6)) {
-                    htmltext = "32641-04.html";
-                }
-                break;
-            }
-            case ATHENIA: {
-                if (qs.isCompleted()) {
-                    final QuestState q239 = qs.getPlayer().getQuestState(Q00239_WontYouJoinUs.class.getSimpleName());
-                    htmltext = (hasQuestItems(qs.getPlayer(), SUPPORT_CERTIFICATE)
-                                    || ((q239 != null) && q239.isCompleted()))
-                            ? "32643-03.html"
-                            : "32643-05.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "32643-04.html";
-                } else if (qs.isCond(6)) {
-                    htmltext = "32643-01.html";
-                }
-                break;
-            }
-        }
+    private void registerIason(QuestRegistration quest) {
+        quest.talk(IASON).atStep(MEET_IASON).open("30969-01.html");
+        quest.link(IASON, "30969-02.html").atStep(MEET_IASON).run(click -> {
+            items.takeAll(click.player(), FLAUENS_LETTER);
+            click.open("30969-02.html");
+        });
+        quest.link(IASON, "30969-03.html", "30969-03a.html", "30969-03b.html", "30969-04.html")
+                .atStep(MEET_IASON)
+                .open();
+        quest.link(IASON, "30969-05.html").atStep(MEET_IASON).run(click -> {
+            click.progress().advanceTo(MEET_ROMAN);
+            click.open("30969-05.html");
+        });
+        quest.talk(IASON).atStep(MEET_ROMAN, MEET_MORELYN).open("30969-06.html");
 
-        return htmltext;
+        quest.talk(IASON).atStep(CHOOSE_A_SIDE).open("30969-07.html");
+        quest.link(IASON, "30969-08.html", "30969-08a.html", "30969-08b.html", "30969-08c.html")
+                .atStep(CHOOSE_A_SIDE)
+                .open();
+        quest.link(IASON, "30969-09.html").atStep(CHOOSE_A_SIDE).run(click -> {
+            items.give(click.player(), DOSKOZER_LETTER, 1);
+            click.progress().advanceTo(SUPPORT_HELVETICA);
+            click.open("30969-09.html");
+        });
+        quest.link(IASON, "30969-10.html").atStep(CHOOSE_A_SIDE).run(click -> {
+            items.give(click.player(), ATHENIA_LETTER, 1);
+            click.progress().advanceTo(SUPPORT_ATHENIA);
+            click.open("30969-10.html");
+        });
+        quest.talk(IASON).atStep(SUPPORT_HELVETICA, SUPPORT_ATHENIA).open("30969-11.html");
+    }
+
+    /** @param certificate opens the next quest, the one of the side the player has chosen */
+    private void reward(QuestClick click, int certificate) {
+        items.rewardAdena(click.player(), 213_876);
+        items.give(click.player(), certificate, 1);
+        quests.rewardExperience(click.player(), 892_773, 60_012);
+        click.progress().finish();
+    }
+
+    /** The next quest takes the certificate away. */
+    private boolean hasSupported(Player player, int certificate, Class<?> nextQuest) {
+        return items.has(player, certificate) || quests.of(player, nextQuest).isCompleted();
     }
 }

@@ -19,23 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00292_BrigandsSweep;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Brigands Sweep (292)
  * @author xban1x
  */
-public class Q00292_BrigandsSweep extends Quest {
+@RequiredArgsConstructor
+public final class Q00292_BrigandsSweep implements Script {
     // NPCs
     private static final int SPIRON = 30532;
     private static final int BALANKI = 30533;
@@ -48,157 +49,102 @@ public class Q00292_BrigandsSweep extends Quest {
     private static final int SUSPICIOUS_CONTRACT = 1487;
 
     // Monsters
-    private static final Map<Integer, Integer> MOB_ITEM_DROP = new HashMap<>();
-
-    static {
-        MOB_ITEM_DROP.put(20322, GOBLIN_NECKLACE); // Goblin Brigand
-        MOB_ITEM_DROP.put(20323, GOBLIN_PENDANT); // Goblin Brigand Leader
-        MOB_ITEM_DROP.put(20324, GOBLIN_NECKLACE); // Goblin Brigand Lieutenant
-        MOB_ITEM_DROP.put(20327, GOBLIN_NECKLACE); // Goblin Snooper
-        MOB_ITEM_DROP.put(20528, GOBLIN_LORD_PENDANT); // Goblin Lord
-    }
+    private static final Map<Integer, Integer> TROPHIES = Map.of(
+            20322, GOBLIN_NECKLACE, // Goblin Brigand
+            20323, GOBLIN_PENDANT, // Goblin Brigand Leader
+            20324, GOBLIN_NECKLACE, // Goblin Brigand Lieutenant
+            20327, GOBLIN_NECKLACE, // Goblin Snooper
+            20528, GOBLIN_LORD_PENDANT); // Goblin Lord
 
     // Misc
     private static final int MIN_LEVEL = 5;
+    private static final int MEMOS = 3;
+    private static final int NO_LIMIT = 0;
 
-    public Q00292_BrigandsSweep() {
-        super(292);
-        addStartNpc(SPIRON);
-        addTalkId(SPIRON, BALANKI);
-        addKillId(MOB_ITEM_DROP.keySet());
-        registerQuestItems(GOBLIN_NECKLACE, GOBLIN_PENDANT, GOBLIN_LORD_PENDANT, SUSPICIOUS_MEMO, SUSPICIOUS_CONTRACT);
-    }
+    private static final int GOBLIN_HUNTING = 1;
+    private static final int SUSPICIOUS_CONTRACT_FOUND = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String html = null;
-        if (qs == null) {
-            return html;
-        }
-
-        switch (event) {
-            case "30532-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    html = event;
-                }
-                break;
-            }
-            case "30532-06.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    html = event;
-                }
-                break;
-            }
-            case "30532-07.html": {
-                if (qs.isStarted()) {
-                    html = event;
-                }
-                break;
-            }
-        }
-
-        return html;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final int chance = getRandom(10);
-            if (chance > 5) {
-                giveItemRandomly(killer, npc, MOB_ITEM_DROP.get(npc.getId()), 1, 0, 1, true);
-            } else if (qs.isCond(1) && (chance > 4) && !hasQuestItems(killer, SUSPICIOUS_CONTRACT)) {
-                final long memos = getQuestItemsCount(killer, SUSPICIOUS_MEMO);
-                if (memos < 3) {
-                    if (giveItemRandomly(killer, npc, SUSPICIOUS_MEMO, 1, 3, 1, false)) {
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        giveItems(killer, SUSPICIOUS_CONTRACT, 1);
-                        takeItems(killer, SUSPICIOUS_MEMO, -1);
-                        qs.setCond(2, true);
-                    } else {
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 292)
+                .items(GOBLIN_NECKLACE, GOBLIN_PENDANT, GOBLIN_LORD_PENDANT, SUSPICIOUS_MEMO, SUSPICIOUS_CONTRACT);
+
+        quest.start(SPIRON)
+                .requires(player -> player.getRace() == Race.DWARF, "30532-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30532-01.htm")
+                .offer("30532-02.htm")
+                .accept("30532-03.htm");
+        quest.talk(SPIRON).atAnyStep().run(this::reward);
+        quest.talk(BALANKI).atAnyStep().run(this::buyContract);
+        quest.link(SPIRON, "30532-06.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30532-06.html");
+        });
+        quest.link(SPIRON, "30532-07.html").atAnyStep().open();
+
+        TROPHIES.forEach(
+                (monster, trophy) -> quest.kill(monster).atAnyStep().byKiller().run(kill -> collect(kill, trophy)));
+    }
+
+    private void collect(QuestKill kill, int trophy) {
+        final int roll = ClockBridge.random().nextInt(10);
+        if (roll > 5) {
+            items.collect(kill.player(), kill.npc(), trophy, 1, NO_LIMIT);
+        } else if ((roll == 5)
+                && kill.progress().isAtStep(GOBLIN_HUNTING)
+                && !items.has(kill.player(), SUSPICIOUS_CONTRACT)) {
+            collectMemo(kill);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String html = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case SPIRON: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        html = (talker.getRace() == Race.DWARF)
-                                ? (talker.getLevel() >= MIN_LEVEL) ? "30532-02.htm" : "30532-01.htm"
-                                : "30532-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (!hasAtLeastOneQuestItem(talker, getRegisteredItemIds())) {
-                            html = "30532-04.html";
-                        } else {
-                            final long necklaces = getQuestItemsCount(talker, GOBLIN_NECKLACE);
-                            final long pendants = getQuestItemsCount(talker, GOBLIN_PENDANT);
-                            final long lordPendants = getQuestItemsCount(talker, GOBLIN_LORD_PENDANT);
-                            final long sum = necklaces + pendants + lordPendants;
-                            if (sum > 0) {
-                                giveAdena(
-                                        talker,
-                                        (necklaces * 12)
-                                                + (pendants * 36)
-                                                + (lordPendants * 33)
-                                                + (sum >= 10 ? 1000 : 0),
-                                        true);
-                                takeItems(talker, -1, GOBLIN_NECKLACE, GOBLIN_PENDANT, GOBLIN_LORD_PENDANT);
-                            }
+    private void collectMemo(QuestKill kill) {
+        final boolean allFound = items.collect(kill.player(), kill.npc(), SUSPICIOUS_MEMO, 1, 1, MEMOS, 1, false);
+        quests.playFound(kill.player());
+        if (allFound) {
+            items.give(kill.player(), SUSPICIOUS_CONTRACT, 1);
+            items.takeAll(kill.player(), SUSPICIOUS_MEMO);
+            kill.progress().advanceTo(SUSPICIOUS_CONTRACT_FOUND);
+        }
+    }
 
-                            if ((sum > 0) && !hasAtLeastOneQuestItem(talker, SUSPICIOUS_MEMO, SUSPICIOUS_CONTRACT)) {
-                                html = "30532-05.html";
-                            } else {
-                                final long memos = getQuestItemsCount(talker, SUSPICIOUS_MEMO);
-                                if ((memos == 0) && hasQuestItems(talker, SUSPICIOUS_CONTRACT)) {
-                                    giveAdena(talker, 1120, true);
-                                    takeItems(
-                                            talker,
-                                            -1,
-                                            SUSPICIOUS_CONTRACT); // Retail like, reward is given in 2 pieces if both
-                                    // conditions are meet.
-                                    html = "30532-10.html";
-                                } else {
-                                    if (memos == 1) {
-                                        html = "30532-08.html";
-                                    } else if (memos >= 2) {
-                                        html = "30532-09.html";
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-            case BALANKI: {
-                if (qs.isStarted()) {
-                    if (hasQuestItems(talker, SUSPICIOUS_CONTRACT)) {
-                        giveAdena(talker, 620, true);
-                        takeItems(talker, 1487, -1);
-                        html = "30533-02.html";
-                    } else {
-                        html = "30533-01.html";
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        final long necklaces = items.count(talk.player(), GOBLIN_NECKLACE);
+        final long pendants = items.count(talk.player(), GOBLIN_PENDANT);
+        final long lordPendants = items.count(talk.player(), GOBLIN_LORD_PENDANT);
+        final long sum = necklaces + pendants + lordPendants;
+        final long memos = items.count(talk.player(), SUSPICIOUS_MEMO);
+        final boolean contract = items.has(talk.player(), SUSPICIOUS_CONTRACT);
+        if (sum > 0) {
+            items.rewardAdena(
+                    talk.player(), (necklaces * 12) + (pendants * 36) + (lordPendants * 33) + (sum >= 10 ? 1000 : 0));
+            items.takeAll(talk.player(), GOBLIN_NECKLACE, GOBLIN_PENDANT, GOBLIN_LORD_PENDANT);
         }
 
-        return html;
+        if (memos == 1) {
+            talk.open("30532-08.html");
+        } else if (memos >= 2) {
+            talk.open("30532-09.html");
+        } else if (contract) {
+            // Paid apart from the necklaces, as on retail.
+            items.rewardAdena(talk.player(), 1120);
+            items.takeAll(talk.player(), SUSPICIOUS_CONTRACT);
+            talk.open("30532-10.html");
+        } else {
+            talk.open(sum > 0 ? "30532-05.html" : "30532-04.html");
+        }
+    }
+
+    private void buyContract(QuestTalk talk) {
+        if (!items.has(talk.player(), SUSPICIOUS_CONTRACT)) {
+            talk.open("30533-01.html");
+            return;
+        }
+
+        items.rewardAdena(talk.player(), 620);
+        items.takeAll(talk.player(), SUSPICIOUS_CONTRACT);
+        talk.open("30533-02.html");
     }
 }

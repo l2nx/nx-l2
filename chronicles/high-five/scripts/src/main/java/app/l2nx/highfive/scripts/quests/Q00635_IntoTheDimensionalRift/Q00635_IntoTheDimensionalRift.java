@@ -19,15 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00635_IntoTheDimensionalRift;
 
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Into the Dimensional Rift (635)<br>
  * NOTE: Dummy Quest shown in players' questlist when inside the rift
  * @author malyelfik
  */
-public class Q00635_IntoTheDimensionalRift extends Quest {
-    public Q00635_IntoTheDimensionalRift() {
-        super(635);
+@RequiredArgsConstructor
+public final class Q00635_IntoTheDimensionalRift implements Script {
+    private final Quests quests;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        // The rift itself starts and ends it, by its number.
+        quests.define(on, 635);
     }
 }
