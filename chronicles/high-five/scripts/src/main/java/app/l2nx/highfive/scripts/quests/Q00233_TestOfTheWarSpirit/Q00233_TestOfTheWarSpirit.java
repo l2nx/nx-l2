@@ -19,23 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00233_TestOfTheWarSpirit;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.Arrays;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of The War Spirit (233)
  * @author ivantotov
  */
-public class Q00233_TestOfTheWarSpirit extends Quest {
+@RequiredArgsConstructor
+public final class Q00233_TestOfTheWarSpirit implements Script {
     // NPCs
     private static final int PRIESTESS_VIVYAN = 30030;
     private static final int TRADER_SARIEN = 30436;
@@ -104,510 +111,410 @@ public class Q00233_TestOfTheWarSpirit extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int HEADS = 13;
+    private static final int BRAKIS_TROPHIES = 10;
 
-    public Q00233_TestOfTheWarSpirit() {
-        super(233);
-        addStartNpc(SEER_SOMAK);
-        addTalkId(
-                SEER_SOMAK,
-                PRIESTESS_VIVYAN,
-                TRADER_SARIEN,
-                SEER_RACOY,
-                SEER_MANAKIA,
-                SHADOW_ORIM,
-                ANCESTOR_MARTANKUS,
-                SEER_PEKIRON);
-        addKillId(
-                NOBLE_ANT,
-                NOBLE_ANT_LEADER,
-                MEDUSA,
-                PORTA,
-                EXCURO,
-                MORDERO,
-                LETO_LIZARDMAN_SHAMAN,
-                LETO_LIZARDMAN_OVERLORD,
-                TAMLIN_ORC,
-                TAMLIN_ORC_ARCHER,
-                STENOA_GORGON_QUEEN);
-        registerQuestItems(
-                VENDETTA_TOTEM,
-                TAMLIN_ORC_HEAD,
-                WARSPIRIT_TOTEM,
-                ORIMS_CONTRACT,
-                PORTAS_EYE,
-                EXCUROS_SCALE,
-                MORDEOS_TALON,
-                BRAKIS_REMAINS1,
-                PEKIRONS_TOTEM,
-                TONARS_SKULL,
-                TONARS_RIB_BONE,
-                TONARS_SPINE,
-                TONARS_ARM_BONE,
-                TONARS_THIGH_BONE,
-                TONARS_REMAINS1,
-                MANAKIAS_TOTEM,
-                HERMODTS_SKULL,
-                HERMODTS_RIB_BONE,
-                HERMODTS_SPINE,
-                HERMODTS_ARM_BONE,
-                HERMODTS_THIGH_BONE,
-                HERMODTS_REMAINS1,
-                RACOYS_TOTEM,
-                VIVIANTES_LETTER,
-                INSECT_DIAGRAM_BOOK,
-                KIRUNAS_SKULL,
-                KIRUNAS_RIB_BONE,
-                KIRUNAS_SPINE,
-                KIRUNAS_ARM_BONE,
-                KIRUNAS_THIGH_BONE,
-                KIRUNAS_REMAINS1,
-                BRAKIS_REMAINS2,
-                TONARS_REMAINS2,
-                HERMODTS_REMAINS2,
-                KIRUNAS_REMAINS2);
-    }
+    private static final int SHOW_REMAINS = 2;
+    private static final int HUNT_TAMLIN_ORCS = 3;
+    private static final int SHOW_HEADS = 4;
+    private static final int SEEK_MARTANKUS = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final Errand KIRUNA = Errand.builder()
+            .seer(SEER_RACOY)
+            .totem(RACOYS_TOTEM)
+            .remains(KIRUNAS_REMAINS1)
+            .remainsReturned(KIRUNAS_REMAINS2)
+            .parts(List.of(
+                    INSECT_DIAGRAM_BOOK,
+                    KIRUNAS_SKULL,
+                    KIRUNAS_RIB_BONE,
+                    KIRUNAS_SPINE,
+                    KIRUNAS_ARM_BONE,
+                    KIRUNAS_THIGH_BONE))
+            .offerPage("30507-01.html")
+            .acceptLink("30507-02.html")
+            .missingPage("30507-05.html")
+            .remainsPage("30507-06.html")
+            .donePage("30507-07.html")
+            .build();
+    private static final Errand HERMODT = Errand.builder()
+            .seer(SEER_MANAKIA)
+            .totem(MANAKIAS_TOTEM)
+            .remains(HERMODTS_REMAINS1)
+            .remainsReturned(HERMODTS_REMAINS2)
+            .parts(List.of(HERMODTS_SKULL, HERMODTS_RIB_BONE, HERMODTS_SPINE, HERMODTS_ARM_BONE, HERMODTS_THIGH_BONE))
+            .offerPage("30515-01.html")
+            .acceptLink("30515-02.html")
+            .missingPage("30515-03.html")
+            .remainsPage("30515-04.html")
+            .donePage("30515-05.html")
+            .build();
+    private static final Errand TONAR = Errand.builder()
+            .seer(SEER_PEKIRON)
+            .totem(PEKIRONS_TOTEM)
+            .remains(TONARS_REMAINS1)
+            .remainsReturned(TONARS_REMAINS2)
+            .parts(List.of(TONARS_SKULL, TONARS_RIB_BONE, TONARS_SPINE, TONARS_ARM_BONE, TONARS_THIGH_BONE))
+            .offerPage("30682-01.html")
+            .acceptLink("30682-02.html")
+            .missingPage("30682-03.html")
+            .remainsPage("30682-04.html")
+            .donePage("30682-05.html")
+            .build();
+    /** Brakis asks for thirty trophies of any mix instead of one of each part. */
+    private static final Errand BRAKI = Errand.builder()
+            .seer(SHADOW_ORIM)
+            .totem(ORIMS_CONTRACT)
+            .remains(BRAKIS_REMAINS1)
+            .remainsReturned(BRAKIS_REMAINS2)
+            .parts(List.of(PORTAS_EYE, EXCUROS_SCALE, MORDEOS_TALON))
+            .offerPage("30630-01.html")
+            .acceptLink("30630-04.html")
+            .missingPage("30630-05.html")
+            .remainsPage("30630-06.html")
+            .donePage("30630-07.html")
+            .build();
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 92);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30510-05e.htm";
-                    } else {
-                        htmltext = "30510-05.htm";
-                    }
-                }
-                break;
-            }
-            case "30510-05a.html":
-            case "30510-05b.html":
-            case "30510-05c.html":
-            case "30510-05d.html":
-            case "30510-05.html":
-            case "30030-02.html":
-            case "30030-03.html":
-            case "30630-02.html":
-            case "30630-03.html":
-            case "30649-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30030-04.html": {
-                if (hasQuestItems(player, RACOYS_TOTEM)
-                        && !hasAtLeastOneQuestItem(player, VIVIANTES_LETTER, INSECT_DIAGRAM_BOOK)) {
-                    giveItems(player, VIVIANTES_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30507-02.html": {
-                if (qs.isStarted()
-                        && !hasAtLeastOneQuestItem(
-                                player, RACOYS_TOTEM, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
-                    giveItems(player, RACOYS_TOTEM, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30515-02.html": {
-                if (qs.isStarted()
-                        && !hasAtLeastOneQuestItem(
-                                player, MANAKIAS_TOTEM, HERMODTS_REMAINS2, VENDETTA_TOTEM, HERMODTS_REMAINS1)) {
-                    giveItems(player, MANAKIAS_TOTEM, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30630-04.html": {
-                if (qs.isStarted()
-                        && !hasAtLeastOneQuestItem(
-                                player, ORIMS_CONTRACT, BRAKIS_REMAINS1, BRAKIS_REMAINS2, VENDETTA_TOTEM)) {
-                    giveItems(player, ORIMS_CONTRACT, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30649-03.html": {
-                if (hasQuestItems(player, TONARS_REMAINS2)) {
-                    giveAdena(player, 161806, true);
-                    giveItems(player, MARK_OF_WARSPIRIT, 1);
-                    addExpAndSp(player, 894888, 61408);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30682-02.html": {
-                if (qs.isStarted()
-                        && !hasAtLeastOneQuestItem(
-                                player, PEKIRONS_TOTEM, TONARS_REMAINS1, TONARS_REMAINS2, VENDETTA_TOTEM)) {
-                    giveItems(player, PEKIRONS_TOTEM, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+    private final Quests quests;
+    private final Items items;
 
-        return htmltext;
-    }
+    /** What one of the four seers asks for before they hand over the remains of a hero. */
+    @Builder(toBuilder = true)
+    private record Errand(
+            int seer,
+            int totem,
+            int remains,
+            int remainsReturned,
+            List<Integer> parts,
+            String offerPage,
+            String acceptLink,
+            String missingPage,
+            String remainsPage,
+            String donePage) {}
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case NOBLE_ANT:
-                case NOBLE_ANT_LEADER: {
-                    if (hasQuestItems(killer, RACOYS_TOTEM, INSECT_DIAGRAM_BOOK)) {
-                        final int i0 = getRandom(100);
-                        if (i0 > 65) {
-                            if (!hasQuestItems(killer, KIRUNAS_THIGH_BONE)) {
-                                giveItems(killer, KIRUNAS_THIGH_BONE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else if (!hasQuestItems(killer, KIRUNAS_ARM_BONE)) {
-                                giveItems(killer, KIRUNAS_ARM_BONE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            }
-                        } else if (i0 > 30) {
-                            if (!hasQuestItems(killer, KIRUNAS_SPINE)) {
-                                giveItems(killer, KIRUNAS_SPINE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            } else if (!hasQuestItems(killer, KIRUNAS_RIB_BONE)) {
-                                giveItems(killer, KIRUNAS_RIB_BONE, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            }
-                        } else if (i0 > 0) {
-                            if (!hasQuestItems(killer, KIRUNAS_SKULL)) {
-                                giveItems(killer, KIRUNAS_SKULL, 1);
-                                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case MEDUSA: {
-                    if (hasQuestItems(killer, MANAKIAS_TOTEM)) {
-                        if (!hasQuestItems(killer, HERMODTS_RIB_BONE)) {
-                            giveItems(killer, HERMODTS_RIB_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, HERMODTS_SPINE)) {
-                            giveItems(killer, HERMODTS_SPINE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, HERMODTS_ARM_BONE)) {
-                            giveItems(killer, HERMODTS_ARM_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, HERMODTS_THIGH_BONE)) {
-                            giveItems(killer, HERMODTS_THIGH_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        }
-                    }
-                    break;
-                }
-                case PORTA: {
-                    if (hasQuestItems(killer, ORIMS_CONTRACT)) {
-                        giveItemRandomly(killer, npc, PORTAS_EYE, 2, 10, 1, true);
-                    }
-                    break;
-                }
-                case EXCURO: {
-                    if (hasQuestItems(killer, ORIMS_CONTRACT)) {
-                        giveItemRandomly(killer, npc, EXCUROS_SCALE, 5, 10, 1, true);
-                    }
-                    break;
-                }
-                case MORDERO: {
-                    if (hasQuestItems(killer, ORIMS_CONTRACT)) {
-                        giveItemRandomly(killer, npc, MORDEOS_TALON, 5, 10, 1, true);
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN_SHAMAN:
-                case LETO_LIZARDMAN_OVERLORD: {
-                    if (hasQuestItems(killer, PEKIRONS_TOTEM)) {
-                        if (!hasQuestItems(killer, TONARS_SKULL)) {
-                            giveItems(killer, TONARS_SKULL, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, TONARS_RIB_BONE)) {
-                            giveItems(killer, TONARS_RIB_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, TONARS_SPINE)) {
-                            giveItems(killer, TONARS_SPINE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, TONARS_ARM_BONE)) {
-                            giveItems(killer, TONARS_ARM_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else if (!hasQuestItems(killer, TONARS_THIGH_BONE)) {
-                            giveItems(killer, TONARS_THIGH_BONE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        }
-                    }
-                    break;
-                }
-                case TAMLIN_ORC:
-                case TAMLIN_ORC_ARCHER: {
-                    if (hasQuestItems(killer, VENDETTA_TOTEM)
-                            && giveItemRandomly(killer, npc, TAMLIN_ORC_HEAD, 1, 13, 1, true)) {
-                        qs.setCond(4, true);
-                    }
-                    break;
-                }
-                case STENOA_GORGON_QUEEN: {
-                    if (hasQuestItems(killer, MANAKIAS_TOTEM) && !hasQuestItems(killer, HERMODTS_SKULL)) {
-                        giveItems(killer, HERMODTS_SKULL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 233)
+                .items(
+                        VENDETTA_TOTEM,
+                        TAMLIN_ORC_HEAD,
+                        WARSPIRIT_TOTEM,
+                        ORIMS_CONTRACT,
+                        PORTAS_EYE,
+                        EXCUROS_SCALE,
+                        MORDEOS_TALON,
+                        BRAKIS_REMAINS1,
+                        PEKIRONS_TOTEM,
+                        TONARS_SKULL,
+                        TONARS_RIB_BONE,
+                        TONARS_SPINE,
+                        TONARS_ARM_BONE,
+                        TONARS_THIGH_BONE,
+                        TONARS_REMAINS1,
+                        MANAKIAS_TOTEM,
+                        HERMODTS_SKULL,
+                        HERMODTS_RIB_BONE,
+                        HERMODTS_SPINE,
+                        HERMODTS_ARM_BONE,
+                        HERMODTS_THIGH_BONE,
+                        HERMODTS_REMAINS1,
+                        RACOYS_TOTEM,
+                        VIVIANTES_LETTER,
+                        INSECT_DIAGRAM_BOOK,
+                        KIRUNAS_SKULL,
+                        KIRUNAS_RIB_BONE,
+                        KIRUNAS_SPINE,
+                        KIRUNAS_ARM_BONE,
+                        KIRUNAS_THIGH_BONE,
+                        KIRUNAS_REMAINS1,
+                        BRAKIS_REMAINS2,
+                        TONARS_REMAINS2,
+                        HERMODTS_REMAINS2,
+                        KIRUNAS_REMAINS2);
+
+        quest.start(SEER_SOMAK)
+                .requires(player -> player.getRace() == Race.ORC, "30510-01.html")
+                .requires(player -> player.getPlayerClass() == PlayerClass.ORC_SHAMAN, "30510-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30510-03.html")
+                .offer("30510-04.htm")
+                .accept("ACCEPT", this::begin);
+
+        quest.talk(SEER_SOMAK).atAnyStep().run(this::talkToSomak);
+        quest.link(SEER_SOMAK, "30510-05.html", "30510-05a.html", "30510-05b.html", "30510-05c.html", "30510-05d.html")
+                .atAnyStep()
+                .open();
+
+        quest.talk(PRIESTESS_VIVYAN).atAnyStep().run(this::talkToVivyan);
+        quest.link(PRIESTESS_VIVYAN, "30030-02.html", "30030-03.html")
+                .atAnyStep()
+                .open();
+        quest.link(PRIESTESS_VIVYAN, "30030-04.html").atAnyStep().run(this::writeTheLetter);
+        quest.talk(TRADER_SARIEN).atAnyStep().run(this::talkToSarien);
+
+        for (Errand errand : List.of(KIRUNA, HERMODT, TONAR, BRAKI)) {
+            quest.talk(errand.seer()).atAnyStep().run(talk -> talkToSeer(talk, errand));
+            quest.link(errand.seer(), errand.acceptLink()).atAnyStep().run(click -> takeTotem(click, errand));
+        }
+        quest.link(SHADOW_ORIM, "30630-02.html", "30630-03.html").atAnyStep().open();
+
+        quest.talk(ANCESTOR_MARTANKUS).atAnyStep().run(this::talkToMartankus);
+        quest.link(ANCESTOR_MARTANKUS, "30649-02.html").atAnyStep().open();
+        quest.link(ANCESTOR_MARTANKUS, "30649-03.html").atAnyStep().run(this::reward);
+
+        quest.kill(NOBLE_ANT, NOBLE_ANT_LEADER).atAnyStep().byKiller().run(this::digUpKiruna);
+        quest.kill(MEDUSA).atAnyStep().byKiller().run(kill -> {
+            if (items.has(kill.player(), MANAKIAS_TOTEM)) {
+                findFirstMissing(kill, HERMODTS_RIB_BONE, HERMODTS_SPINE, HERMODTS_ARM_BONE, HERMODTS_THIGH_BONE);
             }
+        });
+        quest.kill(STENOA_GORGON_QUEEN).atAnyStep().byKiller().run(kill -> {
+            if (items.has(kill.player(), MANAKIAS_TOTEM)) {
+                findFirstMissing(kill, HERMODTS_SKULL);
+            }
+        });
+        quest.kill(LETO_LIZARDMAN_SHAMAN, LETO_LIZARDMAN_OVERLORD)
+                .atAnyStep()
+                .byKiller()
+                .run(kill -> {
+                    if (items.has(kill.player(), PEKIRONS_TOTEM)) {
+                        findFirstMissing(
+                                kill, TONARS_SKULL, TONARS_RIB_BONE, TONARS_SPINE, TONARS_ARM_BONE, TONARS_THIGH_BONE);
+                    }
+                });
+        huntForBraki(quest, PORTA, PORTAS_EYE, 2);
+        huntForBraki(quest, EXCURO, EXCUROS_SCALE, 5);
+        huntForBraki(quest, MORDERO, MORDEOS_TALON, 5);
+        quest.kill(TAMLIN_ORC, TAMLIN_ORC_ARCHER).atAnyStep().byKiller().run(this::takeHead);
+    }
+
+    private void huntForBraki(QuestRegistration quest, int prey, int trophy, int count) {
+        quest.kill(prey).atAnyStep().byKiller().run(kill -> {
+            if (items.has(kill.player(), ORIMS_CONTRACT)) {
+                items.collect(kill.player(), kill.npc(), trophy, count, BRAKIS_TROPHIES);
+            }
+        });
+    }
+
+    private void takeHead(QuestKill kill) {
+        if (items.has(kill.player(), VENDETTA_TOTEM)
+                && items.collect(kill.player(), kill.npc(), TAMLIN_ORC_HEAD, 1, HEADS)) {
+            kill.progress().advanceQuietlyTo(SHOW_HEADS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == SEER_SOMAK) {
-                if (player.getRace() == Race.ORC) {
-                    if (player.getPlayerClass() == PlayerClass.ORC_SHAMAN) {
-                        if (player.getLevel() < MIN_LEVEL) {
-                            htmltext = "30510-03.html";
-                        } else {
-                            htmltext = "30510-04.htm";
-                        }
-                    } else {
-                        htmltext = "30510-02.html";
-                    }
-                } else {
-                    htmltext = "30510-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case SEER_SOMAK: {
-                    if (!hasAtLeastOneQuestItem(player, VENDETTA_TOTEM, WARSPIRIT_TOTEM)) {
-                        if (hasQuestItems(
-                                player, BRAKIS_REMAINS1, HERMODTS_REMAINS1, KIRUNAS_REMAINS1, TONARS_REMAINS1)) {
-                            giveItems(player, VENDETTA_TOTEM, 1);
-                            takeItems(player, BRAKIS_REMAINS1, 1);
-                            takeItems(player, TONARS_REMAINS1, 1);
-                            takeItems(player, HERMODTS_REMAINS1, 1);
-                            takeItems(player, KIRUNAS_REMAINS1, 1);
-                            qs.setCond(3);
-                            htmltext = "30510-07.html";
-                        } else {
-                            htmltext = "30510-06.html";
-                        }
-                    } else if (hasQuestItems(player, VENDETTA_TOTEM)) {
-                        if (getQuestItemsCount(player, TAMLIN_ORC_HEAD) < 13) {
-                            htmltext = "30510-08.html";
-                        } else {
-                            takeItems(player, VENDETTA_TOTEM, 1);
-                            giveItems(player, WARSPIRIT_TOTEM, 1);
-                            giveItems(player, BRAKIS_REMAINS2, 1);
-                            giveItems(player, TONARS_REMAINS2, 1);
-                            giveItems(player, HERMODTS_REMAINS2, 1);
-                            giveItems(player, KIRUNAS_REMAINS2, 1);
-                            qs.setCond(5);
-                            htmltext = "30510-09.html";
-                        }
-                    } else if (hasQuestItems(player, WARSPIRIT_TOTEM)) {
-                        htmltext = "30510-10.html";
-                    }
-                    break;
-                }
-                case PRIESTESS_VIVYAN: {
-                    if (hasQuestItems(player, RACOYS_TOTEM)
-                            && !hasAtLeastOneQuestItem(player, VIVIANTES_LETTER, INSECT_DIAGRAM_BOOK)) {
-                        htmltext = "30030-01.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM, VIVIANTES_LETTER)
-                            && !hasQuestItems(player, INSECT_DIAGRAM_BOOK)) {
-                        htmltext = "30030-05.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM, INSECT_DIAGRAM_BOOK)
-                            && !hasQuestItems(player, VIVIANTES_LETTER)) {
-                        htmltext = "30030-06.html";
-                    } else if (!hasQuestItems(player, RACOYS_TOTEM)
-                            && hasAtLeastOneQuestItem(player, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30030-07.html";
-                    }
-                    break;
-                }
-                case TRADER_SARIEN: {
-                    if (hasQuestItems(player, RACOYS_TOTEM, VIVIANTES_LETTER)
-                            && !hasQuestItems(player, INSECT_DIAGRAM_BOOK)) {
-                        takeItems(player, VIVIANTES_LETTER, 1);
-                        giveItems(player, INSECT_DIAGRAM_BOOK, 1);
-                        htmltext = "30436-01.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM, INSECT_DIAGRAM_BOOK)
-                            && !hasQuestItems(player, VIVIANTES_LETTER)) {
-                        htmltext = "30436-02.html";
-                    } else if (!hasQuestItems(player, RACOYS_TOTEM)
-                            && hasAtLeastOneQuestItem(player, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30436-03.html";
-                    }
-                    break;
-                }
-                case SEER_RACOY: {
-                    if (!hasAtLeastOneQuestItem(
-                            player, RACOYS_TOTEM, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30507-01.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM)
-                            && !hasAtLeastOneQuestItem(player, VIVIANTES_LETTER, INSECT_DIAGRAM_BOOK)) {
-                        htmltext = "30507-03.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM, VIVIANTES_LETTER)
-                            && !hasQuestItems(player, INSECT_DIAGRAM_BOOK)) {
-                        htmltext = "30507-04.html";
-                    } else if (hasQuestItems(player, RACOYS_TOTEM, INSECT_DIAGRAM_BOOK)
-                            && !hasQuestItems(player, VIVIANTES_LETTER)) {
-                        if (hasQuestItems(
-                                player,
-                                KIRUNAS_SKULL,
-                                KIRUNAS_RIB_BONE,
-                                KIRUNAS_SPINE,
-                                KIRUNAS_ARM_BONE,
-                                KIRUNAS_THIGH_BONE)) {
-                            takeItems(player, RACOYS_TOTEM, 1);
-                            takeItems(player, INSECT_DIAGRAM_BOOK, 1);
-                            takeItems(player, KIRUNAS_SKULL, 1);
-                            takeItems(player, KIRUNAS_RIB_BONE, 1);
-                            takeItems(player, KIRUNAS_SPINE, 1);
-                            takeItems(player, KIRUNAS_ARM_BONE, 1);
-                            takeItems(player, KIRUNAS_THIGH_BONE, 1);
-                            giveItems(player, KIRUNAS_REMAINS1, 1);
-                            if (hasQuestItems(player, BRAKIS_REMAINS1, HERMODTS_REMAINS1, TONARS_REMAINS1)) {
-                                qs.setCond(2);
-                            }
-
-                            htmltext = "30507-06.html";
-                        } else {
-                            htmltext = "30507-05.html";
-                        }
-                    } else if (!hasQuestItems(player, RACOYS_TOTEM)
-                            && hasAtLeastOneQuestItem(player, KIRUNAS_REMAINS1, KIRUNAS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30507-07.html";
-                    }
-                    break;
-                }
-                case SEER_MANAKIA: {
-                    if (!hasAtLeastOneQuestItem(
-                            player, MANAKIAS_TOTEM, HERMODTS_REMAINS2, VENDETTA_TOTEM, HERMODTS_REMAINS1)) {
-                        htmltext = "30515-01.html";
-                    } else if (hasQuestItems(player, MANAKIAS_TOTEM)) {
-                        if (hasQuestItems(
-                                player,
-                                HERMODTS_SKULL,
-                                HERMODTS_RIB_BONE,
-                                HERMODTS_SPINE,
-                                HERMODTS_ARM_BONE,
-                                HERMODTS_THIGH_BONE)) {
-                            takeItems(player, MANAKIAS_TOTEM, 1);
-                            takeItems(player, HERMODTS_SKULL, 1);
-                            takeItems(player, HERMODTS_RIB_BONE, 1);
-                            takeItems(player, HERMODTS_SPINE, 1);
-                            takeItems(player, HERMODTS_ARM_BONE, 1);
-                            takeItems(player, HERMODTS_THIGH_BONE, 1);
-                            giveItems(player, HERMODTS_REMAINS1, 1);
-                            if (hasQuestItems(player, BRAKIS_REMAINS1, KIRUNAS_REMAINS1, TONARS_REMAINS1)) {
-                                qs.setCond(2);
-                            }
-
-                            htmltext = "30515-04.html";
-                        } else {
-                            htmltext = "30515-03.html";
-                        }
-                    } else if (!hasQuestItems(player, MANAKIAS_TOTEM)
-                            && hasAtLeastOneQuestItem(player, HERMODTS_REMAINS1, HERMODTS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30515-05.html";
-                    }
-                    break;
-                }
-                case SHADOW_ORIM: {
-                    if (!hasAtLeastOneQuestItem(
-                            player, ORIMS_CONTRACT, BRAKIS_REMAINS1, BRAKIS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30630-01.html";
-                    } else if (hasQuestItems(player, ORIMS_CONTRACT)) {
-                        if ((getQuestItemsCount(player, PORTAS_EYE)
-                                        + getQuestItemsCount(player, EXCUROS_SCALE)
-                                        + getQuestItemsCount(player, MORDEOS_TALON))
-                                < 30) {
-                            htmltext = "30630-05.html";
-                        } else {
-                            takeItems(player, ORIMS_CONTRACT, 1);
-                            takeItems(player, PORTAS_EYE, -1);
-                            takeItems(player, EXCUROS_SCALE, -1);
-                            takeItems(player, MORDEOS_TALON, -1);
-                            giveItems(player, BRAKIS_REMAINS1, 1);
-                            if (hasQuestItems(player, HERMODTS_REMAINS1, KIRUNAS_REMAINS1, TONARS_REMAINS1)) {
-                                qs.setCond(2);
-                            }
-
-                            htmltext = "30630-06.html";
-                        }
-                    } else if (!hasQuestItems(player, ORIMS_CONTRACT)
-                            && hasAtLeastOneQuestItem(player, BRAKIS_REMAINS1, BRAKIS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30630-07.html";
-                    }
-                    break;
-                }
-                case ANCESTOR_MARTANKUS: {
-                    if (hasQuestItems(player, WARSPIRIT_TOTEM)) {
-                        htmltext = "30649-01.html";
-                    }
-                    break;
-                }
-                case SEER_PEKIRON: {
-                    if (!hasAtLeastOneQuestItem(
-                            player, PEKIRONS_TOTEM, TONARS_REMAINS1, TONARS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30682-01.html";
-                    } else if (hasQuestItems(player, PEKIRONS_TOTEM)) {
-                        if (hasQuestItems(
-                                player,
-                                TONARS_SKULL,
-                                TONARS_RIB_BONE,
-                                TONARS_SPINE,
-                                TONARS_ARM_BONE,
-                                TONARS_THIGH_BONE)) {
-                            takeItems(player, PEKIRONS_TOTEM, 1);
-                            takeItems(player, TONARS_SKULL, 1);
-                            takeItems(player, TONARS_RIB_BONE, 1);
-                            takeItems(player, TONARS_SPINE, 1);
-                            takeItems(player, TONARS_ARM_BONE, 1);
-                            takeItems(player, TONARS_THIGH_BONE, 1);
-                            giveItems(player, TONARS_REMAINS1, 1);
-                            if (hasQuestItems(player, BRAKIS_REMAINS1, HERMODTS_REMAINS1, KIRUNAS_REMAINS1)) {
-                                qs.setCond(2);
-                            }
-
-                            htmltext = "30682-04.html";
-                        } else {
-                            htmltext = "30682-03.html";
-                        }
-                    } else if (!hasQuestItems(player, PEKIRONS_TOTEM)
-                            && hasAtLeastOneQuestItem(player, TONARS_REMAINS1, TONARS_REMAINS2, VENDETTA_TOTEM)) {
-                        htmltext = "30682-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == SEER_SOMAK) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void digUpKiruna(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.hasAll(player, RACOYS_TOTEM, INSECT_DIAGRAM_BOOK)) {
+            return;
         }
 
-        return htmltext;
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll > 65) {
+            findFirstMissing(kill, KIRUNAS_THIGH_BONE, KIRUNAS_ARM_BONE);
+        } else if (roll > 30) {
+            findFirstMissing(kill, KIRUNAS_SPINE, KIRUNAS_RIB_BONE);
+        } else if (roll > 0) {
+            findFirstMissing(kill, KIRUNAS_SKULL);
+        }
+    }
+
+    private void findFirstMissing(QuestKill kill, int... bones) {
+        Arrays.stream(bones)
+                .filter(bone -> !items.has(kill.player(), bone))
+                .findFirst()
+                .ifPresent(bone -> {
+                    items.give(kill.player(), bone, 1);
+                    quests.playMilestone(kill.player());
+                });
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 92);
+            SecondClassDiamonds.given(player);
+            click.open("30510-05e.htm");
+        } else {
+            click.open("30510-05.htm");
+        }
+    }
+
+    private void talkToSomak(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, VENDETTA_TOTEM)) {
+            if (items.count(player, TAMLIN_ORC_HEAD) < HEADS) {
+                talk.open("30510-08.html");
+            } else {
+                items.take(player, VENDETTA_TOTEM, 1);
+                items.give(player, WARSPIRIT_TOTEM, 1);
+                items.give(player, BRAKIS_REMAINS2, 1);
+                items.give(player, TONARS_REMAINS2, 1);
+                items.give(player, HERMODTS_REMAINS2, 1);
+                items.give(player, KIRUNAS_REMAINS2, 1);
+                talk.progress().advanceQuietlyTo(SEEK_MARTANKUS);
+                talk.open("30510-09.html");
+            }
+        } else if (items.has(player, WARSPIRIT_TOTEM)) {
+            talk.open("30510-10.html");
+        } else if (hasAllRemains(player)) {
+            items.give(player, VENDETTA_TOTEM, 1);
+            items.take(player, BRAKIS_REMAINS1, 1);
+            items.take(player, TONARS_REMAINS1, 1);
+            items.take(player, HERMODTS_REMAINS1, 1);
+            items.take(player, KIRUNAS_REMAINS1, 1);
+            talk.progress().advanceQuietlyTo(HUNT_TAMLIN_ORCS);
+            talk.open("30510-07.html");
+        } else {
+            talk.open("30510-06.html");
+        }
+    }
+
+    private boolean hasAllRemains(Player player) {
+        return items.hasAll(player, BRAKIS_REMAINS1, HERMODTS_REMAINS1, KIRUNAS_REMAINS1, TONARS_REMAINS1);
+    }
+
+    private boolean isDone(Player player, Errand errand) {
+        return items.has(player, errand.remains())
+                || items.has(player, errand.remainsReturned())
+                || items.has(player, VENDETTA_TOTEM);
+    }
+
+    private void takeTotem(QuestClick click, Errand errand) {
+        final Player player = click.player();
+        if (!items.has(player, errand.totem()) && !isDone(player, errand)) {
+            items.give(player, errand.totem(), 1);
+            click.open(errand.acceptLink());
+        }
+    }
+
+    private void talkToSeer(QuestTalk talk, Errand errand) {
+        final Player player = talk.player();
+        if (items.has(player, errand.totem())) {
+            if (errand.equals(KIRUNA)) {
+                talkAboutTheDiagram(talk);
+            } else {
+                takeRemains(talk, errand);
+            }
+        } else if (isDone(player, errand)) {
+            talk.open(errand.donePage());
+        } else {
+            talk.open(errand.offerPage());
+        }
+    }
+
+    /** Before the bones, Racoy sends for a book with the diagram of an insect. */
+    private void talkAboutTheDiagram(QuestTalk talk) {
+        final boolean letter = items.has(talk.player(), VIVIANTES_LETTER);
+        final boolean book = items.has(talk.player(), INSECT_DIAGRAM_BOOK);
+        if (!letter && !book) {
+            talk.open("30507-03.html");
+        } else if (!book) {
+            talk.open("30507-04.html");
+        } else if (!letter) {
+            takeRemains(talk, KIRUNA);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeRemains(QuestTalk talk, Errand errand) {
+        final Player player = talk.player();
+        final boolean braki = errand.equals(BRAKI);
+        final boolean gathered = braki
+                ? errand.parts().stream()
+                                .mapToLong(part -> items.count(player, part))
+                                .sum()
+                        >= 3 * BRAKIS_TROPHIES
+                : errand.parts().stream().allMatch(part -> items.has(player, part));
+        if (!gathered) {
+            talk.open(errand.missingPage());
+            return;
+        }
+
+        items.take(player, errand.totem(), 1);
+        for (int part : errand.parts()) {
+            if (braki) {
+                items.takeAll(player, part);
+            } else {
+                items.take(player, part, 1);
+            }
+        }
+        items.give(player, errand.remains(), 1);
+        if (hasAllRemains(player)) {
+            talk.progress().advanceQuietlyTo(SHOW_REMAINS);
+        }
+        talk.open(errand.remainsPage());
+    }
+
+    private void talkToVivyan(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, RACOYS_TOTEM)) {
+            talkAfterKiruna(talk, "30030-07.html");
+        } else if (items.has(player, VIVIANTES_LETTER)) {
+            if (items.has(player, INSECT_DIAGRAM_BOOK)) {
+                talk.openNothingHere();
+            } else {
+                talk.open("30030-05.html");
+            }
+        } else {
+            talk.open(items.has(player, INSECT_DIAGRAM_BOOK) ? "30030-06.html" : "30030-01.html");
+        }
+    }
+
+    private void writeTheLetter(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, RACOYS_TOTEM)
+                && !items.has(player, VIVIANTES_LETTER)
+                && !items.has(player, INSECT_DIAGRAM_BOOK)) {
+            items.give(player, VIVIANTES_LETTER, 1);
+            click.open("30030-04.html");
+        }
+    }
+
+    private void talkToSarien(QuestTalk talk) {
+        final Player player = talk.player();
+        final boolean letter = items.has(player, VIVIANTES_LETTER);
+        final boolean book = items.has(player, INSECT_DIAGRAM_BOOK);
+        if (!items.has(player, RACOYS_TOTEM)) {
+            talkAfterKiruna(talk, "30436-03.html");
+        } else if (letter && !book) {
+            items.take(player, VIVIANTES_LETTER, 1);
+            items.give(player, INSECT_DIAGRAM_BOOK, 1);
+            talk.open("30436-01.html");
+        } else if (book && !letter) {
+            talk.open("30436-02.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void talkAfterKiruna(QuestTalk talk, String page) {
+        if (isDone(talk.player(), KIRUNA)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void talkToMartankus(QuestTalk talk) {
+        if (items.has(talk.player(), WARSPIRIT_TOTEM)) {
+            talk.open("30649-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, TONARS_REMAINS2)) {
+            return;
+        }
+
+        items.rewardAdena(player, 161806);
+        items.give(player, MARK_OF_WARSPIRIT, 1);
+        quests.rewardExperience(player, 894888, 61408);
+        click.progress().finish();
+        quests.celebrate(player);
+        click.open("30649-03.html");
     }
 }

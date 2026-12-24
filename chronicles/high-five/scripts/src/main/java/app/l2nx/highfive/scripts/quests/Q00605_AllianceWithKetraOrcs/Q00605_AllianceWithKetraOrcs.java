@@ -19,80 +19,49 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00605_AllianceWithKetraOrcs;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.alliance.Alliance;
+import app.l2nx.highfive.scripts.quests.alliance.Alliance.Badge;
+import app.l2nx.highfive.scripts.quests.alliance.AllianceCourse;
+import java.util.List;
 import java.util.Map;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Alliance with Ketra Orcs (605)
  * @author malyelfik
  */
-public class Q00605_AllianceWithKetraOrcs extends Quest {
-    private static class DropInfo {
-        @Getter
-        private final int chance;
-
-        @Getter
-        private final int minCond;
-
-        @Getter
-        private final int itemId;
-
-        public DropInfo(int chance, int minCond) {
-            this.chance = chance;
-            this.minCond = minCond;
-            switch (this.minCond) {
-                case 1: {
-                    itemId = VARKA_BADGE_SOLDIER;
-                    break;
-                }
-                case 2: {
-                    itemId = VARKA_BADGE_OFFICER;
-                    break;
-                }
-                default: {
-                    itemId = VARKA_BADGE_CAPTAIN;
-                    break;
-                }
-            }
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00605_AllianceWithKetraOrcs implements Script {
     // NPC
     private static final int WAHKAN = 31371;
 
     // Monsters
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(21350, new DropInfo(500, 1)); // Varka Silenos Recruit
-        MOBS.put(21351, new DropInfo(500, 1)); // Varka Silenos Footman
-        MOBS.put(21353, new DropInfo(509, 1)); // Varka Silenos Scout
-        MOBS.put(21354, new DropInfo(521, 1)); // Varka Silenos Hunter
-        MOBS.put(21355, new DropInfo(519, 1)); // Varka Silenos Shaman
-        MOBS.put(21357, new DropInfo(500, 2)); // Varka Silenos Priest
-        MOBS.put(21358, new DropInfo(500, 2)); // Varka Silenos Warrior
-        MOBS.put(21360, new DropInfo(509, 2)); // Varka Silenos Medium
-        MOBS.put(21361, new DropInfo(518, 2)); // Varka Silenos Magus
-        MOBS.put(21362, new DropInfo(518, 2)); // Varka Silenos Officer
-        MOBS.put(21364, new DropInfo(527, 2)); // Varka Silenos Seer
-        MOBS.put(21365, new DropInfo(500, 3)); // Varka Silenos Great Magus
-        MOBS.put(21366, new DropInfo(500, 3)); // Varka Silenos General
-        MOBS.put(21368, new DropInfo(508, 3)); // Varka Silenos Great Seer
-        MOBS.put(21369, new DropInfo(628, 2)); // Varka's Commander
-        MOBS.put(21370, new DropInfo(604, 2)); // Varka's Elite Guard
-        MOBS.put(21371, new DropInfo(627, 3)); // Varka's Head Magus
-        MOBS.put(21372, new DropInfo(604, 3)); // Varka's Head Guard
-        MOBS.put(21373, new DropInfo(649, 3)); // Varka's Prophet
-        MOBS.put(21374, new DropInfo(626, 3)); // Prophet's Guard
-        MOBS.put(21375, new DropInfo(626, 3)); // Disciple of Prophet
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_SOLDIER_BADGE = Map.of(
+            21350, 0.500, // Varka Silenos Recruit
+            21351, 0.500, // Varka Silenos Footman
+            21353, 0.509, // Varka Silenos Scout
+            21354, 0.521, // Varka Silenos Hunter
+            21355, 0.519); // Varka Silenos Shaman
+    private static final Map<Integer, Double> CHANCES_OF_AN_OFFICER_BADGE = Map.of(
+            21357, 0.500, // Varka Silenos Priest
+            21358, 0.500, // Varka Silenos Warrior
+            21360, 0.509, // Varka Silenos Medium
+            21361, 0.518, // Varka Silenos Magus
+            21362, 0.518, // Varka Silenos Officer
+            21364, 0.527, // Varka Silenos Seer
+            21369, 0.628, // Varka's Commander
+            21370, 0.604); // Varka's Elite Guard
+    private static final Map<Integer, Double> CHANCES_OF_A_CAPTAIN_BADGE = Map.of(
+            21365, 0.500, // Varka Silenos Great Magus
+            21366, 0.500, // Varka Silenos General
+            21368, 0.508, // Varka Silenos Great Seer
+            21371, 0.627, // Varka's Head Magus
+            21372, 0.604, // Varka's Head Guard
+            21373, 0.649, // Varka's Prophet
+            21374, 0.626, // Prophet's Guard
+            21375, 0.626); // Disciple of Prophet
 
     // Items
     private static final int VARKA_BADGE_SOLDIER = 7216;
@@ -100,263 +69,36 @@ public class Q00605_AllianceWithKetraOrcs extends Quest {
     private static final int VARKA_BADGE_CAPTAIN = 7218;
     private static final int VALOR_TOTEM = 7219;
     private static final int WISDOM_TOTEM = 7220;
-    private static final int[] KETRA_MARKS = {
-        7211, // Mark of Ketra's Alliance - Level 1
-        7212, // Mark of Ketra's Alliance - Level 2
-        7213, // Mark of Ketra's Alliance - Level 3
-        7214, // Mark of Ketra's Alliance - Level 4
-        7215, // Mark of Ketra's Alliance - Level 5
-    };
-    private static final int[] VARKA_MARKS = {
-        7221, // Mark of Varka's Alliance - Level 1
-        7222, // Mark of Varka's Alliance - Level 2
-        7223, // Mark of Varka's Alliance - Level 3
-        7224, // Mark of Varka's Alliance - Level 4
-        7225, // Mark of Varka's Alliance - Level 5
-    };
+    private static final List<Integer> KETRA_MARKS = List.of(
+            7211, // Mark of Ketra's Alliance - Level 1
+            7212, // Mark of Ketra's Alliance - Level 2
+            7213, // Mark of Ketra's Alliance - Level 3
+            7214, // Mark of Ketra's Alliance - Level 4
+            7215); // Mark of Ketra's Alliance - Level 5
+    private static final List<Integer> VARKA_MARKS = List.of(
+            7221, // Mark of Varka's Alliance - Level 1
+            7222, // Mark of Varka's Alliance - Level 2
+            7223, // Mark of Varka's Alliance - Level 3
+            7224, // Mark of Varka's Alliance - Level 4
+            7225); // Mark of Varka's Alliance - Level 5
 
-    // Misc
-    private static final int MIN_LEVEL = 74;
-    private static final int[] SOLDIER_BADGE_COUNT = {
-        100, // cond 1
-        200, // cond 2
-        300, // cond 3
-        300, // cond 4
-        400, // cond 5
-    };
-    private static final int[] OFFICER_BADGE_COUNT = {
-        0, // cond 1
-        100, // cond 2
-        200, // cond 3
-        300, // cond 4
-        400, // cond 5
-    };
-    private static final int[] CAPTAIN_BADGE_COUNT = {
-        0, // cond 1
-        0, // cond 2
-        100, // cond 3
-        200, // cond 4
-        200, // cond 5
-    };
+    private static final Alliance ALLIANCE = Alliance.builder()
+            .questId(605)
+            .npc(WAHKAN)
+            .badges(List.of(
+                    new Badge(VARKA_BADGE_SOLDIER, CHANCES_OF_A_SOLDIER_BADGE),
+                    new Badge(VARKA_BADGE_OFFICER, CHANCES_OF_AN_OFFICER_BADGE),
+                    new Badge(VARKA_BADGE_CAPTAIN, CHANCES_OF_A_CAPTAIN_BADGE)))
+            .marks(KETRA_MARKS)
+            .enemyMarks(VARKA_MARKS)
+            .totemOfValor(VALOR_TOTEM)
+            .totemOfWisdom(WISDOM_TOTEM)
+            .build();
 
-    public Q00605_AllianceWithKetraOrcs() {
-        super(605);
-        addStartNpc(WAHKAN);
-        addTalkId(WAHKAN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(VARKA_BADGE_SOLDIER, VARKA_BADGE_OFFICER, VARKA_BADGE_CAPTAIN);
-    }
-
-    private boolean canGetItem(QuestState qs, int itemId) {
-        int count = 0;
-        switch (itemId) {
-            case VARKA_BADGE_SOLDIER: {
-                count = SOLDIER_BADGE_COUNT[qs.getCond() - 1];
-                break;
-            }
-            case VARKA_BADGE_OFFICER: {
-                count = OFFICER_BADGE_COUNT[qs.getCond() - 1];
-                break;
-            }
-            case VARKA_BADGE_CAPTAIN: {
-                count = CAPTAIN_BADGE_COUNT[qs.getCond() - 1];
-                break;
-            }
-        }
-
-        return getQuestItemsCount(qs.getPlayer(), itemId) < count;
-    }
+    private final AllianceCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31371-12a.html":
-            case "31371-12b.html":
-            case "31371-25.html": {
-                break;
-            }
-            case "31371-04.htm": {
-                if (hasAtLeastOneQuestItem(player, VARKA_MARKS)) {
-                    return "31371-03.htm";
-                }
-
-                qs.setState(State.STARTED);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
-                for (int i = 0; i < KETRA_MARKS.length; i++) {
-                    if (hasQuestItems(player, KETRA_MARKS[i])) {
-                        qs.setCond(i + 2);
-                        return "31371-0" + (i + 5) + ".htm";
-                    }
-                }
-
-                qs.setCond(1);
-                break;
-            }
-            case "31371-12.html": {
-                if (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) < SOLDIER_BADGE_COUNT[0]) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(player, VARKA_BADGE_SOLDIER, -1);
-                giveItems(player, KETRA_MARKS[0], 1);
-                qs.setCond(2, true);
-                break;
-            }
-            case "31371-15.html": {
-                if ((getQuestItemsCount(player, VARKA_BADGE_SOLDIER) < SOLDIER_BADGE_COUNT[1])
-                        || (getQuestItemsCount(player, VARKA_BADGE_OFFICER) < OFFICER_BADGE_COUNT[1])) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(player, -1, VARKA_BADGE_SOLDIER, VARKA_BADGE_OFFICER, KETRA_MARKS[0]);
-                giveItems(player, KETRA_MARKS[1], 1);
-                qs.setCond(3, true);
-                break;
-            }
-            case "31371-18.html": {
-                if ((getQuestItemsCount(player, VARKA_BADGE_SOLDIER) < SOLDIER_BADGE_COUNT[2])
-                        || (getQuestItemsCount(player, VARKA_BADGE_OFFICER) < OFFICER_BADGE_COUNT[2])
-                        || (getQuestItemsCount(player, VARKA_BADGE_CAPTAIN) < CAPTAIN_BADGE_COUNT[2])) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(player, -1, VARKA_BADGE_SOLDIER, VARKA_BADGE_OFFICER, VARKA_BADGE_CAPTAIN, KETRA_MARKS[1]);
-                giveItems(player, KETRA_MARKS[2], 1);
-                qs.setCond(4, true);
-                break;
-            }
-            case "31371-21.html": {
-                if (!hasQuestItems(player, VALOR_TOTEM)
-                        || (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) < SOLDIER_BADGE_COUNT[3])
-                        || (getQuestItemsCount(player, VARKA_BADGE_OFFICER) < OFFICER_BADGE_COUNT[3])
-                        || (getQuestItemsCount(player, VARKA_BADGE_CAPTAIN) < CAPTAIN_BADGE_COUNT[3])) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(
-                        player,
-                        -1,
-                        VARKA_BADGE_SOLDIER,
-                        VARKA_BADGE_OFFICER,
-                        VARKA_BADGE_CAPTAIN,
-                        VALOR_TOTEM,
-                        KETRA_MARKS[2]);
-                giveItems(player, KETRA_MARKS[3], 1);
-                qs.setCond(5, true);
-                break;
-            }
-            case "31371-26.html": {
-                takeItems(player, -1, KETRA_MARKS);
-                takeItems(player, -1, VALOR_TOTEM, WISDOM_TOTEM);
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
-        if (qs != null) {
-            final Player member = qs.getPlayer();
-            final DropInfo info = MOBS.get(npc.getId());
-            if ((qs.getCond() >= info.getMinCond())
-                    && (qs.getCond() < 6)
-                    && canGetItem(qs, info.getItemId())
-                    && (getRandom(1000) < info.getChance())) {
-                collectItems(member, info.getItemId(), 1);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "31371-01.htm" : "31371-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) >= SOLDIER_BADGE_COUNT[0])
-                                ? "31371-11.html"
-                                : "31371-10.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = (hasQuestItems(player, KETRA_MARKS[0])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) >= SOLDIER_BADGE_COUNT[1])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_OFFICER) >= OFFICER_BADGE_COUNT[1]))
-                                ? "31371-14.html"
-                                : "31371-13.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = (hasQuestItems(player, KETRA_MARKS[1])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) >= SOLDIER_BADGE_COUNT[2])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_OFFICER) >= OFFICER_BADGE_COUNT[2])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_CAPTAIN) >= CAPTAIN_BADGE_COUNT[2]))
-                                ? "31371-17.html"
-                                : "31371-16.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = (hasQuestItems(player, KETRA_MARKS[2], VALOR_TOTEM)
-                                        && (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) >= SOLDIER_BADGE_COUNT[3])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_OFFICER) >= OFFICER_BADGE_COUNT[3])
-                                        && (getQuestItemsCount(player, VARKA_BADGE_CAPTAIN) >= CAPTAIN_BADGE_COUNT[3]))
-                                ? "31371-20.html"
-                                : "31371-19.html";
-                        break;
-                    }
-                    case 5: {
-                        if (!hasQuestItems(player, KETRA_MARKS[3])
-                                || !hasQuestItems(player, WISDOM_TOTEM)
-                                || (getQuestItemsCount(player, VARKA_BADGE_SOLDIER) < SOLDIER_BADGE_COUNT[4])
-                                || (getQuestItemsCount(player, VARKA_BADGE_OFFICER) < OFFICER_BADGE_COUNT[4])
-                                || (getQuestItemsCount(player, VARKA_BADGE_CAPTAIN) < CAPTAIN_BADGE_COUNT[4])) {
-                            return "31371-22.html";
-                        }
-
-                        qs.setCond(6, true);
-                        takeItems(
-                                player,
-                                -1,
-                                VARKA_BADGE_SOLDIER,
-                                VARKA_BADGE_OFFICER,
-                                VARKA_BADGE_CAPTAIN,
-                                WISDOM_TOTEM,
-                                KETRA_MARKS[3]);
-                        giveItems(player, KETRA_MARKS[4], 1);
-                        htmltext = "31371-23.html";
-                        break;
-                    }
-                    case 6: {
-                        if (hasQuestItems(player, KETRA_MARKS[4])) {
-                            htmltext = "31371-24.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, ALLIANCE);
     }
 }
