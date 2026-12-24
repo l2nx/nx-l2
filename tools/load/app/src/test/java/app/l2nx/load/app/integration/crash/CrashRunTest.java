@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.database.PostgresDatabase;
+import app.l2nx.engine.core.loop.LongPassLine;
 import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.GroundItem;
 import app.l2nx.load.app.integration.client.HeldItem;
@@ -307,7 +308,6 @@ class CrashRunTest {
     private static final int LINES_OF_A_PLACE = 12;
 
     private static final String PORT_IS_OPEN = ": Started HighFiveApplication in ";
-    private static final Pattern LONG_PASS = Pattern.compile(".*Loop world pass .* on the CPU ([\\d.]+) ms;.*");
     /** Everybody comes at once here to a server that has just started, and the first of all costs up to 60. */
     private static final double MAX_CPU_MILLIS_OF_A_PASS = 100;
 
@@ -3937,14 +3937,16 @@ class CrashRunTest {
             for (Path file : logs.filter(log -> log.getFileName().toString().startsWith("game-"))
                     .sorted()
                     .toList()) {
-                try (Stream<String> lines = Files.lines(file, StandardCharsets.ISO_8859_1)) {
-                    lines.dropWhile(line -> !line.contains(PORT_IS_OPEN))
-                            .filter(line -> LONG_PASS
-                                    .matcher(line)
-                                    .results()
-                                    .anyMatch(pass -> Double.parseDouble(pass.group(1)) > MAX_CPU_MILLIS_OF_A_PASS))
-                            .forEach(line -> tooMuch.add(file.getFileName() + ": " + line));
-                }
+                final List<String> lines = Files.readAllLines(file, StandardCharsets.ISO_8859_1);
+                final List<String> open = lines.stream()
+                        .dropWhile(line -> !line.contains(PORT_IS_OPEN))
+                        .toList();
+                assertThat(open)
+                        .as("what %s says once the port is open", file.getFileName())
+                        .isNotEmpty();
+                open.stream()
+                        .filter(line -> LongPassLine.cpuMillis(line).orElse(0) > MAX_CPU_MILLIS_OF_A_PASS)
+                        .forEach(line -> tooMuch.add(file.getFileName() + ": " + line));
             }
         }
         assertThat(tooMuch)
