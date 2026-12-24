@@ -202,7 +202,7 @@ public class Npc extends Creature {
     public Npc(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.Npc);
-        initCharStatusUpdateValues();
+        vitals().beginHpBar(getMaxHp());
 
         leftHandItem = getTemplate().getLHandId();
         rightHandItem = getTemplate().getRHandId();
