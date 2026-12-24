@@ -99,7 +99,7 @@ class ServerTextArchitectureTest {
                     "managers.WalkingManager",
                     "mechanics.script.LongTimeEvent",
                     "scripts.custom.FactionSystem.FactionSystem",
-                    "scripts.conquerablehalls.RainbowSpringsChateau.RainbowSpringsChateau"),
+                    "scripts.conquerablehalls.RainbowGames"),
             Reason.NO_WORDS,
             Set.of(
                     "scripts.ai.areas.PrimevalIsle.PrimevalIsle",

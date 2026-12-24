@@ -31,11 +31,13 @@ import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.model.QuestStates;
@@ -158,6 +160,11 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {
         fire(npc, new OnAttackableAttack(attacker, npc, 1, null, bySummon));
+    }
+
+    /** The NPC sees the skill, which is meant for it. */
+    public void cast(Player caster, Npc npc, Skill skill) {
+        fire(npc, new OnNpcSkillSee(npc, caster, skill, List.of(npc), false));
     }
 
     public void kill(Player killer, int npcId) {

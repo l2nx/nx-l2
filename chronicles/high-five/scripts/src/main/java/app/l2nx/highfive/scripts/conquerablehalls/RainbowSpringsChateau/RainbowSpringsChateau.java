@@ -26,61 +26,49 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.mechanics.siege.SiegeClan;
-import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.mechanics.siege.clanhalls.OwnerInSiege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
-import app.l2nx.highfive.script.OldScriptEvents;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.conquerablehalls.RainbowArenas;
+import app.l2nx.highfive.scripts.conquerablehalls.RainbowGames;
+import app.l2nx.highfive.scripts.conquerablehalls.RainbowRegistrations;
+import app.l2nx.highfive.scripts.conquerablehalls.RainbowWord;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.time.DateFormatUtils;
 
 /**
+ * The siege of Rainbow Springs is a contest: clans pay War Decrees for one of four arenas, and the first to break the gourd in
+ * its arena has the hall.
+ *
  * @author LordWinter
  */
-@Slf4j
-@SingleWriter
-public class RainbowSpringsChateau extends ClanHallSiegeEngine {
-    private static final DateTimeFormatter SIMPLE_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy");
+public final class RainbowSpringsChateau implements Script {
+    private static final int MESSENGER = 35604;
+    private static final int COORDINATOR = 35603;
+    private static final int[] YETIS = {35596, 35597, 35598, 35599};
+    private static final int[] GOURDS = {35588, 35589, 35590, 35591};
+    private static final int CHEST = 35593;
+    private static final int WAR_DECREE = 8034;
+    private static final int LEAST_CLAN_LEVEL = 3;
+    private static final int LEAST_MEMBERS = 5;
 
     /** After a restart the way into the arenas is open again for a while; ten minutes more are left for the games. */
     private static final HallSiegeKind KIND = HallSiegeKind.builder()
@@ -89,340 +77,136 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             .leastTimeToGoOn(ClanHallSiege.TIME_TO_GET_READY.plusMinutes(10))
             .readyAfterRestart(ClanHallSiege.TIME_TO_GET_READY)
             .gatesCanBeAttacked(true)
+            .contest(true)
             .build();
 
-    private static final int WAR_DECREES = 8034;
-    private static final int RAINBOW_NECTAR = 8030;
-    private static final int RAINBOW_MWATER = 8031;
-    private static final int RAINBOW_WATER = 8032;
-    private static final int RAINBOW_SULFUR = 8033;
+    private final Items items;
+    private final SiegableHall hall;
+    private final RainbowArenas arenas;
+    private final RainbowRegistrations registrations;
+    private final ClanHallSiege<RainbowGames> siege;
 
-    private static final int MESSENGER = 35604;
-    private static final int CARETAKER = 35603;
-    private static final int CHEST = 35593;
-    private static final int CHESTS_OF_AN_ARENA = 4;
-    private static final int ENRAGED_YETI = 35592;
-
-    protected static final Map<Integer, Long> warDecreesCount = new HashMap<>();
-    protected static final List<Clan> acceptedClans = new ArrayList<>();
-    protected static ArrayList<Integer> playersOnArena = new ArrayList<>();
-    /** The script value is the arena. */
-    protected static final List<Npc> chests = new ArrayList<>();
-
-    private static final int ITEM_A = 8035;
-    private static final int ITEM_B = 8036;
-    private static final int ITEM_C = 8037;
-    private static final int ITEM_D = 8038;
-    private static final int ITEM_E = 8039;
-    private static final int ITEM_F = 8040;
-    private static final int ITEM_G = 8041;
-    private static final int ITEM_H = 8042;
-    private static final int ITEM_I = 8043;
-    private static final int ITEM_K = 8045;
-    private static final int ITEM_L = 8046;
-    private static final int ITEM_N = 8047;
-    private static final int ITEM_O = 8048;
-    private static final int ITEM_P = 8049;
-    private static final int ITEM_R = 8050;
-    private static final int ITEM_S = 8051;
-    private static final int ITEM_T = 8052;
-    private static final int ITEM_U = 8053;
-    private static final int ITEM_W = 8054;
-    private static final int ITEM_Y = 8055;
-
-    protected static int generated;
-    protected ScheduledFuture<?> task = null;
-    protected ScheduledFuture<?> chesttask = null;
-
-    private Clan winner;
-
-    private static class Word {
-        @Getter
-        private final String name;
-
-        @Getter
-        private final List<ItemHolder> items;
-
-        public Word(String name, ItemHolder... items) {
-            this.name = name;
-            this.items = List.of(items);
-        }
+    RainbowSpringsChateau(HallSieges sieges, Spawns spawns, Speech speech, Timers timers, Items items) {
+        this.items = items;
+        hall = sieges.hall(ClanHallSiege.RAINBOW_SPRINGS);
+        arenas = new RainbowArenas(hall, timers);
+        registrations = new RainbowRegistrations(hall, arenas);
+        siege = sieges.of(ClanHallSiege.RAINBOW_SPRINGS, KIND, registrations, () -> newGames(spawns, speech, timers));
     }
 
-    private static final int[] GOURDS = {35588, 35589, 35590, 35591};
-
-    private static Npc[] gourds = new Npc[4];
-    private static Npc[] yetis = new Npc[4];
-
-    private static final Skill[] DEBUFFS = {SkillData.getInstance().getSkill(4991, 1)};
-
-    private static final int[] YETIS = {35596, 35597, 35598, 35599};
-
-    // @formatter:off
-    private static final int[][] ARENAS = {
-        {151562, -127080, -2214},
-        {153141, -125335, -2214},
-        {153892, -127530, -2214},
-        {155657, -125752, -2214},
-    };
-
-    private static final int[][] YETIS_SPAWN = {
-        {151560, -127075, -2221},
-        {153129, -125337, -2221},
-        {153884, -127534, -2221},
-        {155657, -125753, -2221},
-    };
-
-    protected static final int[][] CHESTS_SPAWN = {
-        {151560, -127075, -2221},
-        {153129, -125337, -2221},
-        {153884, -127534, -2221},
-        {155657, -125753, -2221},
-    };
-
-    protected static final Word[] WORLD_LIST = {
-        new Word(
-                "BABYDUCK",
-                new ItemHolder(ITEM_B, 2),
-                new ItemHolder(ITEM_A, 1),
-                new ItemHolder(ITEM_Y, 1),
-                new ItemHolder(ITEM_D, 1),
-                new ItemHolder(ITEM_U, 1),
-                new ItemHolder(ITEM_C, 1),
-                new ItemHolder(ITEM_K, 1)),
-        new Word(
-                "ALBATROS",
-                new ItemHolder(ITEM_A, 2),
-                new ItemHolder(ITEM_L, 1),
-                new ItemHolder(ITEM_B, 1),
-                new ItemHolder(ITEM_T, 1),
-                new ItemHolder(ITEM_R, 1),
-                new ItemHolder(ITEM_O, 1),
-                new ItemHolder(ITEM_S, 1)),
-        new Word(
-                "PELICAN",
-                new ItemHolder(ITEM_P, 1),
-                new ItemHolder(ITEM_E, 1),
-                new ItemHolder(ITEM_L, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_C, 1),
-                new ItemHolder(ITEM_A, 1),
-                new ItemHolder(ITEM_N, 1)),
-        new Word(
-                "KINGFISHER",
-                new ItemHolder(ITEM_K, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_N, 1),
-                new ItemHolder(ITEM_G, 1),
-                new ItemHolder(ITEM_F, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_S, 1),
-                new ItemHolder(ITEM_H, 1),
-                new ItemHolder(ITEM_E, 1),
-                new ItemHolder(ITEM_R, 1)),
-        new Word(
-                "CYGNUS",
-                new ItemHolder(ITEM_C, 1),
-                new ItemHolder(ITEM_Y, 1),
-                new ItemHolder(ITEM_G, 1),
-                new ItemHolder(ITEM_N, 1),
-                new ItemHolder(ITEM_U, 1),
-                new ItemHolder(ITEM_S, 1)),
-        new Word(
-                "TRITON",
-                new ItemHolder(ITEM_T, 2),
-                new ItemHolder(ITEM_R, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_O, 1),
-                new ItemHolder(ITEM_N, 1)),
-        new Word(
-                "RAINBOW",
-                new ItemHolder(ITEM_R, 1),
-                new ItemHolder(ITEM_A, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_N, 1),
-                new ItemHolder(ITEM_B, 1),
-                new ItemHolder(ITEM_O, 1),
-                new ItemHolder(ITEM_W, 1)),
-        new Word(
-                "SPRING",
-                new ItemHolder(ITEM_S, 1),
-                new ItemHolder(ITEM_P, 1),
-                new ItemHolder(ITEM_R, 1),
-                new ItemHolder(ITEM_I, 1),
-                new ItemHolder(ITEM_N, 1),
-                new ItemHolder(ITEM_G, 1))
-    };
-    // @formatter:on
-
-    public RainbowSpringsChateau() {
-        super(ClanHallSiege.RAINBOW_SPRINGS, KIND);
-
-        addFirstTalkId(MESSENGER);
-        addFirstTalkId(CARETAKER);
-        addFirstTalkId(YETIS);
-        addTalkId(MESSENGER);
-        addTalkId(CARETAKER);
-        addTalkId(YETIS);
-
-        for (int squashes : GOURDS) {
-            addSpawnId(squashes);
-            addKillId(squashes);
-        }
-
-        addSpawnId(ENRAGED_YETI);
-
-        addSkillSeeId(YETIS);
-
-        addKillId(CHEST);
-
-        generated = -1;
-        winner = ClanTable.getInstance().getClan(hall.getOwnerId());
+    private RainbowGames newGames(Spawns spawns, Speech speech, Timers timers) {
+        return new RainbowGames(siege, registrations, arenas, spawns, speech, timers.with(Lives.begin()));
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        WorldPartition.assertOwner();
-        String htmltext = event;
-        final Clan clan = player.getClan();
-
-        switch (npc.getId()) {
-            case MESSENGER: {
-                switch (event) {
-                    case "Register": {
-                        if (!player.isClanLeader()) {
-                            htmltext = "35604-07.htm";
-                        } else if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || (clan.getHideoutId() > 0)) {
-                            htmltext = "35604-09.htm";
-                        } else if (!hall.isRegistering()) {
-                            htmltext = "35604-11.htm";
-                        } else if (warDecreesCount.containsKey(clan.getId())) {
-                            htmltext = "35604-10.htm";
-                        } else if (getAttackerCount() >= 4) {
-                            htmltext = "35604-18.htm";
-                        } else if ((clan.getLevel() < 3) || (clan.getMembersCount() < 5)) {
-                            htmltext = "35604-08.htm";
-                        } else {
-                            final Item warDecrees = player.getInventory().getItemByItemId(WAR_DECREES);
-                            if (warDecrees == null) {
-                                htmltext = "35604-05.htm";
-                            } else {
-                                final long count = warDecrees.getCount();
-                                // One move: the registration, held by the hall, commits with the destroyed decrees.
-                                WorldPartition.writeBehind().move(() -> {
-                                    if (Items.charge(
-                                            ItemProcessType.DESTROY, player, warDecrees, warDecrees.getCount(), npc)) {
-                                        registerClan(clan, count);
-                                        WorldPartition.writeBehind().join(hall.getPersistentId());
-                                    }
-                                });
-                                htmltext = "35604-06.htm";
-                            }
-                        }
-                        break;
-                    }
-                    case "Cancel": {
-                        if (!player.isClanLeader()) {
-                            htmltext = "35604-08.htm";
-                        } else if (!warDecreesCount.containsKey(clan.getId())) {
-                            htmltext = "35604-12.htm";
-                        } else if (!hall.isRegistering()) {
-                            htmltext = "35604-13.htm";
-                        } else {
-                            refund(player, npc);
-                            htmltext = "35604-14.htm";
-                        }
-                        break;
-                    }
-                    case "Unregister": {
-                        if (!player.isClanLeader()) {
-                            htmltext = "35604-07.htm";
-                        } else if (hall.isRegistering()) {
-                            if (warDecreesCount.containsKey(clan.getId())) {
-                                refund(player, npc);
-                                htmltext = "35604-14.htm";
-                            } else {
-                                htmltext = "35604-16.htm";
-                            }
-                        } else if (hall.isWaitingBattle()) {
-                            // The finalists are named: their arenas go by their places in the list.
-                            htmltext = "35604-16.htm";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case CARETAKER: {
-                switch (event) {
-                    case "GoToArena": {
-                        htmltext = enterArena(player);
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        if (event.startsWith("getItem")) {
-            final int arena = acceptedClans.indexOf(clan);
-            if ((arena < 0) || (npc.getId() != YETIS[arena]) || !player.isClanLeader()) {
-                return null;
-            }
-
-            if (generated != -1) {
-                final List<ItemHolder> word = WORLD_LIST[generated].getItems();
-                final boolean has = Items.chargeAll(ItemProcessType.DESTROY, player, word, player);
-                if (has) {
-                    final int rnd = ClockBridge.random().nextInt(100);
-                    if (generated <= 5) {
-                        if (rnd < 70) {
-                            giveItems(player, RAINBOW_NECTAR, 1);
-                        } else if (rnd < 80) {
-                            giveItems(player, RAINBOW_MWATER, 1);
-                        } else if (rnd < 90) {
-                            giveItems(player, RAINBOW_WATER, 1);
-                        } else {
-                            giveItems(player, RAINBOW_SULFUR, 1);
-                        }
-                    } else {
-                        if (rnd < 10) {
-                            giveItems(player, RAINBOW_NECTAR, 1);
-                        } else if (rnd < 40) {
-                            giveItems(player, RAINBOW_MWATER, 1);
-                        } else if (rnd < 70) {
-                            giveItems(player, RAINBOW_WATER, 1);
-                        } else {
-                            giveItems(player, RAINBOW_SULFUR, 1);
-                        }
-                    }
-                }
-
-                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                final String page = has ? "35596-04.htm" : "35596-02.htm";
-                html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + page);
-                player.showHtml(html);
-            }
-
-            return null;
-        } else if (event.startsWith("seeItem")) {
-            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-            html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-05.htm");
-            if (generated == -1) {
-                html.replace("%word%", "<fstring>" + NpcStringId.UNDECIDED + "</fstring>");
-            } else {
-                html.replace("%word%", WORLD_LIST[generated].getName());
-            }
-
-            player.showHtml(html);
-            return null;
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(MESSENGER)
+                .firstTalk(this::welcome)
+                .link("Register", this::register)
+                .link("Cancel", this::cancel)
+                .link("Unregister", this::takeBack)
+                .pages("35604-02.htm", "35604-03.htm", "35604-04.htm", "35604-15.htm", "35604-17.htm");
+        on.npc(COORDINATOR)
+                .firstTalk(talk -> talk.open(hall.isWaitingBattle() ? "35603-01.htm" : "35603-00.htm"))
+                .link("GoToArena", this::enterArena);
+        on.npc(YETIS)
+                .firstTalk(talk -> talk.open(pageOfTheYeti(talk)))
+                .link("getItem", this::bringTheWord)
+                .link("seeItem", this::tellTheWord)
+                .pages("35596-03.htm")
+                .skillSeen(drink -> siege.battle().ifPresent(games -> games.poured(drink)));
+        on.npc(GOURDS).kill(kill -> siege.battle().ifPresent(games -> games.broken(kill)));
+        on.npc(CHEST).kill(kill -> siege.battle().ifPresent(games -> games.opened(kill)));
+        on.whenLoaded(siege::load);
     }
 
-    /** @return the page that says why not, or {@code null} when the party is on its way */
-    private String enterArena(Player player) {
+    private void welcome(Talk talk) {
+        final Map<String, String> values = new HashMap<>();
+        values.put("nextSiege", DateFormatUtils.format(siege.getSiegeDate().getTime(), "HH:mm dd.MM.yyyy"));
+        final Clan owner = registrations.owner();
+        if (owner != null) {
+            values.put("owner", owner.getName());
+        }
+        talk.open(owner == null ? "35604-00.htm" : "35604-01.htm", values);
+    }
+
+    private void register(Click click) {
+        final Player player = click.player();
+        final Clan clan = player.getClan();
+        if (!player.isClanLeader()) {
+            click.open("35604-07.htm");
+        } else if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || (clan.getHideoutId() > 0)) {
+            click.open("35604-09.htm");
+        } else if (!hall.isRegistering()) {
+            click.open("35604-11.htm");
+        } else if (siege.checkIsAttacker(clan)) {
+            click.open("35604-10.htm");
+        } else if (siege.getAttackerCount() >= YETIS.length) {
+            click.open("35604-18.htm");
+        } else if ((clan.getLevel() < LEAST_CLAN_LEVEL) || (clan.getMembersCount() < LEAST_MEMBERS)) {
+            click.open("35604-08.htm");
+        } else {
+            click.open(siege.joinFor(clan, () -> payAllDecrees(player, clan)) ? "35604-06.htm" : "35604-05.htm");
+        }
+    }
+
+    private boolean payAllDecrees(Player leader, Clan clan) {
+        final long count = items.count(leader, WAR_DECREE);
+        if ((count == 0) || !Items.charge(ItemProcessType.DESTROY, leader, WAR_DECREE, count, leader)) {
+            return false;
+        }
+        registrations.paid(clan, count);
+        return true;
+    }
+
+    private void cancel(Click click) {
+        final Player player = click.player();
+        if (!player.isClanLeader()) {
+            click.open("35604-08.htm");
+        } else if (!siege.checkIsAttacker(player.getClan())) {
+            click.open("35604-12.htm");
+        } else if (!hall.isRegistering()) {
+            click.open("35604-13.htm");
+        } else {
+            withdraw(click);
+        }
+    }
+
+    private void takeBack(Click click) {
+        final Player player = click.player();
+        if (!player.isClanLeader()) {
+            click.open("35604-07.htm");
+        } else if (hall.isRegistering() && siege.checkIsAttacker(player.getClan())) {
+            withdraw(click);
+        } else {
+            click.open("35604-16.htm");
+        }
+    }
+
+    private void withdraw(Click click) {
+        final Player leader = click.player();
+        final Clan clan = leader.getClan();
+        siege.withdraw(clan, () -> {
+            final long refund = registrations.refundOf(clan);
+            if (refund > 0) {
+                Items.grant(ItemProcessType.REFUND, leader, WAR_DECREE, refund, click.npc());
+            }
+        });
+        click.open("35604-14.htm");
+    }
+
+    private void enterArena(Click click) {
+        final Player player = click.player();
+        final String refusal = refusalOf(player);
+        if (refusal == null) {
+            arenas.enter(player.getParty(), registrations.arenaOf(player.getClan()));
+        } else {
+            click.open(refusal);
+        }
+    }
+
+    /** @return the page that says why not, {@code null} for a party that may enter */
+    private String refusalOf(Player player) {
         final Clan clan = player.getClan();
         final Party party = player.getParty();
         if (!hall.isWaitingBattle()) {
@@ -440,502 +224,57 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         if (party.getLeaderObjectId() != player.getObjectId()) {
             return "35603-04.htm";
         }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player member : members) {
-                if (member.getClan() != clan) {
-                    return "35603-05.htm";
-                }
-            }
+        if (!RainbowArenas.isOfOneClan(party, clan)) {
+            return "35603-05.htm";
         }
-
-        if (party.getMemberCount() < 5) {
+        if (party.getMemberCount() < LEAST_MEMBERS) {
             return "35603-06.htm";
         }
         // The owner of this hall plays for it like the others.
-        if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || ownsAnotherHall(clan)) {
+        if ((clan.getCastleId() > 0) || (clan.getFortId() > 0) || siege.ownsAnotherHall(clan)) {
             return "35603-08.htm";
         }
         if (clan.getLevel() < ConquerableHallSiegeConfig.CHS_CLAN_MINLEVEL) {
             return "35603-09.htm";
         }
-        if (!acceptedClans.contains(clan)) {
-            return "35603-10.htm";
-        }
-
-        portToArena(player, acceptedClans.indexOf(clan));
-        return null;
+        return registrations.arenaOf(clan) < 0 ? "35603-10.htm" : null;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        WorldPartition.assertOwner();
-        final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-        final int npcId = npc.getId();
-
-        if (npcId == MESSENGER) {
-            final String main = (hall.getOwnerId() > 0) ? "35604-01.htm" : "35604-00.htm";
-            html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + main);
-            html.replace(
-                    "%nextSiege%",
-                    Instant.ofEpochMilli(hall.getSiegeDate().getTimeInMillis())
-                            .atZone(ClockBridge.wallClock().getZone())
-                            .format(SIMPLE_FORMAT));
-            if (hall.getOwnerId() > 0) {
-                html.replace(
-                        "%owner%",
-                        ClanTable.getInstance().getClan(hall.getOwnerId()).getName());
-            }
-
-            player.showHtml(html);
-        } else if (npcId == CARETAKER) {
-            final String main = (hall.isInSiege() || !hall.isWaitingBattle()) ? "35603-00.htm" : "35603-01.htm";
-            html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + main);
-            player.showHtml(html);
-        } else if (ArrayUtils.contains(YETIS, npcId)) {
-            final Clan clan = player.getClan();
-            if (acceptedClans.contains(clan)) {
-                final int index = acceptedClans.indexOf(clan);
-                if (npcId == YETIS[index]) {
-                    if (!player.isClanLeader()) {
-                        html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-00.htm");
-                    } else {
-                        html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-01.htm");
-                    }
-                } else {
-                    html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-06.htm");
-                }
-            } else {
-                html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/35596-06.htm");
-            }
-
-            player.showHtml(html);
+    private String pageOfTheYeti(Talk talk) {
+        if (!isTheYetiOf(talk.player(), talk.npc().getId())) {
+            return "35596-06.htm";
         }
-
-        OldScriptEvents.turnTo(player, npc);
-        return "";
+        return talk.player().isClanLeader() ? "35596-01.htm" : "35596-00.htm";
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        WorldPartition.assertOwner();
-        if (targets.contains(npc)) {
-            final Clan clan = caster.getClan();
-            if ((clan == null) || !acceptedClans.contains(clan)) {
-                return;
-            }
-
-            final int index = acceptedClans.indexOf(clan);
-            int warIndex = Integer.MIN_VALUE;
-
-            if (npc.isInsideRadius2D(caster, 60)) {
-                switch (skill.getId()) {
-                    case 2240: {
-                        if (getRandom(100) < 10) {
-                            addSpawn(
-                                    ENRAGED_YETI,
-                                    caster.getX() + 10,
-                                    caster.getY() + 10,
-                                    caster.getZ(),
-                                    0,
-                                    false,
-                                    0,
-                                    false);
-                        }
-
-                        reduceGourdHp(index, caster);
-                        break;
-                    }
-                    case 2241: {
-                        warIndex = rndEx(acceptedClans.size(), index);
-                        if (warIndex == Integer.MIN_VALUE) {
-                            return;
-                        }
-
-                        increaseGourdHp(warIndex);
-                        break;
-                    }
-                    case 2242: {
-                        warIndex = rndEx(acceptedClans.size(), index);
-                        if (warIndex == Integer.MIN_VALUE) {
-                            return;
-                        }
-
-                        exchangeGourds(index, warIndex);
-                        break;
-                    }
-                    case 2243: {
-                        castDebuffsOnEnemies(caster);
-                        break;
-                    }
-                }
-            }
-        }
+    private boolean isTheYetiOf(Player player, int yeti) {
+        final int arena = registrations.arenaOf(player.getClan());
+        return (arena >= 0) && (YETIS[arena] == yeti);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.assertOwner();
-        chests.remove(npc);
-        final Clan clan = killer.getClan();
-        if ((clan == null) || !acceptedClans.contains(clan)) {
+    private void bringTheWord(Click click) {
+        final Player player = click.player();
+        if (!isTheYetiOf(player, click.npc().getId()) || !player.isClanLeader()) {
             return;
         }
+        siege.battle()
+                .flatMap(RainbowGames::word)
+                .ifPresent(word -> click.open(exchange(player, word) ? "35596-04.htm" : "35596-02.htm"));
+    }
 
-        final int index = acceptedClans.indexOf(clan);
-
-        if (npc.getId() == CHEST) {
-            final int chance = ClockBridge.random().nextInt(100);
-            if (chance <= 5) {
-                npc.dropItem(killer, ITEM_A, 1);
-            } else if ((chance > 5) && (chance <= 10)) {
-                npc.dropItem(killer, ITEM_B, 1);
-            } else if ((chance > 10) && (chance <= 15)) {
-                npc.dropItem(killer, ITEM_C, 1);
-            } else if ((chance > 15) && (chance <= 20)) {
-                npc.dropItem(killer, ITEM_D, 1);
-            } else if ((chance > 20) && (chance <= 25)) {
-                npc.dropItem(killer, ITEM_E, 1);
-            } else if ((chance > 25) && (chance <= 30)) {
-                npc.dropItem(killer, ITEM_F, 1);
-            } else if ((chance > 30) && (chance <= 35)) {
-                npc.dropItem(killer, ITEM_G, 1);
-            } else if ((chance > 35) && (chance <= 40)) {
-                npc.dropItem(killer, ITEM_H, 1);
-            } else if ((chance > 40) && (chance <= 45)) {
-                npc.dropItem(killer, ITEM_I, 1);
-            } else if ((chance > 45) && (chance <= 50)) {
-                npc.dropItem(killer, ITEM_K, 1);
-            } else if ((chance > 50) && (chance <= 55)) {
-                npc.dropItem(killer, ITEM_L, 1);
-            } else if ((chance > 55) && (chance <= 60)) {
-                npc.dropItem(killer, ITEM_N, 1);
-            } else if ((chance > 60) && (chance <= 65)) {
-                npc.dropItem(killer, ITEM_O, 1);
-            } else if ((chance > 65) && (chance <= 70)) {
-                npc.dropItem(killer, ITEM_P, 1);
-            } else if ((chance > 70) && (chance <= 75)) {
-                npc.dropItem(killer, ITEM_R, 1);
-            } else if ((chance > 75) && (chance <= 80)) {
-                npc.dropItem(killer, ITEM_S, 1);
-            } else if ((chance > 80) && (chance <= 85)) {
-                npc.dropItem(killer, ITEM_T, 1);
-            } else if ((chance > 85) && (chance <= 90)) {
-                npc.dropItem(killer, ITEM_U, 1);
-            } else if ((chance > 90) && (chance <= 95)) {
-                npc.dropItem(killer, ITEM_W, 1);
-            } else if (chance > 95) {
-                npc.dropItem(killer, ITEM_Y, 1);
-            }
+    private boolean exchange(Player leader, RainbowWord word) {
+        final boolean complete = Items.chargeAll(ItemProcessType.DESTROY, leader, word.letters(), leader);
+        if (complete) {
+            items.give(leader, word.drink(), 1);
         }
-
-        // Dragon Water may have brought the gourd of another clan into the arena.
-        if (npc == gourds[index]) {
-            missionAccomplished = true;
-            winner = clan;
-
-            cancelSiegeTask();
-            endSiege();
-        }
+        return complete;
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        WorldPartition.assertOwner();
-        if (npc.getId() == ENRAGED_YETI) {
-            npc.say(ChatType.NPC_SHOUT, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
-        }
-
-        if (ArrayUtils.contains(GOURDS, npc.getId())) {
-            npc.disableCoreAI(true);
-            npc.setImmobilized(true);
-        }
-    }
-
-    @Override
-    public void startSiege() {
-        WorldPartition.assertOwner();
-        if (acceptedClans.size() < 2) {
-            cancelSiege();
-            return;
-        }
-
-        admitThoseInTheArenas();
-        spawnGourds();
-        spawnYetis();
-        chesttask = WorldPartition.loop().scheduleAtFixedRate(new ChestsSpawn(), 5000, 5000, TimeUnit.MILLISECONDS);
-        // This also closes the way into the arenas.
-        hall.updateSiegeStatus(SiegeStatus.RUNNING);
-        scheduleSiegeEnd();
-    }
-
-    /** Who was in an arena when the server went down enters the game there, past the caretaker. */
-    private void admitThoseInTheArenas() {
-        try (ScratchBuffers.Snapshot<Player> inside = ScratchBuffers.empty()) {
-            hall.getSiegeZone().collectPlayersInside(inside);
-            for (Player player : inside) {
-                if (acceptedClans.contains(player.getClan()) && !playersOnArena.contains(player.getObjectId())) {
-                    playersOnArena.add(player.getObjectId());
-                }
-            }
-        }
-    }
-
-    /** It keeps the hall until the siege has ended. */
-    @Override
-    public void enlistOwner() {
-        WorldPartition.assertOwner();
-        if (hall.getOwnerId() > 0) {
-            registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000);
-        }
-    }
-
-    @Override
-    protected void onSiegeEnds() {
-        removeAll(gourds);
-        removeAll(yetis);
-        chests.forEach(Npc::deleteMe);
-        chests.clear();
-        if (task != null) {
-            task.cancel(false);
-            task = null;
-        }
-        if (chesttask != null) {
-            chesttask.cancel(false);
-            chesttask = null;
-        }
-        generated = -1;
-
-        warDecreesCount.clear();
-        acceptedClans.clear();
-        sendAwayPlayers();
-    }
-
-    private static void removeAll(Npc[] npcs) {
-        for (int i = 0; i < npcs.length; i++) {
-            if (npcs[i] != null) {
-                npcs[i].deleteMe();
-                npcs[i] = null;
-            }
-        }
-    }
-
-    /** They have two minutes to pick up what lies in the arenas. */
-    private static void sendAwayPlayers() {
-        final List<Integer> left = playersOnArena;
-        playersOnArena = new ArrayList<>();
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            for (int id : left) {
-                                final Player player = World.getPlayer(id);
-                                if (player != null) {
-                                    player.teleToLocation(TeleportWhereType.TOWN);
-                                }
-                            }
-                        },
-                        120 * 1000,
-                        TimeUnit.MILLISECONDS);
-    }
-
-    protected void portToArena(Player leader, int arena) {
-        if ((arena < 0) || (arena > 3)) {
-            log.warn("Wrong arena id passed: {}", arena);
-            return;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            leader.getParty().collectMembers(members);
-            for (Player pc : members) {
-                if (pc != null) {
-                    pc.stopAllEffects();
-                    if (pc.hasSummon()) {
-                        pc.getSummon().unSummon(pc);
-                    }
-
-                    playersOnArena.add(pc.getObjectId());
-                    pc.teleToLocation(ARENAS[arena][0], ARENAS[arena][1], ARENAS[arena][2], true);
-                }
-            }
-        }
-    }
-
-    protected void spawnYetis() {
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            yetis[i] = addSpawn(YETIS[i], YETIS_SPAWN[i][0], YETIS_SPAWN[i][1], YETIS_SPAWN[i][2], 0, false, 0, false);
-            yetis[i].setHeading(1);
-        }
-
-        task = WorldPartition.loop().scheduleAtFixedRate(new GenerateTask(), 10000, 300000, TimeUnit.MILLISECONDS);
-    }
-
-    protected void spawnGourds() {
-        for (int i = 0; i < acceptedClans.size(); i++) {
-            gourds[i] = addSpawn(GOURDS[i], placeOfGourd(i));
-        }
-    }
-
-    private static Location placeOfGourd(int arena) {
-        return new Location(ARENAS[arena][0] + 150, ARENAS[arena][1] + 150, ARENAS[arena][2], 1);
-    }
-
-    private static void exchangeGourds(int arena, int other) {
-        final Npc gourd = gourds[arena];
-        gourds[arena] = gourds[other];
-        gourds[other] = gourd;
-        gourds[arena].teleToLocation(placeOfGourd(arena), false);
-        gourds[other].teleToLocation(placeOfGourd(other), false);
-    }
-
-    private static void reduceGourdHp(int index, Player player) {
-        final Npc gourd = gourds[index];
-        if ((gourd != null) && (gourd.getSpawn().getLastSpawn() != null)) {
-            gourd.getSpawn().getLastSpawn().reduceCurrentHp(1000, player, null);
-        }
-    }
-
-    private static void increaseGourdHp(int index) {
-        final Npc gourd = gourds[index];
-        if (gourd != null) {
-            final Npc gourdNpc = gourd.getSpawn().getLastSpawn();
-            if (gourdNpc != null) {
-                Health.giveHp(gourdNpc, 1000);
-            }
-        }
-    }
-
-    /** On everybody in the arenas of the others. */
-    private static void castDebuffsOnEnemies(Player caster) {
-        for (int id : playersOnArena) {
-            final Player player = World.getPlayer(id);
-            if ((player != null) && (player.getClan() != caster.getClan())) {
-                for (Skill debuff : DEBUFFS) {
-                    debuff.applyEffects(player, player);
-                }
-            }
-        }
-    }
-
-    /** The clan of the leader is out of the game and has half of its War Decrees back; the owner of the hall has paid none. */
-    private void refund(Player leader, Npc messenger) {
-        final int clanId = leader.getClan().getId();
-        WorldPartition.writeBehind().move(() -> {
-            final long entered = warDecreesCount.remove(clanId);
-            final long refund = clanId == hall.getOwnerId() ? 0 : entered / 2;
-            if (refund > 0) {
-                Items.grant(ItemProcessType.REFUND, leader, WAR_DECREES, refund, messenger);
-            }
-            removeAttacker(clanId);
-            chooseFinalists();
-            WorldPartition.writeBehind().join(hall.getPersistentId());
-        });
-    }
-
-    private void registerClan(Clan clan, long count) {
-        addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
-        warDecreesCount.put(clan.getId(), count);
-        chooseFinalists();
-    }
-
-    /** The four clans with the most War Decrees take the arenas. */
-    private void chooseFinalists() {
-        warDecreesCount.keySet().removeIf(clanId -> {
-            final Clan actingClan = ClanTable.getInstance().getClan(clanId);
-            return (actingClan == null) || (actingClan.getDissolvingExpiryTime() > 0);
-        });
-        acceptedClans.clear();
-        warDecreesCount.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Long>comparingByValue().reversed())
-                .limit(4)
-                .forEach(entry -> acceptedClans.add(ClanTable.getInstance().getClan(entry.getKey())));
-    }
-
-    /** The owner has paid nothing and is enlisted before each siege again: it has no row, and nothing to get back. */
-    @Override
-    public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-        WorldPartition.assertOwner();
-        final List<RainbowSpringsAttacker> rows = new ArrayList<>(warDecreesCount.size());
-        warDecreesCount.forEach((clanId, count) -> ClanTable.getInstance()
-                .findPersistentId(clanId)
-                .filter(_ -> clanId != hall.getOwnerId())
-                .ifPresent(id -> rows.add(RainbowSpringsAttacker.builder()
-                        .clanId(id)
-                        .warDecreeCount(count)
-                        .build())));
-        return rows;
-    }
-
-    @Override
-    public void loadAttackers() {
-        WorldPartition.assertOwner();
-        warDecreesCount.putAll(CHSiegeManager.getInstance().findRainbowSpringsAttackers());
-        chooseFinalists();
-        for (int clanId : warDecreesCount.keySet()) {
-            addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
-        }
-    }
-
-    protected class ChestsSpawn implements Runnable {
-        @Override
-        public void run() {
-            for (int i = 0; i < acceptedClans.size(); i++) {
-                final int arena = i;
-                final long standing = chests.stream()
-                        .filter(chest -> chest.getScriptValue() == arena)
-                        .count();
-                for (long count = standing; count < CHESTS_OF_AN_ARENA; count++) {
-                    final Npc chest = addSpawn(
-                            CHEST,
-                            CHESTS_SPAWN[arena][0] + getRandom(-400, 400),
-                            CHESTS_SPAWN[arena][1] + getRandom(-400, 400),
-                            CHESTS_SPAWN[arena][2],
-                            0,
-                            false,
-                            0,
-                            false);
-                    chest.setScriptValue(arena);
-                    chests.add(chest);
-                }
-            }
-        }
-    }
-
-    /** One word for all arenas. */
-    protected class GenerateTask implements Runnable {
-        @Override
-        public void run() {
-            generated = getRandom(WORLD_LIST.length);
-            final Word word = WORLD_LIST[generated];
-            final ScreenLineShown line = ScreenLineShown.of(word.getName(), Duration.ofSeconds(5));
-            for (Npc yeti : yetis) {
-                if (yeti != null) {
-                    World.forEachVisibleObjectInRange(yeti, Player.class, 750, player -> player.tell(line));
-                }
-            }
-        }
-    }
-
-    private int rndEx(int size, int ex) {
-        int rnd = Integer.MIN_VALUE;
-        for (int i = 0; i < Byte.MAX_VALUE; i++) {
-            rnd = ClockBridge.random().nextInt(size);
-            if (rnd != ex) {
-                break;
-            }
-        }
-
-        return rnd;
-    }
-
-    @Override
-    public Clan getWinner() {
-        WorldPartition.assertOwner();
-        return winner;
-    }
-
-    public static void main(String[] args) {
-        WorldPartition.assertOwner();
-        new RainbowSpringsChateau();
+    private void tellTheWord(Click click) {
+        final String word = siege.battle()
+                .flatMap(RainbowGames::word)
+                .map(RainbowWord::name)
+                .orElse(NpcStringId.UNDECIDED.getText());
+        click.open("35596-05.htm", Map.of("word", word));
     }
 }
