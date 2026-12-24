@@ -67,7 +67,7 @@ public final class Q00629_CleanUpTheSwampOfScreams implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        final QuestRegistration quest = quests.define(on, 629).items(TALON_OF_STAKATO, GOLDEN_RAM_COIN);
+        final QuestRegistration quest = quests.define(on, 629).items(TALON_OF_STAKATO);
 
         quest.start(PIERCE)
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "31553-02.htm")
