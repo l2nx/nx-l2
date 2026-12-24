@@ -1265,6 +1265,13 @@ CREATE TABLE announcements (
 );
 
 -- Numbers the scripts keep for the whole server. A value of 0 has no row.
+CREATE TABLE server_periods (
+    kind      text PRIMARY KEY CHECK (kind IN ('DAILY_RESET', 'FISHING_CHAMPIONSHIP', 'UNDERGROUND_COLISEUM')),
+    begins_at timestamptz,
+    ends_at   timestamptz,
+    CHECK (num_nonnulls(begins_at, ends_at) > 0)
+);
+
 CREATE TABLE server_script_values (
     script text NOT NULL CHECK (script <> ''),
     name   text NOT NULL CHECK (name <> ''),

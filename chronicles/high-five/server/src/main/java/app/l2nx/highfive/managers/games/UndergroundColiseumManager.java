@@ -42,7 +42,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
@@ -51,6 +50,9 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCReward;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.Period;
+import app.l2nx.highfive.period.PeriodKind;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.repository.world.UndergroundColiseumBestTeamRepository;
 import app.l2nx.highfive.repository.world.model.UndergroundColiseumBestTeam;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -92,19 +94,24 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
 
     private final UndergroundColiseumBestTeamRepository bestTeamRepository;
     private final JdbcAggregateOperations template;
+    private final ServerPeriods periods;
 
     public UndergroundColiseumManager(
-            UndergroundColiseumBestTeamRepository bestTeamRepository, JdbcAggregateOperations template) {
+            UndergroundColiseumBestTeamRepository bestTeamRepository,
+            JdbcAggregateOperations template,
+            ServerPeriods periods) {
         this.bestTeamRepository = bestTeamRepository;
         this.template = template;
+        this.periods = periods;
         instance = this;
     }
 
     @Override
     public void load() {
         WorldPartition.assertOwner();
-        periodStartTime = GlobalVariablesManager.getInstance().getLong("UC_START_TIME", 0);
-        periodEndTime = GlobalVariablesManager.getInstance().getLong("UC_STOP_TIME", 0);
+        final Period stored = periods.of(PeriodKind.UNDERGROUND_COLISEUM);
+        periodStartTime = stored.beginsAt();
+        periodEndTime = stored.endsAt();
 
         final long curerntTime = ClockBridge.wallMillis();
         if ((periodStartTime < curerntTime) && (periodEndTime < curerntTime)) {
@@ -296,8 +303,7 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
                         "BattleStartRrule has no further start: " + UndergroundColiseumConfig.UC_START_SCHEDULE))
                 .toEpochMilli();
         periodEndTime = periodStartTime + (UndergroundColiseumConfig.UC_TIME_PERIOD * 3600000);
-        GlobalVariablesManager.getInstance().set("UC_START_TIME", periodStartTime);
-        GlobalVariablesManager.getInstance().set("UC_STOP_TIME", periodEndTime);
+        periods.set(PeriodKind.UNDERGROUND_COLISEUM, new Period(periodStartTime, periodEndTime));
     }
 
     public boolean isStarted() {
