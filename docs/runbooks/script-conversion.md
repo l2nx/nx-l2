@@ -90,6 +90,7 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | `giveAdena(.., true)`, `addExpAndSp` | `items.rewardAdena`, `quests.rewardExperience` |
 | `startQuestTimer("NAME", ms, npc, player)` and its `case` | `timers.with(npc, player).after(Duration, code)`, or `every` |
 | `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |
+| a second `startQuestTimer` with the name, the NPC and the player of one that still runs: it did nothing | keep the `TimerScope`, ask `isRunning()` before `after` |
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
 | a `busy` flag while an NPC a player has called is there | `CalledNpc`; one for each bookshelf or instance: `ScriptState<CalledNpc>`. The timer that sends it away belongs to the NPC, not to the player |
 | `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |

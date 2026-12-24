@@ -63,6 +63,13 @@ public final class Kills {
         set(player, won(player), murders);
     }
 
+    /** One murder less for that much fame, of a player who has both. */
+    public static void buyOffMurder(Player player, int fame) {
+        player.setFame(player.getFame() - fame);
+        setMurders(player, murders(player) - 1);
+        player.updateUserInfo();
+    }
+
     private static void set(Player player, int won, int murders) {
         COUNT.attach(player, new Count(Math.max(0, won), Math.max(0, murders)));
     }
