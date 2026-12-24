@@ -17,6 +17,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.shop.ShopRefusal;
 import app.l2nx.highfive.shop.Shops;
@@ -48,8 +49,7 @@ class TakeRefundHandler implements ContextCommandHandler<Player, TakeRefund> {
         if (window == null) {
             return;
         }
-        final List<Item> sold =
-                player.hasRefund() ? List.copyOf(player.getRefund().getItems()) : List.of();
+        final List<Item> sold = Refunds.itemsOf(player);
         final List<Integer> positions = command.positions();
         if ((positions.stream().distinct().count() != positions.size())
                 || positions.stream().anyMatch(position -> (position < 0) || (position >= sold.size()))) {
@@ -62,7 +62,7 @@ class TakeRefundHandler implements ContextCommandHandler<Player, TakeRefund> {
         long total = 0;
         for (int position : positions) {
             final Item item = sold.get(position);
-            deal.add(Transfer.of(item, item.getCount(), player.getRefund(), player.getInventory()));
+            deal.add(Transfer.of(item, item.getCount(), Refunds.of(player), player.getInventory()));
             // Each was paid for in one sale, and the refund holds twelve: this cannot overflow.
             total += ShopPrices.refund(item);
         }

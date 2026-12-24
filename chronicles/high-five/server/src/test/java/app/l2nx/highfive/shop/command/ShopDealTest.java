@@ -52,6 +52,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.Shops;
@@ -134,7 +135,6 @@ class ShopDealTest {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(player.getClient()).thenReturn(client);
-        when(player.hasRefund()).thenAnswer(_ -> player.getRefund().getSize() > 0);
 
         when(taxes.getTotalTax()).thenReturn(30);
         when(taxes.getBaseTax()).thenReturn(20);
@@ -697,7 +697,7 @@ class ShopDealTest {
 
                 assertThat(stack.getCount()).isEqualTo(6);
                 assertThat(inventory.getAdena()).isEqualTo(200);
-                assertThat(player.getRefund().getSize()).isEqualTo(refund ? 1 : 0);
+                assertThat(Refunds.of(player).getSize()).isEqualTo(refund ? 1 : 0);
             });
         }
 
@@ -774,8 +774,8 @@ class ShopDealTest {
                 }
                 sell(line(items.hold(inventory, arrows, 1), 1), line(last, 1));
 
-                assertThat(player.getRefund().getItems()).hasSize(12).endsWith(last);
-                assertThat(player.getRefund().getItemByItemId(RING_ID + 1)).isNull();
+                assertThat(Refunds.of(player).getItems()).hasSize(12).endsWith(last);
+                assertThat(Refunds.of(player).getItemByItemId(RING_ID + 1)).isNull();
             });
         }
 
@@ -795,7 +795,7 @@ class ShopDealTest {
                 assertThat(sold.getEnchantLevel()).isEqualTo(5);
                 assertThat(sold.getElementals()).hasSize(1);
                 assertThat(inventory.getAdena()).isEqualTo(100);
-                assertThat(player.getRefund().getSize()).isZero();
+                assertThat(Refunds.of(player).getSize()).isZero();
             });
         }
 
@@ -823,7 +823,7 @@ class ShopDealTest {
                 takeBack(0);
 
                 assertThat(inventory.getAdena()).isEqualTo(600);
-                assertThat(player.getRefund().getSize()).isEqualTo(1);
+                assertThat(Refunds.of(player).getSize()).isEqualTo(1);
             });
 
             verify(player).tell(MessageKey.YOUR_INVENTORY_IS_FULL);
@@ -838,7 +838,7 @@ class ShopDealTest {
                 takeBack(first, second);
 
                 assertThat(inventory.getAdena()).isEqualTo(500);
-                assertThat(player.getRefund().getSize()).isEqualTo(1);
+                assertThat(Refunds.of(player).getSize()).isEqualTo(1);
             });
         }
     }
