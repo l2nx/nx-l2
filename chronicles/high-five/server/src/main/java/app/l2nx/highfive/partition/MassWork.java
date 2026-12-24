@@ -69,6 +69,20 @@ public final class MassWork {
     /** Of an interval, for all of it together, and a small part of what the timers of a pass may take. */
     static final Duration SHARE = Duration.ofMillis(5);
 
+    // A kind in neither list would never get its turn.
+    static final List<Kind> FIGHT = List.of(Kind.HIT, Kind.FLAG, Kind.WAY);
+    /** Whoever looks at a screen has three turns while those who are gone have one. */
+    static final List<Kind> OTHERS = List.of(
+            Kind.PLAYER,
+            Kind.CROWD,
+            Kind.LOGIN,
+            Kind.PLAYER,
+            Kind.LOOT,
+            Kind.PLAYER,
+            Kind.HOUR,
+            Kind.CRAFT,
+            Kind.LEAVING);
+
     /** The others have one part in so many. */
     private static final int OTHERS_PART = 4;
 
@@ -83,18 +97,8 @@ public final class MassWork {
             .<Deque<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
     private final int[] waiting = new int[Kind.values().length];
-    private final Turns fight = new Turns(Kind.HIT, Kind.FLAG, Kind.WAY);
-    // Whoever looks at a screen has three turns while those who are gone have one.
-    private final Turns others = new Turns(
-            Kind.PLAYER,
-            Kind.CROWD,
-            Kind.LOGIN,
-            Kind.PLAYER,
-            Kind.LOOT,
-            Kind.PLAYER,
-            Kind.HOUR,
-            Kind.CRAFT,
-            Kind.LEAVING);
+    private final Turns fight = new Turns(FIGHT);
+    private final Turns others = new Turns(OTHERS);
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
     private long caughtUpAt = Long.MIN_VALUE;
@@ -421,18 +425,21 @@ public final class MassWork {
         return others.nanos * (OTHERS_PART - 1) < fight.nanos ? others.next() : fight.next();
     }
 
+    @RequiredArgsConstructor
     private final class Turns {
         private final List<Kind> kinds;
         private int turn;
         // Since both of them wait.
         private long nanos;
 
-        private Turns(Kind... kinds) {
-            this.kinds = List.of(kinds);
-        }
-
+        // Asked before each piece, so without a stream.
         private boolean isWaiting() {
-            return kinds.stream().anyMatch(kind -> waiting(kind) > 0);
+            for (int i = 0; i < kinds.size(); i++) {
+                if (waiting(kinds.get(i)) > 0) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** @return the first of the kind whose turn it is, {@code null} when none of them waits */
