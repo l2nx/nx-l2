@@ -470,6 +470,12 @@ Nothing is sent this way any more: every answer is a view event.
     Russian; one without Cyrillic was not tried, nor the letters `ё э є ґ ¿ ¡`.
   - **What the client says in its own words is never replaced** (`SharedByLanguagesTest`). The Mobius tables for that
     had no data but a sample and made every NPC a frame per viewer.
+- **So is a line of the server in the chat and on the screen** ([#495](https://github.com/l2nx/nx-l2/issues/495)):
+  `ServerLineShown` for a channel of the chat, with a name before it or none, `ScreenTextShown` for the screen. Names of
+  NPCs and items are parameters, and where the client has the phrase itself (`NpcStringId`, a message), that one is
+  sent. Plain words are left to what the owner of the server or a game master writes and to the datapack; a test lists
+  every place with its reason. Pages and lines of quests are English only
+  ([#715](https://github.com/l2nx/nx-l2/issues/715)).
 - **Frames are shared by all who get the same bytes:** a text told to a crowd is written once for each language.
 - **Numbers of messages in the datapack are those of High Five;** a test reads all of it, so a number without a key does
   not get in.

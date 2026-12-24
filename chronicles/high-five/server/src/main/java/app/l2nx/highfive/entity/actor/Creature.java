@@ -28,6 +28,8 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
@@ -42,7 +44,6 @@ import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.CategoryData;
 import app.l2nx.highfive.data.xml.MapRegionData;
-import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -111,6 +112,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -146,6 +148,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -613,11 +616,8 @@ public abstract non-sealed class Creature extends Damageable {
                     && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS)
                     && !isMinion()
                     && !isRaidMinion()) {
-                final String name = NpcData.getInstance().getTemplate(getId()).getName();
-                if ((name != null)
-                        && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
-                    World.broadcastToAllOnlinePlayers(name + " has spawned!");
-                    World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+                if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
+                    announceToEverybody(ServerText.BOSS_APPEARED);
                 }
             }
         } else if (isRaid()
@@ -625,13 +625,18 @@ public abstract non-sealed class Creature extends Damageable {
                 && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)
                 && !isMinion()
                 && !isRaidMinion()) {
-            final String name = NpcData.getInstance().getTemplate(getId()).getName();
-            if ((name != null)
-                    && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
-                World.broadcastToAllOnlinePlayers(name + " has spawned!");
-                World.broadcastToAllOnlinePlayersOnScreen(name + " has spawned!");
+            if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.contains(getId())) {
+                announceToEverybody(ServerText.BOSS_APPEARED);
             }
         }
+    }
+
+    private void announceToEverybody(TextKey key) {
+        World.broadcastToAllOnlinePlayers(
+                ServerLineShown.announcing(key).npc(getId()).build());
+        World.broadcastToAllOnlinePlayers(ScreenTextShown.builder(key, Duration.ofSeconds(10))
+                .npc(getId())
+                .build());
     }
 
     public void onTeleported() {
@@ -1159,11 +1164,8 @@ public abstract non-sealed class Creature extends Damageable {
                     && (!isInInstance() || BossAnnouncementsConfig.GRANDBOSS_INSTANCE_ANNOUNCEMENTS)
                     && !isMinion()
                     && !isRaidMinion()) {
-                final String name = NpcData.getInstance().getTemplate(getId()).getName();
-                if ((name != null)
-                        && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
-                    World.broadcastToAllOnlinePlayers(name + " has been defeated!");
-                    World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+                if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
+                    announceToEverybody(ServerText.BOSS_DEFEATED);
                 }
             }
         } else if (isRaid()
@@ -1171,11 +1173,8 @@ public abstract non-sealed class Creature extends Damageable {
                 && (!isInInstance() || BossAnnouncementsConfig.RAIDBOSS_INSTANCE_ANNOUNCEMENTS)
                 && !isMinion()
                 && !isRaidMinion()) {
-            final String name = NpcData.getInstance().getTemplate(getId()).getName();
-            if ((name != null)
-                    && !BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
-                World.broadcastToAllOnlinePlayers(name + " has been defeated!");
-                World.broadcastToAllOnlinePlayersOnScreen(name + " has been defeated!");
+            if (!BossAnnouncementsConfig.RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.contains(getId())) {
+                announceToEverybody(ServerText.BOSS_DEFEATED);
             }
         }
 

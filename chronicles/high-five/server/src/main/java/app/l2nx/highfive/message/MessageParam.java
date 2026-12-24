@@ -34,6 +34,9 @@ public sealed interface MessageParam {
     /** An element by its id: fire 0, water 1, wind 2, earth 3, holy 4, dark 5. */
     record Element(int id) implements MessageParam {}
 
+    /** A name of the server's own in the language of the reader; only within a text of the server. */
+    record OwnText(TextKey key) implements MessageParam {}
+
     /** A string of the client's own interface, by its id. */
     record ClientString(int id) implements MessageParam {}
 }

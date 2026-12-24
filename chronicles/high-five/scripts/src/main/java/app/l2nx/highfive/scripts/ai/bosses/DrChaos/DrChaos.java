@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.ai.bosses.DrChaos;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
@@ -235,7 +236,9 @@ public class DrChaos extends Script {
                         paranoiaCountdown -= 1;
 
                         if (paranoiaCountdown == PARANOIA_FIRST_MESSAGE_THRESHOLD) {
-                            npc.say(ChatType.NPC_GENERAL, "How dare you trespass into my territory! Have you no fear?");
+                            npc.say(
+                                    ChatType.NPC_GENERAL,
+                                    NpcStringId.HOW_DARE_YOU_TRESPASS_INTO_MY_TERRITORY_HAVE_YOU_NO_FEAR);
                         }
 
                         if (paranoiaCountdown <= 0) {
@@ -330,7 +333,7 @@ public class DrChaos extends Script {
     public void onDeathOfTheGolem(OnCreatureDeath event) {
         final Npc npc = (Npc) event.target();
         cancelQuestTimer("golem_despawn", npc, null);
-        npc.say(ChatType.NPC_GENERAL, "Urggh! You will pay dearly for this insult.");
+        npc.say(ChatType.NPC_GENERAL, NpcStringId.URGGH_YOU_WILL_PAY_DEARLY_FOR_THIS_INSULT);
 
         final long respawnTime =
                 (BASE_RESPAWN_HOURS + getRandom(-RANDOM_RESPAWN_VARIATION_HOURS, RANDOM_RESPAWN_VARIATION_HOURS))
@@ -361,18 +364,18 @@ public class DrChaos extends Script {
 
         final int chance = getRandom(300);
         if (chance < 3) {
-            String message;
+            final NpcStringId message;
             switch (chance) {
                 case 0: {
-                    message = "Bwah-ha-ha! Your doom is at hand! Behold the Ultra Secret Super Weapon!";
+                    message = NpcStringId.BWAH_HA_HA_YOUR_DOOM_IS_AT_HAND_BEHOLD_THE_ULTRA_SECRET_SUPER_WEAPON;
                     break;
                 }
                 case 1: {
-                    message = "Foolish, insignificant creatures! How dare you challenge me!";
+                    message = NpcStringId.FOOLISH_INSIGNIFICANT_CREATURES_HOW_DARE_YOU_CHALLENGE_ME;
                     break;
                 }
                 default: {
-                    message = "I see that none will challenge me now!";
+                    message = NpcStringId.I_SEE_THAT_NONE_WILL_CHALLENGE_ME_NOW;
                     break;
                 }
             }
@@ -392,7 +395,7 @@ public class DrChaos extends Script {
             cancelQuestTimer("paranoia_activity", npc, null);
 
             npc.getAI().setIntentionMoveTo(CHAOS_BOX_LOCATION);
-            npc.say(ChatType.NPC_GENERAL, "Fools! Why haven't you fled yet? Prepare to learn a lesson!");
+            npc.say(ChatType.NPC_GENERAL, NpcStringId.FOOLS_WHY_HAVEN_T_YOU_FLED_YET_PREPARE_TO_LEARN_A_LESSON);
 
             startQuestTimer("1", 2000, npc, null, false);
             startQuestTimer("2", 4000, npc, null, false);

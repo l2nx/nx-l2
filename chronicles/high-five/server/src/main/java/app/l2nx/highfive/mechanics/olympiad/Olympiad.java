@@ -33,6 +33,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterRowHolder;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -45,6 +46,7 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
@@ -526,7 +528,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     protected class ValidationEndTask implements Runnable {
         @Override
         public void run() {
-            World.broadcastToAllOnlinePlayers("Olympiad Validation Period has ended");
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ServerText.OLYMPIAD_VALIDATION_ENDED));
             period = 0;
             currentCycle++;
             deleteNobles();

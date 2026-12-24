@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.events.WatermelonNinja;
 
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.WorldObject;
@@ -58,56 +59,70 @@ public class WatermelonNinja extends LongTimeEvent {
     private static final int NECTAR_SKILL = 2005;
 
     // Dialogs.
-    private static final String[] INITIAL_SPAWN_TEXT = {
-        "What are you looking at?",
-        "Are you my mommy?",
-        "If you raise me well, you'll get prizes! Or not...",
-        "Impressive, aren't?",
-        "Obey me!!",
-        "Ta-da! Here i am",
-        "Please! Give me some nectar! I'm hungry!"
+    private static final NpcStringId[] INITIAL_SPAWN_TEXT = {
+        NpcStringId.WHAT_S_THIS_WHY_AM_I_BEING_DISTURBED,
+        NpcStringId.TA_DA_HERE_I_AM,
+        NpcStringId.WHAT_ARE_YOU_LOOKING_AT,
+        NpcStringId.ARE_YOU_MY_MOMMY,
+        NpcStringId.FANCY_MEETING_YOU_HERE,
+        NpcStringId.IMPRESSIVE_AREN_T_I,
+        NpcStringId.OBEY_ME,
+        NpcStringId.PLEASE_GIVE_ME_SOME_NECTAR_I_M_HUNGRY,
+        NpcStringId.IF_YOU_RAISE_ME_WELL_YOU_LL_GET_PRIZES_OR_NOT
     };
-    private static final String[] EVOLVE_SPAWN_TEXT = {
-        "Look at you, you managed to evolve me!",
-        "Come, kill me if you can...",
-        "Are you feeling lucky today?",
-        "You wouldn't be able to hit a poor watermelon, would you?"
+    private static final NpcStringId[] EVOLVE_SPAWN_TEXT = {
+        NpcStringId.I_FEEL_DIFFERENT,
+        NpcStringId.I_M_BIGGER_NOW_BRING_IT_ON,
+        NpcStringId.I_M_NOT_A_KID_ANYMORE,
+        NpcStringId.I_M_ALL_GROWN_UP_NOW,
+        NpcStringId.GOOD_JOB_NOW_WHAT_ARE_YOU_GOING_TO_DO
     };
-    private static final String[] DIE_TEXT = {
-        "Now look at that!!, you're done!",
-        "I'm not afraid of you.",
-        "Better luck next time",
-        "Argh, are you happy? Beating a poor watermelon..."
+    private static final NpcStringId[] DIE_TEXT = {
+        NpcStringId.YOU_GOT_ME,
+        NpcStringId.NOW_LOOK_AT_WHAT_YOU_VE_DONE,
+        NpcStringId.YOU_WIN,
+        NpcStringId.GROSS_MY_GUTS_ARE_COMING_OUT,
+        NpcStringId.NOW_LOOK_WHAT_YOU_HAVE_DONE,
+        NpcStringId.BETTER_LUCK_NEXT_TIME,
+        NpcStringId.I_M_NOT_AFRAID_OF_YOU
     };
-    private static final String[] NOCHRONO_TEXT = {
-        "You cannot kill me without... Chrono", "Hehe... keep trying...", "Nice try...", "Tired?", "Go go! haha..."
+    private static final NpcStringId[] NOCHRONO_TEXT = {
+        NpcStringId.YOU_CAN_T_HURT_ME_LIKE_THAT,
+        NpcStringId.I_M_STRONGER_THAN_YOU_ARE,
+        NpcStringId.YOU_CAN_ONLY_HURT_ME_THROUGH_MUSIC,
+        NpcStringId.ONLY_MUSICAL_INSTRUMENTS_CAN_HURT_ME_NOTHING_ELSE,
+        NpcStringId.YOUR_SKILLS_ARE_IMPRESSIVE_BUT_SADLY_USELESS,
+        NpcStringId.I_M_TOUGHER_THAN_I_LOOK
     };
-    private static final String[] CHRONO_TEXT = {
-        "Arghh... Chrono weapon...",
-        "My end is coming...",
-        "Please leave me!",
-        "Heeellpppp...",
-        "Somebody help me please..."
+    private static final NpcStringId[] CHRONO_TEXT = {
+        NpcStringId.THE_END_IS_NEAR,
+        NpcStringId.MY_HEART_YEARNS_FOR_MORE_MUSIC,
+        NpcStringId.I_THINK_I_BROKE_SOMETHING,
+        NpcStringId.GOOD_STRIKE,
+        NpcStringId.WHY_ME
     };
-    private static final String[] INITIAL_WATERMELONS_TEXT = {
-        "Dont hit me! Gimme a nectar!!",
-        "There's no point in hitting me...\nyou know what to do...",
-        "Stop hitting me, i need nectar!!",
-        "God... ok, continue hitting me..."
+    private static final NpcStringId[] INITIAL_WATERMELONS_TEXT = {
+        NpcStringId.WHY_ARE_YOU_HITTING_ME_OUCH_STOP_IT_GIVE_ME_NECTAR,
+        NpcStringId.STOP_OR_I_LL_WILT,
+        NpcStringId.I_M_NOT_FULLY_GROWN_YET_HOW_ABOUT_SOME_NECTAR_TO_EASE_MY_PAIN,
+        NpcStringId.PRETTY_PLEASE_WITH_SUGAR_ON_TOP_GIVE_ME_SOME_NECTAR,
+        NpcStringId.IF_I_DIE_WITHOUT_NECTAR_YOU_LL_GET_NOTHING,
+        NpcStringId.I_MUST_HAVE_NECTAR_TO_GROW
     };
-    private static final String[] WATERMELON_TEXT = {
-        "Arghh you are killing me...",
-        "My end is coming...",
-        "Please leave me!",
-        "Heeellpppp...",
-        "Somebody help me please..."
+    private static final NpcStringId[] WATERMELON_TEXT = {
+        NpcStringId.THE_END_IS_NEAR,
+        NpcStringId.NICE_SHOT,
+        NpcStringId.GOOD_STRIKE,
+        NpcStringId.OH_MY_GOURD,
+        NpcStringId.WHY_ME
     };
-    private static final String[] NECTAR_TEXT = {
-        "Plase give me more...",
-        "Hmmm.. More.. I need more...",
-        "I would like you more, if you give me more...",
-        "Hmmmmmmm...",
-        "My favourite..."
+    private static final NpcStringId[] NECTAR_TEXT = {
+        NpcStringId.KEEP_IT_COMING,
+        NpcStringId.THAT_S_WHAT_I_M_TALKING_ABOUT,
+        NpcStringId.MAY_I_HAVE_SOME_MORE,
+        NpcStringId.THAT_HIT_THE_SPOT,
+        NpcStringId.I_THINK_IT_S_WORKING,
+        NpcStringId.NECTAR_IS_SUBLIME
     };
 
     // Rewards.

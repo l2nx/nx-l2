@@ -24,6 +24,7 @@
 package app.l2nx.highfive.entity.spawns;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.AutoSpawnGroup;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -294,8 +296,10 @@ public class AutoSpawnHandler {
                     }
 
                     if (spawnInst.broadcasting) {
-                        World.broadcastToAllOnlinePlayers("The " + npcInst.getName() + " has spawned near "
-                                + MapRegionData.getInstance().getClosestTownName(npcInst) + "!");
+                        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ServerText.NPC_APPEARED_NEAR)
+                                .npc(npcInst.getId())
+                                .text(MapRegionData.getInstance().getClosestTownName(npcInst))
+                                .build());
                     }
                 }
 

@@ -22,9 +22,12 @@
  */
 package app.l2nx.highfive.mechanics.script;
 
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.schedule.RecurrenceSchedule;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -107,5 +110,11 @@ public abstract class Event extends Script {
                                     DateFormatUtils.format(start.toEpochMilli(), "dd/MM/yyyy HH:mm:ss"));
                         },
                         () -> log.warn("Event {} has no further start in its schedule.", params.getString("Name")));
+    }
+
+    /** To everybody online: a text whose only parameter is the name of the event. */
+    protected static void announce(TextKey key, TextKey event) {
+        World.broadcastToAllOnlinePlayers(
+                ServerLineShown.announcing(key).text(event).build());
     }
 }

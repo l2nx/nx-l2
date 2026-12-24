@@ -28,8 +28,8 @@ package app.l2nx.highfive.scripts.custom.Transmog;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.StoredCharacter;
-import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -251,11 +251,9 @@ public class Transmog extends Script {
         final Set<Integer> itemIds = playerTransmogs.computeIfAbsent(bodypart, _ -> new HashSet<>());
         if (itemIds.add(itemTemplate.getDisplayId())) {
             player.unlockTransmog(itemTemplate.getDisplayId());
-            ChatService.notice(
-                    player,
-                    ChatType.WHISPER,
-                    "[Transmog]",
-                    itemTemplate.getName() + " has been added to your appearance collection.");
+            player.tell(ServerLineShown.saying(ChatType.WHISPER, "[Transmog]", ScriptText.TRANSMOG_COLLECTED)
+                    .item(itemTemplate.getId())
+                    .build());
         }
     }
 

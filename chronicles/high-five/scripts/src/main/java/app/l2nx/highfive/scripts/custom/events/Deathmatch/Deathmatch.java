@@ -27,6 +27,8 @@
 package app.l2nx.highfive.scripts.custom.events.Deathmatch;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -61,6 +63,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
@@ -238,7 +241,7 @@ public class Deathmatch extends Event {
 
                 // Check if there are enough players to start the event.
                 if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) {
-                    World.broadcastToAllOnlinePlayers("Deathmatch Event: Event was canceled, not enough participants.");
+                    announce(ScriptText.EVENT_LACKS_PARTICIPANTS, ScriptText.NAME_OF_DEATHMATCH);
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
                         participant.setRegisteredOnEvent(false);
@@ -324,7 +327,8 @@ public class Deathmatch extends Event {
                 // PVP_WORLD.openDoor(BLUE_DOOR_ID);
                 // PVP_WORLD.openDoor(RED_DOOR_ID);
                 // Send message.
-                broadcastScreenMessageWithEffect("The fight has began!", 5);
+                PVP_WORLD.tell(
+                        onScreen(ScriptText.EVENT_FIGHT_BEGINS, 5).effect(true).build());
                 for (Player participant : PLAYER_LIST) {
                     participant.setInvul(false);
                     participant.setImmobilized(false);
@@ -485,7 +489,7 @@ public class Deathmatch extends Event {
                 && (player != null)
                 && (player.getInstanceId() == PVP_WORLD.getInstanceId())) {
             if (event.contains("Warning")) {
-                sendScreenMessage(player, "You have been marked as inactive!", 10);
+                player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
             } else {
                 PVP_WORLD.ejectPlayer(player);
                 PLAYER_LIST.remove(player);
@@ -495,15 +499,20 @@ public class Deathmatch extends Event {
                 removeListeners(player);
                 player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
-                    broadcastScreenMessageWithEffect(
-                            "Player " + player.getName() + " was kicked for been inactive!", 7);
+                    PVP_WORLD.tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
+                            .player(player.getName())
+                            .effect(true)
+                            .build());
                 }
             }
         }
 
         if (event.startsWith("RegistrationWarn:")) {
             final int minutesLeft = Integer.parseInt(event.split(":")[1]);
-            World.broadcastToAllOnlinePlayers("Deathmatch Event: Registration opened for " + minutesLeft + " minutes.");
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                    .text(ScriptText.NAME_OF_DEATHMATCH)
+                    .number(minutesLeft)
+                    .build());
         }
 
         return htmltext;
@@ -629,18 +638,12 @@ public class Deathmatch extends Event {
         return true;
     }
 
-    private void sendScreenMessage(Player player, String message, int duration) {
-        player.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
+    private static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
+        return ScreenTextShown.builder(key, Duration.ofSeconds(seconds)).fade(true);
     }
 
     private void broadcastScreenMessage(String message, int duration) {
         PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
-    }
-
-    private void broadcastScreenMessageWithEffect(String message, int duration) {
-        PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration))
-                .fading()
-                .withEffect());
     }
 
     private void addLogoutListener(Player player) {
@@ -738,9 +741,11 @@ public class Deathmatch extends Event {
         startQuestTimer("TeleportToArena", REGISTRATION_TIME * 60000, null, null);
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers(
-                "Deathmatch Event: Registration opened for " + REGISTRATION_TIME + " minutes.");
-        World.broadcastToAllOnlinePlayers("Deathmatch Event: You can register at Giran Event Manager.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                .text(ScriptText.NAME_OF_DEATHMATCH)
+                .number(REGISTRATION_TIME)
+                .build());
+        announce(ScriptText.EVENT_REGISTER_IN_GIRAN, ScriptText.NAME_OF_DEATHMATCH);
 
         // @formatter:off
         final int[] warnings = {10, 5, 4, 3, 2, 1};
@@ -797,7 +802,7 @@ public class Deathmatch extends Event {
         }
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers("Deathmatch Event: Event was canceled.");
+        announce(ScriptText.EVENT_CANCELED, ScriptText.NAME_OF_DEATHMATCH);
         return true;
     }
 
