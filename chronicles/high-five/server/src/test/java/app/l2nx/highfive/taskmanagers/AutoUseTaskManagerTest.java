@@ -6,12 +6,11 @@ package app.l2nx.highfive.taskmanagers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -32,6 +31,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AutoUseTaskManagerTest {
+    private static final int FIRST = 1_177;
+    private static final int SECOND = 3;
+
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
@@ -49,8 +51,11 @@ class AutoUseTaskManagerTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(300));
 
-            verify(first.getAutoUseSettings()).resetSkillOrder();
-            verify(second.getAutoUseSettings()).resetSkillOrder();
+            assertThat(WorldLoopExtension.callInPass(() -> List.of(
+                            AutoPlayChoices.useOf(first).getNextSkillId(),
+                            AutoPlayChoices.useOf(second).getNextSkillId())))
+                    .as("the rotation begins anew")
+                    .containsExactly(FIRST, FIRST);
         }
     }
 
@@ -63,18 +68,13 @@ class AutoUseTaskManagerTest {
         private final boolean potions = AutoPlayConfig.ENABLE_AUTO_POTION;
         private final Player player = mock(Player.class);
         private final PlayerInventory inventory = mock(PlayerInventory.class);
-        private final AutoUseSettingsHolder settings = new AutoUseSettingsHolder();
 
         @BeforeEach
         void aWoundedPlayer() {
             AutoPlayConfig.ENABLE_AUTO_ITEM = true;
             AutoPlayConfig.ENABLE_AUTO_POTION = true;
-            final AutoPlaySettingsHolder play = mock(AutoPlaySettingsHolder.class);
-            when(play.getAutoPotionPercent()).thenReturn(50);
             when(player.isOnline()).thenReturn(true);
             when(player.getCurrentHpPercent()).thenReturn(10);
-            when(player.getAutoPlaySettings()).thenReturn(play);
-            when(player.getAutoUseSettings()).thenReturn(settings);
             when(player.getInventory()).thenReturn(inventory);
         }
 
@@ -89,6 +89,7 @@ class AutoUseTaskManagerTest {
         void run_shouldForgetAnItem_onlyWhenNoneIsOnItsWayEither(boolean onItsWay) {
             when(inventory.holdsIncludingPending(POTION)).thenReturn(onItsWay);
             WorldLoopExtension.runInPass(() -> {
+                final AutoUseSettingsHolder settings = AutoPlayChoices.useOf(player);
                 settings.addAutoSupplyItem(POTION);
                 settings.setAutoPotionItem(POTION);
                 new AutoUseTaskManager().startAutoUseTask(player);
@@ -97,6 +98,7 @@ class AutoUseTaskManagerTest {
             WorldLoopExtension.passAfter(Duration.ofMillis(300));
 
             final List<Integer> left = WorldLoopExtension.callInPass(() -> {
+                final AutoUseSettingsHolder settings = AutoPlayChoices.useOf(player);
                 final IntArrayList supplies = new IntArrayList();
                 settings.collectAutoSupplyItems(supplies);
                 return List.of(supplies.size(), settings.getAutoPotionItem());
@@ -107,8 +109,12 @@ class AutoUseTaskManagerTest {
 
     private static Player offline() {
         final Player player = mock(Player.class);
-        final AutoUseSettingsHolder settings = mock(AutoUseSettingsHolder.class);
-        when(player.getAutoUseSettings()).thenReturn(settings);
+        WorldLoopExtension.runInPass(() -> {
+            final AutoUseSettingsHolder settings = AutoPlayChoices.useOf(player);
+            settings.addAutoSkill(FIRST);
+            settings.addAutoSkill(SECOND);
+            settings.incrementSkillOrder();
+        });
         return player;
     }
 }

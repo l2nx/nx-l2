@@ -38,6 +38,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
@@ -11594,7 +11595,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.play(Duration.ofSeconds(1));
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        hero.getAutoUseSettings().addAutoAction(ATTACK);
+                        AutoPlayChoices.useOf(hero).addAutoAction(ATTACK);
                         AutoPlayTaskManager.getInstance().startAutoPlay(hero);
                         assertThat(hero.isAutoPlaying()).isTrue();
                     });
