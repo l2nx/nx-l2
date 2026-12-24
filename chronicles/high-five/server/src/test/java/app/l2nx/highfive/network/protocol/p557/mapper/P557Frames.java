@@ -28,6 +28,7 @@ public final class P557Frames {
                     new ManorMappers(new P557Items(Weapons.ONE)),
                     new AccountMappers(),
                     new MallMappers(new P557Items(Weapons.ONE)),
+                    new MinigameMappers(),
                     new OlympiadMappers(),
                     new RecordMappers(),
                     new SecondaryPasswordMappers(),
