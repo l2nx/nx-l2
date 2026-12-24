@@ -5,11 +5,11 @@
 # chronicle changesets that reference a module table live in after-engine/ and come after the modules.
 databaseChangeLog:
   - includeAll:
-      path: db/liquibase/
+      path: db/game/
       maxDepth: 1
   - include:
       file: db/engine/core/changelog.sql
   - include:
       file: db/engine/mail/changelog.sql
   - includeAll:
-      path: db/liquibase/after-engine/
+      path: db/game/after-engine/

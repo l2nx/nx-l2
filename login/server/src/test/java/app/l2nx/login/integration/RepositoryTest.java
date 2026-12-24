@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 abstract class RepositoryTest {
     protected static final JdbcClient JDBC =
-            JdbcClient.create(PostgresDatabase.migratedSchema("login", "db/liquibase-changelog.yaml"));
+            JdbcClient.create(PostgresDatabase.migratedSchema("login", "db/login-changelog.yaml"));
 
     protected static String uniqueLogin() {
         return "a" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);

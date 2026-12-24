@@ -9,6 +9,8 @@ spring:
     hikari:
       # E0 peaked at 3 connections in use; 10 leaves three times that.
       maximum-pool-size: 10
+  liquibase:
+    change-log: classpath:db/game-changelog.yaml
   grpc:
     client:
       channel:
