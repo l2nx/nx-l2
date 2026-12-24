@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.HeldClasses;
@@ -358,7 +359,7 @@ class CharacterPartsTest {
     }
 
     @Nested
-    class Transmogs {
+    class TransmogRows {
         private final boolean enabled = TransmogConfig.ENABLE_TRANSMOG;
         private final boolean shared = TransmogConfig.TRANSMOG_SHARE_ACCOUNT;
 
@@ -373,8 +374,7 @@ class CharacterPartsTest {
             TransmogConfig.ENABLE_TRANSMOG = true;
             TransmogConfig.TRANSMOG_SHARE_ACCOUNT = false;
             final CharacterTransmog added = new CharacterTransmog(new CharacterTransmog.Key(CHARACTER_ID, 6379));
-            when(player.transmogRows())
-                    .thenReturn(List.of(new CharacterTransmog(new CharacterTransmog.Key(CHARACTER_ID, 6378)), added));
+            WorldLoopExtension.runInPass(() -> Transmogs.load(player, List.of(6378, 6379)));
             final StoredCharacter stored = stored().worldEntry(StoredCharacter.WorldEntry.builder()
                             .transmogItemIds(List.of(6378))
                             .build())
