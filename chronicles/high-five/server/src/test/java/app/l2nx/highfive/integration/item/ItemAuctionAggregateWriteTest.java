@@ -351,7 +351,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
             save();
             assertThat(outcomes).as("the save before the end").doesNotContain(new SaveOutcome.Committed());
             WorldLoopExtension.runInPass(() -> started().endBidding());
-            repository.finish(startedId);
+            repository.finish(startedId, firstId);
 
             save();
 
@@ -359,7 +359,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
                     .as("the bids after the save that was tried again")
                     .extracting(bid -> bid.bid().lastBid())
                     .contains(700L);
-            assertThat(repository.finish(startedId))
+            assertThat(repository.finish(startedId, firstId))
                     .as("the auction ends a second time")
                     .isFalse();
         }
