@@ -2560,6 +2560,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     script.cancelQuestTimers("ugoros_respawn");
                     script.cancelQuestTimers("ugoros_shout");
                     script.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
+                    // The server may have brought him before, and he walks about by its clock.
+                    seer().teleToLocation(HIS_ROOM);
                     for (String name : List.of("hero", "next")) {
                         final Player guest = fight.player(name, PlayerClass.WARLORD, 82, 0);
                         guest.setInvul(true);
@@ -2592,14 +2594,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final double[] health = new double[1];
                     fight.act(() -> health[0] = seer().getCurrentHp());
                     final boolean[] gone = new boolean[1];
-                    for (int step = 0; (step < 60) && !gone[0]; step++) {
-                        fight.play(Duration.ofSeconds(1));
+                    for (int step = 0; (step < 240) && !gone[0]; step++) {
+                        fight.play(Duration.ofMillis(250));
                         fight.act(() -> gone[0] = hasGoneForTheWeed());
                     }
                     fight.require("he goes for the abyss weed", this::hasGoneForTheWeed);
                     if (strikesTheWeed) {
                         fight.act(() -> ((Creature) seer().getTarget()).reduceCurrentHp(1, hero(fight), null));
-                        fight.play(Duration.ofSeconds(8));
+                        // Not longer: he goes for the next weed at once, and may eat that one.
+                        fight.play(Duration.ofMillis(200));
                     } else {
                         fight.act(() -> ((Creature) seer().getTarget()).doDie(seer()));
                         fight.play(Duration.ofSeconds(4));
@@ -2652,7 +2655,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private boolean hasGoneForTheWeed() {
-            return (seer().getTarget() instanceof Npc weed) && (weed.getId() == ABYSS_WEED);
+            return (seer().getTarget() instanceof Npc weed) && (weed.getId() == ABYSS_WEED) && !weed.isDead();
         }
 
         private static boolean isInHisRoom(Player player) {
