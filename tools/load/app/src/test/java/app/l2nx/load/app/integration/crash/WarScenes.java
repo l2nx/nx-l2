@@ -20,12 +20,14 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * One territory war over four servers, among the owners of the castles of Gludio, Dion and Giran: it begins before the first
  * kill, gates, a catapult and an outpost follow before the second one, and its end commits after the third one. Its time is
  * moved in the database while no server runs, so it lasts as long as always.
  */
+@Slf4j
 @RequiredArgsConstructor
 final class WarScenes {
     /** A game master who fights for Gludio at the fortress of Dion. */
@@ -52,6 +54,9 @@ final class WarScenes {
     /** The advisory lock the test holds while the end of the war has to wait at its commit. */
     private static final int HELD_END = 32_324;
 
+    /** The same for its first save. */
+    private static final int HELD_BEGIN = 32_325;
+
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /** Longer than two save windows. */
     private static final Duration SAVES = Duration.ofSeconds(5);
@@ -62,6 +67,7 @@ final class WarScenes {
     private GameMaster raider;
     private GameMaster herald;
     private SiegeClient keeper;
+    private boolean isBeginStored;
 
     /** No server is running, and the castles have their owners. */
     void store() throws SQLException {
@@ -91,6 +97,11 @@ final class WarScenes {
                 WHEN (OLD.course = 'UNDER_WAY' AND NEW.course = 'OVER')
                 EXECUTE FUNCTION crash_test.wait_for_the_test('%d')
             """.formatted(HELD_END));
+        execute("""
+            CREATE CONSTRAINT TRIGGER held_war_begin AFTER INSERT OR UPDATE ON game.territory_wars
+                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.course = 'UNDER_WAY')
+                EXECUTE FUNCTION crash_test.wait_for_the_test('%d')
+            """.formatted(HELD_BEGIN));
     }
 
     /** No server is running, and the next one begins the war. Somebody has registered for it, whom the end forgets. */
@@ -101,6 +112,7 @@ final class WarScenes {
             SELECT %d, k.id, 'CLAN' FROM game.clans k JOIN game.characters c ON c.id = k.leader_character_id
             WHERE c.name = '%s'
             """.formatted(TERRITORY_OF_DION - 80, SiegeClient.NAME));
+        LateCommits.hold(connection, HELD_BEGIN);
     }
 
     /**
@@ -117,15 +129,37 @@ final class WarScenes {
         LateCommits.hold(connection, HELD_END);
     }
 
-    /** The server is killed as soon as the war has begun. */
+    /** Until the first save of the war waits at its commit. */
     void playTheBeginning() throws Exception {
-        CrashRunTest.await("the war is under way", () -> wars("UNDER_WAY") == 1);
-        TimeUnit.MILLISECONDS.sleep(random.nextLong(SAVES.toMillis()));
+        CrashRunTest.await(
+                "the first save of the war waits at its commit",
+                () -> LateCommits.heldCommits(connection),
+                held -> held == 1);
+    }
+
+    /** The server is killed. Either the war is stored, and goes on, or nobody knows of it, and it begins late. */
+    void storeOrLoseTheBeginning() throws Exception {
+        isBeginStored = random.nextBoolean();
+        if (!isBeginStored) {
+            LateCommits.loseHeldCommits(connection);
+            CrashRunTest.await("the lost save is gone", () -> LateCommits.heldCommits(connection) == 0);
+        }
+        LateCommits.letGo(connection, HELD_BEGIN);
+        if (isBeginStored) {
+            CrashRunTest.await("the begin that was open", () -> wars("UNDER_WAY") == 1);
+        } else {
+            assertThat(wars("PLANNED")).as("the war is still planned").isOne();
+        }
+        log.info("The first save of the war is {}", isBeginStored ? "stored" : "lost");
     }
 
     /** The war goes on; a gate and a catapult fall, and an outpost stands. */
     void playTheFighting(P267Protocol protocol) throws Exception {
-        assertThat(wars("UNDER_WAY")).as("wars under way after the restart").isOne();
+        if (isBeginStored) {
+            assertThat(wars("UNDER_WAY")).as("wars under way after the restart").isOne();
+        } else {
+            CrashRunTest.await("the war begins late", () -> wars("UNDER_WAY") == 1);
+        }
         enter(protocol);
         CrashRunTest.await(
                 "the gate and the catapult are in sight", () -> raider.sees(GATE) && raider.seesNpc(CATAPULT));
