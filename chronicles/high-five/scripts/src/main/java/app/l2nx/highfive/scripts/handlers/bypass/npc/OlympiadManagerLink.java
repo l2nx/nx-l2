@@ -36,7 +36,7 @@ import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList;
+import app.l2nx.highfive.olympiad.view.HeroesShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shop.Multisells;
@@ -370,7 +370,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                     case 4: // hero list
                     {
-                        player.sendPacket(new ExHeroList());
+                        player.tell(HeroesShown.now());
                         break;
                     }
                     case 5: // Hero Certification

@@ -40,8 +40,8 @@ import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
+import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import java.util.ArrayList;
@@ -83,15 +83,15 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
     @Override
     public void sendOlympiadInfo(Creature creature) {
         WorldPartition.assertOwner();
-        creature.sendPacket(new ExOlympiadUserInfo(playerOne));
-        creature.sendPacket(new ExOlympiadUserInfo(playerTwo));
+        creature.tell(OlympiadParticipantShown.of(playerOne));
+        creature.tell(OlympiadParticipantShown.of(playerTwo));
     }
 
     @Override
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
         WorldPartition.assertOwner();
-        stadium.broadcastPacket(new ExOlympiadUserInfo(playerOne));
-        stadium.broadcastPacket(new ExOlympiadUserInfo(playerTwo));
+        stadium.tell(OlympiadParticipantShown.of(playerOne));
+        stadium.tell(OlympiadParticipantShown.of(playerTwo));
     }
 
     @Override
@@ -253,8 +253,6 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             return;
         }
 
-        ExOlympiadMatchResult result = null;
-
         boolean tie = false;
         int winside = 0;
 
@@ -343,13 +341,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                     }
                 }
 
-                if (winside == 1) {
-                    result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-                } else {
-                    result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-                }
-
-                stadium.broadcastPacket(result);
+                stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
                 return;
             } catch (Exception e) {
                 log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
@@ -517,13 +509,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
                 playerOne.updateStat(getWeeklyMatchType(), 1);
                 playerTwo.updateStat(getWeeklyMatchType(), 1);
 
-                if (winside == 1) {
-                    result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-                } else {
-                    result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-                }
-
-                stadium.broadcastPacket(result);
+                stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
 
                 // Notify to scripts
                 if (EventDispatcher.getInstance()
@@ -733,13 +719,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             playerOne.updateStat(getWeeklyMatchType(), 1);
             playerTwo.updateStat(getWeeklyMatchType(), 1);
 
-            if (winside == 1) {
-                result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-            } else {
-                result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-            }
-
-            stadium.broadcastPacket(result);
+            stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
 
             if (OlympiadConfig.OLYMPIAD_LOG_FIGHTS) {
                 OLYMPIAD_LOG.info(

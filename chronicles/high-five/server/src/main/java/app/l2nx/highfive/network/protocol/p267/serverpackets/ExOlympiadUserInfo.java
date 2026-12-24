@@ -19,71 +19,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author godson
  */
 public class ExOlympiadUserInfo extends ServerPacket {
-    private final Player player;
-    private Participant par = null;
-    private int curHp;
-    private int maxHp;
-    private int curCp;
-    private int maxCp;
+    private final OlympiadParticipantShown event;
 
-    public ExOlympiadUserInfo(Player player) {
-        this.player = player;
-        if (this.player != null) {
-            curHp = (int) this.player.getCurrentHp();
-            maxHp = this.player.getMaxHp();
-            curCp = (int) this.player.getCurrentCp();
-            maxCp = this.player.getMaxCp();
-        } else {
-            curHp = 0;
-            maxHp = 100;
-            curCp = 0;
-            maxCp = 100;
-        }
-    }
-
-    public ExOlympiadUserInfo(Participant par) {
-        this.par = par;
-        player = par.getPlayer();
-        if (player != null) {
-            curHp = (int) player.getCurrentHp();
-            maxHp = player.getMaxHp();
-            curCp = (int) player.getCurrentCp();
-            maxCp = player.getMaxCp();
-        } else {
-            curHp = 0;
-            maxHp = 100;
-            curCp = 0;
-            maxCp = 100;
-        }
+    public ExOlympiadUserInfo(OlympiadParticipantShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_OLYMPIAD_USER_INFO.writeId(this, buffer);
-        if (player != null) {
-            buffer.writeByte(player.getOlympiadSide());
-            buffer.writeInt(player.getObjectId());
-            buffer.writeString(player.getName());
-            buffer.writeInt(player.getPlayerClass().getId());
-        } else {
-            buffer.writeByte(par.getSide());
-            buffer.writeInt(par.getObjectId());
-            buffer.writeString(par.getName());
-            buffer.writeInt(par.getBaseClass());
-        }
-
-        buffer.writeInt(curHp);
-        buffer.writeInt(maxHp);
-        buffer.writeInt(curCp);
-        buffer.writeInt(maxCp);
+        buffer.writeByte(event.side());
+        buffer.writeInt(event.handle());
+        buffer.writeString(event.name());
+        buffer.writeInt(event.classId());
+        buffer.writeInt(event.hp());
+        buffer.writeInt(event.maxHp());
+        buffer.writeInt(event.cp());
+        buffer.writeInt(event.maxCp());
     }
 }
