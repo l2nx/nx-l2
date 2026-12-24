@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.net.URL;
 import java.net.URLClassLoader;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.assertj.core.api.AbstractAssert;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +42,14 @@ class LinkedClassesTest {
         }
     }
 
+    static final class WithALogger {
+        private WithALogger() {}
+
+        static Log logger() {
+            return LogFactory.getLog(WithALogger.class);
+        }
+    }
+
     @Test
     void start_shouldLoadTheClassesOfALibrary_onlyThoseNamedAlongTheWay() throws Exception {
         try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class), placeOf(Int2ObjectOpenHashMap.class))) {
@@ -48,8 +58,19 @@ class LinkedClassesTest {
             final String map = Int2ObjectOpenHashMap.class.getName();
             assertThat(loader.hasLoaded(map)).isTrue();
             assertThat(loader.hasLoaded(map + "$ValueIterator")).isTrue();
-            assertThat(loader.hasLoaded("it.unimi.dsi.fastutil.io.FastBufferedReader"))
+            // This class names it in a string, and it is of another jar.
+            assertThat(loader.hasLoaded("it.unimi.dsi.fastutil.io.FastBufferedInputStream"))
                     .isFalse();
+        }
+    }
+
+    @Test
+    void start_shouldLoadAClass_itsLibraryNamesOnlyInAString() throws Exception {
+        try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class), placeOf(LogFactory.class))) {
+            new LinkedClasses(loader).start();
+
+            assertThat(loader.hasLoaded("org.apache.commons.logging.impl.WeakHashtable$1"))
+                    .isTrue();
         }
     }
 
