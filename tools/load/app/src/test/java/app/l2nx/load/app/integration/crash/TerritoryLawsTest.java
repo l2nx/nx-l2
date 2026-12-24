@@ -68,6 +68,7 @@ class TerritoryLawsTest {
         return Stream.of(
                 of("the gate stands again", new RowChange[] {gate(Kind.DELETE)}),
                 of("the catapult stands again", new RowChange[] {state(3, 1, false)}),
+                of("the outpost does not stand again", new RowChange[] {outpost(Kind.DELETE)}),
                 of("fewer kills", new RowChange[] {state(0, 1, true)}),
                 of("fewer wards", new RowChange[] {state(3, 0, true)}),
                 of("an end that plans no war", new RowChange[] {
