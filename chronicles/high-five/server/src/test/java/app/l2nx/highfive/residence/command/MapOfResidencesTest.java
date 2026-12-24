@@ -22,11 +22,11 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -185,9 +185,9 @@ class MapOfResidencesTest {
         final SeedOfDestructionManager destruction = mock(SeedOfDestructionManager.class);
         when(destruction.getSoDState()).thenReturn(2);
         bind(SeedOfDestructionManager.class, SeedOfDestructionManager::getInstance, destruction);
-        final MockedStatic<SeedOfInfinityManager> infinity = mockStatic(SeedOfInfinityManager.class);
+        final MockedStatic<SeedOfInfinity> infinity = mockStatic(SeedOfInfinity.class);
         statics.add(infinity);
-        infinity.when(SeedOfInfinityManager::getCurrentStage).thenReturn(5);
+        infinity.when(SeedOfInfinity::getCurrentStage).thenReturn(5);
 
         new ShowSeedsHandler().handle(player, ShowSeeds.INSTANCE);
 

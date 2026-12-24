@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
@@ -66,7 +66,7 @@ public class Q00697_DefendTheHallOfErosion extends Quest {
                     break;
                 }
 
-                if (SeedOfInfinityManager.getCurrentStage() != 4) {
+                if (SeedOfInfinity.getCurrentStage() != 4) {
                     htmltext = "32603-00a.html";
                     qs.exitQuest(true);
                     break;

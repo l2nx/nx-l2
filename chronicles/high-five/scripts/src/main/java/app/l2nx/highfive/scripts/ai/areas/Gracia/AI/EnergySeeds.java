@@ -41,9 +41,9 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -295,7 +295,7 @@ public class EnergySeeds extends Script {
     @Override
     public void onActivate() {
         startAI();
-        if (SeedOfInfinityManager.isSeedOpen()) {
+        if (SeedOfInfinity.isSeedOpen()) {
             openSeed.show();
         }
     }
@@ -305,7 +305,7 @@ public class EnergySeeds extends Script {
     public void onStage(OnSeedOfInfinityStage event) {
         stopAI(GraciaSeeds.INFINITY);
         openSeed.hide();
-        if (SeedOfInfinityManager.isSeedOpen()) {
+        if (SeedOfInfinity.isSeedOpen()) {
             startAI(GraciaSeeds.INFINITY);
             openSeed.show();
         }
@@ -437,7 +437,7 @@ public class EnergySeeds extends Script {
                     break;
                 }
                 case SOI_ZONE: {
-                    if ((SeedOfInfinityManager.getCurrentStage() != 3) && !SeedOfInfinityManager.isSeedOpen()) {
+                    if ((SeedOfInfinity.getCurrentStage() != 3) && !SeedOfInfinity.isSeedOpen()) {
                         creature.teleToLocation(SOI_EXIT_POINT);
                     }
                     break;
@@ -1951,7 +1951,7 @@ public class EnergySeeds extends Script {
     protected boolean isSeedActive(GraciaSeeds seed) {
         switch (seed) {
             case INFINITY: {
-                return SeedOfInfinityManager.isSeedOpen();
+                return SeedOfInfinity.isSeedOpen();
             }
             case DESTRUCTION: {
                 return SeedOfDestructionManager.getInstance().getSoDState() == 2;
