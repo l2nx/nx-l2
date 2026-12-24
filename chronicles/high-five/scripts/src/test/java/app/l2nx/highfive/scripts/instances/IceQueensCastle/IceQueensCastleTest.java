@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
@@ -113,6 +114,10 @@ class IceQueensCastleTest {
         statics.add(bridge);
     }
 
+    private static boolean isWatching(Player player) {
+        return WorldLoopExtension.callInPass(() -> Movies.isWatching(player));
+    }
+
     @AfterEach
     void close() {
         play.close();
@@ -129,10 +134,10 @@ class IceQueensCastleTest {
         WorldLoopExtension.runInPass(() -> Lives.begin(freya));
 
         play.finishCast(freya, BLIZZARD);
-        verify(witness, never()).playMovie(any());
+        assertThat(isWatching(witness)).isFalse();
         play.pass(Duration.ofSeconds(1));
 
-        verify(witness).playMovie(any());
+        assertThat(isWatching(witness)).isTrue();
         verify(sirra, times(goesOn ? 1 : 0)).advanceTo(10);
         verify(spawns).despawn(freya);
         verify(witness, never()).teleToLocation(any(), eq(0), eq(0));
@@ -157,7 +162,7 @@ class IceQueensCastleTest {
 
         verify(sirra).advanceTo(10);
         verify(run).removeAllowed(gone);
-        verify(gone, never()).playMovie(any());
+        assertThat(isWatching(gone)).isFalse();
         verify(gone, never()).teleToLocation(any(), eq(0), eq(0));
     }
 
