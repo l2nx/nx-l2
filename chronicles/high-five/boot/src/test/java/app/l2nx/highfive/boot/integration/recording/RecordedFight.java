@@ -66,6 +66,7 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -630,6 +631,12 @@ public final class RecordedFight {
     /** @param start hex of the opcode and what follows it */
     public boolean got(String name, String start) {
         return lines.stream().anyMatch(line -> line.contains(" " + name + " gets " + start));
+    }
+
+    /** @param words of a page or a line the client has been sent since {@link #record()} */
+    public boolean read(String name, String words) {
+        final String hex = ByteBufUtil.hexDump(words.getBytes(StandardCharsets.UTF_16LE));
+        return lines.stream().anyMatch(line -> line.contains(" " + name + " gets ") && line.contains(hex));
     }
 
     List<Creature> creatures() {
