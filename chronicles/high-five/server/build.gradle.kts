@@ -67,6 +67,7 @@ jmh {
 }
 
 tasks.test {
+    jvmArgs("-Xlog:gc*,safepoint:file=${layout.buildDirectory.file("gc.log").get().asFile.path}:uptime,level,tags")
     // StopTimeoutTest compares them with the limits of the stop.
     inputs.files(
         rootProject.file("compose.yaml"),

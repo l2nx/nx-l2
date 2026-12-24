@@ -85,7 +85,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("io.netty.leakDetection.level", "paranoid")
     // CI keeps only the console: a failure must carry its message, causes and stack, not just class and line.
     testLogging {
-        events(TestLogEvent.FAILED)
+        events(TestLogEvent.FAILED, TestLogEvent.STARTED, TestLogEvent.PASSED)
         exceptionFormat = TestExceptionFormat.FULL
     }
 }
