@@ -7,12 +7,12 @@ package app.l2nx.highfive.scripts;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.html.DialogAction;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
 import app.l2nx.highfive.html.DialogAction.OpenPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
 import app.l2nx.highfive.html.DialogAction.OpenTalk;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogAction.Unparsed;
 import app.l2nx.highfive.html.DialogLinks;
@@ -124,7 +124,7 @@ class PageLinksOfTheDatapackTest {
                 .isEmpty();
         // The script of the page opens it, with the right it asks for.
         assertThat(OFFERS)
-                .filteredOn(offer -> offer.action() instanceof ScriptEvent(String _, String event)
+                .filteredOn(offer -> offer.action() instanceof FollowScriptLink(String _, String event)
                         && event.matches("(exc_)?multisell \\d+")
                         && !lists.contains(Integer.parseInt(event.substring(event.indexOf(' ') + 1))))
                 .isEmpty();
@@ -146,7 +146,7 @@ class PageLinksOfTheDatapackTest {
                     script = name;
                     event = "";
                 }
-                case ScriptEvent(String name, String asked) -> {
+                case FollowScriptLink(String name, String asked) -> {
                     script = name;
                     event = asked;
                 }
@@ -184,7 +184,7 @@ class PageLinksOfTheDatapackTest {
         final Set<String> events = OFFERS.stream()
                 .map(Offer::action)
                 .<String>mapMulti((action, sink) -> {
-                    if (action instanceof ScriptEvent(String _, String event)) {
+                    if (action instanceof FollowScriptLink(String _, String event)) {
                         sink.accept(event);
                     }
                 })
