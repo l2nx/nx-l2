@@ -42,10 +42,12 @@ import lombok.extern.slf4j.Slf4j;
 public final class ClassicGeoEngine implements GeoEngine {
     private static final int ELEVATED_SEE_OVER_DISTANCE = 2;
     private static final int MAX_SEE_OVER_HEIGHT = 48;
-    private static final int HEIGHT_INCREASE_LIMIT = 40;
+    static final int HEIGHT_INCREASE_LIMIT = 40;
     private static final int SURFACE_TOLERANCE = 16;
     // A click moves a player up to 9,900 away, the longest leg of a walking route is under 7,500.
     private static final int LONGEST_LINE = 1_024 * Geodata.CELL_SIZE;
+    // Of 160,000 ways on real tiles none took more than four.
+    private static final int MOST_TURNS = 8;
 
     private final Geodata geodata;
     private final Obstacles obstacles;
@@ -62,8 +64,13 @@ public final class ClassicGeoEngine implements GeoEngine {
         }
     }
 
+    /**
+     * The last cell of a walk.
+     *
+     * @param middle which part of the line leads to the middle of its way through that cell, where the walk ends there
+     */
     @Builder(toBuilder = true)
-    private record Cell(int geoX, int geoY, int z) {}
+    private record Cell(int geoX, int geoY, int z, double middle) {}
 
     @Override
     public boolean covers(int x, int y) {
@@ -176,7 +183,7 @@ public final class ClassicGeoEngine implements GeoEngine {
             return false;
         }
 
-        final Cell last = walk(geoX, geoY, fromZ, targetGeoX, targetGeoY, false);
+        final Cell last = walk(x, y, fromZ, targetX, targetY, false);
         return (last.geoX() == targetGeoX) && (last.geoY() == targetGeoY) && isOnLayer(last, toZ);
     }
 
@@ -196,11 +203,51 @@ public final class ClassicGeoEngine implements GeoEngine {
             return new GeoPoint(x, y, fromZ);
         }
 
-        final Cell last = walk(geoX, geoY, fromZ, targetGeoX, targetGeoY, true);
+        final Cell last = walk(x, y, fromZ, targetX, targetY, true);
         if ((last.geoX() != targetGeoX) || (last.geoY() != targetGeoY)) {
-            return new GeoPoint(Geodata.toWorldX(last.geoX()), Geodata.toWorldY(last.geoY()), last.z());
+            return endBefore(new GeoPoint(x, y, fromZ), new GeoPoint(targetX, targetY, toZ), last);
         }
         return isOnLayer(last, toZ) ? new GeoPoint(targetX, targetY, toZ) : new GeoPoint(x, y, fromZ);
+    }
+
+    /**
+     * Where the walk ends when something bars it: on its line, for another one leads to the middle of the cell. In whole
+     * numbers it is another line all the same, a little aside, and has to be free itself.
+     */
+    private GeoPoint endBefore(GeoPoint start, GeoPoint target, Cell barred) {
+        GeoPoint goal = target;
+        Cell last = barred;
+        for (int turn = 0; turn < MOST_TURNS; turn++) {
+            goal = GeoPoint.builder()
+                    .x((int) Math.floor(start.x() + ((goal.x() - start.x()) * last.middle())))
+                    .y((int) Math.floor(start.y() + ((goal.y() - start.y()) * last.middle())))
+                    .z(last.z())
+                    .build();
+            last = walk(start.x(), start.y(), start.z(), goal.x(), goal.y(), true);
+            if ((last.geoX() == Geodata.toGeoX(goal.x())) && (last.geoY() == Geodata.toGeoY(goal.y()))) {
+                return goal.toBuilder().z(last.z()).build();
+            }
+        }
+        return start;
+    }
+
+    @Override
+    public int groundAfterStep(double x, double y, int z, double nextX, double nextY, int instanceId) {
+        final int fromX = (int) Math.floor(x);
+        final int fromY = (int) Math.floor(y);
+        final int toX = (int) Math.floor(nextX);
+        final int toY = (int) Math.floor(nextY);
+        if (!isLine(fromX, fromY, z, toX, toY, z)) {
+            return NO_WAY;
+        }
+
+        final int fromZ = height(fromX, fromY, z);
+        final Cell last = walk(x, y, fromZ, nextX, nextY, false);
+        return (last.geoX() != Geodata.toGeoX(toX))
+                        || (last.geoY() != Geodata.toGeoY(toY))
+                        || obstacles.blockMovement(fromX, fromY, fromZ, toX, toY, last.z(), instanceId)
+                ? NO_WAY
+                : last.z();
     }
 
     @Override
@@ -218,12 +265,12 @@ public final class ClassicGeoEngine implements GeoEngine {
         return (cell.z() == z) || !geodata.covers(cell.geoX(), cell.geoY());
     }
 
-    private Cell walk(int geoX, int geoY, int z, int targetGeoX, int targetGeoY, boolean stopBeforeEnclosed) {
-        final GridLineIterator2D line = new GridLineIterator2D(geoX, geoY, targetGeoX, targetGeoY);
-        line.next();
-        int previousX = geoX;
-        int previousY = geoY;
+    private Cell walk(double x, double y, int z, double targetX, double targetY, boolean stopBeforeEnclosed) {
+        final LineCells line = new LineCells(x, y, targetX, targetY);
+        int previousX = line.x();
+        int previousY = line.y();
         int previousZ = z;
+        double entered = 0;
         while (line.next()) {
             final int currentX = line.x();
             final int currentY = line.y();
@@ -249,8 +296,9 @@ public final class ClassicGeoEngine implements GeoEngine {
             previousX = currentX;
             previousY = currentY;
             previousZ = currentZ;
+            entered = line.entered();
         }
-        return new Cell(previousX, previousY, previousZ);
+        return new Cell(previousX, previousY, previousZ, (entered + line.entered()) / 2);
     }
 
     // On two opposite sides: one side alone is also the ground in front of a ledge.
@@ -270,9 +318,9 @@ public final class ClassicGeoEngine implements GeoEngine {
 
     @Override
     public GeoPath straighten(GeoPath path, GeoPoint start, int instanceId, boolean playable) {
-        List<GeoPoint> turns = path.turns();
+        List<GeoPoint> turns = fromTheStart(path.turns(), start, instanceId);
         if ((turns.size() < 3) || (settings.maxPostfilterPasses() <= 0)) {
-            return path;
+            return new GeoPath(turns, path.complete());
         }
 
         final int passes = playable ? settings.maxPostfilterPasses() : 1;
@@ -284,6 +332,23 @@ public final class ClassicGeoEngine implements GeoEngine {
             turns = straightened;
         }
         return new GeoPath(turns, path.complete());
+    }
+
+    /** The search goes from the middle of a cell, and the way there from the place itself may be barred. */
+    private List<GeoPoint> fromTheStart(List<GeoPoint> turns, GeoPoint start, int instanceId) {
+        if (turns.isEmpty()) {
+            return turns;
+        }
+        final GeoPoint first = turns.getFirst();
+        if (canMove(start.x(), start.y(), start.z(), first.x(), first.y(), first.z(), instanceId)) {
+            return turns;
+        }
+        final int geoX = Geodata.toGeoX(start.x());
+        final int geoY = Geodata.toGeoY(start.y());
+        final List<GeoPoint> led = new ArrayList<>(turns.size() + 1);
+        led.add(new GeoPoint(Geodata.toWorldX(geoX), Geodata.toWorldY(geoY), geodata.nearestZ(geoX, geoY, start.z())));
+        led.addAll(turns);
+        return led;
     }
 
     private List<GeoPoint> withoutNeedlessTurns(List<GeoPoint> turns, GeoPoint start, int instanceId) {
