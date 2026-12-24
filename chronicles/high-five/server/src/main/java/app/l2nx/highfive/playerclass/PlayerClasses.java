@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.playerclass;
 
+import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.playerclass.model.ClassSet;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
@@ -19,6 +20,10 @@ public final class PlayerClasses {
 
     public static PlayedClasses of(Player player) {
         return classes(player);
+    }
+
+    public static String nameInPlay(Player player) {
+        return ClassListData.getInstance().getClass(classes(player).getActive()).className();
     }
 
     /** The subclasses as they are stored. */
