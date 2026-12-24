@@ -283,6 +283,7 @@ None. A deleted load database comes back only through [Prepare](#prepare). Stop 
 | The servers run old code | `up` does not rebuild an image | [Build](#build) |
 | `l2nx-db` was recreated or is gone | a compose command without service names, or `down` | always name the services |
 | The start fails on geodata | the directory is missing | set `L2NX_GEODATA_DIR` |
+| Docker says "Pool overlaps with other one on this address space" | another Docker network (`docker network ls`), a VPN or the local network holds `10.89.7.0/24` | take another free /24 and put it into `compose.yaml` (`subnet`, `ip_range`, `gateway` and the fixed address of `login-server`) and into `docker/game-server/ipconfig.xml`, which names the same addresses; the fixed address stays below `ip_range`, or Docker may give it to another container |
 | A load bot fails its login | it has no account | seed more accounts: [Prepare](#prepare), step 2 |
 | Every load bot fails on the server list | the volume `l2nx-load-game-state` was removed alone, and the server registered under a new id | [prepare](#prepare) again |
 | The client stops after the server list | `login-server` hands it `127.0.0.1` by matching the network gateway in `docker/game-server/ipconfig.xml` | compare that address with the source address in the log of `login-server` |
