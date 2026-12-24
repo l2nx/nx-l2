@@ -555,12 +555,12 @@ public class KrateiArena {
     }
 
     /**
-     * The better the place, the more: the fraction of {@code participants / place} is cut off.
+     * The better the place, the more.
      *
      * @param share of the points, less for each rewarded player before
      */
     static int rewardedPoints(int points, double share, int participants, int place) {
-        return (int) (points * share * (1.0 + ((participants / place) * 0.04)));
+        return (int) (points * share * (1.0 + (((double) participants / place) * 0.04)));
     }
 
     private void checkRewardPlayers() {

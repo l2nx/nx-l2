@@ -85,7 +85,7 @@ class KrateiArenaTest {
     @Nested
     class RewardedPoints {
         @ParameterizedTest(name = "place {0} of 24")
-        @CsvSource({"1, 98", "2, 74", "5, 57", "7, 56", "9, 54", "13, 52", "24, 52"})
+        @CsvSource({"1, 98", "2, 74", "5, 59", "7, 56", "9, 55", "13, 53", "24, 52"})
         void rewardedPoints_shouldFollowThePlace(int place, int expected) {
             assertThat(KrateiArena.rewardedPoints(1_000, 0.05, 24, place)).isEqualTo(expected);
         }
