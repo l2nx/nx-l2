@@ -23,7 +23,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import java.util.Calendar;
@@ -107,9 +106,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                     activeChar.sendSysMessage("Unable to change TW Date!");
                 } else if (cal.getTimeInMillis()
                         != TerritoryWarManager.getInstance().getTWStartTimeInMillis()) {
-                    TerritoryWarManager.getInstance().setTWStartTimeInMillis(cal.getTimeInMillis());
-                    GlobalVariablesManager.getInstance()
-                            .set(TerritoryWarManager.GLOBAL_VARIABLE, cal.getTimeInMillis());
+                    TerritoryWarManager.getInstance().planWar(cal.getTimeInMillis());
                 }
             }
 
