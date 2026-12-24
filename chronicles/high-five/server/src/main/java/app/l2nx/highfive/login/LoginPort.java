@@ -34,7 +34,7 @@ import java.util.UUID;
 
 /**
  * Messages sent while the link is down are dropped, commands excepted; a call that awaits an answer returns
- * {@code false} when its request did not go out.
+ * {@code false} when its request did not go out. No call waits for the link: the world loop makes them too.
  */
 public interface LoginPort {
     /** The answer arrives as an {@code AuthenticationResult}. */

@@ -1023,8 +1023,8 @@ service GsLink {
   online on the game server; the login server applies the listing and the accounts before it answers
   `RegistrationResult`, so a registered server is never listed down and empty, nor an account of it free, for a round
   trip after a login restart. The authenticated login sessions of those accounts end then, so a login made while the
-  link was down cannot take a second server for an account in game. The game server takes the snapshot under the
-  monitor its sends take, so a state change or an `AccountLeft` published meanwhile follows `Register` on the new
+  link was down cannot take a second server for an account in game. The game server takes the snapshot on the thread
+  that writes all its sends, so a state change or an `AccountLeft` published meanwhile follows `Register` on the new
   stream instead of being lost. A stream that sends anything
   else first, or nothing within `l2nx.login.game-server.registration-timeout` (10 s; its own setting, since the peer is
   a trusted game server, not a client), is cancelled. A registration with the hex id of a live stream is
@@ -1062,7 +1062,9 @@ service GsLink {
   restarts.
 - **Threading:** gRPC delivers the messages of one stream one at a time on its executor, never on a Netty IO
   thread, so each link is a serial lane; sends to a stream go through one serializing writer, since a
-  `StreamObserver` is not thread-safe. The writer keeps gRPC's flow control without a queue of its own: it counts the
+  `StreamObserver` is not thread-safe. On the game server the senders are the world loop and the threads of the logins, so they only hand a
+  message over, without a lock, and the one thread of the link (`l2nx-gs-link`) writes: under a monitor a storm of logins held the loop for up to
+  9 ms ([#663](https://github.com/l2nx/nx-l2/issues/663)). The writer keeps gRPC's flow control without a queue of its own: it counts the
   messages written while the call is not ready, the next ready signal resets the count, and past a bound the stream
   ends (the login server closes it with `UNAVAILABLE`, a transient end; the game server cancels its call), so a
   stalled peer costs bounded memory and reconnects. The lane runs only work in memory: on the login server the messages that touch
