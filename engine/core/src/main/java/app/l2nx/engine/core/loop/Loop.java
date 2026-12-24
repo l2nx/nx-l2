@@ -86,6 +86,7 @@ public class Loop {
     private final long[] phaseNanos = new long[PassPhase.values().length];
     private final LoopMetrics metrics;
     private final RateLimitedLog violationLog;
+    private final RateLimitedLog survivedLog;
     private final InputTurns turns;
     private final TimerQueue gameTimers;
     private final TimerQueue wallTimers;
@@ -107,6 +108,8 @@ public class Loop {
 
     @Getter
     private long pass;
+
+    private PassPhase phase = PassPhase.INBOX;
 
     /** Game time of the current or last pass; before the first pass, the loop's start. */
     @Getter
@@ -147,6 +150,7 @@ public class Loop {
         this.deadlineBudgetNanos = settings.deadlineBudget().toNanos();
         this.inputBudgetNanos = settings.inputBudget().toNanos();
         this.metrics = new LoopMetrics(registry, name, inbox, this::runningPassStartNanos);
+        this.survivedLog = new RateLimitedLog(Duration.ofSeconds(1), metrics::monotonicTime);
         this.violationLog = new RateLimitedLog(VIOLATION_LOG_INTERVAL, metrics::monotonicTime);
         this.turns = new InputTurns(
                 name,
@@ -535,6 +539,7 @@ public class Loop {
     }
 
     private void runPhases(long now, boolean simulate) {
+        phase = PassPhase.INBOX;
         final long wallNow = clock.wallMillis();
         pass++;
         passTime = now;
@@ -560,6 +565,7 @@ public class Loop {
         // The timers fired ahead of input are the deadlines phase's time.
         final long inboxTimerNanos = timerNanos;
         mark = endPhase(PassPhase.INBOX, mark + inboxTimerNanos);
+        phase = PassPhase.DEADLINES;
         if (simulate) {
             // Both queues run whatever the budget: each fires at least one due timer, so neither starves the other.
             fireTimers(gameTimers, now, now);
@@ -567,13 +573,17 @@ public class Loop {
             overdue = gameTimers.takeOverdue() + wallTimers.takeOverdue();
             metrics.overdue(overdue);
             mark = endPhase(PassPhase.DEADLINES, mark - inboxTimerNanos);
+            phase = PassPhase.SYSTEMS;
             systems.runDue(this, now, metrics, this::onFailure);
             mark = endPhase(PassPhase.SYSTEMS, mark);
         }
+        phase = PassPhase.SIDE_EFFECTS;
         runSideEffects(now);
         mark = endPhase(PassPhase.SIDE_EFFECTS, mark);
+        phase = PassPhase.REPLICATION;
         runHooks(PassPhase.REPLICATION, now);
         mark = endPhase(PassPhase.REPLICATION, mark);
+        phase = PassPhase.FLUSH;
         runHooks(PassPhase.FLUSH, now);
         networkHandoff.wake();
         endPhase(PassPhase.FLUSH, mark);
@@ -868,6 +878,19 @@ public class Loop {
             case ScheduledTask scheduled -> taskName(scheduled.task());
             default -> item.getClass().getName();
         };
+    }
+
+    /**
+     * Counts what a task survives as a failure of its phase, and logs it once a second for each kind.
+     *
+     * @param kind a category, never somebody's name
+     */
+    public void survived(String kind, String what, Throwable failure) {
+        checkOwner();
+        metrics.failure(phase);
+        if (survivedLog.tryAcquire(kind)) {
+            log.error("{} in the {} phase of loop {} pass {}", what, phase.tag(), name, pass, failure);
+        }
     }
 
     private void onFailure(PassPhase phase, Object source, Throwable failure) {
