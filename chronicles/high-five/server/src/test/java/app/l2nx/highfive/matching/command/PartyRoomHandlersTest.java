@@ -14,6 +14,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.matching.ChannelRooms;
 import app.l2nx.highfive.matching.MatchingRoom;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.matching.PartySeekers;
@@ -148,7 +149,7 @@ class PartyRoomHandlersTest {
         run(() ->
                 new OustFromPartyRoomHandler(rooms, seekers).handle(owner, new OustFromPartyRoom(third.getObjectId())));
         run(() -> new EnterPartyRoomHandler(rooms).handle(outsider, new EnterPartyRoom(id)));
-        run(() -> new OpenPartyRoomHandler(rooms).handle(outsider, new OpenPartyRoom(SETTINGS)));
+        run(() -> new OpenPartyRoomHandler(rooms, new ChannelRooms()).handle(outsider, new OpenPartyRoom(SETTINGS)));
 
         assertThat(members()).containsExactly(owner, member, third);
         assertThat(WorldLoopExtension.callInPass(() -> rooms.ownedBy(outsider))).isNull();
@@ -162,7 +163,7 @@ class PartyRoomHandlersTest {
 
     @Test
     void open_shouldRefuse_whatNobodyCouldEnter_aSecondRoom_andAMemberOfAParty() {
-        final OpenPartyRoomHandler handler = new OpenPartyRoomHandler(rooms);
+        final OpenPartyRoomHandler handler = new OpenPartyRoomHandler(rooms, new ChannelRooms());
         run(() -> handler.handle(owner, new OpenPartyRoom(SETTINGS)));
         run(() -> handler.handle(
                 outsider,
