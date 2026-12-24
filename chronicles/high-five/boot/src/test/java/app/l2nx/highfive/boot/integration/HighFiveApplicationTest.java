@@ -55,6 +55,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
@@ -215,6 +216,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -10259,6 +10261,89 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** Who watches a movie stands still until its end, which the client reports. */
+    @Nested
+    @Order(3)
+    class MovieWatched {
+        private static final String FIRST =
+                "fe9900" + "%08x".formatted(Integer.reverseBytes(Movie.SC_LINDVIOR.getClientId()));
+        private static final String SECOND =
+                "fe9900" + "%08x".formatted(Integer.reverseBytes(Movie.SSQ_EMBRYO.getClientId()));
+
+        private void inFrontOfTheScreen(Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("viewer", PlayerClass.WARRIOR, 1));
+                fight.record();
+                scene.accept(fight);
+            }));
+        }
+
+        private static Player viewer(RecordedFight fight) {
+            return fight.creature("viewer");
+        }
+
+        private static void play(RecordedFight fight, Movie movie) {
+            fight.act(() -> ScriptManager.getInstance()
+                    .getScript("Q00192_SevenSignsSeriesOfDoubt")
+                    .playMovie(viewer(fight), movie));
+        }
+
+        @SuppressWarnings("unchecked")
+        private void end(RecordedFight fight, Movie movie) {
+            fight.act(() -> ((ContextCommandHandler<Player, EndMovie>)
+                            context.getBean(EndMovie.class.getPackageName() + ".EndMovieHandler"))
+                    .handle(viewer(fight), new EndMovie(movie.getClientId())));
+        }
+
+        private static boolean isHeld(RecordedFight fight) {
+            final boolean[] held = new boolean[1];
+            fight.act(() -> held[0] = viewer(fight).isMovementDisabled());
+            return held[0];
+        }
+
+        @Test
+        void movie_shouldHoldTheViewer_untilTheEndOfThatMovie() {
+            inFrontOfTheScreen(fight -> {
+                assertThat(isHeld(fight)).isFalse();
+
+                play(fight, Movie.SC_LINDVIOR);
+                assertThat(fight.got("viewer", FIRST)).isTrue();
+                assertThat(isHeld(fight)).isTrue();
+
+                end(fight, Movie.SSQ_EMBRYO);
+                assertThat(isHeld(fight)).isTrue();
+
+                end(fight, Movie.SC_LINDVIOR);
+                assertThat(isHeld(fight)).isFalse();
+            });
+        }
+
+        @Test
+        void movie_shouldNotGiveWay_toASecondOne() {
+            inFrontOfTheScreen(fight -> {
+                play(fight, Movie.SC_LINDVIOR);
+                play(fight, Movie.SSQ_EMBRYO);
+                assertThat(fight.got("viewer", SECOND)).isFalse();
+
+                end(fight, Movie.SC_LINDVIOR);
+                play(fight, Movie.SSQ_EMBRYO);
+                assertThat(fight.got("viewer", SECOND)).isTrue();
+            });
+        }
+
+        @Test
+        void movie_shouldBegin_whenTheViewerHasArrived() {
+            inFrontOfTheScreen(fight -> {
+                fight.act(() -> viewer(fight).setTeleporting(true, false));
+                play(fight, Movie.SC_LINDVIOR);
+                assertThat(fight.got("viewer", FIRST)).isFalse();
+
+                fight.act(() -> viewer(fight).onTeleported());
+                assertThat(fight.got("viewer", FIRST)).isTrue();
+            });
         }
     }
 
