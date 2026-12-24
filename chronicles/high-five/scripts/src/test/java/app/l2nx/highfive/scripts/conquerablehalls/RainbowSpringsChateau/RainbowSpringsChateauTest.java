@@ -279,6 +279,26 @@ class RainbowSpringsChateauTest {
         verify(leader).teleToLocation(TeleportWhereType.TOWN);
     }
 
+    /** The other one has paid its War Decrees and may win. */
+    @Test
+    void siege_shouldBegin_whenOneOfTwoClansIsDissolvedInTheLastHour() {
+        load();
+        WorldLoopExtension.runInPass(() -> {
+            for (int clanId : new int[] {1, 2}) {
+                clan(clanId);
+                siege.addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
+            }
+            siege.prepareOwner();
+            siege.removeAttacker(2);
+            known.remove(2);
+            siege.startSiege();
+        });
+
+        assertThat(status).isEqualTo(SiegeStatus.RUNNING);
+        play.kill(leaderOf(1), first(FIRST_GOURD));
+        verify(hall).setOwner(clan(1));
+    }
+
     /** There are four arenas; the hall has no owner that would take one. */
     @Test
     void siege_shouldLetOnlyTheFourWithTheMostWarDecreesPlay() {
