@@ -5203,7 +5203,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     }
 
     @Nested
-    @Order(4)
+    @Order(Integer.MAX_VALUE - 1)
     class Countdown {
         @Test
         void startShutdown_shouldExitWithShutdownCode_whenCountdownEnds() {
@@ -5213,8 +5213,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    // It ends the world of all the others: a class without an order comes before it too.
     @Nested
-    @Order(5)
+    @Order(Integer.MAX_VALUE)
     // A separate thread: the stop waits on the shutdown save without taking an interrupt, so only this fails it.
     @Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     class Stop {
