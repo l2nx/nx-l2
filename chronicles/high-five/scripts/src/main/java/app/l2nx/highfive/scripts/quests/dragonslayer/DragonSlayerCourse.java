@@ -45,7 +45,7 @@ public class DragonSlayerCourse {
 
         quest.kill(slayer.dragon())
                 .atStep(SLAY_THE_DRAGON)
-                .byEveryRaidMember(REACH)
+                .byRaidOnly(REACH)
                 .run(kill -> changeTheNecklace(kill, slayer));
     }
 
@@ -60,8 +60,7 @@ public class DragonSlayerCourse {
     }
 
     private void changeTheNecklace(QuestKill kill, DragonSlayer slayer) {
-        // Only a raid is rewarded, as by the AI of the official server.
-        if (!kill.player().isInParty() || !items.has(kill.player(), slayer.necklace())) {
+        if (!items.has(kill.player(), slayer.necklace())) {
             return;
         }
 
