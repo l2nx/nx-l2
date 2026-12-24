@@ -30,6 +30,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -40,7 +42,7 @@ class ItemLifeTimeTaskManagerTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
-    /** An item of an hour, of which five minutes were left when it was stored. */
+    /** An item of an hour. */
     @Nested
     class Restore {
         private static final int RUNE = 20_741;
@@ -53,15 +55,17 @@ class ItemLifeTimeTaskManagerTest {
             items.close();
         }
 
-        @Test
-        void restore_shouldEndTheItemAtItsStoredTime() {
+        /** Also when it is over: the item is in no container yet that it could be taken from. */
+        @ParameterizedTest(name = "{0} minutes left")
+        @ValueSource(ints = {5, -5})
+        void restore_shouldEndTheItemAtItsStoredTime(int minutes) {
             final EtcItem rune = items.template(RUNE, "time", 60);
 
             WorldLoopExtension.runInPass(() -> {
                 try (MockedStatic<ItemLifeTimeTaskManager> bridge = mockStatic(ItemLifeTimeTaskManager.class)) {
                     bridge.when(ItemLifeTimeTaskManager::getInstance).thenReturn(manager);
                     final Instant end =
-                            Instant.ofEpochMilli(ClockBridge.wallMillis()).plus(Duration.ofMinutes(5));
+                            Instant.ofEpochMilli(ClockBridge.wallMillis()).plus(Duration.ofMinutes(minutes));
                     final ItemRow stored = ItemRow.builder()
                             .itemTemplateId(rune.getId())
                             .count(1)

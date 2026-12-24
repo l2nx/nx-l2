@@ -1091,10 +1091,6 @@ public class Item {
             item.augmentation = new Augmentation(row.augmentationId());
         }
         row.elementals().forEach(elemental -> item.applyAttribute(elemental.element(), elemental.value()));
-        if (item.isTimeLimitedItem()) {
-            // Also a time that is over: the item is in no container yet that it could be taken from.
-            ItemLifeTimeTaskManager.getInstance().add(item, item.getTime());
-        }
         return item;
     }
 
