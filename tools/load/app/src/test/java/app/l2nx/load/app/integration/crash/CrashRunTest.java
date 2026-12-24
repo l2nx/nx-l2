@@ -1049,7 +1049,26 @@ class CrashRunTest {
         fortress = new FortScenes(loop, connection);
         fortress.store();
         connection.commit();
+        assertBotsAloneHaveTheirs(connection);
         connection.setAutoCommit(true);
+    }
+
+    /** The bots follow each of these by its template: one more of a scene would look like a move nobody has asked for. */
+    private void assertBotsAloneHaveTheirs(Connection connection) throws SQLException {
+        final String templates =
+                items.wholeTemplates().stream().map(String::valueOf).collect(Collectors.joining(", "));
+        final List<String> shared = new ArrayList<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT i.item_template_id, string_agg(coalesce(c.name, i.location), ', ')
+                    FROM game.items i LEFT JOIN game.characters c ON c.id = i.owner_id
+                    WHERE i.item_template_id IN (%s) GROUP BY 1 HAVING count(*) > 1
+                    """.formatted(templates))) {
+            while (row.next()) {
+                shared.add("item " + row.getInt(1) + " of " + row.getString(2));
+            }
+        }
+        assertThat(shared).as("things of the bots that somebody else has too").isEmpty();
     }
 
     private boolean isCrafter(String name) {
