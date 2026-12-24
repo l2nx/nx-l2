@@ -37,6 +37,12 @@
 	<admin command="unban_acc" description="Unban an account." accessLevel="30" confirmDlg="true" />
 	<admin command="ban_char" description="Ban a character." accessLevel="30" confirmDlg="true" />
 	<admin command="unban_char" description="Unban a character." accessLevel="30" confirmDlg="true" />
+	<admin command="ban_chat" description="Ban a character from chat." accessLevel="30" confirmDlg="true" />
+	<admin command="unban_chat" description="Let a character chat again." accessLevel="30" confirmDlg="true" />
+	<admin command="ban_hwid" description="Ban a computer." accessLevel="100" confirmDlg="true" />
+	<admin command="unban_hwid" description="Unban a computer." accessLevel="100" confirmDlg="true" />
+	<admin command="jail" description="Send a character to jail." accessLevel="100" confirmDlg="true" />
+	<admin command="unjail" description="Release a character from jail." accessLevel="100" confirmDlg="true" />
 	<admin command="punishment" description="Punishment information panel." accessLevel="30" />
 	<admin command="punishment_add" description="Add punishment." accessLevel="30" confirmDlg="true" />
 	<admin command="punishment_remove" description="Remove punishment." accessLevel="30" confirmDlg="true" />
@@ -618,4 +624,16 @@
 	<admin command="removefence" description="Removes the selected fence." accessLevel="100" />
 	<admin command="listfence" description="List of all fances." accessLevel="100" />
 	<admin command="gofence" description="Teleports you to the selected fence's location." accessLevel="100" />
+
+	<!-- LEFT TO THE MASTER -->
+	<admin command="hwid" description="Show the computer of a player." accessLevel="100" />
+	<admin command="hwinfo" description="Show the computer of a player." accessLevel="100" />
+	<admin command="delete_item" description="Delete an item by its object id." accessLevel="100" confirmDlg="true" />
+	<admin command="use_item" description="Use an item by its id." accessLevel="100" />
+	<admin command="set_displayeffect" description="Set the display effect of an NPC." accessLevel="100" />
+	<admin command="set_displayeffect_menu" description="Set the display effect of an NPC from the menu." accessLevel="100" />
+	<admin command="list_pools" description="List the spawn groups near you." accessLevel="100" />
+	<admin command="msgx" description="Show a system message with its parameters." accessLevel="100" />
+	<admin command="ride_horse" description="Ride a horse." accessLevel="100" />
+	<admin command="ride_bike" description="Ride a jet bike." accessLevel="100" />
 </list>
