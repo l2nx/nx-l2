@@ -251,7 +251,8 @@ public final class ClassicGeoEngine implements GeoEngine {
     }
 
     @Override
-    public GeoPoint swim(double x, double y, int z, double targetX, double targetY, int targetZ, int instanceId) {
+    public GeoPoint swim(
+            double x, double y, int z, double targetX, double targetY, int targetZ, int surface, int instanceId) {
         final int fromX = (int) Math.floor(x);
         final int fromY = (int) Math.floor(y);
         int toX = (int) Math.floor(targetX);
@@ -262,7 +263,7 @@ public final class ClassicGeoEngine implements GeoEngine {
         }
 
         final StraightSwim swim = new StraightSwim(geodata);
-        if (swim.leads(x, y, z, targetX, targetY, targetZ)) {
+        if (swim.leads(x, y, z, targetX, targetY, targetZ, surface)) {
             return new GeoPoint(toX, toY, swim.z());
         }
         // As for a walk: the end lies on the line of the swim, and in whole numbers has to be free itself.
@@ -270,7 +271,7 @@ public final class ClassicGeoEngine implements GeoEngine {
             toX = (int) Math.floor(x + ((toX - x) * swim.middle()));
             toY = (int) Math.floor(y + ((toY - y) * swim.middle()));
             // No higher than it got: on a shorter line it would rise earlier, over a deck it is held under.
-            if (swim.leads(x, y, z, toX, toY, swim.z())) {
+            if (swim.leads(x, y, z, toX, toY, swim.z(), surface)) {
                 return new GeoPoint(toX, toY, swim.z());
             }
         }

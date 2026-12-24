@@ -32,7 +32,7 @@ final class StraightSwim {
     }
 
     /** @return whether it gets there; else {@link #middle} and {@link #z} tell where it ends */
-    boolean leads(double x, double y, int fromZ, double targetX, double targetY, int targetZ) {
+    boolean leads(double x, double y, int fromZ, double targetX, double targetY, int targetZ, int surface) {
         final LineCells line = new LineCells(x, y, targetX, targetY);
         geoX = line.x();
         geoY = line.y();
@@ -45,7 +45,7 @@ final class StraightSwim {
         double entered = 0;
         while (line.next()) {
             riseOrDive(fromZ + (int) (((double) targetZ - fromZ) * line.entered()));
-            if (!enter(line.x(), line.y()) && !riseAndEnter(targetZ, line.x(), line.y())) {
+            if (!enter(line.x(), line.y()) && !riseAndEnter(targetZ, surface, line.x(), line.y())) {
                 // Where it has not left its first cell it stays.
                 middle = entered == 0 ? 0 : (entered + line.entered()) / 2;
                 return false;
@@ -72,10 +72,15 @@ final class StraightSwim {
         z = Math.max(floor, ceiling == NO_CEILING ? wanted : Math.min(wanted, ceiling - 1));
     }
 
-    /** The bed rises faster than the straight way: up along it first, no higher than the goal. */
-    private boolean riseAndEnter(int goal, int nextX, int nextY) {
-        riseOrDive(Math.max(z, goal));
-        return enter(nextX, nextY);
+    /** Up first where the bed or a closed side bars the straight way, as high as the water stands or the roof lets it. */
+    private boolean riseAndEnter(int goal, int surface, int nextX, int nextY) {
+        final int before = z;
+        riseOrDive(Math.max(before, surface));
+        if (enter(nextX, nextY)) {
+            return true;
+        }
+        riseOrDive(Math.max(before, goal));
+        return false;
     }
 
     private boolean enter(int nextX, int nextY) {

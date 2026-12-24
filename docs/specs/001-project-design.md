@@ -406,6 +406,15 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     same 2% and take longer.
   - A walk of a player that no search has planned (farther than `GeoEngine.longestPath`, with the arrow keys, out of
     water) asks the geodata about every step. A step costs 0.2 µs, 0.4% of the world loop with 1,000 such walkers.
+  - **A swimmer goes straight, and over whatever lies under water** (`GeoEngine.swim`, [#620](https://github.com/l2nx/nx-l2/issues/620)).
+    Where the bed or a closed side of a cell bars the way, he first rises along it at the speed of a swim: above his goal
+    too, but not above the surface nor into a deck. Ashore he climbs what a walker climbs in one step, so a quay holds
+    him. A closed side holds him in a room, that is under a roof, and in shallow water; in open water it does not,
+    since the geodata does not say how high a fence is and he was let over it from 40 above it before.
+    Of 60,000 clicks on a steep sea bed, up to 200 units far, the rule before (no higher than the goal, held by closed
+    sides at the bottom) refused 984 and ended 5,028 short. Now it is 8 and 56. Rejected: rise, but let closed sides
+    hold him at the bottom. That refuses 816 and ends 4,223 short, nearly all at a closed side between two cells of about
+    one height, on the slopes of an open sea.
   - **Where a player stands.** After a click the server walks him and the client follows; a client that has drifted away
     is told his place. With the arrow keys the client goes ahead, as far as he can have walked since the last place the
     server took over (`ReportedPlaces`): an allowance that grows with the time and his speed, up to 2 s of walking, so a
