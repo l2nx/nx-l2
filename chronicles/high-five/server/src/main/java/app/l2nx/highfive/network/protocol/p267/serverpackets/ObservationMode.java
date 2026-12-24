@@ -22,23 +22,23 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ObservationMode extends ServerPacket {
-    private final Location loc;
+    private final ObservationStarted event;
 
-    public ObservationMode(Location loc) {
-        this.loc = loc;
+    public ObservationMode(ObservationStarted event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.OBSERVER_START.writeId(this, buffer);
-        buffer.writeInt(loc.getX());
-        buffer.writeInt(loc.getY());
-        buffer.writeInt(loc.getZ());
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
         buffer.writeByte(0); // ?
         buffer.writeByte(0xc0); // ?
         buffer.writeByte(0); // ?
