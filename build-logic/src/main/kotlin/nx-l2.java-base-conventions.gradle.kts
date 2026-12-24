@@ -79,7 +79,7 @@ tasks.withType<Test>().configureEach {
     // a moment: a task that copies this directory meanwhile (installDist, the datapack) fails.
     jvmArgumentProviders.add(MockitoAgent(files({ classpath })))
     jvmArgumentProviders.add(JqwikDatabase(layout.buildDirectory.file("jqwik-database")))
-    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    systemProperty("junit.jupiter.execution.parallel.enabled", "false"); systemProperty("junit.jupiter.testclass.order.default", "app.l2nx.highfive.Backwards"); testLogging.showStandardStreams = true
     systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     systemProperty("io.netty.leakDetection.level", "paranoid")
