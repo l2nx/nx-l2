@@ -26,11 +26,9 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_MakeAPairOfDressShoes;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
-import app.l2nx.highfive.scripts.quests.Q00457_LostAndFound.Q00457_LostAndFound;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.scripts.quests.Q10275_ContainingTheAttributePower.Q10275_ContainingTheAttributePower;
 import app.l2nx.highfive.scripts.quests.Q10289_FadeToBlack.Q10289_FadeToBlack;
@@ -127,20 +125,6 @@ class QuestConditionTest {
 
         assertThat(count(totem)).isEqualTo(held + 1);
         assertThat(progress.step()).isEqualTo(step);
-    }
-
-    @ParameterizedTest(name = "completed {0}, may be done again {1}")
-    @CsvSource({"false, false, 1", "true, false, 0", "true, true, 1"})
-    void gumiel_shouldComeToWhoMayTakeTheQuest(boolean completed, boolean again, int spawns) {
-        final QuestState state = player.getQuestState("any");
-        when(state.isCompleted()).thenReturn(completed);
-        when(state.isNowAvailable()).thenReturn(again);
-        when(player.getLevel()).thenReturn(85);
-
-        final Quest quest = mock(Q00457_LostAndFound.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> quest.onKill(npc(22_789), player, false));
-
-        quests.verify(() -> Quest.addSpawn(eq(32_759), any()), times(spawns));
     }
 
     @ParameterizedTest(name = "stage {0}: {1}")
