@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -23,13 +24,19 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
+import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeRuinRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -52,11 +59,19 @@ class CastleSiegeAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     // Giran: the siege settings give it two flame towers.
     private static final int CASTLE_ID = 3;
+    private static final Instant BEGAN = Instant.parse("2026-01-05T10:00:00Z");
     private static final UUID SIEGE_ID = AggregateIds.named(CastleSiegeAggregate.TYPE, CASTLE_ID);
 
     private final CastleSiegeClanRepository siegeClanRows = DATA.repository(CastleSiegeClanRepository.class);
     private final CastleTrapUpgradeRepository trapUpgradeRows = DATA.repository(CastleTrapUpgradeRepository.class);
-    private final SiegeManager manager = new SiegeManager(siegeClanRows, trapUpgradeRows, DATA.template());
+    private final CastleSiegeRepository courseRows = DATA.repository(CastleSiegeRepository.class);
+    private final CastleSiegeRuinRepository ruinRows = DATA.repository(CastleSiegeRuinRepository.class);
+    private final CastleSiegeHeadquartersRepository headquartersRows =
+            DATA.repository(CastleSiegeHeadquartersRepository.class);
+    private final Siege siege = mock(Siege.class);
+    private final Castle castle = mock(Castle.class);
+    private final SiegeManager manager =
+            new SiegeManager(siegeClanRows, trapUpgradeRows, courseRows, ruinRows, headquartersRows, DATA.template());
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -69,9 +84,9 @@ class CastleSiegeAggregateWriteTest extends RepositoryTest {
         final ClanTable clans = mock(ClanTable.class);
         when(clans.findPersistentId(anyInt())).thenAnswer(call -> registry.findId(call.getArgument(0)));
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         when(castle.getName()).thenReturn("Giran");
+        when(castle.getSiege()).thenReturn(siege);
         when(castle.getOwnerId()).thenReturn(registry.handleOf(insertClan()));
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastles()).thenReturn(List.of(castle));
@@ -157,6 +172,46 @@ class CastleSiegeAggregateWriteTest extends RepositoryTest {
             assertStoredAsMemoryHolds();
             assertThat(siegeClanRows.findAllByCastleId(CASTLE_ID)).isEmpty();
             assertThat(trapUpgradeRows.findAllByCastleId(CASTLE_ID)).isEmpty();
+        }
+
+        /** Until it stands again the castle shows no siege, and that must not take it for ended. */
+        @Test
+        void save_shouldKeepTheSiegeTheServerWentDownIn_untilItIsTakenUp() {
+            JDBC.sql("INSERT INTO castle_sieges (castle_id, began_at) VALUES (?, ?)")
+                    .params(CASTLE_ID, JdbcTimes.utc(BEGAN))
+                    .update();
+            JDBC.sql("INSERT INTO castle_siege_ruins (castle_id, structure, structure_id) VALUES (?, 'DOOR', 7)")
+                    .param(CASTLE_ID)
+                    .update();
+            JDBC.sql("INSERT INTO castle_siege_headquarters VALUES (?, ?, 1, 2, 3, 4, true)")
+                    .params(CASTLE_ID, attackerId)
+                    .update();
+            final SiegeManager restarted = new SiegeManager(
+                    siegeClanRows, trapUpgradeRows, courseRows, ruinRows, headquartersRows, DATA.template());
+            WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                    JDBC_TEMPLATE,
+                    new DataSourceTransactionManager(DATA_SOURCE),
+                    Runnable::run,
+                    new SimpleMeterRegistry()));
+            WorldLoopExtension.runInPass(restarted::load);
+
+            final InterruptedSiege interrupted =
+                    WorldLoopExtension.callInPass(() -> restarted.getInterrupted(CASTLE_ID));
+            assertThat(interrupted.course().beganAt()).isEqualTo(BEGAN);
+            assertThat(interrupted.ruins()).hasSize(1);
+            assertThat(interrupted.headquarters())
+                    .extracting(headquarters -> headquarters.id().clanId())
+                    .containsExactly(attackerId);
+            assertThat(WorldLoopExtension.<Boolean>callInPass(
+                            () -> WorldPartition.writeBehind().hasUnsavedChanges(SIEGE_ID)))
+                    .isFalse();
+
+            WorldLoopExtension.runInPass(() -> restarted.takeUpInterrupted(CASTLE_ID));
+            save();
+
+            assertThat(courseRows.findById(CASTLE_ID)).isEmpty();
+            assertThat(ruinRows.findAllByCastleId(CASTLE_ID)).isEmpty();
+            assertThat(headquartersRows.findAllByCastleId(CASTLE_ID)).isEmpty();
         }
 
         @Test

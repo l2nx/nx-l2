@@ -25,6 +25,8 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.combat.DamageRule;
+import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -41,12 +43,16 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
 public class SiegeFlag extends Npc implements DamageRule {
+    public static final int HEADQUARTERS = 35_062;
+
     private Clan clan;
     private Siegable siege;
 
@@ -102,6 +108,44 @@ public class SiegeFlag extends Npc implements DamageRule {
         advancedHeadquarter = advanced;
         getStatus();
         setInvul(false);
+    }
+
+    /** One that stood before the restart. */
+    private SiegeFlag(Siegable siege, Clan clan, boolean advanced) {
+        super(NpcData.getInstance().getTemplate(HEADQUARTERS));
+        setInstanceType(InstanceType.SiegeFlag);
+        setDisposition(Disposition.FEATURE);
+        this.clan = clan;
+        this.siege = siege;
+        advancedHeadquarter = advanced;
+        canTalk = true;
+        siege.getAttackerClan(clan).addFlag(this);
+        getStatus();
+        setInvul(false);
+    }
+
+    public static void stand(Siegable siege, Clan clan, CastleSiegeHeadquarters headquarters) {
+        final SiegeFlag flag = new SiegeFlag(siege, clan, headquarters.advanced());
+        flag.setTitle(clan.getName());
+        Health.fillHpMp(flag);
+        flag.setHeading(headquarters.heading());
+        flag.spawnMe(
+                headquarters.id().x(), headquarters.id().y(), headquarters.id().z());
+    }
+
+    public CastleSiegeHeadquarters row(int castleId, UUID clanId) {
+        WorldPartition.assertOwner();
+        return CastleSiegeHeadquarters.builder()
+                .id(CastleSiegeHeadquarters.Key.builder()
+                        .castleId(castleId)
+                        .clanId(clanId)
+                        .x(getX())
+                        .y(getY())
+                        .z(getZ())
+                        .build())
+                .heading(getHeading())
+                .advanced(advancedHeadquarter)
+                .build();
     }
 
     void setCanTalk(boolean canTalk) {
