@@ -23,7 +23,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -38,8 +37,8 @@ public class Lethal extends AbstractEffect {
     private final int fullLethal;
     private final int halfLethal;
 
-    public Lethal(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Lethal(StatSet set, StatSet params) {
+        super(set, params);
 
         fullLethal = params.getInt("fullLethal", 0);
         halfLethal = params.getInt("halfLethal", 0);

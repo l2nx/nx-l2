@@ -9,7 +9,6 @@ import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -17,8 +16,8 @@ import app.l2nx.highfive.util.StatSet;
 
 /** Damage done at once, to a creature or to a door. It is not started when {@link BuffInfo#mayDamage()} says no. */
 public abstract class DamageEffect extends AbstractEffect {
-    protected DamageEffect(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    protected DamageEffect(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     /** Whether the target does not get out of its way. */

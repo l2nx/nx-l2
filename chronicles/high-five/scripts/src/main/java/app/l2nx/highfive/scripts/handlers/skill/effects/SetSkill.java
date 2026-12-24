@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -36,8 +35,8 @@ public class SetSkill extends AbstractEffect {
     private final int skillId;
     private final int skillLevel;
 
-    public SetSkill(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public SetSkill(StatSet set, StatSet params) {
+        super(set, params);
 
         skillId = params.getInt("skillId", 0);
         skillLevel = params.getInt("skillLevel", 1);

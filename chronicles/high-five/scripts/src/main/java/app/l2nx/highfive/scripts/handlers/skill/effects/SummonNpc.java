@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -51,8 +50,8 @@ public class SummonNpc extends AbstractEffect {
     private final boolean randomOffset;
     private final boolean summonSpawn;
 
-    public SummonNpc(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public SummonNpc(StatSet set, StatSet params) {
+        super(set, params);
 
         despawnDelay = params.getInt("despawnDelay", 20000);
         npcId = params.getInt("npcId", 0);

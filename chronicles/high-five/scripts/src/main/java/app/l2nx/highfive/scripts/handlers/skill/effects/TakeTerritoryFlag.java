@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -38,8 +37,8 @@ import app.l2nx.highfive.util.StatSet;
 public class TakeTerritoryFlag extends AbstractEffect {
     private static final int FLAG_NPC_ID = 35062;
 
-    public TakeTerritoryFlag(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TakeTerritoryFlag(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

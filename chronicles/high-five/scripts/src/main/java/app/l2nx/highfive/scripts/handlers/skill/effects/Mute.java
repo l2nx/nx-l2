@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -34,8 +33,8 @@ import app.l2nx.highfive.util.StatSet;
  * Mute effect implementation.
  */
 public class Mute extends AbstractEffect {
-    public Mute(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Mute(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override
