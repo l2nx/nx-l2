@@ -11,6 +11,7 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
 | `instances/MithrilMine` | an instanced zone that belongs to a quest |
 | `events/MasterOfEnchanting` | a shop and an event with a period |
 | `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+| `ai/bosses/Sailren` | a raid without a field in the script: it lives on the NPC that began it, each beast knows its raid, a stored date is asked instead of awaited |
 
 ## What the API itself changes
 
@@ -97,7 +98,6 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
 | a `busy` flag while an NPC a player has called is there | `CalledNpc`; one for each bookshelf or instance: `ScriptState<CalledNpc>`. The timer that sends it away belongs to the NPC, not to the player |
 | `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |
-| `GlobalVariablesManager` | `ServerValue.named("<Script>", "<value>")` |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |

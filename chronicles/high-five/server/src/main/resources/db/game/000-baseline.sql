@@ -1299,11 +1299,6 @@ CREATE TABLE server_script_values (
     PRIMARY KEY (script, name)
 );
 
-CREATE TABLE global_variables (
-    name    text PRIMARY KEY CHECK (btrim(name) <> ''),
-    content text NOT NULL CHECK (btrim(content) <> '')
-);
-
 -- Exactly one target column is set, matching affect. Accounts live in another schema: no FK. The game server gives
 -- the id before the first insert attempt, so an attempt after a commit whose answer was lost inserts nothing.
 CREATE TABLE punishments (

@@ -27,10 +27,10 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
 import java.util.Collection;
 import java.util.List;
@@ -200,10 +200,8 @@ class Q00726_LightWithinTheDarknessTest {
     void warden_shouldLetNobodyIn_whenThePartyMayNotEnter(Consumer<Q00726_LightWithinTheDarknessTest> given) {
         given.accept(this);
 
-        try (MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
-            variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
-            WorldLoopExtension.runInPass(() -> quest.onEvent("enter", warden, killer));
-        }
+        ServerValuesFixture.startEmpty();
+        WorldLoopExtension.runInPass(() -> quest.onEvent("enter", warden, killer));
 
         verify(manager, never()).createDynamicInstance(anyInt());
         for (Player player : List.of(killer, member)) {

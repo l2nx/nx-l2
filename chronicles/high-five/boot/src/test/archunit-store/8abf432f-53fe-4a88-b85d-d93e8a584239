@@ -111,9 +111,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos.paranoiaCountdown> is
 Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.activeNurses> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.larvaInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.queenInstance> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.killCount> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.lastAttackTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren.raidStatus> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.attacker> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.killedOneWeed> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.state> is set after the start
