@@ -63,6 +63,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /** The way from the messenger to the hall is played on the booted server. */
@@ -253,11 +254,13 @@ class RainbowSpringsChateauTest {
                         RegistrationRows.builder().rainbowSpringsAttackers(rows).build());
     }
 
-    /** Who waits in an arena already goes home, although no games have begun. */
-    @Test
-    void startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone() {
+    /** Who waits in an arena already goes home, although no games have begun, also one whose client is still loading. */
+    @ParameterizedTest(name = "still loading: {0}")
+    @ValueSource(booleans = {false, true})
+    void startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone(boolean loading) {
         load();
         final Player leader = leaderOf(1);
+        when(leader.isTeleporting()).thenReturn(loading);
         partyOf(leader, List.of(leader));
         when(World.getPlayer(leader.getObjectId())).thenReturn(leader);
         WorldLoopExtension.runInPass(() -> {
