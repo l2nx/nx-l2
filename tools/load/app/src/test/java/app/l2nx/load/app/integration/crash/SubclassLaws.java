@@ -27,13 +27,13 @@ final class SubclassLaws {
     static final int CARDINAL = 97;
 
     static final int POMANDER = 15_307;
-    static final String POMANDER_GIVEN = "HOLY_POMANDER_" + CARDINAL;
+    static final String POMANDER_GIVEN = "givenToCardinal";
 
     private static final String CHARACTERS = "game.characters";
     private static final String SUBCLASSES = "game.character_subclasses";
     private static final String SKILLS = "game.character_skills";
     private static final String SHORTCUTS = "game.character_shortcuts";
-    private static final String VARIABLES = "game.character_variables";
+    private static final String VALUES = "game.character_script_values";
     private static final String ITEMS = "game.items";
 
     private final String name;
@@ -175,7 +175,7 @@ final class SubclassLaws {
                     placed.put(place, number(row, "target_id"));
                 }
             }
-            case VARIABLES -> {
+            case VALUES -> {
                 if (row.get("name").equals(POMANDER_GIVEN)) {
                     pomanderGiven = !gone;
                 }

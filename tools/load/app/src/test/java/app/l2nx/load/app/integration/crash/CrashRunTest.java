@@ -1047,8 +1047,8 @@ class CrashRunTest {
             no_shortcuts AS (DELETE FROM game.character_shortcuts USING changing WHERE character_id = id),
             no_skills AS (DELETE FROM game.character_skills USING changing WHERE character_id = id),
             noted AS (
-                INSERT INTO game.character_variables (character_id, name, content)
-                SELECT id, '%s', 'true' FROM changing)
+                INSERT INTO game.character_script_values (character_id, script, name, value)
+                SELECT id, 'SkillTransfer', '%s', 1 FROM changing)
             INSERT INTO game.character_subclasses (character_id, class_index, class_id, exp, class_level)
             SELECT id, class_index, class_id, 931275828, 76
             FROM changing, (VALUES (1, %d), (2, 5)) AS subclass (class_index, class_id)
