@@ -138,7 +138,6 @@ class SwimBehindTheServerTest {
         doReturn(false).when(player).isControlBlocked();
         doReturn(false).when(player).isOutOfControl();
         doReturn(false).when(player).isTeleporting();
-        doReturn(false).when(player).inObserverMode();
         doReturn(false).when(player).isCastingNow();
         doReturn(false).when(player).isAttackingNow();
         doReturn(false).when(player).isFlying();

@@ -38,6 +38,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -131,7 +132,7 @@ class SiegeCourseTest {
         inside.addAll(List.of(owner, observer, stranger));
         when(zone.isCharacterInZone(any())).thenAnswer(call -> inside.contains(call.<Player>getArgument(0)));
         doAnswer(call -> inside.remove(stranger)).when(stranger).teleToLocation(any(TeleportWhereType.class));
-        when(observer.inObserverMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Observers.begin(observer));
         when(zone.getPlayersInside())
                 .thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(owner, observer, stranger)));
         when(mercenaries.getMaxAllowedMerc(CASTLE_ID)).thenReturn(1);

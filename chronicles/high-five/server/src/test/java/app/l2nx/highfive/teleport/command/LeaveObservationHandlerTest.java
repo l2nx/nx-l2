@@ -5,19 +5,21 @@
 package app.l2nx.highfive.teleport.command;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.teleport.Observations;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -27,15 +29,19 @@ class LeaveObservationHandlerTest {
     @CsvSource({"true, -1, true", "true, 3, false", "false, -1, false"})
     void handle_shouldEndTheObservation_onlyOutsideTheOlympiad(boolean observes, int game, boolean ends) {
         final Player player = mock(Player.class);
-        when(player.inObserverMode()).thenReturn(observes);
 
-        WorldLoopExtension.runInPass(() -> {
-            if (game >= 0) {
-                OlympiadMatches.take(player, game);
-            }
-            new LeaveObservationHandler().handle(player, LeaveObservation.INSTANCE);
-        });
+        try (MockedStatic<Observations> observations = mockStatic(Observations.class)) {
+            WorldLoopExtension.runInPass(() -> {
+                if (observes) {
+                    Observers.begin(player);
+                }
+                if (game >= 0) {
+                    OlympiadMatches.take(player, game);
+                }
+                new LeaveObservationHandler().handle(player, LeaveObservation.INSTANCE);
+            });
 
-        verify(player, times(ends ? 1 : 0)).leaveObserverMode();
+            observations.verify(() -> Observations.end(player), times(ends ? 1 : 0));
+        }
     }
 }

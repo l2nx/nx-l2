@@ -35,6 +35,7 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
@@ -77,7 +78,7 @@ public class Unstuck implements IUserCommandHandler {
                 || player.isMovementDisabled()
                 || player.isMuted()
                 || player.isAlikeDead()
-                || player.inObserverMode()
+                || Observers.isObserver(player)
                 || CombatFlags.isHeldBy(player)) {
             return false;
         }

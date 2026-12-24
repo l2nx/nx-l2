@@ -124,6 +124,7 @@ import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.LoginWarmUp;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -148,6 +149,7 @@ import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.EntryPlace;
+import app.l2nx.highfive.teleport.Observations;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -2739,18 +2741,18 @@ abstract class PlayerScenes extends HighFiveServerTest {
             played(fight -> {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.enterObserverMode(new Location(WATCHED, 1, 0));
+                    Observations.begin(hero, new Location(WATCHED, 1, 0));
                     hero.onTeleported();
-                    assertThat(hero.inObserverMode()).isTrue();
+                    assertThat(Observers.isObserver(hero)).isTrue();
                     assertThat(hero.getX()).isGreaterThan(WATCHED - 200);
                 });
                 assertThat(storedX(fight)).isEqualTo(1);
 
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.leaveObserverMode();
+                    Observations.end(hero);
                     hero.onTeleported();
-                    assertThat(hero.inObserverMode()).isFalse();
+                    assertThat(Observers.isObserver(hero)).isFalse();
                     assertThat(hero.getX()).isEqualTo(1);
                 });
                 assertThat(storedX(fight)).isEqualTo(1);

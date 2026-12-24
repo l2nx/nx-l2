@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.random.RandomGenerator;
@@ -83,7 +84,7 @@ public class SummonNpc extends AbstractEffect {
         }
 
         final Player player = effected.asPlayer();
-        if (player.inObserverMode() || player.isMounted()) {
+        if (Observers.isObserver(player) || player.isMounted()) {
             return;
         }
 

@@ -97,6 +97,7 @@ public final class SliceLayoutRules {
             "itemauction",
             "communityboard",
             "petition",
+            "observer",
             "olympiad",
             "territory",
             "shape",

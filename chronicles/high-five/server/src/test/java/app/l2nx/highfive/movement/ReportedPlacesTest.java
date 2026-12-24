@@ -31,6 +31,7 @@ import app.l2nx.highfive.movement.ReportedPlaces.Reason;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
@@ -488,7 +489,7 @@ class ReportedPlacesTest {
         @ParameterizedTest(name = "{0} units, moves its view: {1}")
         @CsvSource({"900,true", "1100,false"})
         void follow_shouldLetAnObserverLookAround_thoughItIsHeld(int away, boolean moves) {
-            when(player.inObserverMode()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Observers.begin(player));
             when(player.isMovementDisabled()).thenReturn(true);
 
             assertThat(reports(START + away, 0, 500)).isEqualTo(moves);
@@ -499,7 +500,7 @@ class ReportedPlacesTest {
 
         static Stream<Arguments> whoeverChoosesItsHeight() {
             final Consumer<ReportedPlacesTest> observer =
-                    test -> when(test.player.inObserverMode()).thenReturn(true);
+                    test -> WorldLoopExtension.runInPass(() -> Observers.begin(test.player));
             final Consumer<ReportedPlacesTest> flyer = test -> {
                 when(test.player.isFlying()).thenReturn(true);
                 when(test.geo.covers(anyInt(), anyInt())).thenReturn(false);
@@ -529,7 +530,7 @@ class ReportedPlacesTest {
 
         @Test
         void follow_shouldPutAnObserverBack_thatLeavesTheWorld() {
-            when(player.inObserverMode()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Observers.begin(player));
             serverMovesTo(World.WORLD_X_MAX - 1, 0, 0);
 
             assertThat(reports(World.WORLD_X_MAX, 0, 0)).isFalse();

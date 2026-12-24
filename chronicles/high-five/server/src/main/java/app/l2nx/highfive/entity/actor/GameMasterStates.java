@@ -13,6 +13,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.skill.SkillList;
@@ -77,13 +78,13 @@ enum GameMasterStates {
 
     // An observer is invisible and invulnerable whoever it is, and gets both back when it returns.
     private static void endInvulnerability(Player player) {
-        if (!player.inObserverMode()) {
+        if (!Observers.isObserver(player)) {
             player.setInvul(false);
         }
     }
 
     private static void endInvisibility(Player player) {
-        if (!player.inObserverMode() && !player.getEffectList().isAffectedByAbnormalType(AbnormalType.HIDE)) {
+        if (!Observers.isObserver(player) && !player.getEffectList().isAffectedByAbnormalType(AbnormalType.HIDE)) {
             player.setInvisible(false);
         }
     }
