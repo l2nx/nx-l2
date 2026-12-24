@@ -248,7 +248,9 @@ public abstract class AirShipController extends Script implements DockKeeper {
         if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(STARSTONE, SUMMON_COST)), npc)) {
             return false;
         }
-        AirShipManager.getInstance().summonPaid(player.getClanId());
+        final int clanId = player.getClanId();
+        WorldPartition.loop()
+                .schedule(() -> AirShipManager.getInstance().summonPaid(clanId), 3, TimeUnit.SECONDS);
         return true;
     }
 
