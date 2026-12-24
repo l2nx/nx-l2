@@ -202,6 +202,13 @@ class MassWorkTest {
         assertThat(done).containsExactly(0, 1, 10, 11, 2, 3);
     }
 
+    @Test
+    void kinds_shouldEachStandInOneOfTheTwoLists() {
+        assertThat(Kind.values())
+                .allSatisfy(
+                        kind -> assertThat(MassWork.FIGHT.contains(kind)).isNotEqualTo(MassWork.OTHERS.contains(kind)));
+    }
+
     /** Or a fight that lasts would keep everybody from leaving. Who looks at a screen has three turns, who is gone one. */
     @Test
     void run_shouldKeepAQuarterForTheOthers_inTurns_whileAFightLasts() {
