@@ -17,7 +17,7 @@ Sub-features: router · home · favorites · memo · region list · homepage · 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                    |
 | --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | 9 board handlers in `handlers/bypass/communityboard`                                                                                                          |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same 9 handlers; `EnableCommunityBoard` (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeneralConfig.java:288`)                   |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same 9 handlers; `EnableCommunityBoard` (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeneralConfig.java`)                       |
 | Essence   | yes     | mobius-ess                                    | same 9 handlers; `EnableCommunityBoard` (`mobius-ess:java/org/l2jmobius/gameserver/config/GeneralConfig.java:285`); client availability of Alt+B not verified |
 
 Entry points
