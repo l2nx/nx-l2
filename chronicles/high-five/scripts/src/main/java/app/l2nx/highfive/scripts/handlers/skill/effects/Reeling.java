@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.fishing.FishFights;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.fishing.FishingRod;
@@ -44,8 +43,8 @@ import app.l2nx.highfive.util.StatSet;
 public class Reeling extends AbstractEffect {
     private final double power;
 
-    public Reeling(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Reeling(StatSet set, StatSet params) {
+        super(set, params);
 
         if (params.getString("power", null) == null) {
             throw new IllegalArgumentException(getClass().getSimpleName() + ": effect without power!");

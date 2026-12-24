@@ -5115,18 +5115,17 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 final List<Creature> given = new ArrayList<>();
                 final Skill skill = new Skill(
                         new StatSet(Map.of("skill_id", 1_000_000, "level", 1, "operateType", SkillOperateType.A1)));
-                skill.addEffect(
-                        EffectScope.SELF, new AbstractEffect(null, null, new StatSet(Map.of("name", "self")), null) {
-                            @Override
-                            public boolean isInstant() {
-                                return true;
-                            }
+                skill.addEffect(EffectScope.SELF, new AbstractEffect(new StatSet(Map.of("name", "self")), null) {
+                    @Override
+                    public boolean isInstant() {
+                        return true;
+                    }
 
-                            @Override
-                            public void onStart(Creature effector, Creature effected, Skill skill) {
-                                given.add(effected);
-                            }
-                        });
+                    @Override
+                    public void onStart(Creature effector, Creature effected, Skill skill) {
+                        given.add(effected);
+                    }
+                });
                 fight.act(() -> {
                     Hits.hit(boss, skill, new ArrayList<>(crowd));
                     assertThat(given).isEmpty();

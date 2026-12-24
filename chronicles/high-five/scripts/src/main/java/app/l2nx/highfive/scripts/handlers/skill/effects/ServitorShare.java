@@ -26,7 +26,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -45,8 +44,8 @@ import java.util.Map;
 public class ServitorShare extends AbstractEffect {
     private final Map<Stat, Double> stats = new HashMap<>(9);
 
-    public ServitorShare(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public ServitorShare(StatSet set, StatSet params) {
+        super(set, params);
 
         for (String key : params.getSet().keySet()) {
             stats.put(Stat.valueOfXml(key), params.getDouble(key, 1.));

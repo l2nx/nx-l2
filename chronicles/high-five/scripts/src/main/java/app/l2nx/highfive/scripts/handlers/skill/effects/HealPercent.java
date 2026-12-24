@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -37,8 +36,8 @@ import app.l2nx.highfive.util.StatSet;
 public class HealPercent extends AbstractEffect {
     private final int power;
 
-    public HealPercent(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public HealPercent(StatSet set, StatSet params) {
+        super(set, params);
 
         power = params.getInt("power", 0);
     }

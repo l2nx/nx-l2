@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -35,8 +34,8 @@ public class RunAway extends AbstractEffect {
     private final int power;
     private final int time;
 
-    public RunAway(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public RunAway(StatSet set, StatSet params) {
+        super(set, params);
 
         power = params.getInt("power", 0);
         time = params.getInt("time", 0);

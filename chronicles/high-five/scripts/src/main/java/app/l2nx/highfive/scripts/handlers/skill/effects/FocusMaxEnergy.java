@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -31,8 +30,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author Adry_85
  */
 public class FocusMaxEnergy extends AbstractEffect {
-    public FocusMaxEnergy(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public FocusMaxEnergy(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override
