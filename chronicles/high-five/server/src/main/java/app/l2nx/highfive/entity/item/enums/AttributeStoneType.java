@@ -27,7 +27,7 @@ import lombok.Getter;
 /**
  * @author Mobius
  */
-public enum ElementalItemType {
+public enum AttributeStoneType {
     STONE(3),
     ROUGH_ORE(3),
     CRYSTAL(6),
@@ -37,7 +37,7 @@ public enum ElementalItemType {
     @Getter
     private final int maxLevel;
 
-    ElementalItemType(int maxLevel) {
+    AttributeStoneType(int maxLevel) {
         this.maxLevel = maxLevel;
     }
 }
