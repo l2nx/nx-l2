@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -284,7 +285,7 @@ public final class Subclasses {
         }
 
         LoadPenalty.refresh(player);
-        player.refreshExpertisePenalty();
+        GradePenalty.refresh(player);
         player.broadcastUserInfo();
 
         LostExp.forget(player);
