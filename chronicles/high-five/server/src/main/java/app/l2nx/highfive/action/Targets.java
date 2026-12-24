@@ -135,7 +135,7 @@ public final class Targets {
     /** What a client may name in a click or an attack: nothing hidden from it, nothing of another instance. */
     public static boolean mayName(Player player, WorldObject object) {
         return (object.isTargetable() || player.isGM())
-                && ((object.getInstanceId() == player.getInstanceId()) || (player.getInstanceId() == -1))
+                && (object.getInstanceId() == player.getInstanceId())
                 && object.isVisibleFor(player);
     }
 
