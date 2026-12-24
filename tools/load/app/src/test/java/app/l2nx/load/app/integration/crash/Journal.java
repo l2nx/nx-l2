@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.crash.model.AskedDeposit;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import java.time.Duration;
@@ -27,9 +28,8 @@ final class Journal {
     private final InstantSource clock;
     private final Map<Integer, List<Entry>> seen = new HashMap<>();
     private final Map<Integer, List<Entry>> requested = new HashMap<>();
+    private final List<AskedDeposit> putIn = new ArrayList<>();
     /** Asked of the warehouses, by shelf and template. */
-    private final Map<Shelved, List<Instant>> putIn = new HashMap<>();
-
     private final Map<Shelved, List<Instant>> takenOut = new HashMap<>();
 
     private final BiConsumer<Place, Place> moves;
@@ -66,9 +66,14 @@ final class Journal {
         add(requested, templateId, holder);
     }
 
-    void askedToPutIn(int templateId, Holder shelf) {
-        putIn.computeIfAbsent(new Shelved(templateId, shelf), _ -> new ArrayList<>())
-                .add(clock.instant());
+    void askedToPutIn(String bot, int templateId, Holder shelf, long pieces) {
+        putIn.add(AskedDeposit.builder()
+                .at(clock.instant())
+                .by(bot)
+                .templateId(templateId)
+                .shelf(shelf)
+                .pieces(pieces)
+                .build());
     }
 
     void askedToTakeOut(int templateId, Holder shelf) {
@@ -76,15 +81,19 @@ final class Journal {
                 .add(clock.instant());
     }
 
-    /**
-     * When each line was put on a shelf that somebody took the same from within this time: one save may show neither, and the fee
-     * is all that is left of them.
-     */
-    List<Instant> hiddenDeposits(Duration within) {
-        return putIn.entrySet().stream()
-                .flatMap(line -> line.getValue().stream()
-                        .filter(in -> takenOut.getOrDefault(line.getKey(), List.of()).stream()
-                                .anyMatch(out -> Duration.between(in, out).abs().compareTo(within) <= 0)))
+    /** @param within so soon after or before a deposit a withdrawal of the same may leave no trace of it */
+    List<AskedDeposit> deposits(Duration within) {
+        return putIn.stream()
+                .map(deposit -> deposit.toBuilder()
+                        .takenFrom(
+                                takenOut
+                                        .getOrDefault(new Shelved(deposit.templateId(), deposit.shelf()), List.of())
+                                        .stream()
+                                        .anyMatch(out -> Duration.between(deposit.at(), out)
+                                                        .abs()
+                                                        .compareTo(within)
+                                                <= 0))
+                        .build())
                 .toList();
     }
 

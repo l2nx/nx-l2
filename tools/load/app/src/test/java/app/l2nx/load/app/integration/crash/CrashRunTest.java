@@ -20,6 +20,7 @@ import app.l2nx.load.app.integration.crash.model.HeldHarvest;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
+import app.l2nx.load.app.integration.crash.model.PaidLines;
 import app.l2nx.load.app.integration.crash.model.PlayedClasses;
 import app.l2nx.load.app.integration.crash.model.Round;
 import app.l2nx.load.app.integration.crash.model.SaleKind;
@@ -856,10 +857,11 @@ class CrashRunTest {
                 .as("points of the PC cafe for the premium")
                 .isTrue();
         log.info(
-                "{} warehouse fees without a line, {} deposits somebody took from at once",
-                laws.feesWithoutALine().size(),
-                hiddenDeposits.count());
-        assertThat(hiddenDeposits.unexplained(laws.feesWithoutALine()))
+                "{} warehouse fees without a growth of a shelf",
+                laws.paidLines().stream()
+                        .mapToInt(PaidLines::feesWithoutAGrowth)
+                        .sum());
+        assertThat(hiddenDeposits.unexplained(laws.paidLines()))
                 .as("commits with a warehouse fee no deposit explains")
                 .isEmpty();
         // Not after a start: the server charges at once, and saves that a moment later.
@@ -1771,7 +1773,7 @@ class CrashRunTest {
         final List<String> contradictions = loop.submit(() -> {
                     bots.forEach(CrashBot::stopPlaying);
                     final Duration within = round.lateCommits() ? LATE_SAVES : SAVE_WINDOW.multipliedBy(2);
-                    hiddenDeposits.add(journal.hiddenDeposits(within), within);
+                    hiddenDeposits.add(journal.deposits(within), within);
                     return journal.contradictions(stored, killedAt, LOSS_ALLOWANCE);
                 })
                 .get();

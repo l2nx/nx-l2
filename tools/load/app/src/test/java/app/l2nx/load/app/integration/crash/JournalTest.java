@@ -6,6 +6,7 @@ package app.l2nx.load.app.integration.crash;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.load.app.integration.crash.model.AskedDeposit;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import java.time.Duration;
@@ -25,28 +26,28 @@ class JournalTest {
     private final Journal journal = new Journal(() -> now, Map.of(SWORD, FIRST));
 
     @Nested
-    class HiddenDeposits {
+    class Deposits {
         private static final Holder SHELF = new Holder(Place.WAREHOUSE, "first");
         private static final Holder OTHER_SHELF = new Holder(Place.WAREHOUSE, "second");
 
         @Test
-        void hiddenDeposits_shouldTellOfALine_whenItWasTakenFromAtOnce() {
-            journal.askedToPutIn(SWORD, SHELF);
+        void deposits_shouldTellOfALineTakenFrom_whenItWasTakenFromAtOnce() {
+            journal.askedToPutIn("ann", SWORD, SHELF, 1);
             pass(4);
             journal.askedToTakeOut(SWORD, SHELF);
 
-            assertThat(journal.hiddenDeposits(ALLOWANCE)).hasSize(1);
+            assertThat(journal.deposits(ALLOWANCE)).singleElement().matches(AskedDeposit::takenFrom);
         }
 
         @Test
-        void hiddenDeposits_shouldTellOfNoLine_thatALaterSaveShows() {
-            journal.askedToPutIn(SWORD, SHELF);
+        void deposits_shouldTellOfNoLineTakenFrom_thatALaterSaveShows() {
+            journal.askedToPutIn("ann", SWORD, SHELF, 1);
             journal.askedToTakeOut(SWORD, OTHER_SHELF);
             journal.askedToTakeOut(SWORD + 1, SHELF);
             pass(6);
             journal.askedToTakeOut(SWORD, SHELF);
 
-            assertThat(journal.hiddenDeposits(ALLOWANCE)).isEmpty();
+            assertThat(journal.deposits(ALLOWANCE)).singleElement().matches(deposit -> !deposit.takenFrom());
         }
     }
 
