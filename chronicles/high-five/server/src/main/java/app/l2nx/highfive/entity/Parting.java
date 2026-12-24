@@ -44,12 +44,7 @@ public final class Parting {
     public static void sendAway(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
         WorldPartition.assertOwner();
         final Parting parting = new Parting();
-        final Set<Player> staying = new LinkedHashSet<>();
-        final Runnable gathering = () -> parting.gather(players, stillDue, staying);
-        // Before the first piece, and counted with the pieces that follow.
-        if (!MassWork.runNow(Kind.CROWD, gathering)) {
-            gathering.run();
-        }
+        final Set<Player> staying = MassWork.prepare(() -> parting.gather(players, stillDue));
         if (parting.leavers.isEmpty()) {
             return;
         }
@@ -60,13 +55,14 @@ public final class Parting {
                 leaver -> MassWork.run(Kind.CROWD, leaver.player, () -> parting.go(leaver, stillDue, piece)));
     }
 
-    private void gather(Iterable<Player> players, Predicate<Player> stillDue, Set<Player> staying) {
+    /** @return who stays among them */
+    private Set<Player> gather(Iterable<Player> players, Predicate<Player> stillDue) {
         for (Player player : players) {
             if (player.isOnline() && !player.isTeleporting() && stillDue.test(player)) {
                 join(player);
             }
         }
-        findOthers(staying);
+        return findOthers();
     }
 
     /** It waits to be sent away. What it would put into the world meanwhile, a trap or a servitor, would not wait with it. */
@@ -126,7 +122,8 @@ public final class Parting {
     }
 
     /** The players who may have one of the leavers in view, or are in the view of one. */
-    private void findOthers(Set<Player> others) {
+    private Set<Player> findOthers() {
+        final Set<Player> others = new LinkedHashSet<>();
         final Set<WorldRegion> own = new LinkedHashSet<>();
         for (Leaver leaver : leavers) {
             for (WorldObject shown : ownOf(leaver.player)) {
@@ -145,6 +142,7 @@ public final class Parting {
                 }
             }
         }
+        return others;
     }
 
     void counts(int number) {
