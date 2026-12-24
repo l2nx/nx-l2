@@ -19,40 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00619_RelicsOfTheOldEmpire;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
-import lombok.Getter;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Relics of the Old Empire (619)
  * @author Adry_85, jurchiks
  */
-public class Q00619_RelicsOfTheOldEmpire extends Quest {
-    private static class DropInfo {
-        @Getter
-        public double dropChance;
-
-        @Getter
-        public int doubleItemChance;
-
-        public boolean dropEntrancePass;
-
-        public DropInfo(double dropChance, int doubleItemChance, boolean dropEntrancePass) {
-            this.dropChance = dropChance;
-            this.doubleItemChance = doubleItemChance;
-            this.dropEntrancePass = dropEntrancePass;
-        }
-
-        public boolean getDropEntrancePass() {
-            return dropEntrancePass;
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00619_RelicsOfTheOldEmpire implements Script {
     // NPC
     private static final int GHOST_OF_ADVENTURER = 31538;
 
@@ -63,6 +48,13 @@ public class Q00619_RelicsOfTheOldEmpire extends Quest {
     // Misc
     private static final int MIN_LEVEL = 74;
     private static final int REQUIRED_RELIC_COUNT = 1000;
+    private static final int NO_LIMIT = 0;
+    private static final double CHANCE_OF_A_PASS = 1.0 / 30;
+
+    /** The monsters from this number on are those of the valley, which also drop the entrance pass. */
+    private static final int FIRST_MONSTER_OF_THE_VALLEY = 21396;
+
+    private static final int COLLECT = 1;
 
     // Reward
     private static final int[] RECIPES = {
@@ -78,214 +70,186 @@ public class Q00619_RelicsOfTheOldEmpire extends Quest {
         7580, // Recipe: Draconic Bow (60%)
     };
 
-    // Mobs
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_RELIC = Map.ofEntries(
+            Map.entry(21396, 0.51), // carrion_scarab
+            Map.entry(21397, 0.50), // carrion_scarab_a
+            Map.entry(21398, 0.95), // soldier_scarab
+            Map.entry(21399, 0.84), // soldier_scarab_a
+            Map.entry(21400, 0.76), // hexa_beetle
+            Map.entry(21401, 0.67), // hexa_beetle_a
+            Map.entry(21402, 0.69), // katraxith
+            Map.entry(21403, 0.80), // katraxith_a
+            Map.entry(21404, 0.90), // tera_beetle
+            Map.entry(21405, 0.64), // tera_beetle_a
+            Map.entry(21406, 0.87), // imperial_knight
+            Map.entry(21407, 0.56), // imperial_knight_a
+            Map.entry(21408, 0.82), // imperial_guard
+            Map.entry(21409, 0.92), // imperial_guard_a
+            Map.entry(21410, 0.81), // guardian_scarab
+            Map.entry(21411, 0.66), // guardian_scarab_a
+            Map.entry(21413, 0.81), // ustralith_a
+            Map.entry(21414, 0.79), // imperial_assassin
+            Map.entry(21415, 0.80), // imperial_assassin_a
+            Map.entry(21416, 0.82), // imperial_warlord
+            Map.entry(21418, 0.66), // imperial_highguard
+            Map.entry(21419, 0.67), // imperial_highguard_a
+            Map.entry(21420, 0.82), // ashuras
+            Map.entry(21421, 0.77), // ashuras_a
+            Map.entry(21422, 0.88), // imperial_dancer
+            Map.entry(21423, 0.94), // imperial_dancer_a
+            Map.entry(21427, 0.74), // abraxian_a
+            Map.entry(21428, 0.76), // hasturan
+            Map.entry(21429, 0.80), // hasturan_a
+            Map.entry(21431, 0.94), // ahrimanes_a
+            Map.entry(21437, 0.69), // sacrifice_scarab
+            Map.entry(21798, 0.33), // guard_skeleton_2d
+            Map.entry(21799, 0.61), // guard_skeleton_3d
+            Map.entry(21800, 0.31), // guard_undead
+            Map.entry(18122, 0.93), // r11_roomboss_teleport
+            Map.entry(18125, 0.93), // r12_roomboss_teleport
+            Map.entry(18128, 0.93), // r13_roomboss_teleport
+            Map.entry(18131, 0.93), // r14_roomboss_teleport
+            Map.entry(18134, 0.90), // r1_warrior_longatk1_h
+            Map.entry(18137, 0.89), // r1_wizard_h
+            Map.entry(18141, 0.76), // r21_scarab_roombosss
+            Map.entry(18142, 0.76), // r22_scarab_roombosss
+            Map.entry(18143, 0.76), // r23_scarab_roombosss
+            Map.entry(18144, 0.76), // r24_scarab_roombosss
+            Map.entry(18145, 0.65), // r2_wizard_clanbuff
+            Map.entry(18146, 0.66), // r2_warrior_longatk2
+            Map.entry(18147, 0.62), // r2_wizard
+            Map.entry(18148, 0.72), // r2_warrior
+            Map.entry(18149, 0.63), // r2_bomb
+            Map.entry(18166, 0.92), // r3_warrior
+            Map.entry(18167, 0.92), // r3_warrior_longatk1_h
+            Map.entry(18168, 0.93), // r3_warrior_longatk2
+            Map.entry(18169, 0.90), // r3_warrior_selfbuff
+            Map.entry(18170, 0.90), // r3_wizard_h
+            Map.entry(18171, 0.94), // r3_wizard_clanbuff
+            Map.entry(18172, 0.89), // r3_wizard_selfbuff
+            Map.entry(18173, 0.99), // r41_roomboss_strong
+            Map.entry(18175, 0.93), // r41_roomboss_teleport
+            Map.entry(18176, 0.99), // r42_roomboss_strong
+            Map.entry(18178, 0.93), // r42_roomboss_teleport
+            Map.entry(18179, 0.99), // r43_roomboss_strong
+            Map.entry(18181, 0.93), // r43_roomboss_teleport
+            Map.entry(18182, 0.99), // r44_roomboss_strong
+            Map.entry(18184, 0.93), // r44_roomboss_teleport
+            Map.entry(18188, 0.90), // r4_warrior_longatk1_h
+            Map.entry(18191, 0.89), // r4_wizard_h
+            Map.entry(18195, 0.91), // r4_bomb
+            Map.entry(18223, 0.90), // r5_warrior_longatk1_h
+            Map.entry(18226, 0.89), // r5_wizard_h
+            Map.entry(18230, 0.49)); // r5_bomb
 
-    static {
-        MOBS.put(21396, new DropInfo(0.51, 0, true)); // carrion_scarab
-        MOBS.put(21397, new DropInfo(0.50, 0, true)); // carrion_scarab_a
-        MOBS.put(21398, new DropInfo(0.95, 0, true)); // soldier_scarab
-        MOBS.put(21399, new DropInfo(0.84, 0, true)); // soldier_scarab_a
-        MOBS.put(21400, new DropInfo(0.76, 0, true)); // hexa_beetle
-        MOBS.put(21401, new DropInfo(0.67, 0, true)); // hexa_beetle_a
-        MOBS.put(21402, new DropInfo(0.69, 0, true)); // katraxith
-        MOBS.put(21403, new DropInfo(0.80, 0, true)); // katraxith_a
-        MOBS.put(21404, new DropInfo(0.90, 0, true)); // tera_beetle
-        MOBS.put(21405, new DropInfo(0.64, 0, true)); // tera_beetle_a
-        MOBS.put(21406, new DropInfo(0.87, 0, true)); // imperial_knight
-        MOBS.put(21407, new DropInfo(0.56, 0, true)); // imperial_knight_a
-        MOBS.put(21408, new DropInfo(0.82, 0, true)); // imperial_guard
-        MOBS.put(21409, new DropInfo(0.92, 0, true)); // imperial_guard_a
-        MOBS.put(21410, new DropInfo(0.81, 0, true)); // guardian_scarab
-        MOBS.put(21411, new DropInfo(0.66, 0, true)); // guardian_scarab_a
-        MOBS.put(21412, new DropInfo(1.00, 6, true)); // ustralith
-        MOBS.put(21413, new DropInfo(0.81, 0, true)); // ustralith_a
-        MOBS.put(21414, new DropInfo(0.79, 0, true)); // imperial_assassin
-        MOBS.put(21415, new DropInfo(0.80, 0, true)); // imperial_assassin_a
-        MOBS.put(21416, new DropInfo(0.82, 0, true)); // imperial_warlord
-        MOBS.put(21417, new DropInfo(1.00, 27, true)); // imperial_warlord_a
-        MOBS.put(21418, new DropInfo(0.66, 0, true)); // imperial_highguard
-        MOBS.put(21419, new DropInfo(0.67, 0, true)); // imperial_highguard_a
-        MOBS.put(21420, new DropInfo(0.82, 0, true)); // ashuras
-        MOBS.put(21421, new DropInfo(0.77, 0, true)); // ashuras_a
-        MOBS.put(21422, new DropInfo(0.88, 0, true)); // imperial_dancer
-        MOBS.put(21423, new DropInfo(0.94, 0, true)); // imperial_dancer_a
-        MOBS.put(21424, new DropInfo(1.00, 19, true)); // ashikenas
-        MOBS.put(21425, new DropInfo(1.00, 21, true)); // ashikenas_a
-        MOBS.put(21426, new DropInfo(1.00, 8, true)); // abraxian
-        MOBS.put(21427, new DropInfo(0.74, 0, true)); // abraxian_a
-        MOBS.put(21428, new DropInfo(0.76, 0, true)); // hasturan
-        MOBS.put(21429, new DropInfo(0.80, 0, true)); // hasturan_a
-        MOBS.put(21430, new DropInfo(1.00, 10, true)); // ahrimanes
-        MOBS.put(21431, new DropInfo(0.94, 0, true)); // ahrimanes_a
-        MOBS.put(21432, new DropInfo(1.00, 34, true)); // chakram_beetle
-        MOBS.put(21433, new DropInfo(1.00, 34, true)); // jamadhr_beetle
-        MOBS.put(21434, new DropInfo(1.00, 90, true)); // priest_of_blood
-        MOBS.put(21435, new DropInfo(1.00, 60, true)); // sacrifice_guide
-        MOBS.put(21436, new DropInfo(1.00, 66, true)); // sacrifice_bearer
-        MOBS.put(21437, new DropInfo(0.69, 0, true)); // sacrifice_scarab
-        MOBS.put(21798, new DropInfo(0.33, 0, true)); // guard_skeleton_2d
-        MOBS.put(21799, new DropInfo(0.61, 0, true)); // guard_skeleton_3d
-        MOBS.put(21800, new DropInfo(0.31, 0, true)); // guard_undead
-        MOBS.put(18120, new DropInfo(1.00, 28, false)); // r11_roomboss_strong
-        MOBS.put(18121, new DropInfo(1.00, 21, false)); // r11_roomboss_weak
-        MOBS.put(18122, new DropInfo(0.93, 0, false)); // r11_roomboss_teleport
-        MOBS.put(18123, new DropInfo(1.00, 28, false)); // r12_roomboss_strong
-        MOBS.put(18124, new DropInfo(1.00, 21, false)); // r12_roomboss_weak
-        MOBS.put(18125, new DropInfo(0.93, 0, false)); // r12_roomboss_teleport
-        MOBS.put(18126, new DropInfo(1.00, 28, false)); // r13_roomboss_strong
-        MOBS.put(18127, new DropInfo(1.00, 21, false)); // r13_roomboss_weak
-        MOBS.put(18128, new DropInfo(0.93, 0, false)); // r13_roomboss_teleport
-        MOBS.put(18129, new DropInfo(1.00, 28, false)); // r14_roomboss_strong
-        MOBS.put(18130, new DropInfo(1.00, 21, false)); // r14_roomboss_weak
-        MOBS.put(18131, new DropInfo(0.93, 0, false)); // r14_roomboss_teleport
-        MOBS.put(18132, new DropInfo(1.00, 30, false)); // r1_beatle_healer
-        MOBS.put(18133, new DropInfo(1.00, 20, false)); // r1_scorpion_warrior
-        MOBS.put(18134, new DropInfo(0.90, 0, false)); // r1_warrior_longatk1_h
-        MOBS.put(18135, new DropInfo(1.00, 20, false)); // r1_warrior_longatk2
-        MOBS.put(18136, new DropInfo(1.00, 20, false)); // r1_warrior_selfbuff
-        MOBS.put(18137, new DropInfo(0.89, 0, false)); // r1_wizard_h
-        MOBS.put(18138, new DropInfo(1.00, 19, false)); // r1_wizard_clanbuff
-        MOBS.put(18139, new DropInfo(1.00, 17, false)); // r1_wizard_debuff
-        MOBS.put(18140, new DropInfo(1.00, 19, false)); // r1_wizard_selfbuff
-        MOBS.put(18141, new DropInfo(0.76, 0, false)); // r21_scarab_roombosss
-        MOBS.put(18142, new DropInfo(0.76, 0, false)); // r22_scarab_roombosss
-        MOBS.put(18143, new DropInfo(0.76, 0, false)); // r23_scarab_roombosss
-        MOBS.put(18144, new DropInfo(0.76, 0, false)); // r24_scarab_roombosss
-        MOBS.put(18145, new DropInfo(0.65, 0, false)); // r2_wizard_clanbuff
-        MOBS.put(18146, new DropInfo(0.66, 0, false)); // r2_warrior_longatk2
-        MOBS.put(18147, new DropInfo(0.62, 0, false)); // r2_wizard
-        MOBS.put(18148, new DropInfo(0.72, 0, false)); // r2_warrior
-        MOBS.put(18149, new DropInfo(0.63, 0, false)); // r2_bomb
-        MOBS.put(18166, new DropInfo(0.92, 0, false)); // r3_warrior
-        MOBS.put(18167, new DropInfo(0.92, 0, false)); // r3_warrior_longatk1_h
-        MOBS.put(18168, new DropInfo(0.93, 0, false)); // r3_warrior_longatk2
-        MOBS.put(18169, new DropInfo(0.90, 0, false)); // r3_warrior_selfbuff
-        MOBS.put(18170, new DropInfo(0.90, 0, false)); // r3_wizard_h
-        MOBS.put(18171, new DropInfo(0.94, 0, false)); // r3_wizard_clanbuff
-        MOBS.put(18172, new DropInfo(0.89, 0, false)); // r3_wizard_selfbuff
-        MOBS.put(18173, new DropInfo(0.99, 0, false)); // r41_roomboss_strong
-        MOBS.put(18174, new DropInfo(1.00, 22, false)); // r41_roomboss_weak
-        MOBS.put(18175, new DropInfo(0.93, 0, false)); // r41_roomboss_teleport
-        MOBS.put(18176, new DropInfo(0.99, 0, false)); // r42_roomboss_strong
-        MOBS.put(18177, new DropInfo(1.00, 22, false)); // r42_roomboss_weak
-        MOBS.put(18178, new DropInfo(0.93, 0, false)); // r42_roomboss_teleport
-        MOBS.put(18179, new DropInfo(0.99, 0, false)); // r43_roomboss_strong
-        MOBS.put(18180, new DropInfo(1.00, 22, false)); // r43_roomboss_weak
-        MOBS.put(18181, new DropInfo(0.93, 0, false)); // r43_roomboss_teleport
-        MOBS.put(18183, new DropInfo(1.00, 22, false)); // r44_roomboss_weak
-        MOBS.put(18183, new DropInfo(0.99, 0, false)); // r44_roomboss_strong
-        MOBS.put(18184, new DropInfo(0.93, 0, false)); // r44_roomboss_teleport
-        MOBS.put(18185, new DropInfo(1.00, 23, false)); // r4_healer_srddmagic
-        MOBS.put(18186, new DropInfo(1.00, 24, false)); // r4_hearler_srdebuff
-        MOBS.put(18187, new DropInfo(1.00, 20, false)); // r4_warrior
-        MOBS.put(18188, new DropInfo(0.90, 0, false)); // r4_warrior_longatk1_h
-        MOBS.put(18189, new DropInfo(1.00, 20, false)); // r4_warrior_longatk2
-        MOBS.put(18190, new DropInfo(1.00, 20, false)); // r4_warrior_selfbuff
-        MOBS.put(18191, new DropInfo(0.89, 0, false)); // r4_wizard_h
-        MOBS.put(18192, new DropInfo(1.00, 19, false)); // r4_wizard_clanbuff
-        MOBS.put(18193, new DropInfo(1.00, 17, false)); // r4_wizard_debuff
-        MOBS.put(18194, new DropInfo(1.00, 19, false)); // r4_wizard_selfbuff
-        MOBS.put(18195, new DropInfo(0.91, 0, false)); // r4_bomb
-        MOBS.put(18220, new DropInfo(1.00, 24, false)); // r5_healer1
-        MOBS.put(18221, new DropInfo(1.00, 27, false)); // r5_healer2
-        MOBS.put(18222, new DropInfo(1.00, 21, false)); // r5_warrior
-        MOBS.put(18223, new DropInfo(0.90, 0, false)); // r5_warrior_longatk1_h
-        MOBS.put(18224, new DropInfo(1.00, 22, false)); // r5_warrior_longatk2
-        MOBS.put(18225, new DropInfo(1.00, 21, false)); // r5_warrior_sbuff
-        MOBS.put(18226, new DropInfo(0.89, 0, false)); // r5_wizard_h
-        MOBS.put(18227, new DropInfo(1.00, 53, false)); // r5_wizard_clanbuff
-        MOBS.put(18228, new DropInfo(1.00, 15, false)); // r5_wizard_debuff
-        MOBS.put(18229, new DropInfo(1.00, 19, false)); // r5_wizard_slefbuff
-        MOBS.put(18230, new DropInfo(0.49, 0, false)); // r5_bomb
-    }
+    /** These always drop a relic; the percent is the chance of a second one. */
+    private static final Map<Integer, Integer> PERCENTS_OF_TWO_RELICS = Map.ofEntries(
+            Map.entry(21412, 6), // ustralith
+            Map.entry(21417, 27), // imperial_warlord_a
+            Map.entry(21424, 19), // ashikenas
+            Map.entry(21425, 21), // ashikenas_a
+            Map.entry(21426, 8), // abraxian
+            Map.entry(21430, 10), // ahrimanes
+            Map.entry(21432, 34), // chakram_beetle
+            Map.entry(21433, 34), // jamadhr_beetle
+            Map.entry(21434, 90), // priest_of_blood
+            Map.entry(21435, 60), // sacrifice_guide
+            Map.entry(21436, 66), // sacrifice_bearer
+            Map.entry(18120, 28), // r11_roomboss_strong
+            Map.entry(18121, 21), // r11_roomboss_weak
+            Map.entry(18123, 28), // r12_roomboss_strong
+            Map.entry(18124, 21), // r12_roomboss_weak
+            Map.entry(18126, 28), // r13_roomboss_strong
+            Map.entry(18127, 21), // r13_roomboss_weak
+            Map.entry(18129, 28), // r14_roomboss_strong
+            Map.entry(18130, 21), // r14_roomboss_weak
+            Map.entry(18132, 30), // r1_beatle_healer
+            Map.entry(18133, 20), // r1_scorpion_warrior
+            Map.entry(18135, 20), // r1_warrior_longatk2
+            Map.entry(18136, 20), // r1_warrior_selfbuff
+            Map.entry(18138, 19), // r1_wizard_clanbuff
+            Map.entry(18139, 17), // r1_wizard_debuff
+            Map.entry(18140, 19), // r1_wizard_selfbuff
+            Map.entry(18174, 22), // r41_roomboss_weak
+            Map.entry(18177, 22), // r42_roomboss_weak
+            Map.entry(18180, 22), // r43_roomboss_weak
+            Map.entry(18183, 22), // r44_roomboss_weak
+            Map.entry(18185, 23), // r4_healer_srddmagic
+            Map.entry(18186, 24), // r4_hearler_srdebuff
+            Map.entry(18187, 20), // r4_warrior
+            Map.entry(18189, 20), // r4_warrior_longatk2
+            Map.entry(18190, 20), // r4_warrior_selfbuff
+            Map.entry(18192, 19), // r4_wizard_clanbuff
+            Map.entry(18193, 17), // r4_wizard_debuff
+            Map.entry(18194, 19), // r4_wizard_selfbuff
+            Map.entry(18220, 24), // r5_healer1
+            Map.entry(18221, 27), // r5_healer2
+            Map.entry(18222, 21), // r5_warrior
+            Map.entry(18224, 22), // r5_warrior_longatk2
+            Map.entry(18225, 21), // r5_warrior_sbuff
+            Map.entry(18227, 53), // r5_wizard_clanbuff
+            Map.entry(18228, 15), // r5_wizard_debuff
+            Map.entry(18229, 19)); // r5_wizard_slefbuff
 
-    // @formatter:off
-    private static final int[] ARCHON_OF_HALISHA = {18212, 18213, 18214, 18215, 18216, 18217, 18218, 18219};
-    // @formatter:on
+    private static final int[] ARCHONS_OF_HALISHA = {18212, 18213, 18214, 18215, 18216, 18217, 18218, 18219};
 
-    public Q00619_RelicsOfTheOldEmpire() {
-        super(619);
-        addStartNpc(GHOST_OF_ADVENTURER);
-        addTalkId(GHOST_OF_ADVENTURER);
-        addKillId(MOBS.keySet());
-        addKillId(ARCHON_OF_HALISHA);
-        registerQuestItems(BROKEN_RELIC_PART);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 619).items(BROKEN_RELIC_PART);
 
-        String htmltext = null;
-        switch (event) {
-            case "31538-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31538-05.html": {
-                htmltext = event;
-                break;
-            }
-            case "31538-06.html": {
-                if (getQuestItemsCount(player, BROKEN_RELIC_PART) >= REQUIRED_RELIC_COUNT) {
-                    rewardItems(player, getRandomEntry(RECIPES), 1);
-                    takeItems(player, BROKEN_RELIC_PART, REQUIRED_RELIC_COUNT);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31538-08.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(GHOST_OF_ADVENTURER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31538-03.html")
+                .offer("31538-01.htm")
+                .accept("31538-02.htm");
+        quest.talk(GHOST_OF_ADVENTURER).atStep(COLLECT).run(this::greet);
+        quest.link(GHOST_OF_ADVENTURER, "31538-05.html").atStep(COLLECT).open();
+        quest.link(GHOST_OF_ADVENTURER, "31538-06.html").atStep(COLLECT).run(this::reward);
+        quest.link(GHOST_OF_ADVENTURER, "31538-08.html").atStep(COLLECT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("31538-08.html");
+        });
 
-        return htmltext;
+        CHANCES_OF_A_RELIC.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> drop(kill, 1, chance)));
+        PERCENTS_OF_TWO_RELICS.forEach((monster, percent) -> quest.kill(monster)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> drop(kill, ClockBridge.random().nextInt(100) < percent ? 2 : 1, 1)));
+        quest.kill(ARCHONS_OF_HALISHA).atStep(COLLECT).byRandomMember().run(this::dropOfAnArchon);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            final int npcId = npc.getId();
-            if (ArrayUtils.contains(ARCHON_OF_HALISHA, npcId)) {
-                final int itemCount = ((getRandom(100) < 79) ? 4 : 3);
-                giveItemRandomly(qs.getPlayer(), npc, BROKEN_RELIC_PART, itemCount, 0, 1, true);
-            } else {
-                final DropInfo info = MOBS.get(npcId);
-                final int itemCount;
-                if (info.getDoubleItemChance() > 0) {
-                    itemCount = ((getRandom(100) < info.getDoubleItemChance()) ? 2 : 1);
-                } else {
-                    itemCount = 1;
-                }
+    private void greet(QuestTalk talk) {
+        talk.open(hasEnough(talk.player()) ? "31538-04.html" : "31538-07.html");
+    }
 
-                giveItemRandomly(qs.getPlayer(), npc, BROKEN_RELIC_PART, itemCount, 0, info.getDropChance(), true);
-                if (info.getDropEntrancePass()) {
-                    giveItemRandomly(qs.getPlayer(), npc, ENTRANCE_PASS_TO_THE_SEPULCHER, 1, 0, 1.0 / 30, false);
-                }
-            }
+    private boolean hasEnough(Player player) {
+        return items.count(player, BROKEN_RELIC_PART) >= REQUIRED_RELIC_COUNT;
+    }
+
+    private void reward(QuestClick click) {
+        if (!hasEnough(click.player())) {
+            return;
+        }
+
+        items.reward(click.player(), RECIPES[ClockBridge.random().nextInt(RECIPES.length)], 1);
+        items.take(click.player(), BROKEN_RELIC_PART, REQUIRED_RELIC_COUNT);
+        click.open("31538-06.html");
+    }
+
+    private void drop(QuestKill kill, int count, double chance) {
+        items.collect(kill.player(), kill.npc(), BROKEN_RELIC_PART, count, NO_LIMIT, chance);
+        if (kill.npc().getId() >= FIRST_MONSTER_OF_THE_VALLEY) {
+            items.collect(
+                    kill.player(), kill.npc(), ENTRANCE_PASS_TO_THE_SEPULCHER, 1, 1, NO_LIMIT, CHANCE_OF_A_PASS, false);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31538-01.htm" : "31538-03.html");
-        } else if (qs.isStarted()) {
-            htmltext = ((getQuestItemsCount(player, BROKEN_RELIC_PART) >= REQUIRED_RELIC_COUNT)
-                    ? "31538-04.html"
-                    : "31538-07.html");
-        }
-
-        return htmltext;
+    private void dropOfAnArchon(QuestKill kill) {
+        final int count = ClockBridge.random().nextInt(100) < 79 ? 4 : 3;
+        items.collect(kill.player(), kill.npc(), BROKEN_RELIC_PART, count, NO_LIMIT);
     }
 }
