@@ -33,6 +33,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -160,19 +161,16 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     protected void tell(ViewEvent event) {
-        Participant par;
-        for (int i = 0; i < teamOneSize; i++) {
-            par = teamOne[i];
-            if (par.updatePlayer()) {
-                par.getPlayer().tell(event);
-            }
-        }
+        final List<Player> fighters = new ArrayList<>(teamOneSize + teamTwoSize);
+        addThoseInTheWorld(fighters, teamOne, teamOneSize);
+        addThoseInTheWorld(fighters, teamTwo, teamTwoSize);
+        Replication.tell(fighters, event);
+    }
 
-        for (int i = 0; i < teamTwoSize; i++) {
-            par = teamTwo[i];
-            par.updatePlayer();
-            if (par.getPlayer() != null) {
-                par.getPlayer().tell(event);
+    private static void addThoseInTheWorld(List<Player> fighters, Participant[] team, int size) {
+        for (int i = 0; i < size; i++) {
+            if (team[i].updatePlayer()) {
+                fighters.add(team[i].getPlayer());
             }
         }
     }
