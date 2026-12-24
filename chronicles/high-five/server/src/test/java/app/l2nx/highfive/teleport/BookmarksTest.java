@@ -285,6 +285,17 @@ class BookmarksTest {
         }
 
         @Test
+        void teleport_shouldTakeNothing_whileThePlayerIsOnTheWay() {
+            carried(SCROLL);
+            when(player.isTeleporting()).thenReturn(true);
+
+            with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 1));
+
+            verify(inventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
+            verify(player, never()).teleToLocation(any(Location.class), anyBoolean());
+        }
+
+        @Test
         void teleport_shouldRefuse_whenThePlayerHasNoScroll() {
             with(3, List.of(row(1, "Gate")), () -> Bookmarks.teleport(player, 1));
 
