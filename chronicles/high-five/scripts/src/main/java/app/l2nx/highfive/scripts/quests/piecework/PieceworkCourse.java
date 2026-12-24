@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.piecework;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -57,14 +58,15 @@ public class PieceworkCourse {
                         quest.kill(monster).atAnyStep().byKiller().run(kill -> collect(kill, drops)));
     }
 
+    // One roll for all of them: a champion would raise the chance of each, and the later ones would never come.
     private void collect(QuestKill kill, List<Piecework.Drop> drops) {
-        double left = 1;
+        double roll = ClockBridge.random().nextDouble();
         for (Piecework.Drop drop : drops) {
-            // Asked only after the earlier ones gave nothing, so its chance is that part of what is left.
-            if (items.collect(kill.player(), kill.npc(), drop.item(), 1, NO_LIMIT, drop.chance() / left)) {
+            if (roll < drop.chance()) {
+                items.collect(kill.player(), kill.npc(), drop.item(), 1, NO_LIMIT);
                 return;
             }
-            left -= drop.chance();
+            roll -= drop.chance();
         }
     }
 
