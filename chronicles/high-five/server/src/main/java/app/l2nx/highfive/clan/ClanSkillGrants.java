@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -75,7 +76,7 @@ public final class ClanSkillGrants {
      */
     public static boolean give(Player player) {
         WorldPartition.assertOwner();
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return false;
         }
         final boolean changed =

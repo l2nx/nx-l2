@@ -57,6 +57,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -165,10 +166,10 @@ public final class Hostility {
         if (attacker.isPlayable() && target.isInParty() && target.getParty().containsPlayer(controller)) {
             return false;
         }
-        if (attacker.isPlayable() && controller.isInOlympiadMode()) {
-            return target.isInOlympiadMode()
-                    && target.isOlympiadStart()
-                    && (controller.getOlympiadGameId() == target.getOlympiadGameId());
+        if (attacker.isPlayable() && OlympiadMatches.isInArena(controller)) {
+            return OlympiadMatches.isInArena(target)
+                    && OlympiadMatches.hasBegun(target)
+                    && (OlympiadMatches.idOf(controller) == OlympiadMatches.idOf(target));
         }
         if (target.isOnEvent()) {
             return target.isOnSoloEvent() || (target.getTeam() != attacker.getTeam());

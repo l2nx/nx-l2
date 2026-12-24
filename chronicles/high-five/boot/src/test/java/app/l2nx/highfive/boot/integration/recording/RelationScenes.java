@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -144,8 +145,7 @@ public final class RelationScenes {
                 "a match of the olympiad begins",
                 new Event(
                         four -> List.of(four.hero, four.rival).forEach(player -> {
-                            player.setInOlympiadMode(true);
-                            player.setOlympiadGameId(OLYMPIAD_GAME);
+                            OlympiadMatches.enterArena(player, OLYMPIAD_GAME, 0, 0);
                         }),
                         RelationScenes::beginTheMatch));
         events.put(
@@ -226,7 +226,7 @@ public final class RelationScenes {
 
     // The stadium shows everybody inside anew, but it needs a match with nobles from the database.
     private static void beginTheMatch(Four four) {
-        List.of(four.hero, four.rival).forEach(player -> player.setOlympiadStart(true));
+        List.of(four.hero, four.rival).forEach(player -> OlympiadMatches.begin(player));
         final OlympiadGameTask match = mock(OlympiadGameTask.class);
         when(match.isBattleStarted()).thenReturn(true);
         final OlympiadStadiumZone stadium = mock(OlympiadStadiumZone.class, CALLS_REAL_METHODS);

@@ -37,6 +37,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -114,7 +115,8 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             players.removeIf(target -> (target.getInstanceId() != player.getInstanceId())
-                    || (!target.inObserverMode() && (target.getOlympiadSide() == player.getOlympiadSide())));
+                    || (!target.inObserverMode()
+                            && (OlympiadMatches.sideOf(target) == OlympiadMatches.sideOf(player))));
             Replication.tell(players, OlympiadParticipantShown.of(player));
         }
     }
@@ -168,7 +170,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
         final Player player = creature.controller();
         if (player != null) {
-            if (!player.isGM() && !player.isInOlympiadMode() && !player.inObserverMode()) {
+            if (!player.isGM() && !OlympiadMatches.isInArena(player) && !player.inObserverMode()) {
                 WorldPartition.loop().execute(new KickPlayer(player));
             } else {
                 if (player.hasPet()) {

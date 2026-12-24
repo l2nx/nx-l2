@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.siege.CombatFlags;
 
 /**
@@ -55,7 +56,7 @@ public class ConditionPlayerCanEscape extends Condition {
             canTeleport = false;
         } else if (player.isFlying() || player.isFlyingMounted()) {
             canTeleport = false;
-        } else if (player.isInOlympiadMode()) {
+        } else if (OlympiadMatches.isInArena(player)) {
             canTeleport = false;
         } else if ((GrandBossManager.getInstance().getZone(player) != null) && !player.isGM()) {
             canTeleport = false;

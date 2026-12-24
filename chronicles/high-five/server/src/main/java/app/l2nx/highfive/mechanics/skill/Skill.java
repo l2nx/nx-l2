@@ -51,6 +51,7 @@ import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -631,7 +632,9 @@ public class Skill {
                 }
 
                 // A trap laid before the match waits for its start like its owner.
-                if (skill.hasNegativeEffect() && player.isInOlympiadMode() && !player.isOlympiadStart()) {
+                if (skill.hasNegativeEffect()
+                        && OlympiadMatches.isInArena(player)
+                        && !OlympiadMatches.hasBegun(player)) {
                     return false;
                 }
 

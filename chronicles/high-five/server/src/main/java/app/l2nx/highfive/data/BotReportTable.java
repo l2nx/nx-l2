@@ -44,6 +44,7 @@ import app.l2nx.highfive.message.DatapackMessages;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.social.BotReportRepository;
@@ -267,7 +268,7 @@ public class BotReportTable implements CharacterRowHolder {
             return false;
         }
 
-        if ((bot instanceof Player player) && player.isInOlympiadMode()) {
+        if ((bot instanceof Player player) && OlympiadMatches.isInArena(player)) {
             reporter.tell(
                     MessageKey
                             .THIS_CHARACTER_CANNOT_MAKE_A_REPORT_YOU_CANNOT_MAKE_A_REPORT_WHILE_LOCATED_INSIDE_A_PEACE_ZONE_OR_A_BATTLEFIELD_WHILE_YOU_ARE_AN_OPPOSING_CLAN_MEMBER_DURING_A_CLAN_WAR_OR_WHILE_PARTICIPATING_IN_THE_OLYMPIAD);

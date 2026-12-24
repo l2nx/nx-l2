@@ -67,6 +67,7 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.MapUtil;
@@ -615,7 +616,7 @@ public class Deathmatch extends Event {
             return false;
         }
 
-        if (player.isInOlympiadMode() || OlympiadManager.getInstance().isRegistered(player)) {
+        if (OlympiadMatches.isInArena(player) || OlympiadManager.getInstance().isRegistered(player)) {
             player.tell(ScriptText.EVENT_IN_OLYMPIAD);
             return false;
         }

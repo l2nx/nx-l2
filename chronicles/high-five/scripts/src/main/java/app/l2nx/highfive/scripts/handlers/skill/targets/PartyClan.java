@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.skill.Reach;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.ArrayList;
@@ -72,16 +73,16 @@ public class PartyClan implements ITargetTypeHandler {
             }
 
             // olympiad mode - adding only own side
-            if (player.isInOlympiadMode()) {
-                if (!obj.isInOlympiadMode()) {
+            if (OlympiadMatches.isInArena(player)) {
+                if (!OlympiadMatches.isInArena(obj)) {
                     continue;
                 }
 
-                if (player.getOlympiadGameId() != obj.getOlympiadGameId()) {
+                if (OlympiadMatches.idOf(player) != OlympiadMatches.idOf(obj)) {
                     continue;
                 }
 
-                if (player.getOlympiadSide() != obj.getOlympiadSide()) {
+                if (OlympiadMatches.sideOf(player) != OlympiadMatches.sideOf(obj)) {
                     continue;
                 }
             }

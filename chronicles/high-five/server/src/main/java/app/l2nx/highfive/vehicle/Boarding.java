@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.movement.WaysOnBoard;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.view.WentAshore;
@@ -34,7 +35,7 @@ public final class Boarding {
                 && !player.isJailed()
                 && !player.isAlikeDead()
                 && !player.isCastingNow()
-                && !player.isInOlympiadMode()
+                && !OlympiadMatches.isInArena(player)
                 && !player.isInsideZone(ZoneId.SIEGE);
     }
 

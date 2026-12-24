@@ -78,6 +78,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -314,9 +315,17 @@ class HostilityTest {
     }
 
     private void match(int gameOfTarget, boolean started) {
-        both("inOlympiadMode", true, true);
-        both("olympiadStart", started, started);
-        both("olympiadGameId", 1, gameOfTarget);
+        enterArena(attacker, 1, started);
+        enterArena(target, gameOfTarget, started);
+    }
+
+    private static void enterArena(Player player, int game, boolean started) {
+        WorldLoopExtension.runInPass(() -> {
+            OlympiadMatches.enterArena(player, game, 1, 0);
+            if (started) {
+                OlympiadMatches.begin(player);
+            }
+        });
     }
 
     private boolean attacks(Creature by, Fact... facts) {

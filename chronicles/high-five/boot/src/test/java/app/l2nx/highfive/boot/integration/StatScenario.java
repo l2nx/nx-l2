@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -151,7 +152,13 @@ final class StatScenario implements AutoCloseable {
                     Hennas.getInstance().draw(owner, HennaData.getInstance().getHenna(number(part[1])));
                 }
             }
-            case "olympiad" -> owner.setInOlympiadMode(!owner.isInOlympiadMode());
+            case "olympiad" -> {
+                if (OlympiadMatches.isInArena(owner)) {
+                    OlympiadMatches.leave(owner);
+                } else {
+                    OlympiadMatches.enterArena(owner, 1, 1, 0);
+                }
+            }
             case "transform" -> TransformData.getInstance().transformPlayer(number(part[1]), owner);
             case "untransform" -> owner.untransform();
             case "hp" -> Health.setHp(owner, Math.max(1, owner.getMaxHp() * Double.parseDouble(part[1])));

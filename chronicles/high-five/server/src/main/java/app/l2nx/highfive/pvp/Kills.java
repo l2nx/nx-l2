@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.world.combat.Hostility;
 
 /** Whom a player has killed: in a fight, or somebody without a flag, which is murder and brings karma. */
@@ -90,7 +91,9 @@ public final class Kills {
             CursedWeaponsManager.getInstance().increaseKills(killer.getCursedWeaponEquippedId());
             return;
         }
-        if (killer.isInOlympiadMode() || victim.isInOlympiadMode() || Duels.areInOneDuel(killer, victim)) {
+        if (OlympiadMatches.isInArena(killer)
+                || OlympiadMatches.isInArena(victim)
+                || Duels.areInOneDuel(killer, victim)) {
             return;
         }
         if (dead.isPlayer() && killer.isInsideZone(ZoneId.SIEGE) && victim.isInsideZone(ZoneId.SIEGE)) {

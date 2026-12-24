@@ -38,6 +38,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -143,7 +144,7 @@ public class CallPc extends AbstractEffect {
             return false;
         }
 
-        if (target.isInOlympiadMode() || OlympiadManager.getInstance().isRegisteredInComp(target)) {
+        if (OlympiadMatches.isInArena(target) || OlympiadManager.getInstance().isRegisteredInComp(target)) {
             activeChar.tell(MessageKey.YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD);
             return false;
         }
