@@ -21,6 +21,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.script.model.ScriptValues;
 import app.l2nx.highfive.skill.Casts;
@@ -238,7 +239,7 @@ final class QuestCharacter {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .accountVariables(Map.of())
+                .account(StoredAccount.NONE)
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())

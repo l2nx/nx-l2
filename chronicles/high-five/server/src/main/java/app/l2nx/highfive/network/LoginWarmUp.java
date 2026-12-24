@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
@@ -130,7 +131,7 @@ public class LoginWarmUp {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .accountVariables(Map.of())
+                .account(StoredAccount.NONE)
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())

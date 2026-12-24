@@ -83,7 +83,7 @@ Sub-features: collect · store · ban · admin tool.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestHardWareInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/ClientHardwareInfoHolder.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminHwid.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestHardWareInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/security/ClientHardware.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminHwid.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestHardWareInfo.java`
 
 Packets

@@ -120,8 +120,7 @@ class MallLawsTest {
     }
 
     private static RowChange points(long points) {
-        return row(
-                "game.account_variables", "account_id", "a", "name", MallLaws.POINTS, "content", Long.toString(points));
+        return row("game.account_prime_points", "account_id", "a", "points", Long.toString(points));
     }
 
     private static RowChange premium(String endsAt) {
