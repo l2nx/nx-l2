@@ -110,6 +110,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
@@ -692,6 +693,189 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .toList());
 
             assertThat(unknown).isEmpty();
+        }
+    }
+
+    /** The attack on the Hall of Erosion by a channel of two parties: won, lost, and out of time. */
+    @Nested
+    @Order(3)
+    class AttacksOnTheHallOfErosion {
+        private static final int TEMPLATE = 119;
+        private static final int MOUTH_OF_EKIMUS = 32_537;
+        private static final int TUMOR = 18_708;
+        private static final int DESTROYED_TUMOR = 32_535;
+        private static final int COFFIN = 18_710;
+        private static final int COHEMENES = 25_634;
+        private static final String QUEST = "Q00696_ConquerTheHallOfErosion";
+        private static final int PARTY = 9;
+        private static final List<String> CHANNEL = IntStream.range(0, 2 * PARTY)
+                .mapToObj(number -> "raider" + number)
+                .toList();
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+        private static final Duration UNTIL_TUMORS_REVIVE = Duration.ofMinutes(3);
+
+        @Test
+        void channel_shouldDrawOutCohemenes_andWaitForTheNextDay() {
+            inTheHall((fight, run) -> {
+                destroy(fight, run, 3);
+                fight.require("one tumor is enough to hide him", () -> alive(run, COHEMENES) == 0);
+                fight.play(UNTIL_TUMORS_REVIVE);
+                fight.require("the others come back to life", () -> alive(run, TUMOR) == 4);
+                destroy(fight, run, 4);
+                fight.require("without them he has to show himself", () -> alive(run, COHEMENES) == 1);
+                fight.act(() -> strike(fight, run.getAliveNpcs(COHEMENES).getFirst()));
+                fight.play(UNTIL_A_DEATH_IS_TOLD);
+                fight.require(
+                        "everybody has done the quest",
+                        () -> raiders(fight)
+                                .allMatch(raider -> raider.getQuestState(QUEST).getInt("cohemenes") == 1));
+
+                fight.play(Duration.ofMinutes(5));
+                fight.act(() -> arrive(fight));
+                fight.require("five minutes later the hall is closed", () -> isClosed(run));
+                fight.require(
+                        "and everybody outside", () -> raiders(fight).allMatch(raider -> raider.getInstanceId() == 0));
+                fight.act(() -> ask(fight));
+                fight.require(
+                        "nobody comes again on the same day",
+                        () -> leader(fight).getInstanceId() == 0);
+                fight.skip(Duration.ofDays(1));
+                fight.act(() -> ask(fight));
+                fight.require("but the next one", () -> raiders(fight).allMatch(raider -> raider.getInstanceId() > 0));
+            });
+        }
+
+        @Test
+        void channel_shouldLose_whenAllTumorsLiveAgainBesideHim() {
+            inTheHall((fight, run) -> {
+                destroy(fight, run, 4);
+                fight.require("he is there", () -> alive(run, COHEMENES) == 1);
+                fight.play(UNTIL_TUMORS_REVIVE);
+                fight.require("he hides again", () -> alive(run, COHEMENES) == 0);
+                fight.require("the tumors go with him", () -> alive(run, TUMOR) == 0);
+                fight.require(
+                        "and nobody has done the quest",
+                        () -> raiders(fight)
+                                .allMatch(raider -> raider.getQuestState(QUEST).getInt("cohemenes") == 0));
+            });
+        }
+
+        @Test
+        void hall_shouldLeaveNothingInTheOpenWorld_whenItsTimeIsOverBeforeATumorRevives() {
+            inTheHall((fight, run) -> {
+                final long[] before = new long[1];
+                fight.act(() -> before[0] = inTheOpenWorld());
+                // In steps: the hall counts its time by a timer after another.
+                for (int second = 0; second < Duration.ofMinutes(38).toSeconds(); second++) {
+                    fight.skip(Duration.ofSeconds(1));
+                }
+                destroy(fight, run, 4);
+                fight.play(Duration.ofMinutes(2).plusSeconds(20));
+                fight.require("its time is over", () -> isClosed(run));
+                fight.play(UNTIL_TUMORS_REVIVE);
+                fight.require("no tumor and no coffin stands outside", () -> inTheOpenWorld() == before[0]);
+            });
+        }
+
+        private void inTheHall(BiConsumer<RecordedFight, InstanceWorld> attack) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    CHANNEL.forEach(name ->
+                            fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
+                    final CommandChannel channel = new CommandChannel(gather(fight, 0));
+                    channel.addParty(gather(fight, PARTY).getParty());
+                    raiders(fight).skip(1).forEach(AttacksOnTheHallOfErosion::takeTheQuest);
+                    ask(fight);
+                });
+                fight.require(
+                        "one without the quest keeps all of them out",
+                        () -> leader(fight).getInstanceId() == 0);
+                fight.act(() -> {
+                    takeTheQuest(leader(fight));
+                    ask(fight);
+                    run[0] = InstanceManager.getInstance().getWorld(leader(fight));
+                });
+                try {
+                    fight.require(
+                            "both parties are in the hall",
+                            () -> (run[0].getTemplateId() == TEMPLATE)
+                                    && raiders(fight)
+                                            .allMatch(raider -> raider.getInstanceId() == run[0].getInstanceId()));
+                    fight.require("four tumors live there", () -> alive(run[0], TUMOR) == 4);
+                    attack.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        raiders(fight).forEach(raider -> {
+                            InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
+                            InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
+                        });
+                        forget(leader(fight));
+                    });
+                }
+            }));
+        }
+
+        private static Player gather(RecordedFight fight, int first) {
+            final Player leader = fight.creature(CHANNEL.get(first));
+            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+            leader.setParty(party);
+            CHANNEL.subList(first + 1, first + PARTY)
+                    .forEach(name -> fight.<Player>creature(name).joinParty(party));
+            return leader;
+        }
+
+        private static void takeTheQuest(Player player) {
+            ScriptManager.getInstance().getScript(QUEST).newQuestState(player).startQuest();
+        }
+
+        private static void ask(RecordedFight fight) {
+            ScriptManager.getInstance()
+                    .getScript("HallOfErosionAttack")
+                    .onTalk(new Npc(NpcData.getInstance().getTemplate(MOUTH_OF_EKIMUS)), leader(fight));
+            arrive(fight);
+        }
+
+        private static void arrive(RecordedFight fight) {
+            raiders(fight).forEach(Player::onTeleported);
+        }
+
+        private static Stream<Player> raiders(RecordedFight fight) {
+            return CHANNEL.stream().map(fight::creature);
+        }
+
+        private static Player leader(RecordedFight fight) {
+            return fight.creature(CHANNEL.getFirst());
+        }
+
+        private static void destroy(RecordedFight fight, InstanceWorld run, int tumors) {
+            fight.act(() -> run.getAliveNpcs(TUMOR).stream()
+                    .filter(Npc::isSpawned)
+                    .limit(tumors)
+                    .toList()
+                    .forEach(tumor -> strike(fight, tumor)));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static void strike(RecordedFight fight, Npc npc) {
+            npc.reduceCurrentHp(npc.getMaxHp() + 1, leader(fight), null);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static boolean isClosed(InstanceWorld run) {
+            return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+
+        private static long inTheOpenWorld() {
+            final Set<Integer> ofTheHall = Set.of(TUMOR, DESTROYED_TUMOR, COFFIN);
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc)
+                            && (npc.getInstanceId() == 0)
+                            && ofTheHall.contains(npc.getId()))
+                    .count();
         }
     }
 
