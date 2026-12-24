@@ -19,22 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00461_RumbleInTheBase;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00252_ItSmellsDelicious.Q00252_ItSmellsDelicious;
-import java.util.HashMap;
-import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Rumble in the Base (461)
  * @author malyelfik
  */
-public class Q00461_RumbleInTheBase extends Quest {
+@RequiredArgsConstructor
+public final class Q00461_RumbleInTheBase implements Script {
     // NPC
     private static final int STAN = 30200;
 
@@ -42,116 +43,72 @@ public class Q00461_RumbleInTheBase extends Quest {
     private static final int SHINY_SALMON = 15503;
     private static final int SHOES_STRING_OF_SEL_MAHUM = 16382;
 
-    // Mobs
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    // Monsters
+    private static final int[] SEL_MAHUM_SOLDIERS = {22780, 22781, 22782, 22783, 22784, 22785};
+    private static final int SEL_MAHUM_CHEF = 18908;
 
-    static {
-        MONSTERS.put(22780, 581);
-        MONSTERS.put(22781, 772);
-        MONSTERS.put(22782, 581);
-        MONSTERS.put(22783, 563);
-        MONSTERS.put(22784, 581);
-        MONSTERS.put(22785, 271);
-        MONSTERS.put(18908, 782);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 82;
+    private static final int SALMON_COUNT = 5;
+    private static final int SHOES_STRING_COUNT = 10;
+    private static final double SALMON_CHANCE = 0.782;
 
-    public Q00461_RumbleInTheBase() {
-        super(461);
-        addStartNpc(STAN);
-        addTalkId(STAN);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(SHINY_SALMON, SHOES_STRING_OF_SEL_MAHUM);
-    }
+    private static final int BASIC_COMFORTS = 1;
+    private static final int MISSION_COMPLETE = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 461).items(SHINY_SALMON, SHOES_STRING_OF_SEL_MAHUM);
 
-        if (event.equalsIgnoreCase("30200-05.htm")) {
-            qs.startQuest();
-            htmltext = event;
-        } else if (event.equalsIgnoreCase("30200-04.htm")) {
-            htmltext = event;
-        }
+        quest.start(STAN)
+                .daily("30200-03.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30200-02.htm")
+                .requires(
+                        player -> quests.of(player, Q00252_ItSmellsDelicious.class)
+                                .isCompleted(),
+                        "30200-02.htm")
+                .offer("30200-01.htm")
+                .pages("30200-04.htm")
+                .accept("30200-05.htm");
+        quest.talk(STAN).atStep(BASIC_COMFORTS).open("30200-06.html");
+        quest.talk(STAN).atStep(MISSION_COMPLETE).run(this::reward);
 
-        return htmltext;
+        // The salmon of the chef is for the killer only.
+        quest.kill(SEL_MAHUM_CHEF).atStep(BASIC_COMFORTS).byKiller().run(this::collectSalmon);
+        quest.kill(SEL_MAHUM_SOLDIERS).atStep(BASIC_COMFORTS).byRandomMember().run(this::collectShoesString);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        QuestState qs = null;
-        if (getRandom(1000) >= MONSTERS.get(npc.getId())) {
-            return;
-        }
+    private void collectSalmon(QuestKill kill) {
+        collect(kill, SHINY_SALMON, SALMON_COUNT, SALMON_CHANCE);
+    }
 
-        if (npc.getId() == 18908) {
-            qs = getQuestState(player, false);
-            if ((qs != null) && qs.isCond(1) && (getQuestItemsCount(player, SHINY_SALMON) < 5)) {
-                collectItems(player, SHINY_SALMON, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                if ((getQuestItemsCount(player, SHINY_SALMON) >= 5)
-                        && (getQuestItemsCount(player, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {
-                    qs.setCond(2, true);
-                }
-            }
-        } else {
-            qs = getRandomPartyMemberState(player, 1, npc);
-            if (qs == null) {
-                return;
-            }
+    private void collectShoesString(QuestKill kill) {
+        final double chance = switch (kill.npc().getId()) {
+            case 22781 -> 0.772;
+            case 22783 -> 0.563;
+            case 22785 -> 0.271;
+            default -> 0.581;
+        };
+        collect(kill, SHOES_STRING_OF_SEL_MAHUM, SHOES_STRING_COUNT, chance);
+    }
 
-            final Player member = qs.getPlayer();
-            if (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) < 10) {
-                collectItems(member, SHOES_STRING_OF_SEL_MAHUM, 1);
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                if ((getQuestItemsCount(member, SHINY_SALMON) >= 5)
-                        && (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) >= 10)) {
-                    qs.setCond(2, true);
-                }
-            }
+    private void collect(QuestKill kill, int item, int limit, double chance) {
+        if (items.collectUntil(kill.player(), kill.npc(), item, 1, limit, chance, this::hasAll)) {
+            kill.progress().advanceQuietlyTo(MISSION_COMPLETE);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
+    private void reward(QuestTalk talk) {
+        quests.rewardExperience(talk.player(), 224784, 342528);
+        talk.progress().finish();
+        talk.open("30200-07.html");
+    }
 
-        final QuestState prev = player.getQuestState(Q00252_ItSmellsDelicious.class.getSimpleName());
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((player.getLevel() >= 82) && (prev != null) && prev.isCompleted())
-                        ? "30200-01.htm"
-                        : "30200-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30200-06.html";
-                } else {
-                    addExpAndSp(player, 224784, 342528);
-                    qs.exitQuest(QuestType.DAILY, true);
-                    htmltext = "30200-07.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "30200-03.htm";
-                } else {
-                    qs.setState(State.CREATED);
-                    htmltext = ((player.getLevel() >= 82) && (prev != null) && (prev.getState() == State.COMPLETED))
-                            ? "30200-01.htm"
-                            : "30200-02.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private boolean hasAll(Player player) {
+        return (items.count(player, SHINY_SALMON) >= SALMON_COUNT)
+                && (items.count(player, SHOES_STRING_OF_SEL_MAHUM) >= SHOES_STRING_COUNT);
     }
 }

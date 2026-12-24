@@ -19,21 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00903_TheCallOfAntharas;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Call of Antharas (903)
  * @author Zoey76
  */
-public class Q00903_TheCallOfAntharas extends Quest {
+@RequiredArgsConstructor
+public final class Q00903_TheCallOfAntharas implements Script {
     // NPC
     private static final int THEODRIC = 30755;
 
@@ -50,116 +51,55 @@ public class Q00903_TheCallOfAntharas extends Quest {
     // Misc
     private static final int MIN_LEVEL = 83;
 
-    public Q00903_TheCallOfAntharas() {
-        super(903);
-        addStartNpc(THEODRIC);
-        addTalkId(THEODRIC);
-        addKillId(BEHEMOTH_DRAGON, TARASK_DRAGON);
-        registerQuestItems(TARASK_DRAGONS_LEATHER_FRAGMENT, BEHEMOTH_DRAGON_LEATHER);
-    }
+    private static final int ANTHARAS_MINIONS = 1;
+    private static final int NO_MORE_MINIONS = 2;
+
+    private static final QuestCounter BEHEMOTH_IS_DEAD = QuestCounter.named("behemothIsDead");
+    private static final QuestCounter TARASK_IS_DEAD = QuestCounter.named("taraskIsDead");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 903).items(TARASK_DRAGONS_LEATHER_FRAGMENT, BEHEMOTH_DRAGON_LEATHER);
 
-        String htmltext = null;
-        if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, PORTAL_STONE)) {
-            switch (event) {
-                case "30755-05.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "30755-06.html": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+        quest.start(THEODRIC)
+                .daily("30755-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30755-03.html")
+                .requires(player -> items.has(player, PORTAL_STONE), "30755-04.html")
+                .offer("30755-01.htm")
+                .pages("30755-05.htm")
+                .accept("30755-06.html");
+        quest.talk(THEODRIC).atStep(ANTHARAS_MINIONS).open("30755-07.html");
+        quest.talk(THEODRIC).atStep(NO_MORE_MINIONS).run(this::reward);
 
-        return htmltext;
+        quest.kill(BEHEMOTH_DRAGON)
+                .atStep(ANTHARAS_MINIONS)
+                .byEveryMember()
+                .run(kill -> takeLeather(kill, BEHEMOTH_DRAGON_LEATHER, BEHEMOTH_IS_DEAD));
+        quest.kill(TARASK_DRAGON)
+                .atStep(ANTHARAS_MINIONS)
+                .byEveryMember()
+                .run(kill -> takeLeather(kill, TARASK_DRAGONS_LEATHER_FRAGMENT, TARASK_IS_DEAD));
     }
 
-    @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            switch (npc.getId()) {
-                case BEHEMOTH_DRAGON: {
-                    giveItems(player, BEHEMOTH_DRAGON_LEATHER, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    break;
-                }
-                case TARASK_DRAGON: {
-                    giveItems(player, TARASK_DRAGONS_LEATHER_FRAGMENT, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    break;
-                }
-            }
+    private void takeLeather(QuestKill kill, int leather, QuestCounter dragonIsDead) {
+        if (kill.progress().get(dragonIsDead) > 0) {
+            return;
+        }
 
-            if (hasQuestItems(player, BEHEMOTH_DRAGON_LEATHER)
-                    && hasQuestItems(player, TARASK_DRAGONS_LEATHER_FRAGMENT)) {
-                qs.setCond(2, true);
-            }
+        kill.progress().set(dragonIsDead, 1);
+        items.giveQuestItem(kill.player(), leather, 1);
+        if ((kill.progress().get(BEHEMOTH_IS_DEAD) > 0) && (kill.progress().get(TARASK_IS_DEAD) > 0)) {
+            kill.progress().advanceTo(NO_MORE_MINIONS);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30755-03.html";
-                } else if (!hasQuestItems(player, PORTAL_STONE)) {
-                    htmltext = "30755-04.html";
-                } else {
-                    htmltext = "30755-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30755-07.html";
-                        break;
-                    }
-                    case 2: {
-                        giveItems(player, SCROLL_ANTHARAS_CALL, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "30755-08.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "30755-02.html";
-                } else {
-                    qs.setState(State.CREATED);
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30755-03.html";
-                    } else if (!hasQuestItems(player, PORTAL_STONE)) {
-                        htmltext = "30755-04.html";
-                    } else {
-                        htmltext = "30755-01.htm";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.giveQuestItem(talk.player(), SCROLL_ANTHARAS_CALL, 1);
+        talk.progress().finish();
+        talk.open("30755-08.html");
     }
 }

@@ -19,28 +19,35 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00902_ReclaimOurEra;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Reclaim Our Era (902)
  * @author netvirus
  */
-public class Q00902_ReclaimOurEra extends Quest {
-    // Npc
+@RequiredArgsConstructor
+public final class Q00902_ReclaimOurEra implements Script {
+    // NPC
     private static final int MATHIAS = 31340;
 
-    // Misc
-    private static final int MIN_LEVEL = 80;
+    // Monsters
+    private static final int[] KETRA_AND_VARKA_LEADERS = {
+        25309, // Varka's Hero Shadith
+        25312, // Varka's Commander Mos
+        25315, // Varka's Chief Horus
+        25299, // Ketra's Hero Hekaton
+        25302, // Ketra's Commander Tayr
+        25305, // Ketra's Chief Brakki
+    };
+    private static final int[] STAKATO_CHIEFS = {25667, 25668, 25669, 25670};
+    private static final int ANAIS = 25701;
 
     // Items
     private static final int SHATTERED_BONES = 21997;
@@ -48,167 +55,79 @@ public class Q00902_ReclaimOurEra extends Quest {
     private static final int ANAIS_SCROLL = 21999;
     private static final int PROOF_OF_CHALLENGE = 21750;
 
-    // Monsters
-    private static final Map<Integer, Integer> MONSTER_DROPS = new HashMap<>();
+    // Misc
+    private static final int MIN_LEVEL = 80;
 
-    static {
-        MONSTER_DROPS.put(25309, SHATTERED_BONES); // Varka's Hero Shadith
-        MONSTER_DROPS.put(25312, SHATTERED_BONES); // Varka's Commander Mos
-        MONSTER_DROPS.put(25315, SHATTERED_BONES); // Varka's Chief Horus
-        MONSTER_DROPS.put(25299, SHATTERED_BONES); // Ketra's Hero Hekaton
-        MONSTER_DROPS.put(25302, SHATTERED_BONES); // Ketra's Commander Tayr
-        MONSTER_DROPS.put(25305, SHATTERED_BONES); // Ketra's Chief Brakki
-        MONSTER_DROPS.put(25667, CANNIBALISTIC_STAKATO_LDR_CLAW); // Cannibalistic Stakato Chief
-        MONSTER_DROPS.put(25668, CANNIBALISTIC_STAKATO_LDR_CLAW); // Cannibalistic Stakato Chief
-        MONSTER_DROPS.put(25669, CANNIBALISTIC_STAKATO_LDR_CLAW); // Cannibalistic Stakato Chief
-        MONSTER_DROPS.put(25670, CANNIBALISTIC_STAKATO_LDR_CLAW); // Cannibalistic Stakato Chief
-        MONSTER_DROPS.put(25701, ANAIS_SCROLL); // Anais - Master of Splendor
-    }
+    private static final int SELECT_A_TASK = 1;
+    private static final int HUNT_KETRA_AND_VARKA = 2;
+    private static final int HUNT_THE_STAKATO_CHIEF = 3;
+    private static final int HUNT_ANAIS = 4;
+    private static final int TASK_COMPLETE = 5;
 
-    public Q00902_ReclaimOurEra() {
-        super(902);
-        addStartNpc(MATHIAS);
-        addTalkId(MATHIAS);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(SHATTERED_BONES, CANNIBALISTIC_STAKATO_LDR_CLAW, ANAIS_SCROLL);
-    }
-
-    private void giveItem(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && !qs.isCond(5)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            giveItems(player, MONSTER_DROPS.get(npc.getId()), 1);
-            qs.setCond(5, true);
-        }
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 902).items(SHATTERED_BONES, CANNIBALISTIC_STAKATO_LDR_CLAW, ANAIS_SCROLL);
 
-        switch (event) {
-            case "31340-04.htm": {
-                if (qs.isCreated()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31340-05.html": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31340-06.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31340-07.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31340-08.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31340-10.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(MATHIAS)
+                .daily("31340-02.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31340-03.htm")
+                .offer("31340-01.htm")
+                .pages("31340-04.htm")
+                .accept("31340-05.html");
+        quest.link(MATHIAS, "31340-10.html").atStep(SELECT_A_TASK).open();
+        quest.link(MATHIAS, "31340-06.html")
+                .atStep(SELECT_A_TASK)
+                .run(click -> choose(click, HUNT_KETRA_AND_VARKA, "31340-06.html"));
+        quest.link(MATHIAS, "31340-07.html")
+                .atStep(SELECT_A_TASK)
+                .run(click -> choose(click, HUNT_THE_STAKATO_CHIEF, "31340-07.html"));
+        quest.link(MATHIAS, "31340-08.html")
+                .atStep(SELECT_A_TASK)
+                .run(click -> choose(click, HUNT_ANAIS, "31340-08.html"));
+        quest.talk(MATHIAS).atStep(SELECT_A_TASK).open("31340-09.html");
+        quest.talk(MATHIAS).atStep(HUNT_KETRA_AND_VARKA).open("31340-11.html");
+        quest.talk(MATHIAS).atStep(HUNT_THE_STAKATO_CHIEF).open("31340-12.html");
+        quest.talk(MATHIAS).atStep(HUNT_ANAIS).open("31340-13.html");
+        quest.talk(MATHIAS).atStep(TASK_COMPLETE).run(this::reward);
 
-        return htmltext;
+        hunt(quest, SHATTERED_BONES, KETRA_AND_VARKA_LEADERS);
+        hunt(quest, CANNIBALISTIC_STAKATO_LDR_CLAW, STAKATO_CHIEFS);
+        hunt(quest, ANAIS_SCROLL, ANAIS);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (killer.isInParty()) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(members);
-                for (Player member : members) {
-                    giveItem(npc, member);
-                }
-            }
-        } else {
-            giveItem(npc, killer);
-        }
+    /** Any of the targets counts, whichever task was selected, and also with none selected. */
+    private void hunt(QuestRegistration quest, int proof, int... targets) {
+        quest.kill(targets)
+                .atStep(SELECT_A_TASK, HUNT_KETRA_AND_VARKA, HUNT_THE_STAKATO_CHIEF, HUNT_ANAIS)
+                .byEveryMember()
+                .run(kill -> {
+                    items.give(kill.player(), proof, 1);
+                    kill.progress().advanceTo(TASK_COMPLETE);
+                });
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "31340-02.htm";
-                    break;
-                }
+    private void choose(QuestClick click, int task, String page) {
+        click.progress().advanceTo(task);
+        click.open(page);
+    }
 
-                qs.setState(State.CREATED);
-                // fallthrough
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "31340-01.htm" : "31340-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31340-09.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "31340-11.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "31340-12.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "31340-13.html";
-                        break;
-                    }
-                    case 5: {
-                        if (hasQuestItems(player, SHATTERED_BONES)) {
-                            giveItems(player, PROOF_OF_CHALLENGE, 1);
-                            giveAdena(player, 134038, true);
-                        } else if (hasQuestItems(player, CANNIBALISTIC_STAKATO_LDR_CLAW)) {
-                            giveItems(player, PROOF_OF_CHALLENGE, 3);
-                            giveAdena(player, 210119, true);
-                        } else if (hasQuestItems(player, ANAIS_SCROLL)) {
-                            giveItems(player, PROOF_OF_CHALLENGE, 3);
-                            giveAdena(player, 348155, true);
-                        }
-
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "31340-14.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.has(talk.player(), SHATTERED_BONES)) {
+            items.give(talk.player(), PROOF_OF_CHALLENGE, 1);
+            items.rewardAdena(talk.player(), 134038);
+        } else if (items.has(talk.player(), CANNIBALISTIC_STAKATO_LDR_CLAW)) {
+            items.give(talk.player(), PROOF_OF_CHALLENGE, 3);
+            items.rewardAdena(talk.player(), 210119);
+        } else if (items.has(talk.player(), ANAIS_SCROLL)) {
+            items.give(talk.player(), PROOF_OF_CHALLENGE, 3);
+            items.rewardAdena(talk.player(), 348155);
         }
 
-        return htmltext;
+        talk.progress().finish();
+        talk.open("31340-14.html");
     }
 }
