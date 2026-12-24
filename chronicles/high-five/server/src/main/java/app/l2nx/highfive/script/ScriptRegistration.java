@@ -35,12 +35,14 @@ public final class ScriptRegistration {
     private final ScriptPages pages;
     private final ScriptGuard guard;
     private final ScriptEvents events;
+    private final WorldFacts facts;
     private final List<String> mistakes;
 
     private final Map<Integer, Scoped<Talk>> talks = new HashMap<>();
     private final Map<Link, Scoped<Click>> links = new HashMap<>();
     private final List<ConsumerEventListener> listeners = new ArrayList<>();
     private final Set<Hearing> hearings = new HashSet<>();
+    private final Set<Class<? extends WorldFact>> factsHeard = new HashSet<>();
     private final List<Runnable> reactions = new ArrayList<>();
     private final List<Runnable> starts = new ArrayList<>();
     private final Set<Unfinished> unfinished = new LinkedHashSet<>();
@@ -66,6 +68,18 @@ public final class ScriptRegistration {
     /** Runs once at the start of the server, when every script reacts already: the place for the first spawns. */
     public void whenLoaded(Runnable code) {
         starts.add(code);
+    }
+
+    /**
+     * The script hears of it in the pass it happens in, after the quests and the scripts whose names come before its own. Who moves
+     * hundreds of NPCs for it does so with {@link app.l2nx.highfive.partition.InTurns}.
+     */
+    public <F extends WorldFact> void happened(Class<F> type, Consumer<F> handler) {
+        if (!factsHeard.add(type)) {
+            mistake("two handlers for the fact " + type.getSimpleName());
+            return;
+        }
+        reactions.add(() -> facts.listen(script.name(), type, handler));
     }
 
     int questId() {

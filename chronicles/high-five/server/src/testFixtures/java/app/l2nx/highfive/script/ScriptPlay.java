@@ -59,7 +59,9 @@ import org.mockito.MockedStatic;
 public final class ScriptPlay implements AutoCloseable {
     private final Script script;
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final Scripts scripts = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
+    private final ScriptGuard guard = new ScriptGuard(meters);
+    private final WorldFacts facts = new WorldFacts(guard);
+    private final Scripts scripts = new Scripts(guard, ScriptEventsFixture.events(), facts);
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
@@ -118,6 +120,14 @@ public final class ScriptPlay implements AutoCloseable {
                 .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
         WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
         return player;
+    }
+
+    static Scripts scriptsWith(ScriptGuard guard) {
+        return new Scripts(guard, ScriptEventsFixture.events(), new WorldFacts(guard));
+    }
+
+    public void happens(WorldFact fact) {
+        play(() -> facts.tell(fact));
     }
 
     /** Runs what the script does at the start of the server. */
@@ -243,7 +253,7 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** Lets the script react as the server does, without a play: the caller provides what it names. World loop only. */
     public static void register(Script script) {
-        final Scripts scripts = new Scripts(new ScriptGuard(new SimpleMeterRegistry()), ScriptEventsFixture.events());
+        final Scripts scripts = scriptsWith(new ScriptGuard(new SimpleMeterRegistry()));
         final List<String> mistakes = new ArrayList<>();
         scripts.register(script, "", mistakes);
         mistakes.addAll(scripts.react());
