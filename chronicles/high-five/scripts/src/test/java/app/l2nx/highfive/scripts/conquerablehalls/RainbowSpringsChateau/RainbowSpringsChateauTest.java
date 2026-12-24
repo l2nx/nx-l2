@@ -25,16 +25,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -72,6 +75,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -385,6 +389,31 @@ class RainbowSpringsChateauTest {
     }
 
     /** One of ten drinks calls one. */
+    @Test
+    void word_shouldBeOneMessageForAllAtAnArena() {
+        final List<ClientPort> ports = List.of(mock(ClientPort.class), mock(ClientPort.class));
+        bridges.getLast()
+                .when(() -> World.forEachVisibleObjectInRange(any(), eq(Player.class), eq(750), any()))
+                .thenAnswer(call -> {
+                    for (ClientPort port : ports) {
+                        final Player player = mock(Player.class);
+                        when(player.getPort()).thenReturn(port);
+                        call.<Consumer<Player>>getArgument(3).accept(player);
+                    }
+                    return null;
+                });
+        load();
+        begin(1, 2);
+
+        LOOP.passAfter(Duration.ofSeconds(10));
+
+        // One for each of the two arenas.
+        for (ClientPort port : ports) {
+            verify(port, times(2)).emitShared(any());
+            verifyNoMoreInteractions(port);
+        }
+    }
+
     @Test
     void siege_shouldTakeTheEnragedYetisAlong() {
         load();
