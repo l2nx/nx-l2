@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -13,11 +14,15 @@ import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
+import java.util.Set;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -73,6 +78,22 @@ class SkillTreeDataTest {
         when(clan.getSkills()).thenReturn(new ClanSkills(new ClanSubunits()));
 
         assertThat(isOffered(SkillTreeKind.PLEDGE, id, level)).isEqualTo(offered);
+    }
+
+    @Test
+    void classSkillItemIds_shouldHoldTheItemsOfAllClasses_builtOnce() {
+        final SkillTreeData trees = SkillTreeData.getInstance();
+
+        final Set<Integer> expected = Stream.of(PlayerClass.values())
+                .flatMap(playerClass -> trees.getCompleteClassSkillTree(playerClass).values().stream())
+                .flatMap(skill -> skill.getRequiredItems().stream())
+                .map(ItemHolder::getId)
+                .collect(toSet());
+
+        assertThat(expected).isNotEmpty();
+        assertThat(trees.getClassSkillItemIds())
+                .containsExactlyInAnyOrderElementsOf(expected)
+                .isSameAs(trees.getClassSkillItemIds());
     }
 
     private boolean isOffered(SkillTreeKind type, int id, int level) {
