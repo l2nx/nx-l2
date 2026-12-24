@@ -22,94 +22,41 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10268_ToTheSeedOfInfinity;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.introduction.Introduction;
+import app.l2nx.highfive.scripts.quests.introduction.IntroductionCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * To the Seed of Infinity (10268)<br>
  * Original Jython script by Kerberos.
  * @author nonom
  */
-public class Q10268_ToTheSeedOfInfinity extends Quest {
-    // NPCs
-    private static final int KEUCEREUS = 32548;
+@RequiredArgsConstructor
+public final class Q10268_ToTheSeedOfInfinity implements Script {
+    // NPC
     private static final int TEPIOS = 32603;
 
     // Item
     private static final int INTRODUCTION = 13811;
 
-    public Q10268_ToTheSeedOfInfinity() {
-        super(10268);
-        addStartNpc(KEUCEREUS);
-        addTalkId(KEUCEREUS, TEPIOS);
-        registerQuestItems(INTRODUCTION);
-    }
+    private final IntroductionCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (event.equals("32548-05.html")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, INTRODUCTION, 1);
-        }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case KEUCEREUS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() < 75) ? "32548-00.html" : "32548-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "32548-06.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32548-0a.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case TEPIOS: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        htmltext = "32530-01.html";
-                        giveAdena(player, 16671, true);
-                        addExpAndSp(player, 100640, 10098);
-                        qs.exitQuest(false, true);
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32530-02.html";
-                        break;
-                    }
-                    default: {
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        // The pages of Tepios carry another number than Tepios.
+        course.register(
+                on,
+                Introduction.builder()
+                        .questId(10268)
+                        .receiver(TEPIOS)
+                        .letter(INTRODUCTION)
+                        .rewardPage("32530-01.html")
+                        .completedPage("32530-02.html")
+                        .adena(16671)
+                        .exp(100640)
+                        .sp(10098)
+                        .build());
     }
 }
