@@ -29,6 +29,7 @@ dependencies {
     testImplementation(libs.l2.protocol.game.p267.packet)
     testImplementation(project(":libs:protocol-p557"))
     testImplementation(project(":engine:geo"))
+    testImplementation(testFixtures(project(":engine:core")))
 }
 
 application {

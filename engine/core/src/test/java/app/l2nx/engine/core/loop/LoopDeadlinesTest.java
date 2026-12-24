@@ -21,8 +21,6 @@ import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -222,13 +220,10 @@ class LoopDeadlinesTest {
             assertThat(ownMessages())
                     .filteredOn(message -> message.contains("over the"))
                     .singleElement(InstanceOfAssertFactories.STRING)
-                    .satisfies(message -> {
-                        final Matcher onTheCpu =
-                                Pattern.compile("; on the CPU ([\\d.]+) ms;").matcher(message);
-                        assertThat(onTheCpu.find()).as(message).isTrue();
-                        // Two digits after the point are printed.
-                        assertThat(Double.parseDouble(onTheCpu.group(1))).isBetween(0.0, limitMillis + 0.01);
-                    });
+                    // Two digits after the point are printed.
+                    .satisfies(message -> assertThat(
+                                    LongPassLine.cpuMillis(message).orElseThrow())
+                            .isBetween(0.0, limitMillis + 0.01));
         }
     }
 
