@@ -30,7 +30,6 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import java.util.Calendar;
 import lombok.extern.slf4j.Slf4j;
 
@@ -215,7 +214,7 @@ public class AdminCHSiege implements IAdminCommandHandler {
                 hall.getSiege().clearAttackers();
             }
         } else if (split[0].equals(COMMANDS[7])) {
-            activeChar.sendPacket(new SiegeInfo(hall, activeChar));
+            hall.showSiegeInfo(activeChar);
         } else if (split[0].equals(COMMANDS[8])) {
             final ClanHallSiegeEngine siegable = hall.getSiege();
             siegable.cancelSiegeTask();

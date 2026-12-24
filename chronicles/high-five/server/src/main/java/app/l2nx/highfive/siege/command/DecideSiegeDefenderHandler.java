@@ -1,0 +1,64 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.siege.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.NpcService;
+import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.siege.SiegeWindows;
+import app.l2nx.highfive.util.PacketLimit;
+import org.springframework.stereotype.Component;
+
+@Component
+class DecideSiegeDefenderHandler implements ContextCommandHandler<Player, DecideSiegeDefender> {
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, DecideSiegeDefender command) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
+            return;
+        }
+        final int castleId = command.castleId();
+        if (!NpcServices.admits(
+                player, NpcService.SIEGE_REGISTRATION, npc -> npc.getCastle().getResidenceId() == castleId)) {
+            return;
+        }
+        final Castle castle = CastleManager.getInstance().getCastleById(castleId);
+        final Clan clan = ClanTable.getInstance().getClan(command.clanId());
+        if ((castle == null)
+                || (clan == null)
+                || (castle.getOwnerId() != player.getClanId())
+                || !player.isClanLeader()) {
+            return;
+        }
+
+        final Siege siege = castle.getSiege();
+        if (!siege.isRegistrationOver()) {
+            final boolean waits = siege.checkIsDefenderWaiting(clan);
+            if (command.approved()) {
+                if (!waits) {
+                    return;
+                }
+                siege.approveSiegeDefenderClan(clan.getId());
+            } else if (waits || siege.checkIsDefender(clan)) {
+                siege.removeSiegeClan(clan.getId());
+            }
+        }
+        player.tell(SiegeWindows.defenders(castle));
+    }
+}
