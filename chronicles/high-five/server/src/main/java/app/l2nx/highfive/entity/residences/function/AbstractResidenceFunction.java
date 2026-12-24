@@ -148,7 +148,7 @@ public abstract class AbstractResidenceFunction {
         final ItemContainer warehouse = ownerWarehouse();
         final long before = warehouse.getAdena();
         try {
-            return ItemTransfers.take(ItemProcessType.FEE, warehouse, Inventory.ADENA_ID, lease, null, null);
+            return ItemTransfers.take(ItemProcessType.FEE, warehouse, Inventory.ADENA_ID, 2L * lease, null, null);
         } catch (RuntimeException e) {
             if (warehouse.getAdena() == before) {
                 throw e;
