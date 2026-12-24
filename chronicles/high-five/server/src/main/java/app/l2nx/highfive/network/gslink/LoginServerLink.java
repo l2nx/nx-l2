@@ -140,6 +140,11 @@ public class LoginServerLink implements LoginPort, DisposableBean {
     private int desiredServerId;
     // Insertion order is issue order, so resends go out oldest first.
     private final Map<UUID, GameServerMessage> pendingCommands = new LinkedHashMap<>();
+    // Register has the accounts, not their routes: the last one of each account that entered while no login server
+    // listened.
+    private final Map<UUID, GameServerMessage> unreportedRoutes = new LinkedHashMap<>();
+    // The login server has answered on this stream; one that opens towards a dead login server takes messages too.
+    private boolean registered;
 
     // Set by start() before the first stream opens, read-only afterwards.
     private boolean acceptAlternate;
@@ -226,9 +231,13 @@ public class LoginServerLink implements LoginPort, DisposableBean {
 
     @Override
     public void accountLeft(UUID accountId) {
-        send(GameServerMessage.newBuilder()
+        final GameServerMessage message = GameServerMessage.newBuilder()
                 .setAccountLeft(GsLinkProto.AccountLeft.newBuilder().setAccountId(accountId.toString()))
-                .build());
+                .build();
+        onSender(() -> {
+            unreportedRoutes.remove(accountId);
+            write(message);
+        });
     }
 
     @Override
@@ -238,7 +247,15 @@ public class LoginServerLink implements LoginPort, DisposableBean {
         if (!route.isEmpty()) {
             report.setClientAddress(route.getFirst()).addAllHops(route.subList(1, route.size()));
         }
-        send(GameServerMessage.newBuilder().setReportRoute(report).build());
+        final GameServerMessage message =
+                GameServerMessage.newBuilder().setReportRoute(report).build();
+        onSender(() -> {
+            if (registered) {
+                write(message);
+            } else {
+                unreportedRoutes.put(accountId, message);
+            }
+        });
     }
 
     @Override
@@ -381,6 +398,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             return;
         }
         linked = false;
+        registered = false;
         current = null;
         if (backOff == null) {
             backOff = reconnectDelay.start();
@@ -410,6 +428,9 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             backOff = null;
             // With an alternative id accepted, asking for the configured id again would take yet another id.
             desiredServerId = result.getServerId();
+            registered = true;
+            unreportedRoutes.values().forEach(this::write);
+            unreportedRoutes.clear();
         });
         health = Health.up().build();
         commands.getObject()
