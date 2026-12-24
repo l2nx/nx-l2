@@ -357,12 +357,15 @@ class CrashRunTest {
     private ErrandScenes errands;
     private RegistrationScenes registering;
     private NoviceScenes beginning;
+    private SupplyScenes supplies;
     private int charactersDeleted;
     /** Of the commits seen so far. */
     private LeaseLaws chargedFunctions;
 
     /** Each kind at least once. */
     private boolean errandsDone;
+
+    private int kindsOfSupplies;
 
     private CurseScenes cursing;
     private SiegeScenes siege;
@@ -432,6 +435,7 @@ class CrashRunTest {
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
         DeletionScenes.configure(servers);
+        SupplyScenes.configure(servers);
         ClanScenes.configure(gameDistribution, servers);
         CurseScenes.configure(gameDistribution, servers);
         servers.configureGame(
@@ -781,10 +785,12 @@ class CrashRunTest {
             for (RegistrationClient registrant : registrants) {
                 leave(registrant);
             }
+            final SupplyClient supplied = supplies.enter(protocol(servers.loginPort(), servers.serverId()));
             deleting.playTheRest(protocol(servers.loginPort(), servers.serverId()));
             // While the customer still buys: what it buys, premium or for coins, is up to the seed.
             await("coins the item mall has taken", mall::hasTakenCoins);
-            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept, dwarf)) {
+            for (DialogClient<?> client :
+                    List.of(castle.lord(), castle.grower(), customer, leader, adept, dwarf, supplied)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
@@ -836,6 +842,7 @@ class CrashRunTest {
                     .as("cancellations of certificates")
                     .isPositive();
             assertThat(errandsDone).as("a teleport, a transfer and a coupon").isTrue();
+            assertThat(kindsOfSupplies).as("stones, weapons, boxes and potions").isEqualTo(4);
             assertThat(charactersDeleted)
                     .as("characters deleted, one of them over a kill")
                     .isEqualTo(DeletionScenes.DOOMED.size());
@@ -914,7 +921,8 @@ class CrashRunTest {
                 ClanClient.NAME,
                 CertificateClient.NAME,
                 ErrandClient.NAME,
-                NoviceClient.NAME));
+                NoviceClient.NAME,
+                SupplyClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -1023,6 +1031,10 @@ class CrashRunTest {
         errands = new ErrandScenes(loop, connection, random.split());
         errands.store();
         CommitStream.mark(connection, StreamMark.ERRANDS_STORED);
+        connection.commit();
+        supplies = new SupplyScenes(loop, connection, random.split());
+        supplies.store();
+        CommitStream.mark(connection, StreamMark.SUPPLIES_STORED);
         connection.commit();
         beginning = new NoviceScenes(loop, connection);
         registering = new RegistrationScenes(loop, connection);
@@ -1363,6 +1375,7 @@ class CrashRunTest {
         final List<RegistrationClient> registrants =
                 registering.enter(protocol(servers.loginPort(), servers.serverId()));
         final NoviceClient novice = beginning.enter(protocol(servers.loginPort(), servers.serverId()));
+        final SupplyClient supplied = supplies.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
@@ -1372,7 +1385,7 @@ class CrashRunTest {
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
         cursing.assertNotBroken();
-        for (TownClient client : List.of(fighter, customer, leader, adept, dwarf)) {
+        for (TownClient client : List.of(fighter, customer, leader, adept, dwarf, supplied)) {
             assertStillThere(client);
         }
         final long killedAtNanos = System.nanoTime();
@@ -1388,6 +1401,7 @@ class CrashRunTest {
         assertOneToldIsStored(loop, adept, certifying.stored(), killedAtNanos);
         assertOneToldIsStored(loop, dwarf, errands.stored(), killedAtNanos);
         assertOneToldIsStored(loop, novice, beginning.stored(), killedAtNanos);
+        assertOneToldIsStored(loop, supplied, supplies.stored(), killedAtNanos);
         for (RegistrationClient registrant : registrants) {
             assertOneToldIsStored(loop, registrant, registering.stored(registrant.account()), killedAtNanos);
         }
@@ -3734,6 +3748,7 @@ class CrashRunTest {
                 RegistrationScenes.OF_THE_HALL,
                 RegistrationScenes.HALL);
         final NoviceLaws novices = new NoviceLaws();
+        final SupplyLaws using = new SupplyLaws();
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3744,8 +3759,8 @@ class CrashRunTest {
             war.accept(commit);
             loot.accept(commit);
             laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(
-                            deletions.accept(leases.accept(running.accept(registration.accept(commit))))))))))))))));
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(deletions.accept(
+                            leases.accept(running.accept(registration.accept(using.accept(commit)))))))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3835,6 +3850,12 @@ class CrashRunTest {
                 .isTrue();
         assertThat(registration.violation()).as("the laws of registrations").isEmpty();
         log.info("Registered for a siege: {}", registration.registered());
+        assertThat(using.hasBegun())
+                .as("the laws of supplies know the beginning")
+                .isTrue();
+        assertThat(using.violation()).as("the laws of supplies").isEmpty();
+        kindsOfSupplies = using.deeds().size();
+        log.info("Used up: {}", using.deeds());
         assertThat(novices.violation()).as("the laws of a novice").isEmpty();
         log.info("A novice has its coupons: {}", novices.areGiven());
         assertThat(running.hasBegun())
