@@ -28,6 +28,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
 import app.l2nx.highfive.repository.clan.ClanRankPrivilegeRepository;
@@ -87,6 +88,7 @@ class ClanFoundingTest {
         when(creator.getLevel()).thenReturn(10);
         when(creator.getCharacterId()).thenReturn(EntityIds.next());
         when(creator.getName()).thenReturn("Founder");
+        when(creator.changedState(any())).thenReturn(new ChangedState());
         when(creator.getPlayerClass()).thenReturn(PlayerClass.KNIGHT);
         when(creator.getRace()).thenReturn(Race.HUMAN);
         when(creator.getAppearance()).thenReturn(mock(PlayerAppearance.class));

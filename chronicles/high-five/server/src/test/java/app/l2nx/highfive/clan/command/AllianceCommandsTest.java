@@ -151,7 +151,7 @@ class AllianceCommandsTest {
         verify(wolves).setAllyId(BEARS);
         verify(wolves).setAllyName("Union");
         verify(wolves).changeAllyCrest(CREST, true);
-        relations.verify(() -> RelationUpdates.changedFor(List.of(bob)));
+        relations.verify(() -> RelationUpdates.changedBothWays(bob));
         verify(bob).tell(MessageKey.YOU_HAVE_ACCEPTED_THE_ALLIANCE);
         verify(ann)
                 .tell(ServerTextShown.builder(ServerText.CLAN_JOINED_ALLIANCE)
@@ -278,7 +278,8 @@ class AllianceCommandsTest {
         verifyOutOfIt(bears, 1);
         verifyOutOfIt(wolves, 1);
         verify(bears).changeAllyCrest(0, false);
-        relations.verify(() -> RelationUpdates.changedFor(List.of(ann, bob)));
+        relations.verify(() -> RelationUpdates.changedBothWays(ann));
+        relations.verify(() -> RelationUpdates.changedBothWays(bob));
         verify(bears).setAllyPenaltyExpiryTime(anyLong(), eq(Clan.PENALTY_TYPE_DISSOLVE_ALLY));
     }
 

@@ -19,6 +19,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.util.Names;
@@ -158,6 +159,7 @@ public class ClanFounding {
                                 .members(List.of())
                                 .build());
         ClanWindows.show(founder);
+        RelationUpdates.changedBothWays(founder);
         founder.tell(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
     }
 }

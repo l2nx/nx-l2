@@ -17,6 +17,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import lombok.extern.slf4j.Slf4j;
 
 /** Who leads a clan. Only the clan stores it, so the old leader and the new one change in one row, wherever they are. */
@@ -147,6 +148,7 @@ public final class ClanLeadership {
     private static void lost(Player former) {
         ClanSkillGrants.refresh(former);
         former.broadcastUserInfo();
+        RelationUpdates.changedToViewers(former);
         former.checkItemRestriction();
     }
 
@@ -157,6 +159,7 @@ public final class ClanLeadership {
                 SiegeManager.getInstance().addSiegeSkills(leader);
             }
             leader.broadcastUserInfo();
+            RelationUpdates.changedToViewers(leader);
         }
     }
 }
