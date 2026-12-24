@@ -124,6 +124,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -1350,6 +1351,206 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("TullyWorkshop");
+        }
+    }
+
+    /** The Monastery of Silence: both tombs, Etis van Etina, the way out and in again. */
+    @Nested
+    @Order(3)
+    class RunOfTheMonasteryOfSilence {
+        private static final int ODD_GLOBE = 32_815;
+        private static final int ERIS = 32_792;
+        private static final int ELCADIA = 32_787;
+        private static final int ETIS = 18_949;
+        private static final int[] GUARDIANS_OF_SOLINA = {18_952, 18_953, 18_954, 18_955};
+        private static final int[] GUARDIANS_OF_THE_TOMB = {18_956, 18_957, 18_958, 18_959};
+        private static final int A_DOOR_OF_THE_ROOMS = 21_100_001;
+        private static final int[] DOORS_BEFORE_THE_TOMB = {21_100_101, 21_100_102, 21_100_103, 21_100_104};
+        private static final int DOOR_OF_THE_TOMB = 21_100_018;
+        /** Scroll, shield, sword and staff, each with what is done with it. */
+        private static final Map<Integer, String> RELICS =
+                Map.of(17_228, "USE_SCROLL", 17_229, "USE_SHIELD", 17_230, "USE_SWORD", 17_231, "USE_STAFF");
+
+        @Test
+        void player_shouldPassBothTombs_andLeaveWithElcadiaAfterTheDeathOfEtis() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    start("Q10295_SevenSignsSolinasTomb", hero).setMemoState(1);
+                    start("Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", hero).setMemoState(2);
+                    RELICS.keySet().forEach(relic -> fight.give(hero, relic, 1));
+                    run[0] = enter(hero);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("Elcadia comes along", () -> alive(run[0], ELCADIA) == 1);
+                    fight.require("the rooms are open", () -> isOpen(run[0], A_DOOR_OF_THE_ROOMS));
+                    fight.require("the way to the tomb is shut", () -> !isOpen(run[0], DOORS_BEFORE_THE_TOMB));
+
+                    does(fight, run[0], "ENTER_Q10295");
+                    RELICS.values().forEach(use -> does(fight, run[0], use));
+                    // Without a relic nothing comes.
+                    does(fight, run[0], "USE_SCROLL");
+                    fight.require("a guardian for each relic", () -> alive(run[0], GUARDIANS_OF_SOLINA) == 4);
+                    kill(fight, run[0], GUARDIANS_OF_SOLINA);
+                    fight.require("the quest goes on", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 2);
+
+                    does(fight, run[0], "CASKET_ROOM");
+                    does(fight, run[0], "TOMB_GUARDIAN_SPAWN");
+                    fight.require("the way to the tomb is open", () -> isOpen(run[0], DOORS_BEFORE_THE_TOMB));
+                    fight.require("the tomb is not", () -> !isOpen(run[0], DOOR_OF_THE_TOMB));
+                    kill(fight, run[0], GUARDIANS_OF_THE_TOMB);
+                    fight.require("now it is", () -> isOpen(run[0], DOOR_OF_THE_TOMB));
+                    fight.require("the quest is done here", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 3);
+
+                    does(fight, run[0], "START_MOVIE_Q10296");
+                    fight.play(Duration.ofSeconds(61));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require("Etis waits after the film", () -> alive(run[0], ETIS) == 1);
+                    kill(fight, run[0], ETIS);
+                    fight.require(
+                            "his death counts",
+                            () -> memo(fight, "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal") == 3);
+                    fight.play(Duration.ofSeconds(65));
+                    fight.require(
+                            "Elcadia is back with the player",
+                            () -> run[0].getAliveNpcs(ELCADIA).getFirst().isInsideRadius2D(hero(fight), 300));
+
+                    does(fight, run[0], "EXIT");
+                    fight.require("the player is out", () -> hero(fight).getInstanceId() == 0);
+                    fight.require("Elcadia is not left behind", () -> alive(run[0], ELCADIA) == 0);
+                    fight.act(() -> enter(hero(fight)));
+                    fight.require("Elcadia comes along again", () -> alive(run[0], ELCADIA) == 1);
+                } finally {
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                }
+            }));
+        }
+
+        private static InstanceWorld enter(Player player) {
+            script().onTalk(new Npc(NpcData.getInstance().getTemplate(ODD_GLOBE)), player);
+            player.onTeleported();
+            return InstanceManager.getInstance().getWorld(player);
+        }
+
+        private static QuestState start(String quest, Player player) {
+            final QuestState state =
+                    ScriptManager.getInstance().getScript(quest).newQuestState(player);
+            state.setState(State.STARTED);
+            return state;
+        }
+
+        private static int memo(RecordedFight fight, String quest) {
+            return hero(fight).getQuestState(quest).getMemoState();
+        }
+
+        private static void does(RecordedFight fight, InstanceWorld run, String event) {
+            fight.act(() -> {
+                script().onEvent(event, run.getNpc(ERIS), hero(fight));
+                hero(fight).onTeleported();
+            });
+        }
+
+        private static void kill(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() ->
+                    run.getAliveNpcs(ids).forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        /** The list of an instance keeps whom a script has taken away. */
+        private static long alive(InstanceWorld run, int... ids) {
+            return run.getAliveNpcs(ids).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static boolean isOpen(InstanceWorld run, int... doors) {
+            return IntStream.of(doors).allMatch(door -> run.getDoor(door).isOpen());
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("SSQMonasteryOfSilence");
+        }
+    }
+
+    /** Rim Kamaloka of level 40, from the pathfinder to the reward and back to him. */
+    @Nested
+    @Order(3)
+    class RunOfRimKamaloka {
+        private static final int PATHFINDER = 32_484;
+        private static final int REWARDER = 32_485;
+        private static final String LEVEL_40 = "3";
+        private static final int TEMPLATE = 49;
+        private static final int KANABION = 22_461;
+        private static final int ESSENCE = 13_002;
+
+        @Test
+        void player_shouldBeRewardedOnce_andWaitForTheNextDay() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(World.getNpc(PATHFINDER).getLocation());
+                    hero.onTeleported();
+                    ask(hero, World.getNpc(PATHFINDER), LEVEL_40);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("he is in his own run", () -> run[0].getTemplateId() == TEMPLATE);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("four Kanabions are there", () -> alive(run[0], KANABION) == 4);
+                    fight.require("he may still leave and come back", () -> !isLocked(fight));
+                    for (int second = 2; second < 1_190; second += 6) {
+                        fight.act(() -> run[0].getAliveNpcs(Monster.class).stream()
+                                .filter(Monster::isSpawned)
+                                .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+                        fight.play(Duration.ofSeconds(6));
+                    }
+                    fight.require("the run is taken", () -> isLocked(fight));
+                    fight.require("nobody rewards him before the end", () -> alive(run[0], REWARDER) == 0);
+                    fight.play(Duration.ofSeconds(20));
+                    fight.require(
+                            "the monsters are gone",
+                            () -> run[0].getAliveNpcs(Monster.class).isEmpty());
+                    fight.act(() -> {
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                    });
+                    fight.require("he is rewarded once", () -> essences(fight) == 5);
+
+                    fight.act(() -> ask(hero(fight), run[0].getNpc(REWARDER), "Exit"));
+                    fight.require(
+                            "he is back with the pathfinder",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && hero(fight).isInsideRadius2D(World.getNpc(PATHFINDER), 200));
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                    fight.act(() -> ask(hero(fight), World.getNpc(PATHFINDER), LEVEL_40));
+                    fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        private static void ask(Player player, Npc npc, String event) {
+            ScriptManager.getInstance().getScript("RimKamaloka").onEvent(event, npc, player);
+            player.onTeleported();
+        }
+
+        private static int alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).size();
+        }
+
+        private static boolean isLocked(RecordedFight fight) {
+            return InstanceManager.getInstance().getInstanceTime(hero(fight), TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static long essences(RecordedFight fight) {
+            return hero(fight).getInventory().getInventoryItemCount(ESSENCE, -1);
         }
     }
 
