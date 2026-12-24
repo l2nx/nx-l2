@@ -474,7 +474,7 @@ public final class CrowdLeaves {
 
     /** The command of a game master as it is now: all connections at once, the exits in turns. */
     private String throwOutInTurns() {
-        final List<Player> lost = all.subList(0, 1_210);
+        final List<Player> lost = List.copyOf(all);
         final long[] late = new long[2];
         final boolean[] over = new boolean[1];
         fight.act(() -> probe(late, over));
@@ -484,8 +484,8 @@ public final class CrowdLeaves {
         final long first = System.nanoTime() - start;
         long took = first;
         long longest = first;
-        int over20 = 0;
-        int over50 = 0;
+        int over20 = first > 20_000_000 ? 1 : 0;
+        int over50 = first > 50_000_000 ? 1 : 0;
         int left = lost.size();
         while (left > 0 && now - begin < 120_000) {
             final long step = Math.max(1, (took + 999_999) / 1_000_000);
