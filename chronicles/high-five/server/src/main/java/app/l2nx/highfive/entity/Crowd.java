@@ -49,10 +49,15 @@ public final class Crowd {
         upToDate.set(viewer.clientView().number());
     }
 
+    // Whoever leaves a crowd leaves thousands of these: each looks no further than it has to. Whether somebody is up to
+    // date is asked
+    // of viewers only, and add answers it anew.
     void remove(Player viewer) {
-        upToDate.clear(viewer.clientView().number());
-        victims.removeLong(viewer);
-        if (whole != null) {
+        if (!victims.isEmpty()) {
+            victims.removeLong(viewer);
+        }
+        // Most of them see it from afar.
+        if (whole != null && whole.includes(viewer)) {
             whole.remove(viewer, viewer.clientView().lane());
         }
     }
