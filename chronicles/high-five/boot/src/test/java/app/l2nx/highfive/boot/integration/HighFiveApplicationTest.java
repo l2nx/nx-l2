@@ -1625,6 +1625,133 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** The Labyrinth of the Abyss for level 39: its three rooms weaken the boss, and one run a day is allowed. */
+    @Nested
+    @Order(3)
+    class RunOfALabyrinth {
+        private static final int CAPTAIN = 30_332;
+        private static final String LEVEL_39 = "5";
+        private static final int TEMPLATE = 74;
+        /** The shaman looks like the others; with it their coming back ends. */
+        private static final int FIRST_ROOM = 22_489;
+
+        private static final int SECOND_ROOM = 22_490;
+        private static final int SMALL_BOSS = 25_617;
+        private static final int BOSS = 29_132;
+        private static final int TELEPORTER = 32_496;
+        /** What each room takes from the boss. */
+        private static final int DEFENCE_GONE = 5_699;
+
+        private static final int MAGIC_DEFENCE_GONE = 5_700;
+        private static final int ATTACK_GONE = 5_701;
+
+        @Test
+        void party_shouldWeakenTheBossRoomByRoom_andBeRefusedOnTheSameDay() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    mate.joinParty(party);
+                    for (Player player : List.of(hero, mate)) {
+                        player.setInvul(true);
+                        player.teleToLocation(captain().getLocation());
+                        player.onTeleported();
+                    }
+                    enter(fight);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("both are in", () -> mate(fight).getInstanceId() == run[0].getInstanceId());
+                    fight.require("in the labyrinth", () -> run[0].getTemplateId() == TEMPLATE);
+                    final long[] ofTheFirstRoom = new long[1];
+                    fight.act(() -> ofTheFirstRoom[0] = alive(run[0], FIRST_ROOM));
+                    strikeDown(fight, run[0], FIRST_ROOM);
+                    fight.require("the first room weakens the boss", () -> isUnder(run[0], DEFENCE_GONE));
+                    fight.play(Duration.ofSeconds(40));
+                    fight.require(
+                            "with the shaman gone nobody comes back",
+                            () -> (ofTheFirstRoom[0] > 1) && (alive(run[0], FIRST_ROOM) == 0));
+
+                    strikeDown(fight, run[0], SECOND_ROOM);
+                    fight.require("the second room weakens him too", () -> isUnder(run[0], MAGIC_DEFENCE_GONE));
+                    fight.require("the run is not taken yet", () -> !isTaken(hero(fight)));
+                    strikeDown(fight, run[0], SMALL_BOSS);
+                    fight.require("so does the small boss", () -> isUnder(run[0], ATTACK_GONE));
+                    fight.require(
+                            "his death takes the run of the day from both",
+                            () -> isTaken(hero(fight)) && isTaken(mate(fight)));
+                    strikeDown(fight, run[0], BOSS);
+                    fight.require("the boss is dead", () -> alive(run[0], BOSS) == 0);
+
+                    fight.act(() -> {
+                        script().onTalk(run[0].getNpc(TELEPORTER), hero(fight));
+                        hero(fight).onTeleported();
+                        mate(fight).onTeleported();
+                    });
+                    fight.require(
+                            "both are with the captain again",
+                            () -> Stream.of(hero(fight), mate(fight))
+                                    .allMatch(player ->
+                                            (player.getInstanceId() == 0) && player.isInsideRadius2D(captain(), 300)));
+                    fight.play(Duration.ofMinutes(6));
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.act(() -> enter(fight));
+                    fight.require("no second one on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static void enter(RecordedFight fight) {
+            script().onEvent(LEVEL_39, captain(), hero(fight));
+            hero(fight).onTeleported();
+            mate(fight).onTeleported();
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static Npc captain() {
+            return World.getNpc(CAPTAIN);
+        }
+
+        private static boolean isTaken(Player player) {
+            return InstanceManager.getInstance().getInstanceTime(player, TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static boolean isUnder(InstanceWorld run, int skill) {
+            return run.getNpc(BOSS).isAffectedBySkill(skill);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int id) {
+            fight.act(() -> run.getAliveNpcs(id).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Kamaloka");
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
