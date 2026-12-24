@@ -22,100 +22,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00052_WilliesSpecialBait;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBait;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBaitCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Willie's Special Bait (52)<br>
  * Original Jython script by Kilkenny.
  * @author nonom
  */
-public class Q00052_WilliesSpecialBait extends Quest {
-    // NPCs
-    private static final int WILLIE = 31574;
-    private static final int TARLK_BASILISK = 20573;
+@RequiredArgsConstructor
+public final class Q00052_WilliesSpecialBait implements Script {
+    private static final SpecialBait BAIT = SpecialBait.builder()
+            .questId(52)
+            .fisherman(31574)
+            .minLevel(48)
+            .monster(20573) // Tarlk Basilisk
+            .ingredient(7623) // Eye of Tarlk Basilisk
+            .lure(7612) // Earth Fishing Lure
+            .offerPage("31574-01.htm")
+            .tooLowPage("31574-02.html")
+            .acceptPage("31574-03.htm")
+            .collectPage("31574-05.html")
+            .returnPage("31574-04.html")
+            .handOverLink("31574-07.html")
+            .notEnoughPage("31574-07.html")
+            .rewardPage("31574-06.htm")
+            .build();
 
-    // Items
-    private static final int TARLK_EYE = 7623;
-    private static final int EARTH_FISHING_LURE = 7612;
-
-    public Q00052_WilliesSpecialBait() {
-        super(52);
-        addStartNpc(WILLIE);
-        addTalkId(WILLIE);
-        addKillId(TARLK_BASILISK);
-        registerQuestItems(TARLK_EYE);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31574-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31574-07.html": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, TARLK_EYE) >= 100)) {
-                    htmltext = "31574-06.htm";
-                    giveItems(player, EARTH_FISHING_LURE, 4);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final SpecialBaitCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
-            return;
-        }
-
-        final Player partyMember = qs.getPlayer();
-        if (getQuestItemsCount(partyMember, TARLK_EYE) < 100) {
-            if (getRandom(100) < 33) {
-                rewardItems(partyMember, TARLK_EYE, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-
-        if (getQuestItemsCount(partyMember, TARLK_EYE) >= 100) {
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 48) ? "31574-01.htm" : "31574-02.html";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31574-05.html" : "31574-04.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, BAIT);
     }
 }
