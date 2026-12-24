@@ -15,6 +15,7 @@ import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.Invite;
+import app.l2nx.load.bot.intent.InviteToParty;
 import app.l2nx.load.bot.intent.LeaveWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.MoveTo;
@@ -35,6 +36,9 @@ import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.load.bot.observation.PartyClosed;
+import app.l2nx.load.bot.observation.PartyMemberLeft;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
@@ -620,6 +624,40 @@ class GameExchangeTest {
             assertThat(listener.events())
                     .as("a throne is no door")
                     .endsWith("observed " + new DoorSeen(23220001, 555, false));
+        }
+
+        @Test
+        void party_shouldBeJoinedByName_andShowTheHealthOfItsMembers() {
+            inWorld();
+            exchange.send(new InviteToParty("s7"));
+            assertThat(sentHex()).isEqualTo("42" + s("s7") + d(0));
+
+            deliverRaw(out -> ints(out.writeByte(0x39).writeShortLE('L').writeShortLE(0), 0));
+            assertThat(listener.events()).endsWith("observed " + new Invited(Union.PARTY));
+            exchange.send(new AcceptInvitation(Union.PARTY));
+            assertThat(sentHex()).isEqualTo("43" + d(1));
+
+            deliverRaw(out -> {
+                ints(out.writeByte(0x4E), OTHER, 0, 2);
+                member(out, OTHER, 7, 90);
+                ints(out, 0, 0, 0, 0, 0);
+                member(out, 78, 8, 100);
+                ints(out, 0, 0, 0, 0, 0);
+            });
+            assertThat(listener.events())
+                    .endsWith(
+                            "observed " + new PartyMemberShown(OTHER, 7, 90, 100),
+                            "observed " + new PartyMemberShown(78, 8, 100, 100),
+                            "ack ACCEPT_INVITATION PARTY");
+            deliverRaw(out -> member(ints(out.writeByte(0x4F), OTHER, 0), 79, 9, 100));
+            assertThat(listener.events()).endsWith("observed " + new PartyMemberShown(79, 9, 100, 100));
+            deliverRaw(out -> member(out.writeByte(0x52), 78, 8, 40));
+            assertThat(listener.events()).endsWith("observed " + new PartyMemberShown(78, 8, 40, 100));
+            deliverRaw(
+                    out -> out.writeByte(0x51).writeIntLE(78).writeShortLE('s').writeShortLE(0));
+            assertThat(listener.events()).endsWith("observed " + new PartyMemberLeft(78));
+            deliverRaw(out -> out.writeByte(0x50));
+            assertThat(listener.events()).endsWith("observed " + new PartyClosed());
         }
 
         @Test
@@ -1415,9 +1453,16 @@ class GameExchangeTest {
         }
     }
 
-    private static void ints(ByteBuf out, int... values) {
+    private static ByteBuf ints(ByteBuf out, int... values) {
         for (int value : values) {
             out.writeIntLE(value);
         }
+        return out;
+    }
+
+    /** CP, HP, MP with their limits, level and class behind the name. */
+    private static void member(ByteBuf out, int objectId, int loadBot, int hp) {
+        out.writeIntLE(objectId).writeShortLE('s').writeShortLE('0' + loadBot).writeShortLE(0);
+        ints(out, 1, 1, hp, 100, 1, 1, 75, 2);
     }
 }
