@@ -336,35 +336,38 @@ class ItemsTest {
         @Test
         void collect_shouldApplyTheRate_andStopAtTheLimit() {
             WorldLoopExtension.runInPass(() -> {
-                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isFalse();
-                assertThat(items.count(player, HERB_ID)).isEqualTo(3);
+                assertThat(items.collect(player, null, TROPHY_ID, 1, 5)).isFalse();
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(3);
                 verify(port).emit(new SoundPlayed("ItemSound.quest_itemget"));
 
-                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
-                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+                assertThat(items.collect(player, null, TROPHY_ID, 1, 5)).isTrue();
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(5);
                 verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
 
-                assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
-                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+                assertThat(items.collect(player, null, TROPHY_ID, 1, 5)).isTrue();
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(5);
             });
         }
 
         @Test
         void collectUntil_shouldSoundLikeTheEnd_onlyWithTheLastKind() {
+            knows(new EtcItem(new StatSet(
+                    Map.of("item_id", GOODS_ID, "name", "Goods", "is_stackable", true, "is_questitem", true))));
+
             WorldLoopExtension.runInPass(() -> {
                 final Predicate<Player> both =
-                        hunter -> items.count(hunter, HERB_ID) == 3 && items.count(hunter, TROPHY_ID) == 3;
+                        hunter -> items.count(hunter, TROPHY_ID) == 3 && items.count(hunter, GOODS_ID) == 3;
 
-                assertThat(items.collectUntil(player, null, HERB_ID, 1, 3, 1, both))
+                assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
                         .isFalse();
                 verify(port).emit(new SoundPlayed("ItemSound.quest_itemget"));
                 verify(port, never()).emit(new SoundPlayed("ItemSound.quest_middle"));
 
-                assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
+                assertThat(items.collectUntil(player, null, GOODS_ID, 1, 3, 1, both))
                         .isTrue();
                 verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
 
-                assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
+                assertThat(items.collectUntil(player, null, GOODS_ID, 1, 3, 1, both))
                         .isTrue();
                 verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
             });
@@ -378,10 +381,10 @@ class ItemsTest {
 
             WorldLoopExtension.runInPass(() -> {
                 for (int kill = 0; kill < 2_000; kill++) {
-                    items.collect(player, null, HERB_ID, 1, 0);
+                    items.collect(player, null, TROPHY_ID, 1, 0);
                 }
 
-                assertThat(items.count(player, HERB_ID)).isBetween(least, most);
+                assertThat(items.count(player, TROPHY_ID)).isBetween(least, most);
             });
         }
 
@@ -393,7 +396,7 @@ class ItemsTest {
 
             try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS)) {
                 clock.when(ClockBridge::random).thenReturn(random);
-                WorldLoopExtension.runInPass(() -> items.collect(player, null, HERB_ID, 1, 0));
+                WorldLoopExtension.runInPass(() -> items.collect(player, null, TROPHY_ID, 1, 0));
             }
 
             verify(random, times(rolls)).nextDouble();
@@ -405,10 +408,10 @@ class ItemsTest {
 
             WorldLoopExtension.runInPass(() -> {
                 for (int kill = 0; kill < 50; kill++) {
-                    items.collect(player, null, HERB_ID, 1, 10);
+                    items.collect(player, null, TROPHY_ID, 1, 10);
                 }
 
-                assertThat(items.count(player, HERB_ID)).isEqualTo(10);
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(10);
             });
         }
 
@@ -423,12 +426,26 @@ class ItemsTest {
             });
         }
 
+        @ParameterizedTest
+        @ValueSource(floats = {0, 0.5F, 3})
+        void collect_shouldGiveAsWritten_whatIsNoQuestItem(float itemRate) {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+
+            WorldLoopExtension.runInPass(() -> {
+                items.collect(player, null, HERB_ID, 2, 0);
+                assertThat(items.count(player, HERB_ID)).isEqualTo(2);
+
+                items.collect(player, HERB_ID, 2);
+                assertThat(items.count(player, HERB_ID)).isEqualTo(4);
+            });
+        }
+
         @Test
         void collect_shouldGiveNothing_whenTheChanceIsNone() {
             WorldLoopExtension.runInPass(() -> {
-                assertThat(items.collect(player, null, HERB_ID, 1, 1, 0, -1, true))
+                assertThat(items.collect(player, null, TROPHY_ID, 1, 1, 0, -1, true))
                         .isFalse();
-                assertThat(items.count(player, HERB_ID)).isZero();
+                assertThat(items.count(player, TROPHY_ID)).isZero();
             });
         }
 
@@ -439,8 +456,8 @@ class ItemsTest {
             when(player.getMaxLoad()).thenReturn(0);
 
             WorldLoopExtension.runInPass(() -> {
-                assertThat(items.collect(player, null, HERB_ID, 1, 3)).isTrue();
-                assertThat(items.count(player, HERB_ID)).isEqualTo(3);
+                assertThat(items.collect(player, null, TROPHY_ID, 1, 3)).isTrue();
+                assertThat(items.count(player, TROPHY_ID)).isEqualTo(3);
             });
             verify(port).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
         }
@@ -664,6 +681,7 @@ class ItemsTest {
         WorldLoopExtension.runInPass(() -> {
             assertThat(items.give(player, UNKNOWN_ID, 1)).isNull();
             assertThat(items.collect(player, UNKNOWN_ID, 1)).isNull();
+            assertThat(items.collect(player, null, UNKNOWN_ID, 1, 0)).isFalse();
             items.reward(player, UNKNOWN_ID, 1);
         });
 
