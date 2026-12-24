@@ -25,8 +25,9 @@ package app.l2nx.highfive.scripts.ai.others.SupportUnitCaptain;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -36,6 +37,8 @@ import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
+import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
@@ -76,7 +79,7 @@ public final class SupportUnitCaptain implements Script {
     private static final String ONLY_FOR_THE_OWNERS = "unitcaptain-04.html";
 
     private static final int KNIGHTS_EPAULETTE = 9912;
-    private static final int PRICE_OF_A_TALISMAN = 10;
+    private static final List<ItemHolder> PRICE_OF_A_TALISMAN = List.of(Items.item(KNIGHTS_EPAULETTE, 10));
 
     private final Items items;
     private final Multisells multisells;
@@ -117,18 +120,15 @@ public final class SupportUnitCaptain implements Script {
 
     private void giveTalisman(Click click) {
         final Player player = click.player();
-        if (items.count(player, KNIGHTS_EPAULETTE) < PRICE_OF_A_TALISMAN) {
-            click.open("unitcaptain-05.html");
-            return;
+        final Exchanged outcome = items.exchangeForOneOf(
+                        player,
+                        PRICE_OF_A_TALISMAN,
+                        Talismans.OF_A_FORTRESS,
+                        () -> OptionalInt.of(Talismans.drawInAFortress()))
+                .outcome();
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "unitcaptain-02.html" : "unitcaptain-05.html");
         }
-        if (items.isBagFull(player)) {
-            player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
-            return;
-        }
-        final int talisman = Talismans.drawInAFortress();
-        items.take(player, KNIGHTS_EPAULETTE, PRICE_OF_A_TALISMAN);
-        items.give(player, talisman, 1);
-        click.open("unitcaptain-02.html");
     }
 
     private void teachSquads(Click click) {

@@ -46,8 +46,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -85,11 +88,6 @@ public class Items {
             }
         }
         return itemIds.length > 0;
-    }
-
-    /** Whether there is no slot for one more item that is not for a quest. */
-    public boolean isBagFull(Player player) {
-        return !player.getInventory().validateCapacity(1);
     }
 
     /** In the inventory, the warehouse or with the servitor. What waits in the mail only {@code WorldMail} knows. */
@@ -361,34 +359,75 @@ public class Items {
         }
     }
 
-    /**
-     * Gives the goods for the whole cost, or does nothing. A player without room for them reads why; what they see when
-     * they cannot pay is up to the script.
-     *
-     * @return whether it happened
-     */
-    public boolean exchange(Player player, ItemHolder cost, ItemHolder... goods) {
-        return exchange(player, cost, List.of(goods));
+    /** How an exchange has ended. */
+    public enum Exchanged {
+        DONE,
+        /** Nothing was said: what the player sees is up to the script. */
+        NOT_ENOUGH,
+        /** The player has read why: no slot, too heavy, too much adena. */
+        REFUSED;
+
+        public boolean isDone() {
+            return this == DONE;
+        }
     }
 
-    public boolean exchange(Player player, ItemHolder cost, List<ItemHolder> goods) {
-        final PlayerInventory inventory = player.getInventory();
-        final List<Transfer> deal = new ArrayList<>(goods.size() + 1);
-        deal.add(Transfer.take(cost.getId(), cost.getCount(), inventory));
-        for (ItemHolder item : goods) {
-            deal.add(Transfer.give(item.getId(), item.getCount(), inventory));
-        }
+    /** @param itemId empty when nothing was drawn, or nothing has happened */
+    public record Draw(Exchanged outcome, OptionalInt itemId) {}
 
+    public Exchanged exchange(Player player, ItemHolder cost, ItemHolder... goods) {
+        return exchange(player, List.of(cost), List.of(goods));
+    }
+
+    /** Gives the goods for the whole cost, or does nothing. The slots and the weight of what is paid count as free. */
+    public Exchanged exchange(Player player, List<ItemHolder> cost, List<ItemHolder> goods) {
+        final List<Transfer> deal = dealOf(player, cost, goods);
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.QUEST, deal, player, player.getTarget());
-        if (refusal != null) {
-            if (refusal != Refusal.NOT_HELD) {
-                player.getPort().emit(MessageShown.of(refusal.message()));
-            }
-            return false;
+        if (refusal == null) {
+            tell(player, deal);
         }
+        return outcomeOf(player, refusal);
+    }
 
-        tell(player, deal);
-        return true;
+    /**
+     * As {@link #exchange}, for one that chance picks. Every possible one has to fit before one is drawn: a refusal after the draw would let
+     * the player try again for nothing until the best one comes.
+     *
+     * @param draw the id of one of the possible items, empty for a loss that is paid all the same; asked at most once
+     */
+    public Draw exchangeForOneOf(
+            Player player, List<ItemHolder> cost, Collection<Integer> possible, Supplier<OptionalInt> draw) {
+        for (int itemId : possible) {
+            final Refusal refusal = ItemTransfers.refusalOf(dealOf(player, cost, List.of(item(itemId, 1))));
+            if (refusal != null) {
+                return new Draw(outcomeOf(player, refusal), OptionalInt.empty());
+            }
+        }
+        final OptionalInt drawn = draw.get();
+        if (drawn.isPresent() && !possible.contains(drawn.getAsInt())) {
+            throw new IllegalArgumentException("Drawn is " + drawn.getAsInt() + ", which is none of " + possible);
+        }
+        final List<ItemHolder> goods = drawn.isPresent() ? List.of(item(drawn.getAsInt(), 1)) : List.of();
+        return new Draw(exchange(player, cost, goods), drawn);
+    }
+
+    private static List<Transfer> dealOf(Player player, List<ItemHolder> cost, List<ItemHolder> goods) {
+        final PlayerInventory inventory = player.getInventory();
+        final List<Transfer> deal = new ArrayList<>(cost.size() + goods.size());
+        cost.forEach(item -> deal.add(Transfer.take(item.getId(), item.getCount(), inventory)));
+        goods.forEach(item -> deal.add(Transfer.give(item.getId(), item.getCount(), inventory)));
+        return deal;
+    }
+
+    private static Exchanged outcomeOf(Player player, @Nullable Refusal refusal) {
+        if (refusal == null) {
+            return Exchanged.DONE;
+        }
+        if (refusal == Refusal.NOT_HELD) {
+            return Exchanged.NOT_ENOUGH;
+        }
+        player.getPort().emit(MessageShown.of(refusal.message()));
+        return Exchanged.REFUSED;
     }
 
     /**

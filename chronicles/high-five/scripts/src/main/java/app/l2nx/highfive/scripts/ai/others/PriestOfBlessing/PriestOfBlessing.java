@@ -147,7 +147,8 @@ public final class PriestOfBlessing implements Script {
                     .number((int) left.toHours())
                     .number(left.toMinutesPart())
                     .build());
-        } else if (items.exchange(player, Items.adena(price), Items.item(item, 1))) {
+        } else if (items.exchange(player, Items.adena(price), Items.item(item, 1))
+                .isDone()) {
             againAt.set(player, ClockBridge.wallMillis() + UNTIL_THE_NEXT.toMillis());
         }
     }

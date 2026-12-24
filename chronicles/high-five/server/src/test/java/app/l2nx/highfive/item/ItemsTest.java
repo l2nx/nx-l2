@@ -36,6 +36,8 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items.Draw;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -54,7 +56,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -621,19 +625,6 @@ class ItemsTest {
         }
     }
 
-    @ParameterizedTest(name = "two items, {0} slots: {1}")
-    @CsvSource({"1, true", "2, true", "3, false"})
-    void isBagFull_shouldBeSo_atTheLimitAndAboveIt(int slots, boolean full) {
-        when(player.getInventoryLimit()).thenReturn(2);
-        WorldLoopExtension.runInPass(() -> {
-            items.give(player, RING_ID, 1);
-            items.give(player, RING_ID, 1);
-            when(player.getInventoryLimit()).thenReturn(slots);
-
-            assertThat(items.isBagFull(player)).isEqualTo(full);
-        });
-    }
-
     @Nested
     class Exchange {
         @BeforeEach
@@ -648,7 +639,7 @@ class ItemsTest {
                 items.give(player, HERB_ID, 5);
 
                 assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
-                        .isTrue();
+                        .isEqualTo(Exchanged.DONE);
 
                 assertThat(items.count(player, HERB_ID)).isEqualTo(2);
                 assertThat(items.count(player, RING_ID)).isEqualTo(1);
@@ -662,7 +653,7 @@ class ItemsTest {
                 clearInvocations(port);
 
                 assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
-                        .isFalse();
+                        .isEqualTo(Exchanged.NOT_ENOUGH);
 
                 assertThat(items.count(player, HERB_ID)).isEqualTo(2);
                 assertThat(items.has(player, RING_ID)).isFalse();
@@ -678,13 +669,49 @@ class ItemsTest {
                 clearInvocations(port);
 
                 assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
-                        .isFalse();
+                        .isEqualTo(Exchanged.REFUSED);
 
                 assertThat(items.count(player, HERB_ID)).isEqualTo(5);
                 assertThat(items.count(player, RING_ID)).isEqualTo(1);
             });
             verify(port).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
             verifyNoMoreInteractions(port);
+        }
+
+        /** The herbs lie in a stack already and would fit into the full bag, the ring would not. */
+        @ParameterizedTest(name = "the item {0} is drawn")
+        @ValueSource(ints = {HERB_ID, RING_ID})
+        void exchangeForOneOf_shouldBeRefusedAlike_whateverWouldBeDrawn(int drawn) {
+            final Supplier<OptionalInt> draw = mock();
+            when(draw.get()).thenReturn(OptionalInt.of(drawn));
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, HERB_ID, 5);
+                held();
+                clearInvocations(port);
+
+                assertThat(items.exchangeForOneOf(
+                                player, List.of(Items.item(HERB_ID, 1)), List.of(HERB_ID, RING_ID), draw))
+                        .isEqualTo(new Draw(Exchanged.REFUSED, OptionalInt.empty()));
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+            });
+            verifyNoInteractions(draw);
+            verify(port).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
+            verifyNoMoreInteractions(port);
+        }
+
+        @Test
+        void exchangeForOneOf_shouldTakeThePrice_whenNothingIsDrawn() {
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, HERB_ID, 5);
+
+                assertThat(items.exchangeForOneOf(
+                                player, List.of(Items.item(HERB_ID, 3)), List.of(RING_ID), OptionalInt::empty))
+                        .isEqualTo(new Draw(Exchanged.DONE, OptionalInt.empty()));
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(2);
+                assertThat(items.has(player, RING_ID)).isFalse();
+            });
         }
     }
 
