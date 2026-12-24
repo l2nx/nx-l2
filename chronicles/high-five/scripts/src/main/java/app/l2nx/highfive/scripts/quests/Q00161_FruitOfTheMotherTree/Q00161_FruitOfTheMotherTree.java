@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00161_FruitOfTheMotherTree;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fruit of the Mother Tree (161)
  * @author malyelfik
  */
-public class Q00161_FruitOfTheMotherTree extends Quest {
+@RequiredArgsConstructor
+public final class Q00161_FruitOfTheMotherTree implements Script {
     // NPCs
     private static final int ANDELLIA = 30362;
     private static final int THALIA = 30371;
@@ -42,89 +45,53 @@ public class Q00161_FruitOfTheMotherTree extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00161_FruitOfTheMotherTree() {
-        super(161);
-        addStartNpc(ANDELLIA);
-        addTalkId(ANDELLIA, THALIA);
-        registerQuestItems(ANDELLRIAS_LETTER, MOTHERTREE_FRUIT);
-    }
+    private static final int DELIVER_THE_LETTER = 1;
+    private static final int BRING_THE_FRUIT = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 161).items(ANDELLRIAS_LETTER, MOTHERTREE_FRUIT);
 
-        String htmltext = event;
-        switch (event) {
-            case "30362-04.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(ANDELLIA)
+                .requires(player -> player.getRace() == Race.ELF, "30362-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30362-02.htm")
+                .offer("30362-03.htm")
+                .accept("30362-04.htm", click -> {
+                    items.give(click.player(), ANDELLRIAS_LETTER, 1);
+                    click.open("30362-04.htm");
+                });
+        quest.talk(ANDELLIA).atStep(DELIVER_THE_LETTER).open("30362-05.html");
+        quest.talk(ANDELLIA).atStep(BRING_THE_FRUIT).run(this::reward);
 
-                qs.startQuest();
-                giveItems(player, ANDELLRIAS_LETTER, 1);
-                break;
-            }
-            case "30371-03.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(THALIA).atStep(DELIVER_THE_LETTER).run(this::handOverTheFruit);
+        quest.talk(THALIA).atStep(BRING_THE_FRUIT).open("30371-02.html");
+        quest.link(THALIA, "30371-03.html").atStep(BRING_THE_FRUIT).open();
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ANDELLIA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.ELF)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "30362-03.htm" : "30362-02.htm"
-                                : "30362-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30362-05.html";
-                        } else if (qs.isCond(2) && hasQuestItems(player, MOTHERTREE_FRUIT)) {
-                            giveAdena(player, 1000, true);
-                            addExpAndSp(player, 1000, 0);
-                            qs.exitQuest(false, true);
-                            htmltext = "30362-06.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case THALIA: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1) && hasQuestItems(player, ANDELLRIAS_LETTER)) {
-                        takeItems(player, ANDELLRIAS_LETTER, -1);
-                        giveItems(player, MOTHERTREE_FRUIT, 1);
-                        qs.setCond(2, true);
-                        htmltext = "30371-01.html";
-                    } else if (qs.isCond(2) && hasQuestItems(player, MOTHERTREE_FRUIT)) {
-                        htmltext = "30371-02.html";
-                    }
-                }
-                break;
-            }
+    private void handOverTheFruit(QuestTalk talk) {
+        if (!items.has(talk.player(), ANDELLRIAS_LETTER)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), ANDELLRIAS_LETTER);
+        items.give(talk.player(), MOTHERTREE_FRUIT, 1);
+        talk.progress().advanceTo(BRING_THE_FRUIT);
+        talk.open("30371-01.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!items.has(talk.player(), MOTHERTREE_FRUIT)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.rewardAdena(talk.player(), 1000);
+        quests.rewardExperience(talk.player(), 1000, 0);
+        talk.progress().finish();
+        talk.open("30362-06.html");
     }
 }

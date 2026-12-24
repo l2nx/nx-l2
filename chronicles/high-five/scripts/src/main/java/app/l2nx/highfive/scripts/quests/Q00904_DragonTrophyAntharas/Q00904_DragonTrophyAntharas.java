@@ -19,130 +19,38 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00904_DragonTrophyAntharas;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.dragontrophy.DragonTrophy;
+import app.l2nx.highfive.scripts.quests.dragontrophy.DragonTrophyCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dragon Trophy - Antharas (904)
  * @author Zoey76
  */
-public class Q00904_DragonTrophyAntharas extends Quest {
+@RequiredArgsConstructor
+public final class Q00904_DragonTrophyAntharas implements Script {
     // NPC
     private static final int THEODRIC = 30755;
 
     // Monster
     private static final int ANTHARAS = 29068;
 
-    // Items
-    private static final int MEDAL_OF_GLORY = 21874;
+    // Item
     private static final int PORTAL_STONE = 3865;
 
-    // Misc
-    private static final int MIN_LEVEL = 84;
-
-    public Q00904_DragonTrophyAntharas() {
-        super(904);
-        addStartNpc(THEODRIC);
-        addTalkId(THEODRIC);
-        addKillId(ANTHARAS);
-    }
+    private final DragonTrophyCourse course;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, PORTAL_STONE)) {
-            switch (event) {
-                case "30755-05.htm":
-                case "30755-06.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "30755-07.html": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, true);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30755-02.html";
-                } else if (!hasQuestItems(player, PORTAL_STONE)) {
-                    htmltext = "30755-04.html";
-                } else {
-                    htmltext = "30755-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30755-08.html";
-                        break;
-                    }
-                    case 2: {
-                        giveItems(player, MEDAL_OF_GLORY, 30);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "30755-09.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "30755-03.html";
-                } else {
-                    qs.setState(State.CREATED);
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30755-02.html";
-                    } else if (!hasQuestItems(player, PORTAL_STONE)) {
-                        htmltext = "30755-04.html";
-                    } else {
-                        htmltext = "30755-01.htm";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                DragonTrophy.builder()
+                        .questId(904)
+                        .npcId(THEODRIC)
+                        .dragonId(ANTHARAS)
+                        .entryItem(PORTAL_STONE)
+                        .build());
     }
 }

@@ -19,138 +19,42 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00006_StepIntoTheFuture;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPass;
+import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPassCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Step Into the Future (6)
  * @author malyelfik
  */
-public class Q00006_StepIntoTheFuture extends Quest {
+@RequiredArgsConstructor
+public final class Q00006_StepIntoTheFuture implements Script {
     // NPCs
     private static final int ROXXY = 30006;
     private static final int BAULRO = 30033;
     private static final int SIR_COLLIN = 30311;
 
-    // Items
+    // Item
     private static final int BAULRO_LETTER = 7571;
-    private static final int SCROLL_OF_ESCAPE_GIRAN = 7559;
-    private static final int MARK_OF_TRAVELER = 7570;
 
-    // Misc
-    private static final int MIN_LEVEL = 3;
-
-    public Q00006_StepIntoTheFuture() {
-        super(6);
-        addStartNpc(ROXXY);
-        addTalkId(ROXXY, BAULRO, SIR_COLLIN);
-        registerQuestItems(BAULRO_LETTER);
-    }
+    private final TravelerPassCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30006-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30006-06.html": {
-                if (qs.getCond() != 3) {
-                    return null;
-                }
-
-                giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
-                giveItems(player, MARK_OF_TRAVELER, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "30033-02.html": {
-                if (qs.getCond() != 1) {
-                    return null;
-                }
-
-                qs.setCond(2, true);
-                giveItems(player, BAULRO_LETTER, 1);
-                break;
-            }
-            case "30311-02.html": {
-                if (!hasQuestItems(player, BAULRO_LETTER)) {
-                    return "30311-03.html";
-                }
-
-                takeItems(player, BAULRO_LETTER, -1);
-                qs.setCond(3, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ROXXY: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = ((player.getRace() == Race.HUMAN) && (player.getLevel() >= MIN_LEVEL))
-                                ? "30006-02.htm"
-                                : "30006-01.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30006-04.html";
-                        } else if (qs.isCond(3)) {
-                            htmltext = "30006-05.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case BAULRO: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "30033-01.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "30033-03.html";
-                    }
-                }
-                break;
-            }
-            case SIR_COLLIN: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(2)) {
-                        htmltext = "30311-01.html";
-                    } else if (qs.isCond(3)) {
-                        htmltext = "30311-04.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                TravelerPass.builder()
+                        .questId(6)
+                        .race(Race.HUMAN)
+                        .guide(ROXXY)
+                        .sponsor(BAULRO)
+                        .addressee(SIR_COLLIN)
+                        .delivered(BAULRO_LETTER)
+                        .offerPage("30006-02.htm")
+                        .refusalPage("30006-01.html")
+                        .build());
     }
 }
