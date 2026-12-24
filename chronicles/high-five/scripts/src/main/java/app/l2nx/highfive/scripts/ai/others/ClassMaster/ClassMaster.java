@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -380,8 +381,11 @@ public class ClassMaster extends Script implements IXmlReader {
 
                     ClassTransfers.transfer(player, classId);
                     if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                        player.giveAvailableSkills(
-                                PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
+                        ClassSkills.learnAll(
+                                player,
+                                PlayerConfig.AUTO_LEARN_FS_SKILLS,
+                                true,
+                                PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
                     }
 
                     player.broadcastUserInfo();
@@ -396,7 +400,7 @@ public class ClassMaster extends Script implements IXmlReader {
                 break;
             }
             case "learnskills": {
-                player.giveAvailableSkills(true, true, true);
+                ClassSkills.learnAll(player, true, true, true);
                 break;
             }
             case "clanlevelup": {
@@ -677,8 +681,8 @@ public class ClassMaster extends Script implements IXmlReader {
 
             ClassTransfers.transfer(player, newClass.getId());
             if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                player.giveAvailableSkills(
-                        PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
+                ClassSkills.learnAll(
+                        player, PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
             }
 
             player.broadcastUserInfo();

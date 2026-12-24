@@ -38,6 +38,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
@@ -218,7 +219,7 @@ public class AdminSkill implements IAdminCommandHandler {
         // Notify player and admin.
         final Player player = target.asPlayer();
         ValueDeed.changes(player);
-        activeChar.sendSysMessage("You gave " + player.giveAvailableSkills(includeByFs, true, includeRequiredItems)
+        activeChar.sendSysMessage("You gave " + ClassSkills.learnAll(player, includeByFs, true, includeRequiredItems)
                 + " skills to " + player.getName());
         SkillList.showSoon(player);
     }

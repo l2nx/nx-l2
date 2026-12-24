@@ -37,6 +37,7 @@ import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
@@ -260,8 +261,8 @@ public final class Subclasses {
         Cubics.dismissAll(player);
 
         LearnedSkills.restore(player);
-        player.rewardSkills();
-        player.regiveTemporarySkills();
+        ClassSkills.grant(player);
+        ClassSkills.regiveTemporary(player);
 
         player.restoreEffects();
 
