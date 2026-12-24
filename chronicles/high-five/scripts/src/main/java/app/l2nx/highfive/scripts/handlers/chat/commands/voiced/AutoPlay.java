@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -243,7 +244,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                         "%percent%",
                         String.valueOf(AutoPlayChoices.huntOf(player).getAutoPotionPercent()));
 
-                if (player.isAutoPlaying()) {
+                if (AutoPlayers.isPlaying(player)) {
                     content = content.replace(
                             "%status_button%",
                             "<table width=295><tr><td height=31><center><table width=295><tr><td"

@@ -9,9 +9,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -83,8 +83,8 @@ class DecayTaskManagerTest {
             final DecayTaskManager manager = WorldLoopExtension.callInPass(DecayTaskManager::new);
             final Player raised = mock(Player.class);
             final Player dead = mock(Player.class);
-            when(raised.isOfflinePlay()).thenReturn(true);
-            when(dead.isOfflinePlay()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> OfflinePlays.begin(raised));
+            WorldLoopExtension.runInPass(() -> OfflinePlays.begin(dead));
             try (BusyMassWork work = new BusyMassWork()) {
                 OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH = true;
                 addAndExpire(clock, manager, raised, dead);

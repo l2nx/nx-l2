@@ -31,6 +31,7 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
@@ -156,7 +157,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
                 WorldPartition.loadedCharacters().find(characterId).orElseGet(() -> World.getPlayer(info.objectId()));
         if (previous != null) {
             // The owner takes the character back: the save below drops the rows that would restore its offline play.
-            previous.setOfflinePlay(false);
+            OfflinePlays.end(previous);
 
             if (fights(previous) && isConnected(previous.getClient())) {
                 Disconnection.of(previous.getClient(), previous).dropWith(WorldLeft.INSTANCE);

@@ -24,6 +24,7 @@
 package app.l2nx.highfive.autoplay.repository;
 
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
@@ -62,7 +63,8 @@ public class AutoPlaySettingsTable implements PlayerTable<UUID, CharacterAutoPla
     @Override
     public List<CharacterAutoPlaySettings> rows(Player player) {
         final UUID characterId = player.getCharacterId();
-        final CharacterAutoPlaySettings row = row(characterId, player.isAutoPlaying(), AutoPlayChoices.huntOf(player));
+        final CharacterAutoPlaySettings row =
+                row(characterId, AutoPlayers.isPlaying(player), AutoPlayChoices.huntOf(player));
         return row.equals(row(characterId, false, new AutoPlaySettingsHolder())) ? List.of() : List.of(row);
     }
 
