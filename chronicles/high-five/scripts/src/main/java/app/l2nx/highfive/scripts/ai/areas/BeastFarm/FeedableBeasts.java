@@ -416,8 +416,8 @@ public class FeedableBeasts extends Script {
 
             // also, perform a rare random chat
             if (getRandom(20) == 0) {
-                final NpcStringId message = NpcStringId.getNpcStringId(getRandom(2024, 2029));
-                nextNpc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? player.getName() : null);
+                final NpcStringId message = NpcStringId.of(getRandom(2024, 2029));
+                nextNpc.say(ChatType.GENERAL, message, message.hasParameters() ? player.getName() : null);
             }
             // @formatter:off
             /*
@@ -534,7 +534,7 @@ public class FeedableBeasts extends Script {
             // rare random talk...
             if (getRandom(20) == 0) {
                 final NpcStringId message = getRandomEntry(TEXT[growthLevel]);
-                npc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? caster.getName() : null);
+                npc.say(ChatType.GENERAL, message, message.hasParameters() ? caster.getName() : null);
             }
 
             if ((growthLevel > 0) && (FEED_INFO.get(objectId) != caster.getObjectId())) {
@@ -552,7 +552,7 @@ public class FeedableBeasts extends Script {
             if (skillId == beast.getFoodType()) {
                 beast.onReceiveFood();
                 final NpcStringId message = getRandomEntry(TAMED_TEXT);
-                npc.say(ChatType.GENERAL, message, (message.getParamCount() > 0) ? caster.getName() : null);
+                npc.say(ChatType.GENERAL, message, message.hasParameters() ? caster.getName() : null);
             }
         }
     }

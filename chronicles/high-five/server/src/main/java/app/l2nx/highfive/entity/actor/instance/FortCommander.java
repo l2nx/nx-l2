@@ -113,10 +113,7 @@ public class FortCommander extends Defender {
                     }
 
                     if (npcString != null) {
-                        say(
-                                ChatType.NPC_SHOUT,
-                                npcString,
-                                (npcString.getParamCount() == 1) ? attacker.getName() : null);
+                        say(ChatType.NPC_SHOUT, npcString, npcString.hasParameters() ? attacker.getName() : null);
                         setCanTalk(false);
                         WorldPartition.loop().schedule(new ScheduleTalkTask(), 10000, TimeUnit.MILLISECONDS);
                     }

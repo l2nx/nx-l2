@@ -5,8 +5,7 @@
 <!-- "conveyor": NPC moves from first point to last point, then teleports directly to the first point. -->
 <!-- "random": NPC randomly moves between points. -->
 <!-- Documentation for Strings: -->
-<!-- npcString = to use String Variables from NpcStringId.java -->
-<!-- npcStringId = to use String IDs from client NpcString-e.dat -->
+<!-- npcStringId = to use String IDs from client NpcString-e.dat, those that NpcStringId.java has -->
 <!-- string = to use any custom text, example: string="Hello World" -->
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/Routes.xsd">
 	<route name="FPC_Giran_Evi" repeat="true" repeatStyle="cycle">

@@ -1500,7 +1500,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
         npc.say(
                 ChatType.NPC_SHOUT,
                 npcString,
-                (npcString.getParamCount() == 1) ? String.valueOf(getMinsToNextFestival()) : null);
+                npcString.hasParameters() ? String.valueOf(getMinsToNextFestival()) : null);
     }
 
     /**

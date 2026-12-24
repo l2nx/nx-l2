@@ -151,24 +151,12 @@ public class WalkingManager implements IXmlReader {
                         if (node != null) {
                             chatString = node.getNodeValue();
                         } else {
-                            node = attrs.getNamedItem("npcString");
+                            node = attrs.getNamedItem("npcStringId");
                             if (node != null) {
-                                npcString = NpcStringId.getNpcStringId(node.getNodeValue());
+                                npcString = NpcStringId.of(Integer.parseInt(node.getNodeValue()));
                                 if (npcString == null) {
-                                    log.warn("Unknown npcString '{}' for route '{}'", node.getNodeValue(), routeName);
+                                    log.warn("Unknown npcStringId '{}' for route '{}'", node.getNodeValue(), routeName);
                                     continue;
-                                }
-                            } else {
-                                node = attrs.getNamedItem("npcStringId");
-                                if (node != null) {
-                                    npcString = NpcStringId.getNpcStringId(Integer.parseInt(node.getNodeValue()));
-                                    if (npcString == null) {
-                                        log.warn(
-                                                "Unknown npcString '{}' for route '{}'",
-                                                node.getNodeValue(),
-                                                routeName);
-                                        continue;
-                                    }
                                 }
                             }
                         }
