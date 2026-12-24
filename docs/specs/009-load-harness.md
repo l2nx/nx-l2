@@ -171,6 +171,18 @@ copy of its template, so runs start from the same state and never touch the deve
   position by admin commands. The harness writes no server table and knows neither the schema nor password hashing.
 - **Each account has two characters,** one for the crowds, one for the fields: level 75, a Gladiator or a Sorcerer. A
   run whose bots lack an account fails instead of creating it unmeasured.
+- **With `l2nx.load.siege.castle` each account gets a third one, for the siege of that castle:** clans of 40, the most
+  the main part of a clan holds, three clans in an alliance, and whole alliances on one side: the first and then one of
+  `defending-every` (5) defend, the others attack, and the first clan owns the castle. With fewer than 240 load bots the
+  clans are smaller, so that there is an alliance for each side. A clan is made as players make one, by invitations, so
+  its load bots are in the game together; a game master's commands found it, its alliance and its registration.
+  - **Defenders stand inside, attackers in a camp off the ground of the siege,** since whoever enters the game on that
+    ground is sent to a town, but for a defender. The places come from the geodata (`siegePlaces`), each one reached
+    from the others of its side, and the ground before the wall from the camp. Only Giran has them so far.
+  - Clans have no royal guards and knights: the relation of two players is the same, the lists of members at
+    an entry are shorter than in a real siege.
+  - Seed as many load bots as the run will have: the clans go by index, and the first are defenders.
+  - The scene that plays it, `load-siege`, is not written yet ([#72](https://github.com/l2nx/nx-l2/issues/72)).
 - The template holds the registration of the game server, so `l2nx.load.c621.server-id` names that one
   ([#84](https://github.com/l2nx/nx-l2/issues/84)).
 
