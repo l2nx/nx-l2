@@ -51,6 +51,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -84,6 +85,9 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
     private static final int LEAST_CLAN_LEVEL = 4;
     private static final int FEE = 200_000;
     private static final long GATHERING_MS = Duration.ofMinutes(5).toMillis();
+
+    /** Two times to gather, the war of the challengers and that with the owner. */
+    private static final Duration LEAST_TIME_TO_GO_ON = Duration.ofMinutes(20);
 
     private final FlagWarHall war;
     /** By the handle of the clan. */
@@ -337,6 +341,19 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
         if (owner != null) {
             registerClan(owner);
         }
+    }
+
+    @Override
+    protected Duration leastTimeToGoOn() {
+        return LEAST_TIME_TO_GO_ON;
+    }
+
+    /** Of the clans that are not out yet, the owner with them. */
+    @Override
+    protected void beginAnew() {
+        enlistOwner();
+        hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
+        startSiege();
     }
 
     /** The gates are open for a while, then the war begins. */
