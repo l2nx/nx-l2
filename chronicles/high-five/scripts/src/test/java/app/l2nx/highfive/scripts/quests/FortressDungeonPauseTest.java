@@ -145,6 +145,7 @@ class FortressDungeonPauseTest {
 
         final Clan clan = mock(Clan.class);
         when(clan.getFortId()).thenReturn(FORTRESS);
+        when(clan.getName()).thenReturn("Knights");
         final QuestState progress = mock(QuestState.class);
         when(progress.getCond()).thenReturn(1);
         final Party party = mock(Party.class);
