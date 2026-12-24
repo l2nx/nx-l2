@@ -86,7 +86,7 @@ class P267InboundRoutesTest {
         static Stream<Arguments> pinnedRoutes() {
             return Stream.of(
                     pinned("ATTACK_REQUEST", 0x32, Route.NO_EX_OPCODE, RouteKind.COMMAND, AttackTarget.class),
-                    pinned("REQUEST_SIEGE_ATTACKER_LIST", 0xAB, Route.NO_EX_OPCODE, RouteKind.LEGACY, null),
+                    pinned("REQUEST_SSQ_STATUS", 0xC8, Route.NO_EX_OPCODE, RouteKind.LEGACY, null),
                     pinned("REQUEST_ITEM_LIST", 0x14, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowInventory.class),
                     pinned("REQUEST_BUY_PROCURE", 0xCF, Route.NO_EX_OPCODE, RouteKind.IGNORE, null),
                     pinned("REQUEST_SKILL_COOL_TIME", 0xA6, Route.NO_EX_OPCODE, RouteKind.COMMAND, ShowCooldowns.class),

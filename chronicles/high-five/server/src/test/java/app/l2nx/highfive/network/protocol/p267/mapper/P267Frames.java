@@ -25,6 +25,7 @@ public final class P267Frames {
                     new ShopMappers(Weapons.ONE),
                     new QuestMappers(),
                     new ReplicationMappers(),
+                    new SiegeMappers(),
                     new SkillMappers()));
 
     private P267Frames() {}

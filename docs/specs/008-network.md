@@ -398,7 +398,7 @@ What a real 557 client has confirmed and what not:
 | augmentation | the lengths of the requests but those that put a thing in, the result of a roll | the windows, the other answers |
 | crafting | what the client sends but a title and forgetting a recipe | every answer |
 | bookmarks | the answer for a player without any | |
-| nothing at all | | titles and mounts of others, states of NPCs, the name of a pet, crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel; quest and tutorial windows, summons, ships, fishing, the bag of a pet, party matching, the command channel, reentry locks, `S_EX_AUTO_SOULSHOT`, an item linked in the chat |
+| nothing at all | | titles and mounts of others, states of NPCs, the name of a pet, crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel, the windows of a siege; quest and tutorial windows, summons, ships, fishing, the bag of a pet, party matching, the command channel, reentry locks, `S_EX_AUTO_SOULSHOT`, an item linked in the chat |
 
 A block of quest items is not told, since its layout would be a guess; the game refuses their use anyway.
 
