@@ -66,21 +66,26 @@ public record SendTransaction(
         return Set.of(senderId);
     }
 
-    @Override
-    public Sent execute(ValueContext context) throws ValueRefusal {
-        final MailItemStore store = writer.store;
-        final MailRepository mails = writer.mails;
-        final Recipient receiver =
-                store.findRecipient(receiverName).orElseThrow(() -> new ValueRefusal(MailRefusal.RECEIVER_NOT_FOUND));
+    /** Whom the receiver does not want to hear is told so before any rule for everybody. */
+    private void requireThatItHears(Recipient receiver) throws ValueRefusal {
+        if (writer.store.isBlocked(receiver.id(), senderId)) {
+            throw new ValueRefusal(MailRefusal.RECEIVER_BLOCKED, receiver.name());
+        }
         if (receiver.id().equals(senderId)) {
             throw new ValueRefusal(MailRefusal.RECEIVER_SELF);
         }
         if (receiver.gm() && !senderGm) {
             throw new ValueRefusal(MailRefusal.RECEIVER_GM_ONLY, receiver.name());
         }
-        if (store.isBlocked(receiver.id(), senderId)) {
-            throw new ValueRefusal(MailRefusal.RECEIVER_BLOCKED, receiver.name());
-        }
+    }
+
+    @Override
+    public Sent execute(ValueContext context) throws ValueRefusal {
+        final MailItemStore store = writer.store;
+        final MailRepository mails = writer.mails;
+        final Recipient receiver =
+                store.findRecipient(receiverName).orElseThrow(() -> new ValueRefusal(MailRefusal.RECEIVER_NOT_FOUND));
+        requireThatItHears(receiver);
         mails.lockMailboxes(receiver.id(), senderId);
         if (mails.countReceived(receiver.id()) >= writer.settings.mailboxLimit()) {
             throw new ValueRefusal(MailRefusal.RECEIVER_MAILBOX_FULL);
