@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,11 +23,13 @@
  */
 package app.l2nx.highfive.scripts.village_master.ClanMaster;
 
+import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * @author UnAfraid
@@ -46,6 +52,8 @@ public class ClanMaster extends Script {
     };
     // @formatter:on
     private static final Map<String, String> LEADER_REQUIRED = new HashMap<>();
+    /** The type of the order follows. */
+    private static final String REINFORCE = "reinforce ";
 
     static {
         LEADER_REQUIRED.put("9000-03.htm", "9000-03-no.htm");
@@ -58,6 +66,7 @@ public class ClanMaster extends Script {
         LEADER_REQUIRED.put("9000-13b.htm", "9000-07-no.htm");
         LEADER_REQUIRED.put("9000-14a.htm", "9000-07-no.htm");
         LEADER_REQUIRED.put("9000-14b.htm", "9000-07-no.htm");
+        LEADER_REQUIRED.put("9000-14g.htm", "9000-07-no.htm");
         LEADER_REQUIRED.put("9000-15.htm", "9000-07-no.htm");
     }
 
@@ -68,6 +77,11 @@ public class ClanMaster extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        if (event.startsWith(REINFORCE)) {
+            ClanSubunitManagement.reinforce(player, NumberUtils.toInt(event.substring(REINFORCE.length())));
+            return null;
+        }
+
         if (LEADER_REQUIRED.containsKey(event) && !player.isClanLeader()) {
             return LEADER_REQUIRED.get(event);
         }

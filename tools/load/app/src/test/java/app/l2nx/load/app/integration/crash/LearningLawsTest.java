@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class LearningLawsTest {
     private static final int SWORDS = 257;
@@ -120,6 +122,30 @@ class LearningLawsTest {
                 row("game.clan_skills", Kind.DELETE, "id", "clan's"));
 
         assertThat(laws.violation()).get().asString().startsWith("Commit 3 ").contains("became null");
+    }
+
+    @Test
+    void accept_shouldTakeAReinforcedOrderForItsPrice() {
+        commit(order("clan", 1001, false), order("clan", 1002, false), order("other", 1001, true));
+        commit(reputation(0), order("clan", 1002, true));
+
+        assertThat(laws.violation()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "reputation left {0}, reinforced {1}")
+    @CsvSource({"0, false", "5000, true", "-5000, true"})
+    void accept_shouldFindAReinforcement_thatIsNotPaidForOnce(long left, boolean reinforced) {
+        commit(reputation(left), order("clan", 1001, reinforced));
+
+        assertThat(laws.violation()).get().asString().contains("reputation of the clan: 5000 at the beginning");
+    }
+
+    @Test
+    void accept_shouldFindAReinforcementLostTogetherWithItsPrice() {
+        commit(reputation(0), order("clan", 1001, true));
+        commit(reputation(5_000), order("clan", 1001, false));
+
+        assertThat(laws.violation()).get().asString().startsWith("Commit 3 ").contains("order 1001 is gone");
     }
 
     @Test
@@ -239,6 +265,18 @@ class LearningLawsTest {
                 Integer.toString(CLAN_BODY),
                 "skill_level",
                 Integer.toString(level));
+    }
+
+    private static RowChange order(String clan, int type, boolean reinforced) {
+        return row(
+                "game.clan_subpledges",
+                Kind.UPDATE,
+                "clan_id",
+                clan,
+                "pledge_type",
+                Integer.toString(type),
+                "reinforced",
+                Boolean.toString(reinforced));
     }
 
     private static RowChange item(Kind kind, String id, int template, long count) {
