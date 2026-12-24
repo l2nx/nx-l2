@@ -80,6 +80,8 @@ import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -105,7 +107,7 @@ public class CrystalCaverns extends InstanceScript {
     }
 
     @SingleWriter
-    private class CCWorld extends InstanceWorld {
+    static class CCWorld extends InstanceWorld {
         /** The one the running timers of the steam corridor were started with. */
         private Npc steamTimersOf;
 
@@ -130,7 +132,7 @@ public class CrystalCaverns extends InstanceScript {
         private List<Npc> oracle = new ArrayList<>();
 
         // baylor variables
-        private final List<Player> raiders = new ArrayList<>();
+        private final IntList raiders = new IntArrayList();
         private int raidStatus = 0;
         private long dragonClawStart = 0;
         private int dragonClawNeed = 0;
@@ -368,14 +370,22 @@ public class CrystalCaverns extends InstanceScript {
             return oracle.contains(element);
         }
 
+        /** Those who are still here: one may have left the game or the instance since the fight was asked for. */
         public List<Player> getRaiders() {
             WorldPartition.assertOwner();
-            return Collections.unmodifiableList(new ArrayList<>(raiders));
+            final List<Player> here = new ArrayList<>(raiders.size());
+            for (int i = 0; i < raiders.size(); i++) {
+                final Player raider = World.getPlayer(raiders.getInt(i));
+                if ((raider != null) && (raider.getInstanceId() == getInstanceId())) {
+                    here.add(raider);
+                }
+            }
+            return here;
         }
 
         public void addRaiders(Player element) {
             WorldPartition.assertOwner();
-            raiders.add(element);
+            raiders.add(element.getObjectId());
         }
 
         public int getRaidersCount() {
