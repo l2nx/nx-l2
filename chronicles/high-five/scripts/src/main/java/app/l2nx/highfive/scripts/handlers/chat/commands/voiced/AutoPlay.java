@@ -41,14 +41,12 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
 import app.l2nx.highfive.mechanics.options.Options;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
@@ -80,94 +78,12 @@ public class AutoPlay implements IVoicedCommandHandler {
         if (!AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE.isEmpty()) {
             ChatService.notice(player, ChatType.ANNOUNCEMENT, "AutoPlay", AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE);
         }
-
-        player.getVariables()
-                .getIntegerList(PlayerVariables.AUTO_USE_ACTIONS)
-                .forEach(id -> player.getAutoUseSettings().addAutoAction(id));
-        player.getVariables()
-                .getIntegerList(PlayerVariables.AUTO_USE_BUFFS)
-                .forEach(id -> player.getAutoUseSettings().addAutoBuff(id));
-        player.getVariables()
-                .getIntegerList(PlayerVariables.AUTO_USE_SKILLS)
-                .forEach(id -> player.getAutoUseSettings().addAutoSkill(id));
-        player.getVariables()
-                .getIntegerList(PlayerVariables.AUTO_USE_ITEMS)
-                .forEach(id -> player.getAutoUseSettings().addAutoSupplyItem(id));
-        player.getAutoUseSettings().setAutoPotionItem(player.getVariables().getInt(PlayerVariables.AUTO_USE_POTION, 0));
-
-        final List<Integer> settings = player.getVariables().getIntegerList(PlayerVariables.AUTO_USE_SETTINGS);
-        if (settings.isEmpty()) {
-            return;
-        }
-
-        final int options = settings.get(0);
-        final boolean active = AutoPlayConfig.RESUME_AUTO_PLAY && (settings.get(1) == 1);
-        final boolean pickUp = settings.get(2) == 1;
-        final int nextTargetMode = settings.get(3);
-        final boolean shortRange = settings.get(4) == 1;
-        final int potionPercent = settings.get(5);
-        final boolean respectfulHunting = settings.get(6) == 1;
-
-        player.getAutoPlaySettings().setAutoPotionPercent(potionPercent);
-        player.getAutoPlaySettings().setOptions(options);
-        player.getAutoPlaySettings().setPickup(pickUp);
-        player.getAutoPlaySettings().setNextTargetMode(nextTargetMode);
-        player.getAutoPlaySettings().setShortRange(shortRange);
-        player.getAutoPlaySettings().setRespectfulHunting(respectfulHunting);
-
-        if (active) {
-            AutoPlayTaskManager.getInstance().startAutoPlay(player);
-        }
-    };
-
-    private static final Consumer<OnPlayerLogout> ON_PLAYER_LOGOUT = event -> {
-        if (!AutoPlayConfig.ENABLE_AUTO_PLAY) {
-            return;
-        }
-
-        final Player player = event.player();
-        player.getVariables()
-                .setIntegerList(
-                        PlayerVariables.AUTO_USE_ACTIONS,
-                        new ArrayList<>(player.getAutoUseSettings().getAutoActions()));
-        player.getVariables()
-                .setIntegerList(
-                        PlayerVariables.AUTO_USE_BUFFS,
-                        new ArrayList<>(player.getAutoUseSettings().getAutoBuffs()));
-        player.getVariables()
-                .setIntegerList(
-                        PlayerVariables.AUTO_USE_SKILLS,
-                        new ArrayList<>(player.getAutoUseSettings().getAutoSkills()));
-        player.getVariables()
-                .setIntegerList(
-                        PlayerVariables.AUTO_USE_ITEMS,
-                        new ArrayList<>(player.getAutoUseSettings().getAutoSupplyItems()));
-
-        final int potionId = player.getVariables().getInt(PlayerVariables.AUTO_USE_POTION, 0);
-        if (potionId < 1) {
-            player.getVariables().remove(PlayerVariables.AUTO_USE_POTION);
-        } else {
-            player.getVariables().set(PlayerVariables.AUTO_USE_POTION, potionId);
-        }
-
-        final List<Integer> settings = new ArrayList<>(7);
-        settings.add(0, player.getAutoPlaySettings().getOptions());
-        settings.add(1, player.isAutoPlaying() ? 1 : 0);
-        settings.add(2, player.getAutoPlaySettings().doPickup() ? 1 : 0);
-        settings.add(3, player.getAutoPlaySettings().getNextTargetMode());
-        settings.add(4, player.getAutoPlaySettings().isShortRange() ? 1 : 0);
-        settings.add(5, player.getAutoPlaySettings().getAutoPotionPercent());
-        settings.add(6, player.getAutoPlaySettings().isRespectfulHunting() ? 1 : 0);
-        player.getVariables().setIntegerList(PlayerVariables.AUTO_USE_SETTINGS, settings);
     };
 
     public AutoPlay() {
         Containers.Players()
                 .addListener(new ConsumerEventListener(
                         Containers.Players(), EventType.ON_PLAYER_LOGIN, ON_PLAYER_LOGIN, this));
-        Containers.Players()
-                .addListener(new ConsumerEventListener(
-                        Containers.Players(), EventType.ON_PLAYER_LOGOUT, ON_PLAYER_LOGOUT, this));
     }
 
     @Override
