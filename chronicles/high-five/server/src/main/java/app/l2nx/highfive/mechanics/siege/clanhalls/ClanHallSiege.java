@@ -28,6 +28,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
+import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
@@ -535,7 +536,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         registrations.attackers().forEach(SiegeClan::removeFlags);
         // Each before the zone lets it go, which waits for its turn as well.
         for (Player player : hall.getSiegeZone().getPlayersInside()) {
-            MassWork.run(Kind.CROWD, player, () -> PvpFlag.raiseWithoutTime(player));
+            MassWork.run(Kind.CROWD, player, () -> PvpFlag.raiseFor(player, PvpConfig.PVP_NORMAL_TIME));
         }
         hall.updateSiegeZone(false);
         hall.updateNextSiege();
