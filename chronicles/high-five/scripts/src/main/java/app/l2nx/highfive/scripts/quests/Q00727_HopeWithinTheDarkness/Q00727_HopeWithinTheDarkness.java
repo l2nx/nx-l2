@@ -54,10 +54,10 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -430,7 +430,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
                         // Destroy instance after 5 minutes
                         inst.setDuration(5 * 60000);
                         inst.setEmptyDestroyTime(0);
-                        WorldPartition.loop().schedule(new completeDungeon(world, player), 1500, TimeUnit.MILLISECONDS);
+                        world.timers().after(Duration.ofMillis(1500), new completeDungeon(world, player));
                     }
                 }
             }
@@ -561,7 +561,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
         final int instanceId = world.getInstanceId();
         dungeon.setReEnterTime(ClockBridge.wallMillis() + REENTER_INTERVAL);
         InstanceManager.getInstance().addWorld(world);
-        WorldPartition.loop().schedule(new spawnNpcs((CAUWorld) world), INITIAL_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(INITIAL_SPAWN_DELAY), new spawnNpcs((CAUWorld) world));
         if (DEBUG) {
             log.info(
                     "Castle HopeWithinTheDarkness started {} Instance: {} created by player: {}",
@@ -608,20 +608,17 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
                     instance.spawnGroup("victims");
                     instance.spawnGroup("bosses_1");
 
-                    WorldPartition.loop().schedule(new spawnNpcs(world), WAVE_SPAWN_DELAY, TimeUnit.MILLISECONDS);
-                    WorldPartition.loop()
-                            .schedule(new spawnPrivates(world), PRIVATE_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+                    world.timers().after(Duration.ofMillis(WAVE_SPAWN_DELAY), new spawnNpcs(world));
+                    world.timers().after(Duration.ofMillis(PRIVATE_SPAWN_DELAY), new spawnPrivates(world));
                 } else if (world.getStatus() == 1) {
                     instance.spawnGroup("bosses_2");
 
-                    WorldPartition.loop().schedule(new spawnNpcs(world), WAVE_SPAWN_DELAY, TimeUnit.MILLISECONDS);
-                    WorldPartition.loop()
-                            .schedule(new spawnPrivates(world), PRIVATE_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+                    world.timers().after(Duration.ofMillis(WAVE_SPAWN_DELAY), new spawnNpcs(world));
+                    world.timers().after(Duration.ofMillis(PRIVATE_SPAWN_DELAY), new spawnPrivates(world));
                 } else if (world.getStatus() == 2) {
                     instance.spawnGroup("bosses_3");
 
-                    WorldPartition.loop()
-                            .schedule(new spawnPrivates(world), PRIVATE_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+                    world.timers().after(Duration.ofMillis(PRIVATE_SPAWN_DELAY), new spawnPrivates(world));
                 }
             } catch (Exception e) {
                 log.warn("Castle HopeWithinTheDarkness NPC Spawn error", e);

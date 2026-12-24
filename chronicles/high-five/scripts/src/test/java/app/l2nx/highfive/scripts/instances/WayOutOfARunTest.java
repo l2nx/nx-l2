@@ -30,6 +30,8 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
 import app.l2nx.highfive.scripts.instances.ChambersOfDelusion.Chamber;
 import app.l2nx.highfive.util.LocationUtil;
@@ -69,6 +71,7 @@ class WayOutOfARunTest {
 
     @BeforeEach
     void enter() {
+        when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         open(InstanceManager.class).when(InstanceManager::getInstance).thenReturn(manager);
         final MockedStatic<World> world = open(World.class);
         for (Player player : List.of(leader, member, elsewhere)) {

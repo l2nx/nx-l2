@@ -31,4 +31,10 @@ public class Timers {
         }
         return new TimerScope(lives, guard);
     }
+
+    /** The timers end with that life, as that of a reflection. */
+    public TimerScope with(Life life) {
+        WorldPartition.assertOwner();
+        return new TimerScope(List.of(life), guard);
+    }
 }

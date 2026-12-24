@@ -44,13 +44,11 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -273,10 +271,9 @@ public abstract class Chamber extends InstanceScript {
     public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
         if (firstEntrance) {
             world.setParameter("PartyInside", player.getParty());
-            world.setParameter(
-                    "banishTask",
-                    WorldPartition.loop()
-                            .scheduleAtFixedRate(new BanishTask(world), 60000, 60000, TimeUnit.MILLISECONDS));
+            final TimerScope timers = world.timers();
+            timers.every(Duration.ofMillis(60000), Duration.ofMillis(60000), new BanishTask(world));
+            world.setParameter("banishTask", timers);
             enter(world);
         } else {
             teleportPlayer(
@@ -473,25 +470,23 @@ public abstract class Chamber extends InstanceScript {
 
         // Schedule next room change only if remaining time is enough
         if ((instance.getInstanceEndTime() - ClockBridge.gameMillis()) > nextInterval) {
-            world.setParameter(
-                    "roomChangeTask",
-                    WorldPartition.loop()
-                            .schedule(new ChangeRoomTask(world), nextInterval - 5000, TimeUnit.MILLISECONDS));
+            final TimerScope timers = world.timers();
+            timers.after(Duration.ofMillis(nextInterval - 5000), new ChangeRoomTask(world));
+            world.setParameter("roomChangeTask", timers);
         }
     }
 
     protected void stopBanishTask(InstanceWorld world) {
-        final ScheduledFuture<?> banishTask = world.getParameters().getObject("banishTask", ScheduledFuture.class);
+        final TimerScope banishTask = world.getParameters().getObject("banishTask", TimerScope.class);
         if (banishTask != null) {
-            banishTask.cancel(true);
+            banishTask.cancelAll();
         }
     }
 
     protected void stopRoomChangeTask(InstanceWorld world) {
-        final ScheduledFuture<?> roomChangeTask =
-                world.getParameters().getObject("roomChangeTask", ScheduledFuture.class);
+        final TimerScope roomChangeTask = world.getParameters().getObject("roomChangeTask", TimerScope.class);
         if (roomChangeTask != null) {
-            roomChangeTask.cancel(true);
+            roomChangeTask.cancelAll();
         }
     }
 
@@ -505,11 +500,10 @@ public abstract class Chamber extends InstanceScript {
         @Override
         public void run() {
             final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
-            if ((instance == null) || ((instance.getInstanceEndTime() - ClockBridge.gameMillis()) < 60000)) {
-                final ScheduledFuture<?> banishTask =
-                        world.getParameters().getObject("banishTask", ScheduledFuture.class);
+            if ((instance.getInstanceEndTime() - ClockBridge.gameMillis()) < 60000) {
+                final TimerScope banishTask = world.getParameters().getObject("banishTask", TimerScope.class);
                 if (banishTask != null) {
-                    banishTask.cancel(true);
+                    banishTask.cancelAll();
                 }
             } else {
                 try (IntSnapshot inside = ScratchBuffers.intEmpty()) {
@@ -540,9 +534,9 @@ public abstract class Chamber extends InstanceScript {
             try {
                 earthQuake(world);
                 // Replaces the handle, so stopRoomChangeTask still cancels the change during the earthquake.
-                world.setParameter(
-                        "roomChangeTask",
-                        WorldPartition.loop().schedule(this::changeRoomAfterEarthquake, 5000, TimeUnit.MILLISECONDS));
+                final TimerScope timers = world.timers();
+                timers.after(Duration.ofMillis(5000), this::changeRoomAfterEarthquake);
+                world.setParameter("roomChangeTask", timers);
             } catch (Exception e) {
                 log.warn("Room change failed", e);
             }

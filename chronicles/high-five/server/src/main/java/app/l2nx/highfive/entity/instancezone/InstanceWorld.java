@@ -35,7 +35,9 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.TimerScope;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -73,6 +75,12 @@ public class InstanceWorld {
     public int getInstanceId() {
         WorldPartition.assertOwner();
         return instance.getId();
+    }
+
+    /** For what the run plans ahead: it ends with the run. Keep what is returned only to cancel these timers before. */
+    public TimerScope timers() {
+        WorldPartition.assertOwner();
+        return InstanceManager.getInstance().timersOf(getInstanceId());
     }
 
     /**

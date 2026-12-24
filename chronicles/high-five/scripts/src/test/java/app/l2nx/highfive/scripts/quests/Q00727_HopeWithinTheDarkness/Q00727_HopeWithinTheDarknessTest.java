@@ -34,6 +34,8 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -80,6 +82,7 @@ class Q00727_HopeWithinTheDarknessTest {
     @BeforeEach
     void comeToTheLastWave() {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+        when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         managers.when(InstanceManager::getInstance).thenReturn(manager);
         RatesConfig.RATE_QUEST_REWARD = 1;
         items.template(KNIGHTS_EPAULETTE, "is_stackable", true);

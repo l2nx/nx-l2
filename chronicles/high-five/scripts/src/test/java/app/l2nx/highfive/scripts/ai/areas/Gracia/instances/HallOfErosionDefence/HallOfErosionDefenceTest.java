@@ -33,6 +33,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,6 +77,7 @@ class HallOfErosionDefenceTest {
     void stubTheWorld() {
         GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL = 60;
         when(manager.getWorld(any(Npc.class))).thenAnswer(call -> worldOf.get(call.<Npc>getArgument(0)));
+        when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);

@@ -63,8 +63,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -80,7 +78,6 @@ public class HallOfErosionDefence extends Script {
         private final Marches marches = new Marches();
         private List<Npc> deadTumors = new ArrayList<>();
         private long startTime = 0;
-        private ScheduledFuture<?> finishTask = null;
         private boolean ended;
         private boolean soulwagonSpawned;
         private int tumorKillCount;
@@ -143,16 +140,6 @@ public class HallOfErosionDefence extends Script {
         public void setStartTime(long startTime) {
             WorldPartition.assertOwner();
             this.startTime = startTime;
-        }
-
-        public ScheduledFuture<?> getFinishTask() {
-            WorldPartition.assertOwner();
-            return finishTask;
-        }
-
-        public void setFinishTask(ScheduledFuture<?> finishTask) {
-            WorldPartition.assertOwner();
-            this.finishTask = finishTask;
         }
     }
 
@@ -406,10 +393,9 @@ public class HallOfErosionDefence extends Script {
 
             // From the beginning: who leaves before the end has had their run too.
             Reentries.lockAll(world);
-            ((HEDWorld) world)
-                    .setFinishTask(WorldPartition.loop()
-                            .schedule(new FinishTask((HEDWorld) world), 20 * 60000, TimeUnit.MILLISECONDS));
-            runTumors((HEDWorld) world);
+            final HEDWorld run = (HEDWorld) world;
+            run.timers().after(Duration.ofMinutes(20), new FinishTask(run));
+            runTumors(run);
         }
     }
 
@@ -446,7 +432,7 @@ public class HallOfErosionDefence extends Script {
                 final Npc npc = addSpawn(
                         spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
                 world.addDeadTumors(npc);
-                WorldPartition.loop().schedule(new RegenerationCoffinSpawn(npc, world), 1000, TimeUnit.MILLISECONDS);
+                world.timers().after(Duration.ofMillis(1000), new RegenerationCoffinSpawn(npc, world));
             }
         }
 
@@ -460,36 +446,32 @@ public class HallOfErosionDefence extends Script {
         }
         keepMarching(world);
 
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (!world.isOver()) {
-                                stopDeadTumors(world);
-                                for (int[] spawn : TUMOR_ALIVE_SPAWN) {
-                                    for (int i = 0; i < spawn[6]; i++) {
-                                        final Npc npc = addSpawn(
-                                                spawn[0],
-                                                spawn[1],
-                                                spawn[2],
-                                                spawn[3],
-                                                spawn[4],
-                                                false,
-                                                0,
-                                                false,
-                                                world.getInstanceId());
-                                        callUndead(world, npc);
-                                    }
-                                }
+        world.timers().after(Duration.ofMillis(180 * 1000), () -> {
+            if (!world.isOver()) {
+                stopDeadTumors(world);
+                for (int[] spawn : TUMOR_ALIVE_SPAWN) {
+                    for (int i = 0; i < spawn[6]; i++) {
+                        final Npc npc = addSpawn(
+                                spawn[0],
+                                spawn[1],
+                                spawn[2],
+                                spawn[3],
+                                spawn[4],
+                                false,
+                                0,
+                                false,
+                                world.getInstanceId());
+                        callUndead(world, npc);
+                    }
+                }
 
-                                world.tell(ScreenLineShown.of(
-                                        NpcStringId
-                                                .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                        Duration.ofSeconds(8),
-                                        HALL));
-                            }
-                        },
-                        180 * 1000,
-                        TimeUnit.MILLISECONDS);
+                world.tell(ScreenLineShown.of(
+                        NpcStringId
+                                .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
+                        Duration.ofSeconds(8),
+                        HALL));
+            }
+        });
         world.tell(ScreenLineShown.of(
                 NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
                 Duration.ofSeconds(8),
@@ -500,7 +482,7 @@ public class HallOfErosionDefence extends Script {
     private void keepMarching(HEDWorld world) {
         if (!world.isOver()) {
             world.marches.goOn();
-            WorldPartition.loop().schedule(() -> keepMarching(world), 1, TimeUnit.SECONDS);
+            world.timers().after(Duration.ofSeconds(1), () -> keepMarching(world));
         }
     }
 
@@ -519,11 +501,10 @@ public class HallOfErosionDefence extends Script {
                 .limit(GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD)
                 .toList()
                 .forEach(npc -> world.marches.send(npc, seed, tumor, route));
-        WorldPartition.loop()
-                .schedule(
-                        () -> callUndead(world, tumor),
-                        GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL,
-                        TimeUnit.SECONDS);
+        world.timers()
+                .after(
+                        Duration.ofSeconds(GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD_INTERVAL),
+                        () -> callUndead(world, tumor));
     }
 
     protected void stopDeadTumors(HEDWorld world) {
@@ -632,26 +613,21 @@ public class HallOfErosionDefence extends Script {
                                 .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_NEARBY_UNDEAD_THAT_WERE_ATTACKING_SEED_OF_LIFE_START_LOSING_THEIR_ENERGY_AND_RUN_AWAY,
                         Duration.ofSeconds(8),
                         HALL));
-                WorldPartition.loop()
-                        .schedule(
-                                () -> {
-                                    if (world.isOver()) {
-                                        return;
-                                    }
+                world.timers().after(Duration.ofMillis(world.tumorRespawnTime), () -> {
+                    if (world.isOver()) {
+                        return;
+                    }
 
-                                    world.removeDeadTumors(deadTumor);
-                                    deadTumor.deleteMe();
-                                    final Npc tumor =
-                                            addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
-                                    callUndead(world, tumor);
-                                    world.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                            Duration.ofSeconds(8),
-                                            HALL));
-                                },
-                                world.tumorRespawnTime,
-                                TimeUnit.MILLISECONDS);
+                    world.removeDeadTumors(deadTumor);
+                    deadTumor.deleteMe();
+                    final Npc tumor = addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
+                    callUndead(world, tumor);
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId
+                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
+                            Duration.ofSeconds(8),
+                            HALL));
+                });
             }
 
             if (npc.getId() == 18711) {
@@ -742,11 +718,6 @@ public class HallOfErosionDefence extends Script {
     }
 
     private void conquestConclusion(HEDWorld world) {
-        if (world.getFinishTask() != null) {
-            world.getFinishTask().cancel(false);
-            world.setFinishTask(null);
-        }
-
         world.tell(ScreenLineShown.of(
                 NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
                 Duration.ofSeconds(8),

@@ -47,6 +47,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
@@ -124,6 +126,7 @@ class RunsSideBySideTest {
                 .thenAnswer(call -> runs.get(call.<Npc>getArgument(0).getInstanceId()));
         when(manager.getWorld(any(Player.class)))
                 .thenAnswer(call -> runs.get(call.<Player>getArgument(0).getInstanceId()));
+        when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);

@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
@@ -300,6 +301,7 @@ class ReadyForTheNextTest {
         final InstanceWorld run = mock(InstanceWorld.class, RETURNS_DEEP_STUBS);
         when(run.getInstanceId()).thenReturn(1);
         when(run.getStatus()).thenReturn(3);
+        when(run.timers()).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         final InstanceManager instances = mock(InstanceManager.class);
         when(instances.getInstance(1)).thenReturn(mock(Instance.class));
         when(instances.getWorld(any(Npc.class))).thenReturn(run);

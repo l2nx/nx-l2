@@ -97,7 +97,7 @@ public class HostilityBenchmark {
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-        new InstanceManager();
+        new InstanceManager(null);
 
         final Clan[] clans = new Clan[CLANS];
         for (int i = 0; i < CLANS; i++) {

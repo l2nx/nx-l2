@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,8 +19,10 @@ import app.l2nx.highfive.data.holders.StringStringHolder;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ScriptPlay;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -41,7 +46,7 @@ class InstanceManagerTest {
         @Test
         void getInstanceTemplateNames_shouldBeReadOnly() {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> {
-                        final InstanceManager manager = new InstanceManager();
+                        final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
                         manager.load();
                         manager.getInstanceTemplateNames()
                                 .add(StringStringHolder.builder()
@@ -58,7 +63,7 @@ class InstanceManagerTest {
         @Test
         void getInstances_shouldReturnACopy_whenAnInstanceIsCreatedAfterwards() {
             final Map<Integer, Instance> actual = WorldLoopExtension.callInPass(() -> {
-                final InstanceManager manager = new InstanceManager();
+                final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
                 final Map<Integer, Instance> instances = manager.getInstances();
                 manager.createDynamicInstance(0);
                 return instances;
@@ -70,7 +75,7 @@ class InstanceManagerTest {
         @Test
         void getInstances_shouldBeReadOnly() {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> {
-                        final InstanceManager manager = new InstanceManager();
+                        final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
                         manager.getInstances().put(1, new Instance(1));
                     }))
                     .isInstanceOf(UnsupportedOperationException.class);
@@ -84,7 +89,7 @@ class InstanceManagerTest {
         @Test
         void createDynamicInstance_shouldBeWhatItsTemplateSays() {
             WorldLoopExtension.runInPass(() -> {
-                final InstanceManager manager = new InstanceManager();
+                final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
                 manager.load();
 
                 final Instance made = manager.createDynamicInstance(KAMALOKA);
@@ -98,7 +103,8 @@ class InstanceManagerTest {
 
         @Test
         void createDynamicInstance_shouldStayOutOfReachOfATaskOfAnInstanceThatIsGone() {
-            final InstanceManager manager = WorldLoopExtension.callInPass(InstanceManager::new);
+            final InstanceManager manager =
+                    WorldLoopExtension.callInPass(() -> new InstanceManager(ScriptPlay.timers()));
             final int gone = WorldLoopExtension.callInPass(
                     () -> manager.createDynamicInstance(0).getId());
             WorldLoopExtension.runInPass(() -> manager.destroyInstance(gone));
@@ -113,10 +119,57 @@ class InstanceManagerTest {
         @Test
         void createDynamicInstance_shouldBeEmpty_whenThereIsNoSuchTemplate() {
             WorldLoopExtension.runInPass(() -> {
-                final Instance made = new InstanceManager().createDynamicInstance(KAMALOKA);
+                final Instance made = new InstanceManager(ScriptPlay.timers()).createDynamicInstance(KAMALOKA);
 
                 assertThat(made.getTemplateId()).isEqualTo(-1);
                 assertThat(made.isSummonAllowed()).isTrue();
+            });
+        }
+    }
+
+    @Nested
+    class TimersOf {
+        private final Runnable planned = mock(Runnable.class);
+
+        @ParameterizedTest(name = "closed before: {0}")
+        @ValueSource(booleans = {true, false})
+        void timersOf_shouldRunOnlyWhileTheInstanceIsOpen(boolean closed) {
+            final InstanceManager manager =
+                    WorldLoopExtension.callInPass(() -> new InstanceManager(ScriptPlay.timers()));
+            final InstanceWorld run = run(manager);
+            WorldLoopExtension.runInPass(
+                    () -> manager.timersOf(run.getInstanceId()).after(Duration.ofMinutes(1), planned));
+
+            if (closed) {
+                WorldLoopExtension.runInPass(() -> manager.destroyInstance(run.getInstanceId()));
+            }
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+
+            verify(planned, times(closed ? 0 : 1)).run();
+        }
+
+        @Test
+        void timersOf_shouldBeginNone_whenTheInstanceIsClosed() {
+            final InstanceManager manager =
+                    WorldLoopExtension.callInPass(() -> new InstanceManager(ScriptPlay.timers()));
+            final InstanceWorld run = run(manager);
+            WorldLoopExtension.runInPass(() -> {
+                final int id = run.getInstanceId();
+                manager.destroyInstance(id);
+                manager.timersOf(id).after(Duration.ofMinutes(1), planned);
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+
+            verify(planned, never()).run();
+        }
+
+        private static InstanceWorld run(InstanceManager manager) {
+            return WorldLoopExtension.callInPass(() -> {
+                final InstanceWorld run = new InstanceWorld();
+                run.setInstance(manager.createDynamicInstance(0));
+                manager.addWorld(run);
+                return run;
             });
         }
     }
@@ -132,7 +185,7 @@ class InstanceManagerTest {
         @BeforeEach
         void setUp() {
             WorldLoopExtension.runInPass(() -> {
-                manager = new InstanceManager();
+                manager = new InstanceManager(ScriptPlay.timers());
                 id = manager.createDynamicInstance(0).getId();
                 manager.getInstance(id).addPlayer(HANDLE);
             });
