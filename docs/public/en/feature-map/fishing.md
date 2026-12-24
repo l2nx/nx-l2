@@ -87,7 +87,7 @@ Sub-features: ranking table · cycle reset · rewards by place · ranking window
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/FishingChampionshipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/command/ShowFishingRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AltFishChampionshipEnabled`, `AltFishChampionshipRewardItemId`, `AltFishChampionshipReward1..5`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/FishingChampionshipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/command/ShowFishingRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AltFishChampionshipEnabled`, `AltFishChampionshipRewardItemId`, `AltFishChampionshipReward1..5`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/FishingChampionshipManager.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestExFishRanking.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestExFishRanking.java` (stub)
 

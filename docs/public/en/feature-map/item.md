@@ -266,7 +266,7 @@ Sub-features: persistence across restart · auto-destroy timer · herb timer · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemsOnGroundManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/ItemsAutoDestroyTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemsOnGroundManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/ItemsAutoDestroyTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/ItemsOnGroundManager.java`, `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/ItemsAutoDestroyTaskManager.java`
 - same names in `mobius-ess:java/org/l2jmobius/gameserver`
 
