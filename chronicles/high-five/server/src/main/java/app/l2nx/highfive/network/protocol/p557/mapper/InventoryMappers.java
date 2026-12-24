@@ -6,9 +6,9 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
