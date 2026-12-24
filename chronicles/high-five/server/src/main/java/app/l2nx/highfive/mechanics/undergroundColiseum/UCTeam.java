@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -351,7 +352,7 @@ public class UCTeam {
                             } else if (reward.id() == -300) {
                                 final long amount =
                                         reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                member.setFame((int) (member.getFame() + amount));
+                                Fame.set(member, (int) (Fame.of(member) + amount));
                                 final MessageShownBuilder sm =
                                         MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
                                 sm.number((int) amount);

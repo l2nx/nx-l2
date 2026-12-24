@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -64,10 +65,10 @@ public class FameManager extends Script {
             }
             case "decreasePk": {
                 if (Kills.murders(player) > 0) {
-                    if ((player.getFame() >= DECREASE_COST)
+                    if ((Fame.of(player) >= DECREASE_COST)
                             && (player.getLevel() >= MIN_LEVEL)
                             && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
-                        player.setFame(player.getFame() - DECREASE_COST);
+                        Fame.set(player, Fame.of(player) - DECREASE_COST);
                         Kills.setMurders(player, Kills.murders(player) - 1);
                         player.updateUserInfo();
                         htmltext = npc.getId() + "-06.html";
@@ -82,13 +83,13 @@ public class FameManager extends Script {
             case "clanRep": {
                 final Clan clan = player.getClan();
                 if ((clan != null) && (clan.getLevel() >= MIN_CLAN_LEVEL)) {
-                    if ((player.getFame() >= REPUTATION_COST)
+                    if ((Fame.of(player) >= REPUTATION_COST)
                             && (player.getLevel() >= MIN_LEVEL)
                             && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
                         // Fame is the character's own state, which no container change brings into the move.
                         WorldPartition.writeBehind().move(() -> {
                             ItemHolding.link(player.getItemHolding(), null);
-                            player.setFame(player.getFame() - REPUTATION_COST);
+                            Fame.set(player, Fame.of(player) - REPUTATION_COST);
                             clan.addReputationScore(50);
                         });
                         player.updateUserInfo();
@@ -109,7 +110,7 @@ public class FameManager extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        return ((player.getFame() > 0)
+        return ((Fame.of(player) > 0)
                         && (player.getLevel() >= MIN_LEVEL)
                         && (player.getPlayerClass().level() >= CLASS_LEVEL))
                 ? npc.getId() + ".html"

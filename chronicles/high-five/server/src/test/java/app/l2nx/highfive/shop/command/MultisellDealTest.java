@@ -25,14 +25,12 @@ package app.l2nx.highfive.shop.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -59,6 +57,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemViews;
@@ -140,8 +139,11 @@ class MultisellDealTest {
     private MockedStatic<MultisellData> data;
     private MockedStatic<World> world;
 
+    private final int maxFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+
     @BeforeEach
     void playerFacesAnNpc() {
+        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = 10_000;
         items.adena();
         items.template(MADE_ID);
@@ -170,6 +172,7 @@ class MultisellDealTest {
         world.close();
         items.close();
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = amountLimit;
+        PlayerConfig.MAX_PERSONAL_FAME_POINTS = maxFame;
     }
 
     @Nested
@@ -218,7 +221,7 @@ class MultisellDealTest {
                                     new Recording(),
                                     held -> Map.of())))));
             when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
-            when(player.getFame()).thenReturn(100);
+            WorldLoopExtension.runInPass(() -> Fame.set(player, 100));
             final Clan clan = mock(Clan.class);
             doAnswer(_ -> {
                         WorldPartition.writeBehind().linkUnheld(List.of(), new UnheldRow() {
@@ -530,37 +533,29 @@ class MultisellDealTest {
     /** Points are no items: what does not fit under their maximum is lost. */
     @Nested
     class PointsForTokens {
-        private final int maxFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
-
-        @BeforeEach
-        void limitTheFame() {
-            PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
-        }
-
-        @AfterEach
-        void restore() {
-            PlayerConfig.MAX_PERSONAL_FAME_POINTS = maxFame;
+        private int fame() {
+            return WorldLoopExtension.callInPass(() -> Fame.of(player));
         }
 
         @Test
         void exchange_shouldTakeNothing_whenNoPointFits() {
-            when(player.getFame()).thenReturn(1_000);
+            WorldLoopExtension.runInPass(() -> Fame.set(player, 1_000));
 
             exchange(List.of(price(TOKEN_ID, 5)), List.of(product(Points.FAME.getId(), 100)));
 
             assertThat(held(TOKEN_ID)).isEqualTo(5);
-            verify(player, never()).setFame(anyInt());
+            assertThat(fame()).isEqualTo(1_000);
             verify(player).tell(ServerText.NO_ROOM_FOR_POINTS);
         }
 
         @Test
         void exchange_shouldFillThePointsUp_whenSomeFit() {
-            when(player.getFame()).thenReturn(999);
+            WorldLoopExtension.runInPass(() -> Fame.set(player, 999));
 
             exchange(List.of(price(TOKEN_ID, 1)), List.of(product(Points.FAME.getId(), 600_000_000)), 5);
 
             assertThat(held(TOKEN_ID)).isZero();
-            verify(player).setFame(1_000);
+            assertThat(fame()).isEqualTo(1_000);
         }
 
         @Test
@@ -572,12 +567,12 @@ class MultisellDealTest {
 
         @Test
         void exchange_shouldTakeNoFame_whenTheBagIsFull() {
-            when(player.getFame()).thenReturn(1_000);
+            WorldLoopExtension.runInPass(() -> Fame.set(player, 1_000));
             when(player.getInventoryLimit()).thenReturn(1);
 
             exchange(List.of(price(Points.FAME.getId(), 100)), List.of(product(MADE_ID, 1)));
 
-            verify(player, never()).setFame(anyInt());
+            assertThat(fame()).isEqualTo(1_000);
             verify(player).tell(MessageKey.YOUR_INVENTORY_IS_FULL);
         }
 

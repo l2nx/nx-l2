@@ -120,7 +120,6 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
-import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
 import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
@@ -149,6 +148,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
@@ -356,10 +356,6 @@ public class Player extends Playable {
     private boolean petItems = false;
 
     private final PlayerAppearance appearance;
-
-    private int fame;
-
-    private ScheduledFuture<?> fameTask;
 
     private ScheduledFuture<?> teleportWatchdog;
 
@@ -573,11 +569,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public int getFame() {
-        WorldPartition.assertOwner();
-        return fame;
     }
 
     public boolean isIn7sDungeon() {
@@ -1312,18 +1303,6 @@ public class Player extends Playable {
         }
     }
 
-    public void setFame(int fame) {
-        WorldPartition.assertOwner();
-        int newFame = fame;
-        if (fame > PlayerConfig.MAX_PERSONAL_FAME_POINTS) {
-            newFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
-        } else if (fame < 0) {
-            newFame = 0;
-        }
-
-        this.fame = newFame;
-    }
-
     public PlayerClass getPlayerClass() {
         WorldPartition.assertOwner();
         return getTemplate().getPlayerClass();
@@ -1964,7 +1943,7 @@ public class Player extends Playable {
         PvpFlag.leaveTheGame(this);
         Souls.drop(this);
         Charges.drop(this);
-        stopFameTask();
+        Fame.stopGaining(this);
     }
 
     public boolean hasSummon() {
@@ -2312,7 +2291,7 @@ public class Player extends Playable {
                 .z(place.getZ())
                 .heading(getHeading())
                 .karma(getKarma())
-                .fame(fame)
+                .fame(Fame.of(this))
                 .pvpKills(Kills.won(this))
                 .pkKills(Kills.murders(this))
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
@@ -2400,7 +2379,7 @@ public class Player extends Playable {
         player.setHeading(character.heading());
 
         player.setKarma(character.karma());
-        player.setFame(character.fame());
+        Fame.set(player, character.fame());
         Kills.setWon(player, character.pvpKills());
         Kills.setMurders(player, character.pkKills());
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
@@ -3941,32 +3920,6 @@ public class Player extends Playable {
                 || isAffected(EffectFlag.CHAT_BLOCKED);
     }
 
-    public void startFameTask(long delay, int fameFixRate) {
-        WorldPartition.assertOwner();
-        if (!PlayerConfig.FAME_SYSTEM_ENABLED) {
-            return;
-        }
-
-        if ((getLevel() < 40) || (getPlayerClass().level() < 2)) {
-            return;
-        }
-
-        if (fameTask == null) {
-            fameTask = WorldPartition.loop()
-                    .scheduleAtFixedRate(new FameTask(this, fameFixRate), delay, delay, TimeUnit.MILLISECONDS);
-        }
-    }
-
-    public void stopFameTask() {
-        WorldPartition.assertOwner();
-        if (fameTask == null) {
-            return;
-        }
-
-        fameTask.cancel(false);
-        fameTask = null;
-    }
-
     public boolean isCursedWeaponEquipped() {
         WorldPartition.assertOwner();
         return cursedWeaponEquippedId != 0;
@@ -4512,10 +4465,7 @@ public class Player extends Playable {
 
     public void stopAllTasks() {
         WorldPartition.assertOwner();
-        if ((fameTask != null) && !fameTask.isDone() && !fameTask.isCancelled()) {
-            fameTask.cancel(false);
-            fameTask = null;
-        }
+        Fame.stopGaining(this);
 
         if ((teleportWatchdog != null) && !teleportWatchdog.isDone() && !teleportWatchdog.isCancelled()) {
             teleportWatchdog.cancel(false);
