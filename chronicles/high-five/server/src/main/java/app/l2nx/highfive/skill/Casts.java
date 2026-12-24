@@ -36,6 +36,7 @@ import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -255,7 +256,7 @@ public final class Casts {
         if (target != caster) {
             caster.setHeading(LocationUtil.calculateHeadingFrom(caster, target));
         } else if ((skill.getTargetType() == TargetType.GROUND) && (caster instanceof Player player)) {
-            caster.setHeading(LocationUtil.calculateHeadingFrom(caster, player.getCurrentSkillWorldPosition()));
+            caster.setHeading(LocationUtil.calculateHeadingFrom(caster, PressedSkills.point(player)));
         } else {
             return;
         }
@@ -529,11 +530,11 @@ public final class Casts {
             caster.getAI().notifyActionFinishCasting();
         }
         caster.tellScriptsOfTheSkill(skill, target);
-        if (goesOn && (caster instanceof Player player) && (player.getCurrentSkill() == cast.press)) {
-            final SkillUseHolder queued = player.getQueuedSkill();
-            player.setCurrentSkill(null, false, false);
+        if (goesOn && (caster instanceof Player player) && (PressedSkills.current(player) == cast.press)) {
+            final SkillUseHolder queued = PressedSkills.next(player);
+            PressedSkills.forgetCurrent(player);
             if (queued != null) {
-                player.setQueuedSkill(null, false, false);
+                PressedSkills.forgetNext(player);
                 WorldPartition.loop().execute(new QueuedMagicUseTask(player, queued));
             }
         }

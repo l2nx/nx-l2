@@ -53,6 +53,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.casting.CastRules;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -670,7 +671,7 @@ public class Skill {
                         return false;
                     }
 
-                    if (!player.checkPvpSkill(targetPlayer, skill)) {
+                    if (!CastRules.mayLandOn(player, targetPlayer, skill)) {
                         return false;
                     }
                 }

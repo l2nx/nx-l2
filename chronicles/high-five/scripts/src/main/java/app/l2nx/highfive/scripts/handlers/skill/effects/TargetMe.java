@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.casting.CastRules;
 
 /**
  * Target Me effect implementation.
@@ -54,7 +55,7 @@ public class TargetMe extends AbstractEffect {
                 // If effector is null, then its not a player, but NPC. If it is not null, then it should check if the
                 // skill is pvp skill.
                 final Player player = effector.asPlayer();
-                if ((player == null) || player.checkPvpSkill(effected, skill)) {
+                if ((player == null) || CastRules.mayLandOn(player, effected, skill)) {
                     // Target is different.
                     effected.setTarget(player);
                 }

@@ -25,10 +25,10 @@ import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -312,9 +312,11 @@ class PlayerAITest {
         when(player.isInsideRadius2D(any(ILocational.class), anyInt())).thenReturn(true);
         when(player.isOutOfControl()).thenReturn(true);
         doCallRealMethod().when(player).doCast(skill);
-        ReflectionTestUtils.setField(player, "currentSkill", mock(SkillUseHolder.class));
 
-        WorldLoopExtension.runInPass(() -> ai.setIntentionCast(skill, player));
+        WorldLoopExtension.runInPass(() -> {
+            PressedSkills.use(player, skill, false, false);
+            ai.setIntentionCast(skill, player);
+        });
 
         assertThat(ai.getIntention()).isNotEqualTo(Intention.CAST);
         assertThat(ai.isAboutToCast()).isFalse();

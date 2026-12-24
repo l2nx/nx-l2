@@ -6,10 +6,10 @@ package app.l2nx.highfive.mechanics.skill;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,15 +21,20 @@ import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@ResourceLock(WorldLoopExtension.LOCK)
 class GroundPointTest {
     private static final int SKILL_ID = 1419;
     private static final int CAST_RANGE = 900;
@@ -49,61 +54,71 @@ class GroundPointTest {
     class Cast {
         @Test
         void cast_shouldSetThePointBeforeTheSkillIsUsed() {
-            when(player.useMagic(skill, true, false)).thenReturn(true);
+            final Location[] whenUsed = new Location[1];
+            when(player.useMagic(skill, true, false)).thenAnswer(_ -> {
+                whenUsed[0] = PressedSkills.point(player);
+                return true;
+            });
 
-            GroundPoint.cast(player, skill, point, true, false);
+            WorldLoopExtension.runInPass(() -> GroundPoint.cast(player, skill, point, true, false));
 
-            final InOrder inOrder = inOrder(player);
-            inOrder.verify(player).setCurrentSkillWorldPosition(point);
-            inOrder.verify(player).useMagic(skill, true, false);
-            verify(player).setCurrentSkillWorldPosition(any());
+            assertThat(whenUsed[0]).isEqualTo(point);
+            assertThat(aim()).isEqualTo(point);
         }
 
         @Test
         void cast_shouldKeepThePointOfTheCastBefore_whenTheSkillIsRefused() {
             final Location before = new Location(1, 2, 3);
-            when(player.getCurrentSkillWorldPosition()).thenReturn(before);
 
-            GroundPoint.cast(player, skill, point, false, false);
+            WorldLoopExtension.runInPass(() -> {
+                PressedSkills.aimAt(player, before);
+                GroundPoint.cast(player, skill, point, false, false);
+            });
 
-            final InOrder inOrder = inOrder(player);
-            inOrder.verify(player).useMagic(skill, false, false);
-            inOrder.verify(player).setCurrentSkillWorldPosition(before);
-        }
-
-        @Test
-        void cast_shouldLeaveThePointOfTheCastUnderWay() {
-            when(player.isCastingNow()).thenReturn(true);
-
-            GroundPoint.cast(player, skill, point, false, false);
-
-            verify(player, never()).setCurrentSkillWorldPosition(any());
+            verify(player).useMagic(skill, false, false);
+            assertThat(aim()).isEqualTo(before);
         }
 
         @Test
         void cast_shouldKeepThePointWithTheQueuedSkill_untilItsTurnComes() {
-            final SkillUseHolder queued = new SkillUseHolder(skill, false, true);
-            when(player.isCastingNow()).thenReturn(true, false);
-            when(player.getQueuedSkill()).thenReturn(queued);
-            GroundPoint.cast(player, skill, point, false, true);
-            verify(player, never()).setCurrentSkillWorldPosition(any());
+            when(player.isCastingNow()).thenReturn(true);
+            usesWhatItIsTold();
+            WorldLoopExtension.runInPass(() -> GroundPoint.cast(player, skill, point, false, true));
+            assertThat(aim()).as("of the cast under way").isNull();
 
-            new QueuedMagicUseTask(player, queued).run();
+            when(player.isCastingNow()).thenReturn(false);
+            doReturn(true).when(player).useMagic(skill, false, true);
+            WorldLoopExtension.runInPass(() -> new QueuedMagicUseTask(player, PressedSkills.next(player)).run());
 
-            verify(player).setCurrentSkillWorldPosition(point);
+            assertThat(aim()).isEqualTo(point);
         }
 
         @Test
         void cast_shouldNotTouchAnotherSkillInTheQueue() {
             final Skill other = mock(Skill.class);
             when(other.getId()).thenReturn(1);
-            final SkillUseHolder queued = new SkillUseHolder(other, false, false);
             when(player.isCastingNow()).thenReturn(true);
-            when(player.getQueuedSkill()).thenReturn(queued);
+            usesWhatItIsTold();
+            when(player.isSkillDisabled(skill)).thenReturn(true);
 
-            GroundPoint.cast(player, skill, point, false, false);
+            final SkillUseHolder queued = WorldLoopExtension.callInPass(() -> {
+                player.useMagic(other, false, false);
+                GroundPoint.cast(player, skill, point, false, false);
+                return PressedSkills.next(player);
+            });
 
+            assertThat(queued.getSkillId()).isEqualTo(1);
             assertThat(queued.getPoint()).isNull();
+        }
+
+        private void usesWhatItIsTold() {
+            when(player.useMagic(any(), anyBoolean(), anyBoolean()))
+                    .thenAnswer(call ->
+                            PressedSkills.use(player, call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        }
+
+        private Location aim() {
+            return WorldLoopExtension.callInPass(() -> PressedSkills.point(player));
         }
     }
 
@@ -143,19 +158,25 @@ class GroundPointTest {
             when(template.getCollisionRadius()).thenReturn(COLLISION);
             when(player.getTemplate()).thenReturn(template);
             when(player.getMagicalAttackRange(skill)).thenReturn(CAST_RANGE);
-            when(player.getCurrentSkillWorldPosition()).thenReturn(point);
             when(player.isInsideRadius2D(point, CAST_RANGE + COLLISION)).thenReturn(inRange);
 
             try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.canSee(player, point)).thenReturn(inSight);
 
-                assertThat(GroundPoint.isInReach(player, skill)).isEqualTo(expected);
+                final boolean actual = WorldLoopExtension.callInPass(() -> {
+                    PressedSkills.aimAt(player, point);
+                    return GroundPoint.isInReach(player, skill);
+                });
+
+                assertThat(actual).isEqualTo(expected);
             }
         }
 
         @Test
         void isInReach_shouldBeFalse_withoutAPoint() {
-            assertThat(GroundPoint.isInReach(player, skill)).isFalse();
+            final boolean actual = WorldLoopExtension.callInPass(() -> GroundPoint.isInReach(player, skill));
+
+            assertThat(actual).isFalse();
         }
 
         @Test

@@ -116,7 +116,6 @@ import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
-import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
@@ -221,12 +220,10 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
-import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
-import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
@@ -283,7 +280,6 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
@@ -312,6 +308,8 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vitality.Vitality;
+import app.l2nx.highfive.world.casting.CastRules;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
 import io.github.bucket4j.Bucket;
@@ -496,9 +494,6 @@ public class Player extends Playable {
 
     private int wantsPeace = 0;
 
-    // Target of TARGET_SIGNET_GROUND skills.
-    private Location currentSkillWorldPosition;
-
     private AccessLevel accessLevel;
 
     private boolean silenceMode = false;
@@ -511,8 +506,6 @@ public class Player extends Playable {
 
     private Item arrowItem;
     private Item boltItem;
-
-    // Protects from aggro mobs while getting up from fake death.
 
     private Weapon fistsWeaponItem;
 
@@ -540,13 +533,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> taskRentPet;
 
-    /** The skill button last pressed; distinct from the cast state Creature tracks. */
-    private SkillUseHolder currentSkill;
-
-    private SkillUseHolder currentPetSkill;
-
-    private SkillUseHolder queuedSkill;
-
     private int cursedWeaponEquippedId = 0;
 
     private boolean combatFlagEquipped = false;
@@ -556,8 +542,6 @@ public class Player extends Playable {
     private double originalCp = .0;
     private double originalHp = .0;
     private double originalMp = .0;
-
-    // Position validation is disabled for this many ms after a fall.
 
     private MovieHolder movieHolder = null;
 
@@ -980,16 +964,6 @@ public class Player extends Playable {
         this.wantsPeace = wantsPeace;
     }
 
-    public Location getCurrentSkillWorldPosition() {
-        WorldPartition.assertOwner();
-        return currentSkillWorldPosition;
-    }
-
-    public void setCurrentSkillWorldPosition(Location currentSkillWorldPosition) {
-        WorldPartition.assertOwner();
-        this.currentSkillWorldPosition = currentSkillWorldPosition;
-    }
-
     public boolean isSilenceMode() {
         WorldPartition.assertOwner();
         return silenceMode;
@@ -1069,16 +1043,6 @@ public class Player extends Playable {
     public void setOnEvent(boolean onEvent) {
         WorldPartition.assertOwner();
         this.onEvent = onEvent;
-    }
-
-    public SkillUseHolder getCurrentSkill() {
-        WorldPartition.assertOwner();
-        return currentSkill;
-    }
-
-    public SkillUseHolder getQueuedSkill() {
-        WorldPartition.assertOwner();
-        return queuedSkill;
     }
 
     public int getCursedWeaponEquippedId() {
@@ -1993,8 +1957,8 @@ public class Player extends Playable {
     @Override
     public void doCast(Skill skill) {
         WorldPartition.assertOwner();
-        if ((currentSkill != null)
-                && !checkUseMagicConditions(skill, currentSkill.isCtrlPressed(), currentSkill.isShiftPressed())) {
+        final SkillUseHolder pressed = PressedSkills.current(this);
+        if ((pressed != null) && !CastRules.allow(this, skill, pressed.isCtrlPressed(), pressed.isShiftPressed())) {
             getAI().setIntentionActive();
             return;
         }
@@ -2035,7 +1999,7 @@ public class Player extends Playable {
             return;
         }
 
-        setQueuedSkill(null, false, false);
+        PressedSkills.forgetNext(this);
         if (isMounted()) {
             dismount();
         }
@@ -2057,7 +2021,7 @@ public class Player extends Playable {
             return;
         }
 
-        setQueuedSkill(null, false, false);
+        PressedSkills.forgetNext(this);
         transformation.onUntransform(this);
         transformation = null;
         inventory.settle();
@@ -3526,360 +3490,7 @@ public class Player extends Playable {
     @Override
     public boolean useMagic(Skill skill, boolean forceUse, boolean dontMove) {
         WorldPartition.assertOwner();
-        if (skill.isPassive()) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (isCastingNow()) {
-            if ((currentSkill != null) && (skill.getId() == currentSkill.getSkillId())) {
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            } else if (isSkillDisabled(skill)) {
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            setQueuedSkill(skill, forceUse, dontMove);
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        setCurrentSkill(skill, forceUse, dontMove);
-        if (queuedSkill != null) {
-            setQueuedSkill(null, false, false);
-        }
-
-        if (!checkUseMagicConditions(skill, forceUse, dontMove)) {
-            return false;
-        }
-
-        WorldObject target = null;
-        switch (skill.getTargetType()) {
-            case AURA: // AURA, SELF should be cast even if no target has been found
-            case FRONT_AURA:
-            case BEHIND_AURA:
-            case GROUND:
-            case SELF:
-            case AURA_CORPSE_MOB:
-            case COMMAND_CHANNEL:
-            case AURA_FRIENDLY: {
-                target = this;
-                break;
-            }
-            default: {
-                target = skill.getFirstOfTargetList(this);
-                break;
-            }
-        }
-
-        getAI().setIntentionCast(skill, target);
-        return true;
-    }
-
-    private boolean checkUseMagicConditions(Skill skill, boolean forceUse, boolean dontMove) {
-        // Abnormal effects(ex : Stun, Sleep...) are checked in Creature useMagic().
-        if (isOutOfControl() || isParalyzed() || isStunned() || isSleeping()) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (isDead()) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (Angling.isFishing(this) && !skill.hasEffectType(EffectType.FISHING, EffectType.FISHING_START)) {
-            tell(MessageKey.ONLY_FISHING_SKILLS_MAY_BE_USED_AT_THIS_TIME);
-            return false;
-        }
-
-        // Pumping and reeling are refused here, so that no reuse delay is applied when there is no fish to fight.
-        if (!Angling.hasHookedFish(this) && skill.hasEffectType(EffectType.FISHING)) {
-            if (skill.getId() == CommonSkill.PUMPING.getId()) {
-                tell(MessageKey.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING);
-            } else {
-                tell(MessageKey.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
-            }
-
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (observerMode) {
-            tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
-            abortCast();
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (sitting) {
-            tell(MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
-
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (skill.isToggle() && isAffectedBySkill(skill.getId())) {
-            stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        // Must follow the toggle reset above.
-        if (FakeDeaths.isLying(this)) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        WorldObject target = null;
-        final TargetType sklTargetType = skill.getTargetType();
-        if ((sklTargetType == TargetType.GROUND) && (currentSkillWorldPosition == null)) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        switch (sklTargetType) {
-            case AURA:
-            case FRONT_AURA:
-            case BEHIND_AURA:
-            case PARTY:
-            case CLAN:
-            case PARTY_CLAN:
-            case GROUND:
-            case SELF:
-            case AREA_SUMMON:
-            case AURA_CORPSE_MOB:
-            case COMMAND_CHANNEL:
-            case AURA_FRIENDLY: {
-                target = this;
-                break;
-            }
-            case PET:
-            case SERVITOR:
-            case SUMMON: {
-                target = summon;
-                break;
-            }
-            default: {
-                target = getTarget();
-                break;
-            }
-        }
-
-        if (target == null) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        // Those that look for a corpse or the party themselves do not care what is selected.
-        if (!(target instanceof Damageable)
-                && (sklTargetType != TargetType.FLAGPOLE)
-                && (sklTargetType != TargetType.CORPSE_CLAN)
-                && (sklTargetType != TargetType.PARTY_NOTME)) {
-            tell(MessageKey.INVALID_TARGET);
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        // Skills can be used on walls and doors only during siege.
-        if (target.isDoor()) {
-            final Door door = target.asDoor();
-            if (Gates.isUnderSiege(door)) {
-                final Castle castle = door.getCastle();
-                if ((castle != null)
-                        && (castle.getResidenceId() > 0)
-                        && !castle.getSiege().isInProgress()) {
-                    tell(MessageKey.INVALID_TARGET);
-                    return false;
-                }
-
-                final Fort fort = door.getFort();
-                if ((fort != null)
-                        && (fort.getResidenceId() > 0)
-                        && (!fort.getSiege().isInProgress() || !door.isShowHp())) {
-                    tell(MessageKey.INVALID_TARGET);
-                    return false;
-                }
-            } else if (skill.getTargetType() != TargetType.UNLOCKABLE) {
-                tell(MessageKey.INVALID_TARGET);
-                return false;
-            }
-        }
-
-        if (Duels.isInDuel(this) && target.isPlayable()) {
-            final Player cha = target.controller();
-            if (!Duels.areInOneDuel(this, cha)) {
-                tell(ServerText.CANNOT_DO_WHILE_DUELLING);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-        }
-
-        if (isSkillDisabled(skill)) {
-            final MessageShownBuilder sm;
-            final long left = Cooldowns.leftMillis(this, skill);
-            if (left > 0) {
-                final int remainingTime = (int) (left / 1000);
-                final int hours = remainingTime / 3600;
-                final int minutes = (remainingTime % 3600) / 60;
-                final int seconds = remainingTime % 60;
-                if (hours > 0) {
-                    sm = MessageShown.builder(
-                            MessageKey.THERE_ARE_S2_HOUR_S_S3_MINUTE_S_AND_S4_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.skill(skill.getId(), skill.getLevel());
-                    sm.number(hours);
-                    sm.number(minutes);
-                } else if (minutes > 0) {
-                    sm = MessageShown.builder(
-                            MessageKey.THERE_ARE_S2_MINUTE_S_S3_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.skill(skill.getId(), skill.getLevel());
-                    sm.number(minutes);
-                } else {
-                    sm = MessageShown.builder(MessageKey.THERE_ARE_S2_SECOND_S_REMAINING_IN_S1_S_RE_USE_TIME);
-                    sm.skill(skill.getId(), skill.getLevel());
-                }
-
-                sm.number(seconds);
-            } else {
-                sm = MessageShown.builder(MessageKey.S1_IS_NOT_AVAILABLE_AT_THIS_TIME_BEING_PREPARED_FOR_REUSE);
-                sm.skill(skill.getId(), skill.getLevel());
-            }
-
-            tell(sm.build());
-            return false;
-        }
-
-        if (!skill.checkCondition(this, target, false)) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        if (skill.hasNegativeEffect()) {
-            if (isInsidePeaceZone(this, target) && !getAccessLevel().allowPeaceAttack()) {
-                tell(MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (inOlympiadMode && !olympiadStart) {
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (Hostility.areSiegeAllies(this, target)) {
-                if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                    tell(MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY);
-                } else {
-                    tell(MessageKey.FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
-                }
-
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (!Hostility.mayAttack(target) && !getAccessLevel().allowPeaceAttack() && !target.isDoor()) {
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if ((target instanceof EventMonster) && ((EventMonster) target).eventSkillAttackBlocked()) {
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            if (!Hostility.attacksOnClick(this, target) && !forceUse) {
-                switch (sklTargetType) {
-                    case AURA:
-                    case FRONT_AURA:
-                    case BEHIND_AURA:
-                    case AURA_CORPSE_MOB:
-                    case CLAN:
-                    case PARTY:
-                    case SELF:
-                    case GROUND:
-                    case AREA_SUMMON:
-                    case UNLOCKABLE:
-                    case AURA_FRIENDLY: {
-                        break;
-                    }
-                    default: {
-                        tell(ActionCancelled.INSTANCE);
-                        return false;
-                    }
-                }
-            }
-
-            if (dontMove) {
-                if (sklTargetType == TargetType.GROUND) {
-                    if (!isInsideRadius2D(
-                            currentSkillWorldPosition.getX(),
-                            currentSkillWorldPosition.getY(),
-                            currentSkillWorldPosition.getZ(),
-                            skill.getCastRange() + getTemplate().getCollisionRadius())) {
-                        tell(MessageKey.YOUR_TARGET_IS_OUT_OF_RANGE);
-
-                        tell(ActionCancelled.INSTANCE);
-                        return false;
-                    }
-                } else if ((skill.getCastRange() > 0)
-                        && !isInsideRadius2D(
-                                target, skill.getCastRange() + getTemplate().getCollisionRadius())) {
-                    tell(MessageKey.YOUR_TARGET_IS_OUT_OF_RANGE);
-
-                    tell(ActionCancelled.INSTANCE);
-                    return false;
-                }
-            }
-        }
-
-        if ((skill.getEffectPoint() > 0) && target.isMonster() && !forceUse) {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        switch (sklTargetType) {
-            case PARTY:
-            case CLAN: // For such skills, checkPvpSkill() is called from Skill.getTargetList().
-            case PARTY_CLAN:
-            case AURA:
-            case FRONT_AURA:
-            case BEHIND_AURA:
-            case AREA_SUMMON:
-            case GROUND:
-            case SELF: {
-                break;
-            }
-            default: {
-                if (target.isPlayable() && !getAccessLevel().allowPeaceAttack() && !checkPvpSkill(target, skill)) {
-                    tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
-
-                    tell(ActionCancelled.INSTANCE);
-                    return false;
-                }
-            }
-        }
-
-        if (skill.getCastRange() > 0) {
-            if (sklTargetType == TargetType.GROUND) {
-                if (!Geo.canSee(this, currentSkillWorldPosition)) {
-                    tell(MessageKey.CANNOT_SEE_TARGET);
-                    tell(ActionCancelled.INSTANCE);
-                    return false;
-                }
-            } else if (!Geo.canSee(this, target)) {
-                tell(MessageKey.CANNOT_SEE_TARGET);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-        }
-
-        if ((skill.getFlyType() == FlyType.CHARGE) && !Geo.canMove(this, target)) {
-            tell(MessageKey.THE_TARGET_IS_LOCATED_WHERE_YOU_CANNOT_CHARGE);
-            return false;
-        }
-
-        return true;
+        return PressedSkills.use(this, skill, forceUse, dontMove);
     }
 
     public boolean isInLooterParty(int looterId) {
@@ -3891,86 +3502,6 @@ public class Player extends Playable {
         }
 
         return isInParty() && (looter != null) && party.containsPlayer(looter);
-    }
-
-    public boolean checkPvpSkill(WorldObject target, Skill skill) {
-        WorldPartition.assertOwner();
-        if ((skill == null) || (target == null)) {
-            return false;
-        }
-
-        if (!target.isPlayable()) {
-            return true;
-        }
-
-        if (skill.isDebuff() || skill.hasEffectType(EffectType.STEAL_ABNORMAL) || skill.hasNegativeEffect()) {
-            final Player targetPlayer = target.controller();
-            if ((targetPlayer == null) || (this == target)) {
-                return false;
-            }
-
-            if (Duels.areInOneDuel(this, targetPlayer)) {
-                return true;
-            }
-
-            if (isInOlympiadMode()
-                    && targetPlayer.isInOlympiadMode()
-                    && (getOlympiadGameId() == targetPlayer.getOlympiadGameId())) {
-                return olympiadStart;
-            }
-
-            if (target.isInsideZone(ZoneId.PEACE)) {
-                return false;
-            }
-
-            if (skill.isPvPOnly()
-                    && ((targetPlayer.getPvpFlag() == 0) && (targetPlayer.getKarma() == 0))
-                    && !isInsideZone(ZoneId.PVP)
-                    && !isInsideZone(ZoneId.SIEGE)) {
-                return false;
-            }
-
-            if (Hostility.areSiegeAllies(this, targetPlayer)) {
-                tell(
-                        TerritoryWarManager.getInstance().isTWInProgress()
-                                ? MessageKey.YOU_CANNOT_FORCE_ATTACK_A_MEMBER_OF_THE_SAME_TERRITORY
-                                : MessageKey
-                                        .FORCE_ATTACK_IS_IMPOSSIBLE_AGAINST_A_TEMPORARY_ALLIED_MEMBER_DURING_A_SIEGE);
-                return false;
-            }
-
-            final boolean isCtrlPressed = (currentSkill != null) && currentSkill.isCtrlPressed();
-            if ((isInParty() && targetPlayer.isInParty()) //
-                    && ((getParty().getLeader() == targetPlayer.getParty().getLeader())
-                            || ((party.getCommandChannel() != null)
-                                    && party.getCommandChannel().containsPlayer(targetPlayer)))) {
-                return (skill.getEffectRange() > 0) && isCtrlPressed && (getTarget() == target) && skill.isDamage();
-            }
-
-            // You can debuff anyone except party members while in an arena...
-            if (isInsideZone(ZoneId.PVP) && targetPlayer.isInsideZone(ZoneId.PVP)) {
-                return true;
-            }
-
-            final Clan tClan = targetPlayer.getClan();
-            if ((clan != null) && (tClan != null)) {
-                if (clan.isAtWarWith(tClan.getId()) && tClan.isAtWarWith(clan.getId())) {
-                    return true;
-                } else if ((getClanId() == targetPlayer.getClanId())
-                        || ((getAllyId() > 0) && (getAllyId() == targetPlayer.getAllyId()))) {
-                    return (skill.getEffectRange() > 0) && isCtrlPressed && (getTarget() == target) && skill.isDamage();
-                }
-            }
-
-            // On retail, it is impossible to debuff a "peaceful" player.
-            if ((targetPlayer.getPvpFlag() == 0) && (targetPlayer.getKarma() == 0)) {
-                return (skill.getEffectRange() > 0) && isCtrlPressed && (getTarget() == target) && skill.isDamage();
-            }
-
-            return (targetPlayer.getPvpFlag() > 0) || (targetPlayer.getKarma() > 0);
-        }
-
-        return true;
     }
 
     public boolean isMageClass() {
@@ -5001,36 +4532,6 @@ public class Player extends Playable {
                         ? PlayerConfig.MAX_PVTSTOREBUY_SLOTS_DWARF
                         : PlayerConfig.MAX_PVTSTOREBUY_SLOTS_OTHER)
                 + (int) calcStat(Stat.P_BUY_LIM, 0, null, null);
-    }
-
-    public void setCurrentSkill(Skill currentSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.assertOwner();
-        if (currentSkill == null) {
-            this.currentSkill = null;
-            return;
-        }
-
-        this.currentSkill = new SkillUseHolder(currentSkill, ctrlPressed, shiftPressed);
-    }
-
-    public void setCurrentPetSkill(Skill currentSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.assertOwner();
-        if (currentSkill == null) {
-            currentPetSkill = null;
-            return;
-        }
-
-        currentPetSkill = new SkillUseHolder(currentSkill, ctrlPressed, shiftPressed);
-    }
-
-    public void setQueuedSkill(Skill queuedSkill, boolean ctrlPressed, boolean shiftPressed) {
-        WorldPartition.assertOwner();
-        if (queuedSkill == null) {
-            this.queuedSkill = null;
-            return;
-        }
-
-        this.queuedSkill = new SkillUseHolder(queuedSkill, ctrlPressed, shiftPressed);
     }
 
     public boolean isJailed() {
