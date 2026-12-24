@@ -7,6 +7,7 @@ package app.l2nx.highfive.html;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
+import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
 import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
@@ -50,6 +51,7 @@ public final class DialogLinks {
             case "buy" -> numbered(link, line, OpenShop::new);
             case "multisell" -> numbered(link, line, list -> new OpenMultisell(list, false));
             case "exc_multisell" -> numbered(link, line, list -> new OpenMultisell(list, true));
+            case "receivepremium" -> rest == null ? new ListPremiumItems() : new Unparsed(link);
             case "skilllist" -> rest == null ? new LearnSkills(null) : skillsOf(link, line);
             default -> {
                 if (name.startsWith("admin_")) {

@@ -32,6 +32,9 @@ public sealed interface DialogAction {
     /** @param playerClass the class the player picked, on a server that teaches any class; {@code null} for none */
     record LearnSkills(PlayerClass playerClass) implements DialogAction {}
 
+    /** The dimensional items that wait for the character. */
+    record ListPremiumItems() implements DialogAction {}
+
     /** @param line with what the game master typed into it, as the client sent it */
     record AdminCommand(String line) implements DialogAction {}
 
