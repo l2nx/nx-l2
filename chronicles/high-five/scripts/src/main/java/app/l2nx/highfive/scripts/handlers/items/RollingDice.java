@@ -37,6 +37,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Dice;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RollingDice implements IItemHandler {
     @Override
@@ -97,7 +98,7 @@ public class RollingDice implements IItemHandler {
 
     private int rollDice(Player player) {
         // Check if the dice is ready.
-        if (!player.getClient().getFloodProtectors().canRollDice()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.ROLL_DICE)) {
             return 0;
         }
 

@@ -24,6 +24,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Calendar;
@@ -94,7 +95,7 @@ class RequestSetCastleSiegeTimeTest {
         when(leader.getClanId()).thenReturn(CLAN);
         when(leader.isClanLeader()).thenReturn(true);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(leader);

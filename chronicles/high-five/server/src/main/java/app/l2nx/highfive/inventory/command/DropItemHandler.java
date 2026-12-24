@@ -30,6 +30,7 @@ import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.GMAudit;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -47,7 +48,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
 
     @Override
     public void handle(Player player, DropItem command) {
-        if (player.isDead() || !player.getClient().getFloodProtectors().canDropItem()) {
+        if (player.isDead() || !player.getClient().getFloodProtectors().admits(PacketLimit.DROP_ITEM)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

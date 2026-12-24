@@ -64,6 +64,7 @@ import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.view.MultisellShown;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -127,7 +128,7 @@ class MultisellDealTest {
         items.template(MADE_ID);
         items.weapon(BLADE_ID);
         when(player.isOnline()).thenReturn(true);
-        when(limits.canUseMultiSell()).thenReturn(true);
+        when(limits.admits(PacketLimit.MULTISELL)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
@@ -495,12 +496,12 @@ class MultisellDealTest {
             WorldLoopExtension.runInPass(() -> {
                 offers(List.of(price(TOKEN_ID, 1)), List.of());
                 open();
-                when(limits.canUseMultiSell()).thenReturn(false);
+                when(limits.admits(PacketLimit.MULTISELL)).thenReturn(false);
                 choose();
                 assertThat(count(TOKEN_ID)).isEqualTo(5);
                 verify(player).tell(ServerText.BUYING_TOO_FAST);
 
-                when(limits.canUseMultiSell()).thenReturn(true);
+                when(limits.admits(PacketLimit.MULTISELL)).thenReturn(true);
                 choose();
                 assertThat(count(TOKEN_ID)).isEqualTo(4);
             });

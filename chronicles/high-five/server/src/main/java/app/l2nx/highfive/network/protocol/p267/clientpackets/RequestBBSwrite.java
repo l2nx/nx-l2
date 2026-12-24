@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.html.DialogWindows;
+import app.l2nx.highfive.util.PacketLimit;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -56,7 +57,7 @@ public class RequestBBSwrite extends ClientPacket {
         }
 
         // Before the form check, so a flood of forged writes is throttled before it is logged.
-        if (!getClient().getFloodProtectors().canUseServerBypass()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.FOLLOW_LINK)) {
             return;
         }
 
