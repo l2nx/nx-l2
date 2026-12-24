@@ -47,14 +47,19 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
 
         if (actualCommand.equalsIgnoreCase("admin_kill_tiat")) {
             SeedOfDestructionManager.getInstance().increaseSoDTiatKilled();
-        } else if (actualCommand.equalsIgnoreCase("admin_set_sodstate")) {
+        } else if (actualCommand.equalsIgnoreCase("admin_set_sodstate") && isStage(val)) {
             SeedOfDestructionManager.getInstance().setSoDState(Integer.parseInt(val), true);
-        } else if (actualCommand.equalsIgnoreCase("admin_set_soistage")) {
+        } else if (actualCommand.equalsIgnoreCase("admin_set_soistage") && isStage(val)) {
             SeedOfInfinityManager.setCurrentStage(Integer.parseInt(val));
         }
 
         showMenu(activeChar);
         return true;
+    }
+
+    /** Another number would fail every later save of the seeds. */
+    private static boolean isStage(String text) {
+        return text.matches("[1-9]");
     }
 
     private void showMenu(Player activeChar) {
