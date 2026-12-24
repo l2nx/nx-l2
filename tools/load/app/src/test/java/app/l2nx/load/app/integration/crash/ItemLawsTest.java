@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.app.integration.crash.model.Barter;
 import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.PaidLines;
 import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
@@ -132,7 +133,9 @@ class ItemLawsTest {
             commit(adena(9_910));
 
             assertThat(laws.violation()).isEmpty();
-            assertThat(laws.feesWithoutALine()).containsExactly(Instant.ofEpochSecond(commits));
+            assertThat(laws.paidLines())
+                    .extracting(PaidLines::feesWithoutAGrowth)
+                    .containsExactly(0, 1);
         }
 
         @ParameterizedTest
