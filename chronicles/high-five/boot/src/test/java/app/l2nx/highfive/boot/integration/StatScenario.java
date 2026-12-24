@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pet.ServitorShares;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -171,7 +172,7 @@ final class StatScenario implements AutoCloseable {
                     final String[] pair = one.split("=");
                     share.put(Stat.valueOf(pair[0]), Double.valueOf(pair[1]));
                 }
-                owner.setServitorShare(share);
+                ServitorShares.begin(owner, share);
             }
             default -> throw new IllegalArgumentException(step);
         }

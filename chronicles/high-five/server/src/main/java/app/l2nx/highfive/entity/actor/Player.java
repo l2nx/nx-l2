@@ -363,8 +363,6 @@ public class Player extends Playable {
 
     protected boolean inventoryDisabled = false;
 
-    private Map<Stat, Double> servitorShare;
-
     private Player(int objectId, PlayerTemplate template, UUID accountId, PlayerAppearance app) {
         super(objectId, template);
         setInstanceType(InstanceType.Player);
@@ -564,11 +562,6 @@ public class Player extends Playable {
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
-    }
-
-    public void setServitorShare(Map<Stat, Double> servitorShare) {
-        WorldPartition.assertOwner();
-        this.servitorShare = servitorShare;
     }
 
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
@@ -2887,19 +2880,5 @@ public class Player extends Playable {
     public void removeTimerHolder(TimerHolder<?> timer) {
         WorldPartition.assertOwner();
         timerHolders.remove(timer);
-    }
-
-    public double getServitorShareBonus(Stat stat) {
-        WorldPartition.assertOwner();
-        if (servitorShare == null) {
-            return 1.0d;
-        }
-
-        final Double val = servitorShare.get(stat);
-        if (val == null) {
-            return 1.0d;
-        }
-
-        return val;
     }
 }
