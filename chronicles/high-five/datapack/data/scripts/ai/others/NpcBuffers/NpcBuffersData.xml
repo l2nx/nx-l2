@@ -46,6 +46,6 @@
 		<skill id="5145" level="1" delay="2" affectScope="RANGE" affectObject="NOT_FRIEND" /> <!-- Day of Doom -->
 	</npc>
 	<npc id="13030">
-		<skill id="5134" level="1" delay="2" affectScope="RANGE" affectObject="NOT_FRIEND" /> <!-- Anti-Summoning Field -->
+		<skill id="5134" level="1" delay="2" affectScope="RANGE" affectObject="ALL" /> <!-- Anti-Summoning Field -->
 	</npc>
 </list>
