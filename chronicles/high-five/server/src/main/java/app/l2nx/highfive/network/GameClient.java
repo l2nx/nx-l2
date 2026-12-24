@@ -212,14 +212,6 @@ public class GameClient {
         closeNow();
     }
 
-    public void close(ServerPacket packet) {
-        if (packet == null) {
-            closeNow();
-            return;
-        }
-        port().legacyAndClose(packet);
-    }
-
     public SessionState getConnectionState() {
         return connection.session().state();
     }

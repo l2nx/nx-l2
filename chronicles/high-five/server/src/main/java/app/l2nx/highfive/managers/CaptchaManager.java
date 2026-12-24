@@ -23,8 +23,10 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -34,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.captcha.Captcha;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
@@ -44,8 +47,6 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.DDSConverter;
@@ -53,7 +54,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import java.awt.image.BufferedImage;
 import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
@@ -69,6 +69,7 @@ public class CaptchaManager {
 
     private static final int MAX_JAIL_TIME = 24 * 60; // minutes
     private static final int WINDOW_DELAY = 3;
+    private static final int NO_CLAN = 0;
 
     private static final long DAY = TimeUnit.HOURS.toMillis(24);
 
@@ -89,7 +90,6 @@ public class CaptchaManager {
         }
 
         public boolean firstWindow;
-        public BufferedImage image;
         public String captchaText;
         public int captchaId = 0;
     }
@@ -225,13 +225,15 @@ public class CaptchaManager {
     public void validationTasks(Player player) {
         WorldPartition.assertOwner();
         final PlayerData data = new PlayerData();
-        Captcha.getInstance().generateCaptcha(data, player);
-        data.image = images.get(usedId).image;
-        data.captchaId = images.get(usedId).captchaID;
-        data.captchaText = images.get(usedId).captchaText;
-        final PledgeCrest packet = new PledgeCrest(
-                data.captchaId, DDSConverter.convertToDDS(data.image).array());
-        player.sendPacket(packet);
+        final ImageData image = images.get(usedId);
+        data.captchaId = image.captchaID;
+        data.captchaText = image.captchaText;
+        // The page shows the picture by the name the client gives to a crest of this number.
+        player.tell(new CrestShown(
+                CrestType.PLEDGE,
+                data.captchaId,
+                NO_CLAN,
+                DDSConverter.convertToDDS(image.image).array()));
         usedId++;
 
         if (usedId == 998) {
@@ -301,7 +303,7 @@ public class CaptchaManager {
             }
             case 1: {
                 if (player.isOnline()) {
-                    Disconnection.of(player).dropWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
                     GmListTable.getInstance()
                             .getAllGms(true)
                             .forEach(gm -> ChatService.notice(

@@ -10,9 +10,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -33,11 +34,13 @@ class RequestHardWareInfoTest {
 
     @Test
     void run_shouldCloseTheConnectionTheUsualWay_whenItsHardwareIsBanned() {
+        final ClientPort port = mock(ClientPort.class);
+        when(client.port()).thenReturn(port);
         when(client.isPunishedByHardware(PunishmentType.BAN)).thenReturn(true);
 
         run("001A2B3C4D5E");
 
-        verify(client).close(LeaveWorld.STATIC_PACKET);
+        verify(port).emitAndClose(WorldLeft.INSTANCE);
     }
 
     private void run(String macAddress) {

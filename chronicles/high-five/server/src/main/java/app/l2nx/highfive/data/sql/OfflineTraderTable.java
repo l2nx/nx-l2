@@ -30,6 +30,8 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.ServerClosed;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
@@ -45,8 +47,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
@@ -198,7 +198,7 @@ public class OfflineTraderTable {
                 } catch (Exception e) {
                     log.warn("Error loading trader: {}", player, e);
                     if (player != null) {
-                        Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                        Disconnection.of(player).storeAndCloseWith(WorldLeft.INSTANCE);
                     }
                 }
             }
@@ -260,7 +260,7 @@ public class OfflineTraderTable {
         }
 
         final GameClient client = player.getClient();
-        client.close(ServerClose.STATIC_PACKET);
+        client.port().emitAndClose(ServerClosed.INSTANCE);
         if (!DualboxCheckConfig.DUALBOX_COUNT_OFFLINE_TRADERS) {
             AntiFeedManager.getInstance().onDisconnect(client, player);
         }
