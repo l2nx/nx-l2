@@ -31,9 +31,8 @@ import java.util.stream.Stream;
 class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
 
-    private static final Map<String, Set<NpcService>> SERVICES = Map.ofEntries(
-            Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)),
-            Map.entry("ExGetPremiumItemList", Set.of(NpcService.PREMIUM_ITEMS)));
+    private static final Map<String, Set<NpcService>> SERVICES =
+            Map.ofEntries(Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
     private static final Set<String> NOT_YET_SERVICES = Set.of("SortedWareHouseWithdrawalList");

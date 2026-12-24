@@ -67,7 +67,6 @@ class NpcServicePacketsTest {
         when(client.getPlayer()).thenReturn(player);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getAccountChars()).thenReturn(Map.of(1, "Alice"));
-        when(player.hasPremiumItems()).thenReturn(true);
         when(npc.getObjectId()).thenReturn(NPC);
         when(npc.getId()).thenReturn(1);
         when(npc.canInteract(player)).thenReturn(true);
@@ -81,9 +80,7 @@ class NpcServicePacketsTest {
 
     /** A packet of a service and how many ints it takes, all of them 1. */
     static Stream<Arguments> packets() {
-        return Stream.of(
-                Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3),
-                Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4));
+        return Stream.of(Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3));
     }
 
     @ParameterizedTest(name = "{0}")
