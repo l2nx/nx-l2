@@ -69,6 +69,7 @@ val wornRecordTag = "worn-record"
 
 tasks.test {
     useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag, wornRecordTag) }
+    testLogging.showStandardStreams = true
 }
 
 tasks.register<Test>("measureFights") {
