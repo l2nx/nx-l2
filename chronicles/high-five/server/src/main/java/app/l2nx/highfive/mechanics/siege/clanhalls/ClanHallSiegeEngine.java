@@ -109,8 +109,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         hall.setSiege(this);
 
         if (hall.getSiegeBeganAt() != null) {
-            WorldPartition.loop().schedule(this::takeUp, 0, TimeUnit.MILLISECONDS);
-            return;
+            hall.updateSiegeStatus(app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus.REGISTERING);
         }
         scheduleNextSiege();
         log.info(
