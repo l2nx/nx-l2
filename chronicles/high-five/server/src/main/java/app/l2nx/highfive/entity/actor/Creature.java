@@ -2109,10 +2109,7 @@ public abstract non-sealed class Creature extends Damageable {
         Route route = null;
 
         final WorldRegion region = getWorldRegion();
-        // Where nobody sees it a monster takes the straight way, through walls too; a sleepless one would be met inside
-        // of one.
-        final boolean sleepless = (this instanceof Attackable walker) && walker.isSleepless();
-        move.disregardingGeodata = (region == null) || !(region.areNeighborsActive() || sleepless);
+        move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !cursorKeyMovement) {
             // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
@@ -2149,7 +2146,14 @@ public abstract non-sealed class Creature extends Damageable {
                         isPlayer() && (ZoneManager.getInstance().getZone(x, y, z, WaterZone.class) != null);
 
                 if (directMove //
-                        || (!isInVehicle && !isDestinationInWater && !(isPlayer() && (distance > 3000)))) {
+                        || (!isInVehicle
+                                && !isDestinationInWater
+                                && !(isPlayer() && (distance > 3000))
+                                && !(isMonster()
+                                        && !pursuit
+                                        && (Math.abs(dz) > 100)
+                                        && Geo.canSee(this, target)))) // Monsters can move on ledges.
+                {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
