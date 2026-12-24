@@ -112,6 +112,10 @@ public final class CrowdLeaves {
         fight.act(() -> filling.install(Loop.current()));
         try {
             scene.gather(characters, crowd, summons);
+            if (System.getenv("SCENE") != null) {
+                System.out.println("ARRIVE " + tag + " summons " + summons + " " + scene.arrivals(characters, summons, 36));
+                return;
+            }
             System.out.println("LEAVE " + tag + " summons " + summons + " " + scene.exits(30, 60));
             System.out.println("LOST " + tag + " summons " + summons + " fighting " + scene.loseConnections(2_000, true));
             for (int wave = 1; wave <= 3; wave++) {
@@ -137,28 +141,7 @@ public final class CrowdLeaves {
             final int from = i;
             fight.act(() -> {
                 for (int n = from; n < Math.min(crowd, from + 50); n++) {
-                    final Player player = characters.load("crowd" + n, PlayerClass.DUELIST, 80);
-                    final Client client = new Client(connections.connect());
-                    client.setAccountName("crowd" + n);
-                    client.setPlayer(player);
-                    player.setClient(client);
-                    player.setOnline(true);
-                    final Location place = closePlace();
-                    places.add(place);
-                    player.spawnMe(place.getX(), place.getY(), place.getZ());
-                    if (summons) {
-                        final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
-                        servitor.setLifeTime(3_600_000);
-                        servitor.setLifeTimeRemaining(3_600_000);
-                        player.setPet(servitor);
-                        servitor.spawnMe(place.getX() + 20, place.getY(), place.getZ());
-                    }
-                    all.add(player);
-                    if (n % 9 == 0) {
-                        player.setParty(new Party(player, PartyDistributionType.FINDERS_KEEPERS));
-                    } else {
-                        player.joinParty(all.get(n - n % 9).getParty());
-                    }
+                    arrive(characters, n, summons);
                 }
             });
             settle(5);
@@ -172,6 +155,63 @@ public final class CrowdLeaves {
         }));
         System.out.println("CROWD in view of each on average " + seen[0] / all.size() + ", summons in the world "
                 + standing[0]);
+    }
+
+    private void arrive(RecordedFight.Characters characters, int n, boolean summons) {
+        final Player player = characters.load("crowd" + n, PlayerClass.DUELIST, 80);
+        final Client client = new Client(connections.connect());
+        client.setAccountName("crowd" + n);
+        client.setPlayer(player);
+        player.setClient(client);
+        player.setOnline(true);
+        final Location place = closePlace();
+        places.add(place);
+        player.spawnMe(place.getX(), place.getY(), place.getZ());
+        if (summons) {
+            final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
+            servitor.setLifeTime(3_600_000);
+            servitor.setLifeTimeRemaining(3_600_000);
+            player.setPet(servitor);
+            servitor.spawnMe(place.getX() + 20, place.getY(), place.getZ());
+        }
+        all.add(player);
+        if (n % 9 == 0) {
+            player.setParty(new Party(player, PartyDistributionType.FINDERS_KEEPERS));
+        } else {
+            player.joinParty(all.get(n - n % 9).getParty());
+        }
+    }
+
+    /** One by one into the crowd, across the size at which the arrays of its viewers grow for everybody at once. */
+    private String arrivals(RecordedFight.Characters characters, boolean summons, int count) {
+        final List<long[]> passes = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            if (System.getenv("GC").equals("gc")) {
+                System.gc();
+            }
+            final int n = all.size();
+            long took = System.nanoTime();
+            // To load it is not what is measured, but it is small beside it.
+            fight.act(() -> arrive(characters, n, summons));
+            passes.add(new long[] {(System.nanoTime() - took) / 1_000, n, 0});
+            connections.drain();
+            final boolean[] waits = {true};
+            for (int pass = 1; waits[0] && pass < 400; pass++) {
+                now += 10;
+                took = System.nanoTime();
+                fight.skip(Duration.ofMillis(10));
+                passes.add(new long[] {(System.nanoTime() - took) / 1_000, n, pass});
+                connections.drain();
+                fight.act(() -> waits[0] = all.get(n).clientView().isWaiting());
+            }
+        }
+        passes.sort((one, other) -> Long.compare(other[0], one[0]));
+        final StringBuilder longest = new StringBuilder("passes " + passes.size() + " over 20 ms "
+                + passes.stream().filter(pass -> pass[0] > 20_000).count());
+        for (long[] pass : passes.subList(0, Math.min(16, passes.size()))) {
+            longest.append(" | us ").append(pass[0]).append(" at size ").append(pass[1]).append(" pass ").append(pass[2]);
+        }
+        return longest.toString();
     }
 
     /** All of them near enough for everybody to see everybody. */

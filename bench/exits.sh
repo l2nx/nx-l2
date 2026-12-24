@@ -10,7 +10,7 @@ fi
 if [ $1 = units ]; then
   ./gradlew :chronicles:high-five:server:test --tests '*ViewersTest' --tests '*DisconnectionTest' --tests '*SelectCharacterHandlerTest' --tests '*Crowd*Test' --tests '*GameClientAdapterTest' --tests '*ClientViewTest' > /tmp/t.log 2>&1; show units; exit 0
 fi
-export CROWD=2500 SUMMONS=$1 GC=gc SENT=$2 CODE=$2
+if [ $1 = arrive ]; then export SCENE=arrive CROWD=2296 SUMMONS=$2 GC=$3 SENT=quiet CODE=$3; else export CROWD=2500 SUMMONS=$1 GC=gc SENT=$2 CODE=$2; fi
 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
-grep -E "^ *(CROWD (some|in|end)|LEAVE |LOST |PASS us)|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-420 | sed "s/^ */FORM new /"
+grep -E "^ *(CROWD (some|in|end)|LEAVE |LOST |ARRIVE |PASS us)|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-900 | sed "s/^ */FORM new /"
 grep -q "BUILD SUCCESSFUL" /tmp/t.log || { grep -A9 -m3 -E "Exception|error:" /tmp/t.log | cut -c1-250; exit 1; }
