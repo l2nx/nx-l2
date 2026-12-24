@@ -61,13 +61,11 @@ public class SSQElcadiasTent extends InstanceScript {
                     talker.getQuestState(Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.class.getSimpleName());
             final QuestState qs10294 =
                     talker.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
-            final QuestState qs10296 =
-                    talker.getQuestState(Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class.getSimpleName());
-            if (((qs10292 != null) && (qs10292.getMemoState() > 1) && (qs10292.getMemoState() < 9)) //
+            if (((qs10292 != null) && (qs10292.getCond() > 1)) //
                     || ((qs10292 != null) && qs10292.isCompleted() && (qs10293 == null)) //
                     || ((qs10293 != null) && qs10293.isStarted()) //
                     || ((qs10293 != null) && qs10293.isCompleted() && (qs10294 == null)) //
-                    || ((qs10296 != null) && (qs10296.getMemoState() > 2) && (qs10296.getMemoState() < 4))) {
+                    || Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.isExpectedInTheTent(talker)) {
                 enterInstance(talker, TEMPLATE_ID);
             } else {
                 return "32862-01.html";

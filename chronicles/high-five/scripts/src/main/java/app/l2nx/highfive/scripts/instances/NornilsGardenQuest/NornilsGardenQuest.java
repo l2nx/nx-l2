@@ -51,8 +51,7 @@ public class NornilsGardenQuest extends InstanceScript {
 
     @Override
     protected boolean checkConditions(Player player) {
-        final QuestState qs = player.getQuestState(Q00236_SeedsOfChaos.class.getSimpleName());
-        return (qs != null) && (qs.getMemoState() >= 40) && (qs.getMemoState() <= 45);
+        return Q00236_SeedsOfChaos.isExpectedInTheGarden(player);
     }
 
     @Override
@@ -65,7 +64,7 @@ public class NornilsGardenQuest extends InstanceScript {
                     final Location originLoc = player.getLocation();
                     enterInstance(player, TEMPLATE_ID);
                     InstanceManager.getInstance().getPlayerWorld(player).setParameter("ORIGIN_LOC", originLoc);
-                    q236.setCond(16, true);
+                    Q00236_SeedsOfChaos.enterTheGarden(player);
                     htmltext = "32190-02.html";
                 } else {
                     htmltext = "32190-03.html";

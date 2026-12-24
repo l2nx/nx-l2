@@ -23,27 +23,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage;
 
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.Movie;
-import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughts;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Dying Message (193)
  * @author Adry_85
  */
-public class Q00193_SevenSignsDyingMessage extends Quest {
+@RequiredArgsConstructor
+public final class Q00193_SevenSignsDyingMessage implements Script {
     // NPCs
-    private static final int SHILENS_EVIL_THOUGHTS = 27343;
     private static final int HOLLINT = 30191;
     private static final int SIR_GUSTAV_ATHEBALDT = 30760;
     private static final int CAIN = 32569;
@@ -56,245 +59,136 @@ public class Q00193_SevenSignsDyingMessage extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private final CalledNpc evilThoughts = new CalledNpc();
 
-    // Skill
-    private static final SkillHolder NPC_HEAL = new SkillHolder(4065, 8);
+    private static final int MEET_CAIN = 1;
+    private static final int GET_THE_HERB = 2;
+    private static final int BRING_THE_HERB = 3;
+    private static final int DEFEND_THE_SERVICE = 4;
+    private static final int TALK_ABOUT_THE_ATTACK = 5;
+    private static final int MEET_ATHEBALDT = 6;
 
-    public Q00193_SevenSignsDyingMessage() {
-        super(193);
-        addStartNpc(HOLLINT);
-        addTalkId(HOLLINT, CAIN, ERIC, SIR_GUSTAV_ATHEBALDT);
-        addKillId(SHILENS_EVIL_THOUGHTS);
-        registerQuestItems(JACOBS_NECKLACE, DEADMANS_HERB, SCULPTURE_OF_DOUBT);
-    }
+    private static final EvilThoughts EVIL_THOUGHTS = EvilThoughts.builder()
+            .npcId(27343)
+            .place(new Location(82425, 47232, -3216))
+            .step(DEFEND_THE_SERVICE)
+            .sculpture(SCULPTURE_OF_DOUBT)
+            .helperHeals(true)
+            .build();
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
-            if (!npc.isDead()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
-                npc.deleteMe();
-            }
-
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30191-02.html": {
-                if (qs.isCreated()) {
-                    giveItems(player, JACOBS_NECKLACE, 1);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32569-02.html":
-            case "32569-03.html":
-            case "32569-04.html": {
-                if (qs.isCond(1) && hasQuestItems(player, JACOBS_NECKLACE)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32569-05.html": {
-                if (qs.isCond(1) && hasQuestItems(player, JACOBS_NECKLACE)) {
-                    takeItems(player, JACOBS_NECKLACE, -1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "showmovie": {
-                if (qs.isCond(3) && hasQuestItems(player, DEADMANS_HERB)) {
-                    takeItems(player, DEADMANS_HERB, -1);
-                    qs.setCond(4, true);
-                    playMovie(player, Movie.SSQ_DYING_MASSAGE);
-                    return "";
-                }
-                break;
-            }
-            case "32569-10.html":
-            case "32569-11.html": {
-                if (qs.isCond(5) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32569-12.html": {
-                if (qs.isCond(5) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    takeItems(player, SCULPTURE_OF_DOUBT, -1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32570-02.html": {
-                if (qs.isCond(2)) {
-                    giveItems(player, DEADMANS_HERB, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "fight": {
-                htmltext = "32569-14.html";
-                if (evilThoughts.isThere()) {
-                    htmltext = "32569-13.html";
-                } else if (qs.isCond(4)) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
-                            player.getName());
-                    startQuestTimer("heal", 30000 - getRandom(20000), npc, player);
-                    final Monster monster = addSpawn(SHILENS_EVIL_THOUGHTS, 82425, 47232, -3216, 0, false, 0, false)
-                            .asMonster();
-                    monster.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM);
-                    monster.setRunning();
-                    monster.addDamageHate(player, 0, 999);
-                    monster.getAI().setIntentionAttack(player);
-                    evilThoughts.set(monster, player);
-                    startQuestTimer("despawn", 300000, monster, null);
-                }
-                break;
-            }
-            case "heal": {
-                if (!evilThoughts.isThere() || !evilThoughts.isCalledBy(player)) {
-                    return null;
-                }
-
-                if (!npc.isInsideRadius3D(player, 600)) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND, player.getName());
-                } else if (!player.isDead()) {
-                    npc.setTarget(player);
-                    npc.doCast(NPC_HEAL.getSkill());
-                }
-
-                startQuestTimer("heal", 30000 - getRandom(20000), npc, player);
-                break;
-            }
-            case "reward": {
-                if (qs.isCond(6)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        addExpAndSp(player, 52518015, 5817677);
-                        qs.exitQuest(false, true);
-                        htmltext = "30760-02.html";
-                    } else {
-                        htmltext = "level_check.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Scenes scenes;
+    private final EvilThoughtsFight fight;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 4, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 193).items(JACOBS_NECKLACE, DEADMANS_HERB, SCULPTURE_OF_DOUBT);
+
+        quest.start(HOLLINT)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00192_SevenSignsSeriesOfDoubt.class)
+                                        .isCompleted(),
+                        "30191-03.html")
+                .offer("30191-01.htm")
+                .accept("30191-02.html", click -> {
+                    items.give(click.player(), JACOBS_NECKLACE, 1);
+                    click.open("30191-02.html");
+                });
+        quest.talk(HOLLINT).atStep(MEET_CAIN).run(talk -> openFor(talk, JACOBS_NECKLACE, "30191-04.html"));
+        quest.giveAgain(items, HOLLINT, JACOBS_NECKLACE, MEET_CAIN);
+
+        registerCain(quest);
+
+        quest.talk(ERIC).atStep(GET_THE_HERB).open("32570-01.html");
+        quest.link(ERIC, "32570-02.html").atStep(GET_THE_HERB).run(click -> {
+            items.give(click.player(), DEADMANS_HERB, 1);
+            click.progress().advanceTo(BRING_THE_HERB);
+            click.open("32570-02.html");
+        });
+        quest.talk(ERIC).atStep(BRING_THE_HERB).open("32570-03.html");
+        quest.giveAgain(items, ERIC, DEADMANS_HERB, BRING_THE_HERB);
+
+        quest.talk(SIR_GUSTAV_ATHEBALDT).atStep(MEET_ATHEBALDT).open("30760-01.html");
+        quest.link(SIR_GUSTAV_ATHEBALDT, "reward").atStep(MEET_ATHEBALDT).run(this::reward);
+    }
+
+    private void registerCain(QuestRegistration quest) {
+        quest.talk(CAIN).atStep(MEET_CAIN).run(talk -> openFor(talk, JACOBS_NECKLACE, "32569-01.html"));
+        quest.link(CAIN, "32569-02.html", "32569-03.html", "32569-04.html")
+                .atStep(MEET_CAIN)
+                .open();
+        quest.link(CAIN, "32569-05.html").atStep(MEET_CAIN).run(this::handOverTheNecklace);
+        quest.talk(CAIN).atStep(GET_THE_HERB).open("32569-06.html");
+        quest.talk(CAIN).atStep(BRING_THE_HERB).run(talk -> openFor(talk, DEADMANS_HERB, "32569-07.html"));
+        quest.link(CAIN, "showmovie").atStep(BRING_THE_HERB).run(this::beginTheService);
+
+        quest.talk(CAIN)
+                .atStep(DEFEND_THE_SERVICE)
+                .run(talk -> talk.open(fight.isOnAt(talk.npc()) ? "32569-13.html" : "32569-08.html"));
+        quest.link(CAIN, "fight").atStep(DEFEND_THE_SERVICE).run(this::lookAround);
+        fight.whenWon(quest, EVIL_THOUGHTS, this::leaveTheSculpture);
+
+        // Nobody comes here without having got the sculpture: who has destroyed it since is not held up for it.
+        quest.talk(CAIN).atStep(TALK_ABOUT_THE_ATTACK).open("32569-09.html");
+        quest.link(CAIN, "32569-10.html", "32569-11.html")
+                .atStep(TALK_ABOUT_THE_ATTACK)
+                .open();
+        quest.link(CAIN, "32569-12.html").atStep(TALK_ABOUT_THE_ATTACK).run(click -> {
+            items.takeAll(click.player(), SCULPTURE_OF_DOUBT);
+            click.progress().advanceTo(MEET_ATHEBALDT);
+            click.open("32569-12.html");
+        });
+    }
+
+    private void openFor(QuestTalk talk, int item, String page) {
+        if (items.has(talk.player(), item)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void handOverTheNecklace(QuestClick click) {
+        if (items.has(click.player(), JACOBS_NECKLACE)) {
+            items.takeAll(click.player(), JACOBS_NECKLACE);
+            click.progress().advanceTo(GET_THE_HERB);
+            click.open("32569-05.html");
+        }
+    }
+
+    private void beginTheService(QuestClick click) {
+        if (items.has(click.player(), DEADMANS_HERB)) {
+            items.takeAll(click.player(), DEADMANS_HERB);
+            click.progress().advanceTo(DEFEND_THE_SERVICE);
+            scenes.forPlayer(click.player()).movie(Movie.SSQ_DYING_MASSAGE);
+        }
+    }
+
+    private void lookAround(QuestClick click) {
+        if (fight.isOnAt(click.npc())) {
+            click.open("32569-13.html");
+        } else {
+            fight.begin(click, EVIL_THOUGHTS);
+            click.open("32569-14.html");
+        }
+    }
+
+    private void leaveTheSculpture(QuestKill kill) {
+        kill.player().tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        kill.progress().advanceQuietlyTo(TALK_ABOUT_THE_ATTACK);
+        fight.sayGoodbye(kill);
+    }
+
+    private void reward(QuestClick click) {
+        if (click.player().getLevel() < MIN_LEVEL) {
+            click.open("level_check.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
-        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FINISH);
-        qs.setCond(5);
-
-        npc.say(
-                ChatType.NPC_GENERAL,
-                NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
-                partyMember.getName());
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == HOLLINT) {
-                    qs = player.getQuestState(Q00192_SevenSignsSeriesOfDoubt.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "30191-01.htm"
-                            : "30191-03.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case HOLLINT: {
-                        if (qs.isCond(1) && hasQuestItems(player, JACOBS_NECKLACE)) {
-                            htmltext = "30191-04.html";
-                        }
-                        break;
-                    }
-                    case CAIN: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                if (hasQuestItems(player, JACOBS_NECKLACE)) {
-                                    htmltext = "32569-01.html";
-                                }
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "32569-06.html";
-                                break;
-                            }
-                            case 3: {
-                                if (hasQuestItems(player, DEADMANS_HERB)) {
-                                    htmltext = "32569-07.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                htmltext = evilThoughts.isThere() ? "32569-13.html" : "32569-08.html";
-                                break;
-                            }
-                            case 5: {
-                                if (hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                                    htmltext = "32569-09.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case ERIC: {
-                        switch (qs.getCond()) {
-                            case 2: {
-                                htmltext = "32570-01.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "32570-03.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case SIR_GUSTAV_ATHEBALDT: {
-                        if (qs.isCond(6)) {
-                            htmltext = "30760-01.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quests.rewardExperience(click.player(), 52_518_015, 5_817_677);
+        click.progress().finish();
+        click.open("30760-02.html");
     }
 }
