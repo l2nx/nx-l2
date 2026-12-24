@@ -86,6 +86,10 @@ public class Q00328_SenseForBusiness extends Quest {
                     htmltext = event;
                     break;
                 }
+                case "30436-07.html": {
+                    htmltext = event;
+                    break;
+                }
             }
         }
 
