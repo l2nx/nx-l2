@@ -72,7 +72,7 @@ class DepositItemsHandler implements ContextCommandHandler<Player, DepositItems>
         }
 
         // Of what is left: the adena of the deposit pays no fee.
-        deal.add(Transfer.take(Inventory.ADENA_ID, deal.size() * FEE_PER_ITEM, player.getInventory()));
+        deal.add(Transfer.take(Inventory.ADENA_ID, 2 * deal.size() * FEE_PER_ITEM, player.getInventory()));
         final Refusal refusal = ItemTransfers.transfer(ItemProcessType.TRANSFER, deal, player, Talks.npcOf(player));
         if (refusal == Refusal.ADENA_LIMIT) {
             player.tell(ServerText.WAREHOUSE_ADENA_LIMIT);
