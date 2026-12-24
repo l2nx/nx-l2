@@ -36,7 +36,7 @@ public class Workshops implements PlayerLifecycle {
     /** Whether the customer stands at it and may look and order. */
     public static boolean isOpenFor(Player customer, Player master) {
         return (PrivateStores.kindOf(master) == PrivateStoreType.MANUFACTURE)
-                && ((master.getInstanceId() == customer.getInstanceId()) || (customer.getInstanceId() == -1))
+                && (master.getInstanceId() == customer.getInstanceId())
                 && LocationUtil.checkIfInRange(REACH, customer, master, true);
     }
 
