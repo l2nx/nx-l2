@@ -41,7 +41,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
@@ -223,12 +222,6 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
                 creature.broadcastInfo();
             }
-            // The opponents may attack each other now, or no more.
-            RelationUpdates.changedAmong(inside.stream()
-                    .filter(creature -> creature.getInstanceId() == instanceId)
-                    .filter(Player.class::isInstance)
-                    .map(Player.class::cast)
-                    .toList());
         }
     }
 
