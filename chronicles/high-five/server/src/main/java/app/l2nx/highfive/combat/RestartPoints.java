@@ -249,6 +249,11 @@ public final class RestartPoints {
         return (siege != null) && (clan != null) && siege.checkIsAttacker(clan);
     }
 
+    /** Those of its clan, or the place a battle for a clan hall has for its dead. */
+    public static boolean hasHeadquarters(Player player) {
+        return headquartersOf(player, player.getClan()) != null;
+    }
+
     /** @return {@code null} when the clan has none near the player, or the player flies: nobody leaves Gracia this way */
     private static Location headquartersOf(Player player, Clan clan) {
         if (player.isFlying() || player.isFlyingMounted()) {
