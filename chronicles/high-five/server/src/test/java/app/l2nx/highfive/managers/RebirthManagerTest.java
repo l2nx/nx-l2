@@ -6,7 +6,6 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -29,7 +28,6 @@ class RebirthManagerTest {
         @Test
         void getSelectedSkills_shouldReturnChangeableList_whenNothingIsStored() {
             final Player player = mock(Player.class);
-            when(player.getRebirthSkillIds()).thenReturn(List.of());
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> manager.getSelectedSkills(player));
             actual.add(1204);

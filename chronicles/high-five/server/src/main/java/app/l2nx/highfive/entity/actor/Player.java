@@ -172,6 +172,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
+import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
@@ -245,7 +246,6 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
-import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.Faction;
@@ -444,10 +444,8 @@ public class Player extends Playable {
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
-    private int rebirthCount;
     private Instant premiumEndsAt;
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
-    private List<Integer> rebirthSkillIds = List.of();
 
     protected boolean inventoryDisabled = false;
 
@@ -1162,7 +1160,7 @@ public class Player extends Playable {
         Skills.grant(this, SkillSource.FREE_MOUNTS, freeMounts);
 
         if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(this, rebirthSkillIds);
+            RebirthManager.getInstance().grantRebirthSkills(this);
         }
 
         checkItemRestriction();
@@ -2191,8 +2189,7 @@ public class Player extends Playable {
         player.restoreClasses(stored);
         player.loadPremiumItemList(stored.premiumItems());
         PetInventory.restoreFor(player, stored.petItems());
-        player.rebirthCount = stored.rebirthCount();
-        player.rebirthSkillIds = List.copyOf(stored.rebirthSkillIds());
+        Rebirths.load(player, stored.rebirthCount(), stored.rebirthSkillIds());
         player.rewardSkills();
         DeathPenalty.applySkill(player);
         player.restoreItemReuse(stored.itemReuses());
@@ -2319,19 +2316,6 @@ public class Player extends Playable {
         return rows;
     }
 
-    /** @return the rebirth of the character, empty while it was never reborn and chose no skill */
-    public Optional<CharacterRebirth> rebirthRow() {
-        WorldPartition.assertOwner();
-        if ((rebirthCount == 0) && rebirthSkillIds.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(CharacterRebirth.builder()
-                .characterId(characterId)
-                .rebirthCount(rebirthCount)
-                .selectedSkillIds(rebirthSkillIds)
-                .build());
-    }
-
     /** @return the automatic play to restore after a restart: present while the character plays offline */
     public List<CharacterOfflinePlaySetting> offlinePlaySettingRows() {
         WorldPartition.assertOwner();
@@ -2380,26 +2364,6 @@ public class Player extends Playable {
     public void forgetStoredServitors() {
         WorldPartition.assertOwner();
         storedServitors.clear();
-    }
-
-    public int getRebirthCount() {
-        WorldPartition.assertOwner();
-        return rebirthCount;
-    }
-
-    public void setRebirthCount(int rebirthCount) {
-        WorldPartition.assertOwner();
-        this.rebirthCount = rebirthCount;
-    }
-
-    public List<Integer> getRebirthSkillIds() {
-        WorldPartition.assertOwner();
-        return rebirthSkillIds;
-    }
-
-    public void setRebirthSkillIds(List<Integer> rebirthSkillIds) {
-        WorldPartition.assertOwner();
-        this.rebirthSkillIds = List.copyOf(rebirthSkillIds);
     }
 
     private static List<Integer> handles(List<UUID> ids) {
