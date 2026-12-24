@@ -6,8 +6,10 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -31,6 +33,8 @@ import app.l2nx.protocol.game.p557.wire.SEtcStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoAbnormalVisualEffect;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoCubic;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoEquipSlot;
+import app.l2nx.protocol.game.p557.wire.SNicknameChanged;
+import app.l2nx.protocol.game.p557.wire.SRide;
 import app.l2nx.protocol.game.p557.wire.SUserInfo;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -38,6 +42,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class CharacterMappers implements P557Table {
+    private static final int NPC_ID_OFFSET = 1_000_000;
     private static final int CLAN_LEADER = 0x40;
     private static final int DEFENDER = 0x80;
     private static final int ATTACKER = 0x180;
@@ -51,6 +56,18 @@ final class CharacterMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
+                shared(TitleChanged.class, event -> new SNicknameChanged(event.handle(), event.title())),
+                shared(
+                        MountChanged.class,
+                        event -> SRide.builder()
+                                .objectId(event.handle())
+                                .mounted(event.mounted())
+                                .mountType(event.mount().ordinal())
+                                .mountNpcId(event.npcId() + NPC_ID_OFFSET)
+                                .x(event.x())
+                                .y(event.y())
+                                .z(event.z())
+                                .build()),
                 shared(OwnVitalsShown.class, CharacterMappers::ownVitals),
                 shared(StatusIconsShown.class, CharacterMappers::statusIcons));
     }
