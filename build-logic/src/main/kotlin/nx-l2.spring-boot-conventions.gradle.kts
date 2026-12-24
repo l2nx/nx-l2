@@ -70,9 +70,10 @@ listOf("bootStartScripts", "bootDistZip", "bootDistTar", "installBootDist", "boo
 
 // `run` starts in the installed distribution (the server resolves ./config, ./data, ./log against the working dir);
 // installDist is a Sync, so server-written and operator-added files must be preserved.
+val serverFiles = listOf("log/**", "data/geodata/**", "config/hexid.txt", "config/ipconfig.xml")
 val installDist = tasks.named<Sync>("installDist") {
     preserve {
-        include("log/**", "data/geodata/**")
+        include(serverFiles)
     }
 }
 
@@ -85,7 +86,7 @@ tasks.named<JavaExec>("run") {
 // The tests run in a copy, so what a test run writes (logs, config/hexid.txt) never reaches the distribution or the image.
 val testDistribution = tasks.register<Sync>("testDistribution") {
     from(installDist) {
-        exclude("data/geodata/**", "log/**")
+        exclude(serverFiles)
     }
     into(layout.buildDirectory.dir("test-distribution"))
 }
