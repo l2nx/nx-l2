@@ -184,6 +184,7 @@ public final class PlayerWorldEntry {
         QuestLog.show(player);
         showItsStanding(player);
         showWhatItCanDo(player);
+        greet(player);
     }
 
     private static void showItself(Player player) {
@@ -215,6 +216,11 @@ public final class PlayerWorldEntry {
             Recommendations.show(player);
         }
         player.tell(new MailContactsShown(player.getContactList().getAllContacts()));
+    }
+
+    private static void greet(Player player) {
+        player.tell(MessageKey.WELCOME_TO_THE_WORLD_OF_LINEAGE_II);
+        SevenSigns.getInstance().sendCurrentPeriodMsg(player);
     }
 
     private static void enterWorld(Player player, List<Inet4Address> route) {
@@ -413,9 +419,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        player.tell(MessageKey.WELCOME_TO_THE_WORLD_OF_LINEAGE_II);
-
-        SevenSigns.getInstance().sendCurrentPeriodMsg(player);
+        greet(player);
         AnnouncementsTable.getInstance().showAnnouncements(player);
 
         if ((ServerConfig.SERVER_RESTART_SCHEDULE_ENABLED) && (ServerConfig.SERVER_RESTART_SCHEDULE_MESSAGE)) {

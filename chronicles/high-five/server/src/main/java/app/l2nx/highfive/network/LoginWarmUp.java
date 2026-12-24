@@ -31,7 +31,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Logs a character in that does not exist, before the port opens. Otherwise the first player pays for it in the middle of a
- * pass: the JVM makes the class of a lambda when its line first runs, and a login has more than two hundred of them.
+ * pass: the JVM makes the class of a lambda when its line first runs, and a login has more than two hundred of them. The
+ * first message to a player builds the tables of all messages, 160 ms and more.
  *
  * <p>The character is built from rows as a real one and shown to a client of each protocol. It never enters the world, is not
  * registered for saves, and nothing of it is left.
