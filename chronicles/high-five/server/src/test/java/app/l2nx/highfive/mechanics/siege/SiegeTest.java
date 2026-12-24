@@ -12,10 +12,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.SiegeManager;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -49,6 +51,7 @@ class SiegeTest {
 
     private final Castle castle = mock(Castle.class);
     private final SiegeManager sieges = mock(SiegeManager.class);
+    private final Map<Integer, SiegeClanType> registered = new LinkedHashMap<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     private Siege siege;
@@ -59,7 +62,6 @@ class SiegeTest {
         bind(SiegeManager.class, SiegeManager::getInstance, sieges);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         when(castle.getOwnerId()).thenReturn(OWNER);
-        final Map<Integer, SiegeClanType> registered = new LinkedHashMap<>();
         registered.put(ATTACKER, SiegeClanType.ATTACKER);
         registered.put(DEFENDER, SiegeClanType.DEFENDER);
         registered.put(PENDING, SiegeClanType.DEFENDER_PENDING);
@@ -109,6 +111,78 @@ class SiegeTest {
             WorldLoopExtension.runInPass(() -> siege.removeDissolvedClan(ATTACKER));
 
             verify(sieges).deleteSiegeClan(CASTLE_ID, ATTACKER);
+        }
+    }
+
+    /** By a game master, whose word needs no other. */
+    @Nested
+    class RegisterDefender {
+        private final Player leader = mock(Player.class);
+        private final Clan clan = mock(Clan.class);
+
+        @BeforeEach
+        void theLeaderOfAClan() {
+            when(leader.getClan()).thenReturn(clan);
+            when(sieges.getDefenderMaxClans()).thenReturn(500);
+        }
+
+        @Test
+        void registerDefender_shouldPutANewClanOnTheSide() {
+            when(clan.getId()).thenReturn(UNREGISTERED);
+            when(sieges.saveSiegeClan(CASTLE_ID, UNREGISTERED, SiegeClanType.DEFENDER))
+                    .thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> siege.registerDefender(leader, true));
+
+            assertThat(sides())
+                    .containsExactly(
+                            "attack [" + ATTACKER + "]",
+                            "defend " + List.of(OWNER, DEFENDER, UNREGISTERED),
+                            "wait [" + PENDING + "]");
+        }
+
+        @Test
+        void registerDefender_shouldTakeAClanThatWaitsForTheOwner_andLeaveItNowhereElse() {
+            final ClanTable clans = mock(ClanTable.class);
+            bind(ClanTable.class, ClanTable::getInstance, clans);
+            when(clans.getClan(PENDING)).thenReturn(clan);
+            when(clan.getId()).thenReturn(PENDING);
+            when(sieges.checkIsRegistered(clan, CASTLE_ID)).thenReturn(true);
+            when(sieges.updateSiegeClanSide(CASTLE_ID, PENDING, SiegeClanType.DEFENDER))
+                    .thenAnswer(_ -> {
+                        registered.put(PENDING, SiegeClanType.DEFENDER);
+                        return true;
+                    });
+
+            WorldLoopExtension.runInPass(() -> siege.registerDefender(leader, true));
+
+            assertThat(sides())
+                    .containsExactly(
+                            "attack [" + ATTACKER + "]", "defend " + List.of(OWNER, DEFENDER, PENDING), "wait []");
+        }
+
+        @ParameterizedTest(name = "clan {0}")
+        @ValueSource(ints = {ATTACKER, DEFENDER})
+        void registerDefender_shouldLeaveAClanThatHasASideWhereItIs(int clanId) {
+            final List<String> before = sides();
+            when(clan.getId()).thenReturn(clanId);
+            when(sieges.checkIsRegistered(clan, CASTLE_ID)).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> siege.registerDefender(leader, true));
+
+            assertThat(sides()).isEqualTo(before);
+            verify(leader).tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
+        }
+
+        private List<String> sides() {
+            return WorldLoopExtension.callInPass(() -> List.of(
+                    "attack " + ids(siege.getAttackerClans()),
+                    "defend " + ids(siege.getDefenderClans()),
+                    "wait " + ids(siege.getDefenderWaitingClans())));
+        }
+
+        private static List<Integer> ids(Collection<SiegeClan> clans) {
+            return clans.stream().map(SiegeClan::getClanId).toList();
         }
     }
 
