@@ -8,9 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,13 +35,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 
 /** A link that opened a list by itself would ask nobody whether the player still belongs to the castle or the fortress. */
 @ExtendWith(WorldLoopExtension.class)
@@ -54,14 +50,17 @@ class ResidenceMultisellsTest {
     private static final int CLAN_ID = 268_439_090;
     private static final int COURT_MAGICIAN_OF_GLUDIO = 35648;
 
-    static Stream<Arguments> castles() {
+    private static final int SUPPORT_UNIT_CAPTAIN_OF_SHANTY = 35662;
+
+    static Stream<Arguments> residences() {
         return Stream.of(
                 Arguments.of(CastleBlacksmith.class, ShopTerms.CASTLE_BLACKSMITH, 9),
-                Arguments.of(CastleCourtMagician.class, ShopTerms.COURT_MAGICIAN, 4));
+                Arguments.of(CastleCourtMagician.class, ShopTerms.COURT_MAGICIAN, 4),
+                Arguments.of(SupportUnitCaptain.class, ShopTerms.SUPPORT_UNIT_CAPTAIN, 4));
     }
 
     @ParameterizedTest(name = "{1}")
-    @MethodSource("castles")
+    @MethodSource("residences")
     void everyListOfAPage_shouldBeOpenedByTheScript_withItsTerms(Class<?> type, ShopTerms terms, int links)
             throws IOException {
         final List<ListLink> found = linksOf(type.getSimpleName());
@@ -93,8 +92,11 @@ class ResidenceMultisellsTest {
     }
 
     private static Script scriptOf(Class<?> type, Multisells multisells) {
-        return type == CastleBlacksmith.class
-                ? new CastleBlacksmith(multisells)
+        if (type == CastleBlacksmith.class) {
+            return new CastleBlacksmith(multisells);
+        }
+        return type == SupportUnitCaptain.class
+                ? new SupportUnitCaptain(mock(Items.class), multisells, mock(SkillLearning.class))
                 : new CastleCourtMagician(
                         mock(Items.class),
                         multisells,
@@ -103,34 +105,12 @@ class ResidenceMultisellsTest {
                         mock(Movements.class));
     }
 
-    /** The pages of the blacksmiths begin with their id, the court magicians share theirs. */
+    /** The pages of the blacksmiths begin with their id, the others share theirs. */
     private static int npcOf(String page) {
-        return page.startsWith("courtmagician") ? COURT_MAGICIAN_OF_GLUDIO : Integer.parseInt(page.split("-")[0]);
-    }
-
-    @Test
-    void everyListOfTheSupportUnitCaptain_shouldBeOpenedByTheScript_withItsTerms() throws IOException {
-        final SupportUnitCaptain script = mock(SupportUnitCaptain.class, CALLS_REAL_METHODS);
-        final Npc npc = mock(Npc.class);
-        ownByTheClan(npc);
-        final Player member = mock(Player.class);
-        belongTo(member, CLAN_ID);
-        final Player stranger = mock(Player.class);
-        belongTo(stranger, CLAN_ID + 1);
-        final List<ListLink> found = linksOf("SupportUnitCaptain");
-        assertThat(found).hasSize(4);
-
-        for (ListLink link : found) {
-            final Multisells multisells = mock(Multisells.class);
-            try (MockedStatic<Multisells> statics = mockStatic(Multisells.class)) {
-                statics.when(Multisells::getInstance).thenReturn(multisells);
-                WorldLoopExtension.runInPass(() -> script.onEvent(link.event(), npc, member));
-            }
-
-            verify(multisells).open(npc, member, link.list(), link.onlyOwnItems(), ShopTerms.SUPPORT_UNIT_CAPTAIN);
+        if (page.startsWith("courtmagician")) {
+            return COURT_MAGICIAN_OF_GLUDIO;
         }
-        assertThat(WorldLoopExtension.<String>callInPass(() -> script.onFirstTalk(npc, stranger)))
-                .isNotEqualTo(WorldLoopExtension.<String>callInPass(() -> script.onFirstTalk(npc, member)));
+        return page.startsWith("unitcaptain") ? SUPPORT_UNIT_CAPTAIN_OF_SHANTY : Integer.parseInt(page.split("-")[0]);
     }
 
     /** @param event the text of the link after the name of the script */
