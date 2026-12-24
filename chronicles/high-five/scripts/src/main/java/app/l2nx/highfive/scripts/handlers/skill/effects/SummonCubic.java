@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.templates.CubicTemplate;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -45,8 +44,8 @@ public class SummonCubic extends AbstractEffect {
     private final int cubicMaxCount;
     private final int cubicSkillChance;
 
-    public SummonCubic(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public SummonCubic(StatSet set, StatSet params) {
+        super(set, params);
         cubicId = params.getInt("cubicId", -1);
         cubicLevel = params.getInt("cubicLvl", params.getInt("cubicSkillLevel", 0));
         cubicPower = params.getInt("cubicPower", 0);

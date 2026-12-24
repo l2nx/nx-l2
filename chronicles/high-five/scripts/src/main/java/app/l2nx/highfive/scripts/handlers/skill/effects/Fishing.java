@@ -43,7 +43,6 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -61,8 +60,8 @@ public class Fishing extends AbstractEffect {
     private static final int MIN_BAIT_DISTANCE = 90;
     private static final int MAX_BAIT_DISTANCE = 250;
 
-    public Fishing(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Fishing(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

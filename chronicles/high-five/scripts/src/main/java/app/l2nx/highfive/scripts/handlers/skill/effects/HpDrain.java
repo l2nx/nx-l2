@@ -24,7 +24,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.enums.ShotType;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -40,8 +39,8 @@ import app.l2nx.highfive.world.combat.Hostility;
 public class HpDrain extends DamageEffect {
     private final double power;
 
-    public HpDrain(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public HpDrain(StatSet set, StatSet params) {
+        super(set, params);
 
         power = params.getDouble("power", 0);
     }

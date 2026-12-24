@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -34,8 +33,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author UnAfraid
  */
 public class OutpostDestroy extends AbstractEffect {
-    public OutpostDestroy(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public OutpostDestroy(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

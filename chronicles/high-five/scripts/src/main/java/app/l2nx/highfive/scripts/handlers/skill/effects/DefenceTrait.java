@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.stat.CreatureStat;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.TraitType;
@@ -39,8 +38,8 @@ import lombok.extern.slf4j.Slf4j;
 public class DefenceTrait extends AbstractEffect {
     private final Map<TraitType, Float> defenceTraits = new EnumMap<>(TraitType.class);
 
-    public DefenceTrait(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public DefenceTrait(StatSet set, StatSet params) {
+        super(set, params);
 
         if (params.isEmpty()) {
             log.warn("Must have parameters.");

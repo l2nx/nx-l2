@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -42,8 +41,8 @@ import java.util.Collection;
  * @author Zoey76
  */
 public class ConvertItem extends AbstractEffect {
-    public ConvertItem(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public ConvertItem(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override
