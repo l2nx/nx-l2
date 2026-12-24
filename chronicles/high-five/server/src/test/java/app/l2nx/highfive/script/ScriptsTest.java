@@ -25,6 +25,7 @@ import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -182,6 +183,25 @@ class ScriptsTest {
         assertThat(came).containsExactly(new ZoneVisit(traveller, zoneId));
         assertThat(left).containsExactly(new ZoneVisit(traveller, zoneId));
         assertThat(mistakes).singleElement().asString().contains("no zone 7");
+    }
+
+    @Test
+    void calledForHelp_shouldNameWhoCallsAndWhoStruck() {
+        final Npc helper = mock(Npc.class);
+        final Npc caller = mock(Npc.class);
+        final Player attacker = mock(Player.class);
+        final List<CallForHelp> calls = new ArrayList<>();
+        final Scripts several = new Scripts(new ScriptGuard(meters));
+
+        WorldLoopExtension.runInPass(() -> {
+            several.register(on -> on.npc(NPC).calledForHelp(calls::add), "", new ArrayList<>());
+            several.react();
+            template.getListeners(EventType.ON_ATTACKABLE_FACTION_CALL)
+                    .forEach(listener ->
+                            listener.executeEvent(new OnAttackableFactionCall(helper, caller, attacker, true), null));
+        });
+
+        assertThat(calls).containsExactly(new CallForHelp(helper, caller, attacker, true));
     }
 
     private void click(int npcId, String event) {
