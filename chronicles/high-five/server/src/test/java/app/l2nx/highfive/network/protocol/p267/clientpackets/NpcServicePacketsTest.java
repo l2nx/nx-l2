@@ -90,7 +90,6 @@ class NpcServicePacketsTest {
         return Stream.of(
                 Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3),
                 Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4),
-                Arguments.of(NpcService.SIEGE_REGISTRATION, new RequestConfirmSiegeWaitingList(), 3),
                 Arguments.of(NpcService.TERRITORY_WAR_REGISTRATION, new RequestJoinDominionWar(), 3));
     }
 
@@ -131,7 +130,7 @@ class NpcServicePacketsTest {
     private List<String> touched() {
         final Stream<String> ofThePlayer = mockingDetails(player).getInvocations().stream()
                 .map(call -> call.getMethod().getName())
-                .filter(Set.of("checkItemManipulation", "hasPremiumItems", "getClan")::contains);
+                .filter(Set.of("checkItemManipulation", "hasPremiumItems")::contains);
         final Stream<String> ofTheServices = Stream.of(inventory, auctions, territories)
                 .flatMap(mock -> mockingDetails(mock).getInvocations().stream())
                 .map(call -> call.getMethod().getName());

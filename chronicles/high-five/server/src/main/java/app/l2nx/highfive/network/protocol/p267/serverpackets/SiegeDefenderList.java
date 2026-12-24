@@ -19,11 +19,10 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.DefenderStandings;
+import app.l2nx.highfive.siege.view.SiegeClanView;
+import app.l2nx.highfive.siege.view.SiegeDefendersShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
@@ -50,79 +49,33 @@ import app.l2nx.network.codec.PacketWriter;
  * @author KenM
  */
 public class SiegeDefenderList extends ServerPacket {
-    private final Castle castle;
+    private final SiegeDefendersShown event;
 
-    public SiegeDefenderList(Castle castle) {
-        this.castle = castle;
+    public SiegeDefenderList(SiegeDefendersShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CASTLE_SIEGE_DEFENDER_LIST.writeId(this, buffer);
-        buffer.writeInt(castle.getResidenceId());
-        buffer.writeInt(0); // 0
-        buffer.writeInt(1); // 1
-        buffer.writeInt(0); // 0
-        final int size = castle.getSiege().getDefenderClans().size()
-                + castle.getSiege().getDefenderWaitingClans().size();
-        if (size > 0) {
-            Clan clan;
-            buffer.writeInt(size);
-            buffer.writeInt(size);
-
-            // Listing the Lord and the approved clans.
-            for (SiegeClan siegeclan : castle.getSiege().getDefenderClans()) {
-                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                if (clan == null) {
-                    continue;
-                }
-
-                buffer.writeInt(clan.getId());
-                buffer.writeString(clan.getName());
-                buffer.writeString(clan.getLeaderName());
-                buffer.writeInt(clan.getCrestId());
-                buffer.writeInt(0); // signed time (seconds) (not storated by L2J)
-                switch (siegeclan.getType()) {
-                    case OWNER: {
-                        buffer.writeInt(1); // owner
-                        break;
-                    }
-                    case DEFENDER_PENDING: {
-                        buffer.writeInt(2); // approved
-                        break;
-                    }
-                    case DEFENDER: {
-                        buffer.writeInt(3); // waiting approved
-                        break;
-                    }
-                    default: {
-                        buffer.writeInt(0);
-                        break;
-                    }
-                }
-
-                buffer.writeInt(clan.getAllyId());
-                buffer.writeString(clan.getAllyName());
-                buffer.writeString(""); // AllyLeaderName
-                buffer.writeInt(clan.getAllyCrestId());
-            }
-
-            for (SiegeClan siegeclan : castle.getSiege().getDefenderWaitingClans()) {
-                clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-                buffer.writeInt(clan.getId());
-                buffer.writeString(clan.getName());
-                buffer.writeString(clan.getLeaderName());
-                buffer.writeInt(clan.getCrestId());
-                buffer.writeInt(0); // signed time (seconds) (not storated by L2J)
-                buffer.writeInt(2); // waiting approval
-                buffer.writeInt(clan.getAllyId());
-                buffer.writeString(clan.getAllyName());
-                buffer.writeString(""); // AllyLeaderName
-                buffer.writeInt(clan.getAllyCrestId());
-            }
-        } else {
-            buffer.writeInt(0);
-            buffer.writeInt(0);
+        buffer.writeInt(event.castleId());
+        buffer.writeInt(0);
+        buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(event.clans().size());
+        buffer.writeInt(event.clans().size());
+        for (SiegeDefendersShown.Defender defender : event.clans()) {
+            final SiegeClanView clan = defender.clan();
+            buffer.writeInt(clan.clanId());
+            buffer.writeString(clan.name());
+            buffer.writeString(clan.leader());
+            buffer.writeInt(clan.crestId());
+            buffer.writeInt(0); // when it was registered: not kept
+            buffer.writeInt(DefenderStandings.of(defender.standing()));
+            buffer.writeInt(clan.allianceId());
+            buffer.writeString(clan.allianceName());
+            buffer.writeString(null); // the leader of the alliance
+            buffer.writeInt(clan.allianceCrestId());
         }
     }
 }

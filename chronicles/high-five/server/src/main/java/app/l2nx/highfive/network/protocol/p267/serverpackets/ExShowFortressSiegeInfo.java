@@ -19,93 +19,31 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.siege.view.FortressSiegeShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author KenM
  */
 public class ExShowFortressSiegeInfo extends ServerPacket {
-    private final int fortId;
-    private final int size;
-    private final int csize;
-    private final int csize2;
+    private final FortressSiegeShown event;
 
-    /**
-     * @param fort
-     */
-    public ExShowFortressSiegeInfo(Fort fort) {
-        fortId = fort.getResidenceId();
-        size = fort.getFortSize();
-        final List<FortSpawnHolder> commanders = FortSiegeManager.getInstance().getCommanderSpawnList(fortId);
-        csize = ((commanders == null) ? 0 : commanders.size());
-        csize2 = fort.getSiege().getCommanderCount();
+    public ExShowFortressSiegeInfo(FortressSiegeShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_FORTRESS_SIEGE_INFO.writeId(this, buffer);
-        buffer.writeInt(fortId); // Fortress Id
-        buffer.writeInt(size); // Total Barracks Count
-        if (csize > 0) {
-            switch (csize) {
-                case 3: {
-                    switch (csize2) {
-                        case 0: {
-                            buffer.writeInt(3);
-                            break;
-                        }
-                        case 1: {
-                            buffer.writeInt(2);
-                            break;
-                        }
-                        case 2: {
-                            buffer.writeInt(1);
-                            break;
-                        }
-                        case 3: {
-                            buffer.writeInt(0);
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case 4: // TODO: change 4 to 5 once control room supported
-                {
-                    switch (csize2) {
-                        // TODO: once control room supported, update writeInt(0x0x) to support 5th room
-                        case 0: {
-                            buffer.writeInt(5);
-                            break;
-                        }
-                        case 1: {
-                            buffer.writeInt(4);
-                            break;
-                        }
-                        case 2: {
-                            buffer.writeInt(3);
-                            break;
-                        }
-                        case 3: {
-                            buffer.writeInt(2);
-                            break;
-                        }
-                        case 4: {
-                            buffer.writeInt(1);
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-        } else {
-            for (int i = 0; i < size; i++) {
-                buffer.writeInt(0);
-            }
+        buffer.writeInt(event.fortressId());
+        buffer.writeInt(event.barracks());
+        if (event.taken() != null) {
+            buffer.writeInt(event.taken());
+            return;
+        }
+        for (int i = 0; i < event.barracks(); i++) {
+            buffer.writeInt(0);
         }
     }
 }

@@ -136,6 +136,7 @@ import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
+import app.l2nx.highfive.network.protocol.SiegeDecoders;
 import app.l2nx.highfive.network.protocol.TryOnDecoders;
 import app.l2nx.highfive.network.protocol.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
@@ -229,6 +230,12 @@ import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
+import app.l2nx.highfive.siege.command.ChangeSiegeEntry;
+import app.l2nx.highfive.siege.command.ChooseSiegeTime;
+import app.l2nx.highfive.siege.command.DecideSiegeDefender;
+import app.l2nx.highfive.siege.command.ShowFortressSieges;
+import app.l2nx.highfive.siege.command.ShowSiegeAttackers;
+import app.l2nx.highfive.siege.command.ShowSiegeDefenders;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
@@ -299,6 +306,12 @@ public final class P267Inbound {
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
     private static final int NAME_PET = 0x93;
+    private static final int SHOW_SIEGE_ATTACKERS = 0xAB;
+    private static final int SHOW_SIEGE_DEFENDERS = 0xAC;
+    private static final int CHANGE_SIEGE_ENTRY = 0xAD;
+    private static final int DECIDE_SIEGE_DEFENDER = 0xAE;
+    private static final int CHOOSE_SIEGE_TIME = 0xAF;
+    private static final int SHOW_FORTRESS_SIEGES = 0x3F;
     private static final int CHALLENGE_TO_DUEL = 0x1B;
     private static final int ANSWER_DUEL_CHALLENGE = 0x1C;
     private static final int SURRENDER_DUEL = 0x45;
@@ -538,13 +551,7 @@ public final class P267Inbound {
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
         // Whole lists.
-        for (ClientPackets list : new ClientPackets[] {
-            ClientPackets.REQUEST_SIEGE_ATTACKER_LIST,
-            ClientPackets.REQUEST_SIEGE_DEFENDER_LIST,
-            ClientPackets.REQUEST_SSQ_STATUS
-        }) {
-            table.extraCost(list.getPacketId(), COSTLY);
-        }
+        table.extraCost(ClientPackets.REQUEST_SSQ_STATUS.getPacketId(), COSTLY);
         for (ExClientPackets list : new ExClientPackets[] {
             ExClientPackets.REQUEST_KEY_MAPPING,
             ExClientPackets.REQUEST_EX_OLYMPIAD_MATCH_LIST_REFRESH,
@@ -675,6 +682,12 @@ public final class P267Inbound {
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(SHOW_SIEGE_ATTACKERS, ShowSiegeAttackers.class, SiegeDecoders::attackers);
+        table.command(SHOW_SIEGE_DEFENDERS, ShowSiegeDefenders.class, SiegeDecoders::defenders);
+        table.command(CHANGE_SIEGE_ENTRY, ChangeSiegeEntry.class, SiegeDecoders::changeEntry);
+        table.command(DECIDE_SIEGE_DEFENDER, DecideSiegeDefender.class, SiegeDecoders::decideDefender);
+        table.command(CHOOSE_SIEGE_TIME, ChooseSiegeTime.class, SiegeDecoders::chooseTime);
+        table.exCommand(SHOW_FORTRESS_SIEGES, ShowFortressSieges.class, SiegeDecoders::fortresses);
         table.exCommand(CHALLENGE_TO_DUEL, ChallengeToDuel.class, DuelDecoders::challenge);
         table.exCommand(ANSWER_DUEL_CHALLENGE, AnswerDuelChallenge.class, DuelDecoders::answer);
         table.exCommand(SURRENDER_DUEL, SurrenderDuel.class, DuelDecoders::surrender);

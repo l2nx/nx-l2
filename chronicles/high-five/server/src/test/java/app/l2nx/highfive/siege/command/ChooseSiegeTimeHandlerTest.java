@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.siege.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CastleManager;
@@ -25,8 +26,7 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import java.time.Instant;
 import java.util.Calendar;
 import java.util.List;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,19 +42,19 @@ import org.mockito.MockedStatic;
 @ResourceLock("FeatureConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestSetCastleSiegeTimeTest {
+class ChooseSiegeTimeHandlerTest {
     private static final int CLAN = 268_439_080;
     private static final int OTHER_CLAN = 268_439_081;
     private static final int GIRAN = 3;
 
-    @ParameterizedTest(name = "castle of clan {0}: {1}")
-    @CsvSource({CLAN + ", true", OTHER_CLAN + ", false", "0, false"})
-    void run_shouldGoOn_onlyForTheLeaderOfTheClanThatOwnsTheCastle(int ownerId, boolean goesOn) {
+    @ParameterizedTest(name = "castle of clan {0}, its leader {1}: {2}")
+    @CsvSource({CLAN + ", true, true", CLAN + ", false, false", OTHER_CLAN + ", true, false", "0, true, false"})
+    void handle_shouldGoOn_onlyForTheLeaderOfTheClanThatOwnsTheCastle(int ownerId, boolean leads, boolean goesOn) {
         final Castle castle = mock(Castle.class);
         when(castle.getOwnerId()).thenReturn(ownerId);
         when(castle.isTimeRegistrationOver()).thenReturn(true);
 
-        send(castle, 1_000);
+        send(castle, leads, 1_000);
 
         verify(castle, times(goesOn ? 1 : 0)).isTimeRegistrationOver();
     }
@@ -62,7 +62,7 @@ class RequestSetCastleSiegeTimeTest {
     /** The window offers 16:00 and 20:00. */
     @ParameterizedTest(name = "{0}:00 of the siege day")
     @CsvSource({"16, 1", "20, 1", "4, 0", "17, 0"})
-    void run_shouldTakeOnlyAnHourTheWindowOffers(int hour, int taken) {
+    void handle_shouldTakeOnlyAnHourTheWindowOffers(int hour, int taken) {
         final List<Integer> offered = FeatureConfig.SIEGE_HOUR_LIST;
         FeatureConfig.SIEGE_HOUR_LIST = List.of(16, 20);
         try {
@@ -73,7 +73,7 @@ class RequestSetCastleSiegeTimeTest {
             when(castle.getSiegeDate()).thenReturn(WorldLoopExtension.callInPass(() -> siegeDay(18)));
             when(castle.getSiege()).thenReturn(mock(Siege.class));
 
-            send(castle, chosen);
+            send(castle, true, chosen);
 
             verify(castle, times(taken)).setSiegeDate(chosen);
         } finally {
@@ -88,31 +88,26 @@ class RequestSetCastleSiegeTimeTest {
         return day;
     }
 
-    private static void send(Castle castle, long chosen) {
+    private static void send(Castle castle, boolean leads, long chosen) {
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastleById(GIRAN)).thenReturn(castle);
         final Player leader = mock(Player.class);
         when(leader.getClanId()).thenReturn(CLAN);
-        when(leader.isClanLeader()).thenReturn(true);
+        when(leader.isClanLeader()).thenReturn(leads);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(leader);
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(GIRAN).writeIntLE((int) (chosen / 1_000));
-        final RequestSetCastleSiegeTime packet = new RequestSetCastleSiegeTime();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-
+        when(leader.getClient()).thenReturn(client);
         try (MockedStatic<CastleManager> residences = mockStatic(CastleManager.class);
+                MockedStatic<ClanTable> clans = mockStatic(ClanTable.class);
                 MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
                 MockedStatic<World> _ = mockStatic(World.class)) {
             residences.when(CastleManager::getInstance).thenReturn(castles);
+            clans.when(ClanTable::getInstance).thenReturn(mock(ClanTable.class));
             services.when(() -> NpcServices.admits(eq(leader), any(), any())).thenReturn(true);
-            WorldLoopExtension.runInPass(packet::run);
+            WorldLoopExtension.runInPass(() -> new ChooseSiegeTimeHandler()
+                    .handle(leader, new ChooseSiegeTime(GIRAN, Instant.ofEpochMilli(chosen))));
         }
     }
 }
