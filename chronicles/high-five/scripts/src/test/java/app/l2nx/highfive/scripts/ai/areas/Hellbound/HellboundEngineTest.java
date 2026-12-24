@@ -6,7 +6,6 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -16,9 +15,11 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ class HellboundEngineTest {
 
     @BeforeEach
     void setUp() {
+        ServerValuesFixture.startEmpty();
         ReflectionTestUtils.setField(engine, "turns", new InTurns());
         when(spawns.getSpawns()).thenReturn(List.of(upToFour, fromFive));
         when(spawns.getSpawnMinLevel(upToFour)).thenReturn(1);
@@ -56,7 +58,7 @@ class HellboundEngineTest {
     }
 
     @Test
-    void doSpawn_shouldSendAwayThoseOfTheOldLevel_andBringThoseOfTheNew() {
+    void level_shouldSendAwayThoseOfTheOldLevel_andBringThoseOfTheNew() {
         change(5);
 
         verify(standing).deleteMe();
@@ -66,7 +68,17 @@ class HellboundEngineTest {
     }
 
     @Test
-    void doSpawn_shouldBringBackThoseOfTheFirstLevel_whenItChangesTwiceBeforeTheirTurn() {
+    void level_shouldLeaveTheBodyOfItsBossToTheHunters() {
+        when(standing.isDead()).thenReturn(true);
+
+        change(5);
+
+        verify(standing, never()).deleteMe();
+        verify(upToFour).stopRespawn();
+    }
+
+    @Test
+    void level_shouldBringBackThoseOfTheFirstLevel_whenItChangesTwiceBeforeTheirTurn() {
         change(5, 4);
 
         verify(standing).deleteMe();
@@ -83,8 +95,8 @@ class HellboundEngineTest {
             health.when(() -> Health.fillHpMp(any())).thenAnswer(_ -> null);
             WorldLoopExtension.runInPass(() -> {
                 for (int level : levels) {
-                    doReturn(level).when(engine).getLevel();
-                    ReflectionTestUtils.invokeMethod(engine, "doSpawn");
+                    new Hellbound().setLevel(level);
+                    ReflectionTestUtils.invokeMethod(engine, "moveInhabitants");
                 }
             });
             work.end();

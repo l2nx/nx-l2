@@ -10,18 +10,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** Tells the scripts what has happened, in the order in which they came to listen. */
 @Component
-@RequiredArgsConstructor
 class WorldFacts {
+    // TODO: static bridge for the old scripts, which are no beans; delete with the last of them (#384).
+    private static WorldFacts current;
+
     private final ScriptGuard guard;
     private final Map<Class<? extends WorldFact>, List<Listener>> listeners = new HashMap<>();
 
     private record Listener(String script, Consumer<WorldFact> handler) {}
+
+    WorldFacts(ScriptGuard guard) {
+        this.guard = guard;
+        current = this;
+    }
+
+    static WorldFacts current() {
+        return current;
+    }
 
     <F extends WorldFact> void listen(String script, Class<F> type, Consumer<F> handler) {
         WorldPartition.assertOwner();

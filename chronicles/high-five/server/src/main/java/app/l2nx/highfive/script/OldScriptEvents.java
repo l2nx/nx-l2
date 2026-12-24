@@ -30,11 +30,17 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.model.LastScriptNpc;
+import java.util.function.Consumer;
 
 /** Events of the scripts that do not register their reactions yet. */
 // TODO: delete with the last of them (#384).
 public final class OldScriptEvents {
     private OldScriptEvents() {}
+
+    /** As {@link ScriptRegistration#happened}, before the scripts that register their reactions. */
+    public static <F extends WorldFact> void happened(Quest script, Class<F> type, Consumer<F> handler) {
+        WorldFacts.current().listen(script.getName(), type, handler);
+    }
 
     /** The next event without an NPC of its own is about this one. */
     public static void turnTo(Player player, Npc npc) {

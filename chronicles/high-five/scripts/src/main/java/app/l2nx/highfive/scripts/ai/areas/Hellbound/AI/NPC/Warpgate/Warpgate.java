@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.Radar;
@@ -36,7 +37,6 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.script.ZoneVisit;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound.Q00130_PathToHellbound;
 import app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot.Q00133_ThatsBloodyHot;
 import app.l2nx.highfive.world.movement.Movements;
@@ -61,12 +61,12 @@ public final class Warpgate implements Script {
     private final Items items;
     private final Timers timers;
     private final Movements movements;
+    private final Hellbound hellbound;
 
     @Override
     public void register(ScriptRegistration on) {
         on.npc(WARPGATES)
-                .firstTalk(talk ->
-                        talk.open(HellboundEngine.getInstance().isLocked() ? "Warpgate-01.html" : "Warpgate-02.html"))
+                .firstTalk(talk -> talk.open(hellbound.isLocked() ? "Warpgate-01.html" : "Warpgate-02.html"))
                 .link("enter", this::enter);
         on.zone(HELLBOUND).enter(this::receive);
     }

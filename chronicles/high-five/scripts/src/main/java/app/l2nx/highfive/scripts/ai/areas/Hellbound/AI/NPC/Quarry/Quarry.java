@@ -29,9 +29,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.QuestGuard;
 import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.world.combat.Disposition;
 
 /**
@@ -39,6 +39,8 @@ import app.l2nx.highfive.world.combat.Disposition;
  * @author DS, GKR
  */
 public class Quarry extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int SLAVE = 32299;
 
@@ -114,7 +116,7 @@ public class Quarry extends Script {
 
                     npc.setDisposition(Disposition.PEACEFUL);
                     npc.getSpawn().decreaseCount(npc);
-                    HellboundEngine.getInstance().updateTrust(TRUST, true);
+                    HELLBOUND.addTrust(TRUST);
                     npc.deleteMe();
                 }
             }
@@ -133,7 +135,7 @@ public class Quarry extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        if (HellboundEngine.getInstance().getLevel() != 5) {
+        if (HELLBOUND.level() != 5) {
             return "32299.htm";
         }
 
@@ -153,7 +155,7 @@ public class Quarry extends Script {
                     && !npc.isDead()
                     && !npc.isDecayed()
                     && (npc.getAI().getIntention() == Intention.FOLLOW)
-                    && (HellboundEngine.getInstance().getLevel() == 5)) {
+                    && (HELLBOUND.level() == 5)) {
                 startQuestTimer("DECAY", 1000, npc, null);
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_THE_RESCUE_IT_S_A_SMALL_GIFT);
             }
