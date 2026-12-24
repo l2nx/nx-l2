@@ -85,7 +85,11 @@ jobs:
       - run: ./gradlew :tools:load:app:crashTest --test-dry-run
       - run: |
           ./gradlew --stop
-          tar -cf "$RUNNER_TEMP/crash-classes.tar" --exclude='*.lock' -C ~/.gradle caches wrapper
+          cd ~/.gradle
+          # By name, not all but some: anybody can download it, and Gradle keeps the key of its configuration cache in there too.
+          tar -cf "$RUNNER_TEMP/crash-classes.tar" --exclude='*.lock' wrapper/dists \
+            caches/modules-2 caches/jars-* caches/build-cache-1 \
+            caches/*/{dependencies-accessors,generated-gradle-jars,groovy-dsl,kotlin-dsl,transforms}
           ls -l "$RUNNER_TEMP/crash-classes.tar"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
