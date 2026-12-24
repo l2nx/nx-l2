@@ -114,5 +114,22 @@ class PlayerPortTest {
                 world.verify(() -> World.updateVisibility(trap));
             }
         }
+
+        /** In a crowd that asks thousands of viewers who forget the player right after. */
+        @Test
+        void setParty_shouldAskNobodyWhoSeesThePlayer_whenItLeavesTheGame() {
+            final Trap trap = mock(Trap.class);
+
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                WorldLoopExtension.runInPass(() -> {
+                    player.setTrap(trap);
+                    ReflectionTestUtils.setField(player, "leftWorldAt", 1L);
+                    player.setParty(null);
+                });
+
+                world.verify(() -> World.updateVisibility(player), never());
+                world.verify(() -> World.updateVisibility(trap));
+            }
+        }
     }
 }
