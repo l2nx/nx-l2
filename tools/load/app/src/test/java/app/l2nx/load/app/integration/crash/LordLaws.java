@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
  * the price of the gates, the functions and the period of the manor that change in it. Moving adena into the treasury or out
  * of it changes nothing, nor does buying seeds of the manor ({@link ManorLaws}), and nothing that was paid
  * for goes away. A function has the end of the period that was paid in the commit that has it: a server killed after a commit
- * without it would ask for the fee again.
+ * without it would ask for the fee again. A Blood Alliance of the clan is one in the bag of the lord or its Blood Oaths, never both
+ * and never none.
  */
 final class LordLaws {
     /** The two doors of each kind of gate of the castle of Dion: the outer ones, the inner ones and the wall. */
@@ -41,6 +42,9 @@ final class LordLaws {
             2, Map.of(300, 12_000L, 400, 20_000L),
             3, Map.of(40, 45_000L, 50, 65_000L),
             4, Map.of(45, 63_000L, 50, 70_000L));
+
+    /** Blood Oaths for a Blood Alliance. */
+    static final int OATHS = 30;
 
     static final Map<Integer, String> FUNCTION_LINKS = Map.of(2, "HP", 3, "MP", 4, "XP");
 
@@ -65,6 +69,10 @@ final class LordLaws {
     private final Set<Integer> functionsWithoutAnEnd = new HashSet<>();
 
     private long treasury;
+    /** Of the clan. */
+    private long earned;
+
+    private int exchanges;
     private int purchases;
     private boolean begun;
     private String violation;
@@ -81,6 +89,8 @@ final class LordLaws {
     Commit accept(Commit commit) {
         final long before = total();
         final long funds = treasury;
+        final long bloodBefore = blood();
+        final long oathsBefore = held().getOrDefault(ClanLaws.BLOOD_OATH, 0L);
         final ManorLaws.State manorBefore = manor.state(held());
         final Map<Integer, Integer> doorsBefore = Map.copyOf(doors);
         final Map<Integer, Integer> functionsBefore = Map.copyOf(functions);
@@ -99,6 +109,12 @@ final class LordLaws {
                 broken.add(
                         "the lord, the clan, the grower and the treasury have %d adena less, and what was bought costs %d"
                                 .formatted(before - total(), paid));
+            }
+            if (blood() != bloodBefore) {
+                broken.add("Blood Alliances worth %d Blood Oaths are worth %d now".formatted(bloodBefore, blood()));
+            }
+            if (held().getOrDefault(ClanLaws.BLOOD_OATH, 0L) != oathsBefore) {
+                exchanges++;
             }
             if (!functionsWithoutAnEnd.isEmpty()) {
                 broken.add("the functions %s have no end of the period that is paid".formatted(functionsWithoutAnEnd));
@@ -165,6 +181,11 @@ final class LordLaws {
         return purchases;
     }
 
+    /** How many commits have exchanged a Blood Alliance. */
+    int exchanges() {
+        return exchanges;
+    }
+
     /** How many periods of the manor have begun. */
     int periods() {
         return manor.periods();
@@ -177,6 +198,13 @@ final class LordLaws {
 
     private long total() {
         return treasury + held().getOrDefault(SeededItems.ADENA, 0L);
+    }
+
+    /** In Blood Oaths. */
+    private long blood() {
+        final Map<Integer, Long> held = held();
+        return (earned + held.getOrDefault(ClanLaws.BLOOD_ALLIANCE, 0L)) * OATHS
+                + held.getOrDefault(ClanLaws.BLOOD_OATH, 0L);
     }
 
     private Map<Integer, Long> held() {
@@ -197,6 +225,7 @@ final class LordLaws {
             case CLANS -> {
                 if (!gone && owners.contains(row.get("leader_character_id"))) {
                     owners.add(row.get("id"));
+                    earned = Long.parseLong(row.get("blood_alliance_count"));
                 }
             }
             case CASTLES -> {

@@ -407,6 +407,7 @@ class CrashRunTest {
         shopGoods.write(gameDistribution);
         AuctionScenes.write(gameDistribution);
         HallScenes.write(gameDistribution);
+        LordScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -1348,6 +1349,7 @@ class CrashRunTest {
                 killedAtNanos);
         assertThat(stored.gates()).as("gates the lord has paid for").isNotEmpty();
         assertThat(stored.functions()).as("functions the lord has paid for").isNotEmpty();
+        assertThat(stored.oaths()).as("Blood Oaths of the lord").isPositive();
         assertLawsAndNoErrors(connection, CASTLE_LORD);
     }
 
@@ -3746,8 +3748,10 @@ class CrashRunTest {
                 .isTrue();
         assertThat(ruling.violation()).as("the laws of the lord").isEmpty();
         log.info(
-                "{} gates and functions of the castle are paid for, {} periods of its manor have begun",
+                "{} gates and functions of the castle are paid for, {} commits have exchanged Blood Alliances, {} periods of its"
+                        + " manor have begun",
                 ruling.purchases(),
+                ruling.exchanges(),
                 ruling.periods());
         assertThat(badges.hasBegun())
                 .as("the laws of the badges know the beginning")
