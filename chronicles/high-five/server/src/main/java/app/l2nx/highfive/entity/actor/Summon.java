@@ -88,7 +88,6 @@ import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -97,6 +96,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.ArrayUtils;
 
 @SingleWriter
 public abstract class Summon extends Playable {
@@ -916,7 +916,7 @@ public abstract class Summon extends Playable {
 
         // Sin eater, Big Boom, Wyvern can't attack with attack button.
         final int npcId = getId();
-        if (ArrayUtil.contains(PASSIVE_SUMMONS, npcId)) {
+        if (ArrayUtils.contains(PASSIVE_SUMMONS, npcId)) {
             owner.tell(ActionCancelled.INSTANCE);
             return false;
         }

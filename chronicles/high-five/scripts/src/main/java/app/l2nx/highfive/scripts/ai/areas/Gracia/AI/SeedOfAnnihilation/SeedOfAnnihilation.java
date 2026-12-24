@@ -31,10 +31,10 @@ import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Seed Of Annihilation AI.
@@ -195,7 +195,7 @@ public class SeedOfAnnihilation extends Script {
     @Override
     public void onSpawn(Npc npc) {
         for (SeedRegion element : regionsData) {
-            if (ArrayUtil.contains(element.elite_mob_ids, npc.getId())) {
+            if (ArrayUtils.contains(element.elite_mob_ids, npc.getId())) {
                 spawnGroupOfMinion(npc.asMonster(), getRandomEntry(element.minion_lists));
             }
         }

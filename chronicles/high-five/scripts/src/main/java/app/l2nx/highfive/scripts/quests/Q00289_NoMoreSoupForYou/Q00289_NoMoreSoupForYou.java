@@ -26,7 +26,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.Q00252_ItSmellsDelicious.Q00252_ItSmellsDelicious;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * No More Soup For You (289)
@@ -127,7 +127,7 @@ public class Q00289_NoMoreSoupForYou extends Quest {
         }
 
         final int npcId = npc.getId();
-        if (ArrayUtil.contains(MOBS, npcId)) {
+        if (ArrayUtils.contains(MOBS, npcId)) {
             collectItems(player, SOUP, 1 * RATE);
             playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }

@@ -25,7 +25,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Rise and Fall of the Elroki Tribe (643)
@@ -174,7 +174,7 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
 
         final Player partyMember = qs.getPlayer();
         final int npcId = npc.getId();
-        if (ArrayUtil.contains(MOBS1, npcId)) {
+        if (ArrayUtils.contains(MOBS1, npcId)) {
             if (getRandom(1000) < CHANCE_MOBS1) {
                 rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 2);
             } else {
@@ -184,7 +184,7 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
 
-        if (ArrayUtil.contains(MOBS2, npcId) && (getRandom(1000) < CHANCE_MOBS2)) {
+        if (ArrayUtils.contains(MOBS2, npcId) && (getRandom(1000) < CHANCE_MOBS2)) {
             rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 1);
             playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
         }
