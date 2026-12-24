@@ -457,22 +457,9 @@ public final class PlayerWorldEntry {
 
         showWhatItCanDo(player);
         try (Snapshot<Item> items = ScratchBuffers.empty()) {
-            player.getInventory()
-                    .collectItems(items, i -> i.isTimeLimitedItem() || (i.isShadowItem() && i.isEquipped()));
+            player.getInventory().collectItems(items, i -> i.isShadowItem() && i.isEquipped());
             for (Item i : items) {
-                if (i.isTimeLimitedItem()) {
-                    i.scheduleLifeTimeTask();
-                }
-
-                if (i.isShadowItem() && i.isEquipped()) {
-                    i.decreaseMana(false);
-                }
-            }
-
-            items.clear();
-            player.getWarehouse().collectItems(items, Item::isTimeLimitedItem);
-            for (Item i : items) {
-                i.scheduleLifeTimeTask();
+                i.decreaseMana(false);
             }
 
             items.clear();

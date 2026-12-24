@@ -37,7 +37,7 @@ class ItemLifeTimeTaskManagerTest {
             final Item second = mock(Item.class);
             doAnswer(_ -> {
                         manager.remove(second);
-                        return null;
+                        return true;
                     })
                     .when(first)
                     .endOfLife();

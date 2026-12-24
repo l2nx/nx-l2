@@ -421,7 +421,9 @@ public class ItemManager {
         }
     }
 
-    private static boolean destroyLoaded(Item item) {
+    /** Wherever it lies: with a player or the pet, in a warehouse, on the ground. */
+    public static boolean destroyLoaded(Item item) {
+        WorldPartition.assertOwner();
         final int ownerId = item.getOwnerId();
         final long count = item.getCount();
         return switch (item.getItemLocation()) {

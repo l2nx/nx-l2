@@ -774,7 +774,6 @@ public final class RecordedFight {
         if (World.findObject(item.getObjectId()) instanceof GroundItem ground) {
             ground.decayMe();
         }
-        item.stopAllTasks();
         LiveItems.remove(item);
     }
 

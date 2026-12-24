@@ -167,7 +167,17 @@ public class Item {
                 .mana(template.getDuration())
                 .expiresAt(instantOrNull(expiresAt))
                 .build();
-        scheduleLifeTimeTask();
+        planEndOfLife();
+    }
+
+    /** As it is stored: its time runs since it was made, also while it was not in the memory. */
+    private Item(int objectId, ItemTemplate itemTemplate, ItemRow stored, long version) {
+        this.objectId = objectId;
+        id = itemTemplate.getId();
+        template = itemTemplate;
+        row = stored;
+        this.version = version;
+        planEndOfLife();
     }
 
     public Item(int itemId) {
@@ -1080,9 +1090,7 @@ public class Item {
             return null;
         }
 
-        final Item item = new Item(objectId, template);
-        item.row = row;
-        item.version = version;
+        final Item item = new Item(objectId, template, row, version);
         if (row.augmentationId() != null) {
             item.augmentation = new Augmentation(row.augmentationId());
         }
@@ -1124,19 +1132,23 @@ public class Item {
         return getTime() - ClockBridge.wallMillis();
     }
 
-    public void endOfLife() {
+    /** @return whether it is gone: nobody can take it from a character who has not entered the game yet, for one */
+    public boolean endOfLife() {
         WorldPartition.assertOwner();
         final Player player = getOwner();
-        if (player == null) {
-            return;
+        final boolean carried =
+                (row.location() == ItemLocation.INVENTORY) || (row.location() == ItemLocation.PAPERDOLL);
+        if ((carried && (player != null)) ? !wearOut(player) : !ItemManager.destroyLoaded(this)) {
+            return false;
         }
 
-        wearOut(player);
-
-        player.tell(MessageKey.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
+        if (player != null) {
+            player.tell(MessageKey.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
+        }
+        return true;
     }
 
-    private void wearOut(Player player) {
+    private boolean wearOut(Player player) {
         if (isEquipped()) {
             for (Item item : player.getInventory().unEquipItemInSlotAndRecord(getLocationSlot())) {
                 item.unChargeAllShots();
@@ -1145,20 +1157,11 @@ public class Item {
             player.broadcastUserInfo();
         }
 
-        final ItemContainer holder =
-                row.location() == ItemLocation.WAREHOUSE ? player.getWarehouse() : player.getInventory();
-        ItemTransfers.take(ItemProcessType.DESTROY, holder, this, getCount(), player, null);
+        return ItemTransfers.take(ItemProcessType.DESTROY, player.getInventory(), this, getCount(), player, null);
     }
 
-    public void scheduleLifeTimeTask() {
-        WorldPartition.assertOwner();
-        if (!isTimeLimitedItem()) {
-            return;
-        }
-
-        if (getRemainingTime() <= 0) {
-            endOfLife();
-        } else {
+    private void planEndOfLife() {
+        if (isTimeLimitedItem()) {
             ItemLifeTimeTaskManager.getInstance().add(this, getTime());
         }
     }
@@ -1289,11 +1292,6 @@ public class Item {
         }
 
         return DEFAULT_ENCHANT_OPTIONS;
-    }
-
-    public void stopAllTasks() {
-        WorldPartition.assertOwner();
-        ItemLifeTimeTaskManager.getInstance().remove(this);
     }
 
     public ItemVariables getVariables() {
