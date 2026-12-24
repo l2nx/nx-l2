@@ -22,119 +22,37 @@
  */
 package app.l2nx.highfive.util;
 
-import app.l2nx.highfive.clock.GameTimeBucket;
-import app.l2nx.highfive.config.FloodProtectorConfig;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import io.github.bucket4j.Bucket;
-import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Collection of flood protectors for single player.
- * @author fordfrog, Mobius
+ * What one client may do how often. Whoever goes over a limit is refused that action and nothing else happens to it; who
+ * floods the server with packets is disconnected by the network.
  */
+@RequiredArgsConstructor
 public class FloodProtectors {
-    private final FloodProtectorAction useItem;
-    private final FloodProtectorAction rollDice;
-    private final FloodProtectorAction itemPetSummon;
-    private final FloodProtectorAction heroVoice;
-    private final FloodProtectorAction globalChat;
-    private final FloodProtectorAction subclass;
-    private final FloodProtectorAction dropItem;
-    private final FloodProtectorAction serverBypass;
-    private final FloodProtectorAction multiSell;
-    private final FloodProtectorAction transaction;
-    private final FloodProtectorAction manufacture;
-    private final FloodProtectorAction characterSelect;
-    private final FloodProtectorAction itemAuction;
-    private final FloodProtectorAction playerAction;
+    private final GameClient client;
+    // Made on the world loop when first asked for: the client is made on a network thread, which has no game time.
     private final Map<PacketLimit, Bucket> limits = new EnumMap<>(PacketLimit.class);
 
-    /**
-     * Creates new instance of FloodProtectors.
-     * @param client game client for which the collection of flood protectors is being created.
-     */
-    public FloodProtectors(GameClient client) {
-        useItem = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_USE_ITEM);
-        rollDice = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_ROLL_DICE);
-        itemPetSummon = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_ITEM_PET_SUMMON);
-        heroVoice = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_HERO_VOICE);
-        globalChat = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_GLOBAL_CHAT);
-        subclass = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_SUBCLASS);
-        dropItem = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_DROP_ITEM);
-        serverBypass = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_SERVER_BYPASS);
-        multiSell = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_MULTISELL);
-        transaction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_TRANSACTION);
-        manufacture = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_MANUFACTURE);
-        characterSelect = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_CHARACTER_SELECT);
-        itemAuction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_ITEM_AUCTION);
-        playerAction = new FloodProtectorAction(client, FloodProtectorConfig.FLOOD_PROTECTOR_PLAYER_ACTION);
-    }
-
-    public boolean canUseItem() {
-        return useItem.canPerformAction() && admits(PacketLimit.USE_ITEM);
-    }
-
-    public boolean canRollDice() {
-        return rollDice.canPerformAction();
-    }
-
-    public boolean canUsePetSummonItem() {
-        return itemPetSummon.canPerformAction();
-    }
-
-    public boolean canUseHeroVoice() {
-        return heroVoice.canPerformAction();
-    }
-
-    public boolean canUseGlobalChat() {
-        return globalChat.canPerformAction();
-    }
-
-    public boolean canChangeSubclass() {
-        return subclass.canPerformAction();
-    }
-
-    public boolean canDropItem() {
-        return dropItem.canPerformAction();
-    }
-
-    public boolean canUseServerBypass() {
-        return serverBypass.canPerformAction();
-    }
-
-    public boolean canUseMultiSell() {
-        return multiSell.canPerformAction();
-    }
-
-    public boolean canPerformTransaction() {
-        return transaction.canPerformAction();
-    }
-
-    public boolean canManufacture() {
-        return manufacture.canPerformAction();
-    }
-
-    public boolean canSelectCharacter() {
-        return characterSelect.canPerformAction();
-    }
-
-    public boolean canUseItemAuction() {
-        return itemAuction.canPerformAction();
-    }
-
-    public boolean canPerformPlayerAction() {
-        return playerAction.canPerformAction();
-    }
-
     public boolean admits(PacketLimit kind) {
-        return bucketOf(kind).tryConsume(1)
-                && (!kind.isShown() || bucketOf(PacketLimit.SHOWN).tryConsume(1));
+        if (kind.isOfTheSettings() && isGameMaster()) {
+            return true;
+        }
+        return takes(kind) && (!kind.isShown() || takes(PacketLimit.SHOWN));
     }
 
-    private Bucket bucketOf(PacketLimit kind) {
-        return limits.computeIfAbsent(
-                kind, _ -> GameTimeBucket.of(kind.burst, kind.tokens, Duration.ofSeconds(kind.seconds)));
+    private boolean takes(PacketLimit kind) {
+        final Bucket bucket = limits.computeIfAbsent(kind, PacketLimit::newBucket);
+        return (bucket == null) || bucket.tryConsume(1);
+    }
+
+    private boolean isGameMaster() {
+        final Player player = client.getPlayer();
+        return (player != null) && player.isGM();
     }
 }

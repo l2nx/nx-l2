@@ -12,6 +12,7 @@ import app.l2nx.highfive.henna.HennaMerchant;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,7 +24,7 @@ class DrawHennaHandler implements ContextCommandHandler<Player, DrawHenna> {
 
     @Override
     public void handle(Player player, DrawHenna command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

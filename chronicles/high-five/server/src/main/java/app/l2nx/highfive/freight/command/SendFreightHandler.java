@@ -13,6 +13,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,7 +25,7 @@ class SendFreightHandler implements ContextCommandHandler<Player, SendFreight> {
 
     @Override
     public void handle(Player player, SendFreight command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.SENDING_FREIGHT_TOO_FAST);
             return;
         }

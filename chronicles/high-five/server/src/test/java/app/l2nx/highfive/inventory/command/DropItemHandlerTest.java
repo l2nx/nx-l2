@@ -39,6 +39,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -85,7 +86,7 @@ class DropItemHandlerTest {
     void setUp() {
         GeneralConfig.ALLOW_DISCARDITEM = true;
         final GameClient client = mock(GameClient.class);
-        when(limits.canDropItem()).thenReturn(true);
+        when(limits.admits(PacketLimit.DROP_ITEM)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(access.allowTransaction()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(access);
@@ -160,7 +161,7 @@ class DropItemHandlerTest {
                 refusal("the player is dead", test -> when(test.player.isDead()).thenReturn(true)),
                 refusal(
                         "another drop was a moment ago",
-                        test -> when(test.limits.canDropItem()).thenReturn(false)),
+                        test -> when(test.limits.admits(PacketLimit.DROP_ITEM)).thenReturn(false)),
                 refusal(
                         "the place is 51 below",
                         test -> when(test.player.getZ()).thenReturn(PLACE_Z + 51)),

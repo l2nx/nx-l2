@@ -26,6 +26,7 @@ import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.shop.ShopRefusal;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.model.ShopWindow;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +47,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
 
     @Override
     public void handle(Player player, BuyFromShop command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             Shops.refuseDeal(player, ServerText.BUYING_TOO_FAST);
             return;
         }

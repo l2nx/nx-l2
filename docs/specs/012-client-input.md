@@ -179,6 +179,9 @@ Every command of both protocols is decided on, and `CommandCostArchitectureTest`
   party or a room. Each kind has its own, so they do not take from each other, at least twice what the fastest honest client needs. What the viewers get
   has one more limit for all of its kinds together, or a client that uses each of them would still reach what the network lets through. The player is told of
   a refusal, and leaving a party or a room asks for no limit.
+  The interval of 14 actions, such as a dropped item or a followed link, is a setting of the datapack (`FloodProtector.ini`), and game masters are free of
+  those. **Going over a limit costs that action and nothing else:** no kick, ban or jail follows, for an honest client reaches a limit too when its packets
+  arrive together after a stall. Who floods is disconnected by the network ([spec 008](008-network.md)).
 - **A reason to be cheap,** out of a short list in the test: it changes only its own player, answers only its own client from memory, answers a question that
   is open once, is bounded by the game, is gathered for the viewers, comes once a session, or belongs to game masters.
 - **Gathered, not refused:** the steps and the target of a player and the movement of its summon

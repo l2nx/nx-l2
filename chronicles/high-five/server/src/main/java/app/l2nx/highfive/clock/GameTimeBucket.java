@@ -21,6 +21,29 @@ public final class GameTimeBucket {
                 .build();
     }
 
+    /** One, and the next so many ticks later. Counts whole ticks, so nobody is held back for a part of one. */
+    public static Bucket onceIn(int ticks) {
+        return Bucket.builder()
+                .addLimit(limit ->
+                        limit.capacity(1).refillGreedy(1, Duration.ofMillis((long) ticks * GameTime.MILLIS_IN_TICK)))
+                .withCustomTimePrecision(new TickMeter())
+                .withSynchronizationStrategy(SynchronizationStrategy.NONE)
+                .build();
+    }
+
+    private record TickMeter() implements TimeMeter {
+        @Override
+        public long currentTimeNanos() {
+            return Duration.ofMillis((long) GameTime.ticks() * GameTime.MILLIS_IN_TICK)
+                    .toNanos();
+        }
+
+        @Override
+        public boolean isWallClockBased() {
+            return false;
+        }
+    }
+
     private record GameTimeMeter() implements TimeMeter {
         @Override
         public long currentTimeNanos() {

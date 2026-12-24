@@ -12,6 +12,7 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,7 +24,7 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
 
     @Override
     public void handle(Player player, ClickObject command) {
-        if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.PLAYER_ACTION)) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
