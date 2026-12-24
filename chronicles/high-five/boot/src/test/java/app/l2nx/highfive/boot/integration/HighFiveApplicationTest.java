@@ -35,6 +35,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.boot.integration.recording.CastRefusals;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
@@ -4885,6 +4886,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             write(ofTheRun("fights"), "door-cases.txt", actual);
             assertThat(actual).isEqualTo(recorded("/door-cases.txt"));
+        }
+
+        /** Of two reasons not to use a skill the player hears the same one as ever. */
+        @Test
+        void useMagic_shouldRefuseAsIsRecorded() throws IOException {
+            final List<String> actual = CastRefusals.all(scene ->
+                    StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, scene)));
+
+            write(ofTheRun("fights"), "cast-refusals.txt", actual);
+            assertThat(actual).isEqualTo(recorded("/cast-refusals.txt"));
         }
 
         // No client can tell whether another one got its packet before or after.
