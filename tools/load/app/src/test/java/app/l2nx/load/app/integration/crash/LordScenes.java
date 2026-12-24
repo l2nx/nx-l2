@@ -8,6 +8,10 @@ import app.l2nx.load.app.integration.crash.model.HeldCastle;
 import app.l2nx.load.app.integration.crash.model.HeldHarvest;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import io.netty.channel.EventLoop;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -44,6 +48,9 @@ final class LordScenes {
     /** By the kind a manor names it. */
     private static final int REWARD_TYPE = 1;
 
+    /** The lord does not come to the end of them. */
+    private static final int EARNED = 200;
+
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
 
     private final EventLoop loop;
@@ -60,6 +67,21 @@ final class LordScenes {
                 "AltManorApproveTime", String.valueOf((hour + 11) % 24));
     }
 
+    /** Another warehouse keeper of the castle, beside the chamberlain. */
+    static void write(Path gameDistribution) throws IOException {
+        Files.writeString(
+                gameDistribution.resolve("data/spawns/Others/crash_castle_keeper.xml"),
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <list enabled="true">
+                <spawn name="crash_castle_keeper">
+                <npc id="%d" x="22200" y="160920" z="-2666" heading="0" respawnDelay="60" />
+                </spawn>
+                </list>
+                """.formatted(LordClient.KEEPER),
+                StandardCharsets.UTF_8);
+    }
+
     /** No server is running. */
     void store() throws SQLException {
         execute("""
@@ -70,15 +92,15 @@ final class LordScenes {
         SeededItems.store(connection, GrowerClient.NAME, Map.of(SeededItems.ADENA, ADENA, ManorLaws.CROP, CROPS));
         execute("""
             WITH clan AS (
-                INSERT INTO game.clans (id, name, clan_level, leader_character_id)
-                SELECT uuidv7(), '%1$sclan', 5, id FROM game.characters WHERE name = '%1$s'
+                INSERT INTO game.clans (id, name, clan_level, leader_character_id, blood_alliance_count)
+                SELECT uuidv7(), '%1$sclan', 5, id, %4$d FROM game.characters WHERE name = '%1$s'
                 RETURNING id),
             member AS (
                 UPDATE game.characters SET clan_id = clan.id, power_grade = 1 FROM clan WHERE name = '%1$s')
             INSERT INTO game.items (id, owner_id, item_template_id, count, enchant_level, location,
                 custom_type1, custom_type2)
             SELECT uuidv7(), id, %2$d, %3$d, 0, 'CLANWH', 0, 0 FROM clan
-            """.formatted(LordClient.NAME, SeededItems.ADENA, ADENA_OF_THE_CLAN));
+            """.formatted(LordClient.NAME, SeededItems.ADENA, ADENA_OF_THE_CLAN, EARNED));
         execute("""
             INSERT INTO game.castle_states (castle_id, owner_clan_id, manor_period_started_at)
             SELECT %d, k.id, now() FROM game.clans k JOIN game.characters c ON c.id = k.leader_character_id
@@ -180,6 +202,12 @@ final class LordScenes {
                 .gates(gates)
                 .functions(levels(
                         "SELECT function_type, function_level FROM game.castle_functions WHERE castle_id = " + CASTLE))
+                .earned(count("""
+                    SELECT k.blood_alliance_count FROM game.clans k JOIN game.characters c ON c.id = k.leader_character_id
+                    WHERE c.name = '%s'
+                    """.formatted(LordClient.NAME)))
+                .alliances(countOf(LordClient.NAME, ClanLaws.BLOOD_ALLIANCE))
+                .oaths(countOf(LordClient.NAME, ClanLaws.BLOOD_OATH))
                 .build();
     }
 
