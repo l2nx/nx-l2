@@ -51,7 +51,7 @@ final class CrowdReplication {
 
     private static final class Shown {
         private final Player player;
-        // Null until its first turn: to prepare it walks all viewers, and thousands pass the limit in one moment.
+        // Null until its first turn: each begins with a choice, and thousands pass the limit in one moment.
         private Crowd crowd;
         private long dueAt;
 
