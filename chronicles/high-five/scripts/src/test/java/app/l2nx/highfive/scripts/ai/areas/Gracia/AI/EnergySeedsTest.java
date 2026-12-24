@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.MassWork;
@@ -51,13 +51,13 @@ class EnergySeedsTest {
 
     private final List<Integer> standing = new ArrayList<>();
     private final Map<Npc, List<Integer>> places = new LinkedHashMap<>();
-    private MockedStatic<SeedOfInfinityManager> seed;
+    private MockedStatic<SeedOfInfinity> seed;
     private MockedStatic<Quest> spawning;
     private EnergySeeds script;
 
     @BeforeEach
     void setUp() {
-        seed = mockStatic(SeedOfInfinityManager.class);
+        seed = mockStatic(SeedOfInfinity.class);
         spawning = mockStatic(Quest.class, CALLS_REAL_METHODS);
         final Answer<Npc> spawn = call -> {
             final Integer npcId = call.getArgument(0);
@@ -94,7 +94,7 @@ class EnergySeedsTest {
     }
 
     private void stage(int stage, boolean open) {
-        seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(open);
+        seed.when(SeedOfInfinity::isSeedOpen).thenReturn(open);
         WorldLoopExtension.runInPass(() -> script.onStage(new OnSeedOfInfinityStage(stage)));
     }
 

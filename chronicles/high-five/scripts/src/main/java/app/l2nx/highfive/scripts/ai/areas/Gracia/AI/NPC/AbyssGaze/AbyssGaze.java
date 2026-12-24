@@ -28,7 +28,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.AbyssGaze;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 
@@ -51,18 +51,18 @@ public class AbyssGaze extends Script {
         }
 
         if (event.equals("request_permission")) {
-            htmltext = switch (SeedOfInfinityManager.getCurrentStage()) {
+            htmltext = switch (SeedOfInfinity.getCurrentStage()) {
                 case 2 -> "32539-2.htm";
-                case 3 -> SeedOfInfinityManager.isSeedOpen() ? "32539-3.htm" : "32539-1.htm";
+                case 3 -> SeedOfInfinity.isSeedOpen() ? "32539-3.htm" : "32539-1.htm";
                 case 5 -> "32539-4.htm";
                 default -> "32539-1.htm";
             };
         } else if (event.equals("enter_seed")) {
             // The page stays open after the seed has closed.
-            if (!SeedOfInfinityManager.isSeedOpen()) {
+            if (!SeedOfInfinity.isSeedOpen()) {
                 return "32539-1.htm";
             }
-            SeedOfInfinityManager.teleportInSeed(player);
+            SeedOfInfinity.teleportInSeed(player);
             return null;
         }
 
