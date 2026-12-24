@@ -50,7 +50,12 @@ public final class Fame {
 
     /** Never below zero, nor above what the server allows. */
     public static void set(Player player, int value) {
-        POINTS.attach(player, new Points(Math.clamp(value, 0, PlayerConfig.MAX_PERSONAL_FAME_POINTS)));
+        final int points = Math.clamp(value, 0, PlayerConfig.MAX_PERSONAL_FAME_POINTS);
+        if (points == 0) {
+            POINTS.detach(player);
+        } else {
+            POINTS.attach(player, new Points(points));
+        }
     }
 
     /** Until {@link #stopGaining}; a gain that runs already goes on as it is. */
