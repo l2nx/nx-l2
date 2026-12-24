@@ -86,6 +86,19 @@ class OldScriptEventsTest {
         }
 
         @Test
+        void send_shouldBeOneRun_whenTheScriptAnswersOnAPageOfNoNpc() {
+            when(script.onEventWithoutNpc("despawn_npc", player)).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                OldScriptEvents.turnTo(player, clicked);
+                OldScriptEvents.send(player, "Birthday", "despawn_npc", null);
+            });
+
+            verify(script).onEventWithoutNpc("despawn_npc", player);
+            verifyNoMoreInteractions(script);
+        }
+
+        @Test
         void send_shouldDoNothing_whenTheOfferingNpcIsFarAway() {
             when(player.isInsideRadius2D(eq(offered), anyInt())).thenReturn(false);
 

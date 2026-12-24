@@ -17,7 +17,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,16 +68,15 @@ class ScriptEventHandlerTest {
     }
 
     @Test
-    void follow_shouldTellTheListeners_whenAnOldScriptIsNamedOnAPageOfNoNpc() {
+    void follow_shouldAskAnOldScriptOnce_whenThePageHasNoNpc() {
         try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
             final EventDispatcher dispatcher = mock(EventDispatcher.class);
             dispatchers.when(EventDispatcher::getInstance).thenReturn(dispatcher);
 
-            handler.follow(player, npc, new ScriptEvent("ClassMaster", "setnoble"), null);
-            verifyNoInteractions(dispatcher);
+            handler.follow(player, null, new ScriptEvent("ClassMaster", "clanlevelup"), null);
 
-            handler.follow(player, null, new ScriptEvent("ClassMaster", "setnoble"), null);
-            verify(dispatcher).notifyEventAsync(new OnPlayerBypass(player, "Script ClassMaster setnoble"), player);
+            old.verify(() -> OldScriptEvents.send(player, "ClassMaster", "clanlevelup", null));
+            verifyNoInteractions(dispatcher);
         }
     }
 }

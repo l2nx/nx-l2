@@ -24,11 +24,11 @@ public final class OldScriptEvents {
 
     /** The player is in the world now. */
     public static void enter(Player player) {
-        ScriptManager.getInstance().forEachScript(script -> send(player, script.getName(), "enter", null));
+        ScriptManager.getInstance().forEachScript(script -> sendNear(player, script, "enter", null));
     }
 
     /**
-     * Does nothing without an NPC near the player.
+     * Does nothing without an NPC near the player, unless the script answers on a page of no NPC.
      *
      * @param npc {@code null} for the one the player talks to
      */
@@ -37,7 +37,12 @@ public final class OldScriptEvents {
         if ((quest == null) || (event == null) || event.isEmpty()) {
             return;
         }
+        if ((npc != null) || !quest.onEventWithoutNpc(event, player)) {
+            sendNear(player, quest, event, npc);
+        }
+    }
 
+    private static void sendNear(Player player, Quest quest, String event, Npc npc) {
         final Npc target = (npc != null) ? npc : Talks.npcOf(player);
         if (isNear(player, target)) {
             quest.notifyEvent(event, target, player);
