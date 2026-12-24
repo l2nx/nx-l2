@@ -19,421 +19,150 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ForgedBody;
+import app.l2nx.highfive.admin.view.PacketForged;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.StringTokenizer;
+import app.l2nx.highfive.replication.Replication;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import lombok.extern.slf4j.Slf4j;
 
-/**
- * This class handles commands for GM to forge packets
- * @author Maktakien, HorridoJoho
- */
+/** A game master puts a packet together field by field and sends it to clients of its own protocol. */
+@Slf4j
 public class AdminPForge implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {"admin_forge", "admin_forge_values", "admin_forge_send"};
 
-    private String[] getOpCodes(StringTokenizer st) {
-        Collection<String> opCodes = null;
-        while (st.hasMoreTokens()) {
-            final String token = st.nextToken();
-            if (";".equals(token)) {
-                break;
-            }
+    private static final String VALUES_USAGE = "Usage: //forge_values opcode1[ opcode2[ opcode3]] ;[ format]";
+    private static final String SEND_USAGE =
+            "Usage: //forge_send sc|sb opcode1[;opcode2[;opcode3]][ format value1 ... valueN]";
 
-            if (opCodes == null) {
-                opCodes = new ArrayList<>();
-            }
-
-            opCodes.add(token);
-        }
-
-        if (opCodes == null) {
-            return null;
-        }
-
-        return opCodes.toArray(new String[0]);
-    }
-
-    private boolean validateOpCodes(String[] opCodes) {
-        if ((opCodes == null) || (opCodes.length == 0) || (opCodes.length > 3)) {
-            return false;
-        }
-
-        for (int i = 0; i < opCodes.length; ++i) {
-            final String opCode = opCodes[i];
-            long opCodeLong;
-            try {
-                opCodeLong = Long.decode(opCode);
-            } catch (Exception e) {
-                return i > 0;
-            }
-
-            if (opCodeLong < 0) {
-                return false;
-            }
-
-            if ((i == 0) && (opCodeLong > 255)) {
-                return false;
-            } else if ((i == 1) && (opCodeLong > 65535)) {
-                return false;
-            } else if ((i == 2) && (opCodeLong > 4294967295L)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private boolean validateFormat(String format) {
-        for (int chIdx = 0; chIdx < format.length(); ++chIdx) {
-            switch (format.charAt(chIdx)) {
-                case 'b':
-                case 'B':
-                case 'x':
-                case 'X': {
-                    // array
-                    break;
-                }
-                case 'c':
-                case 'C': {
-                    // byte
-                    break;
-                }
-                case 'h':
-                case 'H': {
-                    // word
-                    break;
-                }
-                case 'd':
-                case 'D': {
-                    // dword
-                    break;
-                }
-                case 'q':
-                case 'Q': {
-                    // qword
-                    break;
-                }
-                case 'f':
-                case 'F': {
-                    // double
-                    break;
-                }
-                case 's':
-                case 'S': {
-                    // string
-                    break;
-                }
-                default: {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    private boolean validateMethod(String method) {
-        switch (method) {
-            case "sc":
-            case "sb": {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void showValuesUsage(Player activeChar) {
-        activeChar.sendSysMessage("Usage: //forge_values opcode1[ opcode2[ opcode3]] ;[ format]");
-        showMainPage(activeChar);
-    }
-
-    private void showSendUsage(Player activeChar, String[] opCodes, String format) {
-        activeChar.sendSysMessage("Usage: //forge_send sc|sb opcode1[;opcode2[;opcode3]][ format value1 ... valueN] ");
-        if (opCodes == null) {
-            showMainPage(activeChar);
-        } else {
-            showValuesPage(activeChar, opCodes, format);
-        }
-    }
-
-    private void showMainPage(Player activeChar) {
-        AdminHtml.showAdminHtml(activeChar, "pforge/main.htm");
-    }
-
-    private void showValuesPage(Player activeChar, String[] opCodes, String format) {
-        String sendBypass = null;
-        String valuesHtml = HtmCache.getInstance().getHtm(activeChar, "data/html/admin/pforge/values.htm");
-        if (opCodes.length == 3) {
-            valuesHtml = valuesHtml.replace("%opformat%", "chd");
-            sendBypass = opCodes[0] + ";" + opCodes[1] + ";" + opCodes[2];
-        } else if (opCodes.length == 2) {
-            valuesHtml = valuesHtml.replace("%opformat%", "ch");
-            sendBypass = opCodes[0] + ";" + opCodes[1];
-        } else {
-            valuesHtml = valuesHtml.replace("%opformat%", "c");
-            sendBypass = opCodes[0];
-        }
-
-        valuesHtml = valuesHtml.replace("%opcodes%", sendBypass);
-        String editorsHtml = "";
-        if (format == null) {
-            valuesHtml = valuesHtml.replace("%format%", "");
-            editorsHtml = "";
-        } else {
-            valuesHtml = valuesHtml.replace("%format%", format);
-            sendBypass += " " + format;
-
-            final String editorTemplate =
-                    HtmCache.getInstance().getHtm(activeChar, "data/html/admin/pforge/inc/editor.htm");
-            if (editorTemplate != null) {
-                final StringBuilder singleCharSequence = new StringBuilder(1);
-                singleCharSequence.append(' ');
-                for (int chIdx = 0; chIdx < format.length(); ++chIdx) {
-                    final char ch = format.charAt(chIdx);
-                    singleCharSequence.setCharAt(0, ch);
-                    editorsHtml += editorTemplate
-                            .replace("%format%", singleCharSequence)
-                            .replace("%editor_index%", String.valueOf(chIdx));
-                    sendBypass += " $v" + chIdx;
-                }
-            } else {
-                editorsHtml = "";
-            }
-        }
-
-        valuesHtml = valuesHtml.replace("%editors%", editorsHtml);
-        valuesHtml = valuesHtml.replace("%send_bypass%", sendBypass);
-        activeChar.showHtml(new HtmlDialog(valuesHtml));
-    }
+    /** The fields of up to three opcodes. */
+    private static final String OPCODES = "chd";
 
     @Override
-    public boolean onCommand(String command, Player activeChar) {
-        if (command.equals("admin_forge")) {
-            showMainPage(activeChar);
-        } else if (command.startsWith("admin_forge_values ")) {
-            try {
-                final StringTokenizer st = new StringTokenizer(command);
-                st.nextToken(); // skip command token
-                if (!st.hasMoreTokens()) {
-                    showValuesUsage(activeChar);
-                    return false;
-                }
-
-                final String[] opCodes = getOpCodes(st);
-                if (!validateOpCodes(opCodes)) {
-                    activeChar.sendSysMessage("Invalid op codes!");
-                    showValuesUsage(activeChar);
-                    return false;
-                }
-
-                String format = null;
-                if (st.hasMoreTokens()) {
-                    format = st.nextToken();
-                    if (!validateFormat(format)) {
-                        activeChar.sendSysMessage("Format invalid!");
-                        showValuesUsage(activeChar);
-                        return false;
-                    }
-                }
-
-                showValuesPage(activeChar, opCodes, format);
-            } catch (Exception e) {
-                showValuesUsage(activeChar);
-                return false;
+    public boolean onCommand(String command, Player player) {
+        final List<String> words = List.of(command.trim().split(" +"));
+        final List<String> arguments = words.subList(1, words.size());
+        try {
+            switch (words.getFirst()) {
+                case "admin_forge_values" -> askForValues(player, arguments);
+                case "admin_forge_send" -> send(player, arguments);
+                default -> showMainPage(player);
             }
-        } else if (command.startsWith("admin_forge_send ")) {
-            try {
-                final StringTokenizer st = new StringTokenizer(command);
-                st.nextToken(); // skip command token
-                if (!st.hasMoreTokens()) {
-                    showSendUsage(activeChar, null, null);
-                    return false;
-                }
+            return true;
+        } catch (IllegalArgumentException e) {
+            player.sendSysMessage(e.getMessage());
+            showMainPage(player);
+            return false;
+        }
+    }
 
-                final String method = st.nextToken();
-                if (!validateMethod(method)) {
-                    activeChar.sendSysMessage("Invalid method!");
-                    showSendUsage(activeChar, null, null);
-                    return false;
-                }
+    private static void askForValues(Player player, List<String> arguments) {
+        final int end = arguments.indexOf(";");
+        final List<String> opcodes = end < 0 ? arguments : arguments.subList(0, end);
+        require(!opcodes.isEmpty() && (opcodes.size() <= OPCODES.length()), VALUES_USAGE);
+        showValuesPage(player, opcodes, (end < 0) || (end + 1 == arguments.size()) ? "" : arguments.get(end + 1));
+    }
 
-                final String[] opCodes = st.nextToken().split(";");
-                if (!validateOpCodes(opCodes)) {
-                    activeChar.sendSysMessage("Invalid op codes!");
-                    showSendUsage(activeChar, null, null);
-                    return false;
-                }
+    private static void send(Player player, List<String> arguments) {
+        require(arguments.size() >= 2, SEND_USAGE);
+        final boolean toViewers = arguments.getFirst().equals("sb");
+        require(toViewers || arguments.getFirst().equals("sc"), SEND_USAGE);
+        final List<String> opcodes = List.of(arguments.get(1).split(";"));
+        require(!opcodes.isEmpty() && (opcodes.size() <= OPCODES.length()), SEND_USAGE);
+        final String format = arguments.size() > 2 ? arguments.get(2) : "";
+        final List<String> values = arguments.subList(Math.min(3, arguments.size()), arguments.size());
+        require(values.size() >= format.length(), "Not enough values!");
 
-                String format = null;
-                if (st.hasMoreTokens()) {
-                    format = st.nextToken();
-                    if (!validateFormat(format)) {
-                        activeChar.sendSysMessage("Format invalid!");
-                        showSendUsage(activeChar, null, null);
-                        return false;
-                    }
-                }
-
-                final AdminForgePacket afp = new AdminForgePacket();
-                for (int i = 0; i < opCodes.length; ++i) {
-                    char type;
-                    if (i == 0) {
-                        type = 'c';
-                    } else if (i == 1) {
-                        type = 'h';
-                    } else {
-                        type = 'd';
-                    }
-
-                    afp.addPart((byte) type, opCodes[i]);
-                }
-
-                if (format != null) {
-                    for (int i = 0; i < format.length(); ++i) {
-                        if (!st.hasMoreTokens()) {
-                            activeChar.sendSysMessage("Not enough values!");
-                            showSendUsage(activeChar, null, null);
-                            return false;
-                        }
-
-                        WorldObject target = null;
-                        Vehicle boat = null;
-                        String value = st.nextToken();
-                        switch (value) {
-                            case "$oid": {
-                                value = String.valueOf(activeChar.getObjectId());
-                                break;
-                            }
-                            case "$boid": {
-                                boat = Vehicle.of(activeChar);
-                                if (boat != null) {
-                                    value = String.valueOf(boat.getObjectId());
-                                } else {
-                                    value = "0";
-                                }
-                                break;
-                            }
-                            case "$title": {
-                                value = activeChar.getTitle();
-                                break;
-                            }
-                            case "$name": {
-                                value = activeChar.getName();
-                                break;
-                            }
-                            case "$x": {
-                                value = String.valueOf(activeChar.getX());
-                                break;
-                            }
-                            case "$y": {
-                                value = String.valueOf(activeChar.getY());
-                                break;
-                            }
-                            case "$z": {
-                                value = String.valueOf(activeChar.getZ());
-                                break;
-                            }
-                            case "$heading": {
-                                value = String.valueOf(activeChar.getHeading());
-                                break;
-                            }
-                            case "$toid": {
-                                value = String.valueOf(activeChar.getTargetId());
-                                break;
-                            }
-                            case "$tboid": {
-                                target = activeChar.getTarget();
-                                if ((target != null) && target.isPlayable()) {
-                                    boat = Vehicle.of(target.asPlayable().asPlayer());
-                                    if (boat != null) {
-                                        value = String.valueOf(boat.getObjectId());
-                                    } else {
-                                        value = "0";
-                                    }
-                                }
-                                break;
-                            }
-                            case "$ttitle": {
-                                target = activeChar.getTarget();
-                                if ((target != null) && target.isCreature()) {
-                                    value = target.asCreature().getTitle();
-                                } else {
-                                    value = "";
-                                }
-                                break;
-                            }
-                            case "$tname": {
-                                target = activeChar.getTarget();
-                                if (target != null) {
-                                    value = target.getName();
-                                } else {
-                                    value = "";
-                                }
-                                break;
-                            }
-                            case "$tx": {
-                                target = activeChar.getTarget();
-                                if (target != null) {
-                                    value = String.valueOf(target.getX());
-                                } else {
-                                    value = "0";
-                                }
-                                break;
-                            }
-                            case "$ty": {
-                                target = activeChar.getTarget();
-                                if (target != null) {
-                                    value = String.valueOf(target.getY());
-                                } else {
-                                    value = "0";
-                                }
-                                break;
-                            }
-                            case "$tz": {
-                                target = activeChar.getTarget();
-                                if (target != null) {
-                                    value = String.valueOf(target.getZ());
-                                } else {
-                                    value = "0";
-                                }
-                                break;
-                            }
-                            case "$theading": {
-                                target = activeChar.getTarget();
-                                if (target != null) {
-                                    value = String.valueOf(target.getHeading());
-                                } else {
-                                    value = "0";
-                                }
-                                break;
-                            }
-                        }
-
-                        afp.addPart((byte) format.charAt(i), value);
-                    }
-                }
-
-                if (method.equals("sc")) {
-                    activeChar.sendPacket(afp);
-                } else {
-                    activeChar.broadcastPacket(afp);
-                }
-
-                showValuesPage(activeChar, opCodes, format);
-            } catch (Exception e) {
-                showSendUsage(activeChar, null, null);
-                return false;
-            }
+        final ForgedBody body = new ForgedBody();
+        for (int i = 0; i < opcodes.size(); i++) {
+            body.put(OPCODES.charAt(i), opcodes.get(i));
+        }
+        for (int i = 0; i < format.length(); i++) {
+            body.put(format.charAt(i), valueOf(player, values.get(i)));
         }
 
-        return true;
+        final PacketForged packet = new PacketForged(player.getClient().protocol(), body.toBytes());
+        log.info(
+                "{} sends a forged packet of {} to {}: {}",
+                player,
+                packet.protocol(),
+                toViewers ? "everybody around" : "itself",
+                HexFormat.of().formatHex(packet.body()));
+        if (toViewers) {
+            Replication.emit(player, packet);
+        } else {
+            player.tell(packet);
+        }
+        showValuesPage(player, opcodes, format);
+    }
+
+    private static void require(boolean condition, String otherwise) {
+        if (!condition) {
+            throw new IllegalArgumentException(otherwise);
+        }
+    }
+
+    /** @return {@code null} for a text there is none of */
+    private static String valueOf(Player player, String word) {
+        final WorldObject target = player.getTarget();
+        return switch (word) {
+            case "$oid" -> String.valueOf(player.getObjectId());
+            case "$boid" -> vehicleOf(player);
+            case "$title" -> player.getTitle();
+            case "$name" -> player.getName();
+            case "$x" -> String.valueOf(player.getX());
+            case "$y" -> String.valueOf(player.getY());
+            case "$z" -> String.valueOf(player.getZ());
+            case "$heading" -> String.valueOf(player.getHeading());
+            case "$toid" -> String.valueOf(player.getTargetId());
+            case "$tboid" ->
+                (target != null) && target.isPlayable()
+                        ? vehicleOf(target.asPlayable().asPlayer())
+                        : "0";
+            case "$ttitle" ->
+                (target != null) && target.isCreature() ? target.asCreature().getTitle() : null;
+            case "$tname" -> target == null ? null : target.getName();
+            case "$tx" -> target == null ? "0" : String.valueOf(target.getX());
+            case "$ty" -> target == null ? "0" : String.valueOf(target.getY());
+            case "$tz" -> target == null ? "0" : String.valueOf(target.getZ());
+            case "$theading" -> target == null ? "0" : String.valueOf(target.getHeading());
+            default -> word;
+        };
+    }
+
+    private static String vehicleOf(Player player) {
+        final Vehicle vehicle = Vehicle.of(player);
+        return vehicle == null ? "0" : String.valueOf(vehicle.getObjectId());
+    }
+
+    private static void showMainPage(Player player) {
+        AdminHtml.showAdminHtml(player, "pforge/main.htm");
+    }
+
+    private static void showValuesPage(Player player, List<String> opcodes, String format) {
+        final HtmCache pages = HtmCache.getInstance();
+        final String editor = pages.getHtm(player, "data/html/admin/pforge/inc/editor.htm");
+        final String editors = IntStream.range(0, format.length())
+                .mapToObj(i -> editor.replace("%format%", format.substring(i, i + 1))
+                        .replace("%editor_index%", String.valueOf(i)))
+                .collect(Collectors.joining());
+        final String values =
+                IntStream.range(0, format.length()).mapToObj(i -> " $v" + i).collect(Collectors.joining());
+        final String joined = String.join(";", opcodes);
+        player.showHtml(new HtmlDialog(pages.getHtm(player, "data/html/admin/pforge/values.htm")
+                .replace("%opformat%", OPCODES.substring(0, opcodes.size()))
+                .replace("%opcodes%", joined)
+                .replace("%format%", format)
+                .replace("%editors%", editors)
+                .replace("%send_bypass%", (joined + " " + format + values).trim())));
     }
 
     @Override

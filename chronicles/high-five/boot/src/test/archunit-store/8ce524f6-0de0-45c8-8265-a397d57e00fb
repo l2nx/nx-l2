@@ -9,4 +9,3 @@ app.l2nx.highfive.entity.groups.AbstractPlayerGroup references app.l2nx.highfive
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.instancezone.InstanceWorld references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.network.GameClient references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPForge references app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket
