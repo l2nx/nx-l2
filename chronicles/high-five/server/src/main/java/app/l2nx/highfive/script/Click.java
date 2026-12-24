@@ -6,6 +6,7 @@ package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.script.Quest;
 import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,11 @@ public final class Click {
 
     public Npc npc() {
         return npc;
+    }
+
+    /** The page of an NPC that has nothing for the player. */
+    public void openNothingHere() {
+        npc.insertObjectIdAndShowChatWindow(player, Quest.getNoQuestMsg(player));
     }
 
     public void open(String page) {
