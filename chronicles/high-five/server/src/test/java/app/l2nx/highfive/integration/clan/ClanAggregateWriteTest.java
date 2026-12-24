@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clan.ClanSkillGrants;
+import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.CrestPictures;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -218,11 +219,7 @@ class ClanAggregateWriteTest extends RepositoryTest {
                     change(
                             "clans: update",
                             (t, clan) -> clan.takeReputationScore(100),
-                            t -> assertThat(t.clanRows
-                                            .findById(t.clanId)
-                                            .orElseThrow()
-                                            .reputationScore())
-                                    .isEqualTo(900)),
+                            t -> assertThat(t.storedReputation()).isEqualTo(900)),
                     change(
                             "clan_notices: update",
                             (t, clan) -> clan.setNotice("Siege at eight"),
@@ -256,6 +253,21 @@ class ClanAggregateWriteTest extends RepositoryTest {
                                             .id(new SubPledgeRow.Key(t.clanId, ACADEMY))
                                             .name("Learners")
                                             .build())),
+                    change(
+                            "clans, clan_subpledges: an order of knights reinforced",
+                            (t, clan) -> {
+                                final ClanSubunit order = new ClanSubunit(Clan.SUBUNIT_KNIGHT1, "Knights", 0);
+                                order.reinforce();
+                                clan.getSubunits().add(order);
+                                clan.takeReputationScore(1_000);
+                            },
+                            t -> {
+                                assertThat(t.storedReputation()).isZero();
+                                assertThat(t.subPledgeRows.findAllByClanId(t.clanId))
+                                        .filteredOn(SubPledgeRow::reinforced)
+                                        .extracting(row -> row.id().pledgeType())
+                                        .containsExactly(Clan.SUBUNIT_KNIGHT1);
+                            }),
                     change(
                             "clan_skills: insert, update",
                             (t, clan) -> {
@@ -295,6 +307,10 @@ class ClanAggregateWriteTest extends RepositoryTest {
 
             assertThat(actual).isFalse();
         }
+    }
+
+    private int storedReputation() {
+        return clanRows.findById(clanId).orElseThrow().reputationScore();
     }
 
     private RankPrivilege privilege(int grade, int mask) {
