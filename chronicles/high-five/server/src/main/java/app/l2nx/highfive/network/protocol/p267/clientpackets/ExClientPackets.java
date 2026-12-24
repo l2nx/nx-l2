@@ -53,7 +53,6 @@ public enum ExClientPackets {
     REQUEST_BID_ITEM_AUCTION(0x39, RequestBidItemAuction::new),
     REQUEST_INFO_ITEM_AUCTION(0x3A, RequestInfoItemAuction::new),
     REQUEST_EX_CHANGE_NAME(0x3B, RequestExChangeName::new),
-    REQUEST_FORTRESS_SIEGE_INFO(0x3F, RequestFortressSiegeInfo::new),
     REQUEST_GET_BOSS_RECORD(0x40, RequestGetBossRecord::new),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
     REQUEST_CHANGE_NICKNAME_COLOR(0x4F, RequestChangeNicknameColor::new),
