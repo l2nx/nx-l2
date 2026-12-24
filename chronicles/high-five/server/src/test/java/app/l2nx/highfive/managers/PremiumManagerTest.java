@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -71,17 +70,36 @@ class PremiumManagerTest {
 
     @Nested
     class StartExpireTask {
+        private final boolean enabled = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
+
+        @BeforeEach
+        void enable() {
+            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
+        }
+
+        @AfterEach
+        void restoreConfig() {
+            PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = enabled;
+        }
+
+        private static boolean hasPremium(Player player) {
+            return WorldLoopExtension.callInPass(() -> Premiums.isOn(player));
+        }
+
         @Test
         void startExpireTask_shouldEndThePremiumAndLeaveTheManager_whenItRuns() {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(1_000_000);
 
-            WorldLoopExtension.runInPass(() -> manager.startExpireTask(player, 1_000));
+            WorldLoopExtension.runInPass(() -> {
+                Premiums.begin(player);
+                manager.startExpireTask(player, 1_000);
+            });
             WorldLoopExtension.passAfter(Duration.ofSeconds(2));
             final boolean actual = WorldLoopExtension.callInPass(() -> manager.hasExpireTask(player));
 
             assertThat(actual).isFalse();
-            verify(player).setPremiumStatus(false);
+            assertThat(hasPremium(player)).isFalse();
         }
 
         @Test
@@ -90,6 +108,7 @@ class PremiumManagerTest {
             when(player.getObjectId()).thenReturn(1_000_000);
 
             WorldLoopExtension.runInPass(() -> {
+                Premiums.begin(player);
                 manager.startExpireTask(player, 1_000);
                 manager.startExpireTask(player, 5_000);
             });
@@ -97,7 +116,7 @@ class PremiumManagerTest {
             final boolean actual = WorldLoopExtension.callInPass(() -> manager.hasExpireTask(player));
 
             assertThat(actual).isTrue();
-            verify(player, never()).setPremiumStatus(false);
+            assertThat(hasPremium(player)).isTrue();
         }
     }
 

@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -224,7 +225,7 @@ public class CharacterParts {
                             worldEntry.premiumEndsAt() == null
                                     ? null
                                     : new CharacterPremium(characterId, worldEntry.premiumEndsAt())),
-                    () -> player.premiumRow().stream().toList(),
+                    () -> Premiums.rowOf(player).stream().toList(),
                     CharacterRows.of(
                             characterId,
                             premiums::findAllById,

@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
@@ -88,7 +89,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
     }
 
     private static boolean mayLeave(Player player) {
-        if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !player.hasPremiumStatus()) {
+        if (OfflinePlayConfig.OFFLINE_PLAY_PREMIUM && !Premiums.isOn(player)) {
             player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
             player.tell(ServerText.PREMIUM_ONLY_COMMAND);
             player.tell(ActionCancelled.INSTANCE);
