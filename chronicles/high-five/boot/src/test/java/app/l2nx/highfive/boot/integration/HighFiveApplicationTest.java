@@ -1413,7 +1413,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void stage(int stage) {
             StatCalculation.onLoop(() -> {
-                SeedOfInfinity.setCurrentStage(stage);
+                new SeedOfInfinity().begin(stage);
                 return stage;
             });
         }
@@ -14072,10 +14072,19 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 ServerValues serverValues,
                 ServerPeriods serverPeriods,
                 GraciaSeeds graciaSeeds,
+                SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
             return new WorldLoader(
-                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, graciaSeeds, texts, loginWarmUp) {
+                    serverExit,
+                    meterRegistry,
+                    scripts,
+                    serverValues,
+                    serverPeriods,
+                    graciaSeeds,
+                    seedOfInfinity,
+                    texts,
+                    loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

@@ -65,6 +65,8 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HallOfErosionAttack extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final String HALL = NpcStringId.HALL_OF_EROSION.getText();
     private static final String SIDE = NpcStringId.ATTACK.getText();
 
@@ -621,7 +623,7 @@ public class HallOfErosionAttack extends Script {
                 world.ended = true;
                 finishInstance(world);
                 stopTumors(world);
-                SeedOfInfinity.notifyCohemenesKill();
+                SEED_OF_INFINITY.countCohemenes();
             }
 
             if (npc.getId() == 18711) {

@@ -43,14 +43,10 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
+import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -59,6 +55,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil.Q00692_HowtoOpposeEvil;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -73,6 +70,8 @@ import org.apache.commons.lang3.ArrayUtils;
  * @author Gigiikun, Mobius
  */
 public class EnergySeeds extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final int HOW_TO_OPPOSE_EVIL_CHANCE = 60;
     private static final int RATE = 1;
     private static final int RESPAWN = 480000;
@@ -293,22 +292,21 @@ public class EnergySeeds extends Script {
         sendOutAtEntry(SOD_ZONE, SOD_EXIT_POINT);
         sendOutAtEntry(SOI_ZONE, SOI_EXIT_POINT);
         addSpawnsToList();
+        OldScriptEvents.happened(this, SeedOfInfinityStageBegan.class, this::onStage);
     }
 
     @Override
     public void onActivate() {
         startAI();
-        if (SeedOfInfinity.isSeedOpen()) {
+        if (SEED_OF_INFINITY.isOpen()) {
             openSeed.show();
         }
     }
 
-    @RegisterEvent(EventType.ON_SEED_OF_INFINITY_STAGE)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onStage(OnSeedOfInfinityStage event) {
+    void onStage(SeedOfInfinityStageBegan began) {
         stopAI(GraciaSeeds.INFINITY);
         openSeed.hide();
-        if (SeedOfInfinity.isSeedOpen()) {
+        if (SEED_OF_INFINITY.isOpen()) {
             startAI(GraciaSeeds.INFINITY);
             openSeed.show();
         }
@@ -434,7 +432,7 @@ public class EnergySeeds extends Script {
     private boolean isClosed(int zone) {
         return zone == SOD_ZONE
                 ? !isSeedActive(GraciaSeeds.DESTRUCTION)
-                : (SeedOfInfinity.getCurrentStage() != 3) && !SeedOfInfinity.isSeedOpen();
+                : (SEED_OF_INFINITY.stage() != 3) && !SEED_OF_INFINITY.isOpen();
     }
 
     @Override
@@ -1955,7 +1953,7 @@ public class EnergySeeds extends Script {
     protected boolean isSeedActive(GraciaSeeds seed) {
         switch (seed) {
             case INFINITY: {
-                return SeedOfInfinity.isSeedOpen();
+                return SEED_OF_INFINITY.isOpen();
             }
             case DESTRUCTION: {
                 return SeedOfDestructionManager.getInstance().getSoDState() == 2;

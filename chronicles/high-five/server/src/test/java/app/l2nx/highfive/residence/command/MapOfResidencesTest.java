@@ -185,11 +185,10 @@ class MapOfResidencesTest {
         final SeedOfDestructionManager destruction = mock(SeedOfDestructionManager.class);
         when(destruction.getSoDState()).thenReturn(2);
         bind(SeedOfDestructionManager.class, SeedOfDestructionManager::getInstance, destruction);
-        final MockedStatic<SeedOfInfinity> infinity = mockStatic(SeedOfInfinity.class);
-        statics.add(infinity);
-        infinity.when(SeedOfInfinity::getCurrentStage).thenReturn(5);
+        final SeedOfInfinity infinity = mock(SeedOfInfinity.class);
+        when(infinity.stage()).thenReturn(5);
 
-        new ShowSeedsHandler().handle(player, ShowSeeds.INSTANCE);
+        new ShowSeedsHandler(infinity).handle(player, ShowSeeds.INSTANCE);
 
         verify(player)
                 .tell(new SeedsShown(List.of(
