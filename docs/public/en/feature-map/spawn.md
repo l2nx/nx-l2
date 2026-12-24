@@ -147,7 +147,7 @@ Sub-features: per-NPC random point list · config toggle.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/RandomSpawnsConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/spawns/Spawn.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/RandomSpawn.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/RandomSpawns.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/RandomSpawnsConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/spawns/Spawn.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/RandomSpawn/RandomSpawn.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/RandomSpawns.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/RandomSpawnsConfig.java`, `mobius-il:dist/game/config/Custom/RandomSpawns.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/RandomSpawnsConfig.java`, `mobius-ess:dist/game/config/Custom/RandomSpawns.ini`
 

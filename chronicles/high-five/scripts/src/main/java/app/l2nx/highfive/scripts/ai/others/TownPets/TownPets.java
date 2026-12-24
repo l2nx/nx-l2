@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,19 +26,24 @@
  */
 package app.l2nx.highfive.scripts.ai.others.TownPets;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Town Pet AI
+ * The pets of the towns run about their places.
+ *
  * @author Mobius
  */
-public class TownPets extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class TownPets implements Script {
     private static final int[] PETS = {
         31202, // Maximus
         31203, // Moon Dancer
@@ -50,41 +59,47 @@ public class TownPets extends Script {
         31955, // Ruby
     };
 
-    // Misc
-    private static final int MOVE_INTERVAL = 5000;
+    private static final Duration UNTIL_THE_NEXT_WALK = Duration.ofSeconds(5);
+    /** While nobody is around. */
+    private static final Duration UNTIL_THE_NEXT_LOOK = Duration.ofSeconds(15);
+    /** Along each axis, from the spawn point. */
+    private static final int FARTHEST = 50;
+    /** A way that is not longer is not walked. */
+    private static final int SHORTEST_WALK = 20;
 
-    private TownPets() {
-        addSpawnId(PETS);
-    }
+    private final Timers timers;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc != null) && npc.isSpawned() && event.equals("move")) {
-            if (npc.getWorldRegion().isActive()) {
-                final Spawn spawn = npc.getSpawn();
-                final int locX = spawn.getX() + getRandom(-50, 50);
-                final int locY = spawn.getY() + getRandom(-50, 50);
-                final Location moveLocation = Geo.reachable(npc, locX, locY, npc.getZ());
-                if (npc.calculateDistance3D(moveLocation) > 20) {
-                    npc.getAI().setIntentionMoveTo(moveLocation);
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(PETS).spawn(this::begin);
+    }
 
-                startQuestTimer("move", MOVE_INTERVAL, npc, null);
-            } else {
-                startQuestTimer("move", MOVE_INTERVAL * 3, npc, null);
-            }
+    private void begin(Npc npc) {
+        movements.run(npc);
+        wanderAfter(npc, UNTIL_THE_NEXT_WALK);
+    }
+
+    private void wanderAfter(Npc npc, Duration delay) {
+        timers.with(npc).after(delay, () -> wander(npc));
+    }
+
+    private void wander(Npc npc) {
+        if (!npc.getWorldRegion().isActive()) {
+            wanderAfter(npc, UNTIL_THE_NEXT_LOOK);
+            return;
         }
-
-        return null;
+        final Spawn spawn = npc.getSpawn();
+        final int x = spawn.getX() + offset();
+        final int y = spawn.getY() + offset();
+        final Location place = movements.reachable(npc, x, y);
+        if (npc.calculateDistance3D(place) > SHORTEST_WALK) {
+            movements.moveTo(npc, place);
+        }
+        wanderAfter(npc, UNTIL_THE_NEXT_WALK);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setRunning();
-        startQuestTimer("move", MOVE_INTERVAL, npc, null);
-    }
-
-    public static void main(String[] args) {
-        new TownPets();
+    private static int offset() {
+        return ClockBridge.random().nextInt(-FARTHEST, FARTHEST + 1);
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,33 +23,28 @@
  */
 package app.l2nx.highfive.scripts.ai.others.StrongholdsTeleports;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 
 /**
  * Strongholds teleport AI.<br>
  * Original Jython script by Kerberos.
+ *
  * @author Plim
  */
-public class StrongholdsTeleports extends Script {
-    // NPCs
-    private static final int[] NPCs = {32163, 32181, 32184, 32186};
-
-    private StrongholdsTeleports() {
-        addFirstTalkId(NPCs);
-    }
+public final class StrongholdsTeleports implements Script {
+    private static final int[] TELEPORTERS = {32163, 32181, 32184, 32186};
+    /** From this level on the page is the one that says no. */
+    private static final int TOO_HIGH_LEVEL = 20;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (player.getLevel() < 20) {
-            return npc.getId() + ".htm";
-        }
-
-        return npc.getId() + "-no.htm";
+    public void register(ScriptRegistration on) {
+        on.npc(TELEPORTERS).firstTalk(StrongholdsTeleports::welcome);
     }
 
-    public static void main(String[] args) {
-        new StrongholdsTeleports();
+    private static void welcome(Talk talk) {
+        final String page = talk.player().getLevel() < TOO_HIGH_LEVEL ? ".htm" : "-no.htm";
+        talk.open(talk.npc().getId() + page);
     }
 }

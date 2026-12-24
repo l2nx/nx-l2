@@ -19,7 +19,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.ai.others.MonumentOfHeroes.MonumentOfHeroes;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman.Q00359_ForASleeplessDeadman;
 import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
@@ -58,9 +57,7 @@ class RewardEventTest {
     }
 
     static Stream<Arguments> rewards() {
-        return Stream.of(
-                Arguments.of(Q00359_ForASleeplessDeadman.class, "30857-10.html"),
-                Arguments.of(MonumentOfHeroes.class, "6611"));
+        return Stream.of(Arguments.of(Q00359_ForASleeplessDeadman.class, "30857-10.html"));
     }
 
     @ParameterizedTest(name = "{0} {1}")

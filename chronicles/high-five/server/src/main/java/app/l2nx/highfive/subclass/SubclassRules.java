@@ -59,7 +59,7 @@ final class SubclassRules {
     /** The classes this trainer can give the player, now or in the place of one they have. */
     static Set<PlayerClass> available(Player player, VillageMaster trainer) {
         return possible(player).stream()
-                .filter(trainer::checkVillageMaster)
+                .filter(trainer::isMasterOf)
                 .filter(playerClass -> !has(player, playerClass))
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(PlayerClass.class)));
     }

@@ -46,7 +46,7 @@ class SubclassRulesTest {
     /** The trainer teaches everybody. */
     @BeforeEach
     void bindCategories() {
-        when(trainer.checkVillageMaster(any())).thenReturn(true);
+        when(trainer.isMasterOf(any())).thenReturn(true);
         final CategoryData data = mock(CategoryData.class);
         when(data.getCategoryByType(CategoryType.THIRD_CLASS_GROUP)).thenReturn(ofLevel(2));
         when(data.isInCategory(eq(CategoryType.THIRD_CLASS_GROUP), anyInt())).thenAnswer(call -> {
@@ -143,7 +143,7 @@ class SubclassRulesTest {
 
     @Test
     void subclass_shouldBeOneTheTrainerTeaches() {
-        when(trainer.checkVillageMaster(PlayerClass.WARLORD)).thenReturn(false);
+        when(trainer.isMasterOf(PlayerClass.WARLORD)).thenReturn(false);
 
         assertThat(mayBecome(player(PlayerClass.PALADIN, false), PlayerClass.WARLORD))
                 .isFalse();
