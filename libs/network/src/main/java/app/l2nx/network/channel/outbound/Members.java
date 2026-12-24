@@ -56,7 +56,12 @@ public final class Members<T> {
         return array;
     }
 
-    /** @param readToTheEnd true once nobody reads the {@link #array()} of now any more */
+    /**
+     * Only the last reader is remembered, so all of them have to read one after another on one thread, in the order
+     * they were named here: when the last one is through, so are those before it.
+     *
+     * @param readToTheEnd true once this reader has read the {@link #array()} of now
+     */
     public void lentUntil(BooleanSupplier readToTheEnd) {
         this.readToTheEnd = readToTheEnd;
     }

@@ -16,11 +16,13 @@ import io.netty.util.concurrent.EventExecutor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
+import org.junit.jupiter.api.Test;
 
 /** The world loop takes members out and puts others in while the event loop reads who gets an earlier frame. */
 class OutboundGroupConcurrencyTest {
@@ -79,7 +81,41 @@ class OutboundGroupConcurrencyTest {
         assertThat(all).allSatisfy(viewer -> assertThat(viewer.received).isEqualTo(viewer.expected));
     }
 
-    private static final class Viewer implements OutboundBatch.Receiver {
+    /** The event loop stands in the middle of the array while one of those behind leaves. */
+    @Test
+    void remove_shouldLeaveTheArrayAlone_whileTheEventLoopIsInTheMiddleOfIt() throws Exception {
+        final CountDownLatch reads = new CountDownLatch(1);
+        final CountDownLatch goesOn = new CountDownLatch(1);
+        final Viewer first = new Viewer() {
+            @Override
+            public boolean receive(ByteBuf frame, boolean last) {
+                reads.countDown();
+                try {
+                    goesOn.await();
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                return super.receive(frame, last);
+            }
+        };
+        final Viewer leaves = new Viewer();
+        final Viewer stays = new Viewer();
+        final OutboundGroup group = new OutboundGroup(eventLoop, first, leaves, stays);
+        final OutboundHandoff handoff = new OutboundHandoff();
+        handoff.open();
+        group.send(Unpooled.buffer().writeInt(7), handoff);
+        handoff.wake();
+        assertThat(reads.await(5, TimeUnit.SECONDS)).isTrue();
+
+        group.remove(1);
+        goesOn.countDown();
+        eventLoop.submit(() -> {}).sync();
+
+        assertThat(List.of(first, leaves, stays))
+                .allSatisfy(viewer -> assertThat(viewer.received).containsExactly(7));
+    }
+
+    private static class Viewer implements OutboundBatch.Receiver {
         private final List<Integer> expected = new ArrayList<>();
         // Of the event loop until the test has waited for it.
         private final List<Integer> received = new ArrayList<>();

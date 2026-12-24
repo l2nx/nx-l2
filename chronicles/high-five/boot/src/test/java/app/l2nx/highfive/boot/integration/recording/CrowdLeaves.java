@@ -112,7 +112,16 @@ public final class CrowdLeaves {
         fight.act(() -> filling.install(Loop.current()));
         try {
             scene.gather(characters, crowd, summons);
-            if (System.getenv("SCENE") != null) {
+            if ("teleport".equals(System.getenv("SCENE"))) {
+                System.out.println("TELEPORT " + tag + " summons " + summons + " " + scene.teleports(14));
+                return;
+            }
+            if ("kick".equals(System.getenv("SCENE"))) {
+                System.gc();
+                System.out.println("KICK " + tag + " summons " + summons + " " + scene.throwOutInTurns());
+                return;
+            }
+            if ("arrive".equals(System.getenv("SCENE"))) {
                 System.out.println("ARRIVE " + tag + " summons " + summons + " " + scene.arrivals(characters, summons, 14));
                 return;
             }
@@ -412,6 +421,91 @@ public final class CrowdLeaves {
             }));
             connections.drain();
         }
+    }
+
+    /** Each comes back into the crowd, as its client reports the end of the teleport. */
+    private String teleports(int count) {
+        final List<Long> longest = new ArrayList<>();
+        final List<Long> summonsAfter = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final Player player = all.get(i * 7);
+            final Location place = places.get(i * 7);
+            fight.act(() -> player.teleToLocation(castle.getBanishSpawnLoc(), false));
+            fight.act(player::onTeleported);
+            settle(12);
+            fight.act(() -> player.teleToLocation(place.getX(), place.getY(), place.getZ()));
+            settle(12);
+            if (System.getenv("GC").equals("gc")) {
+                System.gc();
+            }
+            settle(1);
+            fight.act(PlayerLifecycles.STEPS::clear);
+            long most = 0;
+            long summonAt = -1;
+            final StringBuilder passes = new StringBuilder("PASS us of arrival " + i);
+            final long begin = now;
+            for (int pass = 0; pass < 25; pass++) {
+                final long start = System.nanoTime();
+                if (pass == 0) {
+                    fight.act(() -> MassWork.run(MassWork.Kind.PLAYER, player::onTeleported));
+                } else {
+                    fight.skip(Duration.ofMillis(2));
+                    now += 2;
+                }
+                final long took = (System.nanoTime() - start) / 1_000;
+                connections.drain();
+                most = Math.max(most, took);
+                if (took > 2_000) {
+                    passes.append(" | no ").append(pass).append(": ").append(took);
+                }
+                if (summonAt < 0 && player.hasSummon() && Math.hypot(player.getSummon().getX() - player.getX(), player.getSummon().getY() - player.getY()) < 200) {
+                    summonAt = now - begin;
+                }
+            }
+            passes.append(" | summon there after ms ").append(summonAt);
+            PlayerLifecycles.STEPS.forEach((step, nanos) -> passes.append(" | ").append(step).append(' ').append(nanos / 1_000));
+            System.out.println(passes);
+            longest.add(most);
+            summonsAfter.add(summonAt);
+            settle(20);
+        }
+        return "longest pass of an arrival, us: " + spread(longest) + "; the summon after ms " + summonsAfter;
+    }
+
+    /** The command of a game master as it is now: all connections at once, the exits in turns. */
+    private String throwOutInTurns() {
+        final List<Player> lost = all.subList(0, 1_210);
+        final long[] late = new long[2];
+        final boolean[] over = new boolean[1];
+        fight.act(() -> probe(late, over));
+        final long begin = now;
+        long start = System.nanoTime();
+        fight.act(() -> lost.forEach(player -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET)));
+        final long first = System.nanoTime() - start;
+        long took = first;
+        long longest = first;
+        int over20 = 0;
+        int over50 = 0;
+        int left = lost.size();
+        while (left > 0 && now - begin < 120_000) {
+            final long step = Math.max(1, (took + 999_999) / 1_000_000);
+            connections.drain();
+            now += step;
+            start = System.nanoTime();
+            fight.skip(Duration.ofMillis(step));
+            took = System.nanoTime() - start;
+            longest = Math.max(longest, took);
+            over20 += took > 20_000_000 ? 1 : 0;
+            over50 += took > 50_000_000 ? 1 : 0;
+            left = 0;
+            for (Player player : lost) {
+                left += player.isOnline() ? 1 : 0;
+            }
+        }
+        over[0] = true;
+        settle(3);
+        return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + ", longest pass us " + longest / 1_000
+                + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", all gone after ms " + (now - begin) + ", other timers late by ms at most " + late[0];
     }
 
     /** As the command of a game master did. */

@@ -650,6 +650,84 @@ class DisconnectionTest {
             assertThat(written).containsExactly(2);
         }
 
+        /** The end of the connection comes to the queue as well, and for a fighter it would begin its 15 seconds. */
+        @ParameterizedTest(name = "in a fight: {0}")
+        @ValueSource(booleans = {true, false})
+        void throwOut_shouldLeaveAndSaveOnce_whenTheConnectionHasEndedBeforeItsTurn(boolean fights) {
+            leavesOnce();
+            when(player.canLogout()).thenReturn(!fights);
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
+                    // As GameClient.onDisconnection does.
+                    MassWork.run(
+                            MassWork.Kind.PLAYER, () -> Disconnection.of(client).onDisconnection());
+                });
+                others.end();
+            }
+            WorldLoopExtension.runInPass(() -> {});
+            WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME));
+            WorldLoopExtension.runInPass(() -> {});
+
+            hasLeftOnce();
+        }
+
+        /** A ban of the account and one of the address, or a ban of a fighter whose 15 seconds are over. */
+        @Test
+        void throwOut_shouldLeaveAndSaveOnce_whenItAlreadyWaitsForItsExit() {
+            leavesOnce();
+            when(player.canLogout()).thenReturn(false);
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player).onDisconnection());
+            WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME - 1));
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                WorldLoopExtension.runInPass(() -> {
+                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
+                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
+                });
+                verify(player, never()).leaveWorld();
+
+                others.end();
+            }
+            WorldLoopExtension.runInPass(() -> {});
+            WorldLoopExtension.runInPass(() -> {});
+
+            hasLeftOnce();
+        }
+
+        private void leavesOnce() {
+            final boolean[] online = {true};
+            final boolean[] left = new boolean[1];
+            final boolean[] linked = {true};
+            when(client.getPlayer()).thenAnswer(_ -> linked[0] ? player : null);
+            doAnswer(_ -> {
+                        linked[0] = false;
+                        return null;
+                    })
+                    .when(client)
+                    .setPlayer(null);
+            when(player.isOnline()).thenAnswer(_ -> online[0]);
+            when(player.hasLeftWorld()).thenAnswer(_ -> left[0]);
+            doAnswer(_ -> {
+                        online[0] = false;
+                        left[0] = true;
+                        return null;
+                    })
+                    .when(player)
+                    .leaveWorld();
+            when(player.deleteMe()).thenAnswer(_ -> {
+                left[0] = false;
+                return true;
+            });
+        }
+
+        private void hasLeftOnce() {
+            verify(player).leaveWorld();
+            verify(player).deleteMe();
+            assertThat(written).containsExactly(2);
+            assertThat(registered()).isFalse();
+        }
+
         /** A server that stops waits for nobody's turn. */
         @Test
         void throwOut_shouldSaveWhoStillWaits_whenTheServerStops() {
