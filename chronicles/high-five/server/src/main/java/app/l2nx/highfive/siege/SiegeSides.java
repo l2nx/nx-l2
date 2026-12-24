@@ -26,6 +26,7 @@ package app.l2nx.highfive.siege;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -87,7 +88,7 @@ public final class SiegeSides {
         if (RUNNING.isEmpty() && (territoryWar == null)) {
             return;
         }
-        player.stopFameTask();
+        Fame.stopGaining(player);
         giveFame(player);
     }
 
@@ -105,7 +106,7 @@ public final class SiegeSides {
         final Siegable own = siegeAt(player);
         final Siegable siege = own == null ? territoryWar : own;
         if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
-            player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
+            Fame.gainEach(player, siege.getFameFrequency() * 1000, siege.getFameAmount());
         }
     }
 

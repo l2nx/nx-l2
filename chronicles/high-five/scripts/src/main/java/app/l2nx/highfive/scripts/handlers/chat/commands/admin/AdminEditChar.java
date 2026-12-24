@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.view.InventoryInspected;
@@ -255,7 +256,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
                     ValueDeed.changes(player);
-                    player.setFame(fame);
+                    Fame.set(player, fame);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your Reputation points to " + fame);
                     activeChar.sendMessage(player.getName() + "'s Fame changed to " + fame);
