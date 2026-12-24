@@ -7,6 +7,7 @@ package app.l2nx.highfive.world.casting;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.replication.Replication;
@@ -31,6 +32,17 @@ public class Casting {
     public void cast(Npc npc, Creature target, SkillHolder skill) {
         npc.setTarget(target);
         npc.doCast(skill.getSkill());
+    }
+
+    /** What the skill does to the target, at once and without a look: nothing is cast. */
+    public void strike(Creature caster, Creature target, SkillHolder skill) {
+        skill.getSkill().applyEffects(caster, target);
+    }
+
+    /** @return the level of the skill whose effects the target is under, 0 for none */
+    public int levelOn(Creature target, int skillId) {
+        final BuffInfo effects = target.getEffectList().getBuffInfoBySkillId(skillId);
+        return effects == null ? 0 : effects.getSkill().getLevel();
     }
 
     /** Only the look of a skill, on the NPC and on the player: nothing is cast. */

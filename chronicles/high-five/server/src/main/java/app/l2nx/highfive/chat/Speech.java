@@ -15,6 +15,11 @@ public class Speech {
         npc.say(ChatType.NPC_GENERAL, line, parameters);
     }
 
+    /** In the chat channel of players, not in that of NPCs. */
+    public void sayInGeneralChat(Npc npc, NpcStringId line) {
+        npc.say(ChatType.GENERAL, line);
+    }
+
     /** Only this player hears it. */
     public void whisper(Npc npc, Player player, NpcStringId line) {
         npc.sayTo(player, ChatType.WHISPER, line);
