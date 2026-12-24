@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -189,7 +190,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                         rateAmount = RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER;
 
                         // also check premium rates if available
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                             rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
                             rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
                         }
@@ -222,7 +223,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                         }
 
                         // also check premium rates if available
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                             if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId) != null) {
                                 rateChance *=
                                         PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId);
