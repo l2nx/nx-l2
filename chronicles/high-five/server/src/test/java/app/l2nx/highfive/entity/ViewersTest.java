@@ -91,6 +91,26 @@ class ViewersTest {
             assertThat(ports()).hasSize(1).isEqualTo(before);
         }
 
+        /** The port of a group is made of all its clients, for thousands of crowds every two seconds. */
+        @Test
+        void become_shouldKeepThePortsOfAllGroups_whenOneComesAndOneGoes() {
+            final Player stays = viewer(one, protocol);
+            final Player goes = viewer(one, protocol);
+            final Player comes = viewer(one, protocol);
+            final List<Player> others = List.of(viewer(other, protocol), viewer(other, protocol));
+            List.of(stays, viewer(one, protocol), goes).forEach(ViewersTest.this::add);
+            others.forEach(ViewersTest.this::add);
+            final List<Player> next = new ArrayList<>(players());
+            final List<ClientPort> before = ports();
+            next.remove(goes);
+            next.add(comes);
+
+            viewers.become(next);
+
+            assertThat(players()).containsExactlyInAnyOrderElementsOf(next);
+            assertThat(ports()).hasSize(2).isEqualTo(before);
+        }
+
         /** An offline shop, or a lost connection: the lane is known, the client is not. */
         @Test
         void forEachPort_shouldReachTheOthers_whenAClientIsLostInAGroupThatHasSent() {
@@ -238,6 +258,57 @@ class ViewersTest {
         channels.clear();
     }
 
+    /** Changed step by step, or made anew: the same viewers in the same groups, and a broadcast reaches the same clients. */
+    @Property(tries = 200)
+    void become_shouldGiveTheViewersOfAListMadeAnew_whoeverIsChosen_comesOrLeaves(
+            @ForAll @Size(max = 25) List<@Size(max = 30) Set<@IntRange(max = 29) Integer>> choices,
+            @ForAll @Size(max = 25) List<@IntRange(max = 29) Integer> between) {
+        final Viewers changed = new Viewers();
+        final List<Player> all = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            all.add(viewer(i % 3 == 0 ? other : one, protocol));
+        }
+        Viewers anew = new Viewers();
+
+        for (int i = 0; i < choices.size(); i++) {
+            final List<Player> chosen = choices.get(i).stream().map(all::get).toList();
+            changed.become(chosen);
+            anew = Viewers.of(chosen);
+            // Somebody who selects it is added at once, whoever leaves the game is taken out.
+            if (i < between.size()) {
+                final Player player = all.get(between.get(i));
+                final Lane lane = player.clientView().lane();
+                for (Viewers list : List.of(changed, anew)) {
+                    if (list.includes(player)) {
+                        list.remove(player, lane);
+                    } else {
+                        list.add(player, lane);
+                    }
+                }
+            }
+            changed.forEachPort(_ -> {});
+
+            assertThat(numbersOf(changed)).isEqualTo(numbersOf(anew));
+            assertThat(changed.size()).isEqualTo(anew.size());
+            assertThat(all.stream().filter(changed::includes).toList())
+                    .isEqualTo(all.stream().filter(anew::includes).toList());
+        }
+
+        final Viewers expected = anew;
+        Audience.emit(new StubAdapter.Shown(1), changed::forEachPort);
+        one.runAll();
+        other.runAll();
+        assertThat(channels.stream()
+                        .map(channel -> {
+                            channel.runPendingTasks();
+                            return channel.releaseOutbound();
+                        })
+                        .toList())
+                .isEqualTo(all.stream().map(expected::includes).toList());
+        closeChannels();
+        channels.clear();
+    }
+
     /** Few are read one by one, more have a row of bits: both have to say the same, also while a crowd is sent away. */
     @Property(tries = 300)
     void numbers_shouldBeThoseOfTheViewers_whoeverComesOrGoesOrIsSentAway(
@@ -360,6 +431,8 @@ class ViewersTest {
         when(player.getPort()).thenReturn(port);
         final ClientView view = mock(ClientView.class);
         when(view.address()).thenReturn(port);
+        when(view.number()).thenReturn(channels.size());
+        when(view.lane()).thenReturn(GameClientGroup.laneOf(port));
         when(player.clientView()).thenReturn(view);
         return player;
     }
