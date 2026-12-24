@@ -82,6 +82,24 @@ class QuestKillTest {
     }
 
     @Test
+    void byKiller_shouldCreditNobody_whenTheKillerHasLeftTheGame() {
+        when(killer.isOnline()).thenReturn(false);
+
+        play.kill(killer, BY_KILLER);
+
+        assertThat(credited).isEmpty();
+    }
+
+    @Test
+    void byKiller_shouldCreditNobody_whenTheKillerIsInAnotherInstance() {
+        when(killer.getInstanceId()).thenReturn(7);
+
+        play.kill(killer, BY_KILLER);
+
+        assertThat(credited).isEmpty();
+    }
+
+    @Test
     void byRandomMember_shouldCreditOneOfThoseAtTheStep() {
         for (int i = 0; i < 20; i++) {
             play.kill(stranger, BY_RANDOM_MEMBER);

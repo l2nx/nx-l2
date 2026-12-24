@@ -110,6 +110,7 @@ public final class ScriptPlay implements AutoCloseable {
         final PlayerInventory inventory = mock(PlayerInventory.class);
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn("Player");
+        when(player.isOnline()).thenReturn(true);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getPort()).thenReturn(mock(ClientPort.class));
         when(player.getQuestState(anyString()))
