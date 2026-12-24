@@ -177,7 +177,7 @@ class KickAccountHandlerTest {
 
             handler.handleWithoutSession(new KickAccount(accountId));
 
-            verify(client, never()).close(any());
+            verify(client, never()).port();
             verify(client).disconnect();
             assertThat(port.getCalls()).containsExactly(Call.of("accountLeft", accountId));
         }

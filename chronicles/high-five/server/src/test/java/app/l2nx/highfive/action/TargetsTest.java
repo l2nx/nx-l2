@@ -329,9 +329,6 @@ class TargetsTest {
 
             @Override
             public void legacy(LegacyPacket packet) {}
-
-            @Override
-            public void legacyAndClose(LegacyPacket packet) {}
         };
     }
 }

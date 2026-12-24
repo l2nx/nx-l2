@@ -685,8 +685,5 @@ class CastsTest {
 
         @Override
         public void legacy(LegacyPacket packet) {}
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {}
     }
 }

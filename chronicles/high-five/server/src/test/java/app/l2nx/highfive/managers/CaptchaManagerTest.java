@@ -11,15 +11,18 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.mechanics.captcha.ImageData;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.Map;
@@ -35,6 +38,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 @ExtendWith({WorldLoopExtension.class, BackgroundTasksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -87,6 +91,35 @@ class CaptchaManagerTest {
             assertThat(BackgroundTasksExtension.pending()).hasSize(1);
 
             rebuildInBackgroundAndApply();
+        }
+    }
+
+    @Nested
+    class ValidationTasks {
+        private final int seconds = CaptchaConfig.VALIDATION_TIME;
+
+        @AfterEach
+        void restore() {
+            CaptchaConfig.VALIDATION_TIME = seconds;
+        }
+
+        /** Whoever does not see the picture cannot answer, and is punished for it. */
+        @Test
+        void validationTasks_shouldShowThePicture_inEveryClient() {
+            CaptchaConfig.VALIDATION_TIME = 60;
+            final ImageData image = current.get(0);
+            image.captchaID = 19_001;
+            image.captchaText = "ABCDE";
+            image.image = new BufferedImage(256, 64, BufferedImage.TYPE_INT_ARGB);
+            final Player player = mock(Player.class);
+
+            WorldLoopExtension.runInPass(() -> manager.validationTasks(player));
+
+            final ArgumentCaptor<CrestShown> crest = ArgumentCaptor.forClass(CrestShown.class);
+            verify(player).tell(crest.capture());
+            assertThat(crest.getValue().type()).isEqualTo(CrestType.PLEDGE);
+            assertThat(crest.getValue().crestId()).isEqualTo(19_001);
+            assertThat(crest.getValue().picture()).isNotEmpty();
         }
     }
 

@@ -22,9 +22,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -114,7 +114,7 @@ public class RequestHardWareInfo extends ClientPacket {
         // Here and not only at the entry: that check is off unless the server asks for hardware.
         if (getClient().isPunishedByHardware(PunishmentType.BAN)) {
             // The usual way out, which waits for a fight to end: a banned address must not be an escape from one.
-            getClient().close(LeaveWorld.STATIC_PACKET);
+            getClient().port().emitAndClose(WorldLeft.INSTANCE);
         }
     }
 }

@@ -81,10 +81,5 @@ public class UnconnectedClients {
             // Null, when the client of this protocol gets nothing for it, is released too.
             ReferenceCountUtil.release(adapter.serializeLegacy(packet, viewer, ByteBufAllocator.DEFAULT));
         }
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {
-            legacy(packet);
-        }
     }
 }

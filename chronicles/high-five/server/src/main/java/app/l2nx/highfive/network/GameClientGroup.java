@@ -126,13 +126,6 @@ public final class GameClientGroup implements ClientPort {
         }
     }
 
-    @Override
-    public void legacyAndClose(LegacyPacket packet) {
-        for (ClientPort member : each()) {
-            member.legacyAndClose(packet);
-        }
-    }
-
     private static boolean open(OutboundHandoff handoff) {
         return (handoff != null) && handoff.isOpen();
     }

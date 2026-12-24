@@ -244,11 +244,6 @@ abstract class TranscriptOfTwoClients {
         public void legacy(LegacyPacket packet) {
             client.gets(adapter.serializeLegacy(packet, client.game, UnpooledByteBufAllocator.DEFAULT));
         }
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {
-            throw new AssertionError(packet);
-        }
     }
 
     @SuppressWarnings("unchecked")

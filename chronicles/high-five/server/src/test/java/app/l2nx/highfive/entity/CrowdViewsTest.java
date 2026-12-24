@@ -155,9 +155,6 @@ class CrowdViewsTest {
 
             @Override
             public void legacy(LegacyPacket packet) {}
-
-            @Override
-            public void legacyAndClose(LegacyPacket packet) {}
         };
         final GameClient client = mock(GameClient.class, withSettings().stubOnly());
         when(client.port()).thenReturn(port);

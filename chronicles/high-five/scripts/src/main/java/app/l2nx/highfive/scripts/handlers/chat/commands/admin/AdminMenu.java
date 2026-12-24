@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -179,7 +179,7 @@ public class AdminMenu implements IAdminCommandHandler {
                 final Player plyr = World.getPlayer(player);
                 String text;
                 if (plyr != null) {
-                    Disconnection.of(plyr).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.of(plyr).storeAndCloseWith(WorldLeft.INSTANCE);
                     text = "You kicked " + plyr.getName() + " from the game.";
                 } else {
                     text = "Player " + player + " was not found in the game.";

@@ -14,9 +14,6 @@ public interface ClientPort {
 
         @Override
         public void legacy(LegacyPacket packet) {}
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {}
     };
 
     void emit(ViewEvent event);
@@ -33,6 +30,4 @@ public interface ClientPort {
     }
 
     void legacy(LegacyPacket packet);
-
-    void legacyAndClose(LegacyPacket packet);
 }

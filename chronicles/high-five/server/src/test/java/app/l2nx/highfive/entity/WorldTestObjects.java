@@ -47,9 +47,6 @@ public final class WorldTestObjects {
         public void legacy(LegacyPacket packet) {
             player.sendPacket((ServerPacket) packet);
         }
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {}
     }
 
     /** For a mock: a view, and the place that is asked for its instance. */

@@ -318,12 +318,6 @@ public final class RecordedFight {
             public void legacy(LegacyPacket packet) {
                 gets(adapter.serializeLegacy(packet, Client.this, PooledByteBufAllocator.DEFAULT));
             }
-
-            @Override
-            public void legacyAndClose(LegacyPacket packet) {
-                legacy(packet);
-                closed();
-            }
         };
 
         Client(String name) {
