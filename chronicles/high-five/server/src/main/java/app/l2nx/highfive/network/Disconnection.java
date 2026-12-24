@@ -230,20 +230,14 @@ public class Disconnection {
         }
     }
 
-    /**
-     * For many together: from now on the client is not listened to. First the connections of all of them end in turns, then the characters leave.
-     */
+    /** The connection ends, and nobody listens to it any more; the character leaves in its turn, for many may be thrown out together. */
     public static void throwOut(Player player, ServerPacket packet) {
         final GameClient client = player.getClient();
         if (client != null) {
             client.session().holdForGood();
+            client.close(packet);
         }
-        MassWork.run(Kind.PLAYER, () -> {
-            if (client != null) {
-                client.close(packet);
-            }
-            MassWork.run(Kind.PLAYER, () -> of(player).storeAndDelete());
-        });
+        MassWork.run(Kind.PLAYER, () -> of(player).storeAndDelete());
     }
 
     public void storeAndDeleteWith(ServerPacket packet) {

@@ -490,7 +490,7 @@ public final class CrowdLeaves {
         final long[] calls = new long[1];
         fight.act(() -> {
             final long asked = System.nanoTime();
-            lost.forEach(player -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET));
+            lost.forEach(player -> { if (!player.isGM()) { MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET)); } });
             calls[0] = System.nanoTime() - asked;
         });
         final long first = System.nanoTime() - start;
