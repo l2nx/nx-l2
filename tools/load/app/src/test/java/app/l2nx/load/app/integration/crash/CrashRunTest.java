@@ -782,13 +782,14 @@ class CrashRunTest {
                 leave(registrant);
             }
             deleting.playTheRest(protocol(servers.loginPort(), servers.serverId()));
+            // While the customer still buys: what it buys, premium or for coins, is up to the seed.
+            await("coins the item mall has taken", mall::hasTakenCoins);
             for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept, dwarf)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
                 leave(client);
             }
-            await("coins the item mall has taken", mall::hasTakenCoins);
             cursing.enter(protocol(servers.loginPort(), servers.serverId()));
             cursing.turn();
             for (GameClient client : cursing.clients()) {
