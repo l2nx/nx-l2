@@ -29,7 +29,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -106,7 +105,6 @@ final class SingleWriterRules {
             PARTITION_PACKAGE + "WriteBehindSystem",
             GameConnection.class.getName(),
             GameClient.class.getName(),
-            ServerPacket.class.getName(),
             MailNumbers.class.getName(),
             LoginServerLink.class.getName(),
             LoginService.class.getName(),

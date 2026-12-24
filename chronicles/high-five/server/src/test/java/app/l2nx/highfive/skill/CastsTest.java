@@ -17,7 +17,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
@@ -682,8 +681,5 @@ class CastsTest {
         public void emitAndClose(ViewEvent event) {
             events.add(event);
         }
-
-        @Override
-        public void legacy(LegacyPacket packet) {}
     }
 }

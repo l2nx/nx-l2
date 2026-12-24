@@ -20,7 +20,6 @@ import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -152,9 +151,6 @@ class CrowdViewsTest {
             public long unsentBytes() {
                 return unsent.getOrDefault(player, 0L);
             }
-
-            @Override
-            public void legacy(LegacyPacket packet) {}
         };
         final GameClient client = mock(GameClient.class, withSettings().stubOnly());
         when(client.port()).thenReturn(port);

@@ -251,7 +251,6 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
@@ -263,7 +262,6 @@ import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.recipe.WorkshopWindows;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -2037,16 +2035,6 @@ public class Player extends Playable {
         Replication.emit(this, new TitleChanged(getObjectId(), getTitle()));
     }
 
-    @Override
-    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
-        WorldPartition.assertOwner();
-        Replication.sendMovement(this);
-        packet.sendToPorts(send -> {
-            send.accept(getPort());
-            Replication.toViewers(this, packet.crowdKind(), send);
-        });
-    }
-
     public ClientView clientView() {
         WorldPartition.assertOwner();
         return clientView;
@@ -2061,14 +2049,6 @@ public class Player extends Playable {
     public int getAllyCrestId() {
         WorldPartition.assertOwner();
         return getAllyId() == 0 ? 0 : clan.getAllyCrestId();
-    }
-
-    @Override
-    public void sendPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        if (client != null) {
-            client.sendPacket(packet);
-        }
     }
 
     /** {@link ClientPort#DETACHED} without a connected client: offline trade and offline play write nothing. */

@@ -23,10 +23,9 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class PlaySound extends ServerPacket implements CrowdEvent {
+public class PlaySound extends ServerPacket {
     private final int unknown1;
 
     private final String soundName;
@@ -72,10 +71,5 @@ public class PlaySound extends ServerPacket implements CrowdEvent {
         buffer.writeInt(unknown6); // y
         buffer.writeInt(unknown7); // z
         buffer.writeInt(unknown8);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
     }
 }

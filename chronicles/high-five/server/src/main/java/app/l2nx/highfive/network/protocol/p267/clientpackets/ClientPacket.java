@@ -23,7 +23,6 @@
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.engine.core.session.ContextBound;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContext;
 import org.slf4j.LoggerFactory;
@@ -71,9 +70,5 @@ public abstract class ClientPacket extends IncomingPacket<GameClient> implements
         if (getClient().mayReport(getClass().getSimpleName())) {
             LoggerFactory.getLogger(getClass()).warn(message, arguments);
         }
-    }
-
-    protected Player getPlayer() {
-        return getClient().getPlayer();
     }
 }

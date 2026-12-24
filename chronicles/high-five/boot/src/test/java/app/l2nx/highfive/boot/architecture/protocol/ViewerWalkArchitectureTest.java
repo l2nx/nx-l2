@@ -17,9 +17,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * A walk over the viewers that sends one packet by hand serializes it for each of them. A class joins the list only
- * when what it sends differs per viewer or it hands the walk to {@code ServerPacket.sendTo} or
- * {@code Audience.emit}.
+ * A walk over the viewers that tells one event by hand has it serialized for each of them. A class joins the list only
+ * when what it tells differs per viewer or it hands the walk to {@code Audience.emit}.
  */
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class ViewerWalkArchitectureTest {

@@ -41,7 +41,6 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
@@ -240,14 +239,6 @@ public class GameClient {
         if (SecondaryAuthData.getInstance().isEnabled()) {
             secondaryAuth = new SecondaryPasswordAuth(this);
         }
-    }
-
-    public void sendPacket(ServerPacket packet) {
-        if (packet == null) {
-            log.warn("Null packet sent to {}", this, new IllegalArgumentException("packet"));
-            return;
-        }
-        port().legacy(packet);
     }
 
     /**

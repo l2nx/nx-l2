@@ -64,11 +64,6 @@ public abstract class Variables {
         return values.getString(name, defaultValue);
     }
 
-    public byte[] getByteArray(String name, String splitOn) {
-        WorldPartition.assertOwner();
-        return values.getByteArray(name, splitOn);
-    }
-
     public List<Integer> getIntegerList(String name) {
         WorldPartition.assertOwner();
         return values.getIntegerList(name);

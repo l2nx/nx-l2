@@ -73,7 +73,6 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -989,14 +988,6 @@ public abstract class Summon extends Playable {
         }
 
         return true;
-    }
-
-    @Override
-    public void sendPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        if (owner != null) {
-            owner.sendPacket(packet);
-        }
     }
 
     @Override

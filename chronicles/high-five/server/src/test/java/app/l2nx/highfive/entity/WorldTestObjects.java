@@ -9,11 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.replication.ChangedState;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,23 +27,8 @@ public final class WorldTestObjects {
         when(player.changedState(any())).thenReturn(new ChangedState());
         StandIns.withVitals(player);
         place(player);
-        final ClientPort port = new PacketPort(player);
-        when(player.getPort()).thenReturn(port);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
         return player;
-    }
-
-    /** Brings a broadcast packet to {@link Player#sendPacket}, where the tests look for it. */
-    private record PacketPort(Player player) implements ClientPort {
-        @Override
-        public void emit(ViewEvent event) {}
-
-        @Override
-        public void emitAndClose(ViewEvent event) {}
-
-        @Override
-        public void legacy(LegacyPacket packet) {
-            player.sendPacket((ServerPacket) packet);
-        }
     }
 
     /** For a mock: a view, and the place that is asked for its instance. */

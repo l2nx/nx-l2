@@ -84,7 +84,7 @@ Sub-features: save mapping · request mapping.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{RequestKeyMapping,RequestSaveKeyMapping}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/command/{LoadKeyMappingHandler,SaveKeyMappingHandler}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/settings/RequestSaveKeyMapping.java`
 
 Packets

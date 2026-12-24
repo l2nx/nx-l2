@@ -53,8 +53,8 @@ structures with the same content.
   per interval ([§3.1](#31-changed-state)).
 - **Events, not packets:** the `ClientPort` of a session hands an event to the protocol adapter
   ([spec 008 §8](../008-network.md#8-ports-and-protocol-adapters)).
-- **One packet for many is serialized once.** `ServerPacket.sendTo` and `Audience.emit` are the only ways to share a
-  frame, so no sender can forget it; content that depends on the receiver says so itself
+- **One packet for many is serialized once.** `Audience.emit` is the only way to share a frame, so no
+  sender can forget it; content that depends on the receiver says so itself
   ([spec 008 §6](../008-network.md#6-outbound-path)).
 
 **Not routed by viewers,** because the receivers are chosen by something else than sight:

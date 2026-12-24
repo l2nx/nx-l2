@@ -10,6 +10,7 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.admin.command.InspectPlayer;
 import app.l2nx.highfive.admin.view.DrawingShown;
+import app.l2nx.highfive.admin.view.PacketForged;
 import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.RecolorTitle;
@@ -157,6 +158,7 @@ import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.RecentMallProductsShown;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
+import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
 import app.l2nx.highfive.siege.SiegeEntry;
 import app.l2nx.highfive.siege.command.ChangeSiegeEntry;
 import app.l2nx.highfive.siege.command.ChooseSiegeTime;
@@ -1025,6 +1027,18 @@ class BothClientsTest {
                         new EventRankingShown(20090801, 1),
                         "fe bd00 b18f3201 01000000 00000000 00000000 00000000",
                         "fe c100 b18f3201 01000000 00000000 00000000 00000000"),
+                row(
+                        "a forged packet of High Five",
+                        new PacketForged("p267", new byte[] {(byte) 0xFE, 1, 2}),
+                        "fe 0102",
+                        ""),
+                row("a forged packet of 557", new PacketForged("p557", new byte[] {(byte) 0xFE, 1, 2}), "", "fe 0102"),
+                row(
+                        "the keys",
+                        new KeyMappingLoaded(new byte[] {5, 6}),
+                        "fe 7000 02000000 0506",
+                        "fe 7100 02000000 0506"),
+                row("no keys", new KeyMappingLoaded(null), "fe 7000 00000000", "fe 7100 00000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(

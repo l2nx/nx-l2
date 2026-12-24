@@ -11,9 +11,6 @@ public interface ClientPort {
 
         @Override
         public void emitAndClose(ViewEvent event) {}
-
-        @Override
-        public void legacy(LegacyPacket packet) {}
     };
 
     void emit(ViewEvent event);
@@ -28,6 +25,4 @@ public interface ClientPort {
     default long unsentBytes() {
         return 0;
     }
-
-    void legacy(LegacyPacket packet);
 }

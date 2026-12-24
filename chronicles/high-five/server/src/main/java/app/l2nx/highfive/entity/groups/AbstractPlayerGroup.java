@@ -24,7 +24,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -89,14 +88,6 @@ public abstract class AbstractPlayerGroup {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             collectMembers(members);
             Replication.tell(members, event);
-        }
-    }
-
-    public final void broadcastPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            collectMembers(members);
-            packet.sendToAll(members);
         }
     }
 

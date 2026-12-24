@@ -45,9 +45,7 @@ class LockArchitectureTest {
             // A few instructions in memory: a number of an object, the count of sessions, the state of one session.
             "app.l2nx.engine.core.identity.WireHandleAllocator",
             "app.l2nx.engine.core.session.SessionFactory",
-            "app.l2nx.engine.core.session.Session",
-            // A broadcast belongs to the thread that sends it.
-            "app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket");
+            "app.l2nx.engine.core.session.Session");
 
     @ArchTest
     static final ArchRule locks = classes()

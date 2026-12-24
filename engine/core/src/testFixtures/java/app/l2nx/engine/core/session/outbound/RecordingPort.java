@@ -23,9 +23,4 @@ public final class RecordingPort implements ClientPort {
     public void emitAndClose(ViewEvent event) {
         events.add(event);
     }
-
-    @Override
-    public void legacy(LegacyPacket packet) {
-        throw new UnsupportedOperationException("Expected a view event, got " + packet);
-    }
 }

@@ -7,11 +7,9 @@ package app.l2nx.highfive.network;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.network.channel.outbound.OutboundHandoff;
-import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
@@ -87,14 +85,6 @@ public final class GameClientAdapter implements ClientPort {
     }
 
     @Override
-    public void legacy(LegacyPacket packet) {
-        final ByteBuf frame = serializeLegacy(packet);
-        if (frame != null) {
-            connection.outbound().send(frame, handoff());
-        }
-    }
-
-    @Override
     public long unsentBytes() {
         return connection.outbound().pendingBytes();
     }
@@ -118,14 +108,5 @@ public final class GameClientAdapter implements ClientPort {
             connection.metrics().viewEventWritten(event.getClass());
         }
         return frames;
-    }
-
-    private ByteBuf serializeLegacy(LegacyPacket packet) {
-        final GameProtocolAdapter adapter = connection.adapter();
-        if (adapter == null) {
-            return null;
-        }
-        connection.metrics().legacyPacket(packet.getClass(), Direction.OUT);
-        return adapter.serializeLegacy(packet, connection.client(), connection.alloc());
     }
 }

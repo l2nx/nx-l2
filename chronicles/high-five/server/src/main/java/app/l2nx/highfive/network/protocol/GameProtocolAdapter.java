@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol;
 
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import io.netty.buffer.ByteBuf;
@@ -44,11 +43,6 @@ public interface GameProtocolAdapter {
      * @return {@code null} when the frames are for this viewer alone
      */
     Object frameVariant(ViewEvent event, GameClient viewer);
-
-    /** Whether every client of this protocol gets the same frame of the packet, which {@code serializeLegacy} then shares. */
-    boolean sharesLegacy(LegacyPacket packet);
-
-    ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc);
 
     List<OpcodeTable.Route> inboundRoutes();
 }

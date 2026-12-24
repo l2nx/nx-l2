@@ -20,7 +20,6 @@ import app.l2nx.engine.core.loop.LoopSettings;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.outbound.OutboundQueue;
@@ -244,20 +243,6 @@ class GameClientAdapterTest {
 
             assertThat(received()).hasSize(2);
             verify(shared, times(2)).serialize(any(), any(), any());
-        }
-
-        @Test
-        void legacy_shouldReachEveryMember_whenThePacketIsShared() {
-            final ByteBuf frame =
-                    Frames.allocate(UnpooledByteBufAllocator.DEFAULT, 1).writeByte(0x77);
-            // Nothing for the first: its client is on its way out.
-            doReturn(null, frame).when(shared).serializeLegacy(any(), any(), any());
-            final ClientPort group = group(2);
-
-            inPass(() -> group.legacy(new LegacyPacket() {}));
-
-            assertThat(received()).hasSize(2).allSatisfy(hex -> assertThat(hex).endsWith("77"));
-            assertThat(frame.refCnt()).isZero();
         }
 
         @Test

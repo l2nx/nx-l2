@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -22,6 +21,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSkillGrants;
@@ -46,7 +46,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
@@ -374,23 +375,25 @@ class ClanTest {
         void broadcastToOnlineMembers_shouldReachEveryOnlineMemberOnce_whenRecipientAddsMember() {
             final Clan restored = restoredClan(10, 10, 20, 30);
             final Player first = online(restored, 10);
+            final ClientPort firstPort = port(first);
             final Player second = online(restored, 30);
-            final ServerPacket packet = mock(ServerPacket.class, CALLS_REAL_METHODS);
+            final ClientPort secondPort = port(second);
+            final ViewEvent event = MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED);
             final ClanMember joining = WorldLoopExtension.callInPass(() -> new ClanMember(restored, memberRow(40)));
             doAnswer(_ -> {
                         restored.setLeader(joining);
                         return null;
                     })
-                    .when(first)
-                    .sendPacket(packet);
+                    .when(firstPort)
+                    .emitShared(any());
 
             final int actual = WorldLoopExtension.callInPass(() -> {
-                restored.broadcastToOnlineMembers(packet);
+                restored.broadcastToOnlineMembers(event);
                 return restored.getMembersCount();
             });
 
-            verify(first, times(1)).sendPacket(packet);
-            verify(second, times(1)).sendPacket(packet);
+            verify(firstPort, times(1)).emitShared(any());
+            verify(secondPort, times(1)).emitShared(any());
             assertThat(actual).isEqualTo(4);
         }
 
@@ -398,13 +401,21 @@ class ClanTest {
         void broadcastToOtherOnlineMembers_shouldSkipGivenPlayer() {
             final Clan restored = restoredClan(10, 10, 20);
             final Player first = online(restored, 10);
+            final ClientPort firstPort = port(first);
             final Player second = online(restored, 20);
-            final ServerPacket packet = mock(ServerPacket.class, CALLS_REAL_METHODS);
+            final ClientPort secondPort = port(second);
+            final ViewEvent event = MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED);
 
-            WorldLoopExtension.runInPass(() -> restored.broadcastToOtherOnlineMembers(packet, first));
+            WorldLoopExtension.runInPass(() -> restored.broadcastToOtherOnlineMembers(event, first));
 
-            verify(first, never()).sendPacket(packet);
-            verify(second).sendPacket(packet);
+            verify(firstPort, never()).emitShared(any());
+            verify(secondPort).emitShared(any());
+        }
+
+        private static ClientPort port(Player player) {
+            final ClientPort port = mock(ClientPort.class);
+            when(player.getPort()).thenReturn(port);
+            return port;
         }
     }
 

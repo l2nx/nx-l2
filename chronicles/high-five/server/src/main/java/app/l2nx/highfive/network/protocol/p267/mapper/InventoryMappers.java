@@ -29,11 +29,11 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.pet.view.PetBagChanged;
 import app.l2nx.highfive.pet.view.PetBagShown;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -84,8 +84,8 @@ final class InventoryMappers implements P267Table {
                                 (int) event.total().toMillis())));
     }
 
-    private List<ServerPacket> changed(InventoryChanged event) {
-        final List<ServerPacket> packets = new ArrayList<>(3);
+    private List<Object> changed(InventoryChanged event) {
+        final List<Object> packets = new ArrayList<>(3);
         final List<ItemInfo> takenOff = new ArrayList<>(0);
         final List<ItemInfo> items = new ArrayList<>(event.changes().size());
         for (Change change : event.changes()) {
@@ -98,9 +98,9 @@ final class InventoryMappers implements P267Table {
             packets.add(new InventoryUpdate(takenOff));
         }
         packets.add(new InventoryUpdate(items));
-        final StatusUpdate load = new StatusUpdate(event.player());
-        load.addAttribute(StatusUpdate.CUR_LOAD, event.totals().load());
-        packets.add(load);
+        packets.add(new SStatusUpdate(
+                event.player(),
+                List.of(new Attribute(SStatusUpdate.CUR_LOAD, event.totals().load()))));
         return packets;
     }
 
@@ -108,7 +108,7 @@ final class InventoryMappers implements P267Table {
         return item.toBuilder().worn(false).slot(0).build();
     }
 
-    private List<ServerPacket> shown(InventoryShown event) {
+    private List<Object> shown(InventoryShown event) {
         final List<ItemInfo> ordinary = new ArrayList<>(event.items().size());
         final List<ItemInfo> quest = new ArrayList<>();
         for (ItemView item : event.items()) {

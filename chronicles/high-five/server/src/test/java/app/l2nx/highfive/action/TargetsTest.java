@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetCleared;
@@ -326,9 +325,6 @@ class TargetsTest {
 
             @Override
             public void emitAndClose(ViewEvent event) {}
-
-            @Override
-            public void legacy(LegacyPacket packet) {}
         };
     }
 }

@@ -6,21 +6,23 @@ package app.l2nx.highfive.entity.instancezone;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -94,18 +96,19 @@ class InstanceWorldTest {
     }
 
     @Nested
-    class BroadcastPacket {
+    class Tell {
         @Test
-        void broadcastPacket_shouldSerializeOnce_forEverybodyInside() {
+        void tell_shouldReachEverybodyInside() {
             final Player first = player(0x7ffe_2021);
             final Player second = player(0x7ffe_2022);
             final Player outside = player(0x7ffe_2023);
             when(first.getInstanceId()).thenReturn(INSTANCE_ID);
             when(second.getInstanceId()).thenReturn(INSTANCE_ID);
-            final ServerPacket packet = new OnEventTrigger(1, true);
-            final Map<Player, Boolean> shared = new HashMap<>();
+            final Set<Player> told = new HashSet<>();
             for (Player player : List.of(first, second, outside)) {
-                doAnswer(_ -> shared.put(player, packet.shared())).when(player).sendPacket(packet);
+                final ClientPort port = mock(ClientPort.class);
+                when(player.getPort()).thenReturn(port);
+                doAnswer(_ -> told.add(player)).when(port).emitShared(any());
             }
 
             WorldLoopExtension.runInPass(() -> {
@@ -114,13 +117,13 @@ class InstanceWorldTest {
                     instance.addPlayer(player.getObjectId());
                 }
                 try {
-                    world.broadcastPacket(packet);
+                    world.tell(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
                 } finally {
                     List.of(first, second, outside).forEach(World::removeObject);
                 }
             });
 
-            assertThat(shared).containsOnly(Map.entry(first, true), Map.entry(second, true));
+            assertThat(told).containsExactlyInAnyOrder(first, second);
         }
     }
 

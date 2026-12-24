@@ -23,7 +23,7 @@ Sub-features: active-date window · event NPC spawn list · event drop list · s
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/BrEventRankerList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBrLoadEventTopRankers.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/minigame/command/ShowEventRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBrLoadEventTopRankers.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/events/EventShrineManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/BrEventRankerList.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrLoadEventTopRankers.java,PopupEventHud.java}`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/appearance/ExCuriousHouseMemberUpdate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrBroadcastEventState,ExBrBuffEventState}.java`

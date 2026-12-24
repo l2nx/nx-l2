@@ -22,7 +22,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShortBuffStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillCoolTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SkillList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.CastCancelled;
@@ -112,13 +111,13 @@ final class SkillMappers implements P267Table {
         final List<Attribute> left = new ArrayList<>(2);
         if (event.mp() != null) {
             left.add(Attribute.builder()
-                    .id(StatusUpdate.CUR_MP)
+                    .id(SStatusUpdate.CUR_MP)
                     .value(event.mp())
                     .build());
         }
         if (event.hp() != null) {
             left.add(Attribute.builder()
-                    .id(StatusUpdate.CUR_HP)
+                    .id(SStatusUpdate.CUR_HP)
                     .value(event.hp())
                     .build());
         }

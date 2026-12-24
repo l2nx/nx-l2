@@ -43,7 +43,7 @@ public final class NetworkMetrics {
     private final Map<RateLimitBucket, Map<RateLimitOutcome, Counter>> rateLimited =
             new EnumMap<>(RateLimitBucket.class);
     private final ClassValue<Counter> commands;
-    private final ClassValue<Map<Direction, Counter>> legacyPackets;
+    private final ClassValue<Counter> legacyPackets;
     private final ClassValue<ViewEventCounters> viewEvents;
     private final Map<String, Counter> decodeErrors = new ConcurrentHashMap<>();
     private final Map<Unsupported, Counter> unsupportedInbound = new ConcurrentHashMap<>();
@@ -120,17 +120,11 @@ public final class NetworkMetrics {
         };
         legacyPackets = new ClassValue<>() {
             @Override
-            protected Map<Direction, Counter> computeValue(Class<?> type) {
-                final Map<Direction, Counter> counters = new EnumMap<>(Direction.class);
-                for (Direction direction : Direction.values()) {
-                    counters.put(
-                            direction,
-                            Counter.builder("l2nx.network.legacy.packets")
-                                    .tag("type", type.getName())
-                                    .tag("direction", direction.tag())
-                                    .register(registry));
-                }
-                return counters;
+            protected Counter computeValue(Class<?> type) {
+                return Counter.builder("l2nx.network.legacy.packets")
+                        .description("Client packets that are no command")
+                        .tag("type", type.getName())
+                        .register(registry);
             }
         };
         unwritable = Counter.builder("l2nx.network.unwritable")
@@ -171,8 +165,8 @@ public final class NetworkMetrics {
         commands.get(type).increment();
     }
 
-    public void legacyPacket(Class<?> type, Direction direction) {
-        legacyPackets(type, direction, 1);
+    public void legacyPacket(Class<?> type) {
+        legacyPackets.get(type).increment();
     }
 
     /** The event was mapped to frames: once for all who share them, otherwise once per client. */
@@ -182,10 +176,6 @@ public final class NetworkMetrics {
 
     public void viewEventSent(Class<?> type, int clients) {
         viewEvents.get(type).sent().increment(clients);
-    }
-
-    public void legacyPackets(Class<?> type, Direction direction, int count) {
-        legacyPackets.get(type).get(direction).increment(count);
     }
 
     /**

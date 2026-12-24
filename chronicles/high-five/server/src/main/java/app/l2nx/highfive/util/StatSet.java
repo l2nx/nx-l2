@@ -173,30 +173,6 @@ public class StatSet {
         return newValue;
     }
 
-    public byte[] getByteArray(String key, String splitOn) {
-        final Object val = set.get(key);
-        if (val == null) {
-            throw new IllegalArgumentException("Byte value required, but not specified");
-        }
-
-        if (val instanceof Number) {
-            return new byte[] {((Number) val).byteValue()};
-        }
-
-        int c = 0;
-        final String[] vals = ((String) val).split(splitOn);
-        final byte[] result = new byte[vals.length];
-        for (String v : vals) {
-            try {
-                result[c++] = Byte.parseByte(v);
-            } catch (Exception e) {
-                throw new IllegalArgumentException("Byte value required, but found: " + val);
-            }
-        }
-
-        return result;
-    }
-
     public short getShort(String key) {
         final Object val = set.get(key);
         if (val == null) {

@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.boot.architecture.protocol;
 
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -16,10 +15,7 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.List;
 
-/**
- * Packets not yet moved to ports are legacy routes. Both measures may only fall: porting a packet lowers the pin and
- * the store.
- */
+/** The game knows commands and view events, no packet. The requests still read as packets only get fewer. */
 @AnalyzeClasses(
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
@@ -27,7 +23,7 @@ class LegacyRouteArchitectureTest {
     private static final int LEGACY_INBOUND_OPCODES = 2;
 
     @ArchTest
-    static final ArchRule serverPacketReferences = freeze(LegacyRouteRules.CHRONICLE.serverPacketReferences());
+    static final ArchRule serverPackets = LegacyRouteRules.CHRONICLE.serverPackets();
 
     @ArchTest
     static final ArchRule wireRecordReferences = LegacyRouteRules.CHRONICLE.wireRecordReferences();

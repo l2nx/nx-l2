@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -373,14 +372,6 @@ public class InstanceWorld {
     public void tell(ViewEvent event) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> forEachInside(player -> send.accept(player.getPort())));
-    }
-
-    /** Sends each of the packets to every player inside. */
-    public void broadcastPacket(ServerPacket... packets) {
-        WorldPartition.assertOwner();
-        for (ServerPacket packet : packets) {
-            packet.<Player>sendTo(this::forEachInside);
-        }
     }
 
     private void forEachInside(Consumer<Player> action) {

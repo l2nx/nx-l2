@@ -33,12 +33,11 @@ and PostgreSQL run as separate processes.
 
 ## 3. Wire codecs
 
-The rule is [spec 008 §8 Wire codecs](008-network.md#wire-codecs). Combat packets are `p267` records that the legacy
-packets call, without migrating a slice.
+The rule is [spec 008 §8 Wire codecs](008-network.md#wire-codecs). Combat packets are `p267` records.
 
-**Two exceptions to "each layout exists once":** `CharInfo`, `UserInfo` and `NpcInfo` are read by their head only (id,
-position, dead, name), and `StatusUpdate` keeps the writing of the legacy packet. Moving them would add allocations to
-the broadcast path this harness measures. A golden test on the real bytes fails when they drift.
+**One exception to "each layout exists once":** `CharInfo`, `UserInfo` and `NpcInfo` are read by their head only (id,
+position, dead, name). Moving them would add allocations to the broadcast path this harness measures. A golden test on
+the real bytes fails when they drift.
 
 ## 4. Load bot
 
