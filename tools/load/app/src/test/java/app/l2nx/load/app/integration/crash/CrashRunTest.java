@@ -553,6 +553,10 @@ class CrashRunTest {
         killAfterEach(List.of(COME_BACKS_GROUND_SAVED));
     }
 
+    private static boolean isSiege(Round round) {
+        return SIEGE.contains(round) || WAR.contains(round) || FORT.contains(round);
+    }
+
     private static Round withoutOtherParts(Round round) {
         return round.toBuilder().comeBacks(false).smith(false).build();
     }
@@ -580,6 +584,11 @@ class CrashRunTest {
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
             final EventLoop loop = group.next();
             seed(connection, loop);
+            // By the seed, for each order has faults of its own; odd ones, as the seed without a run by hand is the
+            // first.
+            if (seed % 2 == 1 && rounds.stream().anyMatch(CrashRunTest::isSiege)) {
+                servers.slowDownMassWork();
+            }
 
             try {
                 playAndLook(connection, loop, rounds);
@@ -1318,9 +1327,9 @@ class CrashRunTest {
     private void playSiege(Connection connection, Round round) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         if (round == SIEGE_BEGINS) {
-            siege.playTheBeginning(protocol);
+            siege.playTheBeginning(protocol, servers);
         } else if (round == SIEGE_CHANGES) {
-            siege.playTheChange(protocol);
+            siege.playTheChange(protocol, servers);
         } else {
             siege.playTheEnd(protocol);
         }
@@ -1336,10 +1345,10 @@ class CrashRunTest {
 
     private void playFort(Connection connection, Round round) throws Exception {
         if (round == FORT_BEGINS) {
-            fortress.playTheBeginning(protocol(servers.loginPort(), servers.serverId()));
+            fortress.playTheBeginning(protocol(servers.loginPort(), servers.serverId()), servers);
             killGame(connection);
         } else if (round == FORT_WON) {
-            fortress.playTheVictory(protocol(servers.loginPort(), servers.serverId()));
+            fortress.playTheVictory(protocol(servers.loginPort(), servers.serverId()), servers);
             servers.killGame();
             fortress.letTheVictoryCommit();
         } else {
@@ -3496,9 +3505,7 @@ class CrashRunTest {
     /** Whether the bots play long enough for one of them to have done so. */
     private static boolean sendsFreight(Round round) {
         return !round.lateCommits()
-                && !SIEGE.contains(round)
-                && !WAR.contains(round)
-                && !FORT.contains(round)
+                && !isSiege(round)
                 && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS, CASTLE_LORD).contains(round);
     }
 
