@@ -29,57 +29,114 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
 public class ItemsAutoDestroyTaskManager implements Runnable {
+    private enum Of {
+        HERB,
+        MONSTER,
+        PLAYER
+    }
+
     /** @param own of the item itself, 0 for that of the settings, which may be reloaded while it lies there */
-    private record Lifetime(boolean herb, int own) {
+    private record Lifetime(Of of, int own) {
         /** @return 0 when the settings leave such an item where it lies */
         long millis() {
-            final long usual =
-                    herb ? GeneralConfig.HERB_AUTO_DESTROY_TIME : GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
+            final long usual = switch (of) {
+                case HERB -> GeneralConfig.HERB_AUTO_DESTROY_TIME;
+                case MONSTER -> GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
+                case PLAYER -> GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER * 1000L;
+            };
             return (usual > 0) && (own > 0) ? own : usual;
         }
     }
 
-    /** Of those with one lifetime the first has lain longest. */
-    private final Map<Lifetime, ObjectLinkedOpenHashSet<GroundItem>> items = new LinkedHashMap<>();
+    private static final long PERIOD_MILLIS = 5_000;
+    // What was laid down together runs out together, so it is handed over in portions:
+    // no faster than a database deletes the rows.
+    private static final int AT_A_TIME = 200;
+    /** So many are one piece of work and one transaction: with one for each the writes fell behind by hundreds of thousands. */
+    private static final int IN_ONE_MOVE = 20;
+
+    private static final long NEXT_PORTION_MILLIS = 50;
+
+    /**
+     * Of those with one lifetime the first has lain longest. A set that never shrinks: one that does moves all it holds while
+     * the world waits.
+     */
+    private final Map<Lifetime, LinkedHashSet<GroundItem>> items = new LinkedHashMap<>();
 
     protected ItemsAutoDestroyTaskManager() {
-        WorldPartition.loop().scheduleAtFixedRate(this, 5000, 5000, TimeUnit.MILLISECONDS);
+        WorldPartition.loop().schedule(this, PERIOD_MILLIS, TimeUnit.MILLISECONDS);
     }
 
     @Override
     public void run() {
         WorldPartition.assertOwner();
+        final boolean more = destroy(AT_A_TIME);
+        WorldPartition.loop().schedule(this, more ? NEXT_PORTION_MILLIS : PERIOD_MILLIS, TimeUnit.MILLISECONDS);
+    }
+
+    /** @return whether something is left that has lain long enough */
+    private boolean destroy(int most) {
         final long now = ClockBridge.wallMillis();
-        items.forEach((lifetime, lying) -> {
-            final long millis = lifetime.millis();
+        final List<GroundItem> over = new ArrayList<>();
+        for (Map.Entry<Lifetime, LinkedHashSet<GroundItem>> of : items.entrySet()) {
+            final long millis = of.getKey().millis();
+            final LinkedHashSet<GroundItem> lying = of.getValue();
             if (millis <= 0) {
                 lying.clear();
             }
-            while (!lying.isEmpty() && ((now - lying.first().droppedAt()) > millis)) {
+            while ((over.size() < most)
+                    && !lying.isEmpty()
+                    && ((now - lying.getFirst().droppedAt()) > millis)) {
                 final GroundItem ground = lying.removeFirst();
                 if (ground.droppedAt() != 0) {
-                    MassWork.run(MassWork.Kind.LOOT, ground::decayMe);
+                    over.add(ground);
                 }
             }
-        });
+        }
+        for (int from = 0; from < over.size(); from += IN_ONE_MOVE) {
+            final List<GroundItem> together = over.subList(from, Math.min(from + IN_ONE_MOVE, over.size()));
+            MassWork.run(MassWork.Kind.LOOT, () -> vanish(together));
+        }
+        return over.size() == most;
+    }
+
+    private static void vanish(List<GroundItem> together) {
+        final List<GroundItem> unheld = new ArrayList<>();
+        for (GroundItem ground : together) {
+            if (ground.item().getHolder() == null) {
+                unheld.add(ground);
+            } else {
+                // Its row goes with the save of its character, which has nothing to do with the others.
+                ground.decayMe();
+            }
+        }
+        WorldPartition.writeBehind().move(() -> unheld.forEach(GroundItem::decayMe));
     }
 
     /** Just laid down. Stays where it lies when the settings say so. */
     public void add(GroundItem ground) {
         WorldPartition.assertOwner();
         final ItemTemplate template = ground.item().getTemplate();
-        final Lifetime lifetime = new Lifetime(template.hasExImmediateEffect(), template.getAutoDestroyTime());
+        final Lifetime lifetime = new Lifetime(kindOf(ground, template), template.getAutoDestroyTime());
         if ((lifetime.millis() > 0) && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(ground.getId())) {
-            items.computeIfAbsent(lifetime, _ -> new ObjectLinkedOpenHashSet<>())
-                    .add(ground);
+            items.computeIfAbsent(lifetime, _ -> new LinkedHashSet<>()).add(ground);
         }
+    }
+
+    private static Of kindOf(GroundItem ground, ItemTemplate template) {
+        if (template.hasExImmediateEffect()) {
+            return Of.HERB;
+        }
+        return ground.isLaidDownByAPlayer() ? Of.PLAYER : Of.MONSTER;
     }
 
     /** It lies there no more. */

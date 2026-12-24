@@ -38,6 +38,7 @@ import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -47,6 +48,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -111,14 +113,22 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String UNEQUIP_ALL =
             "UPDATE items SET location = 'INVENTORY', version = version + 1 WHERE owner_id = ? AND location ="
                     + " 'PAPERDOLL'";
-    private static final String DELETE_VOID = "DELETE FROM items WHERE location = 'VOID'";
     private static final String DELETE_VOID_WITHOUT_PLACE = """
         DELETE FROM items i
         WHERE i.location = 'VOID' AND NOT EXISTS (SELECT 1 FROM ground_items g WHERE g.item_id = i.id)\
         """;
-    private static final String SELECT_ON_GROUND = "SELECT item_id FROM ground_items";
+    private static final String DELETE_LEFT_BY_MONSTERS = """
+        DELETE FROM items i USING ground_items g WHERE g.item_id = i.id AND g.dropped_by IS NULL\
+        """;
+    private static final String DELETE_LAID_DOWN_BEFORE = """
+        DELETE FROM items i USING ground_items g
+        WHERE g.item_id = i.id AND g.dropped_by IS NOT NULL AND g.dropped_at < :before
+          AND NOT i.item_template_id = ANY(:spared)\
+        """;
+    private static final String SELECT_ON_GROUND =
+            "SELECT item_id FROM ground_items WHERE item_id > :last ORDER BY item_id LIMIT :count";
     private static final String SELECT_PLACES =
-            "SELECT item_id, x, y, z, dropped_at, protected FROM ground_items WHERE item_id IN (:items)";
+            "SELECT item_id, x, y, z, dropped_at, dropped_by FROM ground_items WHERE item_id IN (:items)";
     // PostgreSQL takes at most 65,535 parameters in a statement.
     private static final int IDS_PER_QUERY = 10_000;
     private static final String DELETE_BY_OWNER = "DELETE FROM items WHERE owner_id = ? RETURNING id";
@@ -388,22 +398,39 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    public void deleteVoid() {
-        jdbcClient.sql(DELETE_VOID).update();
-    }
-
     public void deleteVoidWithoutPlace() {
         jdbcClient.sql(DELETE_VOID_WITHOUT_PLACE).update();
     }
 
-    public List<ItemEntity> findOnGround() {
-        final List<UUID> ids =
-                jdbcClient.sql(SELECT_ON_GROUND).query(UUID.class).list();
-        final List<ItemEntity> onGround = new ArrayList<>(ids.size());
-        for (int from = 0; from < ids.size(); from += IDS_PER_QUERY) {
-            onGround.addAll(find(BY_IDS, Map.of("ids", ids.subList(from, Math.min(from + IDS_PER_QUERY, ids.size())))));
-        }
-        return onGround;
+    public void deleteLeftByMonsters() {
+        jdbcClient.sql(DELETE_LEFT_BY_MONSTERS).update();
+    }
+
+    /** @param spared templates that never vanish */
+    public void deleteLaidDownBefore(Instant before, Collection<Integer> spared) {
+        jdbcClient
+                .sql(DELETE_LAID_DOWN_BEFORE)
+                .param("before", JdbcTimes.utc(before))
+                .param("spared", spared.toArray(Integer[]::new))
+                .update();
+    }
+
+    /** All that has a place, some thousands at a time: there may be more than fit into memory twice. */
+    public void readOnGround(Consumer<List<ItemEntity>> portions) {
+        UUID last = new UUID(0, 0);
+        List<UUID> ids;
+        do {
+            ids = jdbcClient
+                    .sql(SELECT_ON_GROUND)
+                    .param("last", last)
+                    .param("count", IDS_PER_QUERY)
+                    .query(UUID.class)
+                    .list();
+            if (!ids.isEmpty()) {
+                last = ids.getLast();
+                portions.accept(find(BY_IDS, Map.of("ids", ids)));
+            }
+        } while (ids.size() == IDS_PER_QUERY);
     }
 
     private List<Integer> deletedHandles(int handle, String sql) {
@@ -464,7 +491,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                             .y(rs.getInt("y"))
                             .z(rs.getInt("z"))
                             .droppedAt(JdbcTimes.instant(rs, "dropped_at"))
-                            .protectedItem(rs.getBoolean("protected"))
+                            .droppedBy(rs.getObject("dropped_by", UUID.class))
                             .build()));
         }
         return places;

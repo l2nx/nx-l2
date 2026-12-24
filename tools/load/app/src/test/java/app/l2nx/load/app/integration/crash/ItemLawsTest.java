@@ -335,31 +335,33 @@ class ItemLawsTest {
     class Ground {
         @BeforeEach
         void drop() {
-            commit(item(Kind.UPDATE, "sword", "VOID", SWORD, 1, 3));
+            commit(item(Kind.UPDATE, "sword", "VOID", SWORD, 1, 3), place(Kind.INSERT, "sword"));
         }
 
         @Test
-        void violation_shouldBeEmpty_whenTheStartRemovesADroppedItemWithoutAPlace() {
+        void violation_shouldBeEmpty_whenADropCommitsWithItsPlace() {
+            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0), place(Kind.INSERT, "arrows of B"));
             commit(StreamMark.STARTING);
-            commit(delete("items", "sword"));
             commit(StreamMark.STARTED);
-            commit(arrows("arrows of A", 100));
 
             assertThat(laws.violation()).isEmpty();
-            assertThat(laws.removedByStarts()).isEqualTo(1);
         }
 
         @Test
-        void violation_shouldBeFound_whenARunningServerRemovesADroppedItem() {
-            commit(delete("items", "sword"));
+        void violation_shouldBeFound_whenADropCommitsBeforeItsPlace() {
+            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0));
+            commit(place(Kind.INSERT, "arrows of B"));
 
-            assertThat(laws.violation()).isPresent();
+            assertThat(laws.violation())
+                    .hasValueSatisfying(actual -> assertThat(actual).contains("dropped without a place"));
         }
 
-        @Test
-        void violation_shouldBeFound_whenTheStartRemovesADroppedItemWithAPlace() {
-            commit(place(Kind.INSERT, "sword"));
-            commit(StreamMark.STARTING);
+        @ParameterizedTest(name = "at a start: {0}")
+        @ValueSource(booleans = {true, false})
+        void violation_shouldBeFound_whenTheServerRemovesADroppedItem(boolean atAStart) {
+            if (atAStart) {
+                commit(StreamMark.STARTING);
+            }
             // The database deletes the child rows along.
             commit(
                     delete("items", "sword"),
@@ -371,51 +373,11 @@ class ItemLawsTest {
         }
 
         @Test
-        void violation_shouldBeFound_whenAnItemRemovedByTheStartComesBack() {
-            commit(StreamMark.STARTING);
-            commit(delete("items", "sword"));
-            commit(StreamMark.STARTED);
-            commit(item(Kind.INSERT, "sword", "INVENTORY", SWORD, 1, 3));
-
-            assertThat(laws.violation())
-                    .hasValueSatisfying(actual -> assertThat(actual).contains("an extra row of StoredItem"));
-        }
-
-        @Test
         void violation_shouldBeFound_whenAHeldItemKeepsItsPlace() {
-            commit(place(Kind.INSERT, "sword"));
             commit(item(Kind.UPDATE, "sword", "INVENTORY", SWORD, 1, 3));
 
             assertThat(laws.violation())
                     .hasValueSatisfying(actual -> assertThat(actual).contains("on the ground and in INVENTORY"));
-        }
-
-        @Test
-        void violation_shouldBeEmpty_whenADropOnASavedGroundCommitsWithItsPlace() {
-            startWithSavedGround();
-            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0), place(Kind.INSERT, "arrows of B"));
-            commit(StreamMark.STARTING);
-            commit(StreamMark.STARTED);
-
-            assertThat(laws.violation()).isEmpty();
-        }
-
-        @Test
-        void violation_shouldBeFound_whenADropOnASavedGroundCommitsBeforeItsPlace() {
-            startWithSavedGround();
-            commit(item(Kind.UPDATE, "arrows of B", "VOID", ARROW, 50, 0));
-            commit(place(Kind.INSERT, "arrows of B"));
-
-            assertThat(laws.violation())
-                    .hasValueSatisfying(
-                            actual -> assertThat(actual).contains("dropped on a saved ground without a place"));
-        }
-
-        private void startWithSavedGround() {
-            commit(StreamMark.STARTING);
-            commit(StreamMark.GROUND_SAVED);
-            commit(delete("items", "sword"));
-            commit(StreamMark.STARTED);
         }
     }
 

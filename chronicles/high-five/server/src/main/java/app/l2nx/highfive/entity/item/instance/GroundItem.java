@@ -66,10 +66,9 @@ public final class GroundItem extends WorldObject {
 
     // In wall time; 0 when auto destroy leaves it alone.
     private long droppedAt;
-    private boolean sparedByAutoDestroy;
-    /** The character that laid it down, itself or by its pet; {@code null} for a monster, and after a restart. */
+    /** The character that laid it down, itself or by its pet; {@code null} for a monster. */
     private UUID droppedBy;
-    /** Null for what does not count towards the limits of players. */
+    /** {@code null} for what nobody drops, as the flag of a fort, and for what lies there no more. */
     private LyingItems.Place countedAt;
 
     private boolean falling;
@@ -112,10 +111,8 @@ public final class GroundItem extends WorldObject {
         ground.setWorldRegion(World.regionAt(ground));
         ground.getWorldRegion().addVisibleObject(ground);
         ground.droppedAt = epochMillisOrZero(place.droppedAt());
-        ground.sparedByAutoDestroy = place.protectedItem();
-        if (ground.sparedByAutoDestroy) {
-            ground.count();
-        }
+        ground.droppedBy = place.droppedBy();
+        ground.count();
         ground.storePlace(true);
         ground.setSpawned(true);
         World.addVisibleObject(ground, ground.getWorldRegion());
@@ -138,13 +135,12 @@ public final class GroundItem extends WorldObject {
         // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
         // any other has none.
         item.setHolder(null);
-        if (keeper != null) {
-            droppedBy = keeper.getCharacterId();
+        droppedBy = keeper == null ? null : keeper.getCharacterId();
+        if (dropper != null) {
             count();
         }
-        final boolean kept = GeneralConfig.SAVE_DROPPED_ITEM
-                && (dropper != null)
-                && ((keeper != null) || (getInstanceId() == 0))
+        final boolean kept = (dropper != null)
+                && ((keeper != null) || (GeneralConfig.SAVE_DROPPED_ITEM && (getInstanceId() == 0)))
                 && !item.getTemplate().hasExImmediateEffect()
                 && !CursedWeaponsManager.getInstance().isCursed(item.getId());
         storePlace(kept);
@@ -157,6 +153,15 @@ public final class GroundItem extends WorldObject {
         if (dropper instanceof Player) {
             item.forgetOwnerObject();
         }
+    }
+
+    /** From now on it is as if a monster had dropped it: nobody's, and soon gone. */
+    public void becomeOfNobody() {
+        WorldPartition.assertOwner();
+        countNoMore();
+        droppedBy = null;
+        count();
+        storePlace(item.isKeptOnGround());
     }
 
     private void count() {
@@ -297,8 +302,8 @@ public final class GroundItem extends WorldObject {
                                 .x(getX())
                                 .y(getY())
                                 .z(getZ())
-                                .droppedAt(sparedByAutoDestroy ? null : instantOrNull(droppedAt))
-                                .protectedItem(sparedByAutoDestroy)
+                                .droppedAt(instantOrNull(droppedAt))
+                                .droppedBy(droppedBy)
                                 .build()
                         : null);
     }
@@ -343,14 +348,8 @@ public final class GroundItem extends WorldObject {
         leftByAnEpic = true;
     }
 
-    public void setSparedByAutoDestroy(boolean spared) {
+    public boolean isLaidDownByAPlayer() {
         WorldPartition.assertOwner();
-        sparedByAutoDestroy = spared;
-        storePlace(item.isKeptOnGround());
-    }
-
-    public boolean isSparedByAutoDestroy() {
-        WorldPartition.assertOwner();
-        return sparedByAutoDestroy;
+        return droppedBy != null;
     }
 }

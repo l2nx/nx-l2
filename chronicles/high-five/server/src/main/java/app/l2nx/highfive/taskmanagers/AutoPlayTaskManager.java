@@ -238,7 +238,7 @@ public class AutoPlayTaskManager {
                                     if (player.calculateDistance2D(item) > 70) {
                                         return true;
                                     }
-                                    return !item.isSparedByAutoDestroy() || (item.lootOwner() == player.getObjectId());
+                                    return !item.isLaidDownByAPlayer() || (item.lootOwner() == player.getObjectId());
                                 });
 
                         if (droppedItem != null) {

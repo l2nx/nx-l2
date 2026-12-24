@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +26,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -44,6 +48,7 @@ class ItemsAutoDestroyTaskManagerTest {
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
     private final int destroyedAfter = GeneralConfig.AUTODESTROY_ITEM_AFTER;
+    private final int playersItemsDestroyedAfter = GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER;
     private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
 
     @BeforeEach
@@ -55,6 +60,7 @@ class ItemsAutoDestroyTaskManagerTest {
     @AfterEach
     void restoreTheSettings() {
         GeneralConfig.AUTODESTROY_ITEM_AFTER = destroyedAfter;
+        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = playersItemsDestroyedAfter;
         GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
     }
 
@@ -112,6 +118,41 @@ class ItemsAutoDestroyTaskManagerTest {
             WorldLoopExtension.runInPass(manager::run);
 
             verify(ground, never()).decayMe();
+        }
+
+        @Test
+        void run_shouldGoOnSoonAfter_whenMoreHasRunOutThanGoesAtOnce() {
+            final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
+            final AtomicInteger destroyed = new AtomicInteger();
+            WorldLoopExtension.runInPass(() -> {
+                for (int i = 0; i < 201; i++) {
+                    final GroundItem ground = droppedLongAgo();
+                    when(ground.decayMe()).thenAnswer(_ -> destroyed.incrementAndGet() > 0);
+                    manager.add(ground);
+                }
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(5));
+            assertThat(destroyed).hasValue(200);
+
+            WorldLoopExtension.passAfter(Duration.ofMillis(50));
+            assertThat(destroyed).hasValue(201);
+        }
+
+        @ParameterizedTest(name = "laid down by a player: {0}, vanishes after 11 s: {1}")
+        @CsvSource({"true, false", "false, true"})
+        void run_shouldGiveWhatAPlayerLaidDownATimeOfItsOwn(boolean ofAPlayer, boolean vanishes) {
+            GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = 60;
+            final ItemsAutoDestroyTaskManager manager = WorldLoopExtension.callInPass(ItemsAutoDestroyTaskManager::new);
+            final GroundItem ground = droppedLongAgo();
+            when(ground.item().getTemplate().getAutoDestroyTime()).thenReturn(0);
+            when(ground.isLaidDownByAPlayer()).thenReturn(ofAPlayer);
+            when(ground.droppedAt()).thenReturn(ClockBridge.wallMillis() - 11_000);
+            WorldLoopExtension.runInPass(() -> manager.add(ground));
+
+            WorldLoopExtension.runInPass(manager::run);
+
+            verify(ground, times(vanishes ? 1 : 0)).decayMe();
         }
 
         /** Taken and laid down again between two runs: another one that lies there, under the same handle. */

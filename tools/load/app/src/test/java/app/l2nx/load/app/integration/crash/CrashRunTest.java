@@ -122,6 +122,7 @@ class CrashRunTest {
 
     private static final Round GROUND_SAVED = Round.builder()
             .name("ground-saved")
+            // Of the monsters too: what players lay down is saved in every round.
             .groundSaved(true)
             .refusedValue(true)
             .visitors(true)
@@ -1304,9 +1305,6 @@ class CrashRunTest {
         servers.configureGame("Player.ini", Map.of("MaximumSlotsForDwarf", "200"));
         servers.setGame("l2nx.loot.auto.monsters", !round.groundSaved());
         CommitStream.mark(connection, StreamMark.STARTING);
-        if (round.groundSaved()) {
-            CommitStream.mark(connection, StreamMark.GROUND_SAVED);
-        }
         if (round.goodsOnlySold()) {
             CommitStream.mark(connection, StreamMark.GOODS_ONLY_SOLD);
         }
@@ -3864,7 +3862,7 @@ class CrashRunTest {
             giving.accept(commit);
             flying.accept(commit);
         });
-        log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
+        log.info("{} commits checked", laws.checked());
         assertThat(laws.violation()).as("the item laws").isEmpty();
         assertThat(learning.hasBegun())
                 .as("the laws of learning know the beginning")

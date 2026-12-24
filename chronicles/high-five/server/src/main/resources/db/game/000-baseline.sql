@@ -191,7 +191,8 @@ CREATE TABLE ground_items (
     z integer NOT NULL,
     -- NULL: exempt from auto-destroy.
     dropped_at timestamptz,
-    protected boolean NOT NULL
+    -- The character that laid it down, NULL for a monster. No reference: what a deleted character dropped lies on.
+    dropped_by uuid
 );
 
 -- No master column: the master is whoever holds the control item, which may also lie in mail or a clan warehouse.

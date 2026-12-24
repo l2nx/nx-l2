@@ -253,15 +253,21 @@ flowchart TB
   - A row in the database has a version of at least 1, so only an item created in memory (version 0) is inserted.
 - **Items that move between loaded characters** move between their parts with their version. Of two saves in flight the
   stale one fails, rolls back and is made again: a window of delay, never a lost or doubled item.
-- **With `SaveDroppedItem` (off by default) the place of an item is a part of its row**
-  ([#381](https://github.com/l2nx/nx-l2/issues/381)), written by whoever writes the item, so no crash finds it on the
-  ground and in a bag, or in neither. The ground as an aggregate of its own lost seven whole items in one `kill -9`;
-  joined to every drop, it would be compared whole each time.
+- **The place of an item on the ground is a part of its row** ([#381](https://github.com/l2nx/nx-l2/issues/381)),
+  written by whoever writes the item, so no crash finds it on the ground and in a bag, or in neither. The ground as an
+  aggregate of its own lost seven whole items in one `kill -9`; joined to every drop, it would be compared whole each
+  time.
+  - **What a player lays down is always kept,** what a monster drops only with `SaveDroppedItem`, off out of the box
+    ([#786](https://github.com/l2nx/nx-l2/issues/786)).
   - The dropper holds a dropped item while loaded, and the row is kept (owner `NULL`, `VOID`), so whoever picks it up
     makes a version-checked update.
   - A monster's drop is written after 30 s, since most are picked up sooner: a crash loses the fresher ones, a clean
     stop does not. Herbs are never written.
-  - A start puts items with a place back and deletes the other `VOID` rows. With saving off it deletes them all.
+  - **`dropped_by` is the character that laid it down,** `NULL` for a monster. From it follow the lifetime, what a start
+    without `SaveDroppedItem` deletes, and the limit of a character, which a new login would else get around. No
+    reference, since what a deleted character has dropped lies on.
+  - A start deletes the `VOID` rows without a place and what has run out meanwhile, then puts the rest back, 10,000 rows
+    at a time. The time of a player's thing goes on, that of a monster's begins anew.
   - **No place** for what its own mechanic puts back (mercenary tickets, combat flags; it would come back twice,
     [#377](https://github.com/l2nx/nx-l2/issues/377)), for a cursed weapon, and for the drop of a monster in an
     instance. What a player drops in one comes back in the common world.

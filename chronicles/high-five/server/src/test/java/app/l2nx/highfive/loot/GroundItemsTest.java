@@ -212,13 +212,13 @@ class GroundItemsTest {
             WorldLoopExtension.runInPass(() -> {
                 final GroundItem early =
                         GroundItems.putAtTheFeet(player, scene.held.hold(bag(), scene.ring, 1), player);
-                assertThat(early.isSparedByAutoDestroy()).isTrue();
+                assertThat(early.isLaidDownByAPlayer()).isTrue();
                 laidBy(scene.member, 1_000);
 
                 final GroundItem late = GroundItems.putAtTheFeet(player, scene.held.hold(bag(), scene.ring, 1), player);
 
                 assertThat(late.isSpawned()).isTrue();
-                assertThat(late.isSparedByAutoDestroy()).isFalse();
+                assertThat(late.isLaidDownByAPlayer()).isFalse();
             });
             verify(player)
                     .tell(ServerTextShown.builder(ServerText.DROPPED_ITEM_VANISHES)
@@ -235,7 +235,7 @@ class GroundItemsTest {
                 final List<GroundItem> lying = LootScene.onTheGround().toList();
                 assertThat(lying)
                         .hasSize(5)
-                        .noneMatch(GroundItem::isSparedByAutoDestroy)
+                        .noneMatch(GroundItem::isLaidDownByAPlayer)
                         .allMatch(ground -> ground.getDropProtection().isProtected());
                 assertThat(LyingItems.of(player.getCharacterId())).isZero();
                 assertThat(refusal(player, 0)).isNull();
