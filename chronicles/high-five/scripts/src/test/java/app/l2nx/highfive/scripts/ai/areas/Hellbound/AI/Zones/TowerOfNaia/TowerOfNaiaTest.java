@@ -6,11 +6,8 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -20,15 +17,13 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,22 +42,12 @@ class TowerOfNaiaTest {
     private static final Duration LONGEST_WAIT = Duration.ofHours(60);
 
     private final TowerOfNaia script = mock(TowerOfNaia.class, CALLS_REAL_METHODS);
-    private final Map<String, Object> variables = new HashMap<>();
     private final List<Integer> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
     @BeforeEach
     void stubTheWorld() {
-        final GlobalVariablesManager stored = mock(GlobalVariablesManager.class);
-        doAnswer(set -> variables.put(set.getArgument(0), set.getArgument(1)))
-                .when(stored)
-                .set(anyString(), anyLong());
-        when(stored.getLong(anyString(), anyLong()))
-                .thenAnswer(get -> variables.getOrDefault(get.<String>getArgument(0), get.getArgument(1)));
-        final MockedStatic<GlobalVariablesManager> manager = mockStatic(GlobalVariablesManager.class);
-        manager.when(GlobalVariablesManager::getInstance).thenReturn(stored);
-        statics.add(manager);
-
+        ServerValuesFixture.startEmpty();
         final ZoneManager zones = mock(ZoneManager.class);
         when(zones.getZoneById(anyInt())).thenReturn(mock(ZoneType.class));
         final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);

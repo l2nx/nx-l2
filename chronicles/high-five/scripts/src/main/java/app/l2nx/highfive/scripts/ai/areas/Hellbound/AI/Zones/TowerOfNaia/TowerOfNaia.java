@@ -37,12 +37,12 @@ import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.Collection;
@@ -60,6 +60,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class TowerOfNaia extends Script {
     // Challenge states
+    private static final ServerValue ELPY_COMES_AT = ServerValue.named("TowerOfNaia", "elpyComesAt");
     private static final int STATE_SPORE_CHALLENGE_IN_PROGRESS = 1;
     private static final int STATE_SPORE_CHALLENGE_SUCCESSFULL = 2;
     private static final int STATE_SPORE_IDLE_TOO_LONG = 3;
@@ -634,7 +635,7 @@ public class TowerOfNaia extends Script {
 
     private void markElpyRespawn() {
         final long respawnTime = (getRandom(43200, 216000) * 1000) + ClockBridge.wallMillis();
-        GlobalVariablesManager.getInstance().set("elpy_respawn_time", respawnTime);
+        ELPY_COMES_AT.set(respawnTime);
     }
 
     private int moveTo(Npc npc, int[] coords) {
@@ -654,7 +655,7 @@ public class TowerOfNaia extends Script {
     }
 
     private void spawnElpy() {
-        final long respawnTime = GlobalVariablesManager.getInstance().getLong("elpy_respawn_time", 0);
+        final long respawnTime = ELPY_COMES_AT.get();
         if (respawnTime <= ClockBridge.wallMillis()) {
             addSpawn(MUTATED_ELPY, -45474, 247450, -13994, 49152, false, 0, false);
         } else {

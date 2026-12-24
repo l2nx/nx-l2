@@ -17,13 +17,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.ServerValuesFixture;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -45,7 +48,6 @@ class QueenShyeedTest {
     private final QueenShyeed script = mock(QueenShyeed.class, CALLS_REAL_METHODS);
     private final EffectZone monsters = mock(EffectZone.class);
     private final Npc queen = mock(Npc.class);
-    private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
     @BeforeEach
@@ -57,9 +59,7 @@ class QueenShyeedTest {
         final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
         statics.add(zoneManager);
-        final MockedStatic<GlobalVariablesManager> globals = mockStatic(GlobalVariablesManager.class);
-        globals.when(GlobalVariablesManager::getInstance).thenReturn(variables);
-        statics.add(globals);
+        ServerValuesFixture.startEmpty();
         statics.add(mockStatic(
                 Quest.class,
                 call -> call.getMethod().getReturnType() == Npc.class
@@ -88,10 +88,10 @@ class QueenShyeedTest {
 
     @Test
     void onActivate_shouldLeaveThemAsTheyAre_whenSheIsDeadSinceBeforeTheRestart() {
-        when(variables.getLong(anyString(), anyLong()))
-                .thenReturn(WorldLoopExtension.WALL_START.plusSeconds(3_600).toEpochMilli());
-
-        WorldLoopExtension.runInPass(script::onActivate);
+        WorldLoopExtension.runInPass(() -> {
+            ServerValue.named("QueenShyeed", "comesAt").set(ClockBridge.wallMillis() + 3_600_000);
+            script.onActivate();
+        });
 
         verify(monsters, never()).setEnabled(true);
     }
@@ -101,6 +101,7 @@ class QueenShyeedTest {
         WorldLoopExtension.runInPass(() -> script.onKill(queen, mock(Player.class), false));
         verify(monsters).setEnabled(false);
 
+        WorldLoopExtension.passAfter(Duration.ofDays(1));
         WorldLoopExtension.runInPass(() -> script.onEvent("respawn", null, null));
         verify(monsters).setEnabled(true);
     }

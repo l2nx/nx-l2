@@ -1399,4 +1399,5 @@ ALTER TABLE clans
 INSERT INTO seven_signs_status (id, current_cycle, festival_cycle, active_period) VALUES (0, 1, 1, 'COMPETITION');
 
 -- Hellbound starts fully open, as upstream ships it.
-INSERT INTO global_variables (name, content) VALUES ('HBLevel', '11'), ('HBTrust', '4000000');
+INSERT INTO server_script_values (script, name, value)
+VALUES ('HellboundEngine', 'level', 11), ('HellboundEngine', 'trust', 4000000);

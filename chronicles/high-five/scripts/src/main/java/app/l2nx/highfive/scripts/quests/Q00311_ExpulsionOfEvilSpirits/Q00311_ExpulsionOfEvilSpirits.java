@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
@@ -38,6 +37,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
@@ -51,6 +51,8 @@ import java.util.random.RandomGenerator;
  */
 public class Q00311_ExpulsionOfEvilSpirits extends Quest {
     // NPCs
+    private static final ServerValue ALTAR_AGAIN_AT =
+            ServerValue.named("Q00311_ExpulsionOfEvilSpirits", "altarAgainAt");
     private static final int CHAIREN = 32655;
     private static final int ALTAR = 18811;
     private static final int VARANGKA = 18808;
@@ -108,13 +110,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
 
     @Override
     public void onActivate() {
-        try {
-            respawnTime = GlobalVariablesManager.getInstance().getLong("VarangkaRespawn", 0);
-        } catch (Exception e) {
-
-        }
-
-        GlobalVariablesManager.getInstance().set("VarangkaRespawn", respawnTime);
+        respawnTime = ALTAR_AGAIN_AT.get();
         if ((respawnTime == 0) || ((respawnTime - ClockBridge.wallMillis()) < 0)) {
             startQuestTimer("altarSpawn", 5000, null, null);
         } else {
@@ -128,7 +124,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
             if (!checkIfSpawned(ALTAR)) {
                 altar = addSpawn(ALTAR, 74120, -101920, -960, 32760, false, 0);
                 altar.setInvul(true);
-                GlobalVariablesManager.getInstance().set("VarangkaRespawn", 0);
+                ALTAR_AGAIN_AT.set(0);
                 if (LocationUtil.checkIfInRange(1200, npc, player, true)) {
                     WorldPartition.loop().schedule(new zoneCheck(player), 1000, TimeUnit.MILLISECONDS);
                 }
@@ -278,7 +274,7 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
         varangkaMinion1 = null;
         varangkaMinion2 = null;
         final long respawn = ClockBridge.random().nextInt(14400000, 28800001);
-        GlobalVariablesManager.getInstance().set("VarangkaRespawn", ClockBridge.wallMillis() + respawn);
+        ALTAR_AGAIN_AT.set(ClockBridge.wallMillis() + respawn);
         startQuestTimer("altarSpawn", respawn, null, null);
     }
 
