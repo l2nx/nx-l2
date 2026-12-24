@@ -44,7 +44,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.handler.IParseBoardHandler;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.TextKey;
@@ -264,10 +263,6 @@ public class HomeBoard implements IParseBoardHandler {
             final String[] buypassOptions = fullBypass.split(",");
             final int premiumDays = Integer.parseInt(buypassOptions[0]);
             if ((premiumDays >= 1) && (premiumDays <= 30) && buyPremium(player, premiumDays)) {
-                if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
-                    PcCafePointsManager.getInstance().run(player);
-                }
-
                 returnHtml =
                         HtmCache.getInstance().getHtm(player, "data/html/CommunityBoard/Custom/premium/thankyou.html");
             }
