@@ -64,7 +64,7 @@ record QuestSources(
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
             Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer|PartyDraw\\.draw"
-                    + "|byRandomMember|byEveryMember)\\(");
+                    + "|byRandomMember(?:WithKillerLots)?|byEvery(?:Raid)?Member)\\(");
     // Also a call this class has never heard of.
     private static final Pattern NAMES_PARTY =
             Pattern.compile("\\bimport [\\w.]+\\.Party\\w*;|\\b(?!Q\\d)\\w*Party\\w*\\(");
