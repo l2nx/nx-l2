@@ -297,8 +297,6 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
                         row -> row.toBuilder().warDecreeCount(7).build());
                 siege.rainbow.add(new RainbowSpringsAttacker(newcomerId, 3));
             });
-            // The new function takes its first renewal before the save, so the save sees its end time.
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             save();
 
