@@ -39,6 +39,9 @@ public final class ClientView {
     // Small and given out again, so that a set of viewers can be a row of bits.
     private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
+    /** So many lists of viewers are left at a turn: each lies somewhere else in memory, thousands of them take longer than a pass may. */
+    private static final int LEFT_AT_ONCE = 500;
+
     private static final int NOTHING_TOLD = -1;
 
     private final Player viewer;
@@ -59,6 +62,9 @@ public final class ClientView {
     private int cameFrom;
     // Of the last search, the nearest last.
     private final List<Playable> next = new ArrayList<>();
+    // Of a view that is closed: whose viewers its player still stands among. Null for any other.
+    private List<WorldObject> toLeave;
+    private final List<Runnable> whenLeft = new ArrayList<>();
 
     public ClientView(Player viewer) {
         this.viewer = viewer;
@@ -300,8 +306,67 @@ public final class ClientView {
         giveNumberBack();
     }
 
+    /**
+     * For good: the client goes. At once nothing is in view any more, so no walk over viewers finds the player. The lists of viewers it
+     * leaves in turns, and until the last one its number stays its own and its connection an address for what the others are told.
+     */
+    public void close() {
+        WorldPartition.assertOwner();
+        if (toLeave != null) {
+            return;
+        }
+        next.clear();
+        waiting = false;
+        toLeave = new ArrayList<>(objects);
+        objects.clear();
+        relations.clear();
+        trim();
+        leaveNext();
+    }
+
+    // Before the next player goes: thousands may be thrown out at once, and each keeps a list of
+    // thousands until it is done. A piece of nobody: those of the player are finished when it leaves
+    // the world.
+    private void leaveNext() {
+        MassWork.runNext(Kind.PLAYER, null, this::leaveSome);
+    }
+
+    private void leaveSome() {
+        final List<WorldObject> last = toLeave.subList(Math.max(0, toLeave.size() - LEFT_AT_ONCE), toLeave.size());
+        final List<WorldObject> some = List.copyOf(last);
+        last.clear();
+        try {
+            some.forEach(object -> object.removeViewer(viewer, lane));
+        } finally {
+            // Whatever goes wrong with one of them, somebody waits for the end.
+            if (toLeave.isEmpty()) {
+                toLeave = null;
+                giveNumberBack();
+                whenLeft.forEach(Runnable::run);
+                whenLeft.clear();
+            } else {
+                leaveNext();
+            }
+        }
+    }
+
+    /** Its player still stands among viewers, but sees nothing any more. */
+    boolean isClosing() {
+        return toLeave != null;
+    }
+
+    /** Runs the work when nobody has the player among its viewers any more: at once, unless a close is under way. */
+    public void whenLeft(Runnable work) {
+        WorldPartition.assertOwner();
+        if (isClosing()) {
+            whenLeft.add(work);
+        } else {
+            work.run();
+        }
+    }
+
     private void giveNumberBack() {
-        if (objects.isEmpty() && number != NO_NUMBER) {
+        if (objects.isEmpty() && !isClosing() && number != NO_NUMBER) {
             TAKEN_NUMBERS.clear(number);
             if (parting != null) {
                 parting.countsNoMore(number);
