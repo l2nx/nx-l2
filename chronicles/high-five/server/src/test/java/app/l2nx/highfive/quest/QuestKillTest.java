@@ -41,6 +41,7 @@ class QuestKillTest {
     private static final int BY_EVERY_MEMBER = 4;
     private static final int BY_EVERY_RAID_MEMBER = 5;
     private static final int BY_RANDOM_MEMBER_WITH_ONE_LOT = 6;
+    private static final int BY_RAID_ONLY = 7;
     private static final int REACH = 8_000;
 
     private final List<Player> credited = new ArrayList<>();
@@ -61,6 +62,7 @@ class QuestKillTest {
                 .collectMembers(any());
         for (Player member : List.of(killer, friend, stranger)) {
             when(member.getParty()).thenReturn(party);
+            when(member.isInParty()).thenReturn(true);
         }
         play.click(killer, GIVER, "start.htm");
         play.click(friend, GIVER, "start.htm");
@@ -132,7 +134,7 @@ class QuestKillTest {
     }
 
     @Test
-    void byEveryRaidMember_shouldCreditTheWholeChannel_inTheReachOfTheRaid() {
+    void byRaidOnly_shouldCreditTheWholeChannel_inTheReachOfTheRaid() {
         final Player ofAnotherParty = play.player();
         final Player tooFar = play.player();
         play.click(ofAnotherParty, GIVER, "start.htm");
@@ -141,9 +143,20 @@ class QuestKillTest {
         when(tooFar.getX()).thenReturn(REACH + 1);
         joinAChannel(List.of(killer, friend, stranger, ofAnotherParty, tooFar));
 
-        play.kill(killer, BY_EVERY_RAID_MEMBER);
+        play.kill(killer, BY_RAID_ONLY);
 
         assertThat(credited).containsExactly(killer, friend, ofAnotherParty);
+    }
+
+    @Test
+    void byRaidOnly_shouldCreditNobody_withoutAParty() {
+        when(killer.getParty()).thenReturn(null);
+        when(killer.isInParty()).thenReturn(false);
+
+        play.kill(killer, BY_RAID_ONLY);
+        assertThat(credited).isEmpty();
+        play.kill(killer, BY_EVERY_RAID_MEMBER);
+        assertThat(credited).containsExactly(killer);
     }
 
     @Test
@@ -216,10 +229,8 @@ class QuestKillTest {
                     .atStep(1)
                     .byRandomMemberWithKillerLots(1)
                     .run(kill -> credited.add(kill.player()));
-            quest.kill(BY_EVERY_RAID_MEMBER)
-                    .atAnyStep()
-                    .byEveryRaidMember(REACH)
-                    .run(kill -> credited.add(kill.player()));
+            quest.kill(BY_RAID_ONLY).atAnyStep().byRaidOnly(REACH).run(kill -> credited.add(kill.player()));
+            quest.kill(BY_EVERY_RAID_MEMBER).atAnyStep().byEveryRaidMember().run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_MEMBER).atAnyStep().byEveryMember().run(kill -> credited.add(kill.player()));
         }
     }
