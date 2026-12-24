@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.cubic.CubicSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.Collections;
 import lombok.extern.slf4j.Slf4j;
@@ -57,8 +58,7 @@ public class CubicHeal implements Runnable {
         }
 
         if (cubic.getOwner().isDead() || !cubic.getOwner().isOnline()) {
-            cubic.getOwner().removeCubic(cubic.getId());
-            cubic.getOwner().broadcastUserInfo();
+            Cubics.dismiss(cubic);
             return;
         }
 
@@ -66,8 +66,7 @@ public class CubicHeal implements Runnable {
             if ((cubic.getCubicMaxCount() > -1) && (currentCount >= cubic.getCubicMaxCount())) {
                 cubic.stopAction();
                 if ((cubic.getTemplate() != null) && (cubic.getTemplate().getUseUp() > 0)) {
-                    cubic.getOwner().removeCubic(cubic.getId());
-                    cubic.getOwner().broadcastUserInfo();
+                    Cubics.dismiss(cubic);
                 }
                 return;
             }

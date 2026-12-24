@@ -50,6 +50,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.List;
@@ -276,7 +277,7 @@ public abstract class AbstractOlympiadGame {
             }
 
             // stop any cubic that has been given by other player.
-            player.stopCubicsByOthers();
+            Cubics.dismissThoseOfOthers(player);
 
             // Remove player from his party.
             if (removeParty) {

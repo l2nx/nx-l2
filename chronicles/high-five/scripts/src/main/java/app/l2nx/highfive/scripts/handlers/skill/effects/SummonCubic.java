@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.templates.CubicTemplate;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
 
@@ -91,27 +92,17 @@ public class SummonCubic extends AbstractEffect {
             return;
         }
 
-        final Cubic cubic = player.getCubicById(cubicId);
-        if (cubic != null) {
-            player.removeCubic(cubicId);
-        } else {
-            final int allowedCubicCount = Math.max(1, player.getStat().getMaxCubicCount());
-            while (player.getCubicCount() >= allowedCubicCount) {
-                if (player.removeFirstCubic() == null) {
-                    break;
-                }
-            }
-        }
-
-        player.addCubic(
-                cubicId,
-                template.getLevel(),
-                cubicPower,
-                cubicDelay,
-                cubicSkillChance,
-                cubicMaxCount,
-                cubicDuration,
-                effected != effector);
-        player.broadcastUserInfo();
+        Cubics.summon(
+                player,
+                new Cubic(
+                        player,
+                        cubicId,
+                        template.getLevel(),
+                        cubicPower,
+                        cubicDelay,
+                        cubicSkillChance,
+                        cubicMaxCount,
+                        cubicDuration,
+                        effected != effector));
     }
 }

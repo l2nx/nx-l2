@@ -20,12 +20,14 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -227,7 +229,6 @@ class PlayerSightTest {
         when(player.isMounted()).thenReturn(true);
         when(player.getMountType()).thenReturn(MountType.STRIDER);
         when(player.getMountNpcId()).thenReturn(12_526);
-        when(player.getCubicIds()).thenReturn(new int[] {8, 9});
         when(player.getAbnormalVisualEffects()).thenReturn(0x10);
         when(player.getAbnormalVisualEffectSpecial()).thenReturn(0x20);
         when(player.getAbnormalVisualEffectEvent()).thenReturn(0x40);
@@ -240,9 +241,18 @@ class PlayerSightTest {
             final Recommendation recommendation = new Recommendation();
             recommendation.setReceived(99);
             Recommendation.KEY.attach(player, recommendation);
+            Cubics.setLimit(player, 2);
+            Cubics.summon(player, cubic(9));
+            Cubics.summon(player, cubic(8));
         });
         changes.accept(player);
         return player;
+    }
+
+    private static Cubic cubic(int id) {
+        final Cubic cubic = mock(Cubic.class);
+        when(cubic.getId()).thenReturn(id);
+        return cubic;
     }
 
     private static String bytes(ByteBuf frame) {

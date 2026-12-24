@@ -57,7 +57,6 @@ import app.l2nx.highfive.vitality.Vitality;
 public class PlayerStat extends PlayableStat {
 
     private long startingExp;
-    private int maxCubicCount = 1;
     private int talismanSlots;
 
     private boolean cloakSlot = false;
@@ -322,16 +321,6 @@ public class PlayerStat extends PlayableStat {
     public long getStartingExp() {
         WorldPartition.assertOwner();
         return startingExp;
-    }
-
-    public int getMaxCubicCount() {
-        WorldPartition.assertOwner();
-        return maxCubicCount;
-    }
-
-    public void setMaxCubicCount(int value) {
-        WorldPartition.assertOwner();
-        maxCubicCount = value;
     }
 
     public int getTalismanSlots() {

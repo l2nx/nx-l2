@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.groups.Party;
@@ -37,6 +38,7 @@ import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -271,11 +273,13 @@ class DeathTest {
             when(dead.isChannelized()).thenReturn(true);
             when(dead.getSkillChannelized()).thenReturn(channel);
             when(dead.getAgathionId()).thenReturn(16_032);
+            WorldLoopExtension.runInPass(() -> Cubics.summon(dead, mock(Cubic.class)));
 
             die(null);
 
             verify(dead).stopFeed();
-            verify(dead).stopCubics();
+            assertThat(WorldLoopExtension.<List<Cubic>>callInPass(() -> Cubics.of(dead)))
+                    .isEmpty();
             verify(dead).stopRentPet();
             verify(dead).stopWaterTask();
             verify(dead).setAgathionId(0);

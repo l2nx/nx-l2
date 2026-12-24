@@ -198,7 +198,6 @@ class InfoHeadsTest {
         when(player.getTeam()).thenReturn(Team.NONE);
         when(player.getMountType()).thenReturn(MountType.NONE);
         when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
-        when(player.getCubicIds()).thenReturn(new int[0]);
         when(player.getMovementSpeedMultiplier()).thenReturn(1.0);
         WorldLoopExtension.runInPass(() -> {
             Vitality.startWith(player, Vitality.MIN_POINTS);

@@ -29,6 +29,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.vitality.Nevit;
 
@@ -173,7 +174,7 @@ public final class Death {
     }
 
     private static void endWhatServedIt(Player dead) {
-        dead.stopCubics();
+        Cubics.dismissAll(dead);
         if (dead.isChannelized()) {
             dead.getSkillChannelized().abortChannelization();
         }
