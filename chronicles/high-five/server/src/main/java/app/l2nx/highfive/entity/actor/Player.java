@@ -101,7 +101,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Guard;
@@ -150,6 +149,7 @@ import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
@@ -232,7 +232,6 @@ import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
-import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -321,8 +320,6 @@ public class Player extends Playable {
     private final PlayerAppearance appearance;
 
     private ScheduledFuture<?> teleportWatchdog;
-
-    private final ContactList contactList = new ContactList(this);
 
     private int teleMode = 0;
 
@@ -452,11 +449,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public ContactList getContactList() {
-        WorldPartition.assertOwner();
-        return contactList;
     }
 
     public int getTeleMode() {
@@ -1686,7 +1678,7 @@ public class Player extends Playable {
         stored.otherCharacters()
                 .forEach((id, name) ->
                         player.accountChars.put(IdManager.getInstance().handleOf(id), name));
-        player.contactList.restore(stored.contacts());
+        ContactList.of(player).restore(stored.contacts());
         BlockLists.restore(player, handles(stored.blocked()));
 
         player.getInventory().restore(stored.inventory());
@@ -1760,11 +1752,6 @@ public class Player extends Playable {
         return SummonEffectTable.getInstance().rows(this, characterId);
     }
 
-    public List<CharacterContact> contactRows() {
-        WorldPartition.assertOwner();
-        return contactList.rows(characterId);
-    }
-
     public List<CharacterRelation> relationRows() {
         WorldPartition.assertOwner();
         final List<CharacterRelation> rows = new ArrayList<>();
@@ -1790,7 +1777,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         FriendLists.remove(this, handle);
         BlockLists.remove(this, handle);
-        contactList.forget(deletedId);
+        ContactList.of(this).forget(deletedId);
         accountChars.remove(handle);
     }
 
