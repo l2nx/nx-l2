@@ -34,8 +34,9 @@ import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -173,7 +174,7 @@ public class DimensionalRift {
                                     party.collectMembers(members);
                                     for (Player p : members) {
                                         if (!revivedAtWaitingRoom.contains(p)) {
-                                            p.sendPacket(new Earthquake(p.getX(), p.getY(), p.getZ(), 65, 9));
+                                            p.tell(EarthquakeFelt.at(p, 65, Duration.ofSeconds(9)));
                                         }
                                     }
                                 }

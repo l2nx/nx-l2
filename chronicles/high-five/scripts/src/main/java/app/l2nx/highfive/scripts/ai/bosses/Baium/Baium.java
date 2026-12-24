@@ -55,9 +55,9 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -302,7 +302,7 @@ public class Baium extends Script {
             }
             case EVENT_MANAGE_EARTHQUAKE: {
                 if (npc != null) {
-                    rimZone().broadcastPacket(new Earthquake(npc.getX(), npc.getY(), npc.getZ(), 40, 10));
+                    rimZone().tell(EarthquakeFelt.at(npc, 40, Duration.ofSeconds(10)));
                     rimZone().tell(new SoundPlayed("BS02_A"));
                 }
                 break;
