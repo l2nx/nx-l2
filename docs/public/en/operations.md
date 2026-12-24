@@ -409,6 +409,7 @@ processor of its own at any moment:
   not make the game faster, they cost the world work and compete with it.
 - **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
   If that is much less than the pass took, the thread did not work but waited: look at what else runs on the machine.
+  `began … ms late` is the delay before the pass, because the pass before it was long or because the thread waited then.
 
 ## Memory
 
