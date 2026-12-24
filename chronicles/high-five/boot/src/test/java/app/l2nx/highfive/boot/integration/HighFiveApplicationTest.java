@@ -1904,6 +1904,218 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Nornil's Garden: the bridges and gates that its guardians hold, their keys, and the three words at the end. */
+    @Nested
+    @Order(3)
+    class RunOfNornilsGarden {
+        private static final int TEMPLATE = 11;
+        private static final int GUARD_OUTSIDE = 32_330;
+        private static final int WAY_OUT = 32_258;
+        private static final int FIRST_GUARD = 18_362;
+        private static final int GUARD_OF_RODENPICULA = 18_357;
+        private static final Location OUTSIDE = new Location(-74_058, 52_040, -3_680);
+        /** Guardian, its key, the skill of the key, the gate of the key. */
+        private static final List<List<Integer>> KEYS = List.of(
+                List.of(18_352, 9_703, 2_343, 16_200_002),
+                List.of(18_353, 9_704, 2_344, 16_200_005),
+                List.of(18_354, 9_705, 2_345, 16_200_009),
+                List.of(18_355, 9_706, 2_346, 16_200_003),
+                List.of(18_356, 9_707, 2_347, 16_200_007),
+                List.of(GUARD_OF_RODENPICULA, 9_708, 2_348, 16_200_008),
+                List.of(18_360, 9_710, 2_350, 16_200_006),
+                List.of(18_361, 9_711, 2_351, 16_200_011),
+                List.of(25_528, 9_712, 2_352, 16_200_012));
+
+        private static final Map<Integer, Integer> BRIDGES =
+                Map.of(18_356, 16_200_024, GUARD_OF_RODENPICULA, 16_200_025, 18_359, 16_200_023);
+        private static final Map<Location, Integer> GATES_THAT_OPEN_THEMSELVES = Map.of(
+                new Location(-109_700, 76_290, -12_625), 16_200_001,
+                new Location(-107_400, 80_650, -12_915), 16_200_004,
+                new Location(-110_850, 84_100, -12_975), 16_200_013);
+        /** Gate, its door, how many letters its word has. */
+        private static final List<List<Integer>> WORDS =
+                List.of(List.of(32_260, 16_200_014, 3), List.of(32_261, 16_200_015, 3), List.of(32_262, 16_200_016, 4));
+
+        @Test
+        void party_shouldOpenEveryGate_andComeAgain() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = player(fight, "hero", PlayerClass.MALE_SOLDIER);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    player(fight, "mate", PlayerClass.FIGHTER).joinParty(party);
+                    assertThat(ask(fight)).as("without the quest of a kamael").isEqualTo("32330-08.html");
+                    ScriptManager.getInstance()
+                            .getScript("Q00179_IntoTheLargeCavern")
+                            .newQuestState(hero)
+                            .startQuest();
+                    assertThat(ask(fight)).isNull();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require(
+                            "both are in",
+                            () -> run[0].getTemplateId() == TEMPLATE
+                                    && mate(fight).getInstanceId() == run[0].getInstanceId());
+                    final int[] guards = new int[1];
+                    fight.act(() -> {
+                        guards[0] = run[0].getAliveNpcs().size();
+                        run[0].getAliveNpcs(FIRST_GUARD).stream()
+                                .filter(guard -> guard.isInsideRadius2D(new Location(-109_702, 74_696, -12_528), 200))
+                                .findFirst()
+                                .orElseThrow()
+                                .reduceCurrentHp(1, hero(fight), null);
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require(
+                            "the first guard calls four others",
+                            () -> run[0].getAliveNpcs().size() == guards[0] + 4);
+
+                    GATES_THAT_OPEN_THEMSELVES.forEach((place, gate) -> {
+                        fight.require("the gate is closed", () -> !isOpen(run[0], gate));
+                        fight.act(() -> walkTo(hero(fight), run[0], place));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.require("gate " + gate + " opens before who comes", () -> isOpen(run[0], gate));
+                    });
+                    BRIDGES.forEach((guard, bridge) -> {
+                        fight.require("the bridge is up", () -> !isOpen(run[0], bridge));
+                        strikeDown(fight, run[0], guard);
+                        fight.require("its guard has kept bridge " + bridge, () -> isOpen(run[0], bridge));
+                    });
+                    for (List<Integer> key : KEYS) {
+                        if (!BRIDGES.containsKey(key.getFirst())) {
+                            strikeDown(fight, run[0], key.getFirst());
+                        }
+                        fight.require("key " + key.get(1) + " lies there", () -> hasDropped(run[0], key.get(1)));
+                        fight.require("its gate is closed", () -> !isOpen(run[0], key.getLast()));
+                        fight.act(() -> unlock(fight, run[0], key.get(1), key.get(2), key.getLast()));
+                        fight.play(Duration.ofSeconds(9));
+                        fight.require("the key opens gate " + key.getLast(), () -> isOpen(run[0], key.getLast()));
+                        fight.require("and is used up", () -> count(hero(fight), key.get(1)) == 0);
+                    }
+                    for (List<Integer> word : WORDS) {
+                        final int door = word.get(1);
+                        fight.act(() -> say(fight, run[0], word.getFirst(), word.getLast() - 1));
+                        fight.require("a wrong word opens nothing", () -> !isOpen(run[0], door));
+                        fight.act(() -> say(fight, run[0], word.getFirst(), word.getLast()));
+                        fight.require("the right one opens door " + door, () -> isOpen(run[0], door));
+                    }
+
+                    fight.act(() -> {
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            script().onEvent("exit", run[0].getNpc(WAY_OUT), player);
+                            player.onTeleported();
+                        }
+                    });
+                    fight.require("both are out", () -> isOutside(hero(fight)) && isOutside(mate(fight)));
+                    fight.play(Duration.ofMinutes(5).plusSeconds(5));
+                    fight.require(
+                            "the empty garden is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    final InstanceWorld first = run[0];
+                    fight.act(() -> {
+                        assertThat(ask(fight)).isNull();
+                        run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    });
+                    fight.require(
+                            "they may come again, to closed gates",
+                            () -> (run[0].getInstanceId() != first.getInstanceId())
+                                    && KEYS.stream().noneMatch(key -> isOpen(run[0], key.getLast())));
+                } finally {
+                    fight.act(() -> {
+                        if (run[0] != null) {
+                            InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        }
+                        List.of(hero(fight), mate(fight)).forEach(HighFiveApplicationTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static Player player(RecordedFight fight, String name, PlayerClass playerClass) {
+            final Player player = fight.player(name, playerClass, 18, 0);
+            player.setInvul(true);
+            return player;
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static String ask(RecordedFight fight) {
+            final Npc guard = World.getNpc(GUARD_OUTSIDE);
+            for (Player player : List.of(hero(fight), mate(fight))) {
+                player.teleToLocation(guard.getLocation(), 0, 0);
+                player.onTeleported();
+            }
+            script().onFirstTalk(guard, hero(fight));
+            final String page = script().onEvent("enter_instance", guard, hero(fight));
+            hero(fight).onTeleported();
+            mate(fight).onTeleported();
+            return page;
+        }
+
+        /** The letters of the pages, from the first one to the last. */
+        private static void say(RecordedFight fight, InstanceWorld run, int gate, int letters) {
+            final Npc npc = run.getNpc(gate);
+            assertThat(script().onTalk(npc, hero(fight))).isEqualTo(gate + "-01.html");
+            script().onEvent(gate + "-02.html", npc, hero(fight));
+            for (int letter = 1; letter <= letters; letter++) {
+                assertThat(script().onEvent(String.valueOf(letter), npc, hero(fight)))
+                        .isEqualTo(gate + "-0" + (letter + 2) + ".html");
+            }
+            script().onEvent("check", npc, hero(fight));
+        }
+
+        private static void unlock(RecordedFight fight, InstanceWorld run, int key, int skill, int gate) {
+            final Door door = run.getDoor(gate);
+            final Player hero = hero(fight);
+            hero.teleToLocation(door.getLocation(), run.getInstanceId(), 0);
+            hero.onTeleported();
+            fight.give(hero, key, 1);
+            hero.setTarget(door);
+            hero.doCast(SkillData.getInstance().getSkill(skill, 1));
+        }
+
+        /** On foot: who is still loading a place enters no zone. */
+        private static void walkTo(Player player, InstanceWorld run, Location place) {
+            player.teleToLocation(
+                    new Location(place.getX(), place.getY() + 1_000, place.getZ()), run.getInstanceId(), 0);
+            player.onTeleported();
+            player.setXYZ(place);
+            player.revalidateZone(true);
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int guard) {
+            fight.act(() -> run.getAliveNpcs(guard).forEach(npc -> npc.doDie(hero(fight))));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static boolean hasDropped(InstanceWorld run, int item) {
+            return World.getVisibleObjects().stream()
+                    .anyMatch(object -> (object instanceof GroundItem dropped)
+                            && (dropped.getId() == item)
+                            && (dropped.getInstanceId() == run.getInstanceId()));
+        }
+
+        private static boolean isOutside(Player player) {
+            return (player.getInstanceId() == 0) && player.isInsideRadius2D(OUTSIDE, 300);
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("NornilsGarden");
+        }
+    }
+
     /** What scripts plan for after a death, and later than the body stays. */
     @Nested
     @Order(3)
