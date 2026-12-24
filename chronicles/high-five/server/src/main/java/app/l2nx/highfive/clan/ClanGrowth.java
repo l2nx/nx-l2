@@ -149,7 +149,6 @@ public final class ClanGrowth {
     public static void changeLevel(Clan clan, int level) {
         WorldPartition.assertOwner();
         clan.setLevel(level);
-        WorldPartition.writeBehind().join(clan.getPersistentId());
         clan.setRank(ClanTable.getInstance().getClanRank(clan));
 
         final Player leader = clan.getLeaderPlayer();
