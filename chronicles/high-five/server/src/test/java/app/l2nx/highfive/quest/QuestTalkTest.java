@@ -12,6 +12,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -54,6 +55,38 @@ class QuestTalkTest {
     }
 
     @Test
+    void talk_shouldOfferADailyQuestAgain_whenTheDayHasRestarted() {
+        try (ScriptPlay play = new ScriptPlay(new DailyErrand())) {
+            final Player player = play.player();
+            play.click(player, GIVER, "start.htm");
+            play.talk(player, HELPER);
+
+            play.talk(player, GIVER);
+            play.click(player, GIVER, "start.htm");
+            play.pass(Duration.ofDays(1));
+            play.talk(player, GIVER);
+            play.click(player, GIVER, "start.htm");
+            play.talk(player, GIVER);
+
+            assertThat(play.pagesOf(player))
+                    .containsExactly("start.htm", "tomorrow.htm", "offer.htm", "start.htm", "noquest.htm");
+        }
+    }
+
+    @Test
+    void talk_shouldOfferTheQuestAgain_whenItIsRepeatable() {
+        try (ScriptPlay play = new ScriptPlay(new RepeatableErrand())) {
+            final Player player = play.player();
+            play.click(player, GIVER, "start.htm");
+            play.talk(player, HELPER);
+
+            play.talk(player, GIVER);
+
+            assertThat(play.pagesOf(player)).containsExactly("start.htm", "offer.htm");
+        }
+    }
+
+    @Test
     void register_shouldFail_whenTwoHandlersAnswerTheSameStep() {
         assertThatThrownBy(() -> new ScriptPlay(new TwoAnswers()))
                 .isInstanceOf(AssertionError.class)
@@ -77,6 +110,24 @@ class QuestTalkTest {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finish());
+        }
+    }
+
+    private static final class DailyErrand implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).daily("tomorrow.htm").offer("offer.htm").accept("start.htm");
+            quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finish());
+        }
+    }
+
+    private static final class RepeatableErrand implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finishRepeatable());
         }
     }
 

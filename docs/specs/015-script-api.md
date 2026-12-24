@@ -132,6 +132,9 @@ service of its module, so `script` knows none of them and a boss does not depend
   `Timers`, `Spawns`, `Quests`, `Parties`, ...). One context would again hold a hundred methods of twenty modules, and
   it would sit in the module `script`, which would then depend on all of them for the scripts' sake. A constructor says
   what a script touches, and a test passes just that. Cost: one line per service.
+  What several scripts do the same way is a class of its own beside them, a `@Component` with its services, which each of
+  them takes through the constructor and gives what differs: `SagaCourse` and one `Saga` for each of the 34 quests for a
+  third class. A script itself is no bean. Rejected: a base class, whose fields and helpers every subclass would see.
 - **D9. An entity is read, a service changes it.** `npc.getLevel()` stays; `npc.say(...)`, `npc.deleteMe()`,
   `player.teleToLocation(...)` do not appear in a new script. Actions leave the entities for the systems of their
   modules, and a script is converted once, so it calls the module's API under its final name from the first day, even
@@ -189,9 +192,11 @@ service of its module, so `script` knows none of them and a boss does not depend
     quest opens at once. Old and new quests stand in one list, so the module `quest` handles `ListQuests` and
     `TalkToScript` for both;
   - the limits before a talk: 40 quests in progress, weight and slots of the inventory;
-  - the end: `finish()` for a quest done once; `finishRepeatable()` and `finishDaily()`, with the restart at 6:30 of the server's
-    day, come with the first quest that repeats. All three take the quest items away and write the journal;
-  - the pages for "nothing for you here" and "already completed".
+  - the end: `finish()` for a quest done once and for a daily one, which says so at its start (`daily(page)`) and can be begun
+    again from 6:30 of the server's day; `finishRepeatable()` for one that can be begun again at once; `drop()` for a player who
+    gave up, `fail()` for one who has no second try. All of them take the quest items away and write the journal;
+  - the pages for "nothing for you here" and "already completed"; the second one is shown where the quest starts, elsewhere a
+    player who has done it is told the first.
 
 ## 4. Before and after
 
@@ -651,6 +656,8 @@ same record. Each difference is a line in the commit: a bug that was fixed, or a
   - A quest that asks for a class or a level is played with each class it names and around each level.
   - An answer by chance is the set of the answers of 64 seeds, since a rewritten script may draw in another order.
   - The cases are stored with the record, so the new version plays those of the old one.
+  - A rewritten quest gets cases of its own too, from what it registers and what its source names. So a change of a common
+    rule is compared on all quests, converted or not.
 - **What a record cannot hold is checked otherwise,** and the commit of the script says how:
 
   | Part of a script | Checked by |
