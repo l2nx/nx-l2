@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,8 @@ public final class StateReplication {
     private final LongSupplier nanoClock;
     private final StateSender sender;
     private long wakeUpAt = NO_WAKE_UP;
+    // Of the player whose relations a pass had no time to finish; it goes on before the others.
+    private BooleanSupplier restOfRelations;
 
     @RequiredArgsConstructor
     private static final class LaneQueue {
@@ -140,7 +143,8 @@ public final class StateReplication {
 
     /** Returns the game time at which the first of those left may go. */
     private long serve(LaneQueue queue, long now, long start, long budget) {
-        if (queue.waiting.isEmpty()) {
+        final boolean relations = queue.lane == ReplicationLane.RELATIONS;
+        if (queue.waiting.isEmpty() && !(relations && restOfRelations != null)) {
             return NO_WAKE_UP;
         }
         if (now < queue.restsUntil) {
@@ -150,9 +154,16 @@ public final class StateReplication {
         long next = NO_WAKE_UP;
         long longestWait = -1;
         int sent = 0;
+        final boolean goesOn = relations && restOfRelations != null;
+        if (goesOn) {
+            sendRelations(start, budget);
+        }
         // A send may mark this creature or another one again.
         try (ScratchBuffers.Snapshot<Damageable> walk = ScratchBuffers.snapshot(queue.waiting)) {
             for (int i = 0; i < walk.size(); i++) {
+                if (relations && restOfRelations != null) {
+                    break;
+                }
                 final Damageable creature = walk.get(i);
                 final ChangedState state = creature.changedState(queue.lane);
                 final long dueAt = state.dueAt(queue.interval);
@@ -161,7 +172,7 @@ public final class StateReplication {
                     continue;
                 }
                 // At least one per pass, or a queue before it could starve this one.
-                if ((longestWait >= 0) && (nanoClock.getAsLong() - start >= budget)) {
+                if ((goesOn || longestWait >= 0) && (nanoClock.getAsLong() - start >= budget)) {
                     next = now + 1;
                     break;
                 }
@@ -174,20 +185,42 @@ public final class StateReplication {
                 longestWait = Math.max(longestWait, Math.max(0, now - state.waitingSince()));
                 // Marked again during the send, it goes behind the others.
                 queue.waiting.remove(creature);
-                send(creature, state.takeAll(now));
+                final Set<StateChange> changes = state.takeAll(now);
+                if (relations) {
+                    // Only once the mark is taken: whoever still has it is passed over when one it sees changes, for it
+                    // will be told of all. Between two parts a change of the part before would be lost.
+                    restOfRelations = sender.relationsOf(creature);
+                    sendRelations(start, budget);
+                } else {
+                    send(creature, changes);
+                }
             }
         }
-        if (queue.lane == ReplicationLane.RELATIONS && sent > 0) {
+        if (goesOn || (relations && sent > 0)) {
             // Passes follow each other within a millisecond while a crowd fights: the limit is one of time, not of a
             // pass.
             queue.restsUntil = now + queue.interval.toMillis();
-            next = queue.waiting.isEmpty() ? NO_WAKE_UP : queue.restsUntil;
+            next = queue.waiting.isEmpty() && restOfRelations == null ? NO_WAKE_UP : queue.restsUntil;
         }
         metrics.waiting(queue.lane, queue.waiting.size());
         if (longestWait >= 0) {
             metrics.sent(queue.lane, longestWait);
         }
         return next;
+    }
+
+    /** One part at least, and the others while there is time. */
+    private void sendRelations(long start, long budget) {
+        try {
+            while (restOfRelations.getAsBoolean()) {
+                if (nanoClock.getAsLong() - start >= budget) {
+                    return;
+                }
+            }
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            log.warn("Problem sending the relations of a player", e);
+        }
+        restOfRelations = null;
     }
 
     // A failure costs this creature its send, not the others and not the event that waits for it.
