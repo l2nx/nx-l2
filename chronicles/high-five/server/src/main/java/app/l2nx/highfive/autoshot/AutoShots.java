@@ -105,7 +105,7 @@ public final class AutoShots {
                 final Item item = player.getInventory().getItemByItemId(itemId);
                 if (item != null) {
                     use(player, item, soulshot, spiritshot);
-                } else if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
+                } else if (!player.getInventory().holdsIncludingPending(itemId)) {
                     remove(player, inUse, itemId);
                 }
             }
