@@ -11,6 +11,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.CharInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DoorStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.DropItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExColosseumFenceInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NpcInfo;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -49,6 +51,7 @@ final class ReplicationMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(NpcStateChanged.class, event -> new ExChangeNpcState(event.handle(), event.state())),
                 shared(Despawned.class, event -> new SDeleteObject(event.handle())),
                 shared(DoorShown.class, event -> List.of(new StaticObjectInfo(event), new DoorStatusUpdate(event))),
                 shared(StaticObjectShown.class, StaticObjectInfo::new),

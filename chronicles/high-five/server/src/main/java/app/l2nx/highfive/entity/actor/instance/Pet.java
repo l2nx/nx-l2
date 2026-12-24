@@ -69,9 +69,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import app.l2nx.highfive.skill.SkillSource;
@@ -90,6 +90,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class Pet extends Summon {
+    /** States of the client: a pet that starves, and one that eats again. */
+    private static final int HUNGRY = 0x64;
+
+    private static final int FED = 0x65;
 
     int currentFed;
 
@@ -364,9 +368,9 @@ public class Pet extends Summon {
     public void setCurrentFed(int num) {
         WorldPartition.assertOwner();
         if (num <= 0) {
-            sendPacket(new ExChangeNpcState(getObjectId(), 0x64));
+            tell(new NpcStateChanged(getObjectId(), HUNGRY));
         } else if ((currentFed <= 0) && (num > 0)) {
-            sendPacket(new ExChangeNpcState(getObjectId(), 0x65));
+            tell(new NpcStateChanged(getObjectId(), FED));
         }
 
         currentFed = num > getMaxFed() ? getMaxFed() : num;

@@ -35,7 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** No real client confirms these frames: the layouts come from servers of protocols near 557. */
+/** The fields are taken to be those of High Five, no real client has confirmed it. */
 class VehicleMappersTest {
     private static final int PLAYER = 0x10000001;
     private static final int CAPTAIN = 0x10000002;
