@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.app.integration.crash;
 
+import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.Told;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
@@ -81,6 +82,9 @@ abstract class DialogClient<S> extends TownClient {
     /** Not offered on this page. Called again and again until it is. */
     protected void missing(String link) {}
 
+    /** It has asked for something, and no message has answered yet. Called again and again. */
+    protected void waitsForAnAnswer() {}
+
     /** @return whether this number is an answer to what it has asked for */
     protected boolean isAnAnswer(int number) {
         return false;
@@ -132,6 +136,13 @@ abstract class DialogClient<S> extends TownClient {
         packet.run();
     }
 
+    protected final long adena() {
+        return bag().values().stream()
+                .filter(item -> item.templateId() == SeededItems.ADENA)
+                .mapToLong(HeldItem::count)
+                .sum();
+    }
+
     /** The server has agreed. */
     protected final void agreed() {
         tell(asked);
@@ -166,11 +177,13 @@ abstract class DialogClient<S> extends TownClient {
             final int number = message;
             message = null;
             answered(number);
-        } else if (asked == null && links.isEmpty() && !page.isEmpty()) {
+        } else if (asked != null) {
+            waitsForAnAnswer();
+        } else if (links.isEmpty() && !page.isEmpty()) {
             atTheLastPage();
-        } else if (asked == null && !links.isEmpty() && isOffered(links.getFirst())) {
+        } else if (!links.isEmpty() && isOffered(links.getFirst())) {
             open(links.removeFirst());
-        } else if (asked == null && !links.isEmpty() && !page.isEmpty()) {
+        } else if (!links.isEmpty() && !page.isEmpty()) {
             missing(links.getFirst());
         }
         if (busy && System.nanoTime() - since > PATIENCE_NANOS) {
