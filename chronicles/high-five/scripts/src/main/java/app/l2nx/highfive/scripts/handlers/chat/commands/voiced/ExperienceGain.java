@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
+import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.message.ServerText;
@@ -38,13 +39,13 @@ public class ExperienceGain implements IVoicedCommandHandler {
     @Override
     public boolean onCommand(String command, Player player, String params) {
         if (command.equals("expoff")) {
-            if (!player.getVariables().getBoolean("EXPOFF", false)) {
-                player.getVariables().set("EXPOFF", true);
+            if (!ExperienceSwitch.isOff(player)) {
+                ExperienceSwitch.turnOff(player);
                 player.tell(ServerText.EXPERIENCE_GAIN_DISABLED);
             }
         } else if (command.equals("expon")) {
-            if (player.getVariables().getBoolean("EXPOFF", false)) {
-                player.getVariables().set("EXPOFF", false);
+            if (ExperienceSwitch.isOff(player)) {
+                ExperienceSwitch.turnOn(player);
                 player.tell(ScriptText.EXPERIENCE_GAIN_ENABLED);
             }
         }

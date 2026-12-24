@@ -42,6 +42,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
@@ -2618,6 +2619,7 @@ public class Player extends Playable {
                 .faction(faction)
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
+                .expGainOff(ExperienceSwitch.isOff(this))
                 .deathPenaltyLevel(DeathPenalty.levelOf(this))
                 .bookmarkSlots(Bookmarks.slotsOf(this))
                 .pcCafePoints(pcCafePoints)
@@ -2737,6 +2739,10 @@ public class Player extends Playable {
         player.setLvlJoinedAcademy(zeroIfNull(character.academyJoinLevel()));
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
+
+        if (character.expGainOff()) {
+            ExperienceSwitch.turnOff(player);
+        }
 
         DeathPenalty.load(player, character.deathPenaltyLevel());
 
