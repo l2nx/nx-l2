@@ -43,10 +43,12 @@ public class SpawnGroupTaskManager implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.assertOwner();
         replacements.run();
     }
 
     public void add(SpawnGroup group, SpawnGroupEntry entry, long time) {
+        WorldPartition.assertOwner();
         replacements.put(new Replacement(group, entry), time);
     }
 

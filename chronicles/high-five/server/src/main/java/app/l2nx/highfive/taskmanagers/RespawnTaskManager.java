@@ -48,10 +48,12 @@ public class RespawnTaskManager implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.assertOwner();
         respawns.run();
     }
 
     public void add(Npc npc, long time) {
+        WorldPartition.assertOwner();
         respawns.put(npc, time);
     }
 

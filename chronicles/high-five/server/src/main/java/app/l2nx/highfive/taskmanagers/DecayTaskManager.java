@@ -47,6 +47,7 @@ public class DecayTaskManager implements Runnable {
 
     @Override
     public void run() {
+        WorldPartition.assertOwner();
         corpses.run();
     }
 
@@ -81,10 +82,12 @@ public class DecayTaskManager implements Runnable {
     }
 
     public void add(Creature creature, Duration delay) {
+        WorldPartition.assertOwner();
         corpses.put(creature, ClockBridge.gameMillis() + delay.toMillis());
     }
 
     public void cancel(Creature creature) {
+        WorldPartition.assertOwner();
         corpses.cancel(creature);
     }
 
@@ -92,6 +95,7 @@ public class DecayTaskManager implements Runnable {
      * Returns {@code Long.MAX_VALUE} when no decay is scheduled.
      */
     public long getRemainingTime(Creature creature) {
+        WorldPartition.assertOwner();
         final long time = corpses.timeOf(creature);
         return time == DueInTurns.NEVER ? Long.MAX_VALUE : time - ClockBridge.gameMillis();
     }
