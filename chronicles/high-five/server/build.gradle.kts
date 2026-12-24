@@ -67,6 +67,7 @@ jmh {
 }
 
 tasks.test {
+    testLogging.showStandardStreams = true
     // StopTimeoutTest compares them with the limits of the stop.
     inputs.files(
         rootProject.file("compose.yaml"),

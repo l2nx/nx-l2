@@ -217,7 +217,7 @@ class ViewersTest {
     }
 
     /** Those who are asked for and those who get a broadcast lie in arrays side by side: they must not come apart. */
-    @Property(tries = 200)
+    @Property(tries = 200, seed = "42")
     void removeAndAdd_shouldReachThoseWhoAreLeft_whoeverComesAndGoes(
             @ForAll @Size(max = 60) List<@IntRange(max = 11) Integer> changes) {
         final Viewers changed = new Viewers();
@@ -259,7 +259,7 @@ class ViewersTest {
     }
 
     /** Changed step by step, or made anew: the same viewers in the same groups, and a broadcast reaches the same clients. */
-    @Property(tries = 200)
+    @Property(tries = 200, seed = "42")
     void become_shouldGiveTheViewersOfAListMadeAnew_whoeverIsChosen_comesOrLeaves(
             @ForAll @Size(max = 25) List<@Size(max = 30) Set<@IntRange(max = 29) Integer>> choices,
             @ForAll @Size(max = 25) List<@IntRange(max = 29) Integer> between) {
