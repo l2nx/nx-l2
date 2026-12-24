@@ -139,6 +139,9 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `startQuest` in `onTalk`: nobody is asked | `.startAtOnce(page)` instead of `offer` |
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |
+| `giveItems(player, sword, 1, Elementals.FIRE, 10)` | `items.give(player, sword, new Elementals(Elementals.FIRE, 10))` |
+| `getItemEquipped(player, PAPERDOLL_RHAND) == SWORD` | `player.getActiveWeaponItem().getId() == SWORD` |
+| `skill.applyEffects(player, player)` for a blessing | `casting.strikeEach(List.of(player), skill)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
