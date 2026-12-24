@@ -97,12 +97,8 @@ public class Q00183_RelicExploration extends Quest {
                 final QuestState qs184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
                 final QuestState qs185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
                 final Quest quest = ScriptManager.getInstance().getScript(Q00184_ArtOfPersuasion.class.getSimpleName());
-                if ((quest != null) && (qs184 == null) && (qs185 == null)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        quest.notifyEvent("30621-03.htm", npc, player);
-                    } else {
-                        quest.notifyEvent("30621-03a.html", npc, player);
-                    }
+                if ((quest != null) && isOpen(qs184) && isOpen(qs185)) {
+                    quest.notifyEvent("30621-03.htm", npc, player);
                 }
                 break;
             }
@@ -111,18 +107,18 @@ public class Q00183_RelicExploration extends Quest {
                 final QuestState qs185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
                 final Quest quest =
                         ScriptManager.getInstance().getScript(Q00185_NikolasCooperation.class.getSimpleName());
-                if ((quest != null) && (qs184 == null) && (qs185 == null)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        quest.notifyEvent("30621-03.htm", npc, player);
-                    } else {
-                        quest.notifyEvent("30621-03a.html", npc, player);
-                    }
+                if ((quest != null) && isOpen(qs184) && isOpen(qs185)) {
+                    quest.notifyEvent("30621-03.htm", npc, player);
                 }
                 break;
             }
         }
 
         return htmltext;
+    }
+
+    private static boolean isOpen(QuestState quest) {
+        return (quest == null) || quest.isCreated();
     }
 
     @Override
