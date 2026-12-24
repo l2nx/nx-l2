@@ -3032,6 +3032,118 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** What a saga has called into the world is gone with the server or with its player, and is called again. */
+    @Nested
+    @Order(3)
+    class SagaOfThePhoenixKnight {
+        private static final String NAME = "Q00070_SagaOfThePhoenixKnight";
+        private static final int FIRST_ENEMY = 27_286;
+        private static final int ARCHON = 27_219;
+        private static final int LAST_ENEMY = 27_278;
+        private static final int MINION_OF_AN_ARCHON = 21_646;
+        private static final int MARK_OF_HALISHA = 7_485;
+
+        /** The notes are those of a player whose server went down while the NPC stood there. */
+        @ParameterizedTest(name = "{0} at step {1}")
+        @CsvSource({"7-1, 8, spawned, 7-02.htm, 27286", "10-1, 17, Quest0, 10-02.htm, 27278"})
+        void enemy_shouldBeCalledAgain_afterARestart(String event, int step, String mark, String page, int enemy) {
+            play(hero -> {
+                begin(hero, Map.of("cond", Integer.toString(step), mark, "1"));
+
+                assertThat(saga().onEvent(event, null, hero)).isEqualTo(page);
+
+                assertThat(World.getNpc(enemy)).isNotNull();
+                assertThat(saga().onEvent(event, null, hero))
+                        .as("while it is there")
+                        .isNotEqualTo(page);
+            });
+        }
+
+        @Test
+        void archon_shouldComeAgain_afterARestart() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 70, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.PALADIN, 1);
+                    begin(hero, Map.of("cond", "15", "spawned", "1"));
+                    fight.give(hero, MARK_OF_HALISHA, 700);
+                    saga().onKill(fight.monster("minion", MINION_OF_AN_ARCHON, 20), hero, false);
+
+                    assertThat(World.getNpc(ARCHON)).isNotNull();
+                });
+                fight.act(() -> leave(fight.creature("hero")));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(SagaOfThePhoenixKnight::clear);
+            }));
+        }
+
+        @Test
+        void enemy_shouldGoWithItsPlayer_andBeCalledAgainByIt() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 70, fight -> {
+                final Map<String, String> stored = new HashMap<>();
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.PALADIN, 1);
+                    begin(hero, Map.of("cond", "8"));
+                    assertThat(saga().onEvent("7-1", null, hero)).isEqualTo("7-02.htm");
+                    for (String name : List.of("cond", "spawned")) {
+                        final String value = hero.getQuestState(NAME).get(name);
+                        if (value != null) {
+                            stored.put(name, value);
+                        }
+                    }
+                });
+                fight.act(() -> leave(fight.creature("hero")));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    final Npc left = World.getNpc(FIRST_ENEMY);
+                    clear();
+                    final Player back = fight.player("back", PlayerClass.PALADIN, 1);
+                    begin(back, stored);
+
+                    assertThat(left).as("who stays after the player").isNull();
+                    assertThat(saga().onEvent("7-1", null, back)).isEqualTo("7-02.htm");
+                });
+                fight.act(() -> leave(fight.creature("back")));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(SagaOfThePhoenixKnight::clear);
+            }));
+        }
+
+        private void play(Consumer<Player> work) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 70, fight -> {
+                try {
+                    fight.act(() -> work.accept(fight.player("hero", PlayerClass.PALADIN, 1)));
+                } finally {
+                    fight.act(() -> leave(fight.creature("hero")));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(SagaOfThePhoenixKnight::clear);
+                }
+            }));
+        }
+
+        private static Quest saga() {
+            return ScriptManager.getInstance().getScript(NAME);
+        }
+
+        private static void begin(Player player, Map<String, String> notes) {
+            final QuestState state = saga().newQuestState(player);
+            state.setState(State.STARTED);
+            notes.forEach(state::setInternal);
+        }
+
+        private static void leave(Player player) {
+            player.leaveWorld();
+        }
+
+        /** Else a failed scene would leave them to the others. */
+        private static void clear() {
+            for (int template : new int[] {FIRST_ENEMY, ARCHON, LAST_ENEMY}) {
+                for (Npc npc = World.getNpc(template); npc != null; npc = World.getNpc(template)) {
+                    npc.deleteMe();
+                }
+            }
+        }
+    }
+
     /** What listens to a death comes to its end also when the killer dies in the same pass. */
     @Nested
     @Order(3)
