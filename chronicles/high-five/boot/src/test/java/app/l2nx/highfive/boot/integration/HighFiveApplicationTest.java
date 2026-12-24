@@ -99,6 +99,7 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
@@ -565,6 +566,213 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .toList());
 
             assertThat(unknown).isEmpty();
+        }
+    }
+
+    /** The attack on the Heart of Infinity by a channel of two parties, won and given up. */
+    @Nested
+    @Order(3)
+    class AttacksOnTheHeartOfInfinity {
+        private static final int TEMPLATE = 121;
+        private static final int ABYSS_GAZE = 32_539;
+        private static final int EKIMUS = 29_150;
+        private static final int HOUND = 29_151;
+        private static final int TUMOR = 18_708;
+        private static final int DESTROYED_TUMOR = 32_535;
+        private static final int TEAR_OF_A_FREED_SOUL = 13_797;
+        private static final int DOOR = 14_240_102;
+        private static final int PARTY = 9;
+        private static final List<String> CHANNEL = IntStream.range(0, 2 * PARTY)
+                .mapToObj(number -> "raider" + number)
+                .toList();
+        private static final Location ROOM_OF_EKIMUS = new Location(-179_548, 209_584, -15_504);
+        private static final Location BEFORE_THE_ROOM = new Location(-179_537, 211_233, -15_472);
+        private static final Duration OPENING_FILM = Duration.ofSeconds(84);
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void channel_shouldSlayEkimus_andItsSecondPartyComeToHimThroughATumor() {
+            inTheHeart((fight, run) -> {
+                destroy(fight, run, 1);
+                final int other = 1_000_000;
+                fight.act(() -> {
+                    final Player neighbour = fight.player("neighbour", PlayerClass.WARLORD, 80, 0);
+                    neighbour.teleToLocation(ROOM_OF_EKIMUS, other, 0);
+                    neighbour.onTeleported();
+                    final Player second = fight.creature(CHANNEL.get(PARTY));
+                    fight.give(second, TEAR_OF_A_FREED_SOUL, 3);
+                    party(fight, 1).forEach(raider -> {
+                        raider.teleToLocation(run.getAliveNpcs(DESTROYED_TUMOR).getFirst(), run.getInstanceId(), 0);
+                        raider.onTeleported();
+                    });
+                    script().onEvent("reenterechmus", null, second);
+                    arrive(fight);
+                    neighbour.onTeleported();
+                });
+                fight.require(
+                        "the second party pays its tears",
+                        () -> fight.<Player>creature(CHANNEL.get(PARTY))
+                                        .getInventory()
+                                        .getInventoryItemCount(TEAR_OF_A_FREED_SOUL, -1)
+                                == 0);
+                fight.require("and stands before Ekimus", () -> areAt(party(fight, 1), ROOM_OF_EKIMUS));
+                fight.require("the first is put out", () -> areAt(party(fight, 0), BEFORE_THE_ROOM));
+                fight.require(
+                        "and nobody else", () -> areAt(Stream.of(fight.<Player>creature("neighbour")), ROOM_OF_EKIMUS));
+
+                destroy(fight, run, 5);
+                fight.require(
+                        "without tumors the hounds stand helpless",
+                        () -> hounds(run).allMatch(Creature::isParalyzed));
+                fight.act(() -> strike(fight, run.getNpc(EKIMUS), 0));
+                fight.play(Duration.ofMinutes(2).plusSeconds(50));
+                fight.act(() -> strike(fight, run.getNpc(EKIMUS), 0));
+                fight.play(Duration.ofSeconds(15));
+                fight.require("the tumors live again", () -> alive(run, TUMOR) == 6);
+                fight.require("and the hounds obey him", () -> hounds(run).noneMatch(Creature::isParalyzed));
+
+                fight.act(() -> strike(fight, run.getNpc(EKIMUS), 1));
+                fight.play(UNTIL_A_DEATH_IS_TOLD);
+                fight.require(
+                        "he is slain, and nobody is left of his", () -> alive(run, TUMOR) + alive(run, HOUND) == 0);
+                fight.play(Duration.ofMinutes(5));
+                fight.act(() -> arrive(fight));
+                fight.require("five minutes later the heart is closed", () -> isClosed(run));
+                fight.act(() -> ask(fight));
+                fight.require(
+                        "nobody comes again on the same day",
+                        () -> leader(fight).getInstanceId() == 0);
+                fight.skip(Duration.ofDays(1));
+                fight.act(() -> ask(fight));
+                fight.require("but the next one", () -> raiders(fight).allMatch(raider -> raider.getInstanceId() > 0));
+            });
+        }
+
+        @Test
+        void channel_shouldLose_whenNobodyStrikesEkimusForThreeMinutes() {
+            inTheHeart((fight, run) -> {
+                fight.play(Duration.ofMinutes(2));
+                fight.require("he waits", () -> alive(run, EKIMUS) == 1);
+                fight.play(Duration.ofSeconds(75));
+                fight.require("but no longer than three minutes", () -> alive(run, EKIMUS) == 0);
+                fight.play(Duration.ofMinutes(5));
+                fight.act(() -> arrive(fight));
+                fight.require("the heart is closed", () -> isClosed(run));
+                fight.act(() -> ask(fight));
+                fight.require(
+                        "who has not struck may try again", () -> leader(fight).getInstanceId() > 0);
+            });
+        }
+
+        private void inTheHeart(BiConsumer<RecordedFight, InstanceWorld> attack) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                final int[] slain = new int[1];
+                fight.act(() -> {
+                    slain[0] = SeedOfInfinityManager.getEkimusCount();
+                    CHANNEL.forEach(name ->
+                            fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
+                    final CommandChannel channel = new CommandChannel(gather(fight, 0));
+                    channel.addParty(gather(fight, PARTY).getParty());
+                    ask(fight);
+                    run[0] = InstanceManager.getInstance().getWorld(leader(fight));
+                });
+                try {
+                    fight.require(
+                            "both parties are in",
+                            () -> (run[0].getTemplateId() == TEMPLATE)
+                                    && raiders(fight)
+                                            .allMatch(raider -> raider.getInstanceId() == run[0].getInstanceId()));
+                    fight.act(() -> {
+                        script().onEvent("warpechmus", null, leader(fight));
+                        arrive(fight);
+                    });
+                    fight.require("the first goes to Ekimus", () -> areAt(party(fight, 0), ROOM_OF_EKIMUS));
+                    fight.require(
+                            "the second stays behind a door",
+                            () -> !areAt(party(fight, 1), ROOM_OF_EKIMUS)
+                                    && !run[0].getDoor(DOOR).isOpen());
+                    fight.play(OPENING_FILM);
+                    fight.require("he shows himself", () -> alive(run[0], EKIMUS) == 1);
+                    fight.require("with two hounds", () -> alive(run[0], HOUND) == 2);
+                    fight.require("six tumors feed him", () -> alive(run[0], TUMOR) == 6);
+                    fight.require(
+                            "and the door is open", () -> run[0].getDoor(DOOR).isOpen());
+                    attack.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        SeedOfInfinityManager.setEkimusCount(slain[0]);
+                        raiders(fight).forEach(raider -> {
+                            InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
+                            InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
+                        });
+                        forget(leader(fight));
+                    });
+                }
+            }));
+        }
+
+        private static Player gather(RecordedFight fight, int first) {
+            final Player leader = fight.creature(CHANNEL.get(first));
+            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+            leader.setParty(party);
+            CHANNEL.subList(first + 1, first + PARTY)
+                    .forEach(name -> fight.<Player>creature(name).joinParty(party));
+            return leader;
+        }
+
+        private static void ask(RecordedFight fight) {
+            script().onTalk(new Npc(NpcData.getInstance().getTemplate(ABYSS_GAZE)), leader(fight));
+            arrive(fight);
+        }
+
+        private static void arrive(RecordedFight fight) {
+            raiders(fight).forEach(Player::onTeleported);
+        }
+
+        private static Stream<Player> raiders(RecordedFight fight) {
+            return CHANNEL.stream().map(fight::creature);
+        }
+
+        private static Stream<Player> party(RecordedFight fight, int number) {
+            return raiders(fight).skip((long) number * PARTY).limit(PARTY);
+        }
+
+        private static Player leader(RecordedFight fight) {
+            return fight.creature(CHANNEL.getFirst());
+        }
+
+        private static boolean areAt(Stream<Player> players, Location place) {
+            return players.allMatch(player -> player.isInsideRadius2D(place, 300));
+        }
+
+        private static void destroy(RecordedFight fight, InstanceWorld run, int tumors) {
+            fight.act(() -> run.getAliveNpcs(TUMOR).stream()
+                    .filter(Npc::isSpawned)
+                    .limit(tumors)
+                    .toList()
+                    .forEach(tumor -> strike(fight, tumor, 1)));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static void strike(RecordedFight fight, Npc npc, double partOfItsLife) {
+            npc.reduceCurrentHp((npc.getMaxHp() * partOfItsLife) + 1, leader(fight), null);
+        }
+
+        private static Stream<Npc> hounds(InstanceWorld run) {
+            return run.getAliveNpcs(HOUND).stream();
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static boolean isClosed(InstanceWorld run) {
+            return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("HeartInfinityAttack");
         }
     }
 
