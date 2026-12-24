@@ -378,7 +378,6 @@ import app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourB
 import app.l2nx.highfive.scripts.quests.Q00426_QuestForFishingShot.Q00426_QuestForFishingShot;
 import app.l2nx.highfive.scripts.quests.Q00431_WeddingMarch.Q00431_WeddingMarch;
 import app.l2nx.highfive.scripts.quests.Q00432_BirthdayPartySong.Q00432_BirthdayPartySong;
-import app.l2nx.highfive.scripts.quests.Q00450_GraveRobberRescue.Q00450_GraveRobberRescue;
 import app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotStrongEnoughAlone;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand.Q00455_WingsOfSand;
@@ -886,7 +885,6 @@ public class QuestMasterHandler {
         Q00426_QuestForFishingShot.class,
         Q00431_WeddingMarch.class,
         Q00432_BirthdayPartySong.class,
-        Q00450_GraveRobberRescue.class,
         Q00453_NotStrongEnoughAlone.class,
         Q00454_CompletelyLost.class,
         Q00455_WingsOfSand.class,

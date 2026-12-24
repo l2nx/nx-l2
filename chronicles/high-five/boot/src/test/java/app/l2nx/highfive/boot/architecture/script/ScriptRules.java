@@ -49,8 +49,9 @@ import java.util.stream.Collectors;
 /** What a script of the new API may do; a class nested in a script counts with it. */
 final class ScriptRules {
     private static final String NETWORK = "app.l2nx.highfive.network..";
+    /** To tell a player something changes nothing of the game. */
     private static final Pattern READS = Pattern.compile(
-            "(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
+            "tell|(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
 
     private static final List<Class<?>> GAME_STATE =
             List.of(WorldObject.class, Item.class, Party.class, Clan.class, Instance.class);

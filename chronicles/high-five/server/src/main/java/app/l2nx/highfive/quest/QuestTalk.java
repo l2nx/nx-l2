@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.script.Talk;
 import lombok.AccessLevel;
@@ -17,6 +18,10 @@ public final class QuestTalk {
 
     public Player player() {
         return talk.player();
+    }
+
+    public Npc npc() {
+        return talk.npc();
     }
 
     public QuestProgress progress() {

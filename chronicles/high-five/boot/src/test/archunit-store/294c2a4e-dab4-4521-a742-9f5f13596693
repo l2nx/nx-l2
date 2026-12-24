@@ -651,7 +651,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00423_TakeYourBestShot.Q00423_TakeYourB
 Class <app.l2nx.highfive.scripts.quests.Q00426_QuestForFishingShot.Q00426_QuestForFishingShot> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00426_QuestForFishingShot.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00431_WeddingMarch.Q00431_WeddingMarch> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00431_WeddingMarch.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00432_BirthdayPartySong.Q00432_BirthdayPartySong> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00432_BirthdayPartySong.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00450_GraveRobberRescue.Q00450_GraveRobberRescue> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00450_GraveRobberRescue.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotStrongEnoughAlone> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00453_NotStrongEnoughAlone.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00454_CompletelyLost.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand.Q00455_WingsOfSand> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00455_WingsOfSand.java:0)

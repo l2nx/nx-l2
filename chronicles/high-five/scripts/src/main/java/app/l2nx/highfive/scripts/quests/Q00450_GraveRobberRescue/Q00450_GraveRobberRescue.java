@@ -19,26 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00450_GraveRobberRescue;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Grave Robber Rescue (450)
  * @author malyelfik
  */
-public class Q00450_GraveRobberRescue extends Quest {
+@RequiredArgsConstructor
+public final class Q00450_GraveRobberRescue implements Script {
     // NPCs
     private static final int KANEMIKA = 32650;
     private static final int WARRIOR = 32651;
@@ -51,118 +58,94 @@ public class Q00450_GraveRobberRescue extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 80;
+    private static final int EVIDENCES = 10;
+    private static final int CHANCE_TO_SAVE = 66;
+    private static final Duration ATTACK = Duration.ofMinutes(10);
+    // Hate that no blow of somebody else outweighs soon.
+    private static final int DETERMINED = 999;
 
-    public Q00450_GraveRobberRescue() {
-        super(450);
-        addStartNpc(KANEMIKA);
-        addTalkId(KANEMIKA, WARRIOR);
-        registerQuestItems(EVIDENCE_OF_MIGRATION);
+    private static final int SAVE_THE_WARRIORS = 1;
+    private static final int RETURN = 2;
+
+    private final ScriptState<Escape> escapes = ScriptState.of(Escape.class, Escape::new);
+
+    /** A saved warrior runs away and gives nothing more. */
+    private static final class Escape {
+        private boolean begun;
     }
 
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Speech speech;
+    private final Timers timers;
+
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 450).items(EVIDENCE_OF_MIGRATION);
 
-        String htmltext = event;
-        switch (event) {
-            case "32650-04.htm":
-            case "32650-05.htm":
-            case "32650-06.html": {
-                break;
-            }
-            case "32650-07.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "despawn": {
-                npc.setBusy(false);
-                npc.deleteMe();
-                htmltext = null;
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.start(KANEMIKA)
+                .daily("32650-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32650-02.htm")
+                .offer("32650-01.htm")
+                .pages("32650-04.htm", "32650-05.htm", "32650-06.html")
+                .accept("32650-07.htm");
+        quest.talk(KANEMIKA)
+                .atStep(SAVE_THE_WARRIORS)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), EVIDENCE_OF_MIGRATION) ? "32650-09.html" : "32650-08.html"));
+        quest.talk(KANEMIKA).atStep(RETURN).run(this::reward);
+        quest.talk(WARRIOR).atStep(SAVE_THE_WARRIORS).run(this::wake);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == KANEMIKA) {
-            switch (qs.getState()) {
-                case State.COMPLETED: {
-                    if (!qs.isNowAvailable()) {
-                        htmltext = "32650-03.html";
-                        break;
-                    }
+    private void wake(QuestTalk talk) {
+        if (escapes.of(talk.npc()).begun) {
+            return;
+        }
 
-                    qs.setState(State.CREATED);
-                    // fallthrou
-                }
-                case State.CREATED: {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "32650-01.htm" : "32650-02.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = !hasQuestItems(player, EVIDENCE_OF_MIGRATION) ? "32650-08.html" : "32650-09.html";
-                    } else {
-                        giveAdena(player, 65000, true); // Glory days reward: 6 886 980 exp, 8 116 410 sp, 371 400 Adena
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "32650-10.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCond(1)) {
-            if (npc.isBusy()) {
-                return null;
-            }
+        if (ClockBridge.random().nextInt(100) < CHANCE_TO_SAVE) {
+            save(talk);
+        } else {
+            turnIntoAMonster(talk);
+        }
+    }
 
-            if (getRandom(100) < 66) {
-                giveItems(player, EVIDENCE_OF_MIGRATION, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                npc.getAI().setIntentionMoveTo(new Location(npc.getX() + 100, npc.getY() + 100, npc.getZ()));
-                npc.setBusy(true);
+    private void save(QuestTalk talk) {
+        final Npc warrior = talk.npc();
+        escapes.of(warrior).begun = true;
+        movements.moveTo(warrior, new Location(warrior.getX() + 100, warrior.getY() + 100, warrior.getZ()));
+        timers.with(warrior).after(Duration.ofSeconds(3), () -> spawns.despawn(warrior));
 
-                startQuestTimer("despawn", 3000, npc, player);
-                if (getQuestItemsCount(player, EVIDENCE_OF_MIGRATION) == 10) {
-                    qs.setCond(2, true);
-                }
+        items.giveQuestItem(talk.player(), EVIDENCE_OF_MIGRATION, 1);
+        if (items.count(talk.player(), EVIDENCE_OF_MIGRATION) >= EVIDENCES) {
+            talk.progress().advanceTo(RETURN);
+        }
+        talk.open("32651-01.html");
+    }
 
-                htmltext = "32651-01.html";
-            } else {
-                if (getRandom(100) < 50) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.GRUNT_OH);
-                } else {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.GRUNT_WHAT_S_WRONG_WITH_ME);
-                }
+    private void turnIntoAMonster(QuestTalk talk) {
+        final Npc warrior = talk.npc();
+        speech.say(
+                warrior,
+                ClockBridge.random().nextBoolean() ? NpcStringId.GRUNT_OH : NpcStringId.GRUNT_WHAT_S_WRONG_WITH_ME);
+        spawns.despawn(warrior);
 
-                npc.deleteMe();
-                htmltext = null;
-
-                final Attackable monster = addSpawn(
-                                WARRIOR_MON, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), true, 600000)
-                        .asAttackable();
-                monster.setRunning();
-                monster.addDamageHate(player, 0, 999);
-                monster.getAI().setIntentionAttack(player);
-                player.tell(ScreenLineShown.of(
+        final Npc monster = spawns.spawnNear(WARRIOR_MON, warrior.getLocation());
+        timers.with(monster).after(ATTACK, () -> spawns.despawn(monster));
+        ai.attack(monster, talk.player(), DETERMINED);
+        talk.player()
+                .tell(ScreenLineShown.of(
                                 NpcStringId
                                         .THE_GRAVE_ROBBER_WARRIOR_HAS_BEEN_FILLED_WITH_DARK_ENERGY_AND_IS_ATTACKING_YOU,
                                 Duration.ofSeconds(5))
                         .at(Position.MIDDLE_CENTER));
-            }
-        }
+    }
 
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 65000); // Glory days reward: 6 886 980 exp, 8 116 410 sp, 371 400 Adena
+        talk.progress().finish();
+        talk.open("32650-10.html");
     }
 }
