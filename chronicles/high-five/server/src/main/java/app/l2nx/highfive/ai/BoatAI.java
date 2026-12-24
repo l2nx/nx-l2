@@ -27,9 +27,10 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.view.BoatStarted;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import java.util.Collection;
 
 /**
@@ -47,25 +48,23 @@ public class BoatAI extends CreatureAI {
         }
 
         if (!actor.isMoving()) {
-            actor.broadcastPacket(new VehicleStarted(getActor(), 1));
+            Replication.emit(actor, new BoatStarted(actor.getObjectId()));
         }
 
         actor.moveToLocation(x, y, z, 0);
-        actor.broadcastPacket(new VehicleDeparture(getActor()));
+        Replication.emit(actor, VehicleSailed.of(getActor()));
     }
 
     @Override
     public void clientStopMoving(Location loc) {
         if (actor.isMoving()) {
             actor.stopMove(loc);
-            actor.broadcastPacket(new VehicleStarted(getActor(), 0));
-            actor.broadcastPacket(new VehicleInfo(getActor()));
+            Replication.emit(actor, VehicleStopped.of(getActor()));
             return;
         }
 
         if (loc != null) {
-            actor.broadcastPacket(new VehicleStarted(getActor(), 0));
-            actor.broadcastPacket(new VehicleInfo(getActor()));
+            Replication.emit(actor, VehicleStopped.of(getActor()));
         }
     }
 
@@ -75,7 +74,7 @@ public class BoatAI extends CreatureAI {
             return;
         }
 
-        new VehicleDeparture(getActor()).sendToAll(viewers);
+        Replication.tell(viewers, VehicleSailed.of(getActor()));
     }
 
     @Override

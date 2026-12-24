@@ -35,6 +35,7 @@ import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
 import app.l2nx.highfive.character.command.SelectCharacter;
+import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.chat.command.RunUserCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
@@ -127,7 +128,6 @@ import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestActionUse;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
@@ -164,6 +164,7 @@ import app.l2nx.highfive.network.protocol.p267.decoder.ShopDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ShortcutDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.SkillDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
 import app.l2nx.highfive.party.command.AnswerCommandChannelInvitation;
@@ -221,6 +222,12 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vehicle.command.BoardBoat;
+import app.l2nx.highfive.vehicle.command.LeaveBoat;
+import app.l2nx.highfive.vehicle.command.SteerAirship;
+import app.l2nx.highfive.vehicle.command.StopOnBoat;
+import app.l2nx.highfive.vehicle.command.WalkOnAirship;
+import app.l2nx.highfive.vehicle.command.WalkOnBoat;
 import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
@@ -228,7 +235,6 @@ import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import io.netty.buffer.ByteBuf;
-import java.util.Set;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -409,8 +415,13 @@ public final class P267Inbound {
     private static final int BOOKMARK = 0x51;
     private static final int ANSWER_COUPLE_ACTION = 0x7A;
     private static final int BOOKMARK_PACKETS = 6;
-    private static final Set<Integer> OLD_ACTIONS = Set.of(67, 68, 69, 70);
-    private static final InboundDecoder ACTION = P267Inbound::action;
+    private static final int REQUEST_ACTION_USE = 0x56;
+    private static final int BOARD_BOAT = 0x53;
+    private static final int LEAVE_BOAT = 0x54;
+    private static final int WALK_ON_BOAT = 0x75;
+    private static final int STOP_ON_BOAT = 0x76;
+    private static final int WALK_ON_AIRSHIP = 0x20;
+    private static final int STEER_AIRSHIP = 0x38;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
     // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: ten packets
     // of the rate limit each. A step, a position or an order goes to everybody around and costs two: the client sends
@@ -433,7 +444,7 @@ public final class P267Inbound {
                 throw new IllegalStateException(
                         packet + ": only the Authenticate command is read before authentication");
             }
-            table.route(packet.getPacketId(), kind, packet == ClientPackets.REQUEST_ACTION_USE ? ACTION : decoder);
+            table.route(packet.getPacketId(), kind, decoder);
         }
         for (ExClientPackets packet : ExClientPackets.values()) {
             if (packet.getContext() == GameContext.LOGIN) {
@@ -449,6 +460,7 @@ public final class P267Inbound {
             }
         }
         map(table);
+        vehicles(table);
         recipes(table);
         matching(table);
         commandChannel(table);
@@ -462,10 +474,10 @@ public final class P267Inbound {
         for (int shown : new int[] {
             GameClientOpcode.MOVE_TO_LOCATION.opcode(),
             GameClientOpcode.VALIDATE_POSITION.opcode(),
-            ClientPackets.REQUEST_ACTION_USE.getPacketId(),
-            ClientPackets.REQUEST_GET_ON_VEHICLE.getPacketId(),
-            ClientPackets.REQUEST_GET_OFF_VEHICLE.getPacketId(),
-            ClientPackets.REQUEST_MOVE_TO_LOCATION_IN_VEHICLE.getPacketId()
+            REQUEST_ACTION_USE,
+            BOARD_BOAT,
+            LEAVE_BOAT,
+            WALK_ON_BOAT
         }) {
             table.extraCost(shown, SHOWN);
         }
@@ -502,6 +514,15 @@ public final class P267Inbound {
         table.exCommand(CLAN_HALLS, ShowClanHalls.class, ResidenceDecoders::clanHalls);
         table.exCommand(FORTRESS_MAP, ShowFortressMap.class, ResidenceDecoders::fortressMap);
         table.exCommand(SEEDS, ShowSeeds.class, ResidenceDecoders::seeds);
+    }
+
+    private static void vehicles(OpcodeTable.Builder table) {
+        table.command(BOARD_BOAT, BoardBoat.class, VehicleDecoders::board);
+        table.command(LEAVE_BOAT, LeaveBoat.class, VehicleDecoders::leave);
+        table.command(WALK_ON_BOAT, WalkOnBoat.class, VehicleDecoders::walkOnBoat);
+        table.command(STOP_ON_BOAT, StopOnBoat.class, VehicleDecoders::stopOnBoat);
+        table.exCommand(WALK_ON_AIRSHIP, WalkOnAirship.class, VehicleDecoders::walkOnAirship);
+        table.exCommand(STEER_AIRSHIP, SteerAirship.class, VehicleDecoders::steer);
     }
 
     private static void recipes(OpcodeTable.Builder table) {
@@ -545,6 +566,7 @@ public final class P267Inbound {
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.command(BYPASS_USER_CMD, RunUserCommand.class, ChatDecoders::userCommand);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.command(REQUEST_ACTION_USE, UseAction.class, ActionDecoders::use);
         table.exCommand(RECOMMEND, Recommend.class, ActionDecoders::recommend);
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
@@ -716,13 +738,6 @@ public final class P267Inbound {
         }) {
             table.exExtraCost(read, COSTLY);
         }
-    }
-
-    /** The airship is still behind the old packet. */
-    private static Object action(ByteBuf frame, GameConnection connection) {
-        final boolean old =
-                frame.readableBytes() >= Integer.BYTES && OLD_ACTIONS.contains(frame.getIntLE(frame.readerIndex()));
-        return old ? legacy(RequestActionUse::new).decode(frame, connection) : ActionDecoders.use(frame, connection);
     }
 
     private static InboundDecoder legacy(Supplier<? extends ClientPacket> supplier) {
