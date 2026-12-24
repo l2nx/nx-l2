@@ -198,7 +198,6 @@ public class FortSiege implements Siegable {
         inProgress = false; // Flag so that siege instance can be started.
         ending = true;
         // With the new owner, if there is one: a siege that has been won does not go on after a restart.
-        WorldPartition.writeBehind().join(AggregateIds.named(FortSiegeAggregate.TYPE, fort.getResidenceId()));
         removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
         unSpawnFlags();
 
