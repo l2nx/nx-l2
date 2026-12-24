@@ -19,18 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Series of Doubt (192)
  * @author Adry_85
  */
-public class Q00192_SevenSignsSeriesOfDoubt extends Quest {
+@RequiredArgsConstructor
+public final class Q00192_SevenSignsSeriesOfDoubt implements Script {
     // NPCs
     private static final int HOLLINT = 30191;
     private static final int HECTOR = 30197;
@@ -45,209 +55,142 @@ public class Q00192_SevenSignsSeriesOfDoubt extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
+    private static final Duration LENGTH_OF_THE_MOVIE = Duration.ofSeconds(32);
+    private static final Location BESIDE_CROOP = new Location(81654, 54851, -1513);
 
-    public Q00192_SevenSignsSeriesOfDoubt() {
-        super(192);
-        addStartNpc(CROOP, UNIDENTIFIED_BODY);
-        addTalkId(CROOP, STAN, UNIDENTIFIED_BODY, HECTOR, HOLLINT);
-        registerQuestItems(CROOPS_INTRODUCTION, JACOBS_NECKLACE, CROOPS_LETTER);
-    }
+    private static final int HEAR_THE_STORIES = 1;
+    private static final int ASK_CROOP_AGAIN = 2;
+    private static final int ASK_HECTOR = 3;
+    private static final int ASK_STAN = 4;
+    private static final int SEARCH_THE_SCENE = 5;
+    private static final int BRING_THE_NECKLACE = 6;
+    private static final int ARRANGE_THE_SERVICE = 7;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30676-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30676-03.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "video": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    playMovie(player, Movie.SSQ_SUSPICIOUS_DEATHS);
-                    startQuestTimer("back", 32000, npc, player);
-                    return "";
-                }
-                break;
-            }
-            case "back": {
-                player.teleToLocation(81654, 54851, -1513);
-                return "";
-            }
-            case "30676-10.html":
-            case "30676-11.html":
-            case "30676-12.html":
-            case "30676-13.html": {
-                if (qs.isCond(6) && hasQuestItems(player, JACOBS_NECKLACE)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30676-14.html": {
-                if (qs.isCond(6) && hasQuestItems(player, JACOBS_NECKLACE)) {
-                    giveItems(player, CROOPS_LETTER, 1);
-                    takeItems(player, JACOBS_NECKLACE, -1);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30200-02.html":
-            case "30200-03.html": {
-                if (qs.isCond(4)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30200-04.html": {
-                if (qs.isCond(4)) {
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32568-02.html": {
-                if (qs.isCond(5)) {
-                    giveItems(player, JACOBS_NECKLACE, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30197-02.html": {
-                if (qs.isCond(3) && hasQuestItems(player, CROOPS_INTRODUCTION)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30197-03.html": {
-                if (qs.isCond(3) && hasQuestItems(player, CROOPS_INTRODUCTION)) {
-                    takeItems(player, CROOPS_INTRODUCTION, -1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30191-02.html": {
-                if (qs.isCond(7) && hasQuestItems(player, CROOPS_LETTER)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "reward": {
-                if (qs.isCond(7) && hasQuestItems(player, CROOPS_LETTER)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        addExpAndSp(player, 52518015, 5817677);
-                        qs.exitQuest(false, true);
-                        htmltext = "30191-03.html";
-                    } else {
-                        htmltext = "level_check.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Scenes scenes;
+    private final Movements movements;
+    private final Timers timers;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (npc.getId() == CROOP) {
-                    htmltext = "30676-05.html";
-                } else if (npc.getId() == UNIDENTIFIED_BODY) {
-                    htmltext = "32568-04.html";
-                }
-                break;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 192).items(CROOPS_INTRODUCTION, JACOBS_NECKLACE, CROOPS_LETTER);
+
+        registerCroop(quest);
+
+        quest.talk(HECTOR).atStep(ASK_HECTOR).run(talk -> openFor(talk, CROOPS_INTRODUCTION, "30197-01.html"));
+        quest.link(HECTOR, "30197-02.html").atStep(ASK_HECTOR).open();
+        quest.link(HECTOR, "30197-03.html").atStep(ASK_HECTOR).run(this::showTheIntroduction);
+        quest.talk(HECTOR)
+                .atStep(ASK_STAN, SEARCH_THE_SCENE, BRING_THE_NECKLACE, ARRANGE_THE_SERVICE)
+                .open("30197-04.html");
+
+        quest.talk(STAN).atStep(ASK_STAN).open("30200-01.html");
+        quest.link(STAN, "30200-02.html", "30200-03.html").atStep(ASK_STAN).open();
+        quest.link(STAN, "30200-04.html").atStep(ASK_STAN).run(click -> {
+            click.progress().advanceTo(SEARCH_THE_SCENE);
+            click.open("30200-04.html");
+        });
+        quest.talk(STAN)
+                .atStep(SEARCH_THE_SCENE, BRING_THE_NECKLACE, ARRANGE_THE_SERVICE)
+                .open("30200-05.html");
+
+        registerTheBody(quest);
+
+        quest.talk(HOLLINT).atStep(ARRANGE_THE_SERVICE).run(talk -> openFor(talk, CROOPS_LETTER, "30191-01.html"));
+        quest.link(HOLLINT, "30191-02.html").atStep(ARRANGE_THE_SERVICE).open();
+        quest.link(HOLLINT, "reward").atStep(ARRANGE_THE_SERVICE).run(this::reward);
+    }
+
+    private void registerCroop(QuestRegistration quest) {
+        quest.start(CROOP)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30676-04.html")
+                .offer("30676-01.htm")
+                .pages("30676-02.htm")
+                .accept("30676-03.html");
+        quest.talk(CROOP).atStep(HEAR_THE_STORIES).open("30676-06.html");
+        quest.link(CROOP, "video").atStep(HEAR_THE_STORIES).run(this::showTheMovie);
+        quest.talk(CROOP).atStep(ASK_CROOP_AGAIN).run(talk -> {
+            items.give(talk.player(), CROOPS_INTRODUCTION, 1);
+            talk.progress().advanceTo(ASK_HECTOR);
+            talk.open("30676-07.html");
+        });
+        quest.talk(CROOP).atStep(ASK_HECTOR, ASK_STAN, SEARCH_THE_SCENE).open("30676-08.html");
+        quest.giveAgain(items, CROOP, CROOPS_INTRODUCTION, ASK_HECTOR);
+
+        quest.talk(CROOP).atStep(BRING_THE_NECKLACE).run(talk -> openFor(talk, JACOBS_NECKLACE, "30676-09.html"));
+        quest.link(CROOP, "30676-10.html", "30676-11.html", "30676-12.html", "30676-13.html")
+                .atStep(BRING_THE_NECKLACE)
+                .open();
+        quest.link(CROOP, "30676-14.html").atStep(BRING_THE_NECKLACE).run(this::exchangeTheNecklace);
+        quest.giveAgain(items, CROOP, CROOPS_LETTER, ARRANGE_THE_SERVICE);
+        quest.talkAfterwards(CROOP).open("30676-05.html");
+    }
+
+    private void registerTheBody(QuestRegistration quest) {
+        quest.start(UNIDENTIFIED_BODY).closed("32568-04.html");
+        quest.talk(UNIDENTIFIED_BODY)
+                .atStep(HEAR_THE_STORIES, ASK_CROOP_AGAIN, ASK_HECTOR, ASK_STAN)
+                .open("32568-03.html");
+        quest.talk(UNIDENTIFIED_BODY).atStep(SEARCH_THE_SCENE).open("32568-01.html");
+        quest.link(UNIDENTIFIED_BODY, "32568-02.html").atStep(SEARCH_THE_SCENE).run(click -> {
+            items.give(click.player(), JACOBS_NECKLACE, 1);
+            click.progress().advanceTo(BRING_THE_NECKLACE);
+            click.open("32568-02.html");
+        });
+        quest.giveAgain(items, UNIDENTIFIED_BODY, JACOBS_NECKLACE, BRING_THE_NECKLACE);
+        quest.talkAfterwards(UNIDENTIFIED_BODY).open("32568-04.html");
+    }
+
+    private void openFor(QuestTalk talk, int item, String page) {
+        if (items.has(talk.player(), item)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void showTheMovie(QuestClick click) {
+        final Player player = click.player();
+        click.progress().advanceTo(ASK_CROOP_AGAIN);
+        scenes.forPlayer(player).movie(Movie.SSQ_SUSPICIOUS_DEATHS);
+        timers.with(player).after(LENGTH_OF_THE_MOVIE, () -> {
+            // Who breaks the movie off can give the quest up meanwhile.
+            if (quests.of(player, getClass()).isStarted()) {
+                movements.teleport(player, BESIDE_CROOP);
             }
-            case State.CREATED: {
-                if (npc.getId() == CROOP) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30676-01.htm" : "30676-04.html";
-                } else if (npc.getId() == UNIDENTIFIED_BODY) {
-                    htmltext = "32568-04.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case CROOP: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30676-06.html";
-                                break;
-                            }
-                            case 2: {
-                                giveItems(player, CROOPS_INTRODUCTION, 1);
-                                qs.setCond(3, true);
-                                htmltext = "30676-07.html";
-                                break;
-                            }
-                            case 3:
-                            case 4:
-                            case 5: {
-                                htmltext = "30676-08.html";
-                                break;
-                            }
-                            case 6: {
-                                if (hasQuestItems(player, JACOBS_NECKLACE)) {
-                                    htmltext = "30676-09.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case HECTOR: {
-                        if (qs.isCond(3)) {
-                            if (hasQuestItems(player, CROOPS_INTRODUCTION)) {
-                                htmltext = "30197-01.html";
-                            }
-                        } else if (qs.getCond() > 3) {
-                            htmltext = "30197-04.html";
-                        }
-                        break;
-                    }
-                    case STAN: {
-                        if (qs.isCond(4)) {
-                            htmltext = "30200-01.html";
-                        } else if (qs.getCond() > 4) {
-                            htmltext = "30200-05.html";
-                        }
-                        break;
-                    }
-                    case UNIDENTIFIED_BODY: {
-                        if (qs.isCond(5)) {
-                            htmltext = "32568-01.html";
-                        } else if (qs.getCond() < 5) {
-                            htmltext = "32568-03.html";
-                        }
-                        break;
-                    }
-                    case HOLLINT: {
-                        if (qs.isCond(7) && hasQuestItems(player, CROOPS_LETTER)) {
-                            htmltext = "30191-01.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+        });
+    }
+
+    private void showTheIntroduction(QuestClick click) {
+        if (items.has(click.player(), CROOPS_INTRODUCTION)) {
+            items.takeAll(click.player(), CROOPS_INTRODUCTION);
+            click.progress().advanceTo(ASK_STAN);
+            click.open("30197-03.html");
+        }
+    }
+
+    private void exchangeTheNecklace(QuestClick click) {
+        if (items.has(click.player(), JACOBS_NECKLACE)) {
+            items.give(click.player(), CROOPS_LETTER, 1);
+            items.takeAll(click.player(), JACOBS_NECKLACE);
+            click.progress().advanceTo(ARRANGE_THE_SERVICE);
+            click.open("30676-14.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.has(click.player(), CROOPS_LETTER)) {
+            return;
+        }
+        if (click.player().getLevel() < MIN_LEVEL) {
+            click.open("level_check.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(click.player(), 52_518_015, 5_817_677);
+        click.progress().finish();
+        click.open("30191-03.html");
     }
 }
