@@ -184,7 +184,7 @@ public final class Routes {
         if (swims(player)) {
             final int aheadX = (int) Math.floor(nextX);
             final int aheadY = (int) Math.floor(nextY);
-            final GeoPoint reached = swim(player, aheadX, aheadY, Math.max(player.getZ(), nextZ));
+            final GeoPoint reached = swimStep(player, x, y, nextX, nextY, Math.max(player.getZ(), nextZ));
             return (reached.x() == aheadX) && (reached.y() == aheadY);
         }
         return Geo.groundAfterStep(x, y, player.getZ(), nextX, nextY, player.getInstanceId()) != GeoEngine.NO_WAY;
@@ -200,7 +200,13 @@ public final class Routes {
 
     /** Where a straight swim gets, not above the water unless the ground is. */
     public static GeoPoint swim(Player player, int x, int y, int z) {
-        return Geo.swim(placeOf(player), new GeoPoint(x, y, Math.min(z, surfaceOver(player))), player.getInstanceId());
+        return swimStep(player, player.getX(), player.getY(), x, y, z);
+    }
+
+    /** {@link #swim} from the exact place of a player on its way to another one. */
+    public static GeoPoint swimStep(Player player, double x, double y, double nextX, double nextY, int nextZ) {
+        return Geo.swim(
+                x, y, player.getZ(), nextX, nextY, Math.min(nextZ, surfaceOver(player)), player.getInstanceId());
     }
 
     /**
