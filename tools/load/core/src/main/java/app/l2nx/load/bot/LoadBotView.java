@@ -33,6 +33,9 @@ public interface LoadBotView {
 
     boolean dead();
 
+    /** Whether somebody raises the dead load bot and waits for its answer. */
+    boolean raiseOffered();
+
     boolean casting();
 
     /** @return {@code null} when nobody has asked, or the load bot has accepted */
