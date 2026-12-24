@@ -108,18 +108,24 @@ public class SkillLearning {
             case CLASS -> trainer.getTemplate().canTeach(player.getLearningClass()) ? null : ActionCancelled.INSTANCE;
             case PLEDGE -> player.isClanLeader() ? null : MessageShown.of(MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
             case SUBPLEDGE -> refusalOfSquads(player);
-            case TRANSFORM ->
-                mayTransform(player)
-                        ? null
-                        : MessageShown.of(MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
-            case SUBCLASS ->
-                PlayerClasses.of(player).isSubclassInPlay()
-                        ? MessageShown.of(
-                                MessageKey
-                                        .THIS_SKILL_CANNOT_BE_LEARNED_WHILE_IN_THE_SUB_CLASS_STATE_PLEASE_TRY_AGAIN_AFTER_CHANGING_TO_THE_MAIN_CLASS)
-                        : null;
+            case TRANSFORM -> refusalWithoutTheQuest(player);
+            case SUBCLASS -> refusalOfCertificates(player);
             case FISHING, COLLECT, TRANSFER -> null;
         };
+    }
+
+    private static @Nullable ViewEvent refusalWithoutTheQuest(Player player) {
+        return mayTransform(player)
+                ? null
+                : MessageShown.of(MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
+    }
+
+    private static @Nullable ViewEvent refusalOfCertificates(Player player) {
+        return PlayerClasses.of(player).isSubclassInPlay()
+                ? MessageShown.of(
+                        MessageKey
+                                .THIS_SKILL_CANNOT_BE_LEARNED_WHILE_IN_THE_SUB_CLASS_STATE_PLEASE_TRY_AGAIN_AFTER_CHANGING_TO_THE_MAIN_CLASS)
+                : refusalWithoutTheQuest(player);
     }
 
     private static @Nullable ViewEvent refusalOfSquads(Player player) {
