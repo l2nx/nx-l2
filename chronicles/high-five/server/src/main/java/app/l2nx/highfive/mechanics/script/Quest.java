@@ -2897,7 +2897,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             npc = SPAWNS.spawn(
                     npcId, new Location(xValue, yValue, zValue, heading), instanceId, randomOffset, isSummonSpawn);
         } catch (Exception e) {
-            log.warn("Could not spawn NPC #{}; error: {}", npcId, e.getMessage());
+            log.warn("{} brings nobody: {}", scriptThatCalls(), e.getMessage());
             return null;
         }
 
@@ -2908,6 +2908,15 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             summoner.addSummonedNpc(npc);
         }
         return npc;
+    }
+
+    private static String scriptThatCalls() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                .walk(calls -> calls.map(StackWalker.StackFrame::getDeclaringClass)
+                        .filter(type -> type != Quest.class)
+                        .findFirst())
+                .map(Class::getName)
+                .orElseThrow();
     }
 
     /**
