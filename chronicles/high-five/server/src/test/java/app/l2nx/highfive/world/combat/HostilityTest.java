@@ -23,6 +23,7 @@ import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -123,6 +124,7 @@ class HostilityTest {
         doAnswer(call -> zones.contains(call.<ZoneId>getArgument(0)))
                 .when(player)
                 .isInsideZone(any());
+        doReturn(new ClientView(player)).when(player).clientView();
         return player;
     }
 

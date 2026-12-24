@@ -20,6 +20,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -71,6 +72,7 @@ class PassengersTest {
 
     private Player onBoard(Vehicle ship, int away) {
         final Player player = mock(Player.class);
+        WorldTestObjects.place(player);
         when(player.isOnline()).thenReturn(true);
         final int height = WorldLoopExtension.callInPass(boat::getZ);
         when(player.getX()).thenReturn(away);
@@ -182,6 +184,7 @@ class PassengersTest {
         final List<Player> crowd =
                 IntStream.range(0, 200).mapToObj(_ -> onBoard(airship, 0)).toList();
         final Player newcomer = mock(Player.class);
+        WorldTestObjects.place(newcomer);
         final MassWork before = WorldLoopExtension.callInPass(() -> MassWork.swap(slowWork()));
         try {
             WorldLoopExtension.runInPass(() -> {

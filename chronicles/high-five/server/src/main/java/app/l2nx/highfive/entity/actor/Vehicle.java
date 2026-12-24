@@ -34,6 +34,7 @@ import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.Voyage;
@@ -254,14 +255,20 @@ public final class Vehicle extends WorldObject {
     /** The player stands there from now on; it comes on board by it, or walks on the deck. */
     public void setOnDeck(Player player, Location deck) {
         WorldPartition.assertOwner();
-        passengers.add(player);
+        final boolean comesAboard = passengers.add(player);
         player.aboard = new Aboard(getObjectId(), deck.getX(), deck.getY(), deck.getZ());
+        if (comesAboard && isBoat()) {
+            RelationUpdates.placeChanged(player);
+        }
     }
 
     public void takeOff(Player player) {
         WorldPartition.assertOwner();
-        passengers.remove(player);
+        final boolean goesAshore = passengers.remove(player);
         player.aboard = null;
+        if (goesAshore && isBoat()) {
+            RelationUpdates.placeChanged(player);
+        }
     }
 
     /** Whether its passengers go ashore, or follow it through a teleport, one after another: until then it lies still. */
