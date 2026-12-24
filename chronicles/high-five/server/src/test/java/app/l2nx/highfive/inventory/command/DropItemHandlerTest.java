@@ -54,6 +54,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -125,6 +126,15 @@ class DropItemHandlerTest {
         when(player.isInsideRadius2D(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(false);
 
         drop(4);
+
+        assertKept(MessageKey.YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU);
+    }
+
+    /** The difference to the first does not fit into an int, and has no absolute value there. */
+    @ParameterizedTest(name = "z {0}")
+    @ValueSource(ints = {Integer.MIN_VALUE, -51, 51, Integer.MAX_VALUE})
+    void handle_shouldRefuse_whenThePlaceIsTooHighOrTooDeep(int z) {
+        drop(4, z);
 
         assertKept(MessageKey.YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU);
     }
@@ -295,12 +305,16 @@ class DropItemHandlerTest {
     }
 
     private void drop(long count) {
+        drop(count, PLACE_Z);
+    }
+
+    private void drop(long count, int z) {
         final DropItem command = DropItem.builder()
                 .itemHandle(HANDLE)
                 .count(count)
                 .x(1)
                 .y(2)
-                .z(PLACE_Z)
+                .z(z)
                 .build();
         WorldLoopExtension.runInPass(() -> new DropItemHandler().handle(player, command));
     }

@@ -61,7 +61,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
             return;
         }
         if (!player.isInsideRadius2D(command.x(), command.y(), 0, REACH)
-                || (Math.abs(command.z() - player.getZ()) > REACH_UP_OR_DOWN)) {
+                || (Math.abs((long) command.z() - player.getZ()) > REACH_UP_OR_DOWN)) {
             player.tell(MessageKey.YOU_CANNOT_DISCARD_SOMETHING_THAT_FAR_AWAY_FROM_YOU);
             return;
         }
