@@ -429,6 +429,8 @@ every load bot is done. `seed` writes no report.
 `./gradlew :chronicles:high-five:boot:measureFights` tells what a blow and a cast cost the world loop: real characters on the booted server, time and bytes for each scene. Alone the numbers say little, since two runners differ by more
 than most changes. So a change is measured in pairs: both commits by turns on one runner, the first pair thrown away, and what is compared is the difference within a pair.
 
+- A scene for a measurement is staged by `RecordedFight.stageForMeasuring`: the budgets of the passes are those of the server. `stage`, for the recorded fights, has none that ends, so that a slow machine records the same; there a pass does
+  all the work there is, and its length says nothing about a server.
 - Six jobs beside one another with six pairs each, 30 pairs in all, take about 25 minutes; one job with all of them takes three hours and says the same.
 - Before anything is measured, targets of every kind are struck by turns: a monster, a player, a servitor, a door. Otherwise the compiler has met one class of target in each place, and a call that costs
   something on a server costs nothing here.
