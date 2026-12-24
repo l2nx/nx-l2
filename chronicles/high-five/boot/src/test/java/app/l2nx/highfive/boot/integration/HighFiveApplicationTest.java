@@ -102,6 +102,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -642,10 +643,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void channel_shouldSlayEkimus_andItsSecondPartyComeToHimThroughATumor() {
             inTheHeart((fight, run) -> {
                 destroy(fight, run, 1);
-                final int other = 1_000_000;
                 fight.act(() -> {
                     final Player neighbour = fight.player("neighbour", PlayerClass.WARLORD, 80, 0);
-                    neighbour.teleToLocation(ROOM_OF_EKIMUS, other, 0);
+                    final Instance other = InstanceManager.getInstance().createDynamicInstance(TEMPLATE);
+                    neighbour.teleToLocation(ROOM_OF_EKIMUS, other.getId(), 0);
                     neighbour.onTeleported();
                     final Player second = fight.creature(CHANNEL.get(PARTY));
                     fight.give(second, TEAR_OF_A_FREED_SOUL, 3);
@@ -666,7 +667,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.require("and stands before Ekimus", () -> areAt(party(fight, 1), ROOM_OF_EKIMUS));
                 fight.require("the first is put out", () -> areAt(party(fight, 0), BEFORE_THE_ROOM));
                 fight.require(
-                        "and nobody else", () -> areAt(Stream.of(fight.<Player>creature("neighbour")), ROOM_OF_EKIMUS));
+                        "and nobody of another heart",
+                        () -> areAt(Stream.of(fight.<Player>creature("neighbour")), ROOM_OF_EKIMUS));
+                fight.act(() -> InstanceManager.getInstance()
+                        .destroyInstance(fight.creature("neighbour").getInstanceId()));
 
                 destroy(fight, run, 5);
                 fight.require(
