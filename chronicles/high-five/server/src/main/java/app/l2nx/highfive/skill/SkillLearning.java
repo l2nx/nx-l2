@@ -27,6 +27,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -87,6 +89,12 @@ public class SkillLearning {
     public @Nullable SkillLearn offered(Player player, SkillTreeKind kind, int skillId, int level) {
         final SkillLearn learn = SkillTreeData.getInstance().findOffered(kind, skillId, level, player);
         return (learn == null) || (skills.getSkill(skillId, level) == null) ? null : learn;
+    }
+
+    /** What a healer may learn of the skills of the other healers, none for any other class. Read-only. */
+    public Collection<SkillLearn> transferSkills(PlayerClass playerClass) {
+        final Map<Integer, SkillLearn> tree = SkillTreeData.getInstance().getTransferSkillTree(playerClass);
+        return tree == null ? List.of() : tree.values();
     }
 
     /**

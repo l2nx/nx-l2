@@ -57,6 +57,12 @@ public final class TimerScope {
         }
     }
 
+    /** Not once the last timer has run, or one of the owners is gone. */
+    public boolean isRunning() {
+        WorldPartition.assertOwner();
+        return !running.isEmpty();
+    }
+
     public void cancelAll() {
         WorldPartition.assertOwner();
         final List<Timer> all = new ArrayList<>(running);
