@@ -83,6 +83,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -1972,9 +1973,9 @@ class PlayerLoadTest {
                         .premiumItems(List.of(premiumItemRow(1, 10), premiumItemRow(2, 5)))
                         .build());
                 clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.updatePremiumItem(1, 4);
-                player.deletePremiumItem(2);
-                return player.premiumItemRows();
+                PremiumItems.leave(player, 1, 4);
+                PremiumItems.leave(player, 2, 0);
+                return PremiumItems.rowsOf(player);
             });
 
             assertThat(actual).containsExactly(premiumItemRow(1, 4));
