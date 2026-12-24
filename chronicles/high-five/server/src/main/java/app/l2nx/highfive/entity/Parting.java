@@ -44,20 +44,19 @@ public final class Parting {
     public static void sendAway(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
         WorldPartition.assertOwner();
         final Parting parting = new Parting();
+        MassWork.begin(Kind.CROWD, () -> parting.begin(players, stillDue, piece));
+    }
+
+    private void begin(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
         final Set<Player> staying = new LinkedHashSet<>();
-        final Runnable gathering = () -> parting.gather(players, stillDue, staying);
-        // Before the first piece, and counted with the pieces that follow.
-        if (!MassWork.runNow(Kind.CROWD, gathering)) {
-            gathering.run();
-        }
-        if (parting.leavers.isEmpty()) {
+        gather(players, stillDue, staying);
+        if (leavers.isEmpty()) {
             return;
         }
-        parting.leavers.forEach(leaver -> MassWork.run(Kind.CROWD, () -> parting.vanish(leaver)));
-        staying.forEach(player -> MassWork.run(Kind.CROWD, () -> parting.forgetThem(player)));
-        MassWork.run(Kind.CROWD, () -> parting.forgotten = true);
-        parting.leavers.forEach(
-                leaver -> MassWork.run(Kind.CROWD, leaver.player, () -> parting.go(leaver, stillDue, piece)));
+        leavers.forEach(leaver -> MassWork.run(Kind.CROWD, () -> vanish(leaver)));
+        staying.forEach(player -> MassWork.run(Kind.CROWD, () -> forgetThem(player)));
+        MassWork.run(Kind.CROWD, () -> forgotten = true);
+        leavers.forEach(leaver -> MassWork.run(Kind.CROWD, leaver.player, () -> go(leaver, stillDue, piece)));
     }
 
     private void gather(Iterable<Player> players, Predicate<Player> stillDue, Set<Player> staying) {
