@@ -326,6 +326,8 @@ open for it, they are true).
 - **What stands instead:** exact versions in the catalog and the BOM, no ranges and no snapshots; repositories named in
   `settings.gradle.kts` only, and `app.l2nx` taken from ours alone, so nobody can publish it elsewhere under our name; the
   Gradle distribution checked by its SHA-256 (spec 002 §2); GitHub Actions of others pinned by commit.
+- **Our own docs workflow is called by `@main`, not by commit:** it runs a script of that repository's main with the publishing
+  key, so whoever can write there changes the script, and a pinned workflow beside a newer script would only break.
 - **To look at again** when a library we use is replaced after its release, or when others ship builds of this server.
 
 ### 5.1. Database
