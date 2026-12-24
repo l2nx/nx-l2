@@ -1,0 +1,26 @@
+// Who holds the memory lock of a process for 8 ms and more, which mmap takes that long, and where the world waits for a lock of the JVM.
+tracepoint:mmap_lock:mmap_lock_acquire_returned /args->success/ { @held[tid] = nsecs; @write[tid] = args->write; }
+tracepoint:mmap_lock:mmap_lock_released /@held[tid]/ {
+  $ms = (nsecs - @held[tid]) / 1000000;
+  if ($ms >= 8) { printf("%llu HELD %d ms write %d by %s pid %d tid %d mm %llx\n%s\n", nsecs, $ms, @write[tid], comm, pid, tid, (uint64) args->mm, kstack(14)); }
+  delete(@held[tid]); delete(@write[tid]);
+}
+tracepoint:syscalls:sys_enter_mmap { @m[tid] = nsecs; @a[tid] = args->addr; @l[tid] = args->len; @p[tid] = args->prot; @f[tid] = args->flags; }
+tracepoint:syscalls:sys_exit_mmap /@m[tid]/ {
+  $ms = (nsecs - @m[tid]) / 1000000;
+  if ($ms >= 8) { printf("%llu MMAP %d ms addr %llx len %llu prot %llx flags %llx by %s pid %d tid %d\n%s\n", nsecs, $ms, @a[tid], @l[tid], @p[tid], @f[tid], comm, pid, tid, ustack(16)); }
+  delete(@m[tid]); delete(@a[tid]); delete(@l[tid]); delete(@p[tid]); delete(@f[tid]);
+}
+tracepoint:syscalls:sys_enter_futex /comm == "l2nx-loop-world"/ { @w[tid] = nsecs; @u[tid] = ustack(18); }
+tracepoint:syscalls:sys_exit_futex /@w[tid]/ {
+  $ms = (nsecs - @w[tid]) / 1000000;
+  if ($ms >= 8 && $ms < 500) { printf("%llu FUTEX %d ms of the loop tid %d\n%s\n", nsecs, $ms, tid, @u[tid]); }
+  delete(@w[tid]); delete(@u[tid]);
+}
+// The loop itself at the memory lock: a page fault, a class that needs memory, a mapping.
+tracepoint:mmap_lock:mmap_lock_start_locking /comm == "l2nx-loop-world"/ { @s[tid] = nsecs; @sw[tid] = args->write; }
+tracepoint:mmap_lock:mmap_lock_acquire_returned /@s[tid]/ {
+  $ms = (nsecs - @s[tid]) / 1000000;
+  if ($ms >= 4) { printf("%llu FUTEX %d ms of the loop at the MEMORY LOCK write %d tid %d\n%s\n%s\n", nsecs, $ms, @sw[tid], tid, kstack(12), ustack(14)); }
+  delete(@s[tid]); delete(@sw[tid]);
+}

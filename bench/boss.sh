@@ -28,8 +28,9 @@ step $C run --rm harness seed --l2nx.load.protocol=p267 --l2nx.load.bots=$((BOTS
 $C rm -sf game-server login-server > /dev/null 2>&1
 step $C run --rm harness db-snapshot
 echo "FORM seeded $(date -u +%T)"
+sudo apt-get install -y -q bpftrace 2>&1 | tail -1
 ROUND=0
-for L in $(echo "$1" | grep -o .); do
+for L in $(echo "$1" | tr -d 0-9 | grep -o .); do
   ROUND=$((ROUND + 1)); echo "FORM == $L round $ROUND $(date -u +%T)"
   docker tag l2nx/game-server:${IMAGE:-n} l2nx/game-server
   $C rm -sf game-server login-server > /dev/null 2>&1
@@ -37,11 +38,19 @@ for L in $(echo "$1" | grep -o .); do
   step $C up -d --no-build --wait login-server game-server
   # w: every file of the server and of the JVM is in memory before the first player.
   [ "$L" = w ] && docker exec l2nx-game-server bash -c 'cat lib/*.jar /opt/java/openjdk/lib/modules $(find /opt/java/openjdk/lib -name "*.so" -o -name "*.jsa") > /dev/null; du -shc lib /opt/java/openjdk/lib | tail -1' | sed 's/^/FORM read before /'
+  # Who holds the memory lock of the server, and what the loop sleeps on: tools of l2_2 (#708).
+  sudo python3 bench/watch.py /tmp/watch-$ROUND-$L.log & WATCH=$!
+  python3 -c "import time; print(time.time_ns(), time.clock_gettime_ns(time.CLOCK_MONOTONIC))" > /tmp/clock
+  sudo sh -c "BPFTRACE_MAX_MAP_KEYS=100000 bpftrace bench/locks.bt > /tmp/locks-$ROUND-$L.log 2> /tmp/locks.err" &
+  P=$(docker inspect -f '{{.State.Pid}}' l2nx-game-server); sudo cat /proc/$P/maps > /tmp/maps
   $C run --rm harness run --l2nx.load.protocol=p267 --l2nx.load.scenario=load-boss --l2nx.load.bots=$BOTS --l2nx.load.ramp=60s \
     --l2nx.load.warm-up=10s --l2nx.load.steady=${STEADY:-150s} --l2nx.load.seed=42 --l2nx.load.server-commit=$L > /tmp/run.log 2>&1
   echo "FORM harness exit $?"; grep -iE "bots|error|lag|FAILED|pass " /tmp/run.log | tail -12 | cut -c1-260 | sed 's/^/FORM   harness: /'
+  sudo pkill -INT bpftrace; sleep 2; sudo pkill -f bench/watch.py; tail -2 /tmp/locks.err | cut -c1-200 | sed 's/^/FORM bpftrace /'
   docker logs l2nx-game-server > /tmp/server-$ROUND-$L.log 2>&1
+  python3 bench/aslocks.py /tmp/server-$ROUND-$L.log > /tmp/slow.log
+  python3 bench/locks.py /tmp/slow.log /tmp/locks-$ROUND-$L.log /tmp/clock /tmp/maps | cut -c1-900 | sed 's/^/FORM /'
   docker exec l2nx-game-server cat /dev/shm/classes.log > /tmp/classes-$ROUND-$L.log
   python3 bench/passes.py /tmp/server-$ROUND-$L.log /tmp/classes-$ROUND-$L.log | sed 's/^/FORM /'
 done
-mkdir -p /tmp/kept; cp /tmp/server-*.log /tmp/classes-*.log /tmp/kept/; free -m | sed "s/^/FORM /"
+mkdir -p /tmp/kept; cp /tmp/watch-*.log /tmp/locks-*.log /tmp/server-*.log /tmp/classes-*.log /tmp/kept/; free -m | sed "s/^/FORM /"
