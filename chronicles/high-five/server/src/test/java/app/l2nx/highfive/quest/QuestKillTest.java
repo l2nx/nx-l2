@@ -14,6 +14,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -138,14 +139,7 @@ class QuestKillTest {
         play.click(tooFar, GIVER, "start.htm");
         when(ofAnotherParty.getX()).thenReturn(REACH);
         when(tooFar.getX()).thenReturn(REACH + 1);
-        final CommandChannel channel = mock(CommandChannel.class);
-        doAnswer(call -> call.<List<Player>>getArgument(0)
-                        .addAll(List.of(killer, friend, stranger, ofAnotherParty, tooFar)))
-                .when(channel)
-                .collectMembers(any());
-        final Party party = killer.getParty();
-        when(party.isInCommandChannel()).thenReturn(true);
-        when(party.getCommandChannel()).thenReturn(channel);
+        joinAChannel(List.of(killer, friend, stranger, ofAnotherParty, tooFar));
 
         play.kill(killer, BY_EVERY_RAID_MEMBER);
 
@@ -153,10 +147,40 @@ class QuestKillTest {
     }
 
     @Test
+    void byEveryRaidMember_shouldCreditEachOfAHundredOnce_inTurn_alsoWhoHasWalkedAway() {
+        final List<Player> raid = new ArrayList<>(List.of(killer, friend));
+        while (raid.size() < 100) {
+            final Player member = play.player();
+            play.click(member, GIVER, "start.htm");
+            raid.add(member);
+        }
+        joinAChannel(raid);
+
+        try (BusyMassWork crowd = new BusyMassWork()) {
+            play.kill(killer, BY_EVERY_RAID_MEMBER);
+            assertThat(credited).isEmpty();
+            when(friend.getX()).thenReturn(REACH + 1);
+            crowd.end();
+        }
+
+        assertThat(credited).containsExactlyElementsOf(raid);
+    }
+
+    @Test
     void byEveryRaidMember_shouldCreditTheParty_withoutAChannel() {
         play.kill(killer, BY_EVERY_RAID_MEMBER);
 
         assertThat(credited).containsExactly(killer, friend);
+    }
+
+    private void joinAChannel(List<Player> members) {
+        final CommandChannel channel = mock(CommandChannel.class);
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
+                .when(channel)
+                .collectMembers(any());
+        final Party party = killer.getParty();
+        when(party.isInCommandChannel()).thenReturn(true);
+        when(party.getCommandChannel()).thenReturn(channel);
     }
 
     private final class Hunt implements Script {
