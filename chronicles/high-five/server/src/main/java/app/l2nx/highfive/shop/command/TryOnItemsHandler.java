@@ -11,15 +11,10 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.type.ArmorType;
-import app.l2nx.highfive.entity.item.type.ItemType;
-import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.inventory.EquipChecks;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -81,7 +76,7 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
             }
             final ItemTemplate item = product.getItem();
             final int slot = BodyPart.getPaperdollIndex(item.getBodyPart());
-            if ((slot < 0) || !isMadeFor(player, item)) {
+            if ((slot < 0) || !EquipChecks.fitsRace(player.getRace(), item)) {
                 continue;
             }
             if (worn.putIfAbsent(slot, itemTemplateId) != null) {
@@ -101,23 +96,6 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
 
         player.tell(new TriedOnShown(worn));
         WorldPartition.loop().schedule(() -> takeOff(player), GeneralConfig.WEAR_DELAY, TimeUnit.SECONDS);
-    }
-
-    /** TODO: a Kamael is refused the three weapons of its own race, the reverse of what it may wield. */
-    private static boolean isMadeFor(Player player, ItemTemplate item) {
-        if (player.getRace() != Race.KAMAEL) {
-            return true;
-        }
-        final ItemType type = item.getItemType();
-        return switch (item) {
-            case Weapon _ ->
-                (type != WeaponType.NONE)
-                        && (type != WeaponType.RAPIER)
-                        && (type != WeaponType.CROSSBOW)
-                        && (type != WeaponType.ANCIENTSWORD);
-            case Armor _ -> (type != ArmorType.HEAVY) && (type != ArmorType.MAGIC);
-            default -> true;
-        };
     }
 
     private static void takeOff(Player player) {
