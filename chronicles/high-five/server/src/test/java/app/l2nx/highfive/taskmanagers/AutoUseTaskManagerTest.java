@@ -13,7 +13,6 @@ import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -88,8 +87,7 @@ class AutoUseTaskManagerTest {
         @ParameterizedTest(name = "on its way: {0}")
         @ValueSource(booleans = {true, false})
         void run_shouldForgetAnItem_onlyWhenNoneIsOnItsWayEither(boolean onItsWay) {
-            final Item sent = onItsWay ? mock(Item.class) : null;
-            when(inventory.getItemByItemIdIncludingPending(POTION)).thenReturn(sent);
+            when(inventory.holdsIncludingPending(POTION)).thenReturn(onItsWay);
             WorldLoopExtension.runInPass(() -> {
                 settings.addAutoSupplyItem(POTION);
                 settings.setAutoPotionItem(POTION);

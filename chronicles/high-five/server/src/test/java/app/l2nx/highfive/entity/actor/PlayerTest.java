@@ -217,8 +217,7 @@ class PlayerTest {
             install("autoSoulShot", new IntLinkedOpenHashSet());
             final PlayerInventory inventory = mock(PlayerInventory.class);
             install("inventory", inventory);
-            final Item soulshot = shot(ActionType.SOULSHOT);
-            when(inventory.getItemByItemIdIncludingPending(1835)).thenReturn(soulshot);
+            when(inventory.holdsIncludingPending(1835)).thenReturn(true);
             final RecordingShotHandler handler = new RecordingShotHandler();
             WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
 

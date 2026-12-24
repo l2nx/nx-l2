@@ -3088,7 +3088,7 @@ public class Player extends Playable {
                 final int itemId = shots.getInt(i);
                 final Item item = inventory.getItemByItemId(itemId);
                 if (item == null) {
-                    if (inventory.getItemByItemIdIncludingPending(itemId) == null) {
+                    if (!inventory.holdsIncludingPending(itemId)) {
                         autoSoulShot.remove(itemId);
                     }
 

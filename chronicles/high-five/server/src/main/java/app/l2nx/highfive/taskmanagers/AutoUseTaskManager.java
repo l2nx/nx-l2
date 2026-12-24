@@ -121,7 +121,7 @@ public class AutoUseTaskManager {
 
                                 final Item item = player.getInventory().getItemByItemId(itemId);
                                 if (item == null) {
-                                    if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
+                                    if (!player.getInventory().holdsIncludingPending(itemId)) {
                                         player.getAutoUseSettings().removeAutoSupplyItem(itemId);
                                     }
 
@@ -177,7 +177,7 @@ public class AutoUseTaskManager {
                         if (itemId > 0) {
                             final Item item = player.getInventory().getItemByItemId(itemId);
                             if (item == null) {
-                                if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
+                                if (!player.getInventory().holdsIncludingPending(itemId)) {
                                     player.getAutoUseSettings().setAutoPotionItem(0);
                                 }
                             } else {
