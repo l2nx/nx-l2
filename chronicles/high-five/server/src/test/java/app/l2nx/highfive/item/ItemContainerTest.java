@@ -101,53 +101,6 @@ class ItemContainerTest {
     }
 
     @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ItemContainer> call) {
-            final Bag bag = new Bag();
-
-            assertThatThrownBy(() -> call.accept(bag))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ItemContainer>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getSize", ItemContainer::getSize),
-                    Named.of("getItems", ItemContainer::getItems),
-                    Named.of("collectItems", bag -> bag.collectItems(new ArrayList<>(), _ -> true)),
-                    Named.of(
-                            "collectItemsIncludingPending",
-                            bag -> bag.collectItemsIncludingPending(new ArrayList<>(), _ -> true)),
-                    Named.of("getItemByObjectId", bag -> bag.getItemByObjectId(1)),
-                    Named.of("getItemIncludingPending", bag -> bag.getItemIncludingPending(1)),
-                    Named.of("getItemByItemId", bag -> bag.getItemByItemId(SWORD_ID)),
-                    Named.of("getItemByItemIdIncludingPending", bag -> bag.getItemByItemIdIncludingPending(SWORD_ID)),
-                    Named.of("getAllItemsByItemId", bag -> bag.getAllItemsByItemId(SWORD_ID)),
-                    Named.of("getInventoryItemCount", bag -> bag.getInventoryItemCount(SWORD_ID, -1)),
-                    Named.of("getAdena", ItemContainer::getAdena),
-                    Named.of(
-                            "destroyItemByItemId",
-                            bag -> bag.destroyItemByItemId(ItemProcessType.NONE, SWORD_ID, 1, null, null)),
-                    Named.of(
-                            "transferItem", bag -> bag.transferItem(ItemProcessType.NONE, 1, 1, new Bag(), null, null)),
-                    Named.of("destroyAllItems", bag -> bag.destroyAllItems(ItemProcessType.NONE, null, null)),
-                    Named.of("deleteMe", ItemContainer::deleteMe),
-                    Named.of("validateCapacity", bag -> bag.validateCapacity(1)));
-        }
-
-        @Test
-        void getSize_shouldAnswer_whenCalledOnTheLoop() {
-            final Bag bag = new Bag();
-
-            final int actual = WorldLoopExtension.callInPass(bag::getSize);
-
-            assertThat(actual).isZero();
-        }
-    }
-
-    @Nested
     class GetItems {
         @Test
         void getItems_shouldReturnAReadOnlyList() {

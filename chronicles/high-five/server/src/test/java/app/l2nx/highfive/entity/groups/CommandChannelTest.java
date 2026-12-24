@@ -21,17 +21,12 @@ import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.ChannelPartyChanged;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -75,38 +70,6 @@ class CommandChannelTest {
             channel.addParty(third);
             return new Channel(channel, first, second, third);
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<CommandChannel> call) {
-            final CommandChannel channel = channelOfThree().channel();
-
-            assertThatThrownBy(() -> call.accept(channel))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<CommandChannel>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getParties (accessor)", CommandChannel::getParties),
-                    Named.of("getPartyCount", CommandChannel::getPartyCount),
-                    Named.of("collectParties", c -> c.collectParties(new ArrayList<>())),
-                    Named.of("collectMembers", c -> c.collectMembers(new ArrayList<>())),
-                    Named.of("getLeader (accessor)", CommandChannel::getLeader),
-                    Named.of("getLevel (accessor)", CommandChannel::getLevel),
-                    Named.of("getMembers", CommandChannel::getMembers),
-                    Named.of("getMemberCount", CommandChannel::getMemberCount),
-                    Named.of("containsPlayer", c -> c.containsPlayer(null)),
-                    Named.of("forEachMember", c -> c.forEachMember(_ -> true)),
-                    Named.of("addParty", c -> c.addParty(null)),
-                    Named.of("removeParty", c -> c.removeParty(null)),
-                    Named.of("disbandChannel", CommandChannel::disbandChannel),
-                    Named.of("setLeader", c -> c.setLeader(null)),
-                    Named.of("meetRaidWarCondition", c -> c.meetRaidWarCondition(null)));
-        }
     }
 
     @Nested

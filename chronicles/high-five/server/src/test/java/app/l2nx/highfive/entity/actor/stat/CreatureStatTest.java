@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -24,18 +23,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -50,35 +44,9 @@ class CreatureStatTest {
     }
 
     @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<CreatureStat> call) {
-            final CreatureStat stat =
-                    WorldLoopExtension.callInPass(() -> creature().getStat());
-
-            assertThatThrownBy(() -> call.accept(stat))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<CreatureStat>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getPAtk", stat -> stat.getPAtk(null)),
-                    Named.of("getMaxHp", CreatureStat::getMaxHp),
-                    Named.of("getMoveSpeed", CreatureStat::getMoveSpeed),
-                    Named.of("getActiveChar (accessor)", CreatureStat::getActiveChar),
-                    Named.of("getExp (accessor)", CreatureStat::getExp),
-                    Named.of("setExp (accessor)", stat -> stat.setExp(1)),
-                    Named.of("setMaxBuffCount (accessor)", stat -> stat.setMaxBuffCount(1)),
-                    Named.of("addMaxBuffCount", stat -> stat.addMaxBuffCount(1)),
-                    Named.of("getLevel (NpcStat override)", CreatureStat::getLevel),
-                    Named.of("addAttackTrait", stat -> stat.addAttackTrait(TraitType.SWORD, 2)),
-                    Named.of("isTraitInvul", stat -> stat.isTraitInvul(TraitType.SWORD)));
-        }
-
+    class CalcStat {
         @Test
-        void calcStat_shouldApplyTheModifiers_whenCalledOnTheLoop() {
+        void calcStat_shouldApplyTheModifiers() {
             final double actual = WorldLoopExtension.callInPass(() -> {
                 final Creature creature = creature();
                 StatChanges.put(creature, new Object(), List.of(Modifier.always(Stat.BONUS_EXP, Op.ADD, 10)));

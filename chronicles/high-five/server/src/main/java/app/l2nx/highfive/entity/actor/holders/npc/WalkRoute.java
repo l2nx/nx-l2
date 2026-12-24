@@ -86,11 +86,6 @@ public class WalkRoute {
         return repeatWalk;
     }
 
-    public WalkNode getLastNode() {
-        final int lastIndex = nodeList.size() - 1;
-        return nodeList.get(lastIndex);
-    }
-
     public int getNodesCount() {
         return nodeList.size();
     }

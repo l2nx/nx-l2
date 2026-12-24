@@ -380,11 +380,6 @@ public class ClanHallAuction {
         return sellerClanId;
     }
 
-    public long getCurrentBid() {
-        WorldPartition.assertOwner();
-        return currentBid;
-    }
-
     public long getStartingBid() {
         WorldPartition.assertOwner();
         return startingBid;

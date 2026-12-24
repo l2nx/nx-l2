@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.instancezone;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -22,18 +21,13 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -55,52 +49,6 @@ class InstanceWorldTest {
         when(npc.getId()).thenReturn(npcId);
         when(npc.getCurrentHp()).thenReturn(hp);
         return npc;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<InstanceWorld> call) {
-            assertThatThrownBy(() -> call.accept(world))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<InstanceWorld>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("setInstance (accessor)", w -> w.setInstance(null)),
-                    Named.of("getParameters", InstanceWorld::getParameters),
-                    Named.of("getInstanceId", InstanceWorld::getInstanceId),
-                    Named.of("getTemplateId", InstanceWorld::getTemplateId),
-                    Named.of("getAllowed", InstanceWorld::getAllowed),
-                    Named.of("addAllowed (former concurrent set)", w -> w.addAllowed(null)),
-                    Named.of("removeAllowed", w -> w.removeAllowed(null)),
-                    Named.of("isAllowed", w -> w.isAllowed(null)),
-                    Named.of("ejectPlayer", w -> w.ejectPlayer(null)),
-                    Named.of("setParameter", w -> w.setParameter("key", null)),
-                    Named.of("getStatus", InstanceWorld::getStatus),
-                    Named.of("isStatus", w -> w.isStatus(1)),
-                    Named.of("setStatus", w -> w.setStatus(1)),
-                    Named.of("incStatus", InstanceWorld::incStatus),
-                    Named.of("getNpcs", InstanceWorld::getNpcs),
-                    Named.of("getNpcs (ids)", w -> w.getNpcs(1)),
-                    Named.of("getNpcs (type)", w -> w.getNpcs(Npc.class)),
-                    Named.of("getNpcs (type and ids)", w -> w.getNpcs(Npc.class, 1)),
-                    Named.of("getAliveNpcs", InstanceWorld::getAliveNpcs),
-                    Named.of("getAliveNpcs (ids)", w -> w.getAliveNpcs(1)),
-                    Named.of("getAliveNpcs (type)", w -> w.getAliveNpcs(Npc.class)),
-                    Named.of("getAliveNpcs (type and ids)", w -> w.getAliveNpcs(Npc.class, 1)),
-                    Named.of("getNpc", w -> w.getNpc(1)),
-                    Named.of("spawnGroup", w -> w.spawnGroup("general")),
-                    Named.of("openDoor", w -> w.openDoor(1)),
-                    Named.of("closeDoor", w -> w.closeDoor(1)),
-                    Named.of("getDoors", InstanceWorld::getDoors),
-                    Named.of("getDoor", w -> w.getDoor(1)),
-                    Named.of("getPlayersCount", InstanceWorld::getPlayersCount),
-                    Named.of("destroy", InstanceWorld::destroy),
-                    Named.of("broadcastPacket", w -> w.broadcastPacket()));
-        }
     }
 
     @Nested

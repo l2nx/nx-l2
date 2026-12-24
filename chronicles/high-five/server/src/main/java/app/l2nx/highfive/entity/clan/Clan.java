@@ -133,8 +133,6 @@ public class Clan {
 
     private int hideoutId;
 
-    private int hiredGuards;
-
     private int crestId;
 
     private int crestLargeId;
@@ -213,11 +211,6 @@ public class Clan {
         return id;
     }
 
-    public void setClanId(int clanId) {
-        WorldPartition.assertOwner();
-        id = clanId;
-    }
-
     public ClanMember getLeader() {
         WorldPartition.assertOwner();
         return leader;
@@ -276,11 +269,6 @@ public class Clan {
     public void setHideoutId(int hideoutId) {
         WorldPartition.assertOwner();
         this.hideoutId = hideoutId;
-    }
-
-    public int getHiredGuards() {
-        WorldPartition.assertOwner();
-        return hiredGuards;
     }
 
     public int getCrestId() {
@@ -930,11 +918,6 @@ public class Clan {
     public void deleteAttackerClan(int clanId) {
         WorldPartition.assertOwner();
         attackerList.remove(clanId);
-    }
-
-    public void incrementHiredGuards() {
-        WorldPartition.assertOwner();
-        hiredGuards++;
     }
 
     public boolean isAtWar() {

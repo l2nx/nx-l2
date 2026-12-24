@@ -98,11 +98,6 @@ public class Trap extends Npc {
         this.owner = owner;
     }
 
-    public void setHasLifeTime(boolean hasLifeTime) {
-        WorldPartition.assertOwner();
-        this.hasLifeTime = hasLifeTime;
-    }
-
     public boolean isTriggered() {
         WorldPartition.assertOwner();
         return triggered;
