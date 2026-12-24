@@ -75,14 +75,22 @@ public final class BlackMarketeerOfMammon implements Script {
             click.open("31092-06.html");
         } else if (EXCHANGE_AGAIN_AT.of(player) > ClockBridge.wallMillis()) {
             click.open("31092-03.html");
-        } else if (items.take(player, Inventory.ADENA_ID, PRICE)) {
-            items.give(player, Inventory.ANCIENT_ADENA_ID, ANCIENT_ADENA);
-            // The shop is open after the reset hour only, so the next reset is tomorrow's.
-            final ZonedDateTime reset = now.plusDays(1).withHour(RESET_HOUR).withMinute(RESET_MINUTE);
-            EXCHANGE_AGAIN_AT.set(player, reset.toInstant().toEpochMilli());
-            click.open("31092-04.html");
         } else {
-            click.open("31092-05.html");
+            sell(click, now);
+        }
+    }
+
+    private void sell(Click click, ZonedDateTime now) {
+        final Player player = click.player();
+        switch (items.exchange(player, Items.adena(PRICE), Items.item(Inventory.ANCIENT_ADENA_ID, ANCIENT_ADENA))) {
+            case DONE -> {
+                // The shop is open after the reset hour only, so the next reset is tomorrow's.
+                final ZonedDateTime reset = now.plusDays(1).withHour(RESET_HOUR).withMinute(RESET_MINUTE);
+                EXCHANGE_AGAIN_AT.set(player, reset.toInstant().toEpochMilli());
+                click.open("31092-04.html");
+            }
+            case NOT_ENOUGH -> click.open("31092-05.html");
+            case REFUSED -> {}
         }
     }
 

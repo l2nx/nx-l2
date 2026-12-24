@@ -151,7 +151,8 @@ public final class Q00383_TreasureHunt implements Script {
         final Player player = click.player();
         if (quests.of(player, getClass()).mayBegin()
                 && (player.getLevel() >= MIN_LEVEL)
-                && items.exchange(player, Items.item(PIRATES_TREASURE_MAP, 1), Items.adena(PRICE_OF_THE_MAP))) {
+                && items.exchange(player, Items.item(PIRATES_TREASURE_MAP, 1), Items.adena(PRICE_OF_THE_MAP))
+                        .isDone()) {
             click.open("30890-05.htm");
         }
     }

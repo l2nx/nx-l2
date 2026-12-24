@@ -24,10 +24,10 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -36,6 +36,8 @@ import java.util.concurrent.TimeUnit;
  * @author DS
  */
 public class Chimeras extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int[] NPCS = {
         22349, // Chimera of Earth
@@ -69,7 +71,7 @@ public class Chimeras extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        if (HellboundEngine.getInstance().getLevel() == 7) // Have random spawn points only in 7 level
+        if (HELLBOUND.level() == 7) // Have random spawn points only in 7 level
         {
             final Location loc = getRandomEntry(LOCATIONS);
             if (!npc.isInsideRadius2D(loc, 200)) {
@@ -84,8 +86,8 @@ public class Chimeras extends Script {
         if (((skill.getId() == BOTTLE) && !npc.isDead()) //
                 && ((!targets.isEmpty()) && (targets.get(0) == npc)) //
                 && (npc.getCurrentHp() < (npc.getMaxHp() * 0.1))) {
-            if (HellboundEngine.getInstance().getLevel() == 7) {
-                HellboundEngine.getInstance().updateTrust(3, true);
+            if (HELLBOUND.level() == 7) {
+                HELLBOUND.addTrust(3);
             }
 
             npc.vitals().setDead(true);

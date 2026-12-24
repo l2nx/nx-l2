@@ -24,12 +24,14 @@ package app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 
 public class Q00698_BlockTheLordsEscape extends Quest {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final int TEPIOS = 32603;
     private static final int VESPER_STONE = 14052;
 
@@ -66,7 +68,7 @@ public class Q00698_BlockTheLordsEscape extends Quest {
                     break;
                 }
 
-                if (SeedOfInfinityManager.getCurrentStage() != 5) {
+                if (SEED_OF_INFINITY.stage() != 5) {
                     htmltext = "32603-00a.html";
                     qs.exitQuest(true);
                     break;

@@ -43,7 +43,7 @@ public interface Script {
 ```
 
 `on.npc(ids...)` names the NPCs, and the calls after it what the script reacts to at them: `firstTalk`, `talk`, `link`,
-`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`. `on.whenLoaded(code)` runs once every
+`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
 script reacts already: the place for the first spawns.
 
 Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and
@@ -155,9 +155,13 @@ service of its module, so `script` knows none of them and a boss does not depend
   - What is reached without a constructor argument (`World`, managers, data tables, the clock) is closed too: `ScriptRules` lists the few
     calls that have no service yet, and that list only shrinks.
 - **D10. Taking something says whether it worked.** `items.take(player, id, count)` takes all or nothing and returns a
-  `boolean`; `items.exchange(player, cost, goods)` does both sides or neither: a player
-  without room for the goods keeps the cost and reads why, and the script gets `false` as when they cannot pay. "All of them" is its own method,
-  `takeAll`, not the count -1.
+  `boolean`; `items.exchange(player, cost, goods)` does both sides or neither and says which of three it was: `DONE`, `NOT_ENOUGH`
+  (nothing was said, the page is up to the script) or `REFUSED` (no slot, too heavy, too much adena: the player has read why). "All of them" is
+  its own method, `takeAll`, not the count -1.
+  - Whoever takes something for an item uses `exchange`, or the script has to think of the full bag alone; `ScriptRules` lists those that still
+    do, and the list only shrinks. A gift and the reward of a quest go through `give` and never fail for want of room.
+  - An item that chance picks goes through `exchangeForOneOf(player, cost, possible, draw)`: every possible one has to fit before one is
+    drawn. A refusal after the draw would tell what was drawn, and the player could try for nothing until the best one comes.
 - **D11. Scripts show, they do not send packets.** Output goes to an audience as view events: `scenes.in(zone)` and
   `scenes.everywhere()` give a `Scene` with `sound`, `camera`, `gesture`, `screenLine` and `earthquake`; the audiences of a reflection
   and a party come with the first script that needs them. One event for many receivers is encoded
@@ -171,7 +175,7 @@ service of its module, so `script` knows none of them and a boss does not depend
   | Kind | Hooks (registrations today) |
   | --- | --- |
   | dialog | talk (712), first talk (167), link, item talk (1) |
-  | NPC life | kill (559), spawn (138), attack (125), skill seen (30), cast finished (27), aggro range (20), creature seen (18), script signal (11), faction call (7), move finished (6), node, route, teleport (1 each) |
+  | NPC life | kill (559), spawn (138), attack (125), skill seen (30), cast finished (27), aggro range (20), creature seen (18), script event (11), faction call (7), move finished (6), node, route, teleport (1 each) |
   | asked | hate (4), can be seen |
   | zone | enter (20), leave (9) |
   | rare | olympiad match (3), summon spawn (2), siege, profession, trap, summon talk, skill learned (1 or 2 each) |
@@ -200,6 +204,22 @@ service of its module, so `script` knows none of them and a boss does not depend
     gave up, `fail()` for one who has no second try. All of them take the quest items away and write the journal;
   - the pages for "nothing for you here" and "already completed"; the second one is shown where the quest starts, elsewhere a
     player who has done it is told the first.
+
+- **D16. NPCs tell each other something by a script event.** It is a record of the script that sends it
+  (`record Warning(int attackerHandle) implements ScriptEvent`), sent with `scriptEvents.send(npc, radius, event)` and heard with
+  `on.npc(ids).hears(Warning.class, this::warned)`; the text with a number of the old API could be misspelt, and every script that listened got
+  all of them. The rule about state holds for it: handles and numbers, no objects.
+  - Who is within the radius, alive and in the same reflection when it is sent, hears it in the next pass, never inside the code that
+    sent it; alive and in the reflection is asked again before each handler, since a neighbour may have died or been deleted by the one before. The sender
+    is a handle too, and `heard.sender()` may be empty: many events tell of the sender's own death.
+  - Events are heard in the order they were sent, each by the handles of the listeners. A type nobody listens to looks for no neighbours.
+  - An event sent while one is heard comes with the next step of the NPCs (`l2nx.movement.npc-cadence`): so two NPCs that answer
+    each other for ever cost the world a few calls a second by themselves, not whatever a budget leaves them.
+
+- **D17. A script hears of a change of the whole world as a fact.** `on.happened(SeedOfInfinityStageBegan.class, this::show)` takes any
+  `WorldFact`: a `DomainEvent` of a slice that scripts live by. One method serves all of them, so a new fact adds nothing to the
+  registration. It runs in the pass the fact happens in, for one script after another in the order of D12, and one that fails does not stop
+  the others. Whoever moves hundreds of NPCs for a fact brings and sends them away in turns.
 
 ## 4. Before and after
 
@@ -681,7 +701,7 @@ A script no longer needs the world, so its own tests create it with test service
 ## 9. Effect on other work
 
 - **014, step 3:** exactly one handler may exist per action type, so the route to the old scripts is a branch inside the
-  handler of `ScriptEvent`, taken when no new script owns the name. The event is the fixed part of the link, possibly
+  handler of `FollowScriptLink`, taken when no new script owns the name. The event is the fixed part of the link, possibly
   several words (`enter 3`); a script registers exactly that text. `TalkToScript` opens a talk and never runs an event.
 - **`Quest.onEventWithoutNpc` goes** with the conversion of `ClassMaster`: its popup has no NPC, which `on.link("...")` covers.
 - **`Npc` loses** `scriptValue` with its three methods and `NpcVariables`; `Player` loses the map of quest states with

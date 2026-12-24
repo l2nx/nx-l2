@@ -13,9 +13,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
+import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
 import app.l2nx.highfive.interfaces.IPositionable;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -40,13 +40,11 @@ class EkimusMouthTest {
     private static final int CLOSED = 32_538;
 
     private final List<Integer> standing = new ArrayList<>();
-    private MockedStatic<SeedOfInfinityManager> seed;
     private MockedStatic<Quest> spawning;
     private EkimusMouth script;
 
     @BeforeEach
     void setUp() {
-        seed = mockStatic(SeedOfInfinityManager.class);
         spawning = mockStatic(Quest.class, CALLS_REAL_METHODS);
         spawning.when(() -> Quest.addSpawn(anyInt(), any(IPositionable.class))).thenAnswer(call -> {
             final Integer npcId = call.getArgument(0);
@@ -63,13 +61,12 @@ class EkimusMouthTest {
     @AfterEach
     void closeStatics() {
         spawning.close();
-        seed.close();
     }
 
     @ParameterizedTest(name = "stage {0}: {1}")
     @CsvSource({"1, 32537", "2, 32538", "3, 32538", "4, 32537", "5, 32538"})
     void mouths_shouldBeThoseOfTheStage_afterTheStartOfTheServer(int stage, int npcId) {
-        seed.when(SeedOfInfinityManager::getCurrentStage).thenReturn(stage);
+        GraciaSeedsFixture.infinityIsAt(stage);
 
         WorldLoopExtension.runInPass(script::onActivate);
 
@@ -78,11 +75,11 @@ class EkimusMouthTest {
 
     @Test
     void mouths_shouldChangeWithTheStage() {
-        seed.when(SeedOfInfinityManager::getCurrentStage).thenReturn(1);
+        GraciaSeedsFixture.infinityIsAt(1);
         WorldLoopExtension.runInPass(script::onActivate);
         assertThat(standing).hasSize(4).containsOnly(OPEN);
 
-        WorldLoopExtension.runInPass(() -> script.onStage(new OnSeedOfInfinityStage(2)));
+        WorldLoopExtension.runInPass(() -> script.onStage(new SeedOfInfinityStageBegan(2)));
 
         assertThat(standing).hasSize(4).containsOnly(CLOSED);
     }

@@ -19,135 +19,120 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Natives;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.door.Doors;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
+import app.l2nx.highfive.hellbound.Hellbound;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Natives AI.
+ * The natives of Hellbound: they starve while the island is poor, a traitor opens the town for marks, and slaves are bought free.
+ *
  * @author DS, GKR
  */
-public class Natives extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Natives implements Script {
     private static final int NATIVE = 32362;
     private static final int INSURGENT = 32363;
     private static final int TRAITOR = 32364;
-    private static final int INCASTLE = 32357;
+    private static final int SLAVE = 32357;
 
-    // Items
-    private static final int MARK_OF_BETRAYAL = 9676; // Mark of Betrayal
-    private static final int BADGES = 9674; // Darion's Badge
+    private static final int LEVEL_OF_PLENTY = 6;
+    private static final Duration UNTIL_IT_STARVES = Duration.ofMinutes(10);
 
-    // Misc
-    private static final int[] DOORS = {
-        19250003, 19250004,
-    };
+    private static final int MARK_OF_BETRAYAL = 9676;
+    private static final int PRICE_OF_THE_TOWN = 10;
+    private static final int TRUST_LOST_BY_TREASON = 50;
+    private static final List<Integer> GATE_OF_THE_TOWN = List.of(19250003, 19250004);
 
-    public Natives() {
-        addFirstTalkId(NATIVE);
-        addFirstTalkId(INSURGENT);
-        addFirstTalkId(INCASTLE);
-        addStartNpc(TRAITOR);
-        addStartNpc(INCASTLE);
-        addTalkId(TRAITOR);
-        addTalkId(INCASTLE);
-        addSpawnId(NATIVE);
+    private static final int LEVEL_OF_FREEDOM = 9;
+    private static final int DARIONS_BADGE = 9674;
+    private static final int PRICE_OF_FREEDOM = 5;
+    private static final int TRUST_FOR_FREEDOM = 100;
+    private static final Duration UNTIL_THE_SLAVE_LEAVES = Duration.ofSeconds(3);
+
+    private final Items items;
+    private final Hellbound hellbound;
+    private final Speech speech;
+    private final Timers timers;
+    private final Death death;
+    private final Spawns spawns;
+
+    private final ScriptState<Slave> slaves = ScriptState.of(Slave.class, Slave::new);
+
+    private static final class Slave {
+        private boolean free;
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
-        final int hellboundLevel = HellboundEngine.getInstance().getLevel();
-        switch (npc.getId()) {
-            case NATIVE: {
-                htmltext = hellboundLevel > 5 ? "32362-01.htm" : "32362.htm";
-                break;
-            }
-            case INSURGENT: {
-                htmltext = hellboundLevel > 5 ? "32363-01.htm" : "32363.htm";
-                break;
-            }
-            case INCASTLE: {
-                if (hellboundLevel < 9) {
-                    htmltext = "32357-01a.htm";
-                } else if (hellboundLevel == 9) {
-                    htmltext = npc.isBusy() ? "32357-02.htm" : "32357-01.htm";
-                } else {
-                    htmltext = "32357-01b.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(NATIVE)
+                .firstTalk(talk -> talk.open(isPlenty() ? "32362-01.htm" : "32362.htm"))
+                .spawn(this::starve);
+        on.npc(INSURGENT).firstTalk(talk -> talk.open(isPlenty() ? "32363-01.htm" : "32363.htm"));
+        on.npc(TRAITOR).link("open_door", this::openTheTown);
+        on.npc(SLAVE).firstTalk(this::greetBySlave).link("FreeSlaves", this::buyFree);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (npc.getId() == TRAITOR) {
-            if (event.equalsIgnoreCase("open_door")) {
-                if (getQuestItemsCount(player, MARK_OF_BETRAYAL) >= 10) {
-                    takeItems(player, MARK_OF_BETRAYAL, 10);
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.ALRIGHT_NOW_LEODAS_IS_YOURS);
-                    HellboundEngine.getInstance().updateTrust(-50, true);
-
-                    for (int doorId : DOORS) {
-                        final Door door = DoorData.getInstance().getDoor(doorId);
-                        if (door != null) {
-                            Doors.open(door);
-                        }
-                    }
-
-                    cancelQuestTimers("close_doors");
-                    startQuestTimer("close_doors", 1800000, npc, player); // 30 min
-                } else if (hasQuestItems(player, MARK_OF_BETRAYAL)) {
-                    htmltext = "32364-01.htm";
-                } else {
-                    htmltext = "32364-02.htm";
-                }
-            } else if (event.equalsIgnoreCase("close_doors")) {
-                for (int doorId : DOORS) {
-                    final Door door = DoorData.getInstance().getDoor(doorId);
-                    if (door != null) {
-                        Doors.close(door);
-                    }
-                }
-            }
-        } else if ((npc.getId() == NATIVE) && event.equalsIgnoreCase("hungry_death")) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.HUN_HUNGRY);
-            npc.doDie(null);
-        } else if (npc.getId() == INCASTLE) {
-            if (event.equalsIgnoreCase("FreeSlaves")) {
-                if (getQuestItemsCount(player, BADGES) >= 5) {
-                    takeItems(player, BADGES, 5);
-                    npc.setBusy(true); // Prevent Native from take items more, than once
-                    HellboundEngine.getInstance().updateTrust(100, true);
-                    htmltext = "32357-02.htm";
-                    startQuestTimer("delete_me", 3000, npc, null);
-                } else {
-                    htmltext = "32357-02a.htm";
-                }
-            } else if (event.equalsIgnoreCase("delete_me")) {
-                npc.setBusy(false); // TODO: Does it really need?
-                npc.getSpawn().decreaseCount(npc);
-                npc.deleteMe();
-            }
-        }
-
-        return htmltext;
+    private boolean isPlenty() {
+        return hellbound.level() >= LEVEL_OF_PLENTY;
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if ((npc.getId() == NATIVE) && (HellboundEngine.getInstance().getLevel() < 6)) {
-            startQuestTimer("hungry_death", 600000, npc, null);
+    private void starve(Npc one) {
+        if (!isPlenty()) {
+            timers.with(one).after(UNTIL_IT_STARVES, () -> {
+                speech.say(one, NpcStringId.HUN_HUNGRY);
+                death.kill(one, null);
+            });
         }
+    }
+
+    private void openTheTown(Click click) {
+        final Player player = click.player();
+        if (!items.take(player, MARK_OF_BETRAYAL, PRICE_OF_THE_TOWN)) {
+            click.open(items.has(player, MARK_OF_BETRAYAL) ? "32364-01.htm" : "32364-02.htm");
+            return;
+        }
+        speech.say(click.npc(), NpcStringId.ALRIGHT_NOW_LEODAS_IS_YOURS);
+        hellbound.addTrust(-TRUST_LOST_BY_TREASON);
+        // They close by themselves, by the time of their data.
+        GATE_OF_THE_TOWN.forEach(door -> Doors.open(Doors.get(door)));
+    }
+
+    private void greetBySlave(Talk talk) {
+        final int level = hellbound.level();
+        if (level == LEVEL_OF_FREEDOM) {
+            talk.open(slaves.of(talk.npc()).free ? "32357-02.htm" : "32357-01.htm");
+        } else {
+            talk.open(level < LEVEL_OF_FREEDOM ? "32357-01a.htm" : "32357-01b.htm");
+        }
+    }
+
+    private void buyFree(Click click) {
+        final Npc slave = click.npc();
+        if (slaves.of(slave).free) {
+            return;
+        }
+        if (!items.take(click.player(), DARIONS_BADGE, PRICE_OF_FREEDOM)) {
+            click.open("32357-02a.htm");
+            return;
+        }
+        slaves.of(slave).free = true;
+        hellbound.addTrust(TRUST_FOR_FREEDOM);
+        click.open("32357-02.htm");
+        timers.with(slave).after(UNTIL_THE_SLAVE_LEAVES, () -> spawns.despawn(slave));
     }
 }

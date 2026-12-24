@@ -44,9 +44,9 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -72,6 +72,8 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HeartInfinityAttack extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
     private static final String SIDE = NpcStringId.ATTACK.getText();
 
@@ -754,7 +756,7 @@ public class HeartInfinityAttack extends Script {
                 endConquest(
                         world,
                         NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
-                SeedOfInfinityManager.notifyEkimusKill();
+                SEED_OF_INFINITY.countEkimus();
                 playMovie(world, Movie.SC_ECHMUS_SUCCESS);
             }
 

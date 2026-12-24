@@ -26,17 +26,22 @@ package app.l2nx.highfive.residence.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.residence.view.SeedsShown;
 import app.l2nx.highfive.residence.view.SeedsShown.Entrance;
 import app.l2nx.highfive.residence.view.SeedsShown.Seed;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
+    private final SeedOfInfinity seedOfInfinity;
+
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.WORLD;
@@ -57,7 +62,7 @@ class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
                         .x(-213_770)
                         .y(210_760)
                         .z(4_400)
-                        .stage(SeedOfInfinityManager.getCurrentStage())
+                        .stage(seedOfInfinity.stage())
                         .build())));
     }
 }

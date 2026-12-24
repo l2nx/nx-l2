@@ -29,18 +29,17 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
+import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.OldScriptEvents;
 import java.util.ArrayList;
 import java.util.List;
 
 public class EkimusMouth extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     // NPC
     private static final int EKIMUS_MOUTH = 32537;
     private static final int CLOSED_MOUTH = 32538;
@@ -73,16 +72,15 @@ public class EkimusMouth extends Script {
         addStartNpc(EKIMUS_MOUTH);
         addFirstTalkId(EKIMUS_MOUTH);
         addTalkId(EKIMUS_MOUTH);
+        OldScriptEvents.happened(this, SeedOfInfinityStageBegan.class, this::onStage);
     }
 
     @Override
     public void onActivate() {
-        mouths.show(SeedOfInfinityManager.getCurrentStage());
+        mouths.show(SEED_OF_INFINITY.stage());
     }
 
-    @RegisterEvent(EventType.ON_SEED_OF_INFINITY_STAGE)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onStage(OnSeedOfInfinityStage event) {
+    void onStage(SeedOfInfinityStageBegan event) {
         mouths.show(event.stage());
     }
 
@@ -95,15 +93,15 @@ public class EkimusMouth extends Script {
         }
 
         if (event.equalsIgnoreCase("hos_enter")) {
-            if (SeedOfInfinityManager.getCurrentStage() == 1) {
+            if (SEED_OF_INFINITY.stage() == 1) {
                 htmltext = "32537-1.htm";
-            } else if (SeedOfInfinityManager.getCurrentStage() == 4) {
+            } else if (SEED_OF_INFINITY.stage() == 4) {
                 htmltext = "32537-2.htm";
             }
         } else if (event.equalsIgnoreCase("hoe_enter")) {
-            if (SeedOfInfinityManager.getCurrentStage() == 1) {
+            if (SEED_OF_INFINITY.stage() == 1) {
                 htmltext = "32537-3.htm";
-            } else if (SeedOfInfinityManager.getCurrentStage() == 4) {
+            } else if (SEED_OF_INFINITY.stage() == 4) {
                 htmltext = "32537-4.htm";
             }
         }

@@ -16,6 +16,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.partition.MassWork;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,16 +34,23 @@ public final class ScriptRegistration {
     private final Script script;
     private final ScriptPages pages;
     private final ScriptGuard guard;
+    private final ScriptEvents events;
+    private final WorldFacts facts;
     private final List<String> mistakes;
 
     private final Map<Integer, Scoped<Talk>> talks = new HashMap<>();
     private final Map<Link, Scoped<Click>> links = new HashMap<>();
     private final List<ConsumerEventListener> listeners = new ArrayList<>();
+    private final Set<Hearing> hearings = new HashSet<>();
+    private final Set<Class<? extends WorldFact>> factsHeard = new HashSet<>();
+    private final List<Runnable> reactions = new ArrayList<>();
     private final List<Runnable> starts = new ArrayList<>();
     private final Set<Unfinished> unfinished = new LinkedHashSet<>();
 
     @Builder(toBuilder = true)
     private record Link(int npcId, String event) {}
+
+    private record Hearing(int npcId, Class<? extends ScriptEvent> type) {}
 
     @Builder(toBuilder = true)
     private record Scoped<T>(Predicate<Npc> scope, Consumer<T> handler) {}
@@ -60,6 +68,18 @@ public final class ScriptRegistration {
     /** Runs once at the start of the server, when every script reacts already: the place for the first spawns. */
     public void whenLoaded(Runnable code) {
         starts.add(code);
+    }
+
+    /**
+     * The script hears of it in the pass it happens in, after the quests and the scripts whose names come before its own. Who moves
+     * hundreds of NPCs for it does so with {@link app.l2nx.highfive.partition.InTurns}.
+     */
+    public <F extends WorldFact> void happened(Class<F> type, Consumer<F> handler) {
+        if (!factsHeard.add(type)) {
+            mistake("two handlers for the fact " + type.getSimpleName());
+            return;
+        }
+        reactions.add(() -> facts.listen(script.name(), type, handler));
     }
 
     int questId() {
@@ -87,6 +107,8 @@ public final class ScriptRegistration {
             listener.getContainer().addListener(listener);
         }
         listeners.clear();
+        reactions.forEach(Runnable::run);
+        reactions.clear();
     }
 
     List<Runnable> starts() {
@@ -136,6 +158,16 @@ public final class ScriptRegistration {
             final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
             listeners.add(new ConsumerEventListener(template, type, guarded, script));
         }
+    }
+
+    void hear(int npcId, Class<? extends ScriptEvent> type, Consumer<Heard<?>> handler) {
+        templateOf(npcId);
+        if (!hearings.add(new Hearing(npcId, type))) {
+            mistake("two handlers for the event " + type.getSimpleName() + " of the NPC " + npcId);
+            return;
+        }
+        reactions.add(() -> events.listen(
+                type, npcId, heard -> guard.run(script.name(), "script event", () -> handler.accept(heard))));
     }
 
     /** What each of a crowd gets of a boss, as a piece of {@link MassWork}: before the player dies or leaves at the latest. */

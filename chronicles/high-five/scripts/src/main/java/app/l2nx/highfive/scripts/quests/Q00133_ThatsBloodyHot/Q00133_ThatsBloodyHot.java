@@ -21,10 +21,10 @@ package app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 
 /**
@@ -32,6 +32,8 @@ import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
  * @author Zoey76
  */
 public class Q00133_ThatsBloodyHot extends Quest {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int KANIS = 32264;
     private static final int GALATE = 32292;
@@ -108,13 +110,13 @@ public class Q00133_ThatsBloodyHot extends Quest {
             }
             case "32292-06.html": {
                 if (st.isCond(4)) {
-                    if (!HellboundEngine.getInstance().isLocked()) {
+                    if (!HELLBOUND.isLocked()) {
                         giveAdena(player, 254247, true);
                         addExpAndSp(player, 331457, 32524);
                         st.exitQuest(false, true);
                         htmltext = event;
                     } else {
-                        HellboundEngine.getInstance().setLevel(1);
+                        HELLBOUND.setLevel(1);
                         giveAdena(player, 254247, true);
                         addExpAndSp(player, 325881, 32524);
                         st.exitQuest(false, true);

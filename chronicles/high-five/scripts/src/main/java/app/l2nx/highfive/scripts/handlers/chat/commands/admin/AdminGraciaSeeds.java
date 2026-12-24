@@ -24,14 +24,16 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import java.util.Calendar;
 import java.util.StringTokenizer;
 
 public class AdminGraciaSeeds implements IAdminCommandHandler {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final String[] ADMIN_COMMANDS = {
         "admin_gracia_seeds", "admin_kill_tiat", "admin_set_sodstate", "admin_set_soistage"
     };
@@ -50,7 +52,7 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         } else if (actualCommand.equalsIgnoreCase("admin_set_sodstate") && isStage(val)) {
             SeedOfDestructionManager.getInstance().setSoDState(Integer.parseInt(val), true);
         } else if (actualCommand.equalsIgnoreCase("admin_set_soistage") && isStage(val)) {
-            SeedOfInfinityManager.setCurrentStage(Integer.parseInt(val));
+            SEED_OF_INFINITY.begin(Integer.parseInt(val));
         }
 
         showMenu(activeChar);
@@ -83,10 +85,10 @@ public class AdminGraciaSeeds implements IAdminCommandHandler {
         }
 
         // Seed of infinity
-        html.replace("%soistage%", SeedOfInfinityManager.getCurrentStage());
+        html.replace("%soistage%", SEED_OF_INFINITY.stage());
         html.replace("%twinkills%", "N/A");
-        html.replace("%cohemeneskills%", SeedOfInfinityManager.getCohemenesCount());
-        html.replace("%ekimuskills%", SeedOfInfinityManager.getEkimusCount());
+        html.replace("%cohemeneskills%", SEED_OF_INFINITY.cohemenesKills());
+        html.replace("%ekimuskills%", SEED_OF_INFINITY.ekimusKills());
         html.replace("%soitime%", "N/A");
         activeChar.showHtml(html);
     }

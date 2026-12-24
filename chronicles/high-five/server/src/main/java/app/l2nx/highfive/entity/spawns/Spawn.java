@@ -392,6 +392,12 @@ public class Spawn extends Location {
         return spawnedNpcs.isEmpty() ? null : spawnedNpcs.get(spawnedNpcs.size() - 1);
     }
 
+    /** Whether somebody who is gone comes back by itself, if the respawn is not stopped then. */
+    public boolean isRespawnScheduled() {
+        WorldPartition.assertOwner();
+        return scheduledCount > 0;
+    }
+
     /** Runs a respawn {@link #decreaseCount(Npc)} scheduled, which frees its slot whether or not the NPC comes back. */
     public void respawnNpc(Npc oldNpc) {
         WorldPartition.assertOwner();

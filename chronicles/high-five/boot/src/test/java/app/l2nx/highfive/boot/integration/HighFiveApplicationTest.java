@@ -166,12 +166,13 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.command.FollowLink;
@@ -202,7 +203,6 @@ import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -679,7 +679,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** Scripts of the new API only: what the old ones answer is known nowhere. */
         @Test
         void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
-            final List<ScriptEvent> links = new ArrayList<>();
+            final List<FollowScriptLink> links = new ArrayList<>();
             try (Stream<Path> pages = Files.walk(Path.of("data"))) {
                 for (Path page : pages.filter(file -> file.toString().matches(".*\\.html?"))
                         .toList()) {
@@ -687,13 +687,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .matcher(Files.readString(page))
                             .results()
                             .map(link -> DialogLinks.parse(link.group(1).trim()))
-                            .filter(ScriptEvent.class::isInstance)
-                            .map(ScriptEvent.class::cast)
+                            .filter(FollowScriptLink.class::isInstance)
+                            .map(FollowScriptLink.class::cast)
                             .forEach(links::add);
                 }
             }
 
-            final CompletableFuture<List<ScriptEvent>> dead = new CompletableFuture<>();
+            final CompletableFuture<List<FollowScriptLink>> dead = new CompletableFuture<>();
             WorldPartition.loop()
                     .execute(() -> dead.complete(links.stream()
                             .filter(link -> scripts.owns(link.script())
@@ -1414,7 +1414,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void stage(int stage) {
             StatCalculation.onLoop(() -> {
-                SeedOfInfinityManager.setCurrentStage(stage);
+                new SeedOfInfinity().begin(stage);
                 return stage;
             });
         }
@@ -11196,7 +11196,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static List<Object> names(Class<?> kind) {
             return StatCalculation.onLoop(() -> new ClassFileImporter()
-                    .importPackages("app.l2nx.highfive.scripts").stream()
+                    .importPackages("app.l2nx.highfive.scripts", "app.l2nx.highfive.hellbound").stream()
                             .filter(type -> type.getMethodCallsFromSelf().stream()
                                     .anyMatch(call -> call.getTargetOwner().isEquivalentTo(kind)
                                             && call.getName().equals("named")))
@@ -14334,10 +14334,19 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 ServerValues serverValues,
                 ServerPeriods serverPeriods,
                 GraciaSeeds graciaSeeds,
+                SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
             return new WorldLoader(
-                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, graciaSeeds, texts, loginWarmUp) {
+                    serverExit,
+                    meterRegistry,
+                    scripts,
+                    serverValues,
+                    serverPeriods,
+                    graciaSeeds,
+                    seedOfInfinity,
+                    texts,
+                    loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

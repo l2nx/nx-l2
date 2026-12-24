@@ -25,17 +25,19 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Manages Amaskari's and minions' chat and some skill usage.
  * @author GKR
  */
 public class Amaskari extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int AMASKARI = 22449;
     private static final int AMASKARI_PRISONER = 22450;
@@ -132,7 +134,7 @@ public class Amaskari extends Script {
                         minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[1]);
                     }
 
-                    HellboundEngine.getInstance().updateTrust(30, true);
+                    HELLBOUND.addTrust(30);
                     minion.deleteMe();
                 }
             }

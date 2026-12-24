@@ -24,8 +24,8 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +35,8 @@ import java.util.Map;
  * @author GKR
  */
 public class TowerOfInfinitum extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int JERIAN = 32302;
     private static final int GK_FIRST = 32745;
@@ -81,7 +83,7 @@ public class TowerOfInfinitum extends Script {
         String htmltext = event;
         final int npcId = npc.getId();
         if (event.equalsIgnoreCase("enter") && (npcId == JERIAN)) {
-            if (HellboundEngine.getInstance().getLevel() >= 11) {
+            if (HELLBOUND.level() >= 11) {
                 final Party party = player.getParty();
                 if ((party != null) && (party.getLeaderObjectId() == player.getObjectId())) {
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {

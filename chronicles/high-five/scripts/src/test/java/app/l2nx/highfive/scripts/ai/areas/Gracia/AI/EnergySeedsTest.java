@@ -16,8 +16,8 @@ import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
+import app.l2nx.highfive.gracia.SeedOfInfinityStageBegan;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -51,13 +51,11 @@ class EnergySeedsTest {
 
     private final List<Integer> standing = new ArrayList<>();
     private final Map<Npc, List<Integer>> places = new LinkedHashMap<>();
-    private MockedStatic<SeedOfInfinityManager> seed;
     private MockedStatic<Quest> spawning;
     private EnergySeeds script;
 
     @BeforeEach
     void setUp() {
-        seed = mockStatic(SeedOfInfinityManager.class);
         spawning = mockStatic(Quest.class, CALLS_REAL_METHODS);
         final Answer<Npc> spawn = call -> {
             final Integer npcId = call.getArgument(0);
@@ -88,14 +86,13 @@ class EnergySeedsTest {
     @AfterEach
     void closeStatics() {
         // What stands is remembered in a static field.
-        stage(4, false);
+        stage(4);
         spawning.close();
-        seed.close();
     }
 
-    private void stage(int stage, boolean open) {
-        seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(open);
-        WorldLoopExtension.runInPass(() -> script.onStage(new OnSeedOfInfinityStage(stage)));
+    private void stage(int stage) {
+        GraciaSeedsFixture.infinityIsAt(stage);
+        WorldLoopExtension.runInPass(() -> script.onStage(new SeedOfInfinityStageBegan(stage)));
     }
 
     private static void passes(int count) {
@@ -106,14 +103,14 @@ class EnergySeedsTest {
 
     @Test
     void openSeed_shouldHaveItsEnergySeeds_untilItCloses() {
-        stage(3, true);
+        stage(3);
         passes(3);
         assertThat(standing.stream().filter(id -> (id >= FIRST_ENERGY_SEED) && (id <= LAST_ENERGY_SEED)))
                 .hasSize(116);
         assertThat(standing.stream().filter(id -> id == STABILIZED_SEED)).hasSize(22);
         assertThat(standing.stream().filter(id -> id == CENTER_TUMOR)).hasSize(1);
 
-        stage(4, false);
+        stage(4);
         passes(3);
 
         assertThat(standing).isEmpty();
@@ -128,11 +125,11 @@ class EnergySeedsTest {
     @Test
     void openSeed_shouldHaveOneAtEachPlace_whenItOpensAgainBeforeAllHaveAppeared() {
         fillInPortions();
-        stage(3, true);
+        stage(3);
         passes(5);
 
-        stage(4, false);
-        stage(3, true);
+        stage(4);
+        stage(3);
         passes(400);
 
         assertThat(standing).hasSize(ALL);
@@ -141,7 +138,7 @@ class EnergySeedsTest {
 
     @Test
     void openSeed_shouldHaveOneAtEachPlace_whenItOpensAgainBeforeATakenSeedIsBack() {
-        stage(3, true);
+        stage(3);
         passes(3);
         final Npc taken = EnergySeeds.spawnedNpcs.keySet().iterator().next();
         WorldLoopExtension.runInPass(() -> {
@@ -150,8 +147,8 @@ class EnergySeedsTest {
         });
         assertThat(standing).hasSize(ALL - 1);
 
-        stage(4, false);
-        stage(3, true);
+        stage(4);
+        stage(3);
         passes(3);
         // It would be back after 8 to 11 minutes.
         LOOP.passAfter(Duration.ofMinutes(12));
@@ -164,11 +161,11 @@ class EnergySeedsTest {
     @Test
     void openSeed_shouldBeFilledInPortions_andStayEmpty_whenItClosesMeanwhile() {
         fillInPortions();
-        stage(3, true);
+        stage(3);
         passes(5);
         assertThat(standing).hasSizeBetween(1, 60);
 
-        stage(4, false);
+        stage(4);
         passes(200);
 
         assertThat(standing).isEmpty();

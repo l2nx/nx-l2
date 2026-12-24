@@ -5,38 +5,53 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.AbyssGaze;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ScriptPlay;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AbyssGazeTest {
+    private static final int ABYSS_GAZE = 32_539;
     private static final Path PAGES = Path.of("data/scripts/ai/areas/Gracia/AI/NPC/AbyssGaze");
     private static final Pattern ENTRANCE =
             Pattern.compile("(?s)<!--.*?-->|Script (HeartInfinity\\w+|AbyssGaze enter_seed)");
+
+    private ScriptPlay play;
+    private Player player;
+
+    @BeforeEach
+    void setUp() {
+        play = new ScriptPlay(new AbyssGaze(new SeedOfInfinity()));
+        player = play.player();
+    }
+
+    @AfterEach
+    void closePlay() {
+        play.close();
+    }
 
     @ParameterizedTest(name = "stage {0}: {1}")
     @CsvSource(
@@ -49,36 +64,23 @@ class AbyssGazeTest {
                 "5, HeartInfinityDefence"
             })
     void gatekeeper_shouldLeadToTheRunOfTheStage(int stage, String expected) throws IOException {
-        final AbyssGaze script = mock(AbyssGaze.class, CALLS_REAL_METHODS);
-        final Player player = mock(Player.class);
-        when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
+        GraciaSeedsFixture.infinityIsAt(stage);
 
-        final String page;
-        try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
-            seed.when(SeedOfInfinityManager::getCurrentStage).thenReturn(stage);
-            seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(stage == 3);
-            page = WorldLoopExtension.callInPass(() -> script.onEvent("request_permission", mock(Npc.class), player));
-        }
+        play.click(player, ABYSS_GAZE, "request_permission");
 
+        final Path page = Path.of(play.pagesOf(player).getFirst()).getFileName();
         assertThat(entranceOf(Files.readString(PAGES.resolve(page)))).isEqualTo(expected);
     }
 
     @ParameterizedTest
-    @CsvSource({"true, , 1", "false, 32539-1.htm, 0"})
-    void gatekeeper_shouldLeadIntoTheSeedOnlyWhileItIsOpen(boolean open, String expected, int led) {
-        final AbyssGaze script = mock(AbyssGaze.class, CALLS_REAL_METHODS);
-        final Player player = mock(Player.class);
-        when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
+    @CsvSource({"3, 0, 1", "4, 1, 0"})
+    void gatekeeper_shouldLeadIntoTheSeedOnlyWhileItIsOpen(int stage, int pages, int led) {
+        GraciaSeedsFixture.infinityIsAt(stage);
 
-        try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
-            seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(open);
+        play.click(player, ABYSS_GAZE, "enter_seed");
 
-            final String page =
-                    WorldLoopExtension.callInPass(() -> script.onEvent("enter_seed", mock(Npc.class), player));
-
-            assertThat(page).isEqualTo(expected);
-            seed.verify(() -> SeedOfInfinityManager.teleportInSeed(player), times(led));
-        }
+        assertThat(play.pagesOf(player)).hasSize(pages);
+        verify(player, times(led)).teleToLocation(any(Location.class), eq(false));
     }
 
     private static String entranceOf(String page) {
