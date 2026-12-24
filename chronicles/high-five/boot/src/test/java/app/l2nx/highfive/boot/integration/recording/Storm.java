@@ -39,7 +39,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 /** Temporary: a minute of everything at once, to compare how a pass shares its time. */
 final class Storm {
     private static final int SECONDS = Integer.parseInt(System.getenv().getOrDefault("STORM_SECONDS", "60"));
-    private static final int CURSE_EVERY = 8_000;
+    // Without a pause: the next one lands before the hits of this one are done.
+    private static final int CURSE_EVERY = String.valueOf(System.getenv("PASS_FORM")).endsWith("hits") ? 400 : 8_000;
     private static final int WALK_EVERY = 4_000;
     private static final int LEAVE_AT = 30_000;
     private static final int LEAVERS = 500;
@@ -235,7 +236,7 @@ final class Storm {
     void play() {
         final Loop loop = fight.loop();
         final Skill curse = SkillData.getInstance().getSkill(4_109, 1);
-        ReflectionTestUtils.setField(curse, "abnormalTime", CURSE_EVERY / 1_000);
+        ReflectionTestUtils.setField(curse, "abnormalTime", Math.max(1, CURSE_EVERY / 1_000));
         final List<Clicks> walkers = new ArrayList<>();
         final List<Clicks> casters = new ArrayList<>();
         ReflectionTestUtils.setField(strike, "hitTime", 600);
@@ -286,6 +287,7 @@ final class Storm {
         }));
         say(System.getenv("PASS_FORM"), "after the run to the boss: strike " + fighting[0] + ", walk " + fighting[1] + ", servitors that strike " + fighting[2]);
         watch(Thread.currentThread());
+        MassWork.ALL_WAITS.forEach(List::clear);
         Arrays.fill(MassWork.DONE, 0);
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
@@ -296,6 +298,9 @@ final class Storm {
         long took = 0;
         int asleep = 0;
         long nextCurse = 1_000;
+        long gone = 0;
+        long half = 0;
+        final List<Player> leavers = List.copyOf(all.subList(all.size() - LEAVERS, all.size()));
         long nextTold = 5_000;
         int caster = 0;
         final List<long[]> messageTimes = new ArrayList<>();
@@ -354,6 +359,15 @@ final class Storm {
                 worstInbox[2] = at;
             }
             connections.drain();
+            if (left && gone == 0) {
+                final long still = online(leavers);
+                if (still <= LEAVERS / 2 && half == 0) {
+                    half = at - LEAVE_AT;
+                }
+                if (still == 0) {
+                    gone = at - LEAVE_AT;
+                }
+            }
         }
         stacks.entrySet().stream()
                 .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
@@ -368,7 +382,23 @@ final class Storm {
         say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
         messageTimes.sort((a, b) -> Long.compare(b[0], a[0]));
         say(form, "messages of a pass, the longest: " + messageTimes.stream().limit(12).map(one -> one[0] + " us at " + one[1] + (one[2] == 1 ? " told" : "")).toList() + ", over 1 ms " + messageTimes.stream().filter(one -> one[0] > 1_000).count() + ", messages in all " + (long) sum("message") + ", pressed and taken " + pressed[0] + ", refused " + pressed[1]);
+        say(form, "of those who leave half is gone after ms " + half + ", the last after " + gone + ", still there at the end " + online(leavers));
+        for (MassWork.Kind kind : MassWork.Kind.values()) {
+            final long[] waits = MassWork.ALL_WAITS.get(kind.ordinal()).stream().mapToLong(Long::longValue).sorted().toArray();
+            if (waits.length > 0) {
+                say(form, "waits ms of " + kind + ": " + waits.length + " median " + waits[waits.length / 2] + " p90 " + waits[(int) (waits.length * 0.9)] + " worst " + waits[waits.length - 1]);
+            }
+        }
         say(form, "messages alone, worst pass: " + worstInbox[0] + " us, " + worstInbox[1] + " messages, at " + worstInbox[2]);
+    }
+
+    /** In the world, or still in the lists of others. */
+    private long online(List<Player> some) {
+        long count = 0;
+        for (Player player : some) {
+            count += (boolean) ReflectionTestUtils.getField(player, "online") || ReflectionTestUtils.getField(ReflectionTestUtils.getField(player, "clientView"), "toLeave") != null ? 1 : 0;
+        }
+        return count;
     }
 
     private static long over(List<long[]> passes, int millis) {

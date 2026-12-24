@@ -318,12 +318,15 @@ public final class MassWork {
         return true;
     }
 
+    public static final List<List<Long>> ALL_WAITS =
+            Arrays.stream(Kind.values()).<List<Long>>map(_ -> new ArrayList<>()).toList();
     public static final long[] DONE = new long[Kind.values().length];
     public static final long[] WAITED = new long[Kind.values().length];
 
     private void runTimed(Piece piece) {
         final long start = nanoClock.getAsLong();
         DONE[piece.kind.ordinal()]++;
+        ALL_WAITS.get(piece.kind.ordinal()).add(WorldPartition.loop().gameNow() - piece.since);
         WAITED[piece.kind.ordinal()] = Math.max(WAITED[piece.kind.ordinal()], WorldPartition.loop().gameNow() - piece.since);
         try {
             runOne(piece);
