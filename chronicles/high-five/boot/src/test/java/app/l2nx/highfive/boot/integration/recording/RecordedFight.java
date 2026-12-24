@@ -4,8 +4,12 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
+
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
@@ -322,7 +326,8 @@ public final class RecordedFight {
 
     private void connect(String name, Player player) {
         final Client client = new Client(name);
-        client.connection().bind(null, client);
+        // What the client sends comes from the scene, but the server holds the session of whoever it sends away.
+        client.connection().bind(mock(Session.class, withSettings().stubOnly()), client);
         client.setAccountName(name);
         client.setPlayer(player);
         player.setClient(client);
