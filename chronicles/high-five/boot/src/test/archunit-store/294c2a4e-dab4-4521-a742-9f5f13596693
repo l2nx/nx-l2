@@ -118,7 +118,7 @@ Class <app.l2nx.highfive.scripts.ai.areas.PlainsOfLizardman.PlainsOfLizardman> i
 Class <app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.ElrokiTeleporters.ElrokiTeleporters> is assignable to app.l2nx.highfive.mechanics.script.Quest in (ElrokiTeleporters.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle> is assignable to app.l2nx.highfive.mechanics.script.Quest in (PrimevalIsle.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Venom.java:0)
-Class <app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumDrill> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SelMahumDrill.java:0)
+Class <app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumDrill.SelMahumDrill> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SelMahumDrill.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SelMahumSquad.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.SilentValley.SilentValley> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SilentValley.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest> is assignable to app.l2nx.highfive.mechanics.script.Quest in (StakatoNest.java:0)
