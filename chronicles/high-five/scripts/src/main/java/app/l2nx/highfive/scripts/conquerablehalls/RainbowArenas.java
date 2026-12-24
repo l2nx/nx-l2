@@ -106,14 +106,9 @@ public final class RainbowArenas {
         timers.with(Lives.begin())
                 .after(
                         TO_PICK_UP_WHAT_LIES_THERE,
+                        // Also one who is still loading: nobody would come back for it.
                         () -> playersOf(left)
-                                .forEach(player -> MassWork.run(Kind.CROWD, player, () -> sendHome(player))));
-    }
-
-    /** Not one who has left the arenas since. Asked by its place, which one who is still loading has already. */
-    private void sendHome(Player player) {
-        if (hall.getSiegeZone().isInsideZone(player)) {
-            player.teleToLocation(TeleportWhereType.TOWN);
-        }
+                                .forEach(player -> MassWork.run(
+                                        Kind.CROWD, player, () -> player.teleToLocation(TeleportWhereType.TOWN))));
     }
 }

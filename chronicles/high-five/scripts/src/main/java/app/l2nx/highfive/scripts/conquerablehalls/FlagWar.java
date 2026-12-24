@@ -149,11 +149,8 @@ public class FlagWar {
                 final Location inside = hall.getZone().getSpawns().getFirst();
                 // Also those who are still loading: nobody would come back for them.
                 owner.getOnlineMembers(0)
-                        .forEach(member -> MassWork.run(Kind.CROWD, member, () -> {
-                            if (member.getClan() == owner) {
-                                member.teleToLocation(inside, false);
-                            }
-                        }));
+                        .forEach(
+                                member -> MassWork.run(Kind.CROWD, member, () -> member.teleToLocation(inside, false)));
             }
         }
 
