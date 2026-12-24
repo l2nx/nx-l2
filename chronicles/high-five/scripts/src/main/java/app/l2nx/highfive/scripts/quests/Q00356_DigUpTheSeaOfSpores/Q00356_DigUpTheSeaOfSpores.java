@@ -52,6 +52,7 @@ public final class Q00356_DigUpTheSeaOfSpores implements Script {
     private static final int MIN_LEVEL = 43;
     private static final int SPORES = 50;
 
+    private static final int COLLECT = 1;
     private static final int ONE_POUCH_FULL = 2;
     private static final int BOTH_POUCHES_FULL = 3;
 
@@ -109,6 +110,7 @@ public final class Q00356_DigUpTheSeaOfSpores implements Script {
         if (isFull(click.player(), CARNIVORE_SPORE) || isFull(click.player(), HERBIVOROUS_SPORE)) {
             quests.rewardExperience(click.player(), 31850, 0);
             items.takeAll(click.player(), CARNIVORE_SPORE, HERBIVOROUS_SPORE);
+            click.progress().advanceQuietlyTo(COLLECT);
             click.open("30717-09.html");
         }
     }
