@@ -29,6 +29,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
@@ -177,9 +179,15 @@ public final class Geodata {
         tiles.setRelease(index, tile);
     }
 
-    /** Writes a loaded tile, edits included. */
+    /** Writes a loaded tile, edits included, from any thread. The file is whole at any moment, whoever else writes it. */
     public void saveTile(int tileX, int tileY, Path target) throws IOException {
-        tiles.getAcquire(index(tileX, tileY)).write(target);
+        final Path written = target.resolveSibling(target.getFileName() + "." + UUID.randomUUID() + ".tmp");
+        try {
+            tiles.getAcquire(index(tileX, tileY)).write(written);
+            Files.move(written, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(written);
+        }
     }
 
     public boolean covers(int geoX, int geoY) {

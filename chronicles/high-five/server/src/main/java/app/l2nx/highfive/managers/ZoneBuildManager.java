@@ -28,13 +28,14 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
+import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.Color;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -168,41 +169,45 @@ public class ZoneBuildManager {
 
         final long currentTime = ClockBridge.wallMillis();
         final String fileName = "data/zones/" + player.getName() + "-" + currentTime + ".xml";
-        final File spawnFile = new File(fileName);
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(spawnFile))) {
-            final StringBuilder sb = new StringBuilder();
-            sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-            sb.append(
-                    "<list enabled=\"true\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"../xsd/zones.xsd\">\n");
-            sb.append("\t<zone name=\"")
-                    .append(player.getName())
-                    .append("_Zone_")
-                    .append(currentTime)
-                    .append("\" type=\"ScriptZone\" shape=\"NPoly\" minZ=\"")
-                    .append(locations.get(0).getZ() - 1000)
-                    .append("\" maxZ=\"")
-                    .append(locations.get(0).getZ() + 1000)
-                    .append("\">\n");
+        final StringBuilder sb = new StringBuilder();
+        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        sb.append(
+                "<list enabled=\"true\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"../xsd/zones.xsd\">\n");
+        sb.append("\t<zone name=\"")
+                .append(player.getName())
+                .append("_Zone_")
+                .append(currentTime)
+                .append("\" type=\"ScriptZone\" shape=\"NPoly\" minZ=\"")
+                .append(locations.get(0).getZ() - 1000)
+                .append("\" maxZ=\"")
+                .append(locations.get(0).getZ() + 1000)
+                .append("\">\n");
 
-            for (Location location : locations) {
-                sb.append("\t\t<node X=\"")
-                        .append(location.getX())
-                        .append("\" Y=\"")
-                        .append(location.getY())
-                        .append("\" />\n");
-            }
-
-            sb.append("\t</zone>\n");
-            sb.append("</list>");
-
-            writer.write(sb.toString());
-
-            player.sendMessage("Zone saved at " + fileName);
-            AdminCommandHandler.getInstance().onCommand(player, "admin_zone_build_clear", false);
-        } catch (Exception e) {
-            log.warn("Failed to save zone file {}: ", fileName, e);
-            player.sendMessage("Failed to save zone: " + e.getMessage());
+        for (Location location : locations) {
+            sb.append("\t\t<node X=\"")
+                    .append(location.getX())
+                    .append("\" Y=\"")
+                    .append(location.getY())
+                    .append("\" />\n");
         }
+
+        sb.append("\t</zone>\n");
+        sb.append("</list>");
+
+        final String zone = sb.toString();
+        BackgroundTasks.execute(() -> {
+            try {
+                Files.writeString(Path.of(fileName), zone);
+            } catch (IOException e) {
+                log.warn("Failed to save zone file {}", fileName, e);
+                WorldPartition.offer(() -> player.sendMessage("Failed to save zone: " + e.getMessage()));
+                return;
+            }
+            WorldPartition.offer(() -> {
+                player.sendMessage("Zone saved at " + fileName);
+                AdminCommandHandler.getInstance().onCommand(player, "admin_zone_build_clear", false);
+            });
+        });
     }
 
     public void deleteEntry(Player player, int entry) {
