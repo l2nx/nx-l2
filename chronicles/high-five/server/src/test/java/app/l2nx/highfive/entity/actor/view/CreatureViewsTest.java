@@ -130,7 +130,8 @@ class CreatureViewsTest {
             assertThat(looks.agathionId()).isNull();
             assertThat(clan.clanId()).isNull();
             assertThat(clan.allianceCrestId()).isNull();
-            assertThat(new PlayerStanding(player).cursedWeaponLevel()).isNull();
+            assertThat(WorldLoopExtension.<Integer>callInPass(new PlayerStanding(player)::cursedWeaponLevel))
+                    .isNull();
             assertThat(new ObjectPlace(player).vehicle()).isNull();
         }
 

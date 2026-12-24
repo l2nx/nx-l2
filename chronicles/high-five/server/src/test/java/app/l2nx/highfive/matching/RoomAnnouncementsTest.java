@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -154,7 +155,7 @@ class RoomAnnouncementsTest {
         announce(room(carol));
 
         WorldLoopExtension.runInPass(() -> rooms.leave(bob));
-        when(carol.isCursedWeaponEquipped()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> CursedHolders.take(carol, 8_190));
         WorldLoopExtension.passAfter(RoomAnnouncements.INTERVAL);
 
         assertThat(readBy(alice)).containsExactly("Alice");

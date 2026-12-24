@@ -25,6 +25,7 @@ package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -88,8 +89,8 @@ public final class Kills {
         if ((victim == null) || (victim == killer)) {
             return;
         }
-        if (killer.isCursedWeaponEquipped() && dead.isPlayer()) {
-            CursedWeaponsManager.getInstance().increaseKills(killer.getCursedWeaponEquippedId());
+        if (CursedHolders.isHolder(killer) && dead.isPlayer()) {
+            CursedWeaponsManager.getInstance().increaseKills(CursedHolders.weaponOf(killer));
             return;
         }
         if (OlympiadMatches.isInArena(killer)

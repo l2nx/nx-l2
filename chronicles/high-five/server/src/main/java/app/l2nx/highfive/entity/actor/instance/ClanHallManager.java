@@ -31,6 +31,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
@@ -1664,7 +1665,7 @@ public class ClanHallManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("support")) {
-                if (player.isCursedWeaponEquipped()) {
+                if (CursedHolders.isHolder(player)) {
                     player.tell(ServerText.CURSED_WEAPON_NO_BUFFS);
                     return;
                 }

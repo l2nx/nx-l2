@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -67,7 +68,7 @@ class TakeOffItemHandlerTest {
 
     @Test
     void handle_shouldKeepACursedWeapon() {
-        when(player.isCursedWeaponEquipped()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> CursedHolders.take(player, 8_190));
 
         takeOff(BodyPart.R_HAND);
 
