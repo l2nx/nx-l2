@@ -7,12 +7,15 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -76,6 +79,20 @@ class PcCafePointsManagerTest {
         WorldLoopExtension.passAfter(PERIOD);
 
         assertThat(player.getPcCafePoints()).isEqualTo(20);
+    }
+
+    @Test
+    void points_shouldNotBeAnnounced_whenThePlayerHasTheMost() {
+        when(player.hasPremiumStatus()).thenReturn(true);
+        when(player.getPcCafePoints()).thenReturn(200_000);
+
+        WorldLoopExtension.passAfter(PERIOD);
+
+        verify(player)
+                .tell(
+                        MessageKey
+                                .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
+        verify(player, never()).setPcCafePoints(anyInt());
     }
 
     @Test
