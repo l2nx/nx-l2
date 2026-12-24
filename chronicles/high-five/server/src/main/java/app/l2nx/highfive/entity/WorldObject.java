@@ -92,8 +92,8 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     private HashMap<String, Object> scripts;
 
-    // Read and written by ComponentKey only. The components by number of their keys: null for none, the only one itself,
-    // as nearly every NPC has it, or an Object[]. Below, a bit for each number that is there.
+    // Read and written by ComponentKey only. The components by number of their keys: null for none, the only one
+    // itself, as nearly every NPC has it, or an Object[]. Below, a bit for each number that is there.
     Object components;
     long components0;
     long components1;
