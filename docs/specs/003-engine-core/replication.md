@@ -102,10 +102,13 @@ changes the state marks it; the inventory marks every change of equipment itself
   siege costs about 3 ms, and 2,000 of them in one queue would hold everybody's HP for seconds. Therefore a door, whose
   HP goes to all viewers, marks its appearance. Kinds of one queue share the interval of a creature.
 - **`RELATIONS` serves viewers and not the shown.** A siege that begins is 6.25 million answers among 2,500 players; a
-  packet for each took 8 s of the loop in one pass. Each client gets all changed answers in one go, twenty clients in 50
-  ms (20 MB/s at most, a fifth of the loop), so the last of 2,500 waits about 6 s. The present target of each is told in
+  packet for each took 8 s of the loop in one pass. Each client gets all changed answers in its turn, twenty clients in
+  50 ms (20 MB/s at most, a fifth of the loop), so the last of 2,500 waits about 6 s. The present target of each is told in
   the next pass and a newly selected one at the click: an attack by an old answer costs karma. Rejected: telling far
   viewers later, since whom one may attack is shown at any distance.
+- **One player is told of 400 at a time,** and the budget of the pass is asked in between. The code of a siege is cold
+  when the first one begins: a single player of 2,500 held the loop for 38 ms (measured). A pass that has no time left
+  goes on with the same player in the next interval, before the others.
 - **Who crosses the border of a zone is marked both ways** (`RelationUpdates.placeChanged`): what a click attacks
   depends on where both stand (arena, siege, peace, no PvP, a boat), and nobody looks different for it. A siege that
   begins or ends around somebody is such a border too. Whoever has selected the other is told in the next pass, the rest
