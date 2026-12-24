@@ -29,7 +29,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.HallOfErosionDefence.tumorKillCount> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionDefence.HallOfErosionDefence.tumorRespawnTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.arrivalPath> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.busy> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departSchedule> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.dockedShip> is set after the start

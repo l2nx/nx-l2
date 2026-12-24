@@ -95,7 +95,6 @@ public abstract class AirShipController extends Script implements DockKeeper {
 
     protected Movie movie = null;
 
-    protected boolean busy = false;
     protected Vehicle dockedShip = null;
     private final Runnable decayTask = new DecayTask();
 
@@ -127,7 +126,7 @@ public abstract class AirShipController extends Script implements DockKeeper {
                 return null;
             }
 
-            if (busy) {
+            if (!AirShipManager.getInstance().isFree(dockZone)) {
                 player.tell(MessageKey.ANOTHER_AIRSHIP_HAS_ALREADY_BEEN_SUMMONED_PLEASE_TRY_AGAIN_LATER);
                 return null;
             }
@@ -155,10 +154,10 @@ public abstract class AirShipController extends Script implements DockKeeper {
                 return null;
             }
 
-            busy = true;
             final Vehicle ship = AirShipManager.getInstance()
                     .getNewAirShip(shipSpawnX, shipSpawnY, shipSpawnZ, shipHeading, ownerId);
             if (ship != null) {
+                AirShipManager.getInstance().expect(dockZone, ship);
                 if (arrivalPath != null) {
                     Voyages.follow(ship, arrivalPath);
                 }
@@ -166,8 +165,6 @@ public abstract class AirShipController extends Script implements DockKeeper {
                 npc.say(
                         ChatType.NPC_SHOUT,
                         NpcStringId.THE_AIRSHIP_HAS_BEEN_SUMMONED_IT_WILL_AUTOMATICALLY_DEPART_IN_5_MINUTES);
-            } else {
-                busy = false;
             }
 
             return null;
@@ -282,7 +279,6 @@ public abstract class AirShipController extends Script implements DockKeeper {
 
         airship.setInDock(0);
         dockedShip = null;
-        busy = false;
     }
 
     @Override
@@ -294,11 +290,9 @@ public abstract class AirShipController extends Script implements DockKeeper {
         final ScriptZone zone = ZoneManager.getInstance().getZoneById(dockZone, ScriptZone.class);
         if (zone == null) {
             log.warn("{}: Invalid zone {}, controller disabled", getName(), dockZone);
-            busy = true;
             return;
         }
 
-        AirShipManager.getInstance().registerDock(dockZone, this);
         VehiclePathPoint p;
         if (arrivalPath != null) {
             if (arrivalPath.length == 0) {
@@ -327,9 +321,10 @@ public abstract class AirShipController extends Script implements DockKeeper {
                     "{}: Arrival path is null and spawn point not in zone {}, controller disabled",
                     getName(),
                     dockZone);
-            busy = true;
             return;
         }
+
+        AirShipManager.getInstance().registerDock(dockZone, this);
 
         if (departPath != null) {
             if (departPath.length == 0) {
