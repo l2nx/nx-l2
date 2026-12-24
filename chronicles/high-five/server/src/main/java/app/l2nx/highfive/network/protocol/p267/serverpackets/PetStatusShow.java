@@ -19,23 +19,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.pet.view.SummonWindowShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Yme
  */
 public class PetStatusShow extends ServerPacket {
-    private final int summonType;
+    private static final int SERVITOR = 1;
+    private static final int PET = 2;
 
-    public PetStatusShow(Summon summon) {
-        summonType = summon.getSummonType();
+    private final SummonWindowShown event;
+
+    public PetStatusShow(SummonWindowShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.PET_STATUS_SHOW.writeId(this, buffer);
-        buffer.writeInt(summonType);
+        buffer.writeInt(event.pet() ? PET : SERVITOR);
     }
 }
