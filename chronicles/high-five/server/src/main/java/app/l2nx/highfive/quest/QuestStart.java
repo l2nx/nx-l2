@@ -24,6 +24,7 @@ public final class QuestStart {
     private final int npcId;
     private final Runnable finished;
     private final List<Requirement> requirements = new ArrayList<>();
+    private final List<Requirement> requirementsToAccept = new ArrayList<>();
     private Predicate<Player> knownTo = _ -> true;
     private String offerPage;
     /** {@code null} for a quest that is not daily. */
@@ -67,6 +68,13 @@ public final class QuestStart {
     public final class Offer {
         private Offer() {}
 
+        /** Everybody reads the offer; who does not meet this gets the refusal in answer to their yes. */
+        public Offer requires(Predicate<Player> condition, String refusalPage) {
+            on.requirePage(refusalPage);
+            requirementsToAccept.add(new Requirement(condition, refusalPage));
+            return this;
+        }
+
         /** The pages a player reads between the offer and the answer, each opened by a link of its name. */
         public Offer pages(String... pages) {
             for (String page : pages) {
@@ -88,11 +96,14 @@ public final class QuestStart {
             on.npc(npcId)
                     .link(
                             event,
-                            click -> whenOffered(click, () -> {
-                                final QuestProgress progress = quest.progressOf(click.player());
-                                progress.start();
-                                handler.accept(new QuestClick(click, progress));
-                            }));
+                            click -> whenOffered(
+                                    click,
+                                    () -> refusalFor(requirementsToAccept, click.player())
+                                            .ifPresentOrElse(click::open, () -> {
+                                                final QuestProgress progress = quest.progressOf(click.player());
+                                                progress.start();
+                                                handler.accept(new QuestClick(click, progress));
+                                            })));
         }
     }
 
@@ -109,16 +120,16 @@ public final class QuestStart {
     }
 
     void offerTo(Talk talk) {
-        talk.open(refusalFor(talk.player()).orElse(offerPage));
+        talk.open(refusalFor(requirements, talk.player()).orElse(offerPage));
     }
 
     private void whenOffered(Click click, Runnable action) {
         if (isKnownTo(click.player()) && quest.progressOf(click.player()).mayBegin()) {
-            refusalFor(click.player()).ifPresentOrElse(click::open, action);
+            refusalFor(requirements, click.player()).ifPresentOrElse(click::open, action);
         }
     }
 
-    private Optional<String> refusalFor(Player player) {
+    private static Optional<String> refusalFor(List<Requirement> requirements, Player player) {
         return requirements.stream()
                 .filter(requirement -> !requirement.condition().test(player))
                 .map(Requirement::refusalPage)

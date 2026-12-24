@@ -59,8 +59,8 @@ public final class Q00277_GatekeepersOffering implements Script {
         final QuestRegistration quest = quests.define(on, 277).items(STARSTONE);
 
         quest.start(TAMIL)
-                .requires(player -> player.getLevel() >= MIN_LEVEL, "30576-01.htm")
                 .offer("30576-02.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30576-01.htm")
                 .accept("30576-03.htm");
         quest.talk(TAMIL).atStep(COLLECT).open("30576-04.html");
         quest.talk(TAMIL).atStep(RETURN).run(this::reward);

@@ -192,7 +192,6 @@ import app.l2nx.highfive.scripts.quests.Q00173_ToTheIsleOfSouls.Q00173_ToTheIsle
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00178_IconicTrinity.Q00178_IconicTrinity;
 import app.l2nx.highfive.scripts.quests.Q00179_IntoTheLargeCavern.Q00179_IntoTheLargeCavern;
 import app.l2nx.highfive.scripts.quests.Q00182_NewRecruits.Q00182_NewRecruits;
 import app.l2nx.highfive.scripts.quests.Q00183_RelicExploration.Q00183_RelicExploration;
@@ -362,7 +361,6 @@ import app.l2nx.highfive.scripts.quests.Q00405_PathOfTheCleric.Q00405_PathOfTheC
 import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathOfTheElvenKnight;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
 import app.l2nx.highfive.scripts.quests.Q00408_PathOfTheElvenWizard.Q00408_PathOfTheElvenWizard;
-import app.l2nx.highfive.scripts.quests.Q00409_PathOfTheElvenOracle.Q00409_PathOfTheElvenOracle;
 import app.l2nx.highfive.scripts.quests.Q00410_PathOfThePalusKnight.Q00410_PathOfThePalusKnight;
 import app.l2nx.highfive.scripts.quests.Q00411_PathOfTheAssassin.Q00411_PathOfTheAssassin;
 import app.l2nx.highfive.scripts.quests.Q00412_PathOfTheDarkWizard.Q00412_PathOfTheDarkWizard;
@@ -693,7 +691,6 @@ public class QuestMasterHandler {
         Q00174_SupplyCheck.class,
         Q00175_TheWayOfTheWarrior.class,
         Q00176_StepsForHonor.class,
-        Q00178_IconicTrinity.class,
         Q00179_IntoTheLargeCavern.class,
         Q00182_NewRecruits.class,
         Q00183_RelicExploration.class,
@@ -872,7 +869,6 @@ public class QuestMasterHandler {
         Q00406_PathOfTheElvenKnight.class,
         Q00407_PathOfTheElvenScout.class,
         Q00408_PathOfTheElvenWizard.class,
-        Q00409_PathOfTheElvenOracle.class,
         Q00410_PathOfThePalusKnight.class,
         Q00411_PathOfTheAssassin.class,
         Q00412_PathOfTheDarkWizard.class,
