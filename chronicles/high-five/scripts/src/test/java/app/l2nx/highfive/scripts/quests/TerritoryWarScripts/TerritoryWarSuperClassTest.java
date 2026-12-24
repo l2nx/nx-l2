@@ -152,6 +152,10 @@ class TerritoryWarSuperClassTest {
             when(war.getTerritoryIdForThisNPCId(CATAPULT)).thenReturn(TERRITORY);
             when(war.getName()).thenReturn("protect");
             when(catapult.getId()).thenReturn(CATAPULT);
+            // The blow has taken its HP by the time the script hears of it.
+            when(catapult.getMaxHp()).thenReturn(100);
+            when(catapult.getCurrentHp()).thenReturn(99.0);
+            when(catapult.isScriptValue(0)).thenReturn(true, false);
             when(fighter.getQuestState("protect")).thenReturn(protect);
         }
 
@@ -166,6 +170,16 @@ class TerritoryWarSuperClassTest {
 
             verify(protect).setState(State.STARTED, false);
             verify(protect).setCond(1);
+        }
+
+        @Test
+        void onAttack_shouldNotCallTheDefendersAgain_withTheNextBlow() {
+            WorldLoopExtension.runInPass(() -> {
+                war.onAttack(catapult, mock(Player.class), 1, false);
+                war.onAttack(catapult, mock(Player.class), 1, false);
+            });
+
+            verify(protect).setState(State.STARTED, false);
         }
     }
 
