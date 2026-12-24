@@ -90,6 +90,7 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
+import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -1996,8 +1997,8 @@ class PlayerLoadTest {
                         .rebirthCount(1)
                         .rebirthSkillIds(List.of(3))
                         .build());
-                player.setRebirthSkillIds(List.of(3, 4));
-                return player.rebirthRow();
+                Rebirths.load(player, 1, List.of(3, 4));
+                return Rebirths.row(player);
             });
 
             assertThat(actual)
@@ -2010,7 +2011,7 @@ class PlayerLoadTest {
 
         @Test
         void rebirthRow_shouldBeEmpty_whenTheCharacterWasNeverReborn() {
-            assertThat(inWorld(() -> Player.load(stored(null)).rebirthRow())).isEmpty();
+            assertThat(inWorld(() -> Rebirths.row(Player.load(stored(null))))).isEmpty();
         }
     }
 

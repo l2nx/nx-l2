@@ -294,12 +294,7 @@ class CharacterPartsTest {
     class Rebirths {
         @Test
         void changes_shouldUpdateTheRow_whenTheCharacterIsRebornAgain() {
-            when(player.rebirthRow())
-                    .thenReturn(Optional.of(CharacterRebirth.builder()
-                            .characterId(CHARACTER_ID)
-                            .rebirthCount(2)
-                            .selectedSkillIds(List.of(3))
-                            .build()));
+            WorldLoopExtension.runInPass(() -> app.l2nx.highfive.managers.Rebirths.load(player, 2, List.of(3)));
 
             final RowChanges<?, ?> actual =
                     changes(stored().rebirthCount(1).rebirthSkillIds(List.of(3)).build(), "character_rebirths");
