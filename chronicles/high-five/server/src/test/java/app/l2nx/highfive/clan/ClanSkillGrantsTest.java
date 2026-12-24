@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.SocialClass;
@@ -91,6 +92,7 @@ class ClanSkillGrantsTest {
         when(bobsMembership.getObjectId()).thenReturn(BOB);
         when(bob.getObjectId()).thenReturn(BOB);
         when(bob.getClan()).thenReturn(clan);
+        when(bob.getPort()).thenReturn(ClientPort.DETACHED);
         WorldLoopExtension.runInPass(() -> {
             subunits.add(new ClanSubunit(GUARD, "Guard", 0));
             skills.add(ClanSkills.CLAN_WIDE, clanBody);

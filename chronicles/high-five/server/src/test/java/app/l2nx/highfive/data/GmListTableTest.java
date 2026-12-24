@@ -6,12 +6,16 @@ package app.l2nx.highfive.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,8 +56,9 @@ class GmListTableTest {
             assertThat(table.isGmOnline(false)).isFalse();
         });
 
-        verify(shown, never()).sendMessage("staff only");
-        verify(hidden).sendMessage("staff only");
+        assertThat(told(shown)).isEmpty();
+        assertThat(told(hidden))
+                .containsExactly(MessageShown.of(MessageKey.PLAIN_TEXT, new MessageParam.Text("staff only")));
     }
 
     @Test
@@ -72,6 +77,12 @@ class GmListTableTest {
         final Player player = mock(Player.class);
         when(player.getName()).thenReturn(name);
         when(player.isGM()).thenReturn(true);
+        final RecordingPort port = new RecordingPort();
+        when(player.getPort()).thenReturn(port);
         return player;
+    }
+
+    private static List<ViewEvent> told(Player player) {
+        return ((RecordingPort) player.getPort()).events();
     }
 }
