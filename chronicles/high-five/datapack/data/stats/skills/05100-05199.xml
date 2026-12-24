@@ -814,7 +814,7 @@
 		<operateType>A2</operateType>
 		<targetType>ONE</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
+		<abnormalTime>7</abnormalTime>
 		<abnormalType>MULTI_DEBUFF</abnormalType>
 		<affectRange>200</affectRange>
 		<isDebuff>true</isDebuff>
