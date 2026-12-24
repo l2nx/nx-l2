@@ -116,7 +116,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.shortcut.Macros;
-import app.l2nx.highfive.shortcut.view.ShortcutsShown;
+import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -195,7 +195,7 @@ public final class PlayerWorldEntry {
         Macros.show(player);
         player.getInventory().showFirst();
         Bookmarks.show(player);
-        player.getPort().emit(ShortcutsShown.of(player));
+        Shortcuts.show(player);
         player.tell(ActionsListed.ALL);
     }
 
