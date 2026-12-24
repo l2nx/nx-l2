@@ -35,11 +35,12 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.managers.ItemAuctionAggregate;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -82,7 +83,7 @@ public class ItemAuction {
 
     private ItemAuctionExtendState auctionEndingExtendState;
 
-    private final ItemInfo itemInfo;
+    private final ItemView item;
 
     private ItemAuctionBid highestBid;
 
@@ -127,9 +128,9 @@ public class ItemAuction {
         scheduledAuctionEndingExtendState = ItemAuctionExtendState.INITIAL;
         auctionEndingExtendState = ItemAuctionExtendState.INITIAL;
 
-        final Item item = this.auctionItem.createNewItemInstance();
-        itemInfo = new ItemInfo(item);
-        LiveItems.remove(item);
+        final Item sample = this.auctionItem.createNewItemInstance();
+        item = ItemViews.of(sample);
+        LiveItems.remove(sample);
 
         highestBid = highest(this.auctionBids);
         ItemAuctionManager.getInstance().hold(this);
@@ -180,9 +181,9 @@ public class ItemAuction {
         return auctionEndingExtendState;
     }
 
-    public ItemInfo getItemInfo() {
+    public ItemView getItem() {
         WorldPartition.assertOwner();
-        return itemInfo;
+        return item;
     }
 
     public ItemAuctionBid getHighestBid() {

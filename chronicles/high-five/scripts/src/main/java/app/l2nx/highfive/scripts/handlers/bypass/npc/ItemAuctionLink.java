@@ -30,10 +30,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.itemauction.view.ItemAuctionShown;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -98,7 +98,7 @@ public class ItemAuctionLink implements IBypassHandler {
                 }
 
                 NpcServices.open(player, NpcService.ITEM_AUCTION, npc);
-                player.sendPacket(new ExItemAuctionInfoPacket(false, currentAuction, nextAuction));
+                player.tell(ItemAuctionShown.of(au, false));
             } else if ("cancel".equalsIgnoreCase(cmd)) {
                 boolean returned = false;
                 for (ItemAuction auction : au.getAuctionsByBidder(player.getObjectId())) {

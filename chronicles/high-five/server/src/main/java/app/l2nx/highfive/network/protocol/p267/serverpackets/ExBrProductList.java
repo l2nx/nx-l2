@@ -22,56 +22,51 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
-import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.MallProduct;
+import app.l2nx.highfive.shop.view.MallProductsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 /**
  * @author Mobius
  */
 public class ExBrProductList extends ServerPacket {
-    private final Collection<PrimeShopProductHolder> itemList =
-            PrimeShopData.getInstance().getAllItems();
+    private final MallProductsShown event;
+
+    public ExBrProductList(MallProductsShown event) {
+        this.event = event;
+    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BR_PRODUCT_LIST.writeId(this, buffer);
-        buffer.writeInt(itemList.size());
-        for (PrimeShopProductHolder product : itemList) {
-            final int category = product.getCategory();
-            buffer.writeInt(product.getProductId()); // product id
-            buffer.writeShort(category); // category id
-            buffer.writeInt(product.getPrice()); // points
-            switch (category) {
-                case 6: {
-                    buffer.writeInt(1); // event
-                    break;
-                }
-                case 7: {
-                    buffer.writeInt(2); // best
-                    break;
-                }
-                case 8: {
-                    buffer.writeInt(3); // event & best
-                    break;
-                }
-                default: {
-                    buffer.writeInt(0); // normal
-                    break;
-                }
-            }
-
-            buffer.writeInt(0); // start sale
-            buffer.writeInt(0); // end sale
-            buffer.writeByte(0); // day week
-            buffer.writeByte(0); // start hour
-            buffer.writeByte(0); // start min
-            buffer.writeByte(0); // end hour
-            buffer.writeByte(0); // end min
-            buffer.writeInt(0); // current stock
-            buffer.writeInt(0); // max stock
+        buffer.writeInt(event.products().size());
+        for (MallProduct product : event.products()) {
+            write(
+                    buffer,
+                    product,
+                    switch (product.category()) {
+                        case 6 -> 1; // event
+                        case 7 -> 2; // best
+                        case 8 -> 3; // event & best
+                        default -> 0; // normal
+                    });
         }
+    }
+
+    static void write(PacketWriter buffer, MallProduct product, int mark) {
+        buffer.writeInt(product.id());
+        buffer.writeShort(product.category());
+        buffer.writeInt(product.price());
+        buffer.writeInt(mark);
+        buffer.writeInt(0); // start sale
+        buffer.writeInt(0); // end sale
+        buffer.writeByte(0); // day week
+        buffer.writeByte(0); // start hour
+        buffer.writeByte(0); // start min
+        buffer.writeByte(0); // end hour
+        buffer.writeByte(0); // end min
+        buffer.writeInt(0); // current stock
+        buffer.writeInt(0); // max stock
     }
 }
