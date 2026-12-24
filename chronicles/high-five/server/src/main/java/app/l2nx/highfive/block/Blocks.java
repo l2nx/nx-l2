@@ -69,7 +69,7 @@ public class Blocks {
                 .text(nameOf(handle))
                 .build());
         final Player blocked = World.getPlayer(handle);
-        if (blocked != null) {
+        if ((blocked != null) && BlockLists.hearsOfBlock(blocked, player.getObjectId())) {
             blocked.tell(MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
                     .text(player.getName())
                     .build());
