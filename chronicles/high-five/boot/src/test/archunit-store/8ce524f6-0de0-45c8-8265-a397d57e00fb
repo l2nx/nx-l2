@@ -106,8 +106,4 @@ app.l2nx.highfive.scripts.handlers.items.SevenSignsRecord references app.l2nx.hi
 app.l2nx.highfive.scripts.handlers.items.SpecialXMas references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal
 app.l2nx.highfive.scripts.handlers.punishments.BanHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
-app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordAck
-app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck
-app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify
-app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.util.GeoUtils references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive

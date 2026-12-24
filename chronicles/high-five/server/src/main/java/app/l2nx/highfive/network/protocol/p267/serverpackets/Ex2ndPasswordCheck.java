@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -26,20 +27,16 @@ import app.l2nx.network.codec.PacketWriter;
  * @author mrTJO
  */
 public class Ex2ndPasswordCheck extends ServerPacket {
-    public static final int PASSWORD_NEW = 0;
-    public static final int PASSWORD_PROMPT = 1;
-    public static final int PASSWORD_OK = 2;
+    private final SecondaryPasswordAsked event;
 
-    private final int windowType;
-
-    public Ex2ndPasswordCheck(int windowType) {
-        this.windowType = windowType;
+    public Ex2ndPasswordCheck(SecondaryPasswordAsked event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_2ND_PASSWORD_CHECK.writeId(this, buffer);
-        buffer.writeInt(windowType);
+        buffer.writeInt(event.need().ordinal());
         buffer.writeInt(0);
     }
 }
