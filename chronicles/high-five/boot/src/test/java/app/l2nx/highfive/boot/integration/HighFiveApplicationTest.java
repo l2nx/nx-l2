@@ -1753,6 +1753,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class SentAwayWithACrowd {
         private static final int GIRAN = 3;
         private static final int NOBODY = -1;
+        /** A teleport lands somewhere near its place. */
+        private static final int FAR = 200;
 
         private static final int LONG_SWORD = 2;
         private static final int SERVITOR = 14_111;
@@ -1773,35 +1775,49 @@ class HighFiveApplicationTest extends BootSmokeTest {
             StatCalculation.onLoop(() -> MassWork.swap(previous));
         }
 
-        /** What is saved at the logout is where it was sent, not the castle it had to leave. */
+        /** What is saved at the logout is where it was sent, not where it stood; the zone of Giran goes beyond its walls. */
         @Test
-        void leaveWorld_shouldBringThePlayerOutOfTheCastle_whenItStillWaitsForItsTurn() {
+        void leaveWorld_shouldBringThePlayerWhereItWasSent_whenItStillWaitsForItsTurn() {
             StatCalculation.onLoop(() -> {
                 final CastleZone castle =
                         CastleManager.getInstance().getCastleById(GIRAN).getResidenceZone();
                 final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
-                final Location inside = castle.getZone().getRandomPoint();
-                player.setOnline(true);
-                player.spawnMe(inside.getX(), inside.getY(), inside.getZ());
-                assertThat(castle.isCharacterInZone(player)).as("is inside").isTrue();
+                final boolean anyPoint = PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED;
+                PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED = false;
+                try {
+                    final Location sentTo = castle.getBanishSpawnLoc();
+                    Location inside = castle.getZone().getRandomPoint();
+                    while (distance(inside, sentTo) < FAR) {
+                        inside = castle.getZone().getRandomPoint();
+                    }
+                    player.setOnline(true);
+                    player.spawnMe(inside.getX(), inside.getY(), inside.getZ());
+                    assertThat(castle.isCharacterInZone(player)).as("is inside").isTrue();
 
-                castle.banishForeigners(NOBODY);
+                    castle.banishForeigners(NOBODY);
 
-                assertThat(Parting.isInRoom(player)).as("waits").isTrue();
-                assertThat(castle.isCharacterInZone(player))
-                        .as("is still inside")
-                        .isTrue();
+                    assertThat(Parting.isInRoom(player)).as("waits").isTrue();
+                    assertThat(castle.isCharacterInZone(player))
+                            .as("is still inside")
+                            .isTrue();
 
-                player.leaveWorld();
+                    player.leaveWorld();
 
-                assertThat(player.getInstanceId()).isZero();
-                assertThat(castle.isCharacterInZone(player)).as("is out").isFalse();
-                final CharacterEntity saved = player.characterRow();
-                assertThat(castle.isInsideZone(saved.x(), saved.y(), saved.z()))
-                        .as("is saved inside")
-                        .isFalse();
+                    assertThat(player.getInstanceId()).isZero();
+                    assertThat(castle.isCharacterInZone(player)).as("is out").isFalse();
+                    final CharacterEntity saved = player.characterRow();
+                    assertThat(distance(new Location(saved.x(), saved.y(), saved.z()), sentTo))
+                            .as("is saved so far from where it was sent")
+                            .isLessThan(FAR);
+                } finally {
+                    PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED = anyPoint;
+                }
                 return null;
             });
+        }
+
+        private static double distance(Location one, Location other) {
+            return Math.hypot(one.getX() - other.getX(), one.getY() - other.getY());
         }
 
         @Test
