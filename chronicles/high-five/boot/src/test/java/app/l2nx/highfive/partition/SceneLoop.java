@@ -5,6 +5,7 @@
 package app.l2nx.highfive.partition;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.EngineProperties;
@@ -30,6 +31,14 @@ import org.springframework.transaction.PlatformTransactionManager;
  * scene repeats itself. Only inside a task of the server's loop, which waits meanwhile; nothing is saved.
  */
 public final class SceneLoop {
+    // One for all scenes: it makes a TransactionTemplate, and that asks for its logger each time, on the loop the
+    // scenes run on.
+    private static final AggregateWriter WITHOUT_A_DATABASE = new AggregateWriter(
+            mock(JdbcTemplate.class, withSettings().stubOnly()),
+            mock(PlatformTransactionManager.class, withSettings().stubOnly()),
+            Runnable::run,
+            new SimpleMeterRegistry());
+
     private SceneLoop() {}
 
     /** How much one pass may do. The budgets are real time, whatever clock the scene has. */
@@ -112,10 +121,8 @@ public final class SceneLoop {
 
     private static void installWriteBehind(Loop loop, List<Aggregate> aggregates) {
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-        final AggregateWriter writer = new AggregateWriter(
-                mock(JdbcTemplate.class), mock(PlatformTransactionManager.class), Runnable::run, registry);
         WorldPartition.install(new WriteBehind(
-                writer,
+                WITHOUT_A_DATABASE,
                 WorldPartition.inFlightAggregates(),
                 loop,
                 Duration.ofDays(365_000),
