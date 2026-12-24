@@ -52,6 +52,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.List;
@@ -312,7 +313,7 @@ public abstract class AbstractOlympiadGame {
                 }
             }
 
-            player.sendSkillList();
+            SkillList.showSoon(player);
             player.tell(CooldownsShown.of(player));
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
@@ -402,7 +403,7 @@ public abstract class AbstractOlympiadGame {
                     }
                 }
 
-                player.sendSkillList();
+                SkillList.showSoon(player);
             }
 
             // heal again after adding clan skills

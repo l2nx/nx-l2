@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ public final class GradePenalty {
         add(penalties, CommonSkill.WEAPON_GRADE_PENALTY, weapon - free);
         add(penalties, CommonSkill.ARMOR_GRADE_PENALTY, armour - free);
         if (Skills.grant(player, SkillSource.GRADE_PENALTY, penalties)) {
-            player.sendSkillList();
+            SkillList.showSoon(player);
             player.showStatusIcons();
         }
     }

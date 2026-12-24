@@ -15,6 +15,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.List;
@@ -98,7 +99,7 @@ enum GameMasterStates {
 
     private static void removeSkills(Player player) {
         if (Skills.revoke(player, SkillSource.GAME_MASTER)) {
-            player.sendSkillList();
+            SkillList.showSoon(player);
         }
     }
 }

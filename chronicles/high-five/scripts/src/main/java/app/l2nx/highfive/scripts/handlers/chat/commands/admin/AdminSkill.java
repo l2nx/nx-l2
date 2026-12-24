@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -178,7 +179,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
             activeChar.sendSysMessage("You have removed all skills from " + player.getName() + ".");
             player.sendMessage("Admin removed all skills from you.");
-            player.sendSkillList();
+            SkillList.showSoon(player);
             player.broadcastUserInfo();
         } else if (command.startsWith("admin_add_clan_skill")) {
             try {
@@ -194,7 +195,7 @@ public class AdminSkill implements IAdminCommandHandler {
             final Skill skill = SkillData.getInstance().getSkill(id, level);
             ValueDeed.changes(activeChar);
             Skills.add(activeChar, SkillSource.GAME_MASTER, skill);
-            activeChar.sendSkillList();
+            SkillList.showSoon(activeChar);
             activeChar.sendSysMessage("You added yourself skill " + skill.getName() + "(" + id + ") level " + level);
         }
 
@@ -219,7 +220,7 @@ public class AdminSkill implements IAdminCommandHandler {
         ValueDeed.changes(player);
         activeChar.sendSysMessage("You gave " + player.giveAvailableSkills(includeByFs, true, includeRequiredItems)
                 + " skills to " + player.getName());
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 
     /**
@@ -257,7 +258,7 @@ public class AdminSkill implements IAdminCommandHandler {
         // Notify target and active char.
         clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         for (Player member : clan.getOnlineMembers(0)) {
-            member.sendSkillList();
+            SkillList.showSoon(member);
         }
 
         activeChar.sendSysMessage(
@@ -527,7 +528,7 @@ public class AdminSkill implements IAdminCommandHandler {
             learnInstead(activeChar, learnedBy(player));
 
             activeChar.sendSysMessage("You now have all the skills of " + player.getName() + ".");
-            activeChar.sendSkillList();
+            SkillList.showSoon(activeChar);
         }
 
         showMainPage(activeChar);
@@ -561,8 +562,8 @@ public class AdminSkill implements IAdminCommandHandler {
             player.sendMessage("[GM]" + activeChar.getName() + " updated your skills.");
             activeChar.sendSysMessage("You now have all your skills back.");
             adminSkills = null;
-            activeChar.sendSkillList();
-            player.sendSkillList();
+            SkillList.showSoon(activeChar);
+            SkillList.showSoon(player);
         }
 
         showMainPage(activeChar);
@@ -599,11 +600,11 @@ public class AdminSkill implements IAdminCommandHandler {
                 player.sendMessage("Admin gave you the skill " + name + ".");
                 ValueDeed.changes(player);
                 LearnedSkills.learn(player, skill);
-                player.sendSkillList();
+                SkillList.showSoon(player);
 
                 // Admin info.
                 activeChar.sendSysMessage("You gave the skill " + name + " to " + player.getName() + ".");
-                activeChar.sendSkillList();
+                SkillList.showSoon(activeChar);
             } else {
                 activeChar.sendSysMessage("Error: there is no such skill.");
             }
@@ -629,7 +630,7 @@ public class AdminSkill implements IAdminCommandHandler {
 
             // Admin information
             activeChar.sendSysMessage("You removed the skill " + skillname + " from " + player.getName() + ".");
-            activeChar.sendSkillList();
+            SkillList.showSoon(activeChar);
         } else {
             activeChar.sendSysMessage("Error: there is no such skill.");
         }
@@ -677,7 +678,7 @@ public class AdminSkill implements IAdminCommandHandler {
         activeChar.sendSysMessage("You gave the Clan Skill: " + skillname + " to the clan " + clan.getName() + ".");
         clan.broadcastToOnlineMembers(ClanSkillsShown.of(clan));
         for (Player member : clan.getOnlineMembers(0)) {
-            member.sendSkillList();
+            SkillList.showSoon(member);
         }
 
         showMainPage(activeChar);

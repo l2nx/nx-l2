@@ -51,6 +51,7 @@ import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.LearnPrice;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
@@ -239,7 +240,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
                 .skill(skill.getId(), skill.getLevel())
                 .build());
         player.tell(SkillLearned.INSTANCE);
-        player.sendSkillList();
+        SkillList.showSoon(player);
         Shortcuts.changeSkillLevel(player, skill.getId(), skill.getLevel());
         learning.show(player, kind);
 

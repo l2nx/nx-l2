@@ -50,6 +50,7 @@ import app.l2nx.highfive.mount.view.MountChanged;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.LocationUtil;
@@ -220,7 +221,7 @@ public final class Mounts {
         if (ride.type == MountType.WYVERN) {
             player.setFlying(true);
             Skills.grant(player, SkillSource.MOUNT, List.of(CommonSkill.WYVERN_BREATH.getSkill()));
-            player.sendSkillList();
+            SkillList.showSoon(player);
         }
         return ride;
     }
@@ -280,7 +281,7 @@ public final class Mounts {
         if (ride.type == MountType.WYVERN) {
             Skills.revoke(player, SkillSource.MOUNT);
             player.setFlying(false);
-            player.sendSkillList();
+            SkillList.showSoon(player);
         }
     }
 

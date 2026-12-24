@@ -26,7 +26,7 @@ public class ItemSkillGrants implements ItemSkills {
         final Map<Integer, Skill> before =
                 given.putOn().isEmpty() || given.anew() ? Map.of() : Skills.from(player, source);
         if (Skills.grant(player, source, given.skills())) {
-            player.sendSkillList();
+            SkillList.showSoon(player);
         }
         if (!given.putOn().isEmpty()) {
             delayNew(player, given.putOn(), before, Skills.from(player, source));
