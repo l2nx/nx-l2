@@ -479,7 +479,7 @@ public class PlayerConfig {
         DISCONNECT_AFTER_DEATH = config.getBoolean("DisconnectAfterDeath", true);
         PARTY_XP_CUTOFF_METHOD = Enum.valueOf(
                 PartyExpType.class,
-                config.getString("PartyXpCutoffMethod", "LEVEL").toUpperCase(Locale.ROOT));
+                config.getString("PartyXpCutoffMethod", "HIGHFIVE").toUpperCase(Locale.ROOT));
         PARTY_XP_CUTOFF_PERCENT = config.getDouble("PartyXpCutoffPercent", 3);
         PARTY_XP_CUTOFF_LEVEL = config.getInt("PartyXpCutoffLevel", 20);
         final String[] gaps =

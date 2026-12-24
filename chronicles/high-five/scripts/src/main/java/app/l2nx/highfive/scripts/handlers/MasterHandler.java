@@ -23,6 +23,7 @@ import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.ChatModerationConfig;
+import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
@@ -502,7 +503,7 @@ public class MasterHandler {
         {
             // TODO: Add configuration options for this voiced commands.
             // CastleHandler.class,
-            ExperienceGain.class,
+            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND ? ExperienceGain.class : null,
             WeddingConfig.ALLOW_WEDDING ? Wedding.class : null,
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,

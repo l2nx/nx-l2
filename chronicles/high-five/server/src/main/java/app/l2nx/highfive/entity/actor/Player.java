@@ -67,6 +67,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -2478,7 +2479,8 @@ public class Player extends Playable {
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
-        if (character.expGainOff()) {
+        // Without the command nobody could ever switch it on again.
+        if (character.expGainOff() && ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND) {
             ExperienceSwitch.turnOff(player);
         }
 
