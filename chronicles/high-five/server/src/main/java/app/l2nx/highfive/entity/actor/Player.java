@@ -289,6 +289,7 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import app.l2nx.highfive.teleport.view.ObservationEnded;
 import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.trade.BuffSales;
@@ -2580,6 +2581,7 @@ public class Player extends Playable {
             faction = null;
         }
 
+        final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : this);
         return CharacterEntity.builder()
                 .id(characterId)
                 .accountId(accountId)
@@ -2603,9 +2605,9 @@ public class Player extends Playable {
                 .currentCp((int) Math.round(getCurrentCp()))
                 .maxMp(getMaxMp())
                 .currentMp((int) Math.round(getCurrentMp()))
-                .x(observerMode ? lastLocation.getX() : getX())
-                .y(observerMode ? lastLocation.getY() : getY())
-                .z(observerMode ? lastLocation.getZ() : getZ())
+                .x(place.getX())
+                .y(place.getY())
+                .z(place.getZ())
                 .heading(getHeading())
                 .karma(getKarma())
                 .fame(fame)
