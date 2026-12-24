@@ -73,6 +73,37 @@ final class Viewers {
         }
     }
 
+    /**
+     * Those chosen and nobody else. Only who comes and who goes is changed: from one choice of a crowd to the next that is a
+     * few of hundreds, and a list made anew makes the ports of all its groups anew, for the next broadcast.
+     *
+     * @param chosen each once
+     */
+    void become(Iterable<Player> chosen) {
+        final BitSet now = new BitSet();
+        collectNumbers(now);
+        final BitSet next = new BitSet();
+        for (Player viewer : chosen) {
+            next.set(numberOf(viewer));
+        }
+        if (now.equals(next)) {
+            return;
+        }
+        // First who comes: a group that nobody is left in loses its port.
+        for (Player viewer : chosen) {
+            if (!now.get(numberOf(viewer))) {
+                add(viewer, viewer.clientView().lane());
+            }
+        }
+        final List<Player> gone = new ArrayList<>();
+        forEach(viewer -> {
+            if (!next.get(numberOf(viewer))) {
+                gone.add(viewer);
+            }
+        });
+        gone.forEach(viewer -> remove(viewer, viewer.clientView().lane()));
+    }
+
     /** @param lane the one the viewer was added with: a player that leaves has no client to ask any more */
     void remove(Player viewer, Lane lane) {
         if (crowd != null) {

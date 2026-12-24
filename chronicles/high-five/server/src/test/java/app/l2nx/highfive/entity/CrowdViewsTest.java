@@ -38,6 +38,8 @@ import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameClientAdapter;
+import app.l2nx.highfive.network.GameClientGroup;
+import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
@@ -61,6 +63,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -664,6 +667,36 @@ class CrowdViewsTest {
     }
 
     /** The first message builds the group of its viewers, and one of them may have no client any more. */
+    /**
+     * The lists of viewers find somebody in its group by this, and those of a crowd change only who comes and goes: whoever stays has
+     * to stay in the same group. A player that comes back with another client is another player, with a view of its own.
+     */
+    @Test
+    void lane_shouldStayTheFirstOne_whateverClientThePlayerHasLater() {
+        connections = new CrowdConnections(new StubAdapter("stub", 267), 267, 2);
+        final Player viewer = crowd(3).get(1);
+        final Lane first =
+                WorldLoopExtension.callInPass(() -> viewer.clientView().lane());
+        final ClientPort other = Stream.generate(() -> new GameClientAdapter(connections.connect()))
+                .filter(port -> !GameClientGroup.laneOf(port).equals(first))
+                .findFirst()
+                .orElseThrow();
+        final GameClient client = mock(GameClient.class, withSettings().stubOnly());
+        when(client.port()).thenReturn(other);
+        when(client.session()).thenReturn(session);
+
+        WorldLoopExtension.runInPass(() -> {
+            leave(viewer);
+            ReflectionTestUtils.setField(viewer, "client", client);
+            enter(viewer);
+        });
+
+        assertThat(WorldLoopExtension.callInPass(() -> viewer.clientView().isEmpty()))
+                .isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> viewer.clientView().lane()))
+                .isEqualTo(first);
+    }
+
     @Test
     void broadcast_shouldReachTheOthers_whenOneOfThemHasLostItsClientAndLeavesInTurns() {
         connections = new CrowdConnections(new StubAdapter("stub", 267), 267, 1);
