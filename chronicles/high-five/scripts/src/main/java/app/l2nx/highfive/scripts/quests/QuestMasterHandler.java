@@ -201,20 +201,15 @@ import app.l2nx.highfive.scripts.quests.Q00252_ItSmellsDelicious.Q00252_ItSmells
 import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy;
-import app.l2nx.highfive.scripts.quests.Q00258_BringWolfPelts.Q00258_BringWolfPelts;
 import app.l2nx.highfive.scripts.quests.Q00259_RequestFromTheFarmOwner.Q00259_RequestFromTheFarmOwner;
 import app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream;
-import app.l2nx.highfive.scripts.quests.Q00263_OrcSubjugation.Q00263_OrcSubjugation;
-import app.l2nx.highfive.scripts.quests.Q00264_KeenClaws.Q00264_KeenClaws;
 import app.l2nx.highfive.scripts.quests.Q00265_BondsOfSlavery.Q00265_BondsOfSlavery;
-import app.l2nx.highfive.scripts.quests.Q00266_PleasOfPixies.Q00266_PleasOfPixies;
 import app.l2nx.highfive.scripts.quests.Q00270_TheOneWhoEndsSilence.Q00270_TheOneWhoEndsSilence;
 import app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand.Q00273_InvadersOfTheHolyLand;
 import app.l2nx.highfive.scripts.quests.Q00275_DarkWingedSpies.Q00275_DarkWingedSpies;
 import app.l2nx.highfive.scripts.quests.Q00276_TotemOfTheHestui.Q00276_TotemOfTheHestui;
 import app.l2nx.highfive.scripts.quests.Q00278_HomeSecurity.Q00278_HomeSecurity;
 import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
-import app.l2nx.highfive.scripts.quests.Q00280_TheFoodChain.Q00280_TheFoodChain;
 import app.l2nx.highfive.scripts.quests.Q00281_HeadForTheHills.Q00281_HeadForTheHills;
 import app.l2nx.highfive.scripts.quests.Q00283_TheFewTheProudTheBrave.Q00283_TheFewTheProudTheBrave;
 import app.l2nx.highfive.scripts.quests.Q00287_FiguringItOut.Q00287_FiguringItOut;
@@ -225,8 +220,6 @@ import app.l2nx.highfive.scripts.quests.Q00293_TheHiddenVeins.Q00293_TheHiddenVe
 import app.l2nx.highfive.scripts.quests.Q00296_TarantulasSpiderSilk.Q00296_TarantulasSpiderSilk;
 import app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy.Q00298_LizardmensConspiracy;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
-import app.l2nx.highfive.scripts.quests.Q00300_HuntingLetoLizardman.Q00300_HuntingLetoLizardman;
-import app.l2nx.highfive.scripts.quests.Q00306_CrystalOfFireAndIce.Q00306_CrystalOfFireAndIce;
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00308_ReedFieldMaintenance.Q00308_ReedFieldMaintenance;
 import app.l2nx.highfive.scripts.quests.Q00309_ForAGoodCause.Q00309_ForAGoodCause;
@@ -235,12 +228,8 @@ import app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_Exp
 import app.l2nx.highfive.scripts.quests.Q00312_TakeAdvantageOfTheCrisis.Q00312_TakeAdvantageOfTheCrisis;
 import app.l2nx.highfive.scripts.quests.Q00316_DestroyPlagueCarriers.Q00316_DestroyPlagueCarriers;
 import app.l2nx.highfive.scripts.quests.Q00325_GrimCollector.Q00325_GrimCollector;
-import app.l2nx.highfive.scripts.quests.Q00326_VanquishRemnants.Q00326_VanquishRemnants;
 import app.l2nx.highfive.scripts.quests.Q00327_RecoverTheFarmland.Q00327_RecoverTheFarmland;
-import app.l2nx.highfive.scripts.quests.Q00328_SenseForBusiness.Q00328_SenseForBusiness;
-import app.l2nx.highfive.scripts.quests.Q00329_CuriosityOfADwarf.Q00329_CuriosityOfADwarf;
 import app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste.Q00330_AdeptOfTaste;
-import app.l2nx.highfive.scripts.quests.Q00331_ArrowOfVengeance.Q00331_ArrowOfVengeance;
 import app.l2nx.highfive.scripts.quests.Q00333_HuntOfTheBlackLion.Q00333_HuntOfTheBlackLion;
 import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
 import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
@@ -255,10 +244,7 @@ import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogan
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import app.l2nx.highfive.scripts.quests.Q00351_BlackSwan.Q00351_BlackSwan;
 import app.l2nx.highfive.scripts.quests.Q00352_HelpRoodRaiseANewPet.Q00352_HelpRoodRaiseANewPet;
-import app.l2nx.highfive.scripts.quests.Q00354_ConquestOfAlligatorIsland.Q00354_ConquestOfAlligatorIsland;
 import app.l2nx.highfive.scripts.quests.Q00355_FamilyHonor.Q00355_FamilyHonor;
-import app.l2nx.highfive.scripts.quests.Q00356_DigUpTheSeaOfSpores.Q00356_DigUpTheSeaOfSpores;
-import app.l2nx.highfive.scripts.quests.Q00357_WarehouseKeepersAmbition.Q00357_WarehouseKeepersAmbition;
 import app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman.Q00359_ForASleeplessDeadman;
 import app.l2nx.highfive.scripts.quests.Q00360_PlunderTheirSupplies.Q00360_PlunderTheirSupplies;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
@@ -321,7 +307,6 @@ import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderF
 import app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter.Q00551_OlympiadStarter;
 import app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran.Q00552_OlympiadVeteran;
 import app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated.Q00553_OlympiadUndefeated;
-import app.l2nx.highfive.scripts.quests.Q00601_WatchingEyes.Q00601_WatchingEyes;
 import app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1.Q00603_DaimonTheWhiteEyedPart1;
 import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
 import app.l2nx.highfive.scripts.quests.Q00605_AllianceWithKetraOrcs.Q00605_AllianceWithKetraOrcs;
@@ -336,36 +321,21 @@ import app.l2nx.highfive.scripts.quests.Q00619_RelicsOfTheOldEmpire.Q00619_Relic
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.scripts.quests.Q00621_EggDelivery.Q00621_EggDelivery;
 import app.l2nx.highfive.scripts.quests.Q00622_SpecialtyLiquorDelivery.Q00622_SpecialtyLiquorDelivery;
-import app.l2nx.highfive.scripts.quests.Q00623_TheFinestFood.Q00623_TheFinestFood;
-import app.l2nx.highfive.scripts.quests.Q00624_TheFinestIngredientsPart1.Q00624_TheFinestIngredientsPart1;
 import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
-import app.l2nx.highfive.scripts.quests.Q00626_ADarkTwilight.Q00626_ADarkTwilight;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
-import app.l2nx.highfive.scripts.quests.Q00628_HuntGoldenRam.Q00628_HuntGoldenRam;
-import app.l2nx.highfive.scripts.quests.Q00629_CleanUpTheSwampOfScreams.Q00629_CleanUpTheSwampOfScreams;
-import app.l2nx.highfive.scripts.quests.Q00631_DeliciousTopChoiceMeat.Q00631_DeliciousTopChoiceMeat;
 import app.l2nx.highfive.scripts.quests.Q00632_NecromancersRequest.Q00632_NecromancersRequest;
-import app.l2nx.highfive.scripts.quests.Q00633_InTheForgottenVillage.Q00633_InTheForgottenVillage;
-import app.l2nx.highfive.scripts.quests.Q00634_InSearchOfFragmentsOfDimension.Q00634_InSearchOfFragmentsOfDimension;
 import app.l2nx.highfive.scripts.quests.Q00635_IntoTheDimensionalRift.Q00635_IntoTheDimensionalRift;
 import app.l2nx.highfive.scripts.quests.Q00636_TruthBeyond.Q00636_TruthBeyond;
-import app.l2nx.highfive.scripts.quests.Q00637_ThroughOnceMore.Q00637_ThroughOnceMore;
-import app.l2nx.highfive.scripts.quests.Q00638_SeekersOfTheHolyGrail.Q00638_SeekersOfTheHolyGrail;
 import app.l2nx.highfive.scripts.quests.Q00639_GuardiansOfTheHolyGrail.Q00639_GuardiansOfTheHolyGrail;
-import app.l2nx.highfive.scripts.quests.Q00640_TheZeroHour.Q00640_TheZeroHour;
 import app.l2nx.highfive.scripts.quests.Q00641_AttackSailren.Q00641_AttackSailren;
-import app.l2nx.highfive.scripts.quests.Q00642_APowerfulPrimevalCreature.Q00642_APowerfulPrimevalCreature;
 import app.l2nx.highfive.scripts.quests.Q00643_RiseAndFallOfTheElrokiTribe.Q00643_RiseAndFallOfTheElrokiTribe;
-import app.l2nx.highfive.scripts.quests.Q00644_GraveRobberAnnihilation.Q00644_GraveRobberAnnihilation;
 import app.l2nx.highfive.scripts.quests.Q00646_SignsOfRevolt.Q00646_SignsOfRevolt;
-import app.l2nx.highfive.scripts.quests.Q00647_InfluxOfMachines.Q00647_InfluxOfMachines;
 import app.l2nx.highfive.scripts.quests.Q00648_AnIceMerchantsDream.Q00648_AnIceMerchantsDream;
 import app.l2nx.highfive.scripts.quests.Q00651_RunawayYouth.Q00651_RunawayYouth;
 import app.l2nx.highfive.scripts.quests.Q00652_AnAgedExAdventurer.Q00652_AnAgedExAdventurer;
 import app.l2nx.highfive.scripts.quests.Q00653_WildMaiden.Q00653_WildMaiden;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00660_AidingTheFloranVillage.Q00660_AidingTheFloranVillage;
-import app.l2nx.highfive.scripts.quests.Q00661_MakingTheHarvestGroundsSafe.Q00661_MakingTheHarvestGroundsSafe;
 import app.l2nx.highfive.scripts.quests.Q00662_AGameOfCards.Q00662_AGameOfCards;
 import app.l2nx.highfive.scripts.quests.Q00663_SeductiveWhispers.Q00663_SeductiveWhispers;
 import app.l2nx.highfive.scripts.quests.Q00688_DefeatTheElrokianRaiders.Q00688_DefeatTheElrokianRaiders;
@@ -614,20 +584,15 @@ public class QuestMasterHandler {
         Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,
         Q00257_TheGuardIsBusy.class,
-        Q00258_BringWolfPelts.class,
         Q00259_RequestFromTheFarmOwner.class,
         Q00261_CollectorsDream.class,
-        Q00263_OrcSubjugation.class,
-        Q00264_KeenClaws.class,
         Q00265_BondsOfSlavery.class,
-        Q00266_PleasOfPixies.class,
         Q00270_TheOneWhoEndsSilence.class,
         Q00273_InvadersOfTheHolyLand.class,
         Q00275_DarkWingedSpies.class,
         Q00276_TotemOfTheHestui.class,
         Q00278_HomeSecurity.class,
         Q00279_TargetOfOpportunity.class,
-        Q00280_TheFoodChain.class,
         Q00281_HeadForTheHills.class,
         Q00283_TheFewTheProudTheBrave.class,
         Q00287_FiguringItOut.class,
@@ -638,8 +603,6 @@ public class QuestMasterHandler {
         Q00296_TarantulasSpiderSilk.class,
         Q00298_LizardmensConspiracy.class,
         Q00299_GatherIngredientsForPie.class,
-        Q00300_HuntingLetoLizardman.class,
-        Q00306_CrystalOfFireAndIce.class,
         Q00307_ControlDeviceOfTheGiants.class,
         Q00308_ReedFieldMaintenance.class,
         Q00309_ForAGoodCause.class,
@@ -648,12 +611,8 @@ public class QuestMasterHandler {
         Q00312_TakeAdvantageOfTheCrisis.class,
         Q00316_DestroyPlagueCarriers.class,
         Q00325_GrimCollector.class,
-        Q00326_VanquishRemnants.class,
         Q00327_RecoverTheFarmland.class,
-        Q00328_SenseForBusiness.class,
-        Q00329_CuriosityOfADwarf.class,
         Q00330_AdeptOfTaste.class,
-        Q00331_ArrowOfVengeance.class,
         Q00333_HuntOfTheBlackLion.class,
         Q00334_TheWishingPotion.class,
         Q00335_TheSongOfTheHunter.class,
@@ -668,10 +627,7 @@ public class QuestMasterHandler {
         Q00350_EnhanceYourWeapon.class,
         Q00351_BlackSwan.class,
         Q00352_HelpRoodRaiseANewPet.class,
-        Q00354_ConquestOfAlligatorIsland.class,
         Q00355_FamilyHonor.class,
-        Q00356_DigUpTheSeaOfSpores.class,
-        Q00357_WarehouseKeepersAmbition.class,
         Q00359_ForASleeplessDeadman.class,
         Q00360_PlunderTheirSupplies.class,
         Q00362_BardsMandolin.class,
@@ -734,7 +690,6 @@ public class QuestMasterHandler {
         Q00551_OlympiadStarter.class,
         Q00552_OlympiadVeteran.class,
         Q00553_OlympiadUndefeated.class,
-        Q00601_WatchingEyes.class,
         Q00603_DaimonTheWhiteEyedPart1.class,
         Q00604_DaimonTheWhiteEyedPart2.class,
         Q00605_AllianceWithKetraOrcs.class,
@@ -749,36 +704,21 @@ public class QuestMasterHandler {
         Q00620_FourGoblets.class,
         Q00621_EggDelivery.class,
         Q00622_SpecialtyLiquorDelivery.class,
-        Q00623_TheFinestFood.class,
-        Q00624_TheFinestIngredientsPart1.class,
         Q00625_TheFinestIngredientsPart2.class,
-        Q00626_ADarkTwilight.class,
         Q00627_HeartInSearchOfPower.class,
-        Q00628_HuntGoldenRam.class,
-        Q00629_CleanUpTheSwampOfScreams.class,
-        Q00631_DeliciousTopChoiceMeat.class,
         Q00632_NecromancersRequest.class,
-        Q00633_InTheForgottenVillage.class,
-        Q00634_InSearchOfFragmentsOfDimension.class,
         Q00635_IntoTheDimensionalRift.class,
         Q00636_TruthBeyond.class,
-        Q00637_ThroughOnceMore.class,
-        Q00638_SeekersOfTheHolyGrail.class,
         Q00639_GuardiansOfTheHolyGrail.class,
-        Q00640_TheZeroHour.class,
         Q00641_AttackSailren.class,
-        Q00642_APowerfulPrimevalCreature.class,
         Q00643_RiseAndFallOfTheElrokiTribe.class,
-        Q00644_GraveRobberAnnihilation.class,
         Q00646_SignsOfRevolt.class,
-        Q00647_InfluxOfMachines.class,
         Q00648_AnIceMerchantsDream.class,
         Q00651_RunawayYouth.class,
         Q00652_AnAgedExAdventurer.class,
         Q00653_WildMaiden.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00660_AidingTheFloranVillage.class,
-        Q00661_MakingTheHarvestGroundsSafe.class,
         Q00662_AGameOfCards.class,
         Q00663_SeductiveWhispers.class,
         Q00688_DefeatTheElrokianRaiders.class,

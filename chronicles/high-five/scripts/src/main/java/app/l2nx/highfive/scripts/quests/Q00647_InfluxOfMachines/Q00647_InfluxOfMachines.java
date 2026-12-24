@@ -19,42 +19,44 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00647_InfluxOfMachines;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Influx of Machines (647)
  * @author malyelfik
  */
-public class Q00647_InfluxOfMachines extends Quest {
+@RequiredArgsConstructor
+public final class Q00647_InfluxOfMachines implements Script {
     // NPC
     private static final int GUTENHAGEN = 32069;
 
     // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_A_FRAGMENT = Map.ofEntries(
+            Map.entry(22801, 0.280), // Cruel Pincer Golem
+            Map.entry(22802, 0.227), // Cruel Pincer Golem
+            Map.entry(22803, 0.286), // Cruel Pincer Golem
+            Map.entry(22804, 0.288), // Horrifying Jackhammer Golem
+            Map.entry(22805, 0.235), // Horrifying Jackhammer Golem
+            Map.entry(22806, 0.295), // Horrifying Jackhammer Golem
+            Map.entry(22807, 0.273), // Scout-type Golem No. 28
+            Map.entry(22808, 0.143), // Scout-type Golem No. 2
+            Map.entry(22809, 0.629), // Guard Golem
+            Map.entry(22810, 0.465), // Micro Scout Golem
+            Map.entry(22811, 0.849), // Great Chaos Golem
+            Map.entry(22812, 0.463)); // Boom Golem
 
-    static {
-        MOBS.put(22801, 280); // Cruel Pincer Golem
-        MOBS.put(22802, 227); // Cruel Pincer Golem
-        MOBS.put(22803, 286); // Cruel Pincer Golem
-        MOBS.put(22804, 288); // Horrifying Jackhammer Golem
-        MOBS.put(22805, 235); // Horrifying Jackhammer Golem
-        MOBS.put(22806, 295); // Horrifying Jackhammer Golem
-        MOBS.put(22807, 273); // Scout-type Golem No. 28
-        MOBS.put(22808, 143); // Scout-type Golem No. 2
-        MOBS.put(22809, 629); // Guard Golem
-        MOBS.put(22810, 465); // Micro Scout Golem
-        MOBS.put(22811, 849); // Great Chaos Golem
-        MOBS.put(22812, 463); // Boom Golem
-    }
-
-    // Item
+    // Items
     private static final int BROKEN_GOLEM_FRAGMENT = 15521;
     private static final int[] RECIPES = {
         6881, // Recipe: Forgotten Blade (60%)
@@ -73,78 +75,54 @@ public class Q00647_InfluxOfMachines extends Quest {
     private static final int MIN_LEVEL = 70;
     private static final int FRAGMENT_COUNT = 500;
 
-    public Q00647_InfluxOfMachines() {
-        super(647);
-        addStartNpc(GUTENHAGEN);
-        addTalkId(GUTENHAGEN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(BROKEN_GOLEM_FRAGMENT);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 647).items(BROKEN_GOLEM_FRAGMENT);
 
-        String htmltext = null;
-        switch (event) {
-            case "32069-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32069-06.html": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT)) {
-                    giveItems(player, getRandomEntry(RECIPES), 1);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "32069-07.html";
-                }
-                break;
-            }
-        }
+        quest.start(GUTENHAGEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32069-02.htm")
+                .offer("32069-01.htm")
+                .accept("32069-03.htm");
+        quest.talk(GUTENHAGEN).atStep(COLLECT).open("32069-04.html");
+        quest.talk(GUTENHAGEN).atStep(RETURN).run(this::report);
+        quest.link(GUTENHAGEN, "32069-06.html").atAnyStep().run(this::reward);
 
-        return htmltext;
+        CHANCES_OF_A_FRAGMENT.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs != null) {
-            final Player member = qs.getPlayer();
-            if (qs.isCond(1) && (getRandom(1000) < MOBS.get(npc.getId()))) {
-                collectItems(member, BROKEN_GOLEM_FRAGMENT, 1);
-                if (getQuestItemsCount(member, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BROKEN_GOLEM_FRAGMENT, 1, FRAGMENT_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32069-01.htm" : "32069-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "32069-04.html";
-                } else if (qs.isCond(2) && (getQuestItemsCount(player, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT)) {
-                    htmltext = "32069-05.html";
-                }
-                break;
-            }
+    private void report(QuestTalk talk) {
+        if (hasTheFragments(talk.player())) {
+            talk.open("32069-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (!click.progress().isAtStep(RETURN) || !hasTheFragments(click.player())) {
+            click.open("32069-07.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), RECIPES[ClockBridge.random().nextInt(RECIPES.length)], 1);
+        click.progress().finishRepeatable();
+        click.open("32069-06.html");
+    }
+
+    private boolean hasTheFragments(Player player) {
+        return items.count(player, BROKEN_GOLEM_FRAGMENT) >= FRAGMENT_COUNT;
     }
 }

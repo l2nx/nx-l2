@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00628_HuntGoldenRam;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Hunt of the Golden Ram Mercenary Force (628)
  * @author netvirus, Zoey76
  */
-public class Q00628_HuntGoldenRam extends Quest {
+@RequiredArgsConstructor
+public final class Q00628_HuntGoldenRam implements Script {
     // NPCs
     private static final int KAHMAN = 31554;
 
@@ -46,146 +50,124 @@ public class Q00628_HuntGoldenRam extends Quest {
     private static final int REQUIRED_ITEM_COUNT = 100;
     private static final int MIN_LEVEL = 66;
 
-    // Mobs
-    private static final Map<Integer, ItemChanceHolder> MOBS_DROP_CHANCES = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_SPLINTER_CHITIN = Map.of(
+            21508, 0.5, // splinter_stakato
+            21509, 0.43, // splinter_stakato_worker
+            21510, 0.521, // splinter_stakato_soldier
+            21511, 0.575, // splinter_stakato_drone
+            21512, 0.746); // splinter_stakato_drone_a
+    private static final Map<Integer, Double> CHANCES_OF_NEEDLE_CHITIN = Map.of(
+            21513, 0.5, // needle_stakato
+            21514, 0.43, // needle_stakato_worker
+            21515, 0.52, // needle_stakato_soldier
+            21516, 0.531, // needle_stakato_drone
+            21517, 0.744); // needle_stakato_drone_a
 
-    static {
-        MOBS_DROP_CHANCES.put(21508, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.500, 1)); // splinter_stakato
-        MOBS_DROP_CHANCES.put(
-                21509, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.430, 1)); // splinter_stakato_worker
-        MOBS_DROP_CHANCES.put(
-                21510, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.521, 1)); // splinter_stakato_soldier
-        MOBS_DROP_CHANCES.put(21511, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.575, 1)); // splinter_stakato_drone
-        MOBS_DROP_CHANCES.put(
-                21512, new ItemChanceHolder(SPLINTER_STAKATO_CHITIN, 0.746, 1)); // splinter_stakato_drone_a
-        MOBS_DROP_CHANCES.put(21513, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.500, 2)); // needle_stakato
-        MOBS_DROP_CHANCES.put(21514, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.430, 2)); // needle_stakato_worker
-        MOBS_DROP_CHANCES.put(21515, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.520, 2)); // needle_stakato_soldier
-        MOBS_DROP_CHANCES.put(21516, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.531, 2)); // needle_stakato_drone
-        MOBS_DROP_CHANCES.put(21517, new ItemChanceHolder(NEEDLE_STAKATO_CHITIN, 0.744, 2)); // needle_stakato_drone_a
-    }
+    private static final int RECRUIT_TEST = 1;
+    private static final int SOLDIER_TEST = 2;
+    private static final int SOLDIER = 3;
 
-    public Q00628_HuntGoldenRam() {
-        super(628);
-        addStartNpc(KAHMAN);
-        addTalkId(KAHMAN);
-        addKillId(MOBS_DROP_CHANCES.keySet());
-        registerQuestItems(SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 628).items(SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN);
 
-        switch (event) {
-            case "accept": {
-                if (qs.isCreated() && (player.getLevel() >= MIN_LEVEL)) {
-                    qs.startQuest();
-                    if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER)) {
-                        qs.setCond(3);
-                        htmltext = "31554-05.htm";
-                    } else if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT)) {
-                        qs.setCond(2);
-                        htmltext = "31554-04.htm";
-                    } else {
-                        htmltext = "31554-03.htm";
+        quest.start(KAHMAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31554-02.htm")
+                .offer("31554-01.htm")
+                .accept("accept", this::welcome);
+        quest.talk(KAHMAN).atStep(RECRUIT_TEST).run(this::showRecruitTest);
+        quest.talk(KAHMAN).atStep(SOLDIER_TEST).run(this::checkSoldierTest);
+        quest.talk(KAHMAN).atStep(SOLDIER).run(this::greetSoldier);
+        quest.link(KAHMAN, "31554-08.html").atStep(RECRUIT_TEST).run(this::promoteToRecruit);
+        quest.link(KAHMAN, "31554-12.html", "31554-13.html").atAnyStep().open();
+        quest.link(KAHMAN, "31554-14.html").atAnyStep().run(this::leave);
+
+        // Every member on the quest is in the draw, also one who has no use for the trophy.
+        CHANCES_OF_SPLINTER_CHITIN.forEach((monster, chance) -> quest.kill(monster)
+                .atAnyStep()
+                .byRandomMemberWithKillerLots(1)
+                .run(kill -> {
+                    if (kill.progress().isAtStep(RECRUIT_TEST, SOLDIER_TEST)) {
+                        collect(kill, SPLINTER_STAKATO_CHITIN, chance);
                     }
-                }
-                break;
-            }
-            case "31554-08.html": {
-                if (getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN) >= REQUIRED_ITEM_COUNT) {
-                    giveItems(player, GOLDEN_RAM_BADGE_RECRUIT, 1);
-                    takeItems(player, SPLINTER_STAKATO_CHITIN, -1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31554-12.html":
-            case "31554-13.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31554-14.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+                }));
+        CHANCES_OF_NEEDLE_CHITIN.forEach((monster, chance) -> quest.kill(monster)
+                .atAnyStep()
+                .byRandomMemberWithKillerLots(1)
+                .run(kill -> {
+                    if (kill.progress().isAtStep(SOLDIER_TEST)) {
+                        collect(kill, NEEDLE_STAKATO_CHITIN, chance);
+                    }
+                }));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
-        if ((qs != null) && !qs.isCond(3)) {
-            final ItemChanceHolder item = MOBS_DROP_CHANCES.get(npc.getId());
-            if (item.getCount() <= qs.getCond()) {
-                giveItemRandomly(qs.getPlayer(), npc, item.getId(), 1, REQUIRED_ITEM_COUNT, item.getChance(), true);
-            }
+    private void welcome(QuestClick click) {
+        if (items.has(click.player(), GOLDEN_RAM_BADGE_SOLDIER)) {
+            click.progress().advanceQuietlyTo(SOLDIER);
+            click.open("31554-05.htm");
+        } else if (items.has(click.player(), GOLDEN_RAM_BADGE_RECRUIT)) {
+            click.progress().advanceQuietlyTo(SOLDIER_TEST);
+            click.open("31554-04.htm");
+        } else {
+            click.open("31554-03.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31554-01.htm" : "31554-02.htm");
-                break;
-            }
-            case State.STARTED: {
-                final long itemCountSplinter = getQuestItemsCount(player, SPLINTER_STAKATO_CHITIN);
-                final long itemCountNeedle = getQuestItemsCount(player, NEEDLE_STAKATO_CHITIN);
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT)) {
-                            if ((itemCountSplinter >= REQUIRED_ITEM_COUNT)
-                                    && (itemCountNeedle >= REQUIRED_ITEM_COUNT)) {
-                                takeItems(player, GOLDEN_RAM_BADGE_RECRUIT, -1);
-                                takeItems(player, SPLINTER_STAKATO_CHITIN, -1);
-                                takeItems(player, NEEDLE_STAKATO_CHITIN, -1);
-                                giveItems(player, GOLDEN_RAM_BADGE_SOLDIER, 1);
-                                qs.setCond(3, true);
-                                htmltext = "31554-10.html";
-                            } else {
-                                htmltext = "31554-09.html";
-                            }
-                        } else {
-                            qs.setCond(1);
-                            htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-                        }
-                        break;
-                    }
-                    case 3: {
-                        if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER)) {
-                            htmltext = "31554-11.html";
-                        } else {
-                            qs.setCond(1);
-                            htmltext = ((itemCountSplinter >= REQUIRED_ITEM_COUNT) ? "31554-07.html" : "31554-06.html");
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    private void collect(QuestKill kill, int item, double chance) {
+        items.collect(kill.player(), kill.npc(), item, 1, REQUIRED_ITEM_COUNT, chance);
+    }
 
-        return htmltext;
+    private void showRecruitTest(QuestTalk talk) {
+        talk.open(hasEnough(talk.player(), SPLINTER_STAKATO_CHITIN) ? "31554-07.html" : "31554-06.html");
+    }
+
+    private void checkSoldierTest(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, GOLDEN_RAM_BADGE_RECRUIT)) {
+            startOver(talk);
+        } else if (hasEnough(player, SPLINTER_STAKATO_CHITIN) && hasEnough(player, NEEDLE_STAKATO_CHITIN)) {
+            items.takeAll(player, GOLDEN_RAM_BADGE_RECRUIT, SPLINTER_STAKATO_CHITIN, NEEDLE_STAKATO_CHITIN);
+            items.give(player, GOLDEN_RAM_BADGE_SOLDIER, 1);
+            talk.progress().advanceTo(SOLDIER);
+            talk.open("31554-10.html");
+        } else {
+            talk.open("31554-09.html");
+        }
+    }
+
+    private void greetSoldier(QuestTalk talk) {
+        if (items.has(talk.player(), GOLDEN_RAM_BADGE_SOLDIER)) {
+            talk.open("31554-11.html");
+        } else {
+            startOver(talk);
+        }
+    }
+
+    // The badge of the step is gone.
+    private void startOver(QuestTalk talk) {
+        talk.progress().advanceQuietlyTo(RECRUIT_TEST);
+        showRecruitTest(talk);
+    }
+
+    private void promoteToRecruit(QuestClick click) {
+        if (hasEnough(click.player(), SPLINTER_STAKATO_CHITIN)) {
+            items.give(click.player(), GOLDEN_RAM_BADGE_RECRUIT, 1);
+            items.takeAll(click.player(), SPLINTER_STAKATO_CHITIN);
+            click.progress().advanceTo(SOLDIER_TEST);
+            click.open("31554-08.html");
+        }
+    }
+
+    private void leave(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31554-14.html");
+    }
+
+    private boolean hasEnough(Player player, int item) {
+        return items.count(player, item) >= REQUIRED_ITEM_COUNT;
     }
 }

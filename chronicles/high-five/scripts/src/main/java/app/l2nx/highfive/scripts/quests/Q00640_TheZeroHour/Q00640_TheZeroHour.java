@@ -19,21 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00640_TheZeroHour;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00109_InSearchOfTheNest.Q00109_InSearchOfTheNest;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Zero Hour (640)<br>
  * @author Sacrifice
  */
-public class Q00640_TheZeroHour extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00640_TheZeroHour implements Script {
+    // NPC
     private static final int KAHMAN = 31554;
+
+    // Monsters
     private static final int[] MONSTERS_TO_HUNT = {
         22617, // Spiked Stakato
         22618, // Spiked Stakato Worker
@@ -57,174 +65,67 @@ public class Q00640_TheZeroHour extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 66;
+    private static final int NO_LIMIT = 0;
 
-    public Q00640_TheZeroHour() {
-        super(640);
-        addStartNpc(KAHMAN);
-        addTalkId(KAHMAN);
-        addKillId(MONSTERS_TO_HUNT);
-        registerQuestItems(FANG_OF_STAKATO);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    @Builder(toBuilder = true)
+    private record Reward(int fangs, int itemId, int count) {}
 
-        switch (event) {
-            case "31554-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31554-05.htm": {
-                htmltext = "31554-05.htm";
-                break;
-            }
-            case "31554-08.htm": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "1": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 12) {
-                    takeItems(player, FANG_OF_STAKATO, 12);
-                    rewardItems(player, 4042, 1); // Enria
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "2": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 6) {
-                    takeItems(player, FANG_OF_STAKATO, 6);
-                    rewardItems(player, 4043, 1); // Asofe
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "3": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 6) {
-                    takeItems(player, FANG_OF_STAKATO, 6);
-                    rewardItems(player, 4044, 1); // Thons
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "4": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 81) {
-                    takeItems(player, FANG_OF_STAKATO, 81);
-                    rewardItems(player, 1887, 10); // Varnish of Purity
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "5": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 33) {
-                    takeItems(player, FANG_OF_STAKATO, 33);
-                    rewardItems(player, 1888, 5); // Synthetic Cokes
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "6": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 30) {
-                    takeItems(player, FANG_OF_STAKATO, 30);
-                    rewardItems(player, 1889, 10); // Compound Braid
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "7": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 150) {
-                    takeItems(player, FANG_OF_STAKATO, 150);
-                    rewardItems(player, 5550, 10); // Durable Metal Plate
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "8": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 131) {
-                    takeItems(player, FANG_OF_STAKATO, 131);
-                    rewardItems(player, 1890, 10); // Mithril Alloy
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-            case "9": {
-                if (getQuestItemsCount(player, FANG_OF_STAKATO) >= 123) {
-                    takeItems(player, FANG_OF_STAKATO, 123);
-                    rewardItems(player, 1893, 5); // Oriharukon
-                    htmltext = "31554-09.htm";
-                } else {
-                    htmltext = "31554-07.htm";
-                }
-                break;
-            }
-        }
+    private static final Map<String, Reward> REWARDS = Map.of(
+            "1", Reward.builder().fangs(12).itemId(4042).count(1).build(), // Enria
+            "2", Reward.builder().fangs(6).itemId(4043).count(1).build(), // Asofe
+            "3", Reward.builder().fangs(6).itemId(4044).count(1).build(), // Thons
+            "4", Reward.builder().fangs(81).itemId(1887).count(10).build(), // Varnish of Purity
+            "5", Reward.builder().fangs(33).itemId(1888).count(5).build(), // Synthetic Cokes
+            "6", Reward.builder().fangs(30).itemId(1889).count(10).build(), // Compound Braid
+            "7", Reward.builder().fangs(150).itemId(5550).count(10).build(), // Durable Metal Plate
+            "8", Reward.builder().fangs(131).itemId(1890).count(10).build(), // Mithril Alloy
+            "9", Reward.builder().fangs(123).itemId(1893).count(5).build()); // Oriharukon
 
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmlText = getNoQuestMsg(talker);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 640).items(FANG_OF_STAKATO);
 
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (talker.getLevel() >= MIN_LEVEL) {
-                    final QuestState qs2 = qs.getPlayer().getQuestState(Q00109_InSearchOfTheNest.class.getSimpleName());
-                    if ((qs2 != null) && (qs2.getState() == State.COMPLETED)) {
-                        htmlText = "31554-01.htm";
-                    } else {
-                        htmlText = "31554-10.htm";
-                    }
-                } else {
-                    htmlText = "31554-00.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    if (getQuestItemsCount(talker, FANG_OF_STAKATO) >= 1) {
-                        htmlText = "31554-04.htm";
-                    } else {
-                        htmlText = "31554-03.htm";
-                    }
-                }
-                break;
-            }
-        }
+        quest.start(KAHMAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31554-00.htm")
+                .requires(
+                        player -> quests.of(player, Q00109_InSearchOfTheNest.class)
+                                .isCompleted(),
+                        "31554-10.htm")
+                .offer("31554-01.htm")
+                .accept("31554-02.htm");
+        quest.talk(KAHMAN).atStep(HUNT).run(this::report);
+        quest.link(KAHMAN, "31554-05.htm", "31554-07.htm").atAnyStep().open();
+        quest.link(KAHMAN, "31554-08.htm").atAnyStep().run(this::quit);
+        REWARDS.forEach((event, reward) -> quest.link(KAHMAN, event).atAnyStep().run(click -> exchange(click, reward)));
 
-        return htmlText;
+        quest.kill(MONSTERS_TO_HUNT).atAnyStep().byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
-        if (qs == null) {
+    private void collect(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), FANG_OF_STAKATO, 1, NO_LIMIT);
+    }
+
+    private void report(QuestTalk talk) {
+        talk.open(items.has(talk.player(), FANG_OF_STAKATO) ? "31554-04.htm" : "31554-03.htm");
+    }
+
+    private void exchange(QuestClick click, Reward reward) {
+        if (!items.take(click.player(), FANG_OF_STAKATO, reward.fangs())) {
+            click.open("31554-07.htm");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        collectItems(partyMember, FANG_OF_STAKATO, 1);
-        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        items.reward(click.player(), reward.itemId(), reward.count());
+        click.open("31554-09.htm");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31554-08.htm");
     }
 }

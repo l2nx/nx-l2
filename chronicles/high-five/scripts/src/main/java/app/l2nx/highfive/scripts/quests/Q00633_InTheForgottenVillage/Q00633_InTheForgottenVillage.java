@@ -19,19 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00633_InTheForgottenVillage;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * In The Forgotten Village (633)
  * @author netvirus
  */
-public class Q00633_InTheForgottenVillage extends Quest {
+@RequiredArgsConstructor
+public final class Q00633_InTheForgottenVillage implements Script {
     // NPC
     private static final int MINA = 31388;
 
@@ -41,139 +46,103 @@ public class Q00633_InTheForgottenVillage extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 65;
-    private static final int RIB_BONE_REQUIRED_COUNT = 200;
+    private static final int REQUIRED_BONE_COUNT = 200;
+    private static final int NO_LIMIT = 0;
 
-    // Mobs
-    private static final Map<Integer, ItemChanceHolder> MOBS_DROP_CHANCES = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_BONE = Map.ofEntries(
+            Map.entry(21557, 0.394), // Bone Snatcher
+            Map.entry(21558, 0.394), // Bone Snatcher
+            Map.entry(21559, 0.436), // Bone Maker
+            Map.entry(21560, 0.430), // Bone Shaper
+            Map.entry(21563, 0.436), // Bone Collector
+            Map.entry(21564, 0.414), // Skull Collector
+            Map.entry(21565, 0.420), // Bone Animator
+            Map.entry(21566, 0.460), // Skull Animator
+            Map.entry(21567, 0.549), // Bone Slayer
+            Map.entry(21572, 0.465), // Bone Sweeper
+            Map.entry(21574, 0.586), // Bone Grinder
+            Map.entry(21575, 0.329), // Bone Grinder
+            Map.entry(21580, 0.462), // Bone Caster
+            Map.entry(21581, 0.505), // Bone Puppeteer
+            Map.entry(21583, 0.475), // Bone Scavenger
+            Map.entry(21584, 0.475), // Bone Scavenger
+            Map.entry(21596, 0.543), // Requiem Lord
+            Map.entry(21599, 0.580), // Requiem Priest
+            Map.entry(21601, 0.677)); // Requiem Behemoth
+    private static final Map<Integer, Double> CHANCES_OF_A_LIVER = Map.ofEntries(
+            Map.entry(21553, 0.417), // Trampled Man
+            Map.entry(21554, 0.417), // Trampled Man
+            Map.entry(21561, 0.538), // Sacrificed Man
+            Map.entry(21570, 0.508), // Ghost of Betrayer
+            Map.entry(21578, 0.649), // Behemoth Zombie
+            Map.entry(21597, 0.510), // Requiem Behemoth
+            Map.entry(21598, 0.572), // Requiem Behemoth
+            Map.entry(21600, 0.561)); // Requiem Behemoth
 
-    static {
-        MOBS_DROP_CHANCES.put(21553, new ItemChanceHolder(ZOMBIES_LIVER, 0.417)); // Trampled Man
-        MOBS_DROP_CHANCES.put(21554, new ItemChanceHolder(ZOMBIES_LIVER, 0.417)); // Trampled Man
-        MOBS_DROP_CHANCES.put(21557, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.394)); // Bone Snatcher
-        MOBS_DROP_CHANCES.put(21558, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.394)); // Bone Snatcher
-        MOBS_DROP_CHANCES.put(21559, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.436)); // Bone Maker
-        MOBS_DROP_CHANCES.put(21560, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.430)); // Bone Shaper
-        MOBS_DROP_CHANCES.put(21561, new ItemChanceHolder(ZOMBIES_LIVER, 0.538)); // Sacrificed Man
-        MOBS_DROP_CHANCES.put(21563, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.436)); // Bone Collector
-        MOBS_DROP_CHANCES.put(21564, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.414)); // Skull Collector
-        MOBS_DROP_CHANCES.put(21565, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.420)); // Bone Animator
-        MOBS_DROP_CHANCES.put(21566, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.460)); // Skull Animator
-        MOBS_DROP_CHANCES.put(21567, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.549)); // Bone Slayer
-        MOBS_DROP_CHANCES.put(21570, new ItemChanceHolder(ZOMBIES_LIVER, 0.508)); // Ghost of Betrayer
-        MOBS_DROP_CHANCES.put(21572, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.465)); // Bone Sweeper
-        MOBS_DROP_CHANCES.put(21574, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.586)); // Bone Grinder
-        MOBS_DROP_CHANCES.put(21575, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.329)); // Bone Grinder
-        MOBS_DROP_CHANCES.put(21578, new ItemChanceHolder(ZOMBIES_LIVER, 0.649)); // Behemoth Zombie
-        MOBS_DROP_CHANCES.put(21580, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.462)); // Bone Caster
-        MOBS_DROP_CHANCES.put(21581, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.505)); // Bone Puppeteer
-        MOBS_DROP_CHANCES.put(21583, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.475)); // Bone Scavenger
-        MOBS_DROP_CHANCES.put(21584, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.475)); // Bone Scavenger
-        MOBS_DROP_CHANCES.put(21596, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.543)); // Requiem Lord
-        MOBS_DROP_CHANCES.put(21597, new ItemChanceHolder(ZOMBIES_LIVER, 0.510)); // Requiem Behemoth
-        MOBS_DROP_CHANCES.put(21598, new ItemChanceHolder(ZOMBIES_LIVER, 0.572)); // Requiem Behemoth
-        MOBS_DROP_CHANCES.put(21599, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.580)); // Requiem Priest
-        MOBS_DROP_CHANCES.put(21600, new ItemChanceHolder(ZOMBIES_LIVER, 0.561)); // Requiem Behemoth
-        MOBS_DROP_CHANCES.put(21601, new ItemChanceHolder(RIB_BONE_OF_A_BLACK_MAGUS, 0.677)); // Requiem Behemoth
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00633_InTheForgottenVillage() {
-        super(633);
-        addStartNpc(MINA);
-        addTalkId(MINA);
-        addKillId(MOBS_DROP_CHANCES.keySet());
-        registerQuestItems(RIB_BONE_OF_A_BLACK_MAGUS, ZOMBIES_LIVER);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 633).items(RIB_BONE_OF_A_BLACK_MAGUS, ZOMBIES_LIVER);
 
-        switch (event) {
-            case "31388-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31388-04.html":
-            case "31388-05.html":
-            case "31388-06.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31388-07.html": {
-                if (qs.isCond(2)) {
-                    if (getQuestItemsCount(player, RIB_BONE_OF_A_BLACK_MAGUS) >= RIB_BONE_REQUIRED_COUNT) {
-                        giveAdena(player, 25000, true);
-                        addExpAndSp(player, 305235, 0);
-                        takeItems(player, RIB_BONE_OF_A_BLACK_MAGUS, -1);
-                        qs.setCond(1, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "31388-08.html";
-                    }
-                }
-                break;
-            }
-            case "31388-09.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(MINA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31388-02.htm")
+                .offer("31388-01.htm")
+                .accept("31388-03.htm");
+        quest.talk(MINA).atAnyStep().run(this::report);
+        quest.link(MINA, "31388-04.html", "31388-05.html", "31388-06.html")
+                .atAnyStep()
+                .open();
+        quest.link(MINA, "31388-07.html").atStep(RETURN).run(this::reward);
+        quest.link(MINA, "31388-09.html").atAnyStep().run(this::quit);
 
-        return htmltext;
+        // A member who has all the bones stays in the draw: they still collect livers.
+        CHANCES_OF_A_BONE.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectBone(kill, chance)));
+        CHANCES_OF_A_LIVER.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectLiver(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            final ItemChanceHolder info = MOBS_DROP_CHANCES.get(npc.getId());
-            switch (info.getId()) {
-                case RIB_BONE_OF_A_BLACK_MAGUS: {
-                    if (qs.isCond(1)
-                            && giveItemRandomly(
-                                    qs.getPlayer(),
-                                    npc,
-                                    RIB_BONE_OF_A_BLACK_MAGUS,
-                                    1,
-                                    RIB_BONE_REQUIRED_COUNT,
-                                    info.getChance(),
-                                    true)) {
-                        qs.setCond(2);
-                    }
-                    break;
-                }
-                case ZOMBIES_LIVER: {
-                    giveItemRandomly(qs.getPlayer(), npc, ZOMBIES_LIVER, 1, 0, info.getChance(), true);
-                    break;
-                }
-            }
+    private void collectBone(QuestKill kill, double chance) {
+        if (kill.progress().isAtStep(COLLECT)
+                && items.collect(
+                        kill.player(), kill.npc(), RIB_BONE_OF_A_BLACK_MAGUS, 1, REQUIRED_BONE_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31388-01.htm" : "31388-02.htm");
-        } else if (qs.isStarted()) {
-            htmltext = ((getQuestItemsCount(player, RIB_BONE_OF_A_BLACK_MAGUS) >= RIB_BONE_REQUIRED_COUNT)
-                    ? "31388-04.html"
-                    : "31388-05.html");
+    private void collectLiver(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), ZOMBIES_LIVER, 1, NO_LIMIT, chance);
+    }
+
+    private void report(QuestTalk talk) {
+        talk.open(hasTheBones(talk.player()) ? "31388-04.html" : "31388-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!hasTheBones(click.player())) {
+            click.open("31388-08.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(click.player(), 25000);
+        quests.rewardExperience(click.player(), 305235, 0);
+        items.takeAll(click.player(), RIB_BONE_OF_A_BLACK_MAGUS);
+        click.progress().advanceTo(COLLECT);
+        click.open("31388-07.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31388-09.html");
+    }
+
+    private boolean hasTheBones(Player player) {
+        return items.count(player, RIB_BONE_OF_A_BLACK_MAGUS) >= REQUIRED_BONE_COUNT;
     }
 }
