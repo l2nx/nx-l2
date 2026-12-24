@@ -4,8 +4,11 @@
  */
 package app.l2nx.highfive.reflection;
 
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -15,7 +18,11 @@ import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -45,6 +52,26 @@ public final class ReflectionScope<R> {
     /** @return {@code null} when the reflection has no such NPC any more */
     public Npc find(WorldObject inside, int npcId) {
         return reflectionOf(inside).getNpc(npcId);
+    }
+
+    /** Those who are in the reflection now, not who has left it and may come back. */
+    public List<Player> players(WorldObject inside) {
+        final IntList handles = new IntArrayList();
+        reflectionOf(inside).collectPlayers(handles);
+        return handles.intStream()
+                .mapToObj(World::getPlayer)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    public void openDoor(WorldObject inside, int doorId) {
+        final Door door = reflectionOf(inside).getDoor(doorId);
+        if (door == null) {
+            throw new IllegalStateException("No door " + doorId + " in a reflection of the template " + templateId);
+        }
+        if (!door.isOpen()) {
+            Doors.open(door);
+        }
     }
 
     /** Into the reflection the player already belongs to, or into a new one. */
