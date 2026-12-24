@@ -50,13 +50,11 @@ import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
 
 /**
  * Mithril Mine instance zone.
  * @author Adry_85
  */
-@RequiredArgsConstructor
 public final class MithrilMine implements Script {
     // NPCs
     private static final int KEGOR = 18846;
@@ -91,7 +89,6 @@ public final class MithrilMine implements Script {
     private static final int BLESSING_RANGE = 1_000;
     private static final int UNSHAKABLE_HATE = 999_999;
 
-    private final Reflections reflections;
     private final Quests quests;
     private final Items items;
     private final Timers timers;
@@ -101,7 +98,7 @@ public final class MithrilMine implements Script {
     private final Casting casting;
     private final Speech speech;
 
-    private ReflectionScope<Run> mine;
+    private final ReflectionScope<Run> mine;
 
     /** One player's visit to the mine. */
     private static final class Run {
@@ -113,12 +110,32 @@ public final class MithrilMine implements Script {
         private TimerScope blessings;
     }
 
+    MithrilMine(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Timers timers,
+            Spawns spawns,
+            NpcAi ai,
+            Movements movements,
+            Casting casting,
+            Speech speech) {
+        mine = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.quests = quests;
+        this.items = items;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.ai = ai;
+        this.movements = movements;
+        this.casting = casting;
+        this.speech = speech;
+    }
+
     @Override
     public void register(ScriptRegistration on) {
         on.npc(TARUN, KRUN).talk(this::enter);
-        mine = reflections.define(on, TEMPLATE_ID, Run.class, Run::new);
-        mine.npc(KEGOR).firstTalk(this::greet).talk(this::handOverThePotion).kill(this::kegorDied);
-        mine.npc(MITHRIL_MILLIPEDE).kill(this::millipedeDied);
+        mine.npc(on, KEGOR).firstTalk(this::greet).talk(this::handOverThePotion).kill(this::kegorDied);
+        mine.npc(on, MITHRIL_MILLIPEDE).kill(this::millipedeDied);
     }
 
     private void enter(Talk talk) {
