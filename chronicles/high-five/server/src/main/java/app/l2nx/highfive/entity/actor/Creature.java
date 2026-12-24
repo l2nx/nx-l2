@@ -1733,11 +1733,6 @@ public abstract non-sealed class Creature extends Damageable {
         return Casts.isBreakable(this);
     }
 
-    public boolean isAttackingOrCastingNow() {
-        WorldPartition.assertOwner();
-        return isAttackingNow() || isRangeAttackingNow() || isCastingNow() || isCastingSimultaneouslyNow();
-    }
-
     public boolean isAttackingNow() {
         WorldPartition.assertOwner();
         return Attacks.isAttacking(this);

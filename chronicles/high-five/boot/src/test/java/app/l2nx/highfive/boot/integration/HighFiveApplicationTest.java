@@ -3487,8 +3487,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(StatCalculation.onLoop(() -> player.useMagic(skill(AIR_BLINK), false, false)))
                     .isTrue();
 
-            await().atMost(Duration.ofSeconds(10))
-                    .until(() -> !StatCalculation.onLoop(player::isAttackingOrCastingNow));
+            await().atMost(Duration.ofSeconds(10)).until(() -> !StatCalculation.onLoop(() -> isBusy(player)));
+        }
+
+        private static boolean isBusy(Player player) {
+            return player.isAttackingNow()
+                    || player.isRangeAttackingNow()
+                    || player.isCastingNow()
+                    || player.isCastingSimultaneouslyNow();
         }
 
         private void castAt(int skillId, int x, int y) {
