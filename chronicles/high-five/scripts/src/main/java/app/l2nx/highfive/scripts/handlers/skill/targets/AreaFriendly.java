@@ -66,10 +66,15 @@ public class AreaFriendly implements ITargetTypeHandler {
             final int limit = skill.getAffectLimit();
             final List<Creature> inRange = World.getVisibleObjectsInRange(
                     target, Creature.class, skill.getAffectRange(), obj -> obj != creature);
-            Reach.fill(targetList, target, inRange, limit, null, obj -> checkTarget(player, obj));
+            Reach.fill(targetList, inRange, limit, obj -> rankOf(obj, target), obj -> checkTarget(player, obj));
         }
 
         return targetList;
+    }
+
+    /** Who comes first when not all may be reached: the lowest. */
+    protected double rankOf(Creature candidate, Damageable target) {
+        return candidate.calculateDistance3D(target);
     }
 
     private boolean checkTarget(Player player, Creature target) {

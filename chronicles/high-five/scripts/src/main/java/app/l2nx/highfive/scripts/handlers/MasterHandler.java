@@ -237,6 +237,7 @@ import app.l2nx.highfive.scripts.handlers.punishments.JailHandler;
 import app.l2nx.highfive.scripts.handlers.skill.targets.Area;
 import app.l2nx.highfive.scripts.handlers.skill.targets.AreaCorpseMob;
 import app.l2nx.highfive.scripts.handlers.skill.targets.AreaFriendly;
+import app.l2nx.highfive.scripts.handlers.skill.targets.AreaInjured;
 import app.l2nx.highfive.scripts.handlers.skill.targets.AreaSummon;
 import app.l2nx.highfive.scripts.handlers.skill.targets.Aura;
 import app.l2nx.highfive.scripts.handlers.skill.targets.AuraCorpseMob;
@@ -522,6 +523,7 @@ public class MasterHandler {
             Area.class,
             AreaCorpseMob.class,
             AreaFriendly.class,
+            AreaInjured.class,
             AreaSummon.class,
             Aura.class,
             AuraCorpseMob.class,
