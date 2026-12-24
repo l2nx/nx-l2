@@ -19,22 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00419_GetAPet;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Get A Pet (419)
  * @author ivantotov
  */
-public class Q00419_GetAPet extends Quest {
+@RequiredArgsConstructor
+public final class Q00419_GetAPet implements Script {
     // NPCs
     private static final int GUARD_METTY = 30072;
     private static final int ACCESSORY_MERCHANT_ELICE = 30091;
@@ -78,652 +89,351 @@ public class Q00419_GetAPet extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
+    private static final int TROPHIES = 50;
+    /** The journal of the client has no steps for this quest. */
+    private static final int PROVE_YOURSELF = 1;
 
-    // Links
-    private static final Map<Integer, String> LINKS = new HashMap<>();
+    private static final List<Hunt> HUNTS = List.of(
+            Hunt.builder()
+                    .race(Race.HUMAN)
+                    .list(ANIMAL_SLAYERS_1ST_LIST)
+                    .page("30731-04.htm")
+                    .trophy(BLOODY_FANG)
+                    .monsters(Map.of(GIANT_SPIDER, 0.6, TALON_SPIDER, 0.75, BLADE_SPIDER, 1.0))
+                    .build(),
+            Hunt.builder()
+                    .race(Race.ELF)
+                    .list(ANIMAL_SLAYERS_2ND_LIST)
+                    .page("30731-05.htm")
+                    .trophy(BLOODY_CLAW)
+                    .monsters(Map.of(CRIMSON_SPIDER, 0.6, HOOK_SPIDER, 0.75, PINCER_SPIDER, 1.0))
+                    .build(),
+            Hunt.builder()
+                    .race(Race.DARK_ELF)
+                    .list(ANIMAL_SLAYERS_3RD_LIST)
+                    .page("30731-06.htm")
+                    .trophy(BLOODY_NAIL)
+                    .monsters(Map.of(LESSER_DARK_HORROR, 0.6, DARK_HORROR, 0.75, PROWLER, 1.0))
+                    .build(),
+            Hunt.builder()
+                    .race(Race.ORC)
+                    .list(ANIMAL_SLAYERS_4TH_LIST)
+                    .page("30731-07.htm")
+                    .trophy(BLOODY_KASHA_FANG)
+                    .monsters(Map.of(KASHA_SPIDER, 0.6, KASHA_FANG_SPIDER, 0.75, KASHA_BLADE_SPIDER, 1.0))
+                    .build(),
+            Hunt.builder()
+                    .race(Race.DWARF)
+                    .list(ANIMAL_SLAYERS_5TH_LIST)
+                    .page("30731-08.htm")
+                    .trophy(BLOODY_TARANTULA_NAIL)
+                    .monsters(Map.of(HUNTER_TARANTULA, 0.75, PLUNDER_TARANTULA, 1.0))
+                    .build(),
+            Hunt.builder()
+                    .race(Race.KAMAEL)
+                    .list(ANIMAL_SLAYERS_LIST)
+                    .page("30731-08a.htm")
+                    .trophy(BLOODY_RED_CLAW)
+                    .monsters(Map.of(CRIMSON_SPIDER2, 0.75))
+                    .build());
 
-    static {
-        LINKS.put(
-                1110001,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Can be used for item transportation.</a><br>");
-        LINKS.put(
-                1110002,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Can help during hunting by assisting in attacks.</a><br>");
-        LINKS.put(
-                1110003,
-                "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Can be sent to the village to buy items.</a><br>");
-        LINKS.put(
-                1110004,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Can be traded or sold to a new owner for adena.</a><br>");
-        LINKS.put(1110005, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(
-                1110006,
-                "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">When taking down a monster, always have a pet's company.</a><br>");
-        LINKS.put(
-                1110007,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Tell your pet to pick up items.</a><br>");
-        LINKS.put(
-                1110008,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Tell your pet to attack monsters first.</a><br>");
-        LINKS.put(
-                1110009,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Let your pet do what it wants.</a><br>");
-        LINKS.put(1110010, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110011, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">10 hours</a><br>");
-        LINKS.put(1110012, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">15 hours</a><br>");
-        LINKS.put(1110013, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">It won't disappear.</a><br>");
-        LINKS.put(1110014, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">25 hours</a><br>");
-        LINKS.put(1110015, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110016, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Dire Wolf</a><br>");
-        LINKS.put(1110017, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Air Wolf</a><br>");
-        LINKS.put(1110018, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Turek Wolf</a><br>");
-        LINKS.put(1110019, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Kasha Wolf</a><br>");
-        LINKS.put(1110020, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(
-                1110021,
-                "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">It's tail is always pointing straight down.</a><br>");
-        LINKS.put(
-                1110022,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">It's tail is always curled up.</a><br>");
-        LINKS.put(
-                1110023,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">It's tail is always wagging back and forth.</a><br>");
-        LINKS.put(
-                1110024,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">What are you talking about?! A wolf doesn't have a tail.</a><br>");
-        LINKS.put(1110025, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110026, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Raccoon</a><br>");
-        LINKS.put(1110027, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Jackal</a><br>");
-        LINKS.put(1110028, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Fox</a><br>");
-        LINKS.put(1110029, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Shepherd Dog</a><br>");
-        LINKS.put(1110030, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">None of the above.</a><br>");
-        LINKS.put(1110031, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">1.4 km</a><br>");
-        LINKS.put(1110032, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">2.4 km</a><br>");
-        LINKS.put(1110033, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">3.4 km</a><br>");
-        LINKS.put(1110034, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">4.4 km</a><br>");
-        LINKS.put(1110035, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110036, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Male</a><br>");
-        LINKS.put(1110037, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Female</a><br>");
-        LINKS.put(
-                1110038,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">A baby that was born last year</a><br>");
-        LINKS.put(
-                1110039,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">A baby that was born two years ago</a><br>");
-        LINKS.put(1110040, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110041, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Goat</a><br>");
-        LINKS.put(1110042, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Meat of a dead animal</a><br>");
-        LINKS.put(1110043, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Berries</a><br>");
-        LINKS.put(1110044, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Wild Bird</a><br>");
-        LINKS.put(1110045, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">None of the above.</a><br>");
-        LINKS.put(
-                1110046,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Breeding season is January-February.</a><br>");
-        LINKS.put(1110047, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Pregnancy is nine months.</a><br>");
-        LINKS.put(
-                1110048,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Babies are born in April-June.</a><br>");
-        LINKS.put(
-                1110049,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Has up to ten offspring at one time.</a><br>");
-        LINKS.put(1110050, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110051, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">3-6 years</a><br>");
-        LINKS.put(1110052, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">6-9 years</a><br>");
-        LINKS.put(1110053, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">9-12 years</a><br>");
-        LINKS.put(1110054, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">12-15 years</a><br>");
-        LINKS.put(1110055, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(
-                1110056,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Wolves gather and move in groups of 7-13 animals.</a><br>");
-        LINKS.put(
-                1110057,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Wolves can eat a whole calf in one sitting.</a><br>");
-        LINKS.put(
-                1110058,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">If they have water, wolves can live for 5-6 days without eating anything.</a><br>");
-        LINKS.put(
-                1110059,
-                "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">A pregnant wolf makes its home in a wide open place to have its babies.</a><br>");
-        LINKS.put(1110060, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(
-                1110061,
-                "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">A grown wolf is still not as heavy as a fully-grown male adult human.</a><br>");
-        LINKS.put(
-                1110062,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">A wolf changes into a werewolf during a full-moon.</a><br>");
-        LINKS.put(
-                1110063,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">The color of a wolf's fur is the same as the place where it lives.</a><br>");
-        LINKS.put(
-                1110064,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">A wolf enjoys eating Dwarves.</a><br>");
-        LINKS.put(1110065, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-        LINKS.put(1110066, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Talking Island - Wolf</a><br>");
-        LINKS.put(
-                1110067,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Dark Forest - Ashen Wolf</a><br>");
-        LINKS.put(
-                1110068,
-                "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">Elven Forest - Gray Wolf</a><br>");
-        LINKS.put(1110069, "<a action=\"bypass -h Script Q00419_GetAPet QUESTIONS\">Orc - Black Wolf</a><br>");
-        LINKS.put(1110070, "<a action=\"bypass -h Script Q00419_GetAPet 30731-14.html\">None of the above.</a><br>");
-    }
+    private static final int QUESTIONS_OF_AN_EXAM = 10;
+    private static final int REPLIES = 5;
+    /** The last reply of every page, "none of the above", stays in its place. */
+    private static final int NONE_OF_THEM = REPLIES - 1;
 
-    public Q00419_GetAPet() {
-        super(419);
-        addStartNpc(PET_MENAGER_MARTIN);
-        addTalkId(PET_MENAGER_MARTIN, GUARD_METTY, ACCESSORY_MERCHANT_ELICE, GATEKEEPER_BELLA);
-        addKillId(
-                LESSER_DARK_HORROR,
-                PROWLER,
-                GIANT_SPIDER,
-                DARK_HORROR,
-                TALON_SPIDER,
-                BLADE_SPIDER,
-                HOOK_SPIDER,
-                HUNTER_TARANTULA,
-                CRIMSON_SPIDER,
-                PINCER_SPIDER,
-                KASHA_SPIDER,
-                KASHA_FANG_SPIDER,
-                KASHA_BLADE_SPIDER,
-                PLUNDER_TARANTULA,
-                CRIMSON_SPIDER2);
-        registerQuestItems(
-                ANIMAL_LOVERS_LIST,
-                ANIMAL_SLAYERS_1ST_LIST,
-                ANIMAL_SLAYERS_2ND_LIST,
-                ANIMAL_SLAYERS_3RD_LIST,
-                ANIMAL_SLAYERS_4TH_LIST,
-                ANIMAL_SLAYERS_5TH_LIST,
-                BLOODY_FANG,
-                BLOODY_CLAW,
-                BLOODY_NAIL,
-                BLOODY_KASHA_FANG,
-                BLOODY_TARANTULA_NAIL,
-                ANIMAL_SLAYERS_LIST,
-                BLOODY_RED_CLAW);
-    }
+    /** The first question is on the page of this number, the others on the pages after it. */
+    private static final int FIRST_QUESTION = 20;
+
+    private static final List<Question> QUESTIONS = List.of(
+            new Question(
+                    List.of(
+                            "Can be used for item transportation.",
+                            "Can help during hunting by assisting in attacks.",
+                            "Can be sent to the village to buy items.",
+                            "Can be traded or sold to a new owner for adena."),
+                    2),
+            new Question(
+                    List.of(
+                            "When taking down a monster, always have a pet's company.",
+                            "Tell your pet to pick up items.",
+                            "Tell your pet to attack monsters first.",
+                            "Let your pet do what it wants."),
+                    0),
+            new Question(List.of("10 hours", "15 hours", "It won't disappear.", "25 hours"), 2),
+            new Question(List.of("Dire Wolf", "Air Wolf", "Turek Wolf", "Kasha Wolf"), 0),
+            new Question(
+                    List.of(
+                            "It's tail is always pointing straight down.",
+                            "It's tail is always curled up.",
+                            "It's tail is always wagging back and forth.",
+                            "What are you talking about?! A wolf doesn't have a tail."),
+                    0),
+            new Question(List.of("Raccoon", "Jackal", "Fox", "Shepherd Dog"), NONE_OF_THEM),
+            new Question(List.of("1.4 km", "2.4 km", "3.4 km", "4.4 km"), 1),
+            new Question(
+                    List.of("Male", "Female", "A baby that was born last year", "A baby that was born two years ago"),
+                    0),
+            new Question(List.of("Goat", "Meat of a dead animal", "Berries", "Wild Bird"), NONE_OF_THEM),
+            new Question(
+                    List.of(
+                            "Breeding season is January-February.",
+                            "Pregnancy is nine months.",
+                            "Babies are born in April-June.",
+                            "Has up to ten offspring at one time."),
+                    1),
+            new Question(List.of("3-6 years", "6-9 years", "9-12 years", "12-15 years"), 3),
+            new Question(
+                    List.of(
+                            "Wolves gather and move in groups of 7-13 animals.",
+                            "Wolves can eat a whole calf in one sitting.",
+                            "If they have water, wolves can live for 5-6 days without eating anything.",
+                            "A pregnant wolf makes its home in a wide open place to have its babies."),
+                    3),
+            new Question(
+                    List.of(
+                            "A grown wolf is still not as heavy as a fully-grown male adult human.",
+                            "A wolf changes into a werewolf during a full-moon.",
+                            "The color of a wolf's fur is the same as the place where it lives.",
+                            "A wolf enjoys eating Dwarves."),
+                    0),
+            new Question(
+                    List.of(
+                            "Talking Island - Wolf",
+                            "Dark Forest - Ashen Wolf",
+                            "Elven Forest - Gray Wolf",
+                            "Orc - Black Wolf"),
+                    3));
+
+    /** The list Martin has handed over last: he gives it again to who has lost it. */
+    private static final QuestCounter LIST = QuestCounter.named("list");
+
+    /** A bit for each member of the association the player has met since the last exam. */
+    private static final QuestCounter MET = QuestCounter.named("met");
+
+    private static final int METTY = 1;
+    private static final int ELICE = 2;
+    private static final int BELLA = 4;
+    private static final int ALL_MEMBERS = METTY | ELICE | BELLA;
+
+    /** A bit for each question of this exam. */
+    private static final QuestCounter ASKED = QuestCounter.named("asked");
+
+    /** The number of the page with the open question, 0 without one. */
+    private static final QuestCounter OPEN_QUESTION = QuestCounter.named("openQuestion");
+
+    /** Where on that page the right reply stands, from 0. */
+    private static final QuestCounter RIGHT_REPLY = QuestCounter.named("rightReply");
+
+    private final Quests quests;
+    private final Items items;
+
+    /**
+     * What a player of this race has to bring.
+     *
+     * @param page the answer to the yes, which names the monsters
+     * @param monsters the chance of a trophy, by the monster
+     */
+    @Builder(toBuilder = true)
+    private record Hunt(Race race, int list, String page, int trophy, Map<Integer, Double> monsters) {}
+
+    /** @param right the place of the right one among the replies, or {@link #NONE_OF_THEM} */
+    @Builder(toBuilder = true)
+    private record Question(List<String> replies, int right) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 419)
+                .items(
+                        ANIMAL_LOVERS_LIST,
+                        ANIMAL_SLAYERS_1ST_LIST,
+                        ANIMAL_SLAYERS_2ND_LIST,
+                        ANIMAL_SLAYERS_3RD_LIST,
+                        ANIMAL_SLAYERS_4TH_LIST,
+                        ANIMAL_SLAYERS_5TH_LIST,
+                        BLOODY_FANG,
+                        BLOODY_CLAW,
+                        BLOODY_NAIL,
+                        BLOODY_KASHA_FANG,
+                        BLOODY_TARANTULA_NAIL,
+                        ANIMAL_SLAYERS_LIST,
+                        BLOODY_RED_CLAW);
+
+        quest.start(PET_MENAGER_MARTIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30731-01.htm")
+                .offer("30731-02.htm")
+                .pages("30731-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(PET_MENAGER_MARTIN).atStep(PROVE_YOURSELF).run(this::talkToMartin);
+        quest.link(PET_MENAGER_MARTIN, "30731-12.html").atStep(PROVE_YOURSELF).run(this::handInTheTrophies);
+        registerTheExam(quest);
+
+        registerMember(quest, GUARD_METTY, METTY, "30072-01.html");
+        quest.link(GUARD_METTY, "30072-02.html").atStep(PROVE_YOURSELF).open();
+        registerMember(quest, ACCESSORY_MERCHANT_ELICE, ELICE, "30091-01.html");
+        quest.link(ACCESSORY_MERCHANT_ELICE, "30091-02.html")
+                .atStep(PROVE_YOURSELF)
+                .open();
+        registerMember(quest, GATEKEEPER_BELLA, BELLA, "30256-01.html");
+        quest.link(GATEKEEPER_BELLA, "30256-02.html", "30256-03.html")
+                .atStep(PROVE_YOURSELF)
+                .open();
+
+        giveAgain(quest, ANIMAL_LOVERS_LIST);
+        for (Hunt hunt : HUNTS) {
+            giveAgain(quest, hunt.list());
+            hunt.monsters()
+                    .forEach((monster, chance) -> quest.kill(monster)
+                            .atStep(PROVE_YOURSELF)
+                            .byKiller()
+                            .run(kill -> {
+                                if (items.has(kill.player(), hunt.list())) {
+                                    items.collect(kill.player(), kill.npc(), hunt.trophy(), 1, TROPHIES, chance);
+                                }
+                            }));
         }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    if (player.getRace() == Race.HUMAN) {
-                        giveItems(player, ANIMAL_SLAYERS_1ST_LIST, 1);
-                        htmltext = "30731-04.htm";
-                    } else if (player.getRace() == Race.ELF) {
-                        giveItems(player, ANIMAL_SLAYERS_2ND_LIST, 1);
-                        htmltext = "30731-05.htm";
-                    } else if (player.getRace() == Race.DARK_ELF) {
-                        giveItems(player, ANIMAL_SLAYERS_3RD_LIST, 1);
-                        htmltext = "30731-06.htm";
-                    } else if (player.getRace() == Race.ORC) {
-                        giveItems(player, ANIMAL_SLAYERS_4TH_LIST, 1);
-                        htmltext = "30731-07.htm";
-                    } else if (player.getRace() == Race.DWARF) {
-                        giveItems(player, ANIMAL_SLAYERS_5TH_LIST, 1);
-                        htmltext = "30731-08.htm";
-                    } else if (player.getRace() == Race.KAMAEL) {
-                        giveItems(player, ANIMAL_SLAYERS_LIST, 1);
-                        htmltext = "30731-08a.htm";
-                    }
-                }
-                break;
-            }
-            case "30731-03.htm":
-            case "30072-02.html":
-            case "30091-02.html":
-            case "30256-02.html":
-            case "30256-03.html": {
-                htmltext = event;
-                break;
-            }
-            case "30731-12.html": {
-                if (player.getRace() == Race.HUMAN) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_1ST_LIST)
-                            && (getQuestItemsCount(player, BLOODY_FANG) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_1ST_LIST, -1);
-                        takeItems(player, BLOODY_FANG, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                } else if (player.getRace() == Race.ELF) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_2ND_LIST)
-                            && (getQuestItemsCount(player, BLOODY_CLAW) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_2ND_LIST, -1);
-                        takeItems(player, BLOODY_CLAW, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                } else if (player.getRace() == Race.DARK_ELF) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_3RD_LIST)
-                            && (getQuestItemsCount(player, BLOODY_NAIL) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_3RD_LIST, -1);
-                        takeItems(player, BLOODY_NAIL, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                } else if (player.getRace() == Race.ORC) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_4TH_LIST)
-                            && (getQuestItemsCount(player, BLOODY_KASHA_FANG) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_4TH_LIST, -1);
-                        takeItems(player, BLOODY_KASHA_FANG, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                } else if (player.getRace() == Race.DWARF) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_5TH_LIST)
-                            && (getQuestItemsCount(player, BLOODY_TARANTULA_NAIL) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_5TH_LIST, -1);
-                        takeItems(player, BLOODY_TARANTULA_NAIL, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                } else if (player.getRace() == Race.KAMAEL) {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_LIST)
-                            && (getQuestItemsCount(player, BLOODY_RED_CLAW) >= 50)) {
-                        takeItems(player, ANIMAL_SLAYERS_LIST, -1);
-                        takeItems(player, BLOODY_RED_CLAW, -1);
-                        giveItems(player, ANIMAL_LOVERS_LIST, 1);
-                    }
-                }
-
-                qs.setMemoState(0);
-                htmltext = event;
-                break;
-            }
-
-            case "QUESTIONS": {
-                if (((qs.getMemoState() & 15) == 10) && hasQuestItems(player, ANIMAL_LOVERS_LIST)) {
-                    takeItems(player, ANIMAL_LOVERS_LIST, -1);
-                    giveItems(player, WOLF_COLLAR, 1);
-                    qs.exitQuest(true, true);
-                    htmltext = "30731-15.html";
-                } else {
-                    boolean findResponse = false;
-                    int linkId = 0;
-                    while (!findResponse) {
-                        final int randomLinkOffset = getRandom(14) + 4;
-                        int i7 = 1;
-                        for (int i = 1; i <= randomLinkOffset; i++) {
-                            i7 *= 2;
-                        }
-
-                        if (((i7 & qs.getMemoState()) == 0) && (randomLinkOffset < 18)) {
-                            findResponse = true;
-                            qs.setMemoState((qs.getMemoState() + 1) | i7);
-                            linkId = 1110000 + (5 * (randomLinkOffset - 4));
-                            htmltext = "30731-" + (20 + (randomLinkOffset - 4)) + ".htm";
-                        }
-                    }
-
-                    int linkCount = 1;
-                    int replyOffset1 = 0;
-                    int replyOffset2 = 0;
-                    int replyOffset3 = 0;
-                    int replyOffset4 = 0;
-                    int i8 = 0;
-                    while (linkCount < 5) {
-                        final int randomReplyOffset = getRandom(4) + 1;
-                        int i7 = 1;
-                        for (int i = 1; i <= randomReplyOffset; i++) {
-                            i7 *= 2;
-                        }
-
-                        if (((i7 & i8) == 0) && (randomReplyOffset < 5)) {
-                            if (linkCount == 1) {
-                                replyOffset1 = randomReplyOffset;
-                            } else if (linkCount == 2) {
-                                replyOffset2 = randomReplyOffset;
-                            } else if (linkCount == 3) {
-                                replyOffset3 = randomReplyOffset;
-                            } else if (linkCount == 4) {
-                                replyOffset4 = randomReplyOffset;
-                            }
-
-                            linkCount++;
-                            i8 = i8 | i7;
-                        }
-                    }
-
-                    htmltext = getHtm(player, htmltext);
-                    htmltext = htmltext.replace("<?reply1?>", LINKS.get(linkId + replyOffset1));
-                    htmltext = htmltext.replace("<?reply2?>", LINKS.get(linkId + replyOffset2));
-                    htmltext = htmltext.replace("<?reply3?>", LINKS.get(linkId + replyOffset3));
-                    htmltext = htmltext.replace("<?reply4?>", LINKS.get(linkId + replyOffset4));
-                    htmltext = htmltext.replace("<?reply5?>", LINKS.get(linkId + 5));
-                }
-                break;
-            }
-            case "30731-14.html": {
-                qs.setMemoState(0);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case LESSER_DARK_HORROR: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
-                            && (getRandom(100) < 60)) {
-                        collectItems(killer, BLOODY_NAIL, 1);
-                        if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case PROWLER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
-                            && (getRandom(100) < 100)) {
-                        collectItems(killer, BLOODY_NAIL, 1);
-                        if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case GIANT_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
-                            && (getRandom(100) < 60)) {
-                        collectItems(killer, BLOODY_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case DARK_HORROR: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_3RD_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_NAIL) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_NAIL, 1);
-                        if (getQuestItemsCount(killer, BLOODY_NAIL) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TALON_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BLADE_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_1ST_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_FANG) < 50)
-                            && (getRandom(100) < 100)) {
-                        collectItems(killer, BLOODY_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case HOOK_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_CLAW, 1);
-                        if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case HUNTER_TARANTULA: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_5TH_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_TARANTULA_NAIL, 1);
-                        if (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case CRIMSON_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
-                            && (getRandom(100) < 60)) {
-                        collectItems(killer, BLOODY_CLAW, 1);
-                        if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case PINCER_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_2ND_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_CLAW) < 50)
-                            && (getRandom(100) < 100)) {
-                        collectItems(killer, BLOODY_CLAW, 1);
-                        if (getQuestItemsCount(killer, BLOODY_CLAW) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
-                            && (getRandom(100) < 60)) {
-                        collectItems(killer, BLOODY_KASHA_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_FANG_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_KASHA_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_BLADE_SPIDER: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_4TH_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_KASHA_FANG) < 50)
-                            && (getRandom(100) < 100)) {
-                        collectItems(killer, BLOODY_KASHA_FANG, 1);
-                        if (getQuestItemsCount(killer, BLOODY_KASHA_FANG) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case PLUNDER_TARANTULA: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_5TH_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) < 50)
-                            && (getRandom(100) < 100)) {
-                        collectItems(killer, BLOODY_TARANTULA_NAIL, 1);
-                        if (getQuestItemsCount(killer, BLOODY_TARANTULA_NAIL) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case CRIMSON_SPIDER2: {
-                    if (hasQuestItems(killer, ANIMAL_SLAYERS_LIST)
-                            && (getQuestItemsCount(killer, BLOODY_RED_CLAW) < 50)
-                            && (getRandom(100) < 75)) {
-                        collectItems(killer, BLOODY_RED_CLAW, 1);
-                        if (getQuestItemsCount(killer, BLOODY_RED_CLAW) >= 50) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
+    private void registerMember(QuestRegistration quest, int npc, int member, String page) {
+        quest.talk(npc).atStep(PROVE_YOURSELF).run(talk -> {
+            if (!items.has(talk.player(), ANIMAL_LOVERS_LIST)) {
+                talk.openNothingHere();
+                return;
+            }
+
+            talk.progress().set(MET, talk.progress().get(MET) | member);
+            talk.open(page);
+        });
+    }
+
+    private void registerTheExam(QuestRegistration quest) {
+        quest.link(PET_MENAGER_MARTIN, "QUESTIONS").atStep(PROVE_YOURSELF).run(this::beginTheExam);
+        for (int page = FIRST_QUESTION; page < (FIRST_QUESTION + QUESTIONS.size()); page++) {
+            for (int reply = 0; reply < REPLIES; reply++) {
+                final int question = page;
+                final int chosen = reply;
+                quest.link(PET_MENAGER_MARTIN, "answer" + question + "-" + chosen)
+                        .atStep(PROVE_YOURSELF)
+                        .run(click -> judge(click, question, chosen));
             }
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == PET_MENAGER_MARTIN) {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30731-01.htm";
-                } else {
-                    htmltext = "30731-02.htm";
-                }
+    private void giveAgain(QuestRegistration quest, int list) {
+        quest.giveAgain(items, PET_MENAGER_MARTIN, list, progress -> progress.get(LIST) == list, PROVE_YOURSELF);
+    }
+
+    private void begin(QuestClick click) {
+        final Hunt hunt = HUNTS.stream()
+                .filter(any -> any.race() == click.player().getRace())
+                .findFirst()
+                .orElseThrow();
+        handOver(click, hunt.list());
+        click.open(hunt.page());
+    }
+
+    private void handOver(QuestClick click, int list) {
+        items.give(click.player(), list, 1);
+        click.progress().set(LIST, list);
+    }
+
+    private void talkToMartin(QuestTalk talk) {
+        final Player player = talk.player();
+        final Optional<Hunt> hunt = huntOf(player);
+        if (hunt.isPresent()) {
+            talk.open(pageOf(player, hunt.get()));
+        } else if (items.has(player, ANIMAL_LOVERS_LIST)) {
+            talk.open(hasMetAll(talk.progress()) ? "30731-13.html" : "30731-16.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void handInTheTrophies(QuestClick click) {
+        final Player player = click.player();
+        final Optional<Hunt> hunt = huntOf(player);
+        if (hunt.isPresent()) {
+            if (items.count(player, hunt.get().trophy()) < TROPHIES) {
+                click.open(pageOf(player, hunt.get()));
+                return;
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case PET_MENAGER_MARTIN: {
-                    if (hasQuestItems(player, ANIMAL_SLAYERS_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_RED_CLAW) < 50) {
-                            if (!hasQuestItems(player, BLOODY_RED_CLAW)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_SLAYERS_1ST_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_FANG) < 50) {
-                            if (!hasQuestItems(player, BLOODY_FANG)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_SLAYERS_2ND_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_CLAW) < 50) {
-                            if (!hasQuestItems(player, BLOODY_CLAW)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_SLAYERS_3RD_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_NAIL) < 50) {
-                            if (!hasQuestItems(player, BLOODY_NAIL)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_SLAYERS_4TH_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_KASHA_FANG) < 50) {
-                            if (!hasQuestItems(player, BLOODY_KASHA_FANG)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_SLAYERS_5TH_LIST)) {
-                        if (getQuestItemsCount(player, BLOODY_TARANTULA_NAIL) < 50) {
-                            if (!hasQuestItems(player, BLOODY_TARANTULA_NAIL)) {
-                                htmltext = "30731-09.html";
-                            } else {
-                                htmltext = "30731-10.html";
-                            }
-                        } else {
-                            htmltext = "30731-11.html";
-                        }
-                    } else if (hasQuestItems(player, ANIMAL_LOVERS_LIST)) {
-                        if ((qs.getMemoState() != 14) && (qs.getMemoState() != 1879048192)) {
-                            htmltext = "30731-16.html";
-                        } else {
-                            qs.setMemoState(1879048192);
-                            htmltext = "30731-13.html";
-                        }
-                    }
-                    break;
-                }
-                case GUARD_METTY: {
-                    if (hasQuestItems(player, ANIMAL_LOVERS_LIST)) {
-                        qs.setMemoState(qs.getMemoState() | 4);
-                        htmltext = "30072-01.html";
-                    }
-                    break;
-                }
-                case ACCESSORY_MERCHANT_ELICE: {
-                    if (hasQuestItems(player, ANIMAL_LOVERS_LIST)) {
-                        qs.setMemoState(qs.getMemoState() | 8);
-                        htmltext = "30091-01.html";
-                    }
-                    break;
-                }
-                case GATEKEEPER_BELLA: {
-                    if (hasQuestItems(player, ANIMAL_LOVERS_LIST)) {
-                        qs.setMemoState(qs.getMemoState() | 2);
-                        htmltext = "30256-01.html";
-                    }
-                    break;
-                }
-            }
+
+            items.takeAll(player, hunt.get().list(), hunt.get().trophy());
+            handOver(click, ANIMAL_LOVERS_LIST);
+        }
+        click.open("30731-12.html");
+    }
+
+    /** The hunt whose list the player holds. */
+    private Optional<Hunt> huntOf(Player player) {
+        return HUNTS.stream().filter(hunt -> items.has(player, hunt.list())).findFirst();
+    }
+
+    private String pageOf(Player player, Hunt hunt) {
+        final long trophies = items.count(player, hunt.trophy());
+        if (trophies >= TROPHIES) {
+            return "30731-11.html";
+        }
+        return trophies > 0 ? "30731-10.html" : "30731-09.html";
+    }
+
+    /** Uses the lessons up: who breaks the exam off goes to the members again, as who fails it. */
+    private void beginTheExam(QuestClick click) {
+        if (hasMetAll(click.progress())) {
+            click.progress().set(MET, 0);
+            click.progress().set(ASKED, 0);
+            ask(click);
+        }
+    }
+
+    private void ask(QuestClick click) {
+        final QuestProgress progress = click.progress();
+        final int asked = progress.get(ASKED);
+        final int[] left = IntStream.range(0, QUESTIONS.size())
+                .filter(candidate -> (asked & (1 << candidate)) == 0)
+                .toArray();
+        final int number = left[ClockBridge.random().nextInt(left.length)];
+        final Question question = QUESTIONS.get(number);
+        final List<String> replies = new ArrayList<>(question.replies());
+        Collections.shuffle(replies, ClockBridge.random());
+
+        progress.set(ASKED, asked | (1 << number));
+        progress.set(OPEN_QUESTION, FIRST_QUESTION + number);
+        progress.set(
+                RIGHT_REPLY,
+                question.right() == NONE_OF_THEM
+                        ? NONE_OF_THEM
+                        : replies.indexOf(question.replies().get(question.right())));
+        click.open(
+                "30731-" + (FIRST_QUESTION + number) + ".htm",
+                Map.of(
+                        "reply1", replies.get(0),
+                        "reply2", replies.get(1),
+                        "reply3", replies.get(2),
+                        "reply4", replies.get(3)));
+    }
+
+    private void judge(QuestClick click, int question, int chosen) {
+        final QuestProgress progress = click.progress();
+        if (progress.get(OPEN_QUESTION) != question) {
+            // A second click, or a page of an earlier question.
+            return;
         }
 
-        return htmltext;
+        if (progress.get(RIGHT_REPLY) != chosen) {
+            progress.set(OPEN_QUESTION, 0);
+            progress.set(MET, 0);
+            click.open("30731-14.html");
+        } else if (Integer.bitCount(progress.get(ASKED)) < QUESTIONS_OF_AN_EXAM) {
+            ask(click);
+        } else {
+            items.give(click.player(), WOLF_COLLAR, 1);
+            progress.finishRepeatable();
+            click.open("30731-15.html");
+        }
+    }
+
+    private static boolean hasMetAll(QuestProgress progress) {
+        return progress.get(MET) == ALL_MEMBERS;
     }
 }

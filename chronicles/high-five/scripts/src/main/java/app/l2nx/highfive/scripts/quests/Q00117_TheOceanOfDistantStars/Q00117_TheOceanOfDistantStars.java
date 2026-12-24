@@ -19,24 +19,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00117_TheOceanOfDistantStars;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Ocean of Distant Stars (117)
  * @author Adry_85
  */
-public class Q00117_TheOceanOfDistantStars extends Quest {
+@RequiredArgsConstructor
+public final class Q00117_TheOceanOfDistantStars implements Script {
     // NPCs
     private static final int OBI = 32052;
     private static final int ABEY = 32053;
     private static final int GHOST_OF_A_RAILROAD_ENGINEER = 32054;
     private static final int GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER = 32055;
     private static final int BOX = 32076;
+
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_THE_BOOK = Map.of(
+            22023, 0.179, // Bandit Warrior
+            22024, 0.1); // Bandit Inspector
 
     // Items
     private static final int ENGRAVED_HAMMER = 8488;
@@ -45,245 +55,162 @@ public class Q00117_TheOceanOfDistantStars extends Quest {
     // Misc
     private static final int MIN_LEVEL = 39;
 
-    // Monsters
-    private static final int BANDIT_WARRIOR = 22023;
-    private static final int BANDIT_INSPECTOR = 22024;
-    private static final Map<Integer, Double> MONSTER_DROP_CHANCES = new HashMap<>();
+    private static final int LISTEN_AT_NIGHT = 1;
+    private static final int ASK_OBI_FOR_THE_HAMMER = 2;
+    private static final int ASK_ABEY = 3;
+    private static final int SEARCH_THE_BOX = 4;
+    private static final int SHOW_ABEY_THE_HAMMER = 5;
+    private static final int SHOW_OBI_THE_HAMMER = 6;
+    private static final int FIND_THE_BOOK = 7;
+    private static final int BRING_THE_BOOK = 8;
+    private static final int RETURN_THE_HAMMER = 9;
+    private static final int MEET_THE_FRIEND = 10;
 
-    static {
-        MONSTER_DROP_CHANCES.put(BANDIT_WARRIOR, 0.179);
-        MONSTER_DROP_CHANCES.put(BANDIT_INSPECTOR, 0.1);
-    }
-
-    public Q00117_TheOceanOfDistantStars() {
-        super(117);
-        addStartNpc(ABEY);
-        addTalkId(ABEY, GHOST_OF_A_RAILROAD_ENGINEER, GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER, BOX, OBI);
-        addKillId(BANDIT_WARRIOR, BANDIT_INSPECTOR);
-        registerQuestItems(ENGRAVED_HAMMER, BOOK_OF_GREY_STAR);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 117).items(ENGRAVED_HAMMER, BOOK_OF_GREY_STAR);
 
-        String htmltext = null;
-        switch (event) {
-            case "32053-02.htm": {
-                qs.setMemoState(1);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32053-06.html": {
-                if (qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32053-09.html": {
-                if (qs.isMemoState(5) && hasQuestItems(player, ENGRAVED_HAMMER)) {
-                    qs.setMemoState(6);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32054-02.html": {
-                if (qs.isMemoState(9)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32054-03.html": {
-                if (qs.isMemoState(9)) {
-                    giveAdena(player, 17647, true);
-                    addExpAndSp(player, 107387, 7369);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32055-02.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32055-05.html": {
-                if (qs.isMemoState(8)) {
-                    if (hasQuestItems(player, ENGRAVED_HAMMER)) {
-                        qs.setMemoState(9);
-                        qs.setCond(10, true);
-                        takeItems(player, ENGRAVED_HAMMER, -1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "32055-06.html";
-                    }
-                }
-                break;
-            }
-            case "32076-02.html": {
-                if (qs.isMemoState(4)) {
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    giveItems(player, ENGRAVED_HAMMER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32052-02.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32052-05.html": {
-                if (qs.isMemoState(6)) {
-                    qs.setMemoState(7);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32052-07.html": {
-                if (qs.isMemoState(7) && hasQuestItems(player, BOOK_OF_GREY_STAR)) {
-                    qs.setMemoState(8);
-                    qs.setCond(9, true);
-                    takeItems(player, BOOK_OF_GREY_STAR, -1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        registerAbey(quest);
+        registerObi(quest);
+        registerTheBox(quest);
+        registerTheGhosts(quest);
 
-        return htmltext;
+        CHANCES_OF_THE_BOOK.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(FIND_THE_BOOK, BRING_THE_BOOK)
+                .byRandomMember(player -> !items.has(player, BOOK_OF_GREY_STAR))
+                .run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 7, 3, npc);
-        if (qs == null) {
+    private void registerAbey(QuestRegistration quest) {
+        quest.start(ABEY)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32053-03.htm")
+                .offer("32053-01.htm")
+                .accept("32053-02.htm");
+        quest.talk(ABEY).atStep(LISTEN_AT_NIGHT).open("32053-04.html");
+        quest.talk(ABEY).atStep(ASK_ABEY).open("32053-05.html");
+        advanceByLink(quest, ABEY, "32053-06.html", ASK_ABEY, SEARCH_THE_BOX);
+        quest.talk(ABEY).atStep(SEARCH_THE_BOX).open("32053-07.html");
+        quest.talk(ABEY)
+                .atStep(SHOW_ABEY_THE_HAMMER)
+                .run(talk -> talk.open(items.has(talk.player(), ENGRAVED_HAMMER) ? "32053-08.html" : "32053-07.html"));
+        quest.link(ABEY, "32053-09.html").atStep(SHOW_ABEY_THE_HAMMER).run(this::showTheHammer);
+        quest.talk(ABEY).atStep(SHOW_OBI_THE_HAMMER).open("32053-10.html");
+    }
+
+    private void registerObi(QuestRegistration quest) {
+        quest.talk(OBI).atStep(ASK_OBI_FOR_THE_HAMMER).open("32052-01.html");
+        advanceByLink(quest, OBI, "32052-02.html", ASK_OBI_FOR_THE_HAMMER, ASK_ABEY);
+        quest.talk(OBI).atStep(ASK_ABEY).open("32052-03.html");
+        quest.talk(OBI).atStep(SHOW_OBI_THE_HAMMER).open("32052-04.html");
+        advanceByLink(quest, OBI, "32052-05.html", SHOW_OBI_THE_HAMMER, FIND_THE_BOOK);
+        quest.talk(OBI)
+                .atStep(FIND_THE_BOOK, BRING_THE_BOOK)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), BOOK_OF_GREY_STAR) ? "32052-06.html" : "32052-08.html"));
+        quest.link(OBI, "32052-07.html").atStep(FIND_THE_BOOK, BRING_THE_BOOK).run(this::handOverTheBook);
+        quest.talk(OBI).atStep(RETURN_THE_HAMMER).open("32052-09.html");
+    }
+
+    private void registerTheBox(QuestRegistration quest) {
+        quest.talk(BOX).atStep(SEARCH_THE_BOX).open("32076-01.html");
+        quest.link(BOX, "32076-02.html").atStep(SEARCH_THE_BOX).run(click -> {
+            click.progress().advanceTo(SHOW_ABEY_THE_HAMMER);
+            items.give(click.player(), ENGRAVED_HAMMER, 1);
+            click.open("32076-02.html");
+        });
+        quest.talk(BOX).atStep(SHOW_ABEY_THE_HAMMER).open("32076-03.html");
+        quest.giveAgain(
+                items,
+                BOX,
+                ENGRAVED_HAMMER,
+                SHOW_ABEY_THE_HAMMER,
+                SHOW_OBI_THE_HAMMER,
+                FIND_THE_BOOK,
+                BRING_THE_BOOK,
+                RETURN_THE_HAMMER);
+    }
+
+    private void registerTheGhosts(QuestRegistration quest) {
+        quest.talk(GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER)
+                .atStep(LISTEN_AT_NIGHT)
+                .open("32055-01.html");
+        advanceByLink(
+                quest, GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER, "32055-02.html", LISTEN_AT_NIGHT, ASK_OBI_FOR_THE_HAMMER);
+        quest.talk(GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER)
+                .atStep(ASK_OBI_FOR_THE_HAMMER)
+                .open("32055-03.html");
+        quest.talk(GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER)
+                .atStep(RETURN_THE_HAMMER)
+                .open("32055-04.html");
+        quest.link(GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER, "32055-05.html")
+                .atStep(RETURN_THE_HAMMER)
+                .run(this::returnTheHammer);
+        quest.talk(GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER)
+                .atStep(MEET_THE_FRIEND)
+                .open("32055-07.html");
+
+        quest.talk(GHOST_OF_A_RAILROAD_ENGINEER).atStep(MEET_THE_FRIEND).open("32054-01.html");
+        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-02.html")
+                .atStep(MEET_THE_FRIEND)
+                .open();
+        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-03.html")
+                .atStep(MEET_THE_FRIEND)
+                .run(this::reward);
+    }
+
+    private static void advanceByLink(QuestRegistration quest, int npc, String page, int from, int to) {
+        quest.link(npc, page).atStep(from).run(click -> {
+            click.progress().advanceTo(to);
+            click.open(page);
+        });
+    }
+
+    private void showTheHammer(QuestClick click) {
+        if (!items.has(click.player(), ENGRAVED_HAMMER)) {
+            click.open("32053-07.html");
             return;
         }
 
-        if (giveItemRandomly(
-                qs.getPlayer(), npc, BOOK_OF_GREY_STAR, 1, 1, MONSTER_DROP_CHANCES.get(npc.getId()), true)) {
-            qs.setCond(8);
+        click.progress().advanceTo(SHOW_OBI_THE_HAMMER);
+        click.open("32053-09.html");
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BOOK_OF_GREY_STAR, 1, 1, chance)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_BOOK);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCompleted()) {
-            if (npc.getId() == ABEY) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
-        } else if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "32053-01.htm" : "32053-03.htm";
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case ABEY: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "32053-04.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32053-05.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32053-07.html";
-                            break;
-                        }
-                        case 5: {
-                            if (hasQuestItems(player, ENGRAVED_HAMMER)) {
-                                htmltext = "32053-08.html";
-                            }
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "32053-10.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case GHOST_OF_A_RAILROAD_ENGINEER: {
-                    if (qs.isMemoState(9)) {
-                        htmltext = "32054-01.html";
-                    }
-                    break;
-                }
-                case GHOST_OF_AN_ANCIENT_RAILROAD_ENGINEER: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "32055-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32055-03.html";
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "32055-04.html";
-                            break;
-                        }
-                        case 9: {
-                            htmltext = "32055-07.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case BOX: {
-                    if (qs.isMemoState(4)) {
-                        htmltext = "32076-01.html";
-                    } else if (qs.isMemoState(5)) {
-                        htmltext = "32076-03.html";
-                    }
-                    break;
-                }
-                case OBI: {
-                    switch (qs.getMemoState()) {
-                        case 2: {
-                            htmltext = "32052-01.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32052-03.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "32052-04.html";
-                            break;
-                        }
-                        case 7: {
-                            htmltext = hasQuestItems(player, BOOK_OF_GREY_STAR) ? "32052-06.html" : "32052-08.html";
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "32052-09.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+    private void handOverTheBook(QuestClick click) {
+        if (!items.has(click.player(), BOOK_OF_GREY_STAR)) {
+            click.open("32052-08.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().advanceTo(RETURN_THE_HAMMER);
+        items.takeAll(click.player(), BOOK_OF_GREY_STAR);
+        click.open("32052-07.html");
+    }
+
+    private void returnTheHammer(QuestClick click) {
+        if (!items.has(click.player(), ENGRAVED_HAMMER)) {
+            click.open("32055-06.html");
+            return;
+        }
+
+        click.progress().advanceTo(MEET_THE_FRIEND);
+        items.takeAll(click.player(), ENGRAVED_HAMMER);
+        click.open("32055-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, 17647);
+        quests.rewardExperience(player, 107387, 7369);
+        click.progress().finish();
+        click.open("32054-03.html");
     }
 }

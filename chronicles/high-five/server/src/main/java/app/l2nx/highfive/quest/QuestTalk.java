@@ -7,6 +7,7 @@ package app.l2nx.highfive.quest;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.script.Talk;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -35,5 +36,10 @@ public final class QuestTalk {
 
     public void open(String page) {
         talk.open(page);
+    }
+
+    /** @param values by the names that stand between percent signs in the page */
+    public void open(String page, Map<String, String> values) {
+        talk.open(page, values);
     }
 }

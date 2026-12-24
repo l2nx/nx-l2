@@ -19,563 +19,407 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00663_SeductiveWhispers;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+import lombok.Singular;
 
 /**
  * Seductive Whispers (663)
  * @author Zoey76
  * @since 2.6.0.0
  */
-public class Q00663_SeductiveWhispers extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00663_SeductiveWhispers implements Script {
+    // NPC
     private static final int WILBERT = 30846;
 
-    // Misc
-    private static final int MIN_LEVEL = 50;
-
-    // Quest items
+    // Items
     private static final int SPIRIT_BEAD = 8766;
+    private static final int ENCHANT_WEAPON_A = 729;
+    private static final int ENCHANT_ARMOR_A = 730;
+    private static final int ENCHANT_WEAPON_B = 947;
+    private static final int ENCHANT_ARMOR_B = 948;
+    private static final int ENCHANT_WEAPON_C = 951;
+    private static final int ENCHANT_WEAPON_D = 955;
 
-    // Rewards
-    private static final ItemHolder SCROLL_ENCHANT_WEAPON_A_GRADE = new ItemHolder(729, 1);
-    private static final ItemHolder SCROLL_ENCHANT_ARMOR_A_GRADE = new ItemHolder(730, 2);
-    private static final ItemHolder SCROLL_ENCHANT_WEAPON_B_GRADE = new ItemHolder(947, 2);
-    private static final ItemHolder SCROLL_ENCHANT_ARMOR_B_GRADE = new ItemHolder(948, 2);
-    private static final ItemHolder SCROLL_ENCHANT_WEAPON_C_GRADE = new ItemHolder(951, 1);
-    private static final ItemHolder SCROLL_ENCHANT_WEAPON_D_GRADE = new ItemHolder(955, 1);
-    private static final ItemHolder RECIPE_GREAT_SWORD_60 = new ItemHolder(4963, 1);
-    private static final ItemHolder RECIPE_HEAVY_WAR_AXE_60 = new ItemHolder(4964, 1);
-    private static final ItemHolder RECIPE_SPRITES_STAFF_60 = new ItemHolder(4965, 1);
-    private static final ItemHolder RECIPE_KESHANBERK_60 = new ItemHolder(4966, 1);
-    private static final ItemHolder RECIPE_SWORD_OF_VALHALLA_60 = new ItemHolder(4967, 1);
-    private static final ItemHolder RECIPE_KRIS_60 = new ItemHolder(4968, 1);
-    private static final ItemHolder RECIPE_HELL_KNIFE_60 = new ItemHolder(4969, 1);
-    private static final ItemHolder RECIPE_ARTHRO_NAIL_60 = new ItemHolder(4970, 1);
-    private static final ItemHolder RECIPE_DARK_ELVEN_LONG_BOW_60 = new ItemHolder(4971, 1);
-    private static final ItemHolder RECIPE_GREAT_AXE_60 = new ItemHolder(4972, 1);
-    private static final ItemHolder RECIPE_SWORD_OF_DAMASCUS_60 = new ItemHolder(5000, 1);
-    private static final ItemHolder RECIPE_LANCE_60 = new ItemHolder(5001, 1);
-    private static final ItemHolder RECIPE_DEADMANS_GLORY_60 = new ItemHolder(5002, 1);
-    private static final ItemHolder RECIPE_ART_OF_BATTLE_AXE_60 = new ItemHolder(5003, 1);
-    private static final ItemHolder RECIPE_TAFF_OF_EVIL_SPIRITS_60 = new ItemHolder(5004, 1);
-    private static final ItemHolder RECIPE_DEMONS_DAGGER_60 = new ItemHolder(5005, 1);
-    private static final ItemHolder RECIPE_BELLION_CESTUS_60 = new ItemHolder(5006, 1);
-    private static final ItemHolder RECIPE_BOW_OF_PERIL_60 = new ItemHolder(5007, 1);
-    private static final ItemHolder GREAT_SWORD_BLADE = new ItemHolder(4104, 12);
-    private static final ItemHolder GREAT_AXE_HEAD = new ItemHolder(4113, 12);
-    private static final ItemHolder DARK_ELVEN_LONGBOW_SHAFT = new ItemHolder(4112, 12);
-    private static final ItemHolder SWORD_OF_VALHALLA_BLADE = new ItemHolder(4108, 12);
-    private static final ItemHolder ARTHRO_NAIL_BLADE = new ItemHolder(4111, 12);
-    private static final ItemHolder SPRITES_STAFF_HEAD = new ItemHolder(4104, 12);
-    private static final ItemHolder KRIS_EDGE = new ItemHolder(4109, 12);
-    private static final ItemHolder KESHANBERK_BLADE = new ItemHolder(4107, 12);
-    private static final ItemHolder HEAVY_WAR_AXE_HEAD = new ItemHolder(4105, 12);
-    private static final ItemHolder HELL_KNIFE_EDGE = new ItemHolder(4110, 12);
-    private static final ItemHolder SWORD_OF_DAMASCUS_BLADE = new ItemHolder(4114, 13);
-    private static final ItemHolder LANCE_BLADE = new ItemHolder(4115, 13);
-    private static final ItemHolder BELLION_CESTUS_EDGE = new ItemHolder(4120, 13);
-    private static final ItemHolder EVIL_SPIRIT_HEAD = new ItemHolder(4118, 13);
-    private static final ItemHolder DEADMANS_GLORY_STONE = new ItemHolder(4116, 13);
-    private static final ItemHolder ART_OF_BATTLE_AXE_BLADE = new ItemHolder(4117, 13);
-    private static final ItemHolder DEMONS_DAGGER_EDGE = new ItemHolder(4119, 13);
-    private static final ItemHolder BOW_OF_PERIL_SHAFT = new ItemHolder(4121, 13);
+    private static final List<ItemHolder> RECIPES = List.of(
+            Items.item(4963, 1), // Great Sword
+            Items.item(4964, 1), // Heavy War Axe
+            Items.item(4965, 1), // Sprite's Staff
+            Items.item(4966, 1), // Keshanberk
+            Items.item(4967, 1), // Sword of Valhalla
+            Items.item(4968, 1), // Kris
+            Items.item(4969, 1), // Hell Knife
+            Items.item(4970, 1), // Arthro Nail
+            Items.item(4971, 1), // Dark Elven Long Bow
+            Items.item(4972, 1), // Great Axe
+            Items.item(5000, 1), // Sword of Damascus
+            Items.item(5001, 1), // Lance
+            Items.item(5002, 1), // Deadman's Glory
+            Items.item(5003, 1), // Art of Battle Axe
+            Items.item(5004, 1), // Staff of Evil Spirits
+            Items.item(5005, 1), // Demon's Dagger
+            Items.item(5006, 1), // Bellion Cestus
+            Items.item(5007, 1)); // Bow of Peril
+
+    private static final List<ItemHolder> WEAPON_PARTS = List.of(
+            Items.item(4104, 12), // Great Sword Blade
+            Items.item(4113, 12), // Great Axe Head
+            Items.item(4112, 12), // Dark Elven Longbow Shaft
+            Items.item(4108, 12), // Sword of Valhalla Blade
+            Items.item(4111, 12), // Arthro Nail Blade
+            Items.item(4106, 12), // Sprite's Staff Head
+            Items.item(4109, 12), // Kris Edge
+            Items.item(4107, 12), // Keshanberk Blade
+            Items.item(4105, 12), // Heavy War Axe Head
+            Items.item(4110, 12), // Hell Knife Edge
+            Items.item(4114, 13), // Sword of Damascus Blade
+            Items.item(4115, 13), // Lance Blade
+            Items.item(4120, 13), // Bellion Cestus Edge
+            Items.item(4118, 13), // Evil Spirit Head
+            Items.item(4116, 13), // Deadman's Glory Stone
+            Items.item(4117, 13), // Art of Battle Axe Blade
+            Items.item(4119, 13), // Demon's Dagger Edge
+            Items.item(4121, 13)); // Bow of Peril Shaft
 
     // Monsters
     private static final int SPITEFUL_SOUL_LEADER = 20974;
-    private static final int SPITEFUL_SOUL_LEADER_CHANCE = 100;
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    /** Out of 1000. */
+    private static final int CHANCE_OF_TWO_BEADS = 100;
 
-    static {
-        MONSTERS.put(20674, 807);
-        MONSTERS.put(20678, 372);
-        MONSTERS.put(20954, 460);
-        MONSTERS.put(20674, 537);
-        MONSTERS.put(20956, 540);
-        MONSTERS.put(20957, 565);
-        MONSTERS.put(20958, 425);
-        MONSTERS.put(20959, 682);
-        MONSTERS.put(20960, 372);
-        MONSTERS.put(20961, 547);
-        MONSTERS.put(20962, 522);
-        MONSTERS.put(20963, 498);
-        MONSTERS.put(20975, 975);
-        MONSTERS.put(20976, 825);
-        MONSTERS.put(20996, 385);
-        MONSTERS.put(20997, 342);
-        MONSTERS.put(20998, 377);
-        MONSTERS.put(20999, 450);
-        MONSTERS.put(21000, 395);
-        MONSTERS.put(21001, 535);
-        MONSTERS.put(21002, 472);
-        MONSTERS.put(21006, 502);
-        MONSTERS.put(21007, 540);
-        MONSTERS.put(21008, 692);
-        MONSTERS.put(21009, 740);
-        MONSTERS.put(21010, 595);
+    /** The chance of a bead, out of 1000. */
+    private static final Map<Integer, Integer> MONSTERS = Map.ofEntries(
+            Map.entry(20674, 807), // Doom Knight
+            Map.entry(20678, 372), // Tortured Undead
+            Map.entry(20954, 460), // Hungered Corpse
+            Map.entry(20955, 537), // Ghostly Warrior
+            Map.entry(20956, 540), // Past Knight
+            Map.entry(20957, 565), // Nihil Invader
+            Map.entry(20958, 425), // Death Agent
+            Map.entry(20959, 682), // Dark Guard
+            Map.entry(20960, 372), // Bloody Ghost
+            Map.entry(20961, 547), // Bloody Knight
+            Map.entry(20962, 522), // Bloody Priest
+            Map.entry(20963, 498), // Bloody Lord
+            Map.entry(20975, 975), // Spiteful Soul Wizard
+            Map.entry(20976, 825), // Spiteful Soul Fighter
+            Map.entry(20996, 385), // Spiteful Ghost of Ruins
+            Map.entry(20997, 342), // Soldier of Grief
+            Map.entry(20998, 377), // Cruel Punisher
+            Map.entry(20999, 450), // Roving Soul
+            Map.entry(21000, 395), // Soul of Ruins
+            Map.entry(21001, 535), // Wretched Archer
+            Map.entry(21002, 472), // Doom Scout
+            Map.entry(21006, 502), // Doom Servant
+            Map.entry(21007, 540), // Doom Guard
+            Map.entry(21008, 692), // Doom Archer
+            Map.entry(21009, 740), // Doom Trooper
+            Map.entry(21010, 595)); // Doom Warrior
+
+    // Misc
+    private static final int MIN_LEVEL = 50;
+    private static final int BET = 50;
+    private static final int BET_OF_PRACTICE = 1;
+    private static final int NO_LIMIT = 0;
+
+    /** By the rounds won in a row. */
+    private static final Map<Integer, Prize> PRIZES = Map.of(
+            1,
+            Prize.builder().adena(40000).build(),
+            2,
+            Prize.builder().adena(80000).build(),
+            3,
+            Prize.builder()
+                    .adena(110000)
+                    .scroll(Items.item(ENCHANT_WEAPON_D, 1))
+                    .build(),
+            4,
+            Prize.builder()
+                    .adena(199000)
+                    .scroll(Items.item(ENCHANT_WEAPON_C, 1))
+                    .build(),
+            5,
+            Prize.builder().adena(388000).drawnFrom(RECIPES).build(),
+            6,
+            Prize.builder().adena(675000).drawnFrom(WEAPON_PARTS).build(),
+            7,
+            Prize.builder()
+                    .adena(1284000)
+                    .scroll(Items.item(ENCHANT_WEAPON_B, 2))
+                    .scroll(Items.item(ENCHANT_ARMOR_B, 2))
+                    .build(),
+            8,
+            Prize.builder()
+                    .adena(2384000)
+                    .scroll(Items.item(ENCHANT_WEAPON_A, 1))
+                    .scroll(Items.item(ENCHANT_ARMOR_A, 2))
+                    .build());
+
+    private static final int MOST_WINS = PRIZES.size();
+    private static final long PRIZE_OF_PRACTICE = 800;
+
+    private static final int COLLECT_AND_PLAY = 1;
+
+    private static final QuestCounter PHASE = QuestCounter.named("phase");
+    private static final QuestCounter WINS = QuestCounter.named("wins");
+    /** The suit times ten and the number of pictures; 0 for an empty table. */
+    private static final QuestCounter CARD_ON_TABLE = QuestCounter.named("cardOnTable");
+
+    /** Kept by its place in this list. */
+    private enum Phase {
+        NO_GAME,
+        BETWEEN_ROUNDS,
+        PLAYER_DRAWS,
+        WILBERT_DRAWS,
+        ROUND_WON,
+        PLAYER_DRAWS_IN_PRACTICE,
+        WILBERT_DRAWS_IN_PRACTICE
     }
 
-    public Q00663_SeductiveWhispers() {
-        super(663);
-        addStartNpc(WILBERT);
-        addTalkId(WILBERT);
-        addKillId(MONSTERS.keySet());
-        addKillId(SPITEFUL_SOUL_LEADER);
+    /** @param drawnFrom one of them is given; empty for none */
+    @Builder(toBuilder = true)
+    private record Prize(
+            long adena,
+            @Singular List<ItemHolder> scrolls,
+            @Singular("drawnItem") List<ItemHolder> drawnFrom) {}
+
+    @Builder(toBuilder = true)
+    private record Draw(int onTable, int drawn) {
+        /** Whoever draws wins with five pictures of one suit, or when one of two different suits shows five. */
+        boolean wins() {
+            final int before = onTable % 10;
+            final int now = drawn % 10;
+            return (onTable / 10) == (drawn / 10) ? (before + now) == 5 : (before == 5) || (now == 5);
+        }
+
+        Map<String, String> values(int wins) {
+            return Map.of(
+                    "cardOnTable", String.valueOf(onTable),
+                    "cardDrawn", String.valueOf(drawn),
+                    "wins", String.valueOf(wins));
+        }
     }
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 663);
 
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() < MIN_LEVEL ? "30846-02.html" : "30846-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if ((qs.getMemoState() < 4) && (qs.getMemoState() >= 1)) {
-                    if (hasQuestItems(player, SPIRIT_BEAD)) {
-                        htmltext = "30846-05.html";
-                    } else {
-                        htmltext = "30846-04.html";
-                    }
-                }
+        quest.start(WILBERT)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30846-02.html")
+                .offer("30846-01.htm")
+                .pages("30846-01a.htm")
+                .accept("30846-03.htm");
+        quest.talk(WILBERT).atStep(COLLECT_AND_PLAY).run(this::greet);
+        quest.link(WILBERT, "30846-06.html", "30846-07.html", "30846-08.html", "30846-31.html", "30846-32.html")
+                .atStep(COLLECT_AND_PLAY)
+                .open();
+        quest.link(WILBERT, "30846-30.html").atStep(COLLECT_AND_PLAY).run(click -> {
+            click.progress().drop();
+            click.open("30846-30.html");
+        });
 
-                if ((qs.getMemoState() / 1000) == 0) {
-                    switch (qs.getMemoState() % 10) {
-                        case 4: {
-                            htmltext = "30846-05a.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "30846-11.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "30846-15.html";
-                            break;
-                        }
-                        case 7: {
-                            if (((qs.getMemoState() % 100) / 10) >= 7) {
-                                qs.setMemoState(1);
-                                giveAdena(player, 2384000, true);
-                                giveItems(player, SCROLL_ENCHANT_WEAPON_A_GRADE);
-                                giveItems(player, SCROLL_ENCHANT_ARMOR_A_GRADE);
-                                htmltext = "30846-17.html";
-                            } else {
-                                final int winCount = (qs.getMemoState() / 10) + 1;
-                                htmltext = getHtml(player, "30846-16.htm", 0, 0, winCount, 0);
-                            }
-                            break;
-                        }
-                    }
-                } else if (qs.isMemoState(1005)) {
-                    htmltext = "30846-23.html";
-                } else if (qs.isMemoState(1006)) {
-                    htmltext = "30846-26.html";
-                }
-                break;
-            }
-        }
+        quest.link(WILBERT, "30846-09.html").atStep(COLLECT_AND_PLAY).run(this::beginRound);
+        during(
+                quest,
+                Phase.PLAYER_DRAWS,
+                "30846-14.html",
+                click -> draw(click, Phase.WILBERT_DRAWS, "30846-12.html", this::winRound));
+        during(
+                quest,
+                Phase.WILBERT_DRAWS,
+                "30846-19.html",
+                click -> draw(
+                        click, Phase.PLAYER_DRAWS, "30846-18.html", (lost, draw) -> lose(lost, "30846-19.html", draw)));
+        during(quest, Phase.ROUND_WON, "30846-20.html", click -> {
+            enter(click.progress(), Phase.BETWEEN_ROUNDS);
+            click.open("30846-20.html");
+        });
+        during(quest, Phase.ROUND_WON, "30846-21.html", click -> {
+            final int wins = click.progress().get(WINS);
+            endGame(click.progress());
+            pay(click.player(), PRIZES.get(wins));
+            click.open("30846-21.html");
+        });
+        during(quest, Phase.NO_GAME, "30846-21a.html", click -> click.open("30846-21a.html"));
 
-        return htmltext;
+        during(quest, Phase.NO_GAME, "30846-22.html", this::beginPractice);
+        during(
+                quest,
+                Phase.PLAYER_DRAWS_IN_PRACTICE,
+                "30846-25.html",
+                click -> draw(click, Phase.WILBERT_DRAWS_IN_PRACTICE, "30846-24.html", this::winPractice));
+        during(
+                quest,
+                Phase.WILBERT_DRAWS_IN_PRACTICE,
+                "30846-29.html",
+                click -> draw(
+                        click,
+                        Phase.PLAYER_DRAWS_IN_PRACTICE,
+                        "30846-28.html",
+                        (lost, draw) -> lose(lost, "30846-29.html", draw)));
+
+        MONSTERS.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT_AND_PLAY)
+                .byRandomMember(this::isHunting)
+                .run(kill -> items.collect(kill.player(), kill.npc(), SPIRIT_BEAD, 1, NO_LIMIT, chance / 1000.0)));
+        quest.kill(SPITEFUL_SOUL_LEADER)
+                .atStep(COLLECT_AND_PLAY)
+                .byRandomMember(this::isHunting)
+                .run(this::collectFromTheLeader);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = getNoQuestMsg(player);
-        switch (event) {
-            case "30846-01a.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    htmltext = event;
-                }
-                break;
+    private static void during(QuestRegistration quest, Phase phase, String event, Consumer<QuestClick> handler) {
+        quest.link(WILBERT, event).atStep(COLLECT_AND_PLAY).run(click -> {
+            if (phaseOf(click.progress()) == phase) {
+                handler.accept(click);
+            } else {
+                click.openNothingHere();
             }
-            case "30846-03.htm": {
-                if (qs.isCreated() && (player.getLevel() >= MIN_LEVEL)) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30846-06.html":
-            case "30846-07.html":
-            case "30846-08.html": {
-                htmltext = event;
-                break;
-            }
-            case "30846-09.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) <= 4)) {
-                    final int memoState = qs.getMemoState() / 10;
-                    if (memoState < 1) {
-                        if (getQuestItemsCount(player, SPIRIT_BEAD) >= 50) {
-                            takeItems(player, SPIRIT_BEAD, 50);
-                            qs.setMemoState(5);
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = event;
-                        } else {
-                            htmltext = "30846-10.html";
-                        }
-                    } else {
-                        qs.setMemoState((memoState * 10) + 5);
-                        qs.setMemoStateEx(1, 0);
-                        htmltext = "30846-09a.html";
-                    }
-                }
-                break;
-            }
-            case "30846-14.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) == 5) && ((qs.getMemoState() / 1000) == 0)) {
-                    final int card1pic = Math.max(qs.getMemoStateEx(1), 0);
-                    final int i1 = card1pic % 10;
-                    final int i2 = (card1pic - i1) / 10;
-                    final int rdn1 = getRandom(2) + 1;
-                    final int rdn2 = getRandom(5) + 1;
-                    final int winCount = (qs.getMemoState() / 10) + 1;
-                    final int card2pic = (rdn1 * 10) + rdn2;
-                    if (rdn1 == i2) {
-                        final int i3 = rdn2 + i1;
-                        if (((i3 % 5) == 0) && (i3 != 10)) {
-                            if (((qs.getMemoState() % 100) / 10) >= 7) {
-                                giveAdena(player, 2384000, true);
-                                giveItems(player, SCROLL_ENCHANT_WEAPON_A_GRADE);
-                                giveItems(player, SCROLL_ENCHANT_ARMOR_A_GRADE);
-                                qs.setMemoState(4);
-                                htmltext = getHtml(player, "30846-14.html", card1pic, card2pic, winCount, -1);
-                            } else {
-                                qs.setMemoState(((qs.getMemoState() / 10) * 10) + 7);
-                                htmltext = getHtml(player, "30846-13.html", card1pic, card2pic, winCount, -1);
-                            }
-                        } else {
-                            qs.setMemoState(((qs.getMemoState() / 10) * 10) + 6);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-12.html", card1pic, card2pic, winCount, -1);
-                        }
-                    } else if (rdn1 != i2) {
-                        if ((rdn2 == 5) || (i1 == 5)) {
-                            if (((qs.getMemoState() % 100) / 10) >= 7) {
-                                giveAdena(player, 2384000, true);
-                                giveItems(player, SCROLL_ENCHANT_WEAPON_A_GRADE);
-                                giveItems(player, SCROLL_ENCHANT_ARMOR_A_GRADE);
-                                qs.setMemoState(4);
-                                htmltext = getHtml(player, "30846-14.html", card1pic, card2pic, winCount, -1);
-                            } else {
-                                qs.setMemoState(((qs.getMemoState() / 10) * 10) + 7);
-                                htmltext = getHtml(player, "30846-13.html", card1pic, card2pic, winCount, -1);
-                            }
-                        } else {
-                            qs.setMemoState(((qs.getMemoState() / 10) * 10) + 6);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-12.html", card1pic, card2pic, winCount, -1);
-                        }
-                    }
-                }
-                break;
-            }
-            case "30846-19.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) == 6) && ((qs.getMemoState() / 1000) == 0)) {
-                    final int card1pic = Math.max(qs.getMemoStateEx(1), 0);
-                    final int i1 = card1pic % 10;
-                    final int i2 = (card1pic - i1) / 10;
-                    final int rnd1 = getRandom(2) + 1;
-                    final int rnd2 = getRandom(5) + 1;
-                    final int card2pic = (rnd1 * 10) + rnd2;
-                    if (rnd1 == i2) {
-                        final int i3 = rnd2 + i1;
-                        if (((i3 % 5) == 0) && (i3 != 10)) {
-                            qs.setMemoState(1);
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = getHtml(player, "30846-19.html", card1pic, card2pic, -1, -1);
-                        } else {
-                            qs.setMemoState(((qs.getMemoState() / 10) * 10) + 5);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-18.html", card1pic, card2pic, -1, -1);
-                        }
-                    } else if (rnd1 != i2) {
-                        if ((rnd2 == 5) || (i1 == 5)) {
-                            qs.setMemoState(1);
-                            htmltext = getHtml(player, "30846-19.html", card1pic, card2pic, -1, -1);
-                        } else {
-                            qs.setMemoState(((qs.getMemoState() / 10) * 10) + 5);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-18.html", card1pic, card2pic, -1, -1);
-                        }
-                    }
-                }
-                break;
-            }
-            case "30846-20.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) == 7) && ((qs.getMemoState() / 1000) == 0)) {
-                    qs.setMemoState((((qs.getMemoState() / 10) + 1) * 10) + 4);
-                    qs.setMemoStateEx(1, 0);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30846-21.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) == 7) && ((qs.getMemoState() / 1000) == 0)) {
-                    final int i0 = qs.getMemoState() / 10;
-                    if (i0 == 0) {
-                        giveAdena(player, 40000, true);
-                    } else if (i0 == 1) {
-                        giveAdena(player, 80000, true);
-                    } else if (i0 == 2) {
-                        giveAdena(player, 110000, true);
-                        giveItems(player, SCROLL_ENCHANT_WEAPON_D_GRADE);
-                    } else if (i0 == 3) {
-                        giveAdena(player, 199000, true);
-                        giveItems(player, SCROLL_ENCHANT_WEAPON_C_GRADE);
-                    } else if (i0 == 4) {
-                        giveAdena(player, 388000, true);
-                        final int rdn = getRandom(18) + 1;
-                        if (rdn == 1) {
-                            giveItems(player, RECIPE_GREAT_SWORD_60);
-                        } else if (rdn == 2) {
-                            giveItems(player, RECIPE_HEAVY_WAR_AXE_60);
-                        } else if (rdn == 3) {
-                            giveItems(player, RECIPE_SPRITES_STAFF_60);
-                        } else if (rdn == 4) {
-                            giveItems(player, RECIPE_KESHANBERK_60);
-                        } else if (rdn == 5) {
-                            giveItems(player, RECIPE_SWORD_OF_VALHALLA_60);
-                        } else if (rdn == 6) {
-                            giveItems(player, RECIPE_KRIS_60);
-                        } else if (rdn == 7) {
-                            giveItems(player, RECIPE_HELL_KNIFE_60);
-                        } else if (rdn == 8) {
-                            giveItems(player, RECIPE_ARTHRO_NAIL_60);
-                        } else if (rdn == 9) {
-                            giveItems(player, RECIPE_DARK_ELVEN_LONG_BOW_60);
-                        } else if (rdn == 10) {
-                            giveItems(player, RECIPE_GREAT_AXE_60);
-                        } else if (rdn == 11) {
-                            giveItems(player, RECIPE_SWORD_OF_DAMASCUS_60);
-                        } else if (rdn == 12) {
-                            giveItems(player, RECIPE_LANCE_60);
-                        } else if (rdn == 13) {
-                            giveItems(player, RECIPE_DEADMANS_GLORY_60);
-                        } else if (rdn == 14) {
-                            giveItems(player, RECIPE_ART_OF_BATTLE_AXE_60);
-                        } else if (rdn == 15) {
-                            giveItems(player, RECIPE_TAFF_OF_EVIL_SPIRITS_60);
-                        } else if (rdn == 16) {
-                            giveItems(player, RECIPE_DEMONS_DAGGER_60);
-                        } else if (rdn == 17) {
-                            giveItems(player, RECIPE_BELLION_CESTUS_60);
-                        } else if (rdn == 18) {
-                            giveItems(player, RECIPE_BOW_OF_PERIL_60);
-                        }
-                    } else if (i0 == 5) {
-                        giveAdena(player, 675000, true);
-                        final int rnd = getRandom(18) + 1;
-                        if (rnd == 1) {
-                            giveItems(player, GREAT_SWORD_BLADE);
-                        } else if (rnd == 2) {
-                            giveItems(player, GREAT_AXE_HEAD);
-                        } else if (rnd == 3) {
-                            giveItems(player, DARK_ELVEN_LONGBOW_SHAFT);
-                        } else if (rnd == 4) {
-                            giveItems(player, SWORD_OF_VALHALLA_BLADE);
-                        } else if (rnd == 5) {
-                            giveItems(player, ARTHRO_NAIL_BLADE);
-                        } else if (rnd == 6) {
-                            giveItems(player, SPRITES_STAFF_HEAD);
-                        } else if (rnd == 7) {
-                            giveItems(player, KRIS_EDGE);
-                        } else if (rnd == 8) {
-                            giveItems(player, KESHANBERK_BLADE);
-                        } else if (rnd == 9) {
-                            giveItems(player, HEAVY_WAR_AXE_HEAD);
-                        } else if (rnd == 10) {
-                            giveItems(player, HELL_KNIFE_EDGE);
-                        } else if (rnd == 11) {
-                            giveItems(player, SWORD_OF_DAMASCUS_BLADE);
-                        } else if (rnd == 12) {
-                            giveItems(player, LANCE_BLADE);
-                        } else if (rnd == 13) {
-                            giveItems(player, BELLION_CESTUS_EDGE);
-                        } else if (rnd == 14) {
-                            giveItems(player, EVIL_SPIRIT_HEAD);
-                        } else if (rnd == 15) {
-                            giveItems(player, DEADMANS_GLORY_STONE);
-                        } else if (rnd == 16) {
-                            giveItems(player, ART_OF_BATTLE_AXE_BLADE);
-                        } else if (rnd == 17) {
-                            giveItems(player, DEMONS_DAGGER_EDGE);
-                        } else if (rnd == 18) {
-                            giveItems(player, BOW_OF_PERIL_SHAFT);
-                        }
-                    } else if (i0 == 6) {
-                        giveAdena(player, 1284000, true);
-                        giveItems(player, SCROLL_ENCHANT_WEAPON_B_GRADE);
-                        giveItems(player, SCROLL_ENCHANT_ARMOR_B_GRADE);
-                    }
-
-                    qs.setMemoState(1);
-                    qs.setMemoStateEx(1, 0);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30846-21a.html": {
-                if (qs.isStarted() && qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30846-22.html": {
-                if (qs.isStarted() && ((qs.getMemoState() % 10) == 1)) {
-                    if (getQuestItemsCount(player, SPIRIT_BEAD) >= 1) {
-                        takeItems(player, SPIRIT_BEAD, 1);
-                        qs.setMemoState(1005);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30846-22a.html";
-                    }
-                }
-                break;
-            }
-            case "30846-25.html": {
-                if (qs.isStarted() && qs.isMemoState(1005)) {
-                    int card1pic = qs.getMemoStateEx(1);
-                    if (card1pic < 0) {
-                        card1pic = 0;
-                    }
-
-                    final int card1 = card1pic % 10;
-                    final int i2 = (card1pic - card1) / 10;
-                    final int rnd1 = getRandom(2) + 1;
-                    final int rnd2 = getRandom(5) + 1;
-                    final int card2pic = (rnd1 * 10) + rnd2;
-                    if (rnd1 == i2) {
-                        final int i3 = rnd2 + card1;
-                        if (((i3 % 5) == 0) && (i3 != 10)) {
-                            qs.setMemoState(1);
-                            qs.setMemoStateEx(1, 0);
-                            giveAdena(player, 800, true);
-                            htmltext = getHtml(player, "30846-25.html", card1pic, card2pic, -1, card1);
-                        } else {
-                            qs.setMemoState(1006);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-24.html", card1pic, card2pic, -1, -1);
-                        }
-                    } else if (rnd1 != i2) {
-                        if ((rnd2 == 5) || (card1 == 5)) {
-                            qs.setMemoState(1);
-                            qs.setMemoStateEx(1, 0);
-                            giveAdena(player, 800, true);
-                            htmltext = getHtml(player, "30846-25.html", card1pic, card2pic, -1, -1);
-                        } else {
-                            qs.setMemoState(1006);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-24.html", card1pic, card2pic, -1, -1);
-                        }
-                    }
-                }
-                break;
-            }
-            case "30846-29.html": {
-                if (qs.isStarted() && qs.isMemoState(1006)) {
-                    final int card1pic = Math.max(qs.getMemoStateEx(1), 0);
-                    final int i1 = card1pic % 10;
-                    final int i2 = (card1pic - i1) / 10;
-                    final int rnd1 = getRandom(2) + 1;
-                    final int rnd2 = getRandom(5) + 1;
-                    final int card2pic = (rnd1 * 10) + rnd2;
-                    if (rnd1 == i2) {
-                        final int i3 = rnd2 + i1;
-                        if (((i3 % 5) == 0) && (i3 != 10)) {
-                            qs.setMemoState(1);
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = getHtml(player, "30846-29.html", card1pic, card2pic, 0, -1);
-                        } else {
-                            qs.setMemoState(1005);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-28.html", card1pic, card2pic, 0, -1);
-                        }
-                    } else if (rnd1 != i2) {
-                        if ((rnd2 == 5) || (i1 == 5)) {
-                            qs.setMemoState(1);
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = getHtml(player, "30846-29.html", card1pic, card2pic, 0, -1);
-                        } else {
-                            qs.setMemoState(1005);
-                            qs.setMemoStateEx(1, card2pic);
-                            htmltext = getHtml(player, "30846-28.html", card1pic, card2pic, 0, -1);
-                        }
-                    }
-                }
-                break;
-            }
-            case "30846-30.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30846-31.html":
-            case "30846-32.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        });
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
-        if (qs != null) {
-            final Player rewardedPlayer = qs.getPlayer();
-            final int rnd = getRandom(1000);
-            if (npc.getId() == SPITEFUL_SOUL_LEADER) {
-                if (rnd <= SPITEFUL_SOUL_LEADER_CHANCE) {
-                    collectItems(rewardedPlayer, SPIRIT_BEAD, 2);
-                } else {
-                    collectItems(rewardedPlayer, SPIRIT_BEAD, 1);
-                }
-            } else if (rnd < MONSTERS.get(npc.getId())) {
-                collectItems(rewardedPlayer, SPIRIT_BEAD, 1);
-                playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void greet(QuestTalk talk) {
+        switch (phaseOf(talk.progress())) {
+            case NO_GAME -> talk.open(items.has(talk.player(), SPIRIT_BEAD) ? "30846-05.html" : "30846-04.html");
+            case BETWEEN_ROUNDS -> talk.open("30846-05a.html");
+            case PLAYER_DRAWS -> talk.open("30846-11.html");
+            case WILBERT_DRAWS -> talk.open("30846-15.html");
+            case ROUND_WON ->
+                talk.open(
+                        "30846-16.htm",
+                        Map.of("wins", String.valueOf(talk.progress().get(WINS))));
+            case PLAYER_DRAWS_IN_PRACTICE -> talk.open("30846-23.html");
+            case WILBERT_DRAWS_IN_PRACTICE -> talk.open("30846-26.html");
         }
     }
 
-    private String getHtml(Player player, String htmlName, int card1pic, int card2pic, int winCount, int card1) {
-        String html = getHtm(player, htmlName);
-        html = html.replace("<?card1pic?>", Integer.toString(card1pic));
-        html = html.replace("<?card2pic?>", Integer.toString(card2pic));
-        html = html.replace("<?name?>", player.getName());
-        if (winCount >= 0) {
-            html = html.replace("<?wincount?>", Integer.toString(winCount));
+    private void beginRound(QuestClick click) {
+        final QuestProgress progress = click.progress();
+        final Phase phase = phaseOf(progress);
+        if ((phase != Phase.NO_GAME) && (phase != Phase.BETWEEN_ROUNDS)) {
+            click.openNothingHere();
+        } else if (progress.get(WINS) > 0) {
+            enter(progress, Phase.PLAYER_DRAWS);
+            click.open("30846-09a.html");
+        } else if (items.take(click.player(), SPIRIT_BEAD, BET)) {
+            enter(progress, Phase.PLAYER_DRAWS);
+            click.open("30846-09.html");
+        } else {
+            click.open("30846-10.html");
         }
-
-        if (card1 >= 0) {
-            html = html.replace("<?card1?>", Integer.toString(card1));
-        }
-
-        return html;
     }
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return (qs.getMemoState() >= 1) && (qs.getMemoState() <= 4);
+    private void beginPractice(QuestClick click) {
+        if (items.take(click.player(), SPIRIT_BEAD, BET_OF_PRACTICE)) {
+            enter(click.progress(), Phase.PLAYER_DRAWS_IN_PRACTICE);
+            click.open("30846-22.html");
+        } else {
+            click.open("30846-22a.html");
+        }
+    }
+
+    /** One card for whoever's turn it is: it wins, or it stays on the table for the other. */
+    private static void draw(QuestClick click, Phase next, String nextPage, BiConsumer<QuestClick, Draw> whenWon) {
+        final QuestProgress progress = click.progress();
+        final RandomGenerator random = ClockBridge.random();
+        final int suit = random.nextInt(2) + 1;
+        final int pictures = random.nextInt(5) + 1;
+        final Draw draw = Draw.builder()
+                .onTable(progress.get(CARD_ON_TABLE))
+                .drawn((suit * 10) + pictures)
+                .build();
+        if (draw.wins()) {
+            whenWon.accept(click, draw);
+            return;
+        }
+
+        enter(progress, next);
+        progress.set(CARD_ON_TABLE, draw.drawn());
+        click.open(nextPage, draw.values(progress.get(WINS)));
+    }
+
+    private void winRound(QuestClick click, Draw draw) {
+        final QuestProgress progress = click.progress();
+        final int wins = progress.get(WINS) + 1;
+        if (wins < MOST_WINS) {
+            enter(progress, Phase.ROUND_WON);
+            progress.set(WINS, wins);
+            click.open("30846-13.html", draw.values(wins));
+            return;
+        }
+
+        endGame(progress);
+        enter(progress, Phase.BETWEEN_ROUNDS);
+        pay(click.player(), PRIZES.get(wins));
+        click.open("30846-14.html", draw.values(wins));
+    }
+
+    private void winPractice(QuestClick click, Draw draw) {
+        endGame(click.progress());
+        items.rewardAdena(click.player(), PRIZE_OF_PRACTICE);
+        click.open("30846-25.html", draw.values(0));
+    }
+
+    private static void lose(QuestClick click, String page, Draw draw) {
+        endGame(click.progress());
+        click.open(page, draw.values(0));
+    }
+
+    private void pay(Player player, Prize prize) {
+        items.rewardAdena(player, prize.adena());
+        prize.scrolls().forEach(scroll -> items.give(player, scroll.getId(), scroll.getCount()));
+        if (!prize.drawnFrom().isEmpty()) {
+            final ItemHolder drawn = prize.drawnFrom()
+                    .get(ClockBridge.random().nextInt(prize.drawnFrom().size()));
+            items.give(player, drawn.getId(), drawn.getCount());
+        }
+    }
+
+    private static Phase phaseOf(QuestProgress progress) {
+        return Phase.values()[progress.get(PHASE)];
+    }
+
+    /** Every phase begins with an empty table. */
+    private static void enter(QuestProgress progress, Phase phase) {
+        progress.set(PHASE, phase.ordinal());
+        progress.set(CARD_ON_TABLE, 0);
+    }
+
+    private static void endGame(QuestProgress progress) {
+        enter(progress, Phase.NO_GAME);
+        progress.set(WINS, 0);
+    }
+
+    /** No beads while a game is open. */
+    private boolean isHunting(Player player) {
+        final QuestProgress progress = quests.of(player, getClass());
+        final Phase phase = phaseOf(progress);
+        return (phase == Phase.NO_GAME) || ((phase == Phase.BETWEEN_ROUNDS) && (progress.get(WINS) == 0));
+    }
+
+    private void collectFromTheLeader(QuestKill kill) {
+        final int beads = ClockBridge.random().nextInt(1000) < CHANCE_OF_TWO_BEADS ? 2 : 1;
+        items.collect(kill.player(), kill.npc(), SPIRIT_BEAD, beads, NO_LIMIT);
     }
 }
