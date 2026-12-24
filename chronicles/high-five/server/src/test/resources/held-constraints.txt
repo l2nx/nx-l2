@@ -118,6 +118,7 @@ clan_rank_privileges | CHECK (((power_grade >= 1) AND (power_grade <= 9))) | cli
 clan_skills | CHECK ((pledge_type = ANY (ARRAY[0, '-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
 clan_skills | CHECK ((skill_level >= 1)) | server
 clan_skills | UNIQUE (clan_id, skill_id, pledge_type) NULLS NOT DISTINCT | server
+clan_subpledges | CHECK (((NOT reinforced) OR (pledge_type = ANY (ARRAY[1001, 1002, 2001, 2002])))) | client app.l2nx.highfive.clan.ClanSubunitManagementTest#reinforce_shouldBeRefused
 clan_subpledges | CHECK ((name <> ''::text)) | client app.l2nx.highfive.util.NamesTest#isPlain_shouldRefuseEverythingElse
 clan_subpledges | CHECK ((pledge_type = ANY (ARRAY['-1'::integer, 100, 200, 1001, 1002, 2001, 2002]))) | server
 clan_wars | CHECK ((clan_id <> enemy_clan_id)) | client app.l2nx.highfive.clan.command.ClanWarCommandsTest#declaration_shouldBeRefused_whenItIsDeclaredAlready_orAgainstTheOwnClan

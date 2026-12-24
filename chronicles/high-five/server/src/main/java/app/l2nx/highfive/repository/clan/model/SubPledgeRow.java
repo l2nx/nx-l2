@@ -15,7 +15,7 @@ import org.springframework.data.relational.core.mapping.Table;
  */
 @Table("clan_subpledges")
 @Builder(toBuilder = true)
-public record SubPledgeRow(@Id @Embedded.Nullable Key id, String name, UUID leaderCharacterId) {
+public record SubPledgeRow(@Id @Embedded.Nullable Key id, String name, UUID leaderCharacterId, boolean reinforced) {
     @Builder(toBuilder = true)
     public record Key(UUID clanId, int pledgeType) {}
 }
