@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -61,7 +62,7 @@ class WarpgateTest {
         zones.when(ZoneManager::getInstance).thenReturn(manager);
         final Quests quests = mock(Quests.class);
         when(quests.of(any(), any())).thenReturn(mock(QuestProgress.class));
-        play = new ScriptPlay(new Warpgate(quests, mock(Items.class), ScriptPlay.timers(), movements));
+        play = new ScriptPlay(new Warpgate(quests, mock(Items.class), ScriptPlay.timers(), movements, new Hellbound()));
         stranger = play.player();
         WorldLoopExtension.runInPass(() -> Lives.begin(stranger));
     }

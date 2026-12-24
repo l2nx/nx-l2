@@ -21,8 +21,8 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import java.util.StringTokenizer;
 
 /**
@@ -30,6 +30,8 @@ import java.util.StringTokenizer;
  * @author DS, Gladicek
  */
 public class AdminHellbound implements IAdminCommandHandler {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     private static final String[] ADMIN_COMMANDS = {"admin_hellbound_setlevel", "admin_hellbound"};
 
     @Override
@@ -52,7 +54,7 @@ public class AdminHellbound implements IAdminCommandHandler {
                     throw new NumberFormatException();
                 }
 
-                HellboundEngine.getInstance().setLevel(level);
+                HELLBOUND.setLevel(level);
                 activeChar.sendSysMessage("Hellbound level set to " + level);
                 return true;
             } catch (Exception e) {
@@ -70,10 +72,10 @@ public class AdminHellbound implements IAdminCommandHandler {
     private void showMenu(Player activeChar) {
         final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/hellbound.htm");
-        html.replace("%hbstage%", String.valueOf(HellboundEngine.getInstance().getLevel()));
-        html.replace("%trust%", String.valueOf(HellboundEngine.getInstance().getTrust()));
-        html.replace("%maxtrust%", String.valueOf(HellboundEngine.getInstance().getMaxTrust()));
-        html.replace("%mintrust%", String.valueOf(HellboundEngine.getInstance().getMinTrust()));
+        html.replace("%hbstage%", String.valueOf(HELLBOUND.level()));
+        html.replace("%trust%", String.valueOf(HELLBOUND.trust()));
+        html.replace("%maxtrust%", String.valueOf(HELLBOUND.mostTrust()));
+        html.replace("%mintrust%", String.valueOf(HELLBOUND.leastTrust()));
         activeChar.showHtml(html);
     }
 }
