@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -23,101 +27,89 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Arena Manager AI.
+ * The managers of the arenas sell recovery and buffs.
+ *
  * @author St3eT
  */
-public class ArenaManager extends Script {
-    // NPCs
-    private static final int[] ARENA_MANAGER = {
-        31226, // Arena Director (MDT)
-        31225, // Arena Manager (Coliseum)
-    };
-
-    // Skill
-    private static final SkillHolder[] BUFFS = {
-        new SkillHolder(6805, 1), // Arena Empower
-        new SkillHolder(6806, 1), // Arena Acumen
-        new SkillHolder(6807, 1), // Arena Concentration
-        new SkillHolder(6808, 1), // Arena Might
-        new SkillHolder(6804, 1), // Arena Wind Walk
-        new SkillHolder(6812, 1), // Arena Berserker Spirit
-    };
-    private static final SkillHolder CP_RECOVERY = new SkillHolder(4380, 1); // Arena: CP Recovery
-    private static final SkillHolder HP_RECOVERY = new SkillHolder(6817, 1); // Arena HP Recovery
-    // Misc
+@RequiredArgsConstructor
+public final class ArenaManager implements Script {
+    private static final int ARENA_DIRECTOR_OF_THE_MONSTER_DERBY_TRACK = 31226;
+    private static final int ARENA_MANAGER_OF_THE_COLISEUM = 31225;
+    private static final List<SkillHolder> BUFFS = List.of(
+            new SkillHolder(6805, 1), // Arena Empower
+            new SkillHolder(6806, 1), // Arena Acumen
+            new SkillHolder(6807, 1), // Arena Concentration
+            new SkillHolder(6808, 1), // Arena Might
+            new SkillHolder(6804, 1), // Arena Wind Walk
+            new SkillHolder(6812, 1)); // Arena Berserker Spirit
+    private static final SkillHolder CP_RECOVERY = new SkillHolder(4380, 1);
+    private static final SkillHolder HP_RECOVERY = new SkillHolder(6817, 1);
     private static final int CP_COST = 1000;
     private static final int HP_COST = 1000;
     private static final int BUFF_COST = 2000;
+    private static final Duration UNTIL_THE_RECOVERY = Duration.ofSeconds(2);
 
-    private ArenaManager() {
-        addStartNpc(ARENA_MANAGER);
-        addTalkId(ARENA_MANAGER);
-        addFirstTalkId(ARENA_MANAGER);
-    }
+    private final Items items;
+    private final Timers timers;
+    private final Casting casting;
+
+    private final ScriptState<Awaited> awaited = ScriptState.of(Awaited.class, () -> new Awaited(new HashSet<>()));
+
+    private record Recovery(int npcHandle, SkillHolder skill) {}
+
+    private record Awaited(Set<Recovery> recoveries) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "CPrecovery": {
-                if (player.getAdena() >= CP_COST) {
-                    takeItems(player, Inventory.ADENA_ID, CP_COST);
-                    startQuestTimer("CPrecovery_delay", 2000, npc, player);
-                } else {
-                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                }
-                break;
-            }
-            case "CPrecovery_delay": {
-                if ((player != null) && !player.isInsideZone(ZoneId.PVP)) {
-                    npc.setTarget(player);
-                    npc.doCast(CP_RECOVERY.getSkill());
-                }
-                break;
-            }
-            case "HPrecovery": {
-                if (player.getAdena() >= HP_COST) {
-                    takeItems(player, Inventory.ADENA_ID, HP_COST);
-                    startQuestTimer("HPrecovery_delay", 2000, npc, player);
-                } else {
-                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                }
-                break;
-            }
-            case "HPrecovery_delay": {
-                if ((player != null) && !player.isInsideZone(ZoneId.PVP)) {
-                    npc.setTarget(player);
-                    npc.doCast(HP_RECOVERY.getSkill());
-                }
-                break;
-            }
-            case "Buff": {
-                if (player.getAdena() >= BUFF_COST) {
-                    takeItems(player, Inventory.ADENA_ID, BUFF_COST);
-                    npc.setTarget(player);
-                    for (SkillHolder skill : BUFFS) {
-                        npc.doCast(skill.getSkill());
-                    }
-                } else {
-                    player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(ARENA_DIRECTOR_OF_THE_MONSTER_DERBY_TRACK, ARENA_MANAGER_OF_THE_COLISEUM)
+                .firstTalk(talk -> talk.open(talk.npc().getId() + ".html"))
+                .link("CPrecovery", click -> sellRecovery(click, CP_RECOVERY, CP_COST))
+                .link("HPrecovery", click -> sellRecovery(click, HP_RECOVERY, HP_COST))
+                .link("Buff", this::sellBuffs);
+    }
+
+    /** A click while the same recovery is still awaited is paid for too, and brings no second one. */
+    private void sellRecovery(Click click, SkillHolder skill, int price) {
+        final Player player = click.player();
+        final Npc npc = click.npc();
+        if (!items.take(player, Inventory.ADENA_ID, price)) {
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            return;
         }
-
-        return super.onEvent(event, npc, player);
+        final Set<Recovery> recoveries = awaited.of(player).recoveries();
+        final Recovery recovery = new Recovery(npc.getObjectId(), skill);
+        if (recoveries.add(recovery)) {
+            timers.with(npc, player).after(UNTIL_THE_RECOVERY, () -> {
+                recoveries.remove(recovery);
+                if (!player.isInsideZone(ZoneId.PVP)) {
+                    casting.cast(npc, player, skill);
+                }
+            });
+        }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new ArenaManager();
+    private void sellBuffs(Click click) {
+        final Player player = click.player();
+        if (items.take(player, Inventory.ADENA_ID, BUFF_COST)) {
+            BUFFS.forEach(buff -> casting.cast(click.npc(), player, buff));
+        } else {
+            player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+        }
     }
 }

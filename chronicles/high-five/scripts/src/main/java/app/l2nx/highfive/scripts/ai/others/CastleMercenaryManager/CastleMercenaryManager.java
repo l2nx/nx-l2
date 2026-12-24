@@ -26,21 +26,26 @@ package app.l2nx.highfive.scripts.ai.others.CastleMercenaryManager;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
-import java.util.StringTokenizer;
+import java.util.Map;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Mercenary Manager AI.
+ * The mercenary managers sell the lords of a castle the guards of its sieges.
+ *
  * @author malyelfik
  */
-public class CastleMercenaryManager extends Script {
-    // NPCs
-    private static final int[] NPCS = {
+@RequiredArgsConstructor
+public final class CastleMercenaryManager implements Script {
+    private static final int[] MANAGERS = {
         35102, // Greenspan
         35144, // Sanford
         35186, // Arvid
@@ -52,85 +57,63 @@ public class CastleMercenaryManager extends Script {
         35557, // Kendrew
     };
 
-    private CastleMercenaryManager() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-        addFirstTalkId(NPCS);
-    }
+    /** As many as the pages link to. */
+    private static final int BUY_LISTS = 6;
+
+    /** The name of the castle on the client is this and its id. */
+    private static final int FIRST_FEUD_NAME = 1001000;
+
+    private final Shops shops;
+    private final SevenSigns sevenSigns;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final StringTokenizer st = new StringTokenizer(event, " ");
-        switch (st.nextToken()) {
-            case "limit": {
-                final Castle castle = npc.getCastle();
-                final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-                if (castle.getName().equals("aden")) {
-                    html.setHtml(getHtm(player, "mercmanager-aden-limit.html"));
-                } else if (castle.getName().equals("rune")) {
-                    html.setHtml(getHtm(player, "mercmanager-rune-limit.html"));
-                } else {
-                    html.setHtml(getHtm(player, "mercmanager-limit.html"));
-                }
-
-                html.replace("%feud_name%", String.valueOf(1001000 + castle.getResidenceId()));
-                player.showHtml(html);
-                break;
-            }
-            case "buy": {
-                if (SevenSigns.getInstance().isSealValidationPeriod()) {
-                    final int listId = Integer.parseInt(npc.getId() + st.nextToken());
-                    if (!Shops.getInstance().open((Merchant) npc, player, listId, ShopTerms.MERCENARIES)) {
-                        htmltext = onFirstTalk(npc, player);
-                    }
-                } else {
-                    htmltext = "mercmanager-ssq.html";
-                }
-                break;
-            }
-            case "main": {
-                htmltext = onFirstTalk(npc, player);
-                break;
-            }
-            case "mercmanager-01.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        final NpcHooks managers = on.npc(MANAGERS)
+                .firstTalk(talk -> talk.open(welcomePage(talk.player(), talk.npc())))
+                .pages("mercmanager-01.html")
+                .link("main", this::welcomeAgain)
+                .link("limit", this::showLimit);
+        IntStream.rangeClosed(1, BUY_LISTS)
+                .forEach(number -> managers.link("buy " + number, click -> buy(click, number)));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final String htmltext;
-        if (ShopTerms.MERCENARIES.admit(player, npc)) {
-            if (npc.getCastle().getSiege().isInProgress()) {
-                htmltext = "mercmanager-siege.html";
-            } else {
-                switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
-                    case SevenSigns.CABAL_DUSK: {
-                        htmltext = "mercmanager-dusk.html";
-                        break;
-                    }
-                    case SevenSigns.CABAL_DAWN: {
-                        htmltext = "mercmanager-dawn.html";
-                        break;
-                    }
-                    default: {
-                        htmltext = "mercmanager.html";
-                    }
-                }
-            }
-        } else {
-            htmltext = "mercmanager-no.html";
+    private String welcomePage(Player player, Npc npc) {
+        if (!ShopTerms.MERCENARIES.admit(player, npc)) {
+            return "mercmanager-no.html";
         }
-
-        return htmltext;
+        if (npc.getCastle().getSiege().isInProgress()) {
+            return "mercmanager-siege.html";
+        }
+        return switch (sevenSigns.getSealOwner(SevenSigns.SEAL_STRIFE)) {
+            case SevenSigns.CABAL_DUSK -> "mercmanager-dusk.html";
+            case SevenSigns.CABAL_DAWN -> "mercmanager-dawn.html";
+            default -> "mercmanager.html";
+        };
     }
 
-    public static void main(String[] args) {
-        new CastleMercenaryManager();
+    private void welcomeAgain(Click click) {
+        click.open(welcomePage(click.player(), click.npc()));
+    }
+
+    private void showLimit(Click click) {
+        final Castle castle = click.npc().getCastle();
+        final String page = switch (castle.getName()) {
+            case "aden" -> "mercmanager-aden-limit.html";
+            case "rune" -> "mercmanager-rune-limit.html";
+            default -> "mercmanager-limit.html";
+        };
+        click.open(page, Map.of("feud_name", String.valueOf(FIRST_FEUD_NAME + castle.getResidenceId())));
+    }
+
+    private void buy(Click click, int number) {
+        if (!sevenSigns.isSealValidationPeriod()) {
+            click.open("mercmanager-ssq.html");
+            return;
+        }
+        // The id of a list is the id of its NPC followed by the number of the link.
+        final int list = (click.npc().getId() * 10) + number;
+        if (!shops.open((Merchant) click.npc(), click.player(), list, ShopTerms.MERCENARIES)) {
+            welcomeAgain(click);
+        }
     }
 }
