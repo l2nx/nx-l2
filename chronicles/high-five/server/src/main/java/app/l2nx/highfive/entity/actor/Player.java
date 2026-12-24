@@ -189,12 +189,9 @@ import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
-import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -4815,25 +4812,6 @@ public class Player extends Playable {
         final AccountVariables vars = getAccountVariables();
         vars.set(GAME_POINTS_VAR, Math.max(points, 0));
         WorldPartition.writeBehind().join(getAccountId());
-    }
-
-    private TerminateReturn onExperienceReceived() {
-        if (isDead()) {
-            return new TerminateReturn(false, false, false);
-        }
-
-        return new TerminateReturn(true, true, true);
-    }
-
-    public void disableExpGain() {
-        WorldPartition.assertOwner();
-        addListener(new FunctionEventListener(
-                this, EventType.ON_PLAYABLE_EXP_CHANGED, (OnPlayableExpChanged _) -> onExperienceReceived(), this));
-    }
-
-    public void enableExpGain() {
-        WorldPartition.assertOwner();
-        removeListenerIf(EventType.ON_PLAYABLE_EXP_CHANGED, listener -> listener.getOwner() == this);
     }
 
     public void showHtml(HtmlDialog dialog) {

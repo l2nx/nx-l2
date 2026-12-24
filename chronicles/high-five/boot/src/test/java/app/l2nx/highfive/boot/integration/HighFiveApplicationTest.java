@@ -134,6 +134,7 @@ import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -7492,6 +7493,28 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         player.doDie(null);
 
                         assertThat(LostExp.of(player)).isZero();
+                    })));
+        }
+
+        @Test
+        void doRevive_shouldGiveBackTheExperience_toWhoeverRefusesThatOfKills() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
+                        final long before = player.getExp();
+                        final long sp = player.getSp();
+                        VoicedCommandHandler.getInstance().getHandler("expoff").onCommand("expoff", player, null);
+
+                        player.addExpAndSp(1_000, 10);
+                        assertThat(List.of(player.getExp(), player.getSp())).containsExactly(before, sp + 10);
+
+                        player.doDie(null);
+                        LostExp.load(player, before + 1_000);
+                        player.doRevive(100);
+                        assertThat(player.getExp()).isEqualTo(before + 1_000);
                     })));
         }
 
