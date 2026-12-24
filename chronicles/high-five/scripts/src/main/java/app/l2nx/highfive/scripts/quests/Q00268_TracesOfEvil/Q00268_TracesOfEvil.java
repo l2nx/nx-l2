@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00268_TracesOfEvil;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Traces of Evil (268)
  * @author xban1x
  */
-public class Q00268_TracesOfEvil extends Quest {
+@RequiredArgsConstructor
+public final class Q00268_TracesOfEvil implements Script {
     // NPC
     private static final int KUNAI = 30559;
 
@@ -46,70 +49,47 @@ public class Q00268_TracesOfEvil extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
+    private static final int REQUIRED_VENOM = 30;
 
-    public Q00268_TracesOfEvil() {
-        super(268);
-        addStartNpc(KUNAI);
-        addTalkId(KUNAI);
-        addKillId(MONSTERS);
-        registerQuestItems(CONTAMINATED_KASHA_SPIDER_VENOM);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30559-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            collectItems(killer, CONTAMINATED_KASHA_SPIDER_VENOM, 1);
-            if (getQuestItemsCount(killer, CONTAMINATED_KASHA_SPIDER_VENOM) >= 30) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 268).items(CONTAMINATED_KASHA_SPIDER_VENOM);
+
+        quest.start(KUNAI)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30559-01.htm")
+                .offer("30559-02.htm")
+                .accept("30559-03.htm");
+        quest.talk(KUNAI).atStep(COLLECT).run(this::remind);
+        quest.talk(KUNAI).atStep(RETURN).run(this::reward);
+
+        quest.kill(MONSTERS).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), CONTAMINATED_KASHA_SPIDER_VENOM, 1, REQUIRED_VENOM)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30559-02.htm" : "30559-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = (!hasQuestItems(player, CONTAMINATED_KASHA_SPIDER_VENOM))
-                                ? "30559-04.html"
-                                : "30559-05.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, CONTAMINATED_KASHA_SPIDER_VENOM) >= 30) {
-                            giveAdena(player, 2474, true);
-                            addExpAndSp(player, 8738, 409);
-                            qs.exitQuest(true, true);
-                            htmltext = "30559-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void remind(QuestTalk talk) {
+        talk.open(items.has(talk.player(), CONTAMINATED_KASHA_SPIDER_VENOM) ? "30559-05.html" : "30559-04.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), CONTAMINATED_KASHA_SPIDER_VENOM) < REQUIRED_VENOM) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 2474);
+        quests.rewardExperience(talk.player(), 8738, 409);
+        talk.progress().finishRepeatable();
+        talk.open("30559-06.html");
     }
 }
