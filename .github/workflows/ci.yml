@@ -78,6 +78,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only the job build of main writes: a job without an entry of its own restores the newest one, and that has to have every jar.
+          cache-read-only: true
       # A dry run does all but play: it even starts the JVM of the tests, so nothing is left to download.
       - run: ./gradlew :tools:load:app:crashTest --test-dry-run
       - run: |
