@@ -15,6 +15,8 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
@@ -25,7 +27,9 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.lang.reflect.Field;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,6 +39,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -68,6 +73,40 @@ class SavingSantaTest {
         assertThat(rewarded).containsExactly(withAnOldPresent, withoutAPresent);
         assertThat(WorldLoopExtension.<Long>callInPass(() -> lastPresentOf(withoutAPresent)))
                 .isEqualTo(WorldLoopExtension.<Long>callInPass(ClockBridge::wallMillis));
+    }
+
+    @Test
+    void event_shouldBeginItsTimersOnce_whenItsPeriodBeginsAfterTheStart() {
+        beginsIn(Duration.ofHours(1));
+
+        WorldLoopExtension.runInPass(script::onActivate);
+        verify(script, never()).startQuestTimer(anyString(), anyLong(), any(), any());
+        WorldLoopExtension.passAfter(Duration.ofHours(1));
+
+        verify(script).startQuestTimer(eq("SpecialTreeHeal"), anyLong(), any(), any());
+        verify(script).startQuestTimer(eq("ThomasQuest"), anyLong(), any(), any());
+    }
+
+    @Test
+    void event_shouldBeginItsTimersOnce_whenTheServerStartsInsideThePeriod() {
+        beginsIn(Duration.ofHours(-1));
+
+        WorldLoopExtension.runInPass(script::onActivate);
+        WorldLoopExtension.passAfter(Duration.ofHours(1));
+
+        verify(script).startQuestTimer(eq("SpecialTreeHeal"), anyLong(), any(), any());
+        verify(script).startQuestTimer(eq("ThomasQuest"), anyLong(), any(), any());
+    }
+
+    private void beginsIn(Duration time) {
+        final Instant start = Instant.ofEpochMilli(WorldLoopExtension.<Long>callInPass(ClockBridge::wallMillis))
+                .plus(time);
+        // A mock that calls the real methods has empty fields.
+        ReflectionTestUtils.setField(script, "startDate", Date.from(start));
+        ReflectionTestUtils.setField(script, "endDate", Date.from(start.plus(Duration.ofDays(1))));
+        ReflectionTestUtils.setField(script, "spawnList", List.of());
+        ReflectionTestUtils.setField(script, "onEnterMsg", "");
+        doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any());
     }
 
     private static long lastPresentOf(Player player) {
