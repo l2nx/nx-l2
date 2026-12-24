@@ -24,8 +24,8 @@
 package app.l2nx.highfive.scripts.ai.others.CastleWarehouse;
 
 import app.l2nx.highfive.clan.BloodAlliances;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -89,12 +89,10 @@ public final class CastleWarehouse implements Script {
     }
 
     private void exchange(Click click) {
-        final Player player = click.player();
-        if (items.take(player, BLOOD_ALLIANCE, 1)) {
-            items.give(player, BLOOD_OATH, OATHS_FOR_AN_ALLIANCE);
-            click.open("warehouse-07.html");
-        } else {
-            click.open("warehouse-08.html");
+        final Exchanged outcome = items.exchange(
+                click.player(), Items.item(BLOOD_ALLIANCE, 1), Items.item(BLOOD_OATH, OATHS_FOR_AN_ALLIANCE));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "warehouse-07.html" : "warehouse-08.html");
         }
     }
 }

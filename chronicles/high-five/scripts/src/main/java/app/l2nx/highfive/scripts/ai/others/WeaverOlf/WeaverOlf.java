@@ -27,13 +27,15 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Draw;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
+import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -72,8 +74,26 @@ public final class WeaverOlf implements Script {
     private final Items items;
     private final Speech speech;
 
-    private record Unseal(
-            String link, int price, int sealed, int topGrade, int highGrade, int midGrade, int lowGrade) {}
+    private record Unseal(String link, int price, int sealed, int topGrade, int highGrade, int midGrade, int lowGrade) {
+        List<Integer> results() {
+            return List.of(topGrade, highGrade, midGrade, lowGrade);
+        }
+
+        /** Every other attempt fails. */
+        OptionalInt draw() {
+            final int drawn = ClockBridge.random().nextInt(ROLL);
+            if (drawn <= TOP_GRADE_UP_TO) {
+                return OptionalInt.of(topGrade);
+            }
+            if (drawn <= HIGH_GRADE_UP_TO) {
+                return OptionalInt.of(highGrade);
+            }
+            if (drawn <= MID_GRADE_UP_TO) {
+                return OptionalInt.of(midGrade);
+            }
+            return drawn <= LOW_GRADE_UP_TO ? OptionalInt.of(lowGrade) : OptionalInt.empty();
+        }
+    }
 
     @Override
     public void register(ScriptRegistration on) {
@@ -96,22 +116,15 @@ public final class WeaverOlf implements Script {
             click.open(click.npc().getId() + "-no.htm");
             return;
         }
-        if (!items.take(player, Inventory.ADENA_ID, unseal.price())) {
-            click.open(click.npc().getId() + "-low.htm");
-            return;
-        }
 
-        items.take(player, unseal.sealed(), 1);
-        final int drawn = ClockBridge.random().nextInt(ROLL);
-        if (drawn <= TOP_GRADE_UP_TO) {
-            items.give(player, unseal.topGrade(), 1);
-        } else if (drawn <= HIGH_GRADE_UP_TO) {
-            items.give(player, unseal.highGrade(), 1);
-        } else if (drawn <= MID_GRADE_UP_TO) {
-            items.give(player, unseal.midGrade(), 1);
-        } else if (drawn <= LOW_GRADE_UP_TO) {
-            items.give(player, unseal.lowGrade(), 1);
-        } else {
+        final Draw draw = items.exchangeForOneOf(
+                player,
+                List.of(Items.adena(unseal.price()), Items.item(unseal.sealed(), 1)),
+                unseal.results(),
+                unseal::draw);
+        if (draw.outcome() == Exchanged.NOT_ENOUGH) {
+            click.open(click.npc().getId() + "-low.htm");
+        } else if (draw.outcome().isDone() && draw.itemId().isEmpty()) {
             speech.say(click.npc(), NpcStringId.WHAT_A_PREDICAMENT_MY_ATTEMPTS_WERE_UNSUCCESSFUL);
         }
     }

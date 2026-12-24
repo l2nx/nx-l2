@@ -94,7 +94,7 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
 | `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |
 | `takeItems(player, id, -1)` | `items.takeAll(player, id)` |
-| count, then take, then give | `items.exchange(player, cost, goods)`, which says whether it was paid |
+| count, then take, then give | `items.exchange(player, cost, goods)`: a page for `DONE`, one for `NOT_ENOUGH`, none for `REFUSED`. With a random item `items.exchangeForOneOf(..)`, never a draw before the question about the bag |
 | `giveAdena(.., true)`, `addExpAndSp` | `items.rewardAdena`, `quests.rewardExperience` |
 | `startQuestTimer("NAME", ms, npc, player)` and its `case` | `timers.with(npc, player).after(Duration, code)`, or `every` |
 | `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |

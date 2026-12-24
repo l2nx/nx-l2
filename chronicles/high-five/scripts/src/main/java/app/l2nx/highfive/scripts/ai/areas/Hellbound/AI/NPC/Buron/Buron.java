@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
@@ -61,7 +62,9 @@ public class Buron extends Script {
         if (level < 2) {
             return "32345-lowlvl.htm";
         }
-        return ITEMS.exchange(player, Items.item(DARION_BADGE, 10), Items.item(itemId, 1)) ? null : "32345-noitems.htm";
+        return ITEMS.exchange(player, Items.item(DARION_BADGE, 10), Items.item(itemId, 1)) == Exchanged.NOT_ENOUGH
+                ? "32345-noitems.htm"
+                : null;
     }
 
     @Override
