@@ -536,7 +536,7 @@ public class Party extends AbstractPlayerGroup {
         addexp = calculateExpSpPartyCutoff(member.controller(), levelDiff, addexp, addsp, useVitalityRate);
         if (addexp > 0) {
             Vitality.applyKill(member, vitalityPoints);
-            PcCafePointsManager.getInstance().givePcCafePoint(member, addexp);
+            PcCafePointsManager.givePcCafePoint(member, addexp);
         }
     }
 
