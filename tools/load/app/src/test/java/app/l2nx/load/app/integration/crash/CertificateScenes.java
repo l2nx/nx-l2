@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 /** A soultaker has two subclasses certified, all the time. */
@@ -78,21 +77,14 @@ final class CertificateScenes {
         final Map<String, Integer> proofs = new HashMap<>();
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("""
-                    SELECT v.name, v.content, coalesce(i.item_template_id, 0)
-                    FROM game.character_variables v
-                    JOIN game.characters c ON c.id = v.character_id
-                    LEFT JOIN game.items i ON i.id::text = v.content
-                    WHERE c.name = '%s' AND v.content <> '0' AND v.name IN ('%s')
-                    """.formatted(
-                                CertificateClient.NAME,
-                                CertificateLaws.CERTIFICATES.stream()
-                                        .map(CertificateLaws.Certificate::name)
-                                        .collect(Collectors.joining("', '"))))) {
+                    SELECT t.certificate_level, t.class_index, coalesce(t.skill_id, i.item_template_id, 0)
+                    FROM game.character_certificates t
+                    JOIN game.characters c ON c.id = t.character_id
+                    LEFT JOIN game.items i ON i.id = t.item_id
+                    WHERE c.name = '%s'
+                    """.formatted(CertificateClient.NAME))) {
             while (row.next()) {
-                final String proof = row.getString(2);
-                proofs.put(
-                        row.getString(1),
-                        CertificateLaws.isASkill(proof) ? CertificateLaws.skill(proof) : row.getInt(3));
+                proofs.put(CertificateLaws.Certificate.name(row.getInt(1), row.getInt(2)), row.getInt(3));
             }
         }
         return new HeldCertificates(

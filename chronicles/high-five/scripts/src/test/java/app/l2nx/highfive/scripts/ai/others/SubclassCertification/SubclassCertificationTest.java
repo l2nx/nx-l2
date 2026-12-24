@@ -13,6 +13,8 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -24,17 +26,21 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.Certificates;
+import app.l2nx.highfive.skill.model.TakenCertificates;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -45,8 +51,9 @@ class SubclassCertificationTest {
 
     @Nested
     class OnEvent {
-        @Test
-        void onEvent_shouldStoreTheIdOfTheBook_whenACertificateIsObtained() {
+        @ParameterizedTest
+        @ValueSource(ints = {1, 0})
+        void onEvent_shouldGiveABookAndNoteIt_onceToASubclassAndNeverToTheMainClass(int classIndex) {
             final UUID bookId = UUID.randomUUID();
             final Item book = mock(Item.class);
             when(book.getPersistentId()).thenReturn(bookId);
@@ -57,24 +64,31 @@ class SubclassCertificationTest {
             when(player.getInventory()).thenReturn(inventory);
             when(player.getPort()).thenReturn(ClientPort.DETACHED);
             when(player.getLevel()).thenReturn(65);
-            WorldLoopExtension.runInPass(() -> PlayerClasses.setIndex(player, 1));
+            WorldLoopExtension.runInPass(() -> {
+                PlayerClasses.setIndex(player, classIndex);
+                TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
+            });
             final SubclassCertification script = mock(SubclassCertification.class, CALLS_REAL_METHODS);
             doReturn(mock(QuestState.class)).when(script).getQuestState(player, false);
             final ItemData items = mock(ItemData.class);
             when(items.getTemplate(anyInt())).thenReturn(mock(ItemTemplate.class));
 
-            final String actual;
+            final Map<Certificate, CertificateProof> actual;
             try (MockedStatic<ItemData> itemBridge = mockStatic(ItemData.class)) {
                 itemBridge.when(ItemData::getInstance).thenReturn(items);
                 actual = WorldLoopExtension.callInPass(() -> {
-                    final PlayerVariables variables = new PlayerVariables(UUID.randomUUID(), Map.of());
-                    when(player.getVariables()).thenReturn(variables);
                     script.onEvent("lvl65Emergent", mock(Npc.class), player);
-                    return variables.getString("EmergentAbility65-1", null);
+                    script.onEvent("lvl65Emergent", mock(Npc.class), player);
+                    return Certificates.of(player);
                 });
             }
 
-            assertThat(actual).isEqualTo(bookId.toString());
+            assertThat(actual)
+                    .isEqualTo(
+                            classIndex == 0
+                                    ? Map.of()
+                                    : Map.of(new Certificate(65, 1), new CertificateProof.Book(bookId)));
+            verify(inventory, times(classIndex)).addItem(any(), anyInt(), anyLong(), any(), any());
         }
     }
 }
