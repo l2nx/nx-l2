@@ -42,6 +42,7 @@ import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.boot.integration.recording.RelationScenes;
 import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
 import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
@@ -3783,6 +3784,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         } finally {
                             dead.setClan(null);
                             killer.setClan(null);
+                            // Out of a clan that is only a mock, so nobody else says it.
+                            RelationUpdates.changedBothWays(dead);
+                            RelationUpdates.changedBothWays(killer);
                         }
 
                         verify(winner, times(given ? 1 : 0))
@@ -3960,6 +3964,22 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 }
             }
             return points;
+        }
+    }
+
+    /** Every event that changes what players are to each other; the scene itself ends with the check of what they were told. */
+    @Nested
+    @Order(3)
+    class RelationsAfterAnEvent {
+        static Set<String> events() {
+            return RelationScenes.all().keySet();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("events")
+        void clients_shouldKnowWhatOthersAreToThem(String event) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context, StatScenario::player, 1, RelationScenes.all().get(event)));
         }
     }
 
@@ -4832,6 +4852,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 final MassWork before = MassWork.swap(new MassWork(() -> nanos[0] += 3_000_000));
                 try {
                     scene.accept(fight);
+                    // The rest of the queue, before it is another one again.
+                    fight.play(Duration.ofSeconds(3));
                 } finally {
                     MassWork.swap(before);
                 }
