@@ -58,6 +58,9 @@ record QuestSources(
         SortedSet<Integer> seedStages,
         PartyMoves party) {
     private static final String QUESTS = "app/l2nx/highfive/scripts/quests";
+    // What several quests have in common lies beside them, and is no quest.
+    private static final Pattern SHARED_PART =
+            Pattern.compile("import app\\.l2nx\\.highfive\\.scripts\\.quests\\.((?:\\w+\\.)*?(?!Q\\d)[A-Z]\\w*)[.;]");
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
             Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer|PartyDraw\\.draw"
@@ -93,6 +96,7 @@ record QuestSources(
     private static final Pattern SEED_STAGE = Pattern.compile("\\bgetCurrentStage\\(\\)\\s*[=!<>]=?\\s*(\\d+)");
     private static final List<Pattern> LEVELS = List.of(
             Pattern.compile("\\b\\w*(?:LEVEL|LVL|LV)\\w*\\s*=\\s*(\\d+)"),
+            Pattern.compile("\\bminLevel\\((\\d+)\\)"),
             Pattern.compile("\\b(?:getLevel\\(\\)|level)\\s*[=!<>]=?\\s*(\\d+)"));
     private static final List<Pattern> EVENTS = List.of(
             Pattern.compile("\\bcase\\s+\"([^\"]+)\""),
@@ -169,8 +173,14 @@ record QuestSources(
     /** A saga quest has its steps and events in its superclass. */
     private static Stream<String> textsOf(Quest quest, Path sources) {
         if (isRewritten(quest)) {
-            return Stream.of(
-                    text(sources.resolve(QUESTS).resolve(quest.getName()).resolve(quest.getName() + ".java")));
+            final Path quests = sources.resolve(QUESTS);
+            final Path own = quests.resolve(quest.getName()).resolve(quest.getName() + ".java");
+            return Stream.concat(
+                            Stream.of(own),
+                            matches(SHARED_PART, text(own))
+                                    .distinct()
+                                    .map(part -> quests.resolve(part.replace('.', '/') + ".java")))
+                    .map(QuestSources::text);
         }
         return Stream.<Class<?>>iterate(quest.getClass(), type -> type != Quest.class, Class::getSuperclass)
                 .map(type -> sources.resolve(type.getName().replace('.', '/') + ".java"))
