@@ -24,29 +24,28 @@
 package app.l2nx.highfive.scripts.ai.others.SubclassCertification;
 
 import app.l2nx.highfive.data.enums.CategoryType;
-import app.l2nx.highfive.data.xml.ClassListData;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.skill.Certificate;
 import app.l2nx.highfive.skill.Certificates;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Subclass certification
+ * The village masters certify the subclasses of their classes and give the books of the certificates.
+ *
  * @author xban1x, jurchiks
  */
-public class SubclassCertification extends Script {
+public final class SubclassCertification implements Script {
     // @formatter:off
-    private static final int[] NPCS = {
+    private static final int[] VILLAGE_MASTERS = {
         30026, 30031, 30037, 30066, 30070, 30109, 30115, 30120, 30154, 30174,
         30175, 30176, 30187, 30191, 30195, 30288, 30289, 30290, 30297, 30358,
         30373, 30462, 30474, 30498, 30499, 30500, 30503, 30504, 30505, 30508,
@@ -63,187 +62,87 @@ public class SubclassCertification extends Script {
     // @formatter:on
     private static final int CERTIFICATE_EMERGENT_ABILITY = 10280;
     private static final int CERTIFICATE_MASTER_ABILITY = 10612;
-    private static final Map<Integer, Integer> ABILITY_CERTIFICATES = new HashMap<>();
-    private static final Map<Integer, Integer> TRANSFORMATION_SEALBOOKS = new HashMap<>();
-
-    static {
-        ABILITY_CERTIFICATES.put(0, 10281); // Certificate - Warrior Ability
-        ABILITY_CERTIFICATES.put(1, 10283); // Certificate - Rogue Ability
-        ABILITY_CERTIFICATES.put(2, 10282); // Certificate - Knight Ability
-        ABILITY_CERTIFICATES.put(3, 10286); // Certificate - Summoner Ability
-        ABILITY_CERTIFICATES.put(4, 10284); // Certificate - Wizard Ability
-        ABILITY_CERTIFICATES.put(5, 10285); // Certificate - Healer Ability
-        ABILITY_CERTIFICATES.put(6, 10287); // Certificate - Enchanter Ability
-
-        TRANSFORMATION_SEALBOOKS.put(0, 10289); // Transformation Sealbook: Divine Warrior
-        TRANSFORMATION_SEALBOOKS.put(1, 10290); // Transformation Sealbook: Divine Rogue
-        TRANSFORMATION_SEALBOOKS.put(2, 10288); // Transformation Sealbook: Divine Knight
-        TRANSFORMATION_SEALBOOKS.put(3, 10294); // Transformation Sealbook: Divine Summoner
-        TRANSFORMATION_SEALBOOKS.put(4, 10292); // Transformation Sealbook: Divine Wizard
-        TRANSFORMATION_SEALBOOKS.put(5, 10291); // Transformation Sealbook: Divine Healer
-        TRANSFORMATION_SEALBOOKS.put(6, 10293); // Transformation Sealbook: Divine Enchanter
-    }
-
     private static final int MIN_LEVEL = 65;
+    private static final String NOT_SUBCLASS = "NotSubclass.html";
 
-    private SubclassCertification() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-    }
+    /** The books of the two lists below are in this order. */
+    private static final List<CategoryType> CLASS_GROUPS = List.of(
+            CategoryType.SUB_GROUP_WARRIOR,
+            CategoryType.SUB_GROUP_ROGUE,
+            CategoryType.SUB_GROUP_KNIGHT,
+            CategoryType.SUB_GROUP_SUMMONER,
+            CategoryType.SUB_GROUP_WIZARD,
+            CategoryType.SUB_GROUP_HEALER,
+            CategoryType.SUB_GROUP_ENCHANTER);
+    /** Certificate - Warrior Ability and so on. */
+    private static final List<Integer> ABILITY_CERTIFICATES = List.of(10281, 10283, 10282, 10286, 10284, 10285, 10287);
+    /** Transformation Sealbook: Divine Warrior and so on. */
+    private static final List<Integer> TRANSFORMATION_SEALBOOKS =
+            List.of(10289, 10290, 10288, 10294, 10292, 10291, 10293);
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        qs.setState(State.STARTED);
-        return "Main.html";
+    public void register(ScriptRegistration on) {
+        on.npc(VILLAGE_MASTERS)
+                .talk(talk -> talk.open("Main.html"))
+                .pages("Main.html", "Explanation.html", "NotObtain.html")
+                .link("GetCertified", SubclassCertification::showList)
+                .link("Obtain65", click -> offer(click, "CommonSkill65.html"))
+                .link("Obtain70", click -> offer(click, "CommonSkill70.html"))
+                .link("Obtain75", click -> offer(click, "ClassAbility.html"))
+                .link("Obtain80", click -> offer(click, "TransformationSkill80.html"))
+                .link("lvl65Emergent", click -> certify(click, CERTIFICATE_EMERGENT_ABILITY, 65))
+                .link("lvl70Emergent", click -> certify(click, CERTIFICATE_EMERGENT_ABILITY, 70))
+                .link("lvl75Master", click -> certify(click, CERTIFICATE_MASTER_ABILITY, 75))
+                .link("lvl75Class", click -> certifyByClass(click, ABILITY_CERTIFICATES, 75))
+                .link("lvl80Class", click -> certifyByClass(click, TRANSFORMATION_SEALBOOKS, 80));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
+    private static void showList(Click click) {
+        final Player player = click.player();
+        if (!PlayerClasses.of(player).isSubclassInPlay()) {
+            click.open(NOT_SUBCLASS);
+        } else if (player.getLevel() < MIN_LEVEL) {
+            click.open("NotMinLevel.html");
+        } else if (((VillageMaster) click.npc()).isMasterOf(player.getPlayerClass())) {
+            click.open("CertificationList.html");
+        } else {
+            click.open("WrongVillageMaster.html");
         }
-
-        switch (event) {
-            case "GetCertified": {
-                if (!PlayerClasses.of(player).isSubclassInPlay()) {
-                    htmltext = "NotSubclass.html";
-                } else if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "NotMinLevel.html";
-                } else if (((VillageMaster) npc)
-                        .checkVillageMaster(PlayerClasses.of(player).getActive())) {
-                    htmltext = "CertificationList.html";
-                } else {
-                    htmltext = "WrongVillageMaster.html";
-                }
-                break;
-            }
-            case "Obtain65": {
-                htmltext = replaceHtml(player, "EmergentAbility.html", true, null)
-                        .replace("%level%", "65")
-                        .replace("%skilltype%", "common skill")
-                        .replace("%event%", "lvl65Emergent");
-                break;
-            }
-            case "Obtain70": {
-                htmltext = replaceHtml(player, "EmergentAbility.html", true, null)
-                        .replace("%level%", "70")
-                        .replace("%skilltype%", "common skill")
-                        .replace("%event%", "lvl70Emergent");
-                break;
-            }
-            case "Obtain75": {
-                htmltext = replaceHtml(player, "ClassAbility.html", true, null);
-                break;
-            }
-            case "Obtain80": {
-                htmltext = replaceHtml(player, "EmergentAbility.html", true, null)
-                        .replace("%level%", "80")
-                        .replace("%skilltype%", "transformation skill")
-                        .replace("%event%", "lvl80Class");
-                break;
-            }
-            case "lvl65Emergent": {
-                htmltext = doCertification(player, CERTIFICATE_EMERGENT_ABILITY, 65);
-                break;
-            }
-            case "lvl70Emergent": {
-                htmltext = doCertification(player, CERTIFICATE_EMERGENT_ABILITY, 70);
-                break;
-            }
-            case "lvl75Master": {
-                htmltext = doCertification(player, CERTIFICATE_MASTER_ABILITY, 75);
-                break;
-            }
-            case "lvl75Class": {
-                htmltext = doCertification(player, ABILITY_CERTIFICATES.get(getClassIndex(player)), 75);
-                break;
-            }
-            case "lvl80Class": {
-                htmltext = doCertification(player, TRANSFORMATION_SEALBOOKS.get(getClassIndex(player)), 80);
-                break;
-            }
-            case "Main.html":
-            case "Explanation.html":
-            case "NotObtain.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    private String replaceHtml(Player player, String htmlFile, boolean replaceClass, String levelToReplace) {
-        String htmltext = getHtm(player, htmlFile);
-        if (replaceClass) {
-            htmltext = htmltext.replace(
-                    "%class%",
-                    ClassListData.getInstance()
-                            .getClass(PlayerClasses.of(player).getActive())
-                            .className());
-        }
-
-        if (levelToReplace != null) {
-            htmltext = htmltext.replace("%level%", levelToReplace);
-        }
-
-        return htmltext;
+    private static void offer(Click click, String page) {
+        click.open(page, Map.of("class", PlayerClasses.nameInPlay(click.player())));
     }
 
-    private static int getClassIndex(Player player) {
-        if (player.isInCategory(CategoryType.SUB_GROUP_WARRIOR)) {
-            return 0;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_ROGUE)) {
-            return 1;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_KNIGHT)) {
-            return 2;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_SUMMONER)) {
-            return 3;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_WIZARD)) {
-            return 4;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_HEALER)) {
-            return 5;
-        } else if (player.isInCategory(CategoryType.SUB_GROUP_ENCHANTER)) {
-            return 6;
+    private static void certifyByClass(Click click, List<Integer> books, int level) {
+        for (int group = 0; group < CLASS_GROUPS.size(); group++) {
+            if (click.player().isInCategory(CLASS_GROUPS.get(group))) {
+                certify(click, books.get(group), level);
+                return;
+            }
         }
-
-        return -1;
     }
 
-    private String doCertification(Player player, Integer itemId, int level) {
-        if (itemId == null) {
-            return null;
-        }
+    private static void certify(Click click, int book, int level) {
+        final Player player = click.player();
         // The page may still be open from before the player went back to the main class.
         if (!PlayerClasses.of(player).isSubclassInPlay()) {
-            return "NotSubclass.html";
+            click.open(NOT_SUBCLASS);
+            return;
         }
 
-        String htmltext;
         final Certificate certificate =
                 new Certificate(level, PlayerClasses.of(player).getIndex());
         if (Certificates.of(player).containsKey(certificate)) {
-            htmltext = "AlreadyReceived.html";
+            click.open("AlreadyReceived.html");
         } else if (player.getLevel() < level) {
-            htmltext = replaceHtml(player, "LowLevel.html", false, Integer.toString(level));
+            click.open("LowLevel.html", Map.of("level", Integer.toString(level)));
         } else {
-            // Add items to player's inventory
-            final Item item = Items.grant(ItemProcessType.QUEST, player, itemId, 1, player.getTarget());
-            if (item == null) {
-                return null;
+            final Item item = Items.grant(ItemProcessType.QUEST, player, book, 1, player.getTarget());
+            if (item != null) {
+                Certificates.take(player, certificate, item);
+                click.open("GetAbility.html");
             }
-
-            Certificates.take(player, certificate, item);
-            htmltext = "GetAbility.html";
         }
-
-        return htmltext;
-    }
-
-    public static void main(String[] args) {
-        new SubclassCertification();
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,33 +26,31 @@
  */
 package app.l2nx.highfive.scripts.ai.others.SoulTrader;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Asyatei AI.<br>
  * Carrying the Mark of Keucereus - Stage 2 opens the discounted list instead of the standard one.
+ *
  * @author Altur
  */
-public class SoulTrader extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class SoulTrader implements Script {
     private static final int ASYATEI = 32546;
-    // Item
     private static final int MARK_OF_KEUCEREUS_STAGE_2 = 13692;
 
-    private SoulTrader() {
-        addFirstTalkId(ASYATEI);
-    }
+    private final Items items;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return player.getInventory().getItemByItemId(MARK_OF_KEUCEREUS_STAGE_2) == null
-                ? "32546-01.html"
-                : "32546-02.html";
+    public void register(ScriptRegistration on) {
+        on.npc(ASYATEI).firstTalk(this::welcome);
     }
 
-    public static void main(String[] args) {
-        new SoulTrader();
+    private void welcome(Talk talk) {
+        talk.open(items.has(talk.player(), MARK_OF_KEUCEREUS_STAGE_2) ? "32546-02.html" : "32546-01.html");
     }
 }
