@@ -17,23 +17,24 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * What thousands may do or suffer at the same moment: arrive, be thrown out of a castle, leave the game. A piece of it runs at once while
- * all such work of the interval has taken less than its share, otherwise after what waits already. So one player notices nothing, and
- * the world does not stand still for a crowd.
+ * What thousands may do or suffer at the same moment: arrive, be thrown out of a castle, leave the game. One player notices nothing of it,
+ * and the world does not stand still for a crowd:
+ *
+ * <ul>
+ *   <li>All of it together has a share of each interval. A piece runs at once while there is time and none of its kind waits.
+ *   <li>Those that wait have a quarter of the share in any case, whatever runs at once beside them, and keep their order within a kind.
+ *   <li>Of those that wait, what decides a fight goes first. The others have a quarter of the time meanwhile, and take turns.
+ *   <li>{@link #begin} is for what cannot wait. It is counted like a piece, and nothing that waited before runs within it.
+ * </ul>
  */
 @Slf4j
 public final class MassWork {
-    /**
-     * Each has a queue of its own. What decides a fight goes first: a blow may not wait until five hundred have gone home. The others
-     * keep a quarter of the time while a fight lasts, and take turns: a castle that is emptied does not hold up a traveller.
-     */
+    /** Each has a queue of its own: a blow may not wait until five hundred have gone home, nor a traveller for a castle that is emptied. */
     public enum Kind {
         /** One player on its own who looks at a screen meanwhile: arrives, goes to a village or back to its characters. */
         PLAYER,
@@ -83,8 +84,8 @@ public final class MassWork {
             Kind.CRAFT,
             Kind.LEAVING);
 
-    /** The others have one part in so many. */
-    private static final int OTHERS_PART = 4;
+    /** One part in so many: of a share for those that wait, and of their time for the others beside a fight. */
+    private static final int QUARTER = 4;
 
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
@@ -114,14 +115,26 @@ public final class MassWork {
 
     /** Done before its turn when its player had to have it first; the queue passes over it then. */
     @RequiredArgsConstructor
-    private static final class Piece {
+    private final class Piece implements Runnable {
         private final Kind kind;
         // Who gets something by it, null for nobody.
         private final Player of;
         private final Runnable work;
-        // The game time it was asked for.
-        private final long since;
+        private final long since = WorldPartition.loop().gameNow();
         private boolean done;
+
+        @Override
+        public void run() {
+            final Kind before = runs;
+            runs = kind;
+            try {
+                work.run();
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
+                log.error("A piece of mass work failed", e);
+            } finally {
+                runs = before;
+            }
+        }
     }
 
     /** @param nanoClock measures the share */
@@ -142,7 +155,7 @@ public final class MassWork {
      */
     public static void run(Kind kind, Runnable piece) {
         WorldPartition.assertOwner();
-        installed.add(kind, null, piece);
+        installed.add(kind, null, piece, false);
     }
 
     /**
@@ -156,8 +169,8 @@ public final class MassWork {
     }
 
     /**
-     * As {@link #run(Kind, Runnable)}, but at once, whatever waits: for work that notes a crowd as it is now and asks for the pieces itself.
-     * Its time is taken from theirs, so after a long one they begin later.
+     * At once, whatever waits: for work that notes a crowd as it is now and asks for the pieces itself. Its time is taken from theirs, so
+     * after a long one they begin later. Unlike a piece it fails before its caller.
      */
     public static void begin(Kind kind, Runnable work) {
         WorldPartition.assertOwner();
@@ -167,7 +180,7 @@ public final class MassWork {
     /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
     public static void run(Kind kind, Player of, Runnable piece) {
         WorldPartition.assertOwner();
-        installed.add(kind, of, piece);
+        installed.add(kind, of, piece, false);
     }
 
     /**
@@ -177,7 +190,7 @@ public final class MassWork {
      */
     public static void runNext(Kind kind, Player of, Runnable piece) {
         WorldPartition.assertOwner();
-        installed.add(new Piece(kind, of, piece, WorldPartition.loop().gameNow()), true);
+        installed.add(kind, of, piece, true);
     }
 
     /**
@@ -205,7 +218,7 @@ public final class MassWork {
                 own.stream().sorted(Comparator.comparing(piece -> piece.kind)).toList()) {
             if (!piece.done) {
                 installed.leave(piece);
-                installed.runOne(piece);
+                piece.run();
             }
         }
     }
@@ -215,22 +228,6 @@ public final class MassWork {
         WorldPartition.assertOwner();
         installed.stopping = true;
         installed.runAll();
-    }
-
-    /**
-     * Moves each player by a piece of {@link Kind#CROWD}. Who is on its way already is left alone: its zones let it go only when it arrives.
-     *
-     * @param stillDue asked when its turn comes: it may have left the place meanwhile, or the game
-     */
-    public static void forEach(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
-        WorldPartition.assertOwner();
-        for (Player player : players) {
-            run(Kind.CROWD, () -> {
-                if (player.isOnline() && !player.isTeleporting() && stillDue.test(player)) {
-                    piece.accept(player);
-                }
-            });
-        }
     }
 
     /** So many players wait to arrive that each should leave to others what they can do in turns. */
@@ -249,24 +246,25 @@ public final class MassWork {
         return queues.stream().mapToInt(Deque::size).sum();
     }
 
-    private void add(Kind kind, Player of, Runnable work) {
-        add(new Piece(kind, of, work, WorldPartition.loop().gameNow()), false);
-    }
-
-    private void add(Piece piece, boolean first) {
-        final Kind kind = piece.kind;
+    private void add(Kind kind, Player of, Runnable work, boolean first) {
+        final Piece piece = new Piece(kind, of, work);
         if (stopping) {
             enqueue(piece, first);
             runAll();
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
-        if (running || !mayRunAtOnce(kind)) {
+        if (running) {
+            // Whatever runs now looks for those that wait when it ends, and only then is its time known.
+            enqueue(piece, first);
+            return;
+        }
+        if (!mayRunAtOnce(kind)) {
             enqueue(piece, first);
             wakeUp();
             return;
         }
-        runHere(piece);
+        beginNow(kind, piece);
     }
 
     private void beginNow(Kind kind, Runnable work) {
@@ -274,17 +272,12 @@ public final class MassWork {
             work.run();
             return;
         }
-        beginInterval();
-        runHere(new Piece(kind, null, work, WorldPartition.loop().gameNow()));
-    }
-
-    private void runHere(Piece piece) {
-        final Kind kind = piece.kind;
+        final boolean othersWait = waiting(kind) > 0;
         running = true;
         try {
-            runTimed(piece);
+            runTimed(work);
             // What it has asked for itself: without a crowd all of it is done when the caller goes on.
-            while ((waiting(kind) > 0) && hasTimeFor(kind)) {
+            while (!othersWait && (waiting(kind) > 0) && hasTimeFor(kind)) {
                 runTimed(take(kind));
             }
         } finally {
@@ -352,7 +345,7 @@ public final class MassWork {
         try {
             Piece next;
             while ((next = next()) != null) {
-                runOne(next);
+                next.run();
             }
         } finally {
             running = false;
@@ -360,26 +353,18 @@ public final class MassWork {
     }
 
     private boolean tryNow(Kind kind, Runnable work) {
-        if (stopping || running) {
-            work.run();
-            return true;
-        }
-        if (!mayRunAtOnce(kind)) {
+        if (!stopping && !running && !mayRunAtOnce(kind)) {
             return false;
         }
-        final long start = nanoClock.getAsLong();
-        try {
-            work.run();
-        } finally {
-            spentNanos += nanoClock.getAsLong() - start;
-        }
+        beginNow(kind, work);
         return true;
     }
 
-    private void runTimed(Piece piece) {
+    private void runTimed(Runnable work) {
+        beginInterval();
         final long start = nanoClock.getAsLong();
         try {
-            runOne(piece);
+            work.run();
         } finally {
             spentNanos += nanoClock.getAsLong() - start;
         }
@@ -404,15 +389,18 @@ public final class MassWork {
         wakeUpDue = false;
         running = true;
         try {
-            while (anyWaits() && hasTime()) {
+            long ofThoseWhoWaited = 0;
+            while (anyWaits() && (hasTime() || (ofThoseWhoWaited < SHARE.toNanos() / QUARTER))) {
                 final boolean bothWait = fight.isWaiting() && others.isWaiting();
                 final Turns turns = whoseTurn();
                 final Piece piece = turns.next();
                 warnOfLongWait(piece);
                 final long before = spentNanos;
                 runTimed(piece);
+                final long spent = spentNanos - before;
+                ofThoseWhoWaited += spent;
                 if (bothWait) {
-                    turns.nanos += spentNanos - before;
+                    turns.nanos += spent;
                 } else {
                     fight.nanos = 0;
                     others.nanos = 0;
@@ -455,14 +443,14 @@ public final class MassWork {
         if (!fight.isWaiting()) {
             return others;
         }
-        return others.isWaiting() && (others.nanos * (OTHERS_PART - 1) < fight.nanos) ? others : fight;
+        return others.isWaiting() && (others.nanos * (QUARTER - 1) < fight.nanos) ? others : fight;
     }
 
     @RequiredArgsConstructor
     private final class Turns {
         private final List<Kind> kinds;
         private int turn;
-        // Spent while both of them wait: what it took in quiet times is not held against it.
+        // Spent in its turns while both of them wait. Not what ran at once: that would add up to a debt without end.
         private long nanos;
 
         // Asked before each piece, so without a stream.
@@ -485,18 +473,6 @@ public final class MassWork {
                 }
             }
             return null;
-        }
-    }
-
-    private void runOne(Piece piece) {
-        final Kind before = runs;
-        runs = piece.kind;
-        try {
-            piece.work.run();
-        } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            log.error("A piece of mass work failed", e);
-        } finally {
-            runs = before;
         }
     }
 

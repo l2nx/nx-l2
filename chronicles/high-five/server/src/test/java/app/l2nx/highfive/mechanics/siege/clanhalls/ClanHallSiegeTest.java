@@ -24,6 +24,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
@@ -35,6 +36,8 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
@@ -49,6 +52,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -320,6 +324,30 @@ class ClanHallSiegeTest {
             }
 
             verify(player).startPvPFlag();
+        }
+
+        /** The last clan of a battle may be told that the others are gone while the siege ends without a winner. */
+        @Test
+        void endInADraw_shouldNotBecomeAVictory_byWhatHasWaitedForItsTurn() {
+            doAnswer(_ -> {
+                        Parting.sendAway(List.of(), _ -> true, _ -> {});
+                        return null;
+                    })
+                    .when(hall)
+                    .banishForeigners();
+            WorldLoopExtension.runInPass(engine::startSiege);
+
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loop()
+                            .schedule(engine::endInADraw, BusyMassWork.UNTIL_THE_END.toMillis(), TimeUnit.MILLISECONDS);
+                    MassWork.run(Kind.CROWD, () -> engine.battle().ifPresent(_ -> engine.wonBy(clan)));
+                });
+                work.end();
+            }
+
+            verify(hall, never()).setOwner(any());
+            verify(hall).updateNextSiege();
         }
 
         @Test
