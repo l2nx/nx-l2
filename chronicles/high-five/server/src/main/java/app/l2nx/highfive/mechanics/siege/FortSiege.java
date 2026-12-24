@@ -785,8 +785,6 @@ public class FortSiege implements Siegable {
 
         if (attackers.size() == 1) {
             startAutoTask(true);
-            // Without the date a restart drops the registration.
-            WorldPartition.writeBehind().join(fort.getPersistentId());
         }
 
         return 4; // Players clan is successfully registered to siege.
