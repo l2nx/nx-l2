@@ -166,6 +166,7 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
@@ -202,7 +203,6 @@ import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -1414,7 +1414,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void stage(int stage) {
             StatCalculation.onLoop(() -> {
-                SeedOfInfinityManager.setCurrentStage(stage);
+                SeedOfInfinity.setCurrentStage(stage);
                 return stage;
             });
         }

@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.gracia;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
@@ -33,9 +33,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.gracia.GraciaSeed;
-import app.l2nx.highfive.gracia.GraciaSeeds;
-import app.l2nx.highfive.gracia.SeedState;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -45,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 
 @Slf4j
-public class SeedOfInfinityManager {
+public class SeedOfInfinity {
 
     private static final long SOI_OPEN_TIME = 24 * 60 * 60 * 1000;
 
@@ -70,7 +68,7 @@ public class SeedOfInfinityManager {
         new Location(-173727, 218169, -9536)
     };
 
-    protected SeedOfInfinityManager() {
+    protected SeedOfInfinity() {
         keepTheCycle();
         if (isSeedOpen()) {
             openSeed(getOpenedTime());
@@ -97,7 +95,7 @@ public class SeedOfInfinityManager {
         }
         WorldPartition.loop()
                 .schedule(
-                        SeedOfInfinityManager::keepTheCycle,
+                        SeedOfInfinity::keepTheCycle,
                         state().cycleEndsAt() - ClockBridge.wallMillis(),
                         TimeUnit.MILLISECONDS);
     }
@@ -222,11 +220,11 @@ public class SeedOfInfinityManager {
      * Gets the single instance of {@code GraciaSeedsManager}.
      * @return single instance of {@code GraciaSeedsManager}
      */
-    public static SeedOfInfinityManager getInstance() {
+    public static SeedOfInfinity getInstance() {
         return SingletonHolder.INSTANCE;
     }
 
     private static class SingletonHolder {
-        protected static final SeedOfInfinityManager INSTANCE = new SeedOfInfinityManager();
+        protected static final SeedOfInfinity INSTANCE = new SeedOfInfinity();
     }
 }

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.gracia;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
@@ -18,8 +18,8 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.repository.GraciaSeedRepository;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -54,11 +54,11 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GraciaSeedsConfig")
-class SeedOfInfinityManagerTest {
+class SeedOfInfinityTest {
     private static final long NOW = 1_800_000_000_000L;
     private static final long OPEN_DURATION = 24L * 60 * 60 * 1000;
 
-    private final RecordedLogs logs = RecordedLogs.of(SeedOfInfinityManager.class);
+    private final RecordedLogs logs = RecordedLogs.of(SeedOfInfinity.class);
 
     private MockedStatic<ClockBridge> clock;
     private MockedStatic<DoorData> doors;
@@ -102,7 +102,7 @@ class SeedOfInfinityManagerTest {
     class OpenSeed {
         @Test
         void openSeed_shouldLogCloseTime_whenSeedOpens() {
-            WorldLoopExtension.runInPass(() -> SeedOfInfinityManager.openSeed(OPEN_DURATION));
+            WorldLoopExtension.runInPass(() -> SeedOfInfinity.openSeed(OPEN_DURATION));
 
             final String expectedTime = DateFormatUtils.format(NOW + OPEN_DURATION, "dd/MM/yyyy HH:mm:ss");
             assertThat(logs.events())
@@ -121,8 +121,8 @@ class SeedOfInfinityManagerTest {
                 dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
 
                 WorldLoopExtension.runInPass(() -> {
-                    SeedOfInfinityManager.setCurrentStage(2);
-                    SeedOfInfinityManager.setCurrentStage(2);
+                    SeedOfInfinity.setCurrentStage(2);
+                    SeedOfInfinity.setCurrentStage(2);
                 });
             }
 
@@ -134,10 +134,9 @@ class SeedOfInfinityManagerTest {
     class Counters {
         static Stream<Arguments> counters() {
             return Stream.of(
-                    arguments(1, 2, named("Cohemenes", (Runnable) SeedOfInfinityManager::notifyCohemenesKill)),
-                    arguments(2, 3, named("Ekimus", (Runnable) SeedOfInfinityManager::notifyEkimusKill)),
-                    arguments(
-                            4, 5, named("the Hall of Erosion", (Runnable) SeedOfInfinityManager::notifyHoEDefSuccess)));
+                    arguments(1, 2, named("Cohemenes", (Runnable) SeedOfInfinity::notifyCohemenesKill)),
+                    arguments(2, 3, named("Ekimus", (Runnable) SeedOfInfinity::notifyEkimusKill)),
+                    arguments(4, 5, named("the Hall of Erosion", (Runnable) SeedOfInfinity::notifyHoEDefSuccess)));
         }
 
         @ParameterizedTest(name = "stage {0}: {2}")
@@ -148,11 +147,11 @@ class SeedOfInfinityManagerTest {
             GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT = 3;
 
             final List<Integer> stages = WorldLoopExtension.callInPass(() -> {
-                SeedOfInfinityManager.setCurrentStage(stage);
+                SeedOfInfinity.setCurrentStage(stage);
                 final List<Integer> after = new ArrayList<>();
                 for (int i = 0; i < 3; i++) {
                     counted.run();
-                    after.add(SeedOfInfinityManager.getCurrentStage());
+                    after.add(SeedOfInfinity.getCurrentStage());
                 }
                 return after;
             });
@@ -168,9 +167,9 @@ class SeedOfInfinityManagerTest {
             GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT = 1;
 
             final int actual = WorldLoopExtension.callInPass(() -> {
-                SeedOfInfinityManager.setCurrentStage(next);
+                SeedOfInfinity.setCurrentStage(next);
                 counted.run();
-                return SeedOfInfinityManager.getCurrentStage();
+                return SeedOfInfinity.getCurrentStage();
             });
 
             assertThat(actual).isEqualTo(next);
@@ -183,9 +182,9 @@ class SeedOfInfinityManagerTest {
         @ValueSource(ints = {1, 2, 4, 5})
         void restart_shouldKeepTheStage(int stage) {
             final int actual = WorldLoopExtension.callInPass(() -> {
-                SeedOfInfinityManager.setCurrentStage(stage);
-                new SeedOfInfinityManager();
-                return SeedOfInfinityManager.getCurrentStage();
+                SeedOfInfinity.setCurrentStage(stage);
+                new SeedOfInfinity();
+                return SeedOfInfinity.getCurrentStage();
             });
 
             assertThat(actual).isEqualTo(stage);
@@ -194,14 +193,14 @@ class SeedOfInfinityManagerTest {
         @ParameterizedTest(name = "down for {0} hours: stage {1}, open: {2}")
         @CsvSource({"23, 3, true", "25, 4, false"})
         void restart_shouldCloseTheSeed_whenItsDayIsOver(int hours, int stage, boolean open) {
-            WorldLoopExtension.runInPass(() -> SeedOfInfinityManager.setCurrentStage(3));
+            WorldLoopExtension.runInPass(() -> SeedOfInfinity.setCurrentStage(3));
 
             itIs(NOW + Duration.ofHours(hours).toMillis());
-            WorldLoopExtension.runInPass(SeedOfInfinityManager::new);
+            WorldLoopExtension.runInPass(SeedOfInfinity::new);
 
-            assertThat(WorldLoopExtension.callInPass(SeedOfInfinityManager::getCurrentStage))
+            assertThat(WorldLoopExtension.callInPass(SeedOfInfinity::getCurrentStage))
                     .isEqualTo(stage);
-            assertThat(WorldLoopExtension.callInPass(SeedOfInfinityManager::isSeedOpen))
+            assertThat(WorldLoopExtension.callInPass(SeedOfInfinity::isSeedOpen))
                     .isEqualTo(open);
         }
     }
@@ -214,21 +213,21 @@ class SeedOfInfinityManagerTest {
 
         private int stageAfterARestart(int stage, Instant... starts) {
             WorldLoopExtension.runInPass(() -> {
-                new SeedOfInfinityManager();
-                SeedOfInfinityManager.setCurrentStage(stage);
+                new SeedOfInfinity();
+                SeedOfInfinity.setCurrentStage(stage);
             });
             for (Instant start : starts) {
                 itIs(start.toEpochMilli());
-                WorldLoopExtension.runInPass(SeedOfInfinityManager::new);
+                WorldLoopExtension.runInPass(SeedOfInfinity::new);
             }
-            return WorldLoopExtension.callInPass(SeedOfInfinityManager::getCurrentStage);
+            return WorldLoopExtension.callInPass(SeedOfInfinity::getCurrentStage);
         }
 
         @ParameterizedTest(name = "stage {0}")
         @ValueSource(ints = {2, 3, 4, 5})
         void cycle_shouldBeginAgain_whenTheServerWasDownAtItsHour(int stage) {
             assertThat(stageAfterARestart(stage, AFTER)).isEqualTo(1);
-            assertThat(WorldLoopExtension.callInPass(SeedOfInfinityManager::isSeedOpen))
+            assertThat(WorldLoopExtension.callInPass(SeedOfInfinity::isSeedOpen))
                     .isFalse();
         }
 
@@ -242,11 +241,11 @@ class SeedOfInfinityManagerTest {
             assertThat(stageAfterARestart(5, Instant.parse("2027-01-26T08:00:00Z")))
                     .isEqualTo(1);
 
-            WorldLoopExtension.runInPass(() -> SeedOfInfinityManager.setCurrentStage(2));
+            WorldLoopExtension.runInPass(() -> SeedOfInfinity.setCurrentStage(2));
             itIs(Instant.parse("2027-02-01T11:00:00Z").toEpochMilli());
-            WorldLoopExtension.runInPass(SeedOfInfinityManager::new);
+            WorldLoopExtension.runInPass(SeedOfInfinity::new);
 
-            assertThat(WorldLoopExtension.callInPass(SeedOfInfinityManager::getCurrentStage))
+            assertThat(WorldLoopExtension.callInPass(SeedOfInfinity::getCurrentStage))
                     .isEqualTo(2);
         }
 
@@ -254,14 +253,14 @@ class SeedOfInfinityManagerTest {
         void cycle_shouldKeepWhatIsCounted_inTheFirstStage() {
             GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT = 10;
             WorldLoopExtension.runInPass(() -> {
-                new SeedOfInfinityManager();
-                SeedOfInfinityManager.notifyCohemenesKill();
+                new SeedOfInfinity();
+                SeedOfInfinity.notifyCohemenesKill();
             });
 
             itIs(AFTER.toEpochMilli());
-            WorldLoopExtension.runInPass(SeedOfInfinityManager::new);
+            WorldLoopExtension.runInPass(SeedOfInfinity::new);
 
-            assertThat(WorldLoopExtension.callInPass(SeedOfInfinityManager::getCohemenesCount))
+            assertThat(WorldLoopExtension.callInPass(SeedOfInfinity::getCohemenesCount))
                     .isEqualTo(1);
         }
     }

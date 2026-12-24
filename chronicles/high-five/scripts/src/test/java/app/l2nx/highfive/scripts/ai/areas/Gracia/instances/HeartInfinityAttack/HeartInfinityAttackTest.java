@@ -41,10 +41,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -200,7 +200,7 @@ class HeartInfinityAttackTest {
         @Test
         void onKill_shouldLeaveOtherInstancesRunning_whenEkimusDies() throws ReflectiveOperationException {
             final InstanceWorld ended = newWorld(2);
-            try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
+            try (MockedStatic<SeedOfInfinity> seed = mockStatic(SeedOfInfinity.class)) {
                 beginConquest(world);
                 beginConquest(ended);
                 killTumors(world, 1);

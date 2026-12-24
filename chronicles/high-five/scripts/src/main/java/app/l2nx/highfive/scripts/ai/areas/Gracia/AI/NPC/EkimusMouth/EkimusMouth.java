@@ -29,7 +29,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
@@ -77,7 +77,7 @@ public class EkimusMouth extends Script {
 
     @Override
     public void onActivate() {
-        mouths.show(SeedOfInfinityManager.getCurrentStage());
+        mouths.show(SeedOfInfinity.getCurrentStage());
     }
 
     @RegisterEvent(EventType.ON_SEED_OF_INFINITY_STAGE)
@@ -95,15 +95,15 @@ public class EkimusMouth extends Script {
         }
 
         if (event.equalsIgnoreCase("hos_enter")) {
-            if (SeedOfInfinityManager.getCurrentStage() == 1) {
+            if (SeedOfInfinity.getCurrentStage() == 1) {
                 htmltext = "32537-1.htm";
-            } else if (SeedOfInfinityManager.getCurrentStage() == 4) {
+            } else if (SeedOfInfinity.getCurrentStage() == 4) {
                 htmltext = "32537-2.htm";
             }
         } else if (event.equalsIgnoreCase("hoe_enter")) {
-            if (SeedOfInfinityManager.getCurrentStage() == 1) {
+            if (SeedOfInfinity.getCurrentStage() == 1) {
                 htmltext = "32537-3.htm";
-            } else if (SeedOfInfinityManager.getCurrentStage() == 4) {
+            } else if (SeedOfInfinity.getCurrentStage() == 4) {
                 htmltext = "32537-4.htm";
             }
         }
