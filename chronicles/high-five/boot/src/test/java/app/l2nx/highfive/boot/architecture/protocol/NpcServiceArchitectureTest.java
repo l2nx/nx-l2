@@ -42,7 +42,6 @@ class NpcServiceArchitectureTest {
     private static final Set<String> NO_SERVICES = Set.of(
             "AbstractMessagePacket",
             "ActionFailed",
-            "AgitDecoInfo",
             "ExChangeNpcState",
             "ExCubeGameChangePoints",
             "ExCubeGameExtendedChangePoints",
