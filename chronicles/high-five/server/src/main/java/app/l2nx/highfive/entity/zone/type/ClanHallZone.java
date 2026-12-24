@@ -25,8 +25,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -72,7 +72,7 @@ public class ClanHallZone extends ResidenceZone {
             return;
         }
 
-        creature.sendPacket(new AgitDecoInfo(clanHall));
+        creature.tell(ClanHallDecorationShown.of(clanHall));
     }
 
     @Override
