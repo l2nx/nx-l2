@@ -42,13 +42,6 @@ public class FactionSystem extends Script {
     // NPCs
     private static final int MANAGER = 500;
 
-    // Other
-    private static final String[] TEXTS = {
-        FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " or " + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + "?",
-        "Select your faction!",
-        "The choice is yours!"
-    };
-
     private FactionSystem() {
         addSpawnId(MANAGER);
         addStartNpc(MANAGER);
@@ -132,7 +125,7 @@ public class FactionSystem extends Script {
             }
             case "SPEAK": {
                 if (npc != null) {
-                    npc.sayInRange(1500, ChatType.NPC_GENERAL, new NpcLine.Text(getRandomEntry(TEXTS)));
+                    npc.sayInRange(1500, ChatType.NPC_GENERAL, new NpcLine.Text(getRandomEntry(greetings())));
                 }
                 break;
             }
@@ -174,5 +167,13 @@ public class FactionSystem extends Script {
 
     public static void main(String[] args) {
         new FactionSystem();
+    }
+
+    private static String[] greetings() {
+        return new String[] {
+            FactionSystemConfig.FACTION_GOOD_TEAM_NAME + " or " + FactionSystemConfig.FACTION_EVIL_TEAM_NAME + "?",
+            "Select your faction!",
+            "The choice is yours!"
+        };
     }
 }
