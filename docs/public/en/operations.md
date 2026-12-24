@@ -20,6 +20,10 @@ other game settings stay in the `.ini` files of `config/`.
 it overrides the built-in defaults. Environment variables win over the file: `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SERVER_PORT`, `SERVER_ADDRESS`.
 
+A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
+fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
+`0` gives none, and nobody gets more than the quest asks for.
+
 The shared defaults of both servers:
 
 ```yaml
