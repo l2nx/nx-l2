@@ -613,10 +613,15 @@ class CrashRunTest {
                 throw e;
             }
         } catch (Exception | AssertionError e) {
+            // Beside the reason, never instead of it: a server that did not come up has no lines to judge.
+            try {
+                assertNoPassTooMuch();
+            } catch (AssertionError | IOException found) {
+                e.addSuppressed(found);
+            }
             // A broken assertion of the server may be why, and it names the place.
             try {
                 assertNoBrokenAssertion();
-                assertNoPassTooMuch();
             } catch (AssertionError broken) {
                 broken.addSuppressed(e);
                 throw broken;
