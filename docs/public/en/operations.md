@@ -440,7 +440,7 @@ wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `n
 
 The game server takes its whole heap when it starts (`-Xms` equals `-Xmx`, `-XX:+AlwaysPreTouch`), so that nothing has to be
 fetched from the system while people play. Change both values together: `GAME_SERVER_OPTS="-Xms2g -Xmx2g"`. With a smaller
-`-Xmx` alone the server does not start.
+`-Xmx` alone the server does not start. The code cache is taken at once too, all 240 MB of it.
 
 ### Heap by players online
 
@@ -477,6 +477,10 @@ The numbers come from a machine with 4 cores and the 267 client.
 Keep swap away from the game server. When the system moves a part of its memory to the disk, the world waits for the disk
 to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit`); without Docker turn it off (`swapoff -a`)
 or set `vm.swappiness=1`, and leave some memory of the machine free.
+
+Let no monitoring read `/proc/<pid>/smaps` or `smaps_rollup` of the game server. The kernel locks the memory of the process
+meanwhile (with a heap of 9 GB 34 ms as a rule, sometimes 0.4 s), and whatever the server asks of the system then waits. The
+process collector of Grafana Alloy does it unless `gather_smaps = false` is set. The metrics of the server itself do not.
 
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
