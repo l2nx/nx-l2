@@ -84,7 +84,8 @@ public class Q00367_ElectrifyingRecharge extends Quest {
                 htmltext = event;
                 break;
             }
-            case "30673-05.html": {
+            case "30673-05.html":
+            case "30673-09.html": {
                 htmltext = event;
                 break;
             }
