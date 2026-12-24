@@ -427,8 +427,6 @@ public class Player extends Playable {
     // A player can hold a summon and tamed beasts at once, and several beasts since Freya.
     private ObjectLinkedOpenHashSet<TamedBeast> trainedBeasts = null;
 
-    private boolean minimapAllowed = false;
-
     private ScheduledFuture<?> taskWarnUserTakeBreak;
 
     private int clanId;
@@ -790,16 +788,6 @@ public class Player extends Playable {
         if (trainedBeasts != null) {
             trainedBeasts.remove(tamedBeast);
         }
-    }
-
-    public boolean isMinimapAllowed() {
-        WorldPartition.assertOwner();
-        return minimapAllowed;
-    }
-
-    public void setMinimapAllowed(boolean minimapAllowed) {
-        WorldPartition.assertOwner();
-        this.minimapAllowed = minimapAllowed;
     }
 
     public int getClanId() {
