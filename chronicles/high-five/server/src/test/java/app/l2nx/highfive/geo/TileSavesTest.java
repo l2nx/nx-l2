@@ -17,6 +17,7 @@ import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.partition.BackgroundTasksExtension;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -69,6 +70,19 @@ class TileSavesTest {
                         "Could not save region 19_21",
                         "Saved region 20_21 at " + Geodata.fileName(20, 21),
                         "Saved 1 of 2 regions.");
+    }
+
+    @Test
+    void save_shouldSayThatThereIsNoFolder_andWriteNothing() throws IOException {
+        Files.writeString(folder.resolve("taken"), "a file, not a folder");
+        folder = folder.resolve("taken");
+
+        save();
+        BackgroundTasksExtension.runPending();
+        WorldLoopExtension.passAfter(Duration.ZERO);
+
+        assertThat(told).containsExactly("Could not create output directory.");
+        verifyNoInteractions(geodata);
     }
 
     private void save() {
