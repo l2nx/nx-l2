@@ -79,7 +79,7 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
                 return;
             }
             final ItemTemplate item = product.getItem();
-            final int slot = (item == null) ? -1 : BodyPart.getPaperdollIndex(item.getBodyPart());
+            final int slot = BodyPart.getPaperdollIndex(item.getBodyPart());
             if ((slot < 0) || !isMadeFor(player, item)) {
                 continue;
             }

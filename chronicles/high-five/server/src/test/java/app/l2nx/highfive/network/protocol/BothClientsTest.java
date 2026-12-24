@@ -13,6 +13,7 @@ import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
@@ -55,7 +56,7 @@ import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
-import app.l2nx.highfive.world.view.VitalsView;
+import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -105,23 +106,6 @@ class BothClientsTest {
 
     private static Arguments row(String name, ViewEvent event, String p267, String p557) {
         return Arguments.of(name, event, p267, p557);
-    }
-
-    private record Vitals(double hp, int maxHp, double mp, int maxMp, double cp, int maxCp) implements VitalsView {
-        @Override
-        public boolean looksDead() {
-            return false;
-        }
-
-        @Override
-        public double hpShare() {
-            return hp / maxHp;
-        }
-
-        @Override
-        public double cpShare() {
-            return cp / maxCp;
-        }
     }
 
     private static MountChanged mount(MountType type, int npcId) {
@@ -225,6 +209,11 @@ class BothClientsTest {
                         "fe 8e00" + CLOCK + "ffffffff" + text("Hi"),
                         "fe 8f00" + CLOCK + "ffffffff" + text("Hi")),
                 row(
+                        "a clock with a text of the client",
+                        clock(NpcLine.localized(NpcStringId.TIME_REMAINING)),
+                        "fe 8e00" + CLOCK + TIME_REMAINING,
+                        "fe 8f00" + CLOCK + TIME_REMAINING),
+                row(
                         "a clock without a text",
                         clock(null),
                         "fe 8e00" + CLOCK + "ffffffff 0000",
@@ -244,7 +233,7 @@ class BothClientsTest {
                                 .name("Al")
                                 .classId(2)
                                 .level(76)
-                                .vitals(new Vitals(10, 20, 30, 40, 50, 60))
+                                .vitals(new TestVitals(10, 20, 30, 40, 50, 60))
                                 .build(),
                         "fe 5000" + text("Al")
                                 + "01000010 02000000 4c000000 0a000000 14000000 1e000000 28000000 32000000 3c000000",
@@ -304,6 +293,10 @@ class BothClientsTest {
                         new AnswerDuelChallenge(DuelAnswer.ACCEPTED),
                         "d0 1c00 00000000 00000000 01000000",
                         "d0 1c00 00000000 00000000 01000000"),
+                Arguments.of(
+                        new AnswerDuelChallenge(DuelAnswer.DECLINED),
+                        "d0 1c00 00000000 00000000 00000000",
+                        "d0 1c00 00000000 00000000 00000000"),
                 Arguments.of(
                         new AnswerDuelChallenge(DuelAnswer.REFUSES_ALL),
                         "d0 1c00 00000000 00000000 ffffffff",

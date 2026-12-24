@@ -35,9 +35,8 @@ class CancelPetitionHandler implements ContextCommandHandler<Player, CancelPetit
             }
         } else if (!petitions.isPlayerPetitionPending(player)) {
             player.tell(MessageKey.YOU_HAVE_NOT_SUBMITTED_A_PETITION);
-        } else if (!petitions.cancelActivePetition(player)) {
-            player.tell(MessageKey.FAILED_TO_CANCEL_PETITION_PLEASE_TRY_AGAIN_LATER);
         } else {
+            petitions.cancelActivePetition(player);
             final int left = PlayerConfig.MAX_PETITIONS_PER_PLAYER - petitions.getPlayerTotalPetitionCount(player);
             player.tell(
                     MessageShown.builder(MessageKey.THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY)
