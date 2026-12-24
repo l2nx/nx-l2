@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.Session;
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
@@ -31,7 +32,10 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientAdapter;
+import app.l2nx.highfive.network.protocol.StubAdapter;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -84,6 +88,8 @@ class CrowdViewsTest {
     private final AccessLevel user = mock(AccessLevel.class, withSettings().stubOnly());
     private final CreatureAI ai = mock(CreatureAI.class, withSettings().stubOnly());
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    // Of the server itself, for tests about who is reached; the others look at the events.
+    private CrowdConnections connections;
 
     @BeforeEach
     void setUp() {
@@ -111,6 +117,9 @@ class CrowdViewsTest {
     void tearDown() {
         WorldLoopExtension.runInPass(() -> players.forEach(this::leave));
         statics.forEach(MockedStatic::close);
+        if (connections != null) {
+            connections.close();
+        }
     }
 
     /**
@@ -153,7 +162,7 @@ class CrowdViewsTest {
             }
         };
         final GameClient client = mock(GameClient.class, withSettings().stubOnly());
-        when(client.port()).thenReturn(port);
+        when(client.port()).thenReturn(connections == null ? port : new GameClientAdapter(connections.connect()));
         when(client.session()).thenReturn(session);
         ReflectionTestUtils.setField(player, "client", client);
         players.add(player);
@@ -394,6 +403,7 @@ class CrowdViewsTest {
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8})
     void numbersOfAnObject_shouldBeThoseOfItsViewers_whoeverGetsANumberAgain(long seed) {
         final Random random = new Random(seed);
+        connections = new CrowdConnections(new StubAdapter("stub", 267), 267, 3);
         final List<Player> here = new ArrayList<>(crowd(32));
         final Map<Integer, Player> owners = new HashMap<>();
         final Set<Player> gone = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -448,6 +458,7 @@ class CrowdViewsTest {
                     }
                     return changed;
                 });
+                requireThatAllViewersAreReached(players.get(random.nextInt(players.size())));
             }
             work.end();
         }
@@ -500,6 +511,31 @@ class CrowdViewsTest {
             assertThat(viewers).hasSize(5).anyMatch(viewer -> viewer == back).noneMatch(viewer -> viewer == leaves);
             assertThat(shown.viewerCount()).isEqualTo(5);
         });
+    }
+
+    /** The first message builds the group of its viewers, and one of them may have no client any more. */
+    @Test
+    void broadcast_shouldReachTheOthers_whenOneOfThemHasLostItsClientAndLeavesInTurns() {
+        connections = new CrowdConnections(new StubAdapter("stub", 267), 267, 1);
+        final List<Player> crowd = crowd(6);
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> loseClientAndLeave(crowd.get(2)));
+            assertThat(requireThatAllViewersAreReached(crowd.getFirst())).isEqualTo(5);
+
+            work.end();
+        }
+
+        assertThat(requireThatAllViewersAreReached(crowd.getFirst())).isEqualTo(4);
+    }
+
+    /** Those who leave the list in turns included. */
+    private int requireThatAllViewersAreReached(Player shown) {
+        final int expected = WorldLoopExtension.callInPass(shown::viewerCount);
+        connections.drain();
+        WorldLoopExtension.runInPass(() -> Audience.emit(new StubAdapter.Shown(1), shown::forEachViewerPort));
+        assertThat(connections.drain()).isEqualTo(expected);
+        return expected;
     }
 
     private void loseClientAndLeave(Player player) {
