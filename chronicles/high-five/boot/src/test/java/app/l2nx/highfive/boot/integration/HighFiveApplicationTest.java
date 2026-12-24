@@ -1899,6 +1899,229 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** The Tower of Naia: its lock and its rooms, and the challenge of the spores under it, which ends with Epidos. */
+    @Nested
+    @Order(3)
+    class ChallengesOfTheTowerOfNaia {
+        private static final int LOCK = 18_491;
+        private static final int CONTROLLER = 18_492;
+        private static final int FIRST_MANAGER = 18_494;
+        private static final int ENTRANCE_OF_THE_ROOM = 18_250_001;
+        private static final int EXIT_OF_THE_ROOM = 18_250_002;
+        private static final Set<Integer> MONSTERS_OF_THE_ROOM = Set.of(22_393, 22_394);
+        private static final int ELPY = 25_604;
+        private static final int BASIC_SPORE = 25_613;
+        /** Water comes after it, as earth comes after wind. */
+        private static final int SPORE_OF_FIRE = 25_605;
+
+        private static final int SPORE_OF_WIND = 25_607;
+        private static final Set<Integer> EPIDOS_OF_FIRE_OR_WIND = Set.of(25_610, 25_612);
+        private static final int CUBE = 32_376;
+        private static final int DOOR_OF_THE_CORE = 18_250_025;
+        private static final int POISON_OF_THE_CORE = 200_100;
+        private static final Location BEFORE_THE_ROOM = new Location(-47_271, 246_098, -9_120);
+        private static final Location IN_THE_ROOM = new Location(-46_200, 246_100, -9_120);
+        private static final Location OUTSIDE = new Location(16_110, 243_841, 11_616);
+        private static final Location IN_THE_CORE = new Location(-45_474, 247_450, -13_994);
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void party_shouldBreakTheLock_andClearARoom_beforeItsTimeIsOver() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Party party = new Party(player(fight, "hero"), PartyDistributionType.FINDERS_KEEPERS);
+                    hero(fight).setParty(party);
+                    player(fight, "mate").joinParty(party);
+                    player(fight, "stranger");
+                    bring(fight, World.getNpc(CONTROLLER).getLocation(), "hero", "mate");
+                    ask(fight, CONTROLLER, "teleport", "hero");
+                });
+                try {
+                    fight.require(
+                            "the lock keeps the party out",
+                            () -> isAt(fight, World.getNpc(CONTROLLER), "hero", "mate"));
+                    fight.act(() -> {
+                        final Npc lock = World.getNpc(LOCK);
+                        lock.reduceCurrentHp(lock.getMaxHp() * 0.95, hero(fight), null);
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> ask(fight, CONTROLLER, "teleport", "hero"));
+                    fight.require("a broken one lets all of it in", () -> isAt(fight, BEFORE_THE_ROOM, "hero", "mate"));
+                    fight.require("and is gone", () -> World.getNpc(LOCK) == null);
+
+                    fight.act(() -> {
+                        bring(fight, IN_THE_ROOM, "hero", "mate", "stranger");
+                        ask(fight, FIRST_MANAGER, "go", "stranger");
+                    });
+                    fight.require(
+                            "the machine obeys only a party",
+                            () -> ofTheRoom(fight).isEmpty());
+                    fight.act(() -> ask(fight, FIRST_MANAGER, "go", "hero"));
+                    fight.require("who is not of it is put out", () -> isAt(fight, OUTSIDE, "stranger"));
+                    fight.require(
+                            "both doors are closed", () -> !isOpen(ENTRANCE_OF_THE_ROOM) && !isOpen(EXIT_OF_THE_ROOM));
+                    fight.require(
+                            "six monsters keep the room", () -> ofTheRoom(fight).size() == 6);
+                    fight.act(() -> strikeDown(fight, ofTheRoom(fight)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require("with the last of them the way on is open", () -> isOpen(EXIT_OF_THE_ROOM));
+
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight, "hero", "mate"));
+                    fight.require(
+                            "five minutes later who is still there is put out",
+                            () -> isAt(fight, OUTSIDE, "hero", "mate"));
+                    fight.require(
+                            "and the room waits for the next party",
+                            () -> isOpen(ENTRANCE_OF_THE_ROOM) && !isOpen(EXIT_OF_THE_ROOM));
+                    fight.act(() -> {
+                        bring(fight, IN_THE_ROOM, "hero", "mate");
+                        ask(fight, FIRST_MANAGER, "go", "hero");
+                    });
+                    fight.require("which finds it full", () -> ofTheRoom(fight).size() == 6);
+                    fight.play(Duration.ofMinutes(15));
+                    fight.require("the lock is there again", () -> World.getNpc(LOCK) != null);
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void hero_shouldCallEpidos_andFindTheElpyAgainAnotherDay() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    player(fight, "hero");
+                    bring(fight, IN_THE_CORE, "hero");
+                });
+                try {
+                    fight.require("the way to the core is open", () -> isOpen(DOOR_OF_THE_CORE));
+                    fight.act(() -> strikeDown(fight, around(fight, ELPY)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require("the death of the elpy closes it", () -> !isOpen(DOOR_OF_THE_CORE));
+                    fight.require("fills the core with poison", () -> isPoisoned());
+                    fight.require(
+                            "and with spores", () -> around(fight, BASIC_SPORE).size() == 10);
+                    fight.act(() -> strikeDown(fight, around(fight, BASIC_SPORE)));
+
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+
+                    // One element alone: a spore of its opposite, left alone, turns into it after a minute.
+                    final int[] element = new int[1];
+                    fight.act(() -> element[0] = Stream.of(SPORE_OF_FIRE, SPORE_OF_WIND)
+                            .max(Comparator.comparingInt(
+                                    spore -> around(fight, spore).size()
+                                            + around(fight, spore + 1).size()))
+                            .orElseThrow());
+                    final boolean[] here = new boolean[1];
+                    for (int second = 0; (second < 1_800) && !here[0]; second++) {
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> {
+                            strikeDown(fight, around(fight, element[0]));
+                            here[0] = !epidos(fight).isEmpty();
+                        });
+                    }
+                    fight.require("the spores have become Epidos", () -> here[0]);
+                    fight.require("the poison is gone", () -> !isPoisoned());
+                    fight.act(() -> strikeDown(fight, epidos(fight)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require(
+                            "his death leaves the cube",
+                            () -> around(fight, CUBE).size() == 1);
+                    fight.require("and no elpy yet", () -> around(fight, ELPY).isEmpty());
+
+                    fight.skip(Duration.ofHours(60));
+                    fight.require(
+                            "she comes back, in two days and a half at the latest",
+                            () -> around(fight, ELPY).size() == 1);
+                    fight.require("and the way is open", () -> isOpen(DOOR_OF_THE_CORE));
+                    fight.act(() -> strikeDown(fight, around(fight, ELPY)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require(
+                            "for the next challenge",
+                            () -> around(fight, BASIC_SPORE).size() == 10);
+                } finally {
+                    fight.act(() -> {
+                        for (int left : List.of(BASIC_SPORE, CUBE)) {
+                            around(fight, left).forEach(Npc::deleteMe);
+                        }
+                        forget(hero(fight));
+                    });
+                    fight.skip(Duration.ofHours(60));
+                }
+            }));
+        }
+
+        private static Player player(RecordedFight fight, String name) {
+            final Player player = fight.player(name, PlayerClass.WARLORD, 85, 0);
+            player.setInvul(true);
+            // Without it Hellbound, with the tower on it, sends a player away.
+            ScriptManager.getInstance()
+                    .getScript("Q00130_PathToHellbound")
+                    .newQuestState(player)
+                    .setState(State.COMPLETED);
+            return player;
+        }
+
+        private static void bring(RecordedFight fight, Location place, String... names) {
+            for (String name : names) {
+                fight.<Player>creature(name).teleToLocation(place, 0, 0);
+            }
+            arrive(fight, names);
+        }
+
+        private static void arrive(RecordedFight fight, String... names) {
+            for (String name : names) {
+                fight.<Player>creature(name).onTeleported();
+            }
+        }
+
+        private static void ask(RecordedFight fight, int npc, String event, String name) {
+            ScriptManager.getInstance()
+                    .getScript("TowerOfNaia")
+                    .onEvent(event, World.getNpc(npc), fight.creature(name));
+            for (String each : List.of("hero", "mate", "stranger")) {
+                arrive(fight, each);
+            }
+        }
+
+        private static boolean isAt(RecordedFight fight, ILocational place, String... names) {
+            return Stream.of(names)
+                    .allMatch(name -> fight.<Player>creature(name).isInsideRadius3D(place, 300));
+        }
+
+        private static List<Npc> ofTheRoom(RecordedFight fight) {
+            return near(fight, 1_500, MONSTERS_OF_THE_ROOM);
+        }
+
+        private static List<Npc> around(RecordedFight fight, int id) {
+            return near(fight, 3_000, Set.of(id));
+        }
+
+        private static List<Npc> epidos(RecordedFight fight) {
+            return near(fight, 3_000, EPIDOS_OF_FIRE_OR_WIND);
+        }
+
+        private static List<Npc> near(RecordedFight fight, int range, Set<Integer> ids) {
+            return World.getVisibleObjectsInRange(hero(fight), Npc.class, range).stream()
+                    .filter(npc -> !npc.isDead() && ids.contains(npc.getId()))
+                    .filter(npc -> Math.abs(npc.getZ() - hero(fight).getZ()) < 400)
+                    .toList();
+        }
+
+        private static void strikeDown(RecordedFight fight, List<Npc> npcs) {
+            npcs.forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
+        }
+
+        private static boolean isOpen(int door) {
+            return DoorData.getInstance().getDoor(door).isOpen();
+        }
+
+        private static boolean isPoisoned() {
+            return ZoneManager.getInstance().getZoneById(POISON_OF_THE_CORE).isEnabled();
+        }
+    }
+
     /** Pailaka with the injured dragon, once in the life of a character: from the shaman to the reward. */
     @Nested
     @Order(3)
