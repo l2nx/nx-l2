@@ -9,14 +9,12 @@ import java.io.InputStream;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.constantpool.ClassEntry;
 import java.lang.classfile.constantpool.PoolEntry;
-import java.lang.classfile.constantpool.StringEntry;
 import java.lang.constant.ClassDesc;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;
@@ -24,10 +22,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Loads and links every class of the server before the world runs, and every class of a library or the JDK they name,
- * and what those name in turn, also in a string for {@link Class#forName(String)}. Otherwise the JVM does it when a class
- * is first used, or when it compiles a method that has the class in its signature: it reads the jar, and the world stands
- * still for as long as the disk takes.
+ * Loads and links every class of the server before the world runs, and every class of a library or the JDK they name, and
+ * what those name in turn. Otherwise the JVM does it when a class is first used: it reads the jar, and the world stands still for as
+ * long as the disk takes.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -36,7 +33,6 @@ class LinkedClasses implements SmartLifecycle {
 
     private static final String ROOT = "app/l2nx/";
     private static final String SUFFIX = ".class";
-    private static final Pattern CLASS_NAME = Pattern.compile("(?:[\\w$]+\\.)+[A-Z][\\w$]*");
 
     private final ClassLoader classLoader;
     private volatile boolean running;
@@ -100,7 +96,7 @@ class LinkedClasses implements SmartLifecycle {
 
     private Set<String> namesIn(String type) throws IOException {
         final Set<String> names = new HashSet<>();
-        try (InputStream file = classLoader.getResourceAsStream(fileOf(type))) {
+        try (InputStream file = classLoader.getResourceAsStream(type.replace('.', '/') + SUFFIX)) {
             if (file == null) {
                 return names;
             }
@@ -112,20 +108,10 @@ class LinkedClasses implements SmartLifecycle {
                         names.add(
                                 descriptor.substring(1, descriptor.length() - 1).replace('/', '.'));
                     }
-                } else if (entry instanceof StringEntry text && isClass(text.stringValue())) {
-                    names.add(text.stringValue());
                 }
             }
         }
         return names;
-    }
-
-    private boolean isClass(String text) {
-        return CLASS_NAME.matcher(text).matches() && (classLoader.getResource(fileOf(text)) != null);
-    }
-
-    private static String fileOf(String type) {
-        return type.replace('.', '/') + SUFFIX;
     }
 
     private static ClassDesc elementOf(ClassDesc type) {
