@@ -52,6 +52,12 @@ public class Scripts {
         return registrations.get(name).events();
     }
 
+    /** @return the numbers of the NPCs at which the script has something to say */
+    public Set<Integer> npcsOf(String name) {
+        WorldPartition.assertOwner();
+        return registrations.get(name).npcs();
+    }
+
     /**
      * Lets every script react, in the order in which several of them hear of one event.
      *
