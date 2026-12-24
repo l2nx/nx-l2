@@ -78,8 +78,8 @@ changes the state marks it; the inventory marks every change of equipment itself
 | `MOVEMENT` | where a player or its summon walks to, or that it stands | the viewers; the player itself, for its summon too, has every event at once |
 | `TARGET` | whom a player has selected, or nobody | the viewers; whoever is selected learns it at once |
 | `SPEED` | attack and cast speed | the viewers; `APPEARANCE` covers it |
-| `APPEARANCE` | what others see of it, relation where it changed | the viewers |
-| `RELATION_TO_VIEWERS` | what a player is to each of its viewers, where it changed | the viewers; `APPEARANCE` covers it |
+| `APPEARANCE` | what others see of it | the viewers |
+| `RELATION_TO_VIEWERS` | what a player is to each of its viewers, where it changed | the viewers; an appearance asks for no relation, whatever changes one says so itself |
 | `OWN_STATE` | a player's own full state | the player |
 | `EFFECTS` | effect icons | the player, its party, the observers of an olympiad match; for a summon its owner and the party |
 | `PARTY_EFFECTS` | effect icons | the same without the player; `EFFECTS` covers it |

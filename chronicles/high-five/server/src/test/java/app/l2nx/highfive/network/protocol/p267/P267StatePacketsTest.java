@@ -139,6 +139,16 @@ class P267StatePacketsTest {
             }
         }
 
+        /** 2,500 who look different were 6 million questions without a new answer. */
+        @Test
+        void send_shouldAskNobody_whenOnlyTheLooksHaveChanged() {
+            try (MockedStatic<RelationUpdates> relations = mockStatic(RelationUpdates.class)) {
+                WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.APPEARANCE)));
+
+                relations.verifyNoInteractions();
+            }
+        }
+
         @Test
         void send_shouldNotShowThePlayerAnew() {
             when(player.controller()).thenReturn(player);
