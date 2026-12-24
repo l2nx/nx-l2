@@ -147,11 +147,10 @@ class SkillLearningTest {
             assertRefused(SkillTreeKind.SUBPLEDGE, MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
         }
 
-        @Test
-        void trainerOf_shouldTeachNoTransformation_beforeTheQuest() {
-            assertRefused(
-                    SkillTreeKind.TRANSFORM,
-                    MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
+        @ParameterizedTest
+        @EnumSource(names = {"TRANSFORM", "SUBCLASS"})
+        void trainerOf_shouldTeachNeitherTransformationsNorCertificateSkills_beforeTheQuest(SkillTreeKind kind) {
+            assertRefused(kind, MessageKey.YOU_HAVE_NOT_COMPLETED_THE_NECESSARY_QUEST_FOR_SKILL_ACQUISITION);
         }
 
         @Test

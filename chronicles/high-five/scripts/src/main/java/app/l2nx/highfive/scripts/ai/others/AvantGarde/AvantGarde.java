@@ -105,9 +105,7 @@ public class AvantGarde extends Script {
             case "LearnSubClassSkill": {
                 if (!SkillLearning.mayTransform(player)) {
                     htmltext = "32323-04.html";
-                }
-
-                if (PlayerClasses.of(player).isSubclassInPlay()) {
+                } else if (PlayerClasses.of(player).isSubclassInPlay()) {
                     htmltext = "32323-08.html";
                 } else {
                     boolean hasItems = false;
