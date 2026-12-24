@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.ServitorShares;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import java.util.Map.Entry;
 import java.util.concurrent.ScheduledFuture;
@@ -325,7 +326,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return super.getMAtk(target, skill)
-                + (player.getMAtk(target, skill) * (player.getServitorShareBonus(Stat.MAGIC_ATTACK) - 1.0));
+                + (player.getMAtk(target, skill) * (ServitorShares.bonusOf(player, Stat.MAGIC_ATTACK) - 1.0));
     }
 
     @Override
@@ -337,7 +338,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return super.getMDef(target, skill)
-                + (player.getMDef(target, skill) * (player.getServitorShareBonus(Stat.MAGIC_DEFENCE) - 1.0));
+                + (player.getMDef(target, skill) * (ServitorShares.bonusOf(player, Stat.MAGIC_DEFENCE) - 1.0));
     }
 
     @Override
@@ -349,7 +350,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return super.getPAtk(target)
-                + (player.getPAtk(target) * (player.getServitorShareBonus(Stat.POWER_ATTACK) - 1.0));
+                + (player.getPAtk(target) * (ServitorShares.bonusOf(player, Stat.POWER_ATTACK) - 1.0));
     }
 
     @Override
@@ -361,7 +362,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return super.getPDef(target)
-                + (player.getPDef(target) * (player.getServitorShareBonus(Stat.POWER_DEFENCE) - 1.0));
+                + (player.getPDef(target) * (ServitorShares.bonusOf(player, Stat.POWER_DEFENCE) - 1.0));
     }
 
     @Override
@@ -373,7 +374,7 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return (int) (super.getMAtkSpd()
-                + (player.getMAtkSpd() * (player.getServitorShareBonus(Stat.MAGIC_ATTACK_SPEED) - 1.0)));
+                + (player.getMAtkSpd() * (ServitorShares.bonusOf(player, Stat.MAGIC_ATTACK_SPEED) - 1.0)));
     }
 
     @Override
@@ -384,7 +385,7 @@ public class Servitor extends Summon implements Runnable {
             return super.getMaxHp();
         }
 
-        return (int) (super.getMaxHp() + (player.getMaxHp() * (player.getServitorShareBonus(Stat.MAX_HP) - 1.0)));
+        return (int) (super.getMaxHp() + (player.getMaxHp() * (ServitorShares.bonusOf(player, Stat.MAX_HP) - 1.0)));
     }
 
     @Override
@@ -395,7 +396,7 @@ public class Servitor extends Summon implements Runnable {
             return super.getMaxMp();
         }
 
-        return (int) (super.getMaxMp() + (player.getMaxMp() * (player.getServitorShareBonus(Stat.MAX_MP) - 1.0)));
+        return (int) (super.getMaxMp() + (player.getMaxMp() * (ServitorShares.bonusOf(player, Stat.MAX_MP) - 1.0)));
     }
 
     @Override
@@ -407,7 +408,8 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return (int) (super.getCriticalHit(target, skill)
-                + ((player.getCriticalHit(target, skill)) * (player.getServitorShareBonus(Stat.CRITICAL_RATE) - 1.0)));
+                + ((player.getCriticalHit(target, skill))
+                        * (ServitorShares.bonusOf(player, Stat.CRITICAL_RATE) - 1.0)));
     }
 
     @Override
@@ -419,6 +421,6 @@ public class Servitor extends Summon implements Runnable {
         }
 
         return super.getPAtkSpd()
-                + (player.getPAtkSpd() * (player.getServitorShareBonus(Stat.POWER_ATTACK_SPEED) - 1.0));
+                + (player.getPAtkSpd() * (ServitorShares.bonusOf(player, Stat.POWER_ATTACK_SPEED) - 1.0));
     }
 }
