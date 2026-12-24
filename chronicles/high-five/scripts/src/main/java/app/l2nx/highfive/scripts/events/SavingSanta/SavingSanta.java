@@ -151,14 +151,9 @@ public class SavingSanta extends LongTimeEvent {
         addSpawnId(SPECIAL_CHRISTMAS_TREE_ID);
     }
 
-    /** The event period is known only once the base activation started the event. */
     @Override
-    public void onActivate() {
-        super.onActivate();
-        if (!isEventPeriod()) {
-            return;
-        }
-
+    protected void startEvent() {
+        super.startEvent();
         startQuestTimer("SpecialTreeHeal", 5000, null, null);
         if (SAVING_SANTA) {
             startQuestTimer("ThomasQuest", 1000, null, null);
