@@ -41,6 +41,7 @@ detection at a hidden door: door 3258432.000/0.000/0.000 effects 0 at 20 1 0 mes
 effect AddHate: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect AttackTrait: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect Backstab: door 632840.281/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told 2266,35 | 4 2af6074b
+effect BeastOrder: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect Betray: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect Blink: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1
 effect BlockAbnormalSlot: door 633000.000/0.000/0.000 effects 0 at 20 1 0 mesh 1 | hero 1649.000/459.000/50.000 effects 0 at 1 1 0 | told  | 0 1

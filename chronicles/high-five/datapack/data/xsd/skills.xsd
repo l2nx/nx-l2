@@ -396,6 +396,7 @@
 															<xs:element name="BLEED" type="xs:string" />
 															<xs:element name="DERANGEMENT" type="xs:string" />
 															<xs:element name="escapeType" type="xs:string" />
+															<xs:element name="order" type="xs:string" />
 															<xs:element name="slot" type="xs:string" />
 															<xs:element name="rate" type="xs:string" />
 															<xs:element name="max" type="xs:string" />
