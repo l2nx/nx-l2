@@ -121,8 +121,9 @@ first in the next pass. Stats are calculated after that work, so they see what i
     long chains do not run into `trigger-depth`.
 - **Other threads and blocking calls are forbidden in game code** (`ScheduledWorkRules`): a timer thread dies silently
   on the first exception, any other thread is a second writer, and one blocked call freezes the world. "Do, wait, do" is
-  a chain of loop timers. The exceptions are the parse pool of the static data and the bridge to background tasks
-  (§7.1).
+  a chain of loop timers. The exceptions are named by method, so a new method beside them is held to the rule: the
+  parse pool of the static data, the GS-link, the wait for the load and the end of the world, and two readers of the
+  configuration that ask the network before the world gets the values.
 
 ## 5. Periodic systems
 
@@ -262,7 +263,8 @@ With one writer, locks and concurrent collections only cost time. Every world en
   is read from the bytecode, since ArchUnit does not see a block.
 - **Every subclass carries it too,** or the overrides of a script's `extends Monster` would write the state of their
   parent unchecked. The exceptions (templates, static data) are a list that only shrinks, and a test pins the number of
-  annotated types, so a removed annotation is noticed.
+  annotated types, so a removed annotation is noticed. Outside the chronicle no class may carry it, since the checks do
+  not read it there.
 - **`Location` stays outside:** a value that static data builds in the parse pool. Holders hand out copies.
 - **Collections leave as read-only snapshots, and a walk that calls out goes over a copy.** Legacy code removes and
   moves objects while it iterates; a JDK iterator throws then, a fastutil one silently skips. The copies live in
