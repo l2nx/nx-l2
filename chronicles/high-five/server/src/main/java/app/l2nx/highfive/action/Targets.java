@@ -14,6 +14,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.view.PlayerHealth;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
@@ -23,11 +24,14 @@ import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.combat.KnownHealth;
 
 /** What clients get when a player selects a creature. */
 public final class Targets {
     /** The number of a click among the actions the penalty of a reported player may forbid. */
     private static final int CLICKING = -4;
+    /** A stranger's HP goes out as a share, as fine as the bar the client draws of it, and never as a number. */
+    private static final int WHOLE = 100;
 
     private Targets() {}
 
@@ -38,13 +42,14 @@ public final class Targets {
         if (judged != null && player.clientView().contains(judged)) {
             RelationUpdates.tellIfChanged(judged, player);
         }
+        final boolean isStranger = (target instanceof Player other) && !KnownHealth.isKnownTo(player, other);
         player.getPort()
                 .emit(OwnTargetSelected.builder()
                         .handle(target.getObjectId())
                         .levelDifference(
                                 Hostility.attacksOnClick(player, target) ? player.getLevel() - target.getLevel() : 0)
-                        .hp((int) target.getCurrentHp())
-                        .maxHp(target.getMaxHp())
+                        .hp(isStranger ? percentOfHealth((Player) target) : (int) target.getCurrentHp())
+                        .maxHp(isStranger ? WHOLE : target.getMaxHp())
                         .build());
 
         if (target instanceof Player selected) {
@@ -59,6 +64,11 @@ public final class Targets {
             judged.getPort().emit(selection(player, target));
         }
         Replication.targetChanged(player);
+    }
+
+    /** Rounded up, so that nobody alive looks dead. Who feigns death does. */
+    private static int percentOfHealth(Player other) {
+        return (int) Math.ceil(new PlayerHealth(other).hpShare() * WHOLE);
     }
 
     /** A sign, a ship or another thing without HP. */
