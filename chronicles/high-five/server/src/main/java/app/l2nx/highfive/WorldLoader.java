@@ -103,6 +103,7 @@ import app.l2nx.highfive.entity.spawns.AutoSpawnHandler;
 import app.l2nx.highfive.geo.DoorsAndFences;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathWarmUp;
+import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.handler.TargetHandler;
 import app.l2nx.highfive.login.LoginService;
@@ -186,6 +187,7 @@ public class WorldLoader {
     private final ScriptLoader scripts;
     private final ServerValues serverValues;
     private final ServerPeriods serverPeriods;
+    private final GraciaSeeds graciaSeeds;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
 
@@ -213,6 +215,7 @@ public class WorldLoader {
         GlobalVariablesManager.getInstance().restoreMe();
         serverValues.load();
         serverPeriods.load();
+        graciaSeeds.load();
 
         printSection("Data");
         texts.load();

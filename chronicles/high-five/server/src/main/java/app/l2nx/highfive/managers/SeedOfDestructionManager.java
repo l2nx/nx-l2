@@ -27,6 +27,9 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.gracia.GraciaSeed;
+import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
@@ -38,11 +41,6 @@ import lombok.extern.slf4j.Slf4j;
 public class SeedOfDestructionManager {
 
     public static final String ENERGY_SEEDS = "EnergySeeds";
-
-    private static final byte SOITYPE = 2;
-    private static final byte SOATYPE = 3;
-
-    private static final byte SODTYPE = 1;
 
     private int soDTiatKilled = 0;
 
@@ -57,38 +55,21 @@ public class SeedOfDestructionManager {
         log.info("Seed of Destruction Manager: Loaded. Current stage is: {}", soDState);
     }
 
-    public void saveData(byte seedType) {
-        WorldPartition.assertOwner();
-        switch (seedType) {
-            case SODTYPE: {
-                GlobalVariablesManager.getInstance().set("SoDState", soDState);
-                GlobalVariablesManager.getInstance().set("SoDTiatKilled", soDTiatKilled);
-                GlobalVariablesManager.getInstance().set("SoDLSCDate", soDLastStateChangeDate.getTimeInMillis());
-                break;
-            }
-            case SOITYPE: {
-                break;
-            }
-            case SOATYPE: {
-                break;
-            }
-            default: {
-                log.warn("Unknown SeedType in SaveData: {}", seedType);
-                break;
-            }
-        }
+    private void saveData() {
+        GraciaSeeds.set(
+                GraciaSeed.DESTRUCTION,
+                SeedState.builder()
+                        .stage(soDState)
+                        .kills(soDTiatKilled)
+                        .stageBeganAt(soDLastStateChangeDate.getTimeInMillis())
+                        .build());
     }
 
-    public void loadData() {
-        WorldPartition.assertOwner();
-        if (GlobalVariablesManager.getInstance().hasVariable("SoDState")) {
-            soDState = GlobalVariablesManager.getInstance().getInt("SoDState", 0);
-            soDTiatKilled = GlobalVariablesManager.getInstance().getInt("SoDTiatKilled", 0);
-            soDLastStateChangeDate.setTimeInMillis(
-                    GlobalVariablesManager.getInstance().getLong("SoDLSCDate", 0));
-        } else {
-            saveData(SODTYPE);
-        }
+    private void loadData() {
+        final SeedState stored = GraciaSeeds.of(GraciaSeed.DESTRUCTION);
+        soDState = stored.stage();
+        soDTiatKilled = stored.kills();
+        soDLastStateChangeDate.setTimeInMillis(stored.stageBeganAt());
     }
 
     private void handleSodStages() {
@@ -166,7 +147,7 @@ public class SeedOfDestructionManager {
                 setSoDState(2, false);
             }
 
-            saveData(SODTYPE);
+            saveData();
             final Quest esQuest = ScriptManager.getInstance().getScript(ENERGY_SEEDS);
             if (esQuest == null) {
                 log.warn("Missing EnergySeeds Quest!");
@@ -189,7 +170,7 @@ public class SeedOfDestructionManager {
         handleSodStages();
 
         if (doSave) {
-            saveData(SODTYPE);
+            saveData();
         }
     }
 
