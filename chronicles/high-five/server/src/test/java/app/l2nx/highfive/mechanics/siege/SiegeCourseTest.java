@@ -69,7 +69,7 @@ import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** A castle siege with the owner of the castle, an observer and a stranger inside its zone from the start to the end. */
-@ExtendWith({WorldLoopExtension.class, ClockBridgeExtension.class})
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
