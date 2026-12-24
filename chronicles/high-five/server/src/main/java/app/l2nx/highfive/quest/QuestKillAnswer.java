@@ -46,4 +46,17 @@ public final class QuestKillAnswer {
             }
         });
     }
+
+    /** For what the members of a party settle between them, as whose the one good trophy is; not called when nobody gets the credit. */
+    public void runTogether(Consumer<List<QuestKill>> handler) {
+        finished.run();
+        on.npc(npcIds).kill(kill -> {
+            final List<QuestKill> kills = credited.apply(kill).stream()
+                    .map(player -> new QuestKill(player, kill.npc(), quest.progressOf(player)))
+                    .toList();
+            if (!kills.isEmpty()) {
+                handler.accept(kills);
+            }
+        });
+    }
 }
