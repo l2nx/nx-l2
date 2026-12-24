@@ -7,6 +7,7 @@ F=(); for f in "$@"; do F+=(--tests "$f"); done
 rm -rf $(echo "$TASK" | sed 's/^://; s/:[^:]*$//; s#:#/#g')/build/test-results
 ./gradlew "$TASK" "${F[@]}" --rerun > /tmp/t.log 2>&1; CODE=$?
 grep -E " FAILED$|error:|^BUILD" /tmp/t.log | cut -c1-300 | sed "s/^ */FORM $KIND /"
+grep -A6 -m3 -E "What went wrong|Could not|timed out" /tmp/t.log | cut -c1-240 | sed "s/^/FORM $KIND   /"
 grep -A14 -m3 -E "Error:|Exception:" /tmp/t.log | grep -v "^ *at java\|^ *at org.junit" | cut -c1-240 | sed "s/^/FORM $KIND   /" | head -40
 KIND=$KIND WHAT=$WHAT CODE=$CODE DIR=$(echo "$TASK" | sed 's/^://; s/:[^:]*$//; s#:#/#g')/build/test-results python3 - <<'P'
 import glob, os, sys, xml.etree.ElementTree as E
