@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import java.time.Duration;
@@ -106,7 +107,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
             return false;
         }
 
-        if (player.isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(player)) {
             player.tell(ScreenTextShown.of(ServerText.CANNOT_USE_COMMAND_IN_EVENT, Duration.ofSeconds(5)));
             player.tell(ServerText.CANNOT_USE_COMMAND_IN_EVENT);
             player.tell(ActionCancelled.INSTANCE);

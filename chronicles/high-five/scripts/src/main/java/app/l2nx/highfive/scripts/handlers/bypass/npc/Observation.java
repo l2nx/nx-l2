@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.ScriptText;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
@@ -101,7 +102,7 @@ public class Observation implements IBypassHandler {
             return false;
         }
 
-        if (player.isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(player)) {
             player.tell(ScriptText.CANNOT_USE_IN_EVENT);
             return false;
         }

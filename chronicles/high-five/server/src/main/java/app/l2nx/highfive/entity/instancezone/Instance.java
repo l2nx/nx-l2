@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -648,7 +649,7 @@ public class Instance {
      */
     public void notifyDeath(Player player) {
         WorldPartition.assertOwner();
-        if (!player.isOnEvent() && (ejectTime > 0)) {
+        if (!EventPlayers.isOn(player) && (ejectTime > 0)) {
             // Send message
             final MessageShownBuilder sm = MessageShown.builder(
                     MessageKey.IF_YOU_ARE_NOT_RESURRECTED_WITHIN_S1_MINUTES_YOU_WILL_BE_EXPELLED_FROM_THE_INSTANT_ZONE);

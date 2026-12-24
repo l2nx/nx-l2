@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -650,9 +651,9 @@ public class Skill {
                     }
                 }
 
-                if (player.isOnEvent()
-                        && !player.isOnSoloEvent()
-                        && targetPlayer.isOnEvent()
+                if (EventPlayers.isOn(player)
+                        && !EventPlayers.isSolo(player)
+                        && EventPlayers.isOn(targetPlayer)
                         && (target instanceof Creature other)
                         && (player.getTeam() == other.getTeam())) {
                     return false;

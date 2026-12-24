@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.siege.CombatFlags;
 
 /**
@@ -46,7 +47,7 @@ public class ConditionPlayerCanEscape extends Condition {
         final Player player = effector.controller();
         if (player == null) {
             canTeleport = false;
-        } else if (player.isOnEvent()) {
+        } else if (EventPlayers.isOn(player)) {
             canTeleport = false;
         } else if (Duels.isInDuel(player)) {
             canTeleport = false;

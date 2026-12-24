@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.Collections;
@@ -313,10 +314,10 @@ public class Cubic {
                 return;
             }
 
-            if (owner.isOnEvent()) {
+            if (EventPlayers.isOn(owner)) {
                 final Player target = ownerTarget.controller();
                 if ((target != null)
-                        && ((owner.getTeam() != target.getTeam()) || owner.isOnSoloEvent())
+                        && ((owner.getTeam() != target.getTeam()) || EventPlayers.isSolo(owner))
                         && !(target.isDead())) {
                     this.target = ownerTarget.asCreature();
                 }

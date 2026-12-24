@@ -37,6 +37,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import java.lang.management.ManagementFactory;
 import java.util.concurrent.TimeUnit;
 import javax.management.Attribute;
@@ -156,7 +157,7 @@ public class PrecautionaryRestartManager {
                 return true;
             }
 
-            if (player.isOnEvent()) {
+            if (EventPlayers.isOn(player)) {
                 return true;
             }
 

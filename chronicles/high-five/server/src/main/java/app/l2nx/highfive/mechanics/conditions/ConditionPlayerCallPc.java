@@ -29,6 +29,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 
 /**
  * Player Call Pc condition implementation.
@@ -58,7 +59,7 @@ public class ConditionPlayerCallPc extends Condition {
             canCallPlayer = false;
         } else if (player.inObserverMode()) {
             canCallPlayer = false;
-        } else if (player.isOnEvent()) {
+        } else if (EventPlayers.isOn(player)) {
             player.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             canCallPlayer = false;
         } else if (player.isInsideZone(ZoneId.NO_SUMMON_FRIEND)

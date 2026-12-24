@@ -278,6 +278,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.raidboss.BossStatus;
@@ -11492,16 +11493,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
             played(fight -> {
                 assertThat(mayLeave(fight)).isTrue();
 
-                fight.act(() -> fight.<Player>creature("hero").setRegisteredOnEvent(true));
+                fight.act(() -> EventPlayers.register(fight.creature("hero")));
                 assertThat(mayLeave(fight)).as("registered").isFalse();
 
-                fight.act(() -> {
-                    fight.<Player>creature("hero").setOnEvent(true);
-                    fight.<Player>creature("hero").setRegisteredOnEvent(false);
-                });
+                fight.act(() -> EventPlayers.enter(fight.creature("hero")));
                 assertThat(mayLeave(fight)).as("on the event").isFalse();
 
-                fight.act(() -> fight.<Player>creature("hero").setOnEvent(false));
+                fight.act(() -> EventPlayers.leave(fight.creature("hero")));
                 assertThat(mayLeave(fight)).isTrue();
             });
         }

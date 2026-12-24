@@ -231,6 +231,7 @@ import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.Fists;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestLog;
@@ -426,12 +427,6 @@ public class Player extends Playable {
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
 
     protected boolean inventoryDisabled = false;
-
-    private boolean registeredOnEvent = false;
-
-    private boolean onSoloEvent = false;
-
-    private boolean onEvent = false;
 
     private int cursedWeaponEquippedId = 0;
 
@@ -750,31 +745,6 @@ public class Player extends Playable {
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
-    }
-
-    public void setRegisteredOnEvent(boolean registeredOnEvent) {
-        WorldPartition.assertOwner();
-        this.registeredOnEvent = registeredOnEvent;
-    }
-
-    public boolean isOnSoloEvent() {
-        WorldPartition.assertOwner();
-        return onSoloEvent;
-    }
-
-    public void setOnSoloEvent(boolean onSoloEvent) {
-        WorldPartition.assertOwner();
-        this.onSoloEvent = onSoloEvent;
-    }
-
-    public boolean isOnEvent() {
-        WorldPartition.assertOwner();
-        return onEvent;
-    }
-
-    public void setOnEvent(boolean onEvent) {
-        WorldPartition.assertOwner();
-        this.onEvent = onEvent;
     }
 
     public int getCursedWeaponEquippedId() {
@@ -2375,7 +2345,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(this)) {
             tell(ServerText.CANNOT_LEAVE_BOSS_ZONE);
             RefusalLog.note(this, LeaveRefusal.ON_EVENT, "leaving the world");
             return false;
@@ -3466,11 +3436,6 @@ public class Player extends Playable {
     public boolean canRevive() {
         WorldPartition.assertOwner();
         return canRevive;
-    }
-
-    public boolean isRegisteredOnEvent() {
-        WorldPartition.assertOwner();
-        return registeredOnEvent || onEvent;
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
