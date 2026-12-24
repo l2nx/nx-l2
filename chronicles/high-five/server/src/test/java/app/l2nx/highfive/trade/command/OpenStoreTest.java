@@ -84,7 +84,7 @@ class OpenStoreTest {
         PlayerConfig.MAX_ADENA = 1_000_000;
         stances = mockStatic(AttackStanceTaskManager.class);
         stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
-        when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(limits.admits(PacketLimit.INVENTORY)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);

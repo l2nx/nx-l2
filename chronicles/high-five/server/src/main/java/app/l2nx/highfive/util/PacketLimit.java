@@ -4,6 +4,13 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.highfive.clock.GameTimeBucket;
+import app.l2nx.highfive.config.FloodProtectorConfig;
+import io.github.bucket4j.Bucket;
+import java.time.Duration;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
 /**
  * How often one client may send what costs far more than it takes to send: each kind has a limit of its own, so turning
  * around takes nothing from gestures. The numbers are above what a person does and below the 100 packets a second the
@@ -37,16 +44,50 @@ public enum PacketLimit {
     /** A look at one skill of a trainer: the server goes through all he teaches. */
     SKILL_TO_LEARN(20, 10, 1),
     /** A query to the database, or a list of everybody. */
-    COSTLY_READ(5, 1, 1);
+    COSTLY_READ(5, 1, 1),
 
-    final int burst;
-    final int tokens;
-    final int seconds;
+    // One at a time, the next after the ticks of 100 ms that FloodProtector.ini gives. Game masters are not held back.
+    USE_ITEM(() -> FloodProtectorConfig.USE_ITEM),
+    ROLL_DICE(() -> FloodProtectorConfig.ROLL_DICE),
+    /** A pet or a mount called by an item. */
+    SUMMON_BY_ITEM(() -> FloodProtectorConfig.ITEM_PET_SUMMON),
+    HERO_VOICE(() -> FloodProtectorConfig.HERO_VOICE),
+    /** The shout and trade chat when it reaches everybody online. */
+    GLOBAL_CHAT(() -> FloodProtectorConfig.GLOBAL_CHAT),
+    SUBCLASS(() -> FloodProtectorConfig.SUBCLASS),
+    DROP_ITEM(() -> FloodProtectorConfig.DROP_ITEM),
+    /** A link of a dialog or of the community board. */
+    FOLLOW_LINK(() -> FloodProtectorConfig.SERVER_BYPASS),
+    MULTISELL(() -> FloodProtectorConfig.MULTISELL),
+    /** Whatever moves items or adena and has no limit of its own. */
+    TRANSACTION(() -> FloodProtectorConfig.TRANSACTION),
+    CRAFT(() -> FloodProtectorConfig.MANUFACTURE),
+    CHARACTER_SELECT(() -> FloodProtectorConfig.CHARACTER_SELECT),
+    ITEM_AUCTION(() -> FloodProtectorConfig.ITEM_AUCTION),
+    /** A click on an object, an attack, a skill to learn or to enchant. */
+    PLAYER_ACTION(() -> FloodProtectorConfig.PLAYER_ACTION);
+
+    private final Supplier<Bucket> buckets;
+    private final boolean ofTheSettings;
 
     PacketLimit(int burst, int tokens, int seconds) {
-        this.burst = burst;
-        this.tokens = tokens;
-        this.seconds = seconds;
+        buckets = () -> GameTimeBucket.of(burst, tokens, Duration.ofSeconds(seconds));
+        ofTheSettings = false;
+    }
+
+    PacketLimit(IntSupplier ticks) {
+        buckets = () -> ticks.getAsInt() > 0 ? GameTimeBucket.onceIn(ticks.getAsInt()) : null;
+        ofTheSettings = true;
+    }
+
+    /** @return {@code null} when the settings give no limit */
+    Bucket newBucket() {
+        return buckets.get();
+    }
+
+    /** Taken from {@code FloodProtector.ini}, and not for game masters. */
+    boolean isOfTheSettings() {
+        return ofTheSettings;
     }
 
     boolean isShown() {

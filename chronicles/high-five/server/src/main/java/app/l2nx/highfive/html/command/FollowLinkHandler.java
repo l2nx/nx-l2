@@ -17,6 +17,7 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -44,7 +45,7 @@ class FollowLinkHandler implements ContextCommandHandler<Player, FollowLink> {
     public void handle(Player player, FollowLink command) {
         final String link = command.link();
         // Before the lookup, so a flood of forged links is throttled before it is logged.
-        if (link.isBlank() || !player.getClient().getFloodProtectors().canUseServerBypass()) {
+        if (link.isBlank() || !player.getClient().getFloodProtectors().admits(PacketLimit.FOLLOW_LINK)) {
             return;
         }
 

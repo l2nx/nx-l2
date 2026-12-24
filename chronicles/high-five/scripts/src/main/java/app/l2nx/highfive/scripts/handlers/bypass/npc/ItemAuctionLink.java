@@ -37,6 +37,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPa
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.util.PacketLimit;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
@@ -73,7 +74,7 @@ public class ItemAuctionLink implements IBypassHandler {
 
             final String cmd = st.nextToken();
             if ("show".equalsIgnoreCase(cmd)) {
-                if (!player.getClient().getFloodProtectors().canUseItemAuction()) {
+                if (!player.getClient().getFloodProtectors().admits(PacketLimit.ITEM_AUCTION)) {
                     return false;
                 }
 

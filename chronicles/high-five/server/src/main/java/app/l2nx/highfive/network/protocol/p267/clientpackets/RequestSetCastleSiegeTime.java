@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -58,7 +59,7 @@ public class RequestSetCastleSiegeTime extends ClientPacket {
             return;
         }
 
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }

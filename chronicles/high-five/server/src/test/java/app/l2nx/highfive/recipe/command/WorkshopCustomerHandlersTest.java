@@ -20,6 +20,7 @@ import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class WorkshopCustomerHandlersTest {
         final GameClient client = mock(GameClient.class);
         when(customer.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.canManufacture()).thenReturn(true);
+        when(limits.admits(PacketLimit.CRAFT)).thenReturn(true);
         when(master.isTargetable()).thenReturn(true);
         when(master.isVisibleFor(customer)).thenReturn(true);
         world.when(() -> World.findObject(MASTER)).thenReturn(master);
@@ -106,7 +107,7 @@ class WorkshopCustomerHandlersTest {
 
     @Test
     void order_shouldBeDropped_whenItComesTooSoon() {
-        when(limits.canManufacture()).thenReturn(false);
+        when(limits.admits(PacketLimit.CRAFT)).thenReturn(false);
 
         new OrderCraftHandler().handle(customer, new OrderCraft(MASTER, new WorkshopOffer(RECIPE, 500), false));
         new CraftItemHandler().handle(customer, new CraftItem(RECIPE, false));

@@ -11,6 +11,7 @@ import app.l2nx.highfive.augmentation.view.AugmentationRolled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,7 +23,7 @@ class RollAugmentationHandler implements ContextCommandHandler<Player, RollAugme
 
     @Override
     public void handle(Player player, RollAugmentation command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.tell(AugmentationRolled.REFUSED);
             return;

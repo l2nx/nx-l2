@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -50,7 +51,7 @@ class RestoreCharacterHandler implements ContextCommandHandler<GameClient, Resto
 
     @Override
     public void handle(GameClient client, RestoreCharacter command) {
-        if (!client.getFloodProtectors().canSelectCharacter()) {
+        if (!client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)) {
             return;
         }
 

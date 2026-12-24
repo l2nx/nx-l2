@@ -10,6 +10,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,7 @@ public class StoreOpener {
 
     /** @return {@code false} when the owner may open no store now */
     public boolean mayOpen(Player owner) {
-        if (!owner.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!owner.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             owner.tell(ServerText.OPENING_STORE_TOO_FAST);
             return false;
         }

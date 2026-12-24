@@ -39,6 +39,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
@@ -89,7 +90,7 @@ class UseItemHandlerTest {
         when(player.getInventory()).thenReturn(inventory);
         when(player.isGM()).thenReturn(true);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canUseItem()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.USE_ITEM)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(player.getClient()).thenReturn(client);
         WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
