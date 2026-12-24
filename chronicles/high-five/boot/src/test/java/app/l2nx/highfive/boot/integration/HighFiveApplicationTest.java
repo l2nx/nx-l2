@@ -1502,6 +1502,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> {
                 script(script).cancelAllQuestTimers();
                 all(guards).forEach(Npc::deleteMe);
+                all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);
                 script(script).onEvent(comes, null, null);
                 final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
