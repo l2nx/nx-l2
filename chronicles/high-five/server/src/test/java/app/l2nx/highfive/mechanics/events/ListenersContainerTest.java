@@ -11,17 +11,22 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
+import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -63,6 +68,40 @@ class ListenersContainerTest {
             });
 
             assertThat(actual).containsExactly("once", "always", "always");
+        }
+    }
+
+    @Nested
+    class Abort {
+        /** An answer that takes the place of an earlier one ends the round as well. */
+        @ParameterizedTest(name = "the first answers {0}, the second aborts and overrides {1}: {2}")
+        @CsvSource({"abort, false, first", "go on, false, first second", "go on, true, first second"})
+        void notifyEvent_shouldAskNobodyAfterTheListenerThatAborts(String answer, boolean overrides, String asked) {
+            final List<String> actual = new ArrayList<>();
+
+            WorldLoopExtension.runInPass(() -> {
+                final ListenersContainer container = new ListenersContainer();
+                container.addListener(answering(container, () -> {
+                    actual.add("first");
+                    return new TerminateReturn(false, false, answer.equals("abort"));
+                }));
+                container.addListener(answering(container, () -> {
+                    actual.add("second");
+                    return new TerminateReturn(false, overrides, true);
+                }));
+                container.addListener(answering(container, () -> {
+                    actual.add("third");
+                    return null;
+                }));
+                EventDispatcher.getInstance().notifyEvent(new OnDailyReset(), container, TerminateReturn.class);
+            });
+
+            assertThat(String.join(" ", actual)).isEqualTo(asked);
+        }
+
+        private static AbstractEventListener answering(ListenersContainer container, Supplier<TerminateReturn> answer) {
+            return new FunctionEventListener(
+                    container, EventType.ON_DAILY_RESET, (OnDailyReset _) -> answer.get(), container);
         }
     }
 
