@@ -140,7 +140,7 @@ public class StakatoNest extends Script {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((getRandom(100) < 10) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
+        if (!npc.isDead() && (getRandom(100) < 10) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
             final Monster follower = checkMinion(npc);
             if (follower != null) {
                 final double hp = follower.getCurrentHp();
