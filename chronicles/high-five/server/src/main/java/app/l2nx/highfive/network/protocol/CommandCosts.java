@@ -39,7 +39,9 @@ import app.l2nx.highfive.recipe.command.ShowWorkshop;
 import app.l2nx.highfive.sevensigns.command.ShowSevenSigns;
 import app.l2nx.highfive.shop.command.ShowMallProducts;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.siege.command.ShowSiegeAttackers;
 import app.l2nx.highfive.siege.command.ShowSiegeDefenders;
@@ -55,6 +57,9 @@ public final class CommandCosts {
     private static final int COSTLY = 9;
 
     private static final int DOUBLE = 1;
+
+    /** Up to 12 KiB either way. */
+    private static final int KEY_MAPPING = 24;
 
     public static final Map<Class<? extends Command>, Integer> EXTRA = Map.ofEntries(
             // They read or write the database.
@@ -79,6 +84,8 @@ public final class CommandCosts {
             Map.entry(DeleteMacro.class, COSTLY),
             Map.entry(ExpelFromAlliance.class, COSTLY),
             Map.entry(ListGameMasters.class, COSTLY),
+            Map.entry(LoadKeyMapping.class, KEY_MAPPING),
+            Map.entry(SaveKeyMapping.class, KEY_MAPPING),
             Map.entry(ListMailableItems.class, COSTLY),
             Map.entry(OpenRecipeBook.class, COSTLY),
             Map.entry(RunUserCommand.class, COSTLY),

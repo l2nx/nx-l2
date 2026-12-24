@@ -141,6 +141,7 @@ import app.l2nx.highfive.matching.command.ListPartySeekers;
 import app.l2nx.highfive.matching.command.OustFromPartyRoom;
 import app.l2nx.highfive.matching.command.StopSeekingParty;
 import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
+import app.l2nx.highfive.minigame.command.ShowEventRanking;
 import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.EndTurn;
@@ -263,8 +264,10 @@ import app.l2nx.highfive.shop.command.ShowRecentMallProducts;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.siege.command.ChangeSiegeEntry;
 import app.l2nx.highfive.siege.command.ChooseSiegeTime;
@@ -356,6 +359,9 @@ public final class P267Inbound {
     private static final int REMOVE_MAIL_CONTACT = 0x85;
     private static final int SHOW_MAIL_CONTACTS = 0x86;
     private static final int SHOW_MAIL_FRIENDS = 0x87;
+    private static final int LOAD_KEY_MAPPING = 0x21;
+    private static final int SAVE_KEY_MAPPING = 0x22;
+    private static final int SHOW_EVENT_RANKING = 0x7B;
     private static final int CLOSE_SHOP = 0x76;
     private static final int INSPECT_PLAYER = 0x7E;
     private static final int RESEND_SURROUNDINGS = 0x6E;
@@ -621,8 +627,6 @@ public final class P267Inbound {
         }
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
-        // Whole lists.
-        table.exExtraCost(ExClientPackets.REQUEST_KEY_MAPPING.getPacketId(), COSTLY);
         table.extraCosts(CommandCosts.EXTRA);
     }
 
@@ -759,6 +763,9 @@ public final class P267Inbound {
         table.exCommand(REMOVE_MAIL_CONTACT, RemoveMailContact.class, AccountDecoders::removeContact);
         table.exCommand(SHOW_MAIL_CONTACTS, ShowMailContacts.class, AccountDecoders::contacts);
         table.exCommand(SHOW_MAIL_FRIENDS, ShowMailFriends.class, AccountDecoders::mailFriends);
+        table.exCommand(LOAD_KEY_MAPPING, LoadKeyMapping.class, ShortcutDecoders::loadKeyMapping);
+        table.exCommand(SAVE_KEY_MAPPING, SaveKeyMapping.class, ShortcutDecoders::saveKeyMapping);
+        table.exCommand(SHOW_EVENT_RANKING, ShowEventRanking.class, MinigameDecoders::ranking);
         table.exCommand(BOOKMARK, Command.class, BookmarkDecoders::bookmark);
         // What was sold or bought is not in the inventory the client shows until it asks.
         table.exCommand(CLOSE_SHOP, ShowInventory.class, InventoryDecoders::list);
