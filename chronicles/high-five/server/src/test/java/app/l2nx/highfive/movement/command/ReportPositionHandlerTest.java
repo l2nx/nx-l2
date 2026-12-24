@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.WaysOnBoard;
@@ -175,12 +176,14 @@ class ReportPositionHandlerTest {
         void handle_shouldOnlyCorrectTheClient_whenTheHeightIsImpossible(int z) {
             when(player.getLastServerPosition()).thenReturn(new Location(5, 6, 7));
 
-            WorldLoopExtension.runInPass(
-                    () -> handle(ReportPosition.builder().x(REAL_X).z(z).build()));
+            try (MockedStatic<Falls> falls = mockStatic(Falls.class)) {
+                WorldLoopExtension.runInPass(
+                        () -> handle(ReportPosition.builder().x(REAL_X).z(z).build()));
 
+                falls.verifyNoInteractions();
+            }
             verify(player, never()).teleToLocation(any(ILocational.class));
             verify(places).correct(player, REAL_X, 0, z, ReportedPlaces.Reason.DRIFT);
-            verify(player, never()).isFalling(anyInt());
         }
 
         @ParameterizedTest(name = "in the zone of a castle: {0}")
