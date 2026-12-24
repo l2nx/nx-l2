@@ -172,12 +172,19 @@ abstract class CharacterLoopFixture extends RepositoryTest {
 
     final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
-    private final JdbcClient jdbc = JdbcClient.create(dataSource);
+    /** Takes part in the transactions of a save; {@code JDBC} does not. */
+    final JdbcClient jdbc = JdbcClient.create(dataSource);
+
     private final JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
     final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
     private final DataSourceTransactionManager transactions = new DataSourceTransactionManager(dataSource) {
         @Override
         protected void doCommit(DefaultTransactionStatus status) {
+            if (committedUnanswered > 0) {
+                committedUnanswered--;
+                super.doCommit(status);
+                throw new TransactionSystemException("no answer to a commit that went through");
+            }
             if (unanswered == 0) {
                 super.doCommit(status);
                 return;
@@ -189,6 +196,8 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     };
     // How many commits from now on the database does not take.
     int unanswered;
+    // How many of the next commits go through without an answer.
+    int committedUnanswered;
     final Deque<Runnable> executor = new ArrayDeque<>();
     final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
     final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
