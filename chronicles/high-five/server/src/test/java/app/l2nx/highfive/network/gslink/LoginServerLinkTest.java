@@ -17,6 +17,7 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
 import app.l2nx.gslink.GsLinkProperties;
 import app.l2nx.gslink.v1.GsLinkProto;
+import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage.MessageCase;
 import app.l2nx.highfive.config.ServerConfig;
@@ -54,6 +55,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -486,6 +488,61 @@ class LoginServerLinkTest {
             assertThat(authenticate.getLogin()).isEqualTo("player");
             assertThat(authenticate.getRequestId()).isEqualTo(REQUEST.toString());
         }
+    }
+
+    /** The world loop sends, and it waits for nobody. */
+    @Test
+    void send_shouldNotWait_whileTheStreamOpens_andLoseNothing() throws Exception {
+        final CountDownLatch entered = new CountDownLatch(1);
+        connectEntered = entered;
+        connectReleased = new CountDownLatch(1);
+        final Thread starting = Thread.ofPlatform().start(() -> link.start(GAME_PORT));
+        assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+            link.accountsEntered(List.of(FIRST));
+            link.reportRoute(FIRST, List.of("10.0.0.7"));
+            link.accountLeft(FIRST);
+            link.reportCharacters(SECOND, 1, List.of());
+            link.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, 250));
+            link.sendCommand(PERMANENT_BAN);
+            link.commandApplied(PERMANENT_BAN.commandId());
+            assertThat(link.changePassword(REQUEST, FIRST, "Hero", "old", "new"))
+                    .isTrue();
+        });
+        connectReleased.countDown();
+        starting.join(TimeUnit.SECONDS.toMillis(5));
+
+        final FakeLoginServer.Connection connection = loginServer.nextConnection();
+        final List<GameServerMessage.MessageCase> received = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            received.add(connection.received().next().getMessageCase());
+        }
+        assertThat(received)
+                .containsExactly(
+                        GameServerMessage.MessageCase.REGISTER,
+                        GameServerMessage.MessageCase.ACCOUNTS_ENTERED,
+                        GameServerMessage.MessageCase.REPORT_ROUTE,
+                        GameServerMessage.MessageCase.ACCOUNT_LEFT,
+                        GameServerMessage.MessageCase.CHARACTER_REPORT,
+                        GameServerMessage.MessageCase.PUBLISH_LISTING,
+                        GameServerMessage.MessageCase.CHANGE_ACCESS_LEVEL,
+                        GameServerMessage.MessageCase.CHANGE_PASSWORD);
+    }
+
+    /** Register has the accounts and the listing of its moment, so nothing piles up however long the link is down. */
+    @Test
+    void send_shouldKeepNothing_whileTheLinkIsDown() throws Exception {
+        for (int i = 0; i < 1_000; i++) {
+            link.accountsEntered(List.of(FIRST));
+            link.accountLeft(FIRST);
+        }
+        link.start(GAME_PORT);
+        link.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, 250));
+
+        final FakeLoginServer.Connection connection = loginServer.nextConnection();
+        assertThat(connection.received().next().hasRegister()).isTrue();
+        assertThat(connection.received().next().hasPublishListing()).isTrue();
     }
 
     @Nested
