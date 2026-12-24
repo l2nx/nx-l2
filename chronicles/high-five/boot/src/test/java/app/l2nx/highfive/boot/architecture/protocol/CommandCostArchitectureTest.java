@@ -116,6 +116,7 @@ class CommandCostArchitectureTest {
             Map.entry(
                     Reason.ONE_ANSWER,
                     Set.of(
+                            "AnswerDuelChallenge",
                             "EndMovie",
                             "AnswerAllianceInvitation",
                             "AnswerClanInvitation",
@@ -129,6 +130,7 @@ class CommandCostArchitectureTest {
             Map.entry(
                     Reason.BOUND_BY_THE_GAME,
                     Set.of(
+                            "SurrenderDuel",
                             "CancelPetition",
                             "SubmitPetition",
                             "DismissPartyFromChannel",
@@ -166,6 +168,7 @@ class CommandCostArchitectureTest {
     private static final Map<Class<?>, Set<String>> LIMITED_IN = Map.of(
             PlayerRequests.class,
             Set.of(
+                    "ChallengeToDuel",
                     "InviteFriend",
                     "InviteToAlliance",
                     "InviteToClan",
