@@ -225,7 +225,9 @@ class ViewersTest {
                         })
                         .toList())
                 .isEqualTo(all.stream().map(expected::contains).toList());
+        // All tries are of one instance.
         closeChannels();
+        channels.clear();
     }
 
     private void add(Player viewer) {

@@ -3,7 +3,12 @@
 set -u
 show() { grep -E "FAILED|BUILD|tests completed|Expecting|AssertionError|error:|Exception" /tmp/t.log | cut -c1-220 | sed "s/^ */TEST $1 /" | head -40; }
 if [ $1 = race ]; then
-  [ $2 = ok ] || sed -i 's/if (readToTheEnd != null \&\& !readToTheEnd.getAsBoolean()) {/if (size < 0) {/' libs/network/src/main/java/app/l2nx/network/channel/outbound/Members.java
+  [ $2 != broken ] || sed -i 's/if (readToTheEnd != null \&\& !readToTheEnd.getAsBoolean()) {/if (size < 0) {/' libs/network/src/main/java/app/l2nx/network/channel/outbound/Members.java
+  # says that it has read the arrays before it does
+  [ $2 != early ] || python3 - <<'P'
+p='libs/network/src/main/java/app/l2nx/network/channel/outbound/OutboundBatch.java'; s=open(p).read()
+s=s.replace('        reading.over = true;\n','',1).replace('        final List<Receiver> touched = new ArrayList<>();\n','        reading.over = true;\n        final List<Receiver> touched = new ArrayList<>();\n',1); open(p,'w').write(s)
+P
   git diff --stat
   ./gradlew :libs:network:test --tests '*OutboundGroupConcurrencyTest' --tests '*MembersTest' --tests '*Outbound*' > /tmp/t.log 2>&1; show "race-$2"; exit 0
 fi
