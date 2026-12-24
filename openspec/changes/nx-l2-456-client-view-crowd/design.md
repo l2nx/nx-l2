@@ -71,6 +71,8 @@ A new shape for everybody adds up to 7 MB/s, when each of 2,500 changes it every
 | appearance                             | 7%      | about 30%   |
 | death, getting up, stopping            | 10%     | about 5%    |
 
+**How soon a client knows everybody** is set by the rate and not by the processor: characters shown × 450 to 540 bytes / rate. Measured with 500 players 3.3 to 4.1 s and with 1,000 13 to 18 s; with 2,500 it would be 75 to 90 s `[C]`.
+
 ## How it is sent
 
 A broadcast stays one entry per event loop. A player with more viewers than `near-viewers` has a second set of groups, those who see it whole. An event for everybody

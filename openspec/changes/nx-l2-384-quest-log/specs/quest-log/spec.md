@@ -1,4 +1,6 @@
-# Quest log
+## Purpose
+
+What the client of a player knows of its quests: the list with the steps, the mark of a quest, the kills it counts, and giving a quest up. What a quest asks for and gives is not covered here.
 
 ## ADDED Requirements
 

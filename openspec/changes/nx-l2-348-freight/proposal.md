@@ -11,6 +11,7 @@
 
 ## Impact
 
+- **Specs:** `warehouse`, sending is new in it.
 - **Code:** the slice `freight`; two packets of High Five are gone.
 - **Players:** the client of 557 can send freight.
 - **Data:** none.

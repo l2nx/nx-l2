@@ -1,3 +1,7 @@
+## Purpose
+
+The items a pet carries: what its owner sees of them, how they move between the two, and what the pet uses or picks up on order. When a pet is hungry and what it eats is not covered here; other orders are `summon-order`.
+
 ## ADDED Requirements
 
 ### Requirement: The owner sees what the pet carries
@@ -19,19 +23,25 @@ Before the client is shown the pet and after the pet has left it SHALL be told n
 
 A player of either client SHALL be able to give the pet an item or a part of a stack and to take it back, also from a dead pet. The move SHALL happen whole or not at all.
 
-An open window of an enchant scroll is closed instead of the move. The move SHALL be refused, and the player told, in these cases:
-
-| Refused         | When                                                                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| both directions | there is no pet, the player is too fast, there is no such item or fewer of it                                                                                             |
-| giving          | the player trades, has a store open or a karma the settings forbid to trade with; the pet is dead; its slots or its load are full                                           |
-| giving          | the item is augmented, a hero's, cannot be dropped, destroyed or traded, is the control item of the pet, or lies in an enchant window                                     |
-| taking          | the slots, the load or the adena of the player are full                                                                                                                   |
+The server SHALL refuse it, and tell the player, when there is no pet, the player is too fast, there is no such item or fewer of it, or, when it is taken back, the slots, the load or the adena of the player are full. An open window of an enchant scroll SHALL be closed instead of the move.
 
 #### Scenario: The pet has eaten meanwhile
 
 - **WHEN** a player takes back five meals and the pet has four left
 - **THEN** nothing moves, the player is told that the count is wrong, and is not punished
+
+### Requirement: Not everything is given to a pet
+
+The server SHALL refuse to give the pet an item, and tell the player, when
+
+- the player trades, has a store open or a karma the settings forbid to trade with;
+- the pet is dead, or its slots or its load are full;
+- the item is augmented, a hero's, cannot be dropped, destroyed or traded, is the control item of the pet, or lies in an enchant window.
+
+#### Scenario: The item that calls the pet
+
+- **WHEN** a player gives the pet the item it is called with
+- **THEN** the item stays with the player, and they are told
 
 ### Requirement: The pet uses and fetches items on order
 

@@ -20,8 +20,9 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 | Hits, casts, turns, target selections                                   | A far viewer is not shown the fight of strangers           |
 | Equipment, title, visual effects, speed                                 | A far viewer learns a new appearance later                 |
 | Transformation, mount                                                   | A new shape is shown to everybody at once                  |
-| How soon does a client know everybody around it?                        | A crowd that is new to a client is shown in turns          |
-| Movement, death, combat stance, PvP flag, disappearing                  | A far viewer knows where a player is and whether it fights |
+| How soon does a client know everybody around it?                        | A crowd that is new to a client is shown in turns, and the three after it |
+| Movement, death, combat stance, disappearing                            | A far viewer knows where a player is and whether it fights |
+| PvP flag, karma                                                         | A far viewer learns a changed flag a little later          |
 | The end of a turn, the cancel of a cast                                 | The end of a turn or a cast is shown to everybody          |
 | Emotes, level up, shop signs, picking up an item                        | Rare gestures and signs are shown to everybody             |
 | An event nobody has thought of                                          | An event without a rule is shown                           |
@@ -106,24 +107,12 @@ The server SHALL send a transformation and its end, and mounting and dismounting
 ### Requirement: A crowd that is new to a client is shown in turns
 
 The server SHALL show a client at most 100 characters that are new to it within 50 ms at once: whoever walks, teleports or logs in to a place, and whoever comes there while it stands. If there are more,
-it SHALL show them nearest first in turns of 25 to 100, the fewer the more clients wait, until the client knows everybody it can see (owner, 2026-12-22). Until then a character that has not had its turn
-is not in the view of that client: no event about it goes there, and its first look is the current one.
+it SHALL show them nearest first in turns of 25 to 100, the fewer the more clients wait, until the client knows everybody it can see (owner, 2026-12-22). A character that has not had its turn is not in the view of that client.
 
-Out of turn, whoever stands nearer, a client SHALL be shown its own summon, the members of its party, and a player that attacks it or casts at it. Monsters, NPCs, doors and items do not wait.
+#### Scenario: Before its turn
 
-All turns together SHALL stay within a rate of bytes, 36 MB a second by default (setting `l2nx.replication.view.fill-rate`). A client that has not yet taken more than 512 KB of what it was sent (setting
-`l2nx.replication.view.unsent-limit`) SHALL be passed over until it has.
-
-When everybody arrives at once, each client SHALL know the 100 nearest and the 400 nearest within these times, at the default rate:
-
-| In one place | 100 nearest | 400 nearest | everybody (follows from the rate, no requirement) |
-| ------------ | ----------- | ----------- | ------------------------------------------------- |
-| 1,000        | 1.5 s       | 6 s         | 12 to 14 s                                        |
-| 2,500        | 3.6 s       | 14 s        | 75 to 90 s                                        |
-
-The rate sets them, not the processor: characters shown × 450 to 540 bytes / rate. Of the last column 500 and 1,000 players are measured (3.3 to 4.1 s and 13 to 18 s), the rest is computed.
-
-What the server decides is not touched: whom an area reaches, whom a monster sees and whom a skill may select are asked of the world, never of a view.
+- **WHEN** a character that has not had its turn for a client puts on other armor
+- **THEN** that client is told nothing, and sees the new armor when the turn comes
 
 #### Scenario: An ordinary town
 
@@ -151,6 +140,41 @@ What the server decides is not touched: whom an area reaches, whom a monster see
 - **WHEN** a player leaves the place before a client was shown it
 - **THEN** that client never hears of it
 
+### Requirement: Whom a client has to know does not wait for a turn
+
+Out of turn, whoever stands nearer, a client SHALL be shown its own summon, the members of its party, and a player that attacks it or casts at it. Monsters, NPCs, doors and items do not wait.
+
+What the server decides is not touched: whom an area reaches, whom a monster sees and whom a skill may select are asked of the world, never of a view.
+
+#### Scenario: Attacked by somebody whose turn has not come
+
+- **WHEN** a player in a crowd is attacked by one its client has not been shown yet
+- **THEN** its client is shown the attacker before the blow
+
+### Requirement: The turns stay within a rate of bytes
+
+All turns together SHALL stay within a rate of bytes, 36 MB a second by default (setting `l2nx.replication.view.fill-rate`). A client that has not yet taken more than 512 KB of what it was sent (setting
+`l2nx.replication.view.unsent-limit`) SHALL be passed over until it has.
+
+#### Scenario: A slow client
+
+- **WHEN** a client has more than 512 KB of what it was sent still to take
+- **THEN** it is shown nobody new until it has taken it, and the others go on
+
+### Requirement: The nearest are known within seconds
+
+When everybody arrives at once, each client SHALL know the 100 nearest and the 400 nearest within these times, at the default rate:
+
+| In one place | 100 nearest | 400 nearest |
+| --- | --- | --- |
+| 1,000 | 1.5 s | 6 s |
+| 2,500 | 3.6 s | 14 s |
+
+#### Scenario: A thousand at once
+
+- **WHEN** 1,000 players arrive in one place at once
+- **THEN** each client knows the 100 nearest within 1.5 s and the 400 nearest within 6 s
+
 ### Requirement: A crowd that is sent away vanishes first
 
 When many are sent away at once, by the beginning or the end of a siege or out of a zone, the server SHALL first take them out of the view of everybody, those who stay included, and everybody out of theirs, and
@@ -171,8 +195,6 @@ then move each in its turn. The last of 1,250 SHALL wait no longer than three se
 Until its turn each SHALL wait where nothing reaches it and it reaches nobody: no blow, no skill, no healing, no trade. It SHALL cast nothing meanwhile, and a cast that has begun SHALL break off. A target, an
 attack and a walk after one of them SHALL end. Whoever leaves the game or dies before its turn SHALL be moved first. The place where they wait SHALL be no instance to any rule and SHALL never be saved.
 
-Whatever its player asks for meanwhile SHALL be done after it has gone. What falls from it SHALL lie where it came from, for the others to see.
-
 #### Scenario: A blow on its way
 
 - **WHEN** a defender has begun a blow at one of them, and the siege begins before it lands
@@ -183,17 +205,33 @@ Whatever its player asks for meanwhile SHALL be done after it has gone. What fal
 - **WHEN** a player who has to leave a castle closes the game while it waits
 - **THEN** it is saved where it was sent, not in the castle
 
+### Requirement: What a player asks for while it waits to be sent away is not lost
+
+Whatever its player asks for meanwhile SHALL be done after it has gone. What falls from it SHALL lie where it came from, for the others to see.
+
+#### Scenario: A walk ordered too early
+
+- **WHEN** a player orders a walk while it waits to be sent away
+- **THEN** it walks from the place it has been sent to
+
 ### Requirement: A far viewer knows where a player is and whether it fights
 
 The server SHALL send a far viewer at once: disappearing, invisibility included; start, stop and correction of a movement, the change between walking and running, and a teleport; the movement of a rush, a jump
 or a knock back; death, feigned death, resurrection, sitting down and getting up; begin and end of the combat stance; every relation that says who may be attacked. How soon a player appears to a client is the requirement "A crowd that is new to a client is shown in turns".
 
-A changed PvP flag or karma SHALL reach the near viewers first. When the flags of many players change together, the far viewers MAY get them later, in seconds, not minutes (owner, 2026-12-22).
-
 #### Scenario: A far fight ends
 
 - **WHEN** a player far from the viewer walks to an enemy, fights and dies
 - **THEN** the viewer sees it walk, stand in combat stance and fall
+
+### Requirement: A far viewer learns a changed flag a little later
+
+A changed PvP flag or karma SHALL reach the near viewers first. When the flags of many players change together, the far viewers MAY get them later, in seconds, not minutes (owner, 2026-12-22).
+
+#### Scenario: Many flags at once
+
+- **WHEN** the PvP flags of a whole crowd change together
+- **THEN** the 400 nearest viewers of each player see it first, and the others within seconds
 
 ### Requirement: The end of a turn or a cast is shown to everybody
 
