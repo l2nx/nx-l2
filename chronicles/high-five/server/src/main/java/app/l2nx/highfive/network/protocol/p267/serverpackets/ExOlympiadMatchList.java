@@ -19,61 +19,39 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.olympiad.AbstractOlympiadGame;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameClassed;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameNonClassed;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTeams;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown.Match;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author mrTJO
  */
 public class ExOlympiadMatchList extends ServerPacket {
-    private final List<OlympiadGameTask> games = new ArrayList<>();
+    private final OlympiadMatchesShown event;
 
-    public ExOlympiadMatchList() {
-        OlympiadGameTask task;
-        for (int i = 0; i < OlympiadGameManager.getInstance().getNumberOfStadiums(); i++) {
-            task = OlympiadGameManager.getInstance().getOlympiadTask(i);
-            if (task != null) {
-                if (!task.isGameStarted() || task.isBattleFinished()) {
-                    continue; // initial or finished state not shown
-                }
-
-                games.add(task);
-            }
-        }
+    public ExOlympiadMatchList(OlympiadMatchesShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_RECEIVE_OLYMPIAD.writeId(this, buffer);
         buffer.writeInt(0); // Type 0 = Match List, 1 = Match Result
-        buffer.writeInt(games.size());
+        buffer.writeInt(event.matches().size());
         buffer.writeInt(0);
-        for (OlympiadGameTask curGame : games) {
-            final AbstractOlympiadGame game = curGame.getGame();
-            if (game != null) {
-                buffer.writeInt(game.getStadiumId()); // Stadium Id (Arena 1 = 0)
-                if (game instanceof OlympiadGameNonClassed) {
-                    buffer.writeInt(1);
-                } else if (game instanceof OlympiadGameClassed) {
-                    buffer.writeInt(2);
-                } else if (game instanceof OlympiadGameTeams) {
-                    buffer.writeInt(-1);
-                } else {
-                    buffer.writeInt(0);
-                }
-
-                buffer.writeInt(curGame.isRunning() ? 2 : 1); // (1 = Standby, 2 = Playing)
-                buffer.writeString(game.getPlayerNames()[0]); // Player 1 Name
-                buffer.writeString(game.getPlayerNames()[1]); // Player 2 Name
-            }
+        for (Match match : event.matches()) {
+            buffer.writeInt(match.stadium());
+            buffer.writeInt(
+                    switch (match.type()) {
+                        case NON_CLASSED -> 1;
+                        case CLASSED -> 2;
+                        case TEAMS -> -1;
+                        case OTHER -> 0;
+                    });
+            buffer.writeInt(match.fighting() ? 2 : 1); // 1 = Standby, 2 = Playing
+            buffer.writeString(match.first());
+            buffer.writeString(match.second());
         }
     }
 }

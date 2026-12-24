@@ -38,9 +38,8 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchEnd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
+import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -113,12 +112,11 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
     public void broadcastStatusUpdate(Player player) {
         WorldPartition.assertOwner();
-        final ExOlympiadUserInfo packet = new ExOlympiadUserInfo(player);
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             players.removeIf(target -> (target.getInstanceId() != player.getInstanceId())
                     || (!target.inObserverMode() && (target.getOlympiadSide() == player.getOlympiadSide())));
-            packet.sendToAll(players);
+            Replication.tell(players, OlympiadParticipantShown.of(player));
         }
     }
 
@@ -140,17 +138,6 @@ public class OlympiadStadiumZone extends ZoneRespawn {
             collectPlayersInside(players);
             players.removeIf(player -> player.getInstanceId() != instanceId);
             Replication.tell(players, event);
-        }
-    }
-
-    @Override
-    public void broadcastPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        final int instanceId = getInstanceId();
-        try (Snapshot<Player> players = ScratchBuffers.empty()) {
-            collectPlayersInside(players);
-            players.removeIf(player -> player.getInstanceId() != instanceId);
-            packet.sendToAll(players);
         }
     }
 
@@ -198,7 +185,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
         if (creature.isPlayer() && (olympiadTask != null) && olympiadTask.isBattleStarted()) {
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
-            creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
+            creature.tell(OlympiadBattleLeft.INSTANCE);
         }
     }
 
@@ -229,7 +216,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
                     creature.setInsideZone(ZoneId.PVP, false);
                     if (creature.isPlayer()) {
                         creature.tell(sm.build());
-                        creature.sendPacket(ExOlympiadMatchEnd.STATIC_PACKET);
+                        creature.tell(OlympiadBattleLeft.INSTANCE);
                     }
                 }
 
