@@ -119,7 +119,7 @@ public class Shops {
         player.tell(ShopSellListShown.builder()
                 .usedSlots(player.getInventory().getNonQuestSize())
                 .items(rows(player.getInventory().getAvailableItems(false, false, false), ShopPrices::resale))
-                .refund(player.hasRefund() ? rows(player.getRefund().getItems(), ShopPrices::refund) : List.of())
+                .refund(rows(Refunds.itemsOf(player), ShopPrices::refund))
                 .afterDeal(afterDeal)
                 .build());
     }
