@@ -68,7 +68,7 @@ public final class Q00602_ShadowOfLight implements Script {
     private final Items items;
 
     /** @param part of a piece of jewellery, {@code null} for a reward without one */
-    @Builder
+    @Builder(toBuilder = true)
     private record Reward(Integer part, long adena, long exp, int sp) {}
 
     @Override
