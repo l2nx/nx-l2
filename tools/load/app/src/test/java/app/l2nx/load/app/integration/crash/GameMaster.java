@@ -59,6 +59,14 @@ final class GameMaster extends GameClient {
         command("premium_add1 " + character, objectId());
     }
 
+    void giveCurse(int characterObjectId) {
+        command("cw_add " + CurseLaws.WEAPON, characterObjectId);
+    }
+
+    void endCurse() {
+        command("cw_remove " + CurseLaws.WEAPON, objectId());
+    }
+
     /** Whether the object has left the world this client sees. */
     boolean isGone(int objectId) {
         return gone.contains(objectId);
