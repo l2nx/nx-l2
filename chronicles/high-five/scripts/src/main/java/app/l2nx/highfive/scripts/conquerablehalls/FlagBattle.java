@@ -38,8 +38,6 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagRegistrations.Entrant;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -212,11 +210,6 @@ final class FlagBattle implements HallBattle {
                 .toList();
         Parting.sendAway(
                 members, hall.getSiegeZone()::isInsideZone, player -> player.teleToLocation(TeleportWhereType.TOWN));
-        // That passes over those who are still loading, and nobody would come back for them.
-        members.stream()
-                .filter(player -> player.isTeleporting() && hall.getSiegeZone().isInsideZone(player))
-                .forEach(player ->
-                        MassWork.run(Kind.CROWD, player, () -> player.teleToLocation(TeleportWhereType.TOWN)));
     }
 
     /** One whose clan is out has no camp any more. */

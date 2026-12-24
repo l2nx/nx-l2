@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Timers;
 import java.time.Duration;
@@ -106,9 +105,9 @@ public final class RainbowArenas {
         timers.with(Lives.begin())
                 .after(
                         TO_PICK_UP_WHAT_LIES_THERE,
-                        // Also one who is still loading: nobody would come back for it.
-                        () -> playersOf(left)
-                                .forEach(player -> MassWork.run(
-                                        Kind.CROWD, player, () -> player.teleToLocation(TeleportWhereType.TOWN))));
+                        () -> MassWork.forEach(
+                                playersOf(left).toList(),
+                                _ -> true,
+                                player -> player.teleToLocation(TeleportWhereType.TOWN)));
     }
 }

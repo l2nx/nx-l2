@@ -42,7 +42,6 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.OwnerInSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.NpcHooks;
@@ -147,10 +146,10 @@ public class FlagWar {
             final Clan owner = ClanTable.getInstance().getClan(hall.getOwnerId());
             if (owner != null) {
                 final Location inside = hall.getZone().getSpawns().getFirst();
-                // Also those who are still loading: nobody would come back for them.
-                owner.getOnlineMembers(0)
-                        .forEach(
-                                member -> MassWork.run(Kind.CROWD, member, () -> member.teleToLocation(inside, false)));
+                MassWork.forEach(
+                        owner.getOnlineMembers(0),
+                        member -> member.getClan() == owner,
+                        member -> member.teleToLocation(inside, false));
             }
         }
 
