@@ -58,6 +58,7 @@ public final class Session implements InputSource {
     private final AtomicBoolean closeHandled = new AtomicBoolean();
     // Drain thread only, like the reads of poll and hasInput.
     private boolean held;
+    private boolean heldForGood;
     // Off the queue but not yet run, so the item that is ordered by its arrival is the item that runs.
     private Input pulled;
     /** The queue is full and the client is not read; only the IO thread changes it. */
@@ -243,9 +244,18 @@ public final class Session implements InputSource {
         held = true;
     }
 
+    /**
+     * Drain thread only: as {@link #hold()}, but nobody releases it, also who held the session before. For a client that
+     * is thrown out; only the close is still to come.
+     */
+    public void holdForGood() {
+        heldForGood = true;
+        hold();
+    }
+
     /** Drain thread only. */
     public void release() {
-        if (!held) {
+        if (!held || heldForGood) {
             return;
         }
         held = false;
