@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +52,16 @@ class MovementsTest {
         final InOrder order = inOrder(npc, ai);
         order.verify(npc).setRunning();
         order.verify(ai).setIntentionMoveTo(reached);
+    }
+
+    @Test
+    void teleportNear_shouldLeaveRoomForTheNextOne() {
+        final Player player = mock(Player.class);
+        final Location gate = new Location(1, 2, 3);
+
+        movements.teleportNear(player, gate);
+
+        verify(player).teleToLocation(gate, true);
     }
 
     @Test
