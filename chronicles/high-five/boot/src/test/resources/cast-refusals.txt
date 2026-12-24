@@ -1,0 +1,982 @@
+strike at a monster: begins
+strike at a monster, paralyzed: refused released
+strike at a monster, dead: refused released
+strike at a monster, fishing: refused 1448(00000000)
+strike at a monster, observing: refused 781(00000000) released
+strike at a monster, sitting: refused 31(00000000) released
+strike at a monster, feigning death: refused released
+strike at a monster, nothing selected: refused released
+strike at a monster, an item selected: refused 109(00000000) released
+strike at a monster, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster, held back: refused 48(01000000040000009904000001000000)
+strike at a monster, before a match of the olympiad: refused released
+strike at a monster, a monster of an event: refused released
+strike at a monster, out of sight: refused 181(00000000) released
+strike at a monster without a step: begins
+strike at a monster without a step, paralyzed: refused released
+strike at a monster without a step, dead: refused released
+strike at a monster without a step, fishing: refused 1448(00000000)
+strike at a monster without a step, observing: refused 781(00000000) released
+strike at a monster without a step, sitting: refused 31(00000000) released
+strike at a monster without a step, feigning death: refused released
+strike at a monster without a step, nothing selected: refused released
+strike at a monster without a step, an item selected: refused 109(00000000) released
+strike at a monster without a step, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, held back: refused 48(01000000040000009904000001000000)
+strike at a monster without a step, before a match of the olympiad: refused released
+strike at a monster without a step, a monster of an event: refused released
+strike at a monster without a step, far away: refused 22(00000000) released
+strike at a monster without a step, out of sight: refused 181(00000000) released
+strike at a monster without a step, paralyzed, dead: refused released
+strike at a monster without a step, paralyzed, fishing: refused released
+strike at a monster without a step, paralyzed, observing: refused released
+strike at a monster without a step, paralyzed, sitting: refused released
+strike at a monster without a step, paralyzed, feigning death: refused released
+strike at a monster without a step, paralyzed, nothing selected: refused released
+strike at a monster without a step, paralyzed, an item selected: refused released
+strike at a monster without a step, paralyzed, five seconds to go: refused released
+strike at a monster without a step, paralyzed, two minutes to go: refused released
+strike at a monster without a step, paralyzed, two hours to go: refused released
+strike at a monster without a step, paralyzed, held back: refused released
+strike at a monster without a step, paralyzed, before a match of the olympiad: refused released
+strike at a monster without a step, paralyzed, a monster of an event: refused released
+strike at a monster without a step, paralyzed, far away: refused released
+strike at a monster without a step, paralyzed, out of sight: refused released
+strike at a monster without a step, dead, fishing: refused released
+strike at a monster without a step, dead, observing: refused released
+strike at a monster without a step, dead, sitting: refused released
+strike at a monster without a step, dead, feigning death: refused released
+strike at a monster without a step, dead, nothing selected: refused released
+strike at a monster without a step, dead, an item selected: refused released
+strike at a monster without a step, dead, five seconds to go: refused released
+strike at a monster without a step, dead, two minutes to go: refused released
+strike at a monster without a step, dead, two hours to go: refused released
+strike at a monster without a step, dead, held back: refused released
+strike at a monster without a step, dead, before a match of the olympiad: refused released
+strike at a monster without a step, dead, a monster of an event: refused released
+strike at a monster without a step, dead, far away: refused released
+strike at a monster without a step, dead, out of sight: refused released
+strike at a monster without a step, fishing, observing: refused 1448(00000000)
+strike at a monster without a step, fishing, sitting: refused 1448(00000000)
+strike at a monster without a step, fishing, feigning death: refused 1448(00000000)
+strike at a monster without a step, fishing, nothing selected: refused 1448(00000000)
+strike at a monster without a step, fishing, an item selected: refused 1448(00000000)
+strike at a monster without a step, fishing, five seconds to go: refused 1448(00000000)
+strike at a monster without a step, fishing, two minutes to go: refused 1448(00000000)
+strike at a monster without a step, fishing, two hours to go: refused 1448(00000000)
+strike at a monster without a step, fishing, held back: refused 1448(00000000)
+strike at a monster without a step, fishing, before a match of the olympiad: refused 1448(00000000)
+strike at a monster without a step, fishing, a monster of an event: refused 1448(00000000)
+strike at a monster without a step, fishing, far away: refused 1448(00000000)
+strike at a monster without a step, fishing, out of sight: refused 1448(00000000)
+strike at a monster without a step, observing, sitting: refused 781(00000000) released
+strike at a monster without a step, observing, feigning death: refused 781(00000000) released
+strike at a monster without a step, observing, nothing selected: refused 781(00000000) released
+strike at a monster without a step, observing, an item selected: refused 781(00000000) released
+strike at a monster without a step, observing, five seconds to go: refused 781(00000000) released
+strike at a monster without a step, observing, two minutes to go: refused 781(00000000) released
+strike at a monster without a step, observing, two hours to go: refused 781(00000000) released
+strike at a monster without a step, observing, held back: refused 781(00000000) released
+strike at a monster without a step, observing, before a match of the olympiad: refused 781(00000000) released
+strike at a monster without a step, observing, a monster of an event: refused 781(00000000) released
+strike at a monster without a step, observing, far away: refused 781(00000000) released
+strike at a monster without a step, observing, out of sight: refused 781(00000000) released
+strike at a monster without a step, sitting, feigning death: refused 31(00000000) released
+strike at a monster without a step, sitting, nothing selected: refused 31(00000000) released
+strike at a monster without a step, sitting, an item selected: refused 31(00000000) released
+strike at a monster without a step, sitting, five seconds to go: refused 31(00000000) released
+strike at a monster without a step, sitting, two minutes to go: refused 31(00000000) released
+strike at a monster without a step, sitting, two hours to go: refused 31(00000000) released
+strike at a monster without a step, sitting, held back: refused 31(00000000) released
+strike at a monster without a step, sitting, before a match of the olympiad: refused 31(00000000) released
+strike at a monster without a step, sitting, a monster of an event: refused 31(00000000) released
+strike at a monster without a step, sitting, far away: refused 31(00000000) released
+strike at a monster without a step, sitting, out of sight: refused 31(00000000) released
+strike at a monster without a step, feigning death, nothing selected: refused released
+strike at a monster without a step, feigning death, an item selected: refused released
+strike at a monster without a step, feigning death, five seconds to go: refused released
+strike at a monster without a step, feigning death, two minutes to go: refused released
+strike at a monster without a step, feigning death, two hours to go: refused released
+strike at a monster without a step, feigning death, held back: refused released
+strike at a monster without a step, feigning death, before a match of the olympiad: refused released
+strike at a monster without a step, feigning death, a monster of an event: refused released
+strike at a monster without a step, feigning death, far away: refused released
+strike at a monster without a step, feigning death, out of sight: refused released
+strike at a monster without a step, nothing selected, an item selected: refused 109(00000000) released
+strike at a monster without a step, nothing selected, five seconds to go: refused released
+strike at a monster without a step, nothing selected, two minutes to go: refused released
+strike at a monster without a step, nothing selected, two hours to go: refused released
+strike at a monster without a step, nothing selected, held back: refused released
+strike at a monster without a step, nothing selected, before a match of the olympiad: refused released
+strike at a monster without a step, nothing selected, a monster of an event: refused released
+strike at a monster without a step, nothing selected, far away: refused released
+strike at a monster without a step, nothing selected, out of sight: refused released
+strike at a monster without a step, an item selected, five seconds to go: refused 109(00000000) released
+strike at a monster without a step, an item selected, two minutes to go: refused 109(00000000) released
+strike at a monster without a step, an item selected, two hours to go: refused 109(00000000) released
+strike at a monster without a step, an item selected, held back: refused 109(00000000) released
+strike at a monster without a step, an item selected, before a match of the olympiad: refused 109(00000000) released
+strike at a monster without a step, an item selected, a monster of an event: refused released
+strike at a monster without a step, an item selected, far away: refused 109(00000000) released
+strike at a monster without a step, an item selected, out of sight: refused 109(00000000) released
+strike at a monster without a step, five seconds to go, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, five seconds to go, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, five seconds to go, held back: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, five seconds to go, before a match of the olympiad: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, five seconds to go, a monster of an event: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, five seconds to go, far away: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, five seconds to go, out of sight: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a monster without a step, two minutes to go, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, two minutes to go, held back: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two minutes to go, before a match of the olympiad: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two minutes to go, a monster of an event: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two minutes to go, far away: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two minutes to go, out of sight: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a monster without a step, two hours to go, held back: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, two hours to go, before a match of the olympiad: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, two hours to go, a monster of an event: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, two hours to go, far away: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, two hours to go, out of sight: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a monster without a step, held back, before a match of the olympiad: refused 48(01000000040000009904000001000000)
+strike at a monster without a step, held back, a monster of an event: refused 48(01000000040000009904000001000000)
+strike at a monster without a step, held back, far away: refused 48(01000000040000009904000001000000)
+strike at a monster without a step, held back, out of sight: refused 48(01000000040000009904000001000000)
+strike at a monster without a step, before a match of the olympiad, a monster of an event: refused released
+strike at a monster without a step, before a match of the olympiad, far away: refused released
+strike at a monster without a step, before a match of the olympiad, out of sight: refused released
+strike at a monster without a step, a monster of an event, far away: refused released
+strike at a monster without a step, a monster of an event, out of sight: refused released
+strike at a monster without a step, far away, out of sight: refused 22(00000000) released
+strike at a player: refused released
+strike at a player, fishing: refused 1448(00000000)
+strike at a player, observing: refused 781(00000000) released
+strike at a player, sitting: refused 31(00000000) released
+strike at a player, an item selected: refused 109(00000000) released
+strike at a player, in a duel with another: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+strike at a player, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+strike at a player, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+strike at a player, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+strike at a player, held back: refused 48(01000000040000009904000001000000)
+strike at a player, in a peace zone: refused 85(00000000) released
+strike at a player, beside a siege ally: refused 2158(00000000) released
+strike at a player, a flag on the rival: begins
+forced strike at a player: begins
+forced strike at a player, paralyzed: refused released
+forced strike at a player, dead: refused released
+forced strike at a player, fishing: refused 1448(00000000)
+forced strike at a player, observing: refused 781(00000000) released
+forced strike at a player, sitting: refused 31(00000000) released
+forced strike at a player, feigning death: refused released
+forced strike at a player, nothing selected: refused released
+forced strike at a player, an item selected: refused 109(00000000) released
+forced strike at a player, in a duel with another: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player, held back: refused 48(01000000040000009904000001000000)
+forced strike at a player, in a peace zone: refused 85(00000000) released
+forced strike at a player, before a match of the olympiad: refused released
+forced strike at a player, beside a siege ally: refused 2158(00000000) released
+forced strike at a player, out of sight: refused 181(00000000) released
+forced strike at a player without a step: begins
+forced strike at a player without a step, paralyzed: refused released
+forced strike at a player without a step, dead: refused released
+forced strike at a player without a step, fishing: refused 1448(00000000)
+forced strike at a player without a step, observing: refused 781(00000000) released
+forced strike at a player without a step, sitting: refused 31(00000000) released
+forced strike at a player without a step, feigning death: refused released
+forced strike at a player without a step, nothing selected: refused released
+forced strike at a player without a step, an item selected: refused 109(00000000) released
+forced strike at a player without a step, in a duel with another: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, held back: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, in a peace zone: refused 85(00000000) released
+forced strike at a player without a step, before a match of the olympiad: refused released
+forced strike at a player without a step, beside a siege ally: refused 2158(00000000) released
+forced strike at a player without a step, far away: refused 22(00000000) released
+forced strike at a player without a step, out of sight: refused 181(00000000) released
+forced strike at a player without a step, paralyzed, dead: refused released
+forced strike at a player without a step, paralyzed, fishing: refused released
+forced strike at a player without a step, paralyzed, observing: refused released
+forced strike at a player without a step, paralyzed, sitting: refused released
+forced strike at a player without a step, paralyzed, feigning death: refused released
+forced strike at a player without a step, paralyzed, nothing selected: refused released
+forced strike at a player without a step, paralyzed, an item selected: refused released
+forced strike at a player without a step, paralyzed, in a duel with another: refused released
+forced strike at a player without a step, paralyzed, five seconds to go: refused released
+forced strike at a player without a step, paralyzed, two minutes to go: refused released
+forced strike at a player without a step, paralyzed, two hours to go: refused released
+forced strike at a player without a step, paralyzed, held back: refused released
+forced strike at a player without a step, paralyzed, in a peace zone: refused released
+forced strike at a player without a step, paralyzed, before a match of the olympiad: refused released
+forced strike at a player without a step, paralyzed, beside a siege ally: refused released
+forced strike at a player without a step, paralyzed, far away: refused released
+forced strike at a player without a step, paralyzed, out of sight: refused released
+forced strike at a player without a step, dead, fishing: refused released
+forced strike at a player without a step, dead, observing: refused released
+forced strike at a player without a step, dead, sitting: refused released
+forced strike at a player without a step, dead, feigning death: refused released
+forced strike at a player without a step, dead, nothing selected: refused released
+forced strike at a player without a step, dead, an item selected: refused released
+forced strike at a player without a step, dead, in a duel with another: refused released
+forced strike at a player without a step, dead, five seconds to go: refused released
+forced strike at a player without a step, dead, two minutes to go: refused released
+forced strike at a player without a step, dead, two hours to go: refused released
+forced strike at a player without a step, dead, held back: refused released
+forced strike at a player without a step, dead, in a peace zone: refused released
+forced strike at a player without a step, dead, before a match of the olympiad: refused released
+forced strike at a player without a step, dead, beside a siege ally: refused released
+forced strike at a player without a step, dead, far away: refused released
+forced strike at a player without a step, dead, out of sight: refused released
+forced strike at a player without a step, fishing, observing: refused 1448(00000000)
+forced strike at a player without a step, fishing, sitting: refused 1448(00000000)
+forced strike at a player without a step, fishing, feigning death: refused 1448(00000000)
+forced strike at a player without a step, fishing, nothing selected: refused 1448(00000000)
+forced strike at a player without a step, fishing, an item selected: refused 1448(00000000)
+forced strike at a player without a step, fishing, in a duel with another: refused 1448(00000000)
+forced strike at a player without a step, fishing, five seconds to go: refused 1448(00000000)
+forced strike at a player without a step, fishing, two minutes to go: refused 1448(00000000)
+forced strike at a player without a step, fishing, two hours to go: refused 1448(00000000)
+forced strike at a player without a step, fishing, held back: refused 1448(00000000)
+forced strike at a player without a step, fishing, in a peace zone: refused 1448(00000000)
+forced strike at a player without a step, fishing, before a match of the olympiad: refused 1448(00000000)
+forced strike at a player without a step, fishing, beside a siege ally: refused 1448(00000000)
+forced strike at a player without a step, fishing, far away: refused 1448(00000000)
+forced strike at a player without a step, fishing, out of sight: refused 1448(00000000)
+forced strike at a player without a step, observing, sitting: refused 781(00000000) released
+forced strike at a player without a step, observing, feigning death: refused 781(00000000) released
+forced strike at a player without a step, observing, nothing selected: refused 781(00000000) released
+forced strike at a player without a step, observing, an item selected: refused 781(00000000) released
+forced strike at a player without a step, observing, in a duel with another: refused 781(00000000) released
+forced strike at a player without a step, observing, five seconds to go: refused 781(00000000) released
+forced strike at a player without a step, observing, two minutes to go: refused 781(00000000) released
+forced strike at a player without a step, observing, two hours to go: refused 781(00000000) released
+forced strike at a player without a step, observing, held back: refused 781(00000000) released
+forced strike at a player without a step, observing, in a peace zone: refused 781(00000000) released
+forced strike at a player without a step, observing, before a match of the olympiad: refused 781(00000000) released
+forced strike at a player without a step, observing, beside a siege ally: refused 781(00000000) released
+forced strike at a player without a step, observing, far away: refused 781(00000000) released
+forced strike at a player without a step, observing, out of sight: refused 781(00000000) released
+forced strike at a player without a step, sitting, feigning death: refused 31(00000000) released
+forced strike at a player without a step, sitting, nothing selected: refused 31(00000000) released
+forced strike at a player without a step, sitting, an item selected: refused 31(00000000) released
+forced strike at a player without a step, sitting, in a duel with another: refused 31(00000000) released
+forced strike at a player without a step, sitting, five seconds to go: refused 31(00000000) released
+forced strike at a player without a step, sitting, two minutes to go: refused 31(00000000) released
+forced strike at a player without a step, sitting, two hours to go: refused 31(00000000) released
+forced strike at a player without a step, sitting, held back: refused 31(00000000) released
+forced strike at a player without a step, sitting, in a peace zone: refused 31(00000000) released
+forced strike at a player without a step, sitting, before a match of the olympiad: refused 31(00000000) released
+forced strike at a player without a step, sitting, beside a siege ally: refused 31(00000000) released
+forced strike at a player without a step, sitting, far away: refused 31(00000000) released
+forced strike at a player without a step, sitting, out of sight: refused 31(00000000) released
+forced strike at a player without a step, feigning death, nothing selected: refused released
+forced strike at a player without a step, feigning death, an item selected: refused released
+forced strike at a player without a step, feigning death, in a duel with another: refused released
+forced strike at a player without a step, feigning death, five seconds to go: refused released
+forced strike at a player without a step, feigning death, two minutes to go: refused released
+forced strike at a player without a step, feigning death, two hours to go: refused released
+forced strike at a player without a step, feigning death, held back: refused released
+forced strike at a player without a step, feigning death, in a peace zone: refused released
+forced strike at a player without a step, feigning death, before a match of the olympiad: refused released
+forced strike at a player without a step, feigning death, beside a siege ally: refused released
+forced strike at a player without a step, feigning death, far away: refused released
+forced strike at a player without a step, feigning death, out of sight: refused released
+forced strike at a player without a step, nothing selected, an item selected: refused 109(00000000) released
+forced strike at a player without a step, nothing selected, in a duel with another: refused released
+forced strike at a player without a step, nothing selected, five seconds to go: refused released
+forced strike at a player without a step, nothing selected, two minutes to go: refused released
+forced strike at a player without a step, nothing selected, two hours to go: refused released
+forced strike at a player without a step, nothing selected, held back: refused released
+forced strike at a player without a step, nothing selected, in a peace zone: refused released
+forced strike at a player without a step, nothing selected, before a match of the olympiad: refused released
+forced strike at a player without a step, nothing selected, beside a siege ally: refused released
+forced strike at a player without a step, nothing selected, far away: refused released
+forced strike at a player without a step, nothing selected, out of sight: refused released
+forced strike at a player without a step, an item selected, in a duel with another: refused 109(00000000) released
+forced strike at a player without a step, an item selected, five seconds to go: refused 109(00000000) released
+forced strike at a player without a step, an item selected, two minutes to go: refused 109(00000000) released
+forced strike at a player without a step, an item selected, two hours to go: refused 109(00000000) released
+forced strike at a player without a step, an item selected, held back: refused 109(00000000) released
+forced strike at a player without a step, an item selected, in a peace zone: refused 109(00000000) released
+forced strike at a player without a step, an item selected, before a match of the olympiad: refused 109(00000000) released
+forced strike at a player without a step, an item selected, beside a siege ally: refused 109(00000000) released
+forced strike at a player without a step, an item selected, far away: refused 109(00000000) released
+forced strike at a player without a step, an item selected, out of sight: refused 109(00000000) released
+forced strike at a player without a step, in a duel with another, five seconds to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, two minutes to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, two hours to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, held back: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, in a peace zone: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, before a match of the olympiad: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, beside a siege ally: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, far away: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, in a duel with another, out of sight: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced strike at a player without a step, five seconds to go, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, five seconds to go, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, five seconds to go, held back: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, five seconds to go, in a peace zone: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, five seconds to go, before a match of the olympiad: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, five seconds to go, beside a siege ally: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, five seconds to go, far away: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, five seconds to go, out of sight: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a player without a step, two minutes to go, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two minutes to go, held back: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two minutes to go, in a peace zone: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two minutes to go, before a match of the olympiad: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two minutes to go, beside a siege ally: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two minutes to go, far away: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two minutes to go, out of sight: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a player without a step, two hours to go, held back: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two hours to go, in a peace zone: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two hours to go, before a match of the olympiad: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two hours to go, beside a siege ally: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two hours to go, far away: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, two hours to go, out of sight: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a player without a step, held back, in a peace zone: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, held back, before a match of the olympiad: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, held back, beside a siege ally: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, held back, far away: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, held back, out of sight: refused 48(01000000040000009904000001000000)
+forced strike at a player without a step, in a peace zone, before a match of the olympiad: refused 85(00000000) released
+forced strike at a player without a step, in a peace zone, beside a siege ally: refused 85(00000000) released
+forced strike at a player without a step, in a peace zone, far away: refused 85(00000000) released
+forced strike at a player without a step, in a peace zone, out of sight: refused 85(00000000) released
+forced strike at a player without a step, before a match of the olympiad, beside a siege ally: refused released
+forced strike at a player without a step, before a match of the olympiad, far away: refused released
+forced strike at a player without a step, before a match of the olympiad, out of sight: refused released
+forced strike at a player without a step, beside a siege ally, far away: refused 2158(00000000) released
+forced strike at a player without a step, beside a siege ally, out of sight: refused 2158(00000000) released
+forced strike at a player without a step, far away, out of sight: refused 22(00000000) released
+forced strike at oneself: refused 144(00000000) released
+forced strike at oneself, paralyzed: refused released
+forced strike at oneself, dead: refused released
+forced strike at oneself, fishing: refused 1448(00000000)
+forced strike at oneself, observing: refused 781(00000000) released
+forced strike at oneself, sitting: refused 31(00000000) released
+forced strike at oneself, feigning death: refused released
+forced strike at oneself, nothing selected: refused released
+forced strike at oneself, an item selected: refused 109(00000000) released
+forced strike at oneself, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at oneself, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at oneself, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at oneself, held back: refused 48(01000000040000009904000001000000)
+forced strike at oneself, in a peace zone: refused 85(00000000) released
+forced strike at oneself, before a match of the olympiad: refused released
+forced strike at a merchant: begins
+forced strike at a merchant, paralyzed: refused released
+forced strike at a merchant, dead: refused released
+forced strike at a merchant, fishing: refused 1448(00000000)
+forced strike at a merchant, observing: refused 781(00000000) released
+forced strike at a merchant, sitting: refused 31(00000000) released
+forced strike at a merchant, feigning death: refused released
+forced strike at a merchant, nothing selected: refused released
+forced strike at a merchant, an item selected: refused 109(00000000) released
+forced strike at a merchant, five seconds to go: refused 2303(020000000400000099040000010000000100000005000000)
+forced strike at a merchant, two minutes to go: refused 2304(0300000004000000990400000100000001000000020000000100000005000000)
+forced strike at a merchant, two hours to go: refused 2305(04000000040000009904000001000000010000000200000001000000030000000100000005000000)
+forced strike at a merchant, held back: refused 48(01000000040000009904000001000000)
+forced strike at a merchant, before a match of the olympiad: refused released
+forced strike at a merchant, out of sight: refused 181(00000000) released
+forced sleep of a player: refused 144(00000000) released
+forced sleep of a player, paralyzed: refused released
+forced sleep of a player, dead: refused released
+forced sleep of a player, fishing: refused 1448(00000000)
+forced sleep of a player, observing: refused 781(00000000) released
+forced sleep of a player, sitting: refused 31(00000000) released
+forced sleep of a player, feigning death: refused released
+forced sleep of a player, nothing selected: refused released
+forced sleep of a player, an item selected: refused 109(00000000) released
+forced sleep of a player, in a duel with another: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, five seconds to go: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, two minutes to go: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two hours to go: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, held back: refused 48(01000000040000002d04000001000000)
+forced sleep of a player, in a peace zone: refused 85(00000000) released
+forced sleep of a player, before a match of the olympiad: refused released
+forced sleep of a player, beside a siege ally: refused 2158(00000000) released
+forced sleep of a player, a flag on the rival: begins
+forced sleep of a player, paralyzed, dead: refused released
+forced sleep of a player, paralyzed, fishing: refused released
+forced sleep of a player, paralyzed, observing: refused released
+forced sleep of a player, paralyzed, sitting: refused released
+forced sleep of a player, paralyzed, feigning death: refused released
+forced sleep of a player, paralyzed, nothing selected: refused released
+forced sleep of a player, paralyzed, an item selected: refused released
+forced sleep of a player, paralyzed, in a duel with another: refused released
+forced sleep of a player, paralyzed, five seconds to go: refused released
+forced sleep of a player, paralyzed, two minutes to go: refused released
+forced sleep of a player, paralyzed, two hours to go: refused released
+forced sleep of a player, paralyzed, held back: refused released
+forced sleep of a player, paralyzed, in a peace zone: refused released
+forced sleep of a player, paralyzed, before a match of the olympiad: refused released
+forced sleep of a player, paralyzed, beside a siege ally: refused released
+forced sleep of a player, paralyzed, a flag on the rival: refused released
+forced sleep of a player, dead, fishing: refused released
+forced sleep of a player, dead, observing: refused released
+forced sleep of a player, dead, sitting: refused released
+forced sleep of a player, dead, feigning death: refused released
+forced sleep of a player, dead, nothing selected: refused released
+forced sleep of a player, dead, an item selected: refused released
+forced sleep of a player, dead, in a duel with another: refused released
+forced sleep of a player, dead, five seconds to go: refused released
+forced sleep of a player, dead, two minutes to go: refused released
+forced sleep of a player, dead, two hours to go: refused released
+forced sleep of a player, dead, held back: refused released
+forced sleep of a player, dead, in a peace zone: refused released
+forced sleep of a player, dead, before a match of the olympiad: refused released
+forced sleep of a player, dead, beside a siege ally: refused released
+forced sleep of a player, dead, a flag on the rival: refused released
+forced sleep of a player, fishing, observing: refused 1448(00000000)
+forced sleep of a player, fishing, sitting: refused 1448(00000000)
+forced sleep of a player, fishing, feigning death: refused 1448(00000000)
+forced sleep of a player, fishing, nothing selected: refused 1448(00000000)
+forced sleep of a player, fishing, an item selected: refused 1448(00000000)
+forced sleep of a player, fishing, in a duel with another: refused 1448(00000000)
+forced sleep of a player, fishing, five seconds to go: refused 1448(00000000)
+forced sleep of a player, fishing, two minutes to go: refused 1448(00000000)
+forced sleep of a player, fishing, two hours to go: refused 1448(00000000)
+forced sleep of a player, fishing, held back: refused 1448(00000000)
+forced sleep of a player, fishing, in a peace zone: refused 1448(00000000)
+forced sleep of a player, fishing, before a match of the olympiad: refused 1448(00000000)
+forced sleep of a player, fishing, beside a siege ally: refused 1448(00000000)
+forced sleep of a player, fishing, a flag on the rival: refused 1448(00000000)
+forced sleep of a player, observing, sitting: refused 781(00000000) released
+forced sleep of a player, observing, feigning death: refused 781(00000000) released
+forced sleep of a player, observing, nothing selected: refused 781(00000000) released
+forced sleep of a player, observing, an item selected: refused 781(00000000) released
+forced sleep of a player, observing, in a duel with another: refused 781(00000000) released
+forced sleep of a player, observing, five seconds to go: refused 781(00000000) released
+forced sleep of a player, observing, two minutes to go: refused 781(00000000) released
+forced sleep of a player, observing, two hours to go: refused 781(00000000) released
+forced sleep of a player, observing, held back: refused 781(00000000) released
+forced sleep of a player, observing, in a peace zone: refused 781(00000000) released
+forced sleep of a player, observing, before a match of the olympiad: refused 781(00000000) released
+forced sleep of a player, observing, beside a siege ally: refused 781(00000000) released
+forced sleep of a player, observing, a flag on the rival: refused 781(00000000) released
+forced sleep of a player, sitting, feigning death: refused 31(00000000) released
+forced sleep of a player, sitting, nothing selected: refused 31(00000000) released
+forced sleep of a player, sitting, an item selected: refused 31(00000000) released
+forced sleep of a player, sitting, in a duel with another: refused 31(00000000) released
+forced sleep of a player, sitting, five seconds to go: refused 31(00000000) released
+forced sleep of a player, sitting, two minutes to go: refused 31(00000000) released
+forced sleep of a player, sitting, two hours to go: refused 31(00000000) released
+forced sleep of a player, sitting, held back: refused 31(00000000) released
+forced sleep of a player, sitting, in a peace zone: refused 31(00000000) released
+forced sleep of a player, sitting, before a match of the olympiad: refused 31(00000000) released
+forced sleep of a player, sitting, beside a siege ally: refused 31(00000000) released
+forced sleep of a player, sitting, a flag on the rival: refused 31(00000000) released
+forced sleep of a player, feigning death, nothing selected: refused released
+forced sleep of a player, feigning death, an item selected: refused released
+forced sleep of a player, feigning death, in a duel with another: refused released
+forced sleep of a player, feigning death, five seconds to go: refused released
+forced sleep of a player, feigning death, two minutes to go: refused released
+forced sleep of a player, feigning death, two hours to go: refused released
+forced sleep of a player, feigning death, held back: refused released
+forced sleep of a player, feigning death, in a peace zone: refused released
+forced sleep of a player, feigning death, before a match of the olympiad: refused released
+forced sleep of a player, feigning death, beside a siege ally: refused released
+forced sleep of a player, feigning death, a flag on the rival: refused released
+forced sleep of a player, nothing selected, an item selected: refused 109(00000000) released
+forced sleep of a player, nothing selected, in a duel with another: refused released
+forced sleep of a player, nothing selected, five seconds to go: refused released
+forced sleep of a player, nothing selected, two minutes to go: refused released
+forced sleep of a player, nothing selected, two hours to go: refused released
+forced sleep of a player, nothing selected, held back: refused released
+forced sleep of a player, nothing selected, in a peace zone: refused released
+forced sleep of a player, nothing selected, before a match of the olympiad: refused released
+forced sleep of a player, nothing selected, beside a siege ally: refused released
+forced sleep of a player, nothing selected, a flag on the rival: refused released
+forced sleep of a player, an item selected, in a duel with another: refused 109(00000000) released
+forced sleep of a player, an item selected, five seconds to go: refused 109(00000000) released
+forced sleep of a player, an item selected, two minutes to go: refused 109(00000000) released
+forced sleep of a player, an item selected, two hours to go: refused 109(00000000) released
+forced sleep of a player, an item selected, held back: refused 109(00000000) released
+forced sleep of a player, an item selected, in a peace zone: refused 109(00000000) released
+forced sleep of a player, an item selected, before a match of the olympiad: refused 109(00000000) released
+forced sleep of a player, an item selected, beside a siege ally: refused 109(00000000) released
+forced sleep of a player, an item selected, a flag on the rival: refused 109(00000000) released
+forced sleep of a player, in a duel with another, five seconds to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, two minutes to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, two hours to go: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, held back: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, in a peace zone: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, before a match of the olympiad: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, beside a siege ally: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, in a duel with another, a flag on the rival: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+forced sleep of a player, five seconds to go, two minutes to go: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, five seconds to go, two hours to go: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, five seconds to go, held back: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, five seconds to go, in a peace zone: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, five seconds to go, before a match of the olympiad: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, five seconds to go, beside a siege ally: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, five seconds to go, a flag on the rival: refused 2303(02000000040000002d040000010000000100000005000000)
+forced sleep of a player, two minutes to go, two hours to go: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, two minutes to go, held back: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two minutes to go, in a peace zone: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two minutes to go, before a match of the olympiad: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two minutes to go, beside a siege ally: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two minutes to go, a flag on the rival: refused 2304(03000000040000002d0400000100000001000000020000000100000005000000)
+forced sleep of a player, two hours to go, held back: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, two hours to go, in a peace zone: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, two hours to go, before a match of the olympiad: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, two hours to go, beside a siege ally: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, two hours to go, a flag on the rival: refused 2305(04000000040000002d04000001000000010000000200000001000000030000000100000005000000)
+forced sleep of a player, held back, in a peace zone: refused 48(01000000040000002d04000001000000)
+forced sleep of a player, held back, before a match of the olympiad: refused 48(01000000040000002d04000001000000)
+forced sleep of a player, held back, beside a siege ally: refused 48(01000000040000002d04000001000000)
+forced sleep of a player, held back, a flag on the rival: refused 48(01000000040000002d04000001000000)
+forced sleep of a player, in a peace zone, before a match of the olympiad: refused 85(00000000) released
+forced sleep of a player, in a peace zone, beside a siege ally: refused 85(00000000) released
+forced sleep of a player, in a peace zone, a flag on the rival: refused 85(00000000) released
+forced sleep of a player, before a match of the olympiad, beside a siege ally: refused released
+forced sleep of a player, before a match of the olympiad, a flag on the rival: refused released
+forced sleep of a player, beside a siege ally, a flag on the rival: refused 2158(00000000) released
+strike at a wall: refused 109(00000000)
+strike at a wall, paralyzed: refused released
+strike at a wall, dead: refused released
+strike at a wall, fishing: refused 1448(00000000)
+strike at a wall, observing: refused 781(00000000) released
+strike at a wall, sitting: refused 31(00000000) released
+strike at a wall, feigning death: refused released
+strike at a wall, nothing selected: refused released
+strike at a wall, an item selected: refused 109(00000000) released
+heal of a monster: refused released
+heal of a monster, fishing: refused 1448(00000000)
+heal of a monster, observing: refused 781(00000000) released
+heal of a monster, sitting: refused 31(00000000) released
+heal of a monster, an item selected: refused 109(00000000) released
+heal of a monster, five seconds to go: refused 2303(0200000004000000f3030000010000000100000005000000)
+heal of a monster, two minutes to go: refused 2304(0300000004000000f30300000100000001000000020000000100000005000000)
+heal of a monster, two hours to go: refused 2305(0400000004000000f303000001000000010000000200000001000000030000000100000005000000)
+heal of a monster, held back: refused 48(0100000004000000f303000001000000)
+forced heal of a monster: begins
+forced heal of a monster, paralyzed: refused released
+forced heal of a monster, dead: refused released
+forced heal of a monster, fishing: refused 1448(00000000)
+forced heal of a monster, observing: refused 781(00000000) released
+forced heal of a monster, sitting: refused 31(00000000) released
+forced heal of a monster, feigning death: refused released
+forced heal of a monster, nothing selected: refused released
+forced heal of a monster, an item selected: refused 109(00000000) released
+forced heal of a monster, five seconds to go: refused 2303(0200000004000000f3030000010000000100000005000000)
+forced heal of a monster, two minutes to go: refused 2304(0300000004000000f30300000100000001000000020000000100000005000000)
+forced heal of a monster, two hours to go: refused 2305(0400000004000000f303000001000000010000000200000001000000030000000100000005000000)
+forced heal of a monster, held back: refused 48(0100000004000000f303000001000000)
+forced heal of a monster, out of sight: refused 181(00000000) released
+might for a player: begins
+might for a player, paralyzed: refused released
+might for a player, dead: refused released
+might for a player, fishing: refused 1448(00000000)
+might for a player, observing: refused 781(00000000) released
+might for a player, sitting: refused 31(00000000) released
+might for a player, feigning death: refused released
+might for a player, nothing selected: refused released
+might for a player, an item selected: refused 109(00000000) released
+might for a player, in a duel with another: refused 1983(010000000000000059006f0075002000630061006e006e006f007400200064006f002000740068006900730020007700680069006c00650020006400750065006c006c0069006e0067002e000000) released
+might for a player, five seconds to go: refused 2303(02000000040000002c040000010000000100000005000000)
+might for a player, two minutes to go: refused 2304(03000000040000002c0400000100000001000000020000000100000005000000)
+might for a player, two hours to go: refused 2305(04000000040000002c04000001000000010000000200000001000000030000000100000005000000)
+might for a player, held back: refused 48(01000000040000002c04000001000000)
+might for a player, out of sight: refused 181(00000000) released
+volcano: begins
+volcano, paralyzed: refused released
+volcano, dead: refused released
+volcano, fishing: refused 1448(00000000)
+volcano, observing: refused 781(00000000) released
+volcano, sitting: refused 31(00000000) released
+volcano, feigning death: refused released
+volcano, without a point: refused released
+volcano, five seconds to go: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano, two minutes to go: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano, two hours to go: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano, held back: refused 48(01000000040000008b05000001000000)
+volcano, in a peace zone: refused 85(00000000) released
+volcano, before a match of the olympiad: refused released
+volcano, out of sight: refused 181(00000000) released
+volcano without a step: begins
+volcano without a step, paralyzed: refused released
+volcano without a step, dead: refused released
+volcano without a step, fishing: refused 1448(00000000)
+volcano without a step, observing: refused 781(00000000) released
+volcano without a step, sitting: refused 31(00000000) released
+volcano without a step, feigning death: refused released
+volcano without a step, without a point: refused released
+volcano without a step, five seconds to go: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, two minutes to go: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two hours to go: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, held back: refused 48(01000000040000008b05000001000000)
+volcano without a step, in a peace zone: refused 85(00000000) released
+volcano without a step, before a match of the olympiad: refused released
+volcano without a step, far away: refused 22(00000000) released
+volcano without a step, out of sight: refused 181(00000000) released
+volcano without a step, paralyzed, dead: refused released
+volcano without a step, paralyzed, fishing: refused released
+volcano without a step, paralyzed, observing: refused released
+volcano without a step, paralyzed, sitting: refused released
+volcano without a step, paralyzed, feigning death: refused released
+volcano without a step, paralyzed, without a point: refused released
+volcano without a step, paralyzed, five seconds to go: refused released
+volcano without a step, paralyzed, two minutes to go: refused released
+volcano without a step, paralyzed, two hours to go: refused released
+volcano without a step, paralyzed, held back: refused released
+volcano without a step, paralyzed, in a peace zone: refused released
+volcano without a step, paralyzed, before a match of the olympiad: refused released
+volcano without a step, paralyzed, far away: refused released
+volcano without a step, paralyzed, out of sight: refused released
+volcano without a step, dead, fishing: refused released
+volcano without a step, dead, observing: refused released
+volcano without a step, dead, sitting: refused released
+volcano without a step, dead, feigning death: refused released
+volcano without a step, dead, without a point: refused released
+volcano without a step, dead, five seconds to go: refused released
+volcano without a step, dead, two minutes to go: refused released
+volcano without a step, dead, two hours to go: refused released
+volcano without a step, dead, held back: refused released
+volcano without a step, dead, in a peace zone: refused released
+volcano without a step, dead, before a match of the olympiad: refused released
+volcano without a step, dead, far away: refused released
+volcano without a step, dead, out of sight: refused released
+volcano without a step, fishing, observing: refused 1448(00000000)
+volcano without a step, fishing, sitting: refused 1448(00000000)
+volcano without a step, fishing, feigning death: refused 1448(00000000)
+volcano without a step, fishing, without a point: refused 1448(00000000)
+volcano without a step, fishing, five seconds to go: refused 1448(00000000)
+volcano without a step, fishing, two minutes to go: refused 1448(00000000)
+volcano without a step, fishing, two hours to go: refused 1448(00000000)
+volcano without a step, fishing, held back: refused 1448(00000000)
+volcano without a step, fishing, in a peace zone: refused 1448(00000000)
+volcano without a step, fishing, before a match of the olympiad: refused 1448(00000000)
+volcano without a step, fishing, far away: refused 1448(00000000)
+volcano without a step, fishing, out of sight: refused 1448(00000000)
+volcano without a step, observing, sitting: refused 781(00000000) released
+volcano without a step, observing, feigning death: refused 781(00000000) released
+volcano without a step, observing, without a point: refused 781(00000000) released
+volcano without a step, observing, five seconds to go: refused 781(00000000) released
+volcano without a step, observing, two minutes to go: refused 781(00000000) released
+volcano without a step, observing, two hours to go: refused 781(00000000) released
+volcano without a step, observing, held back: refused 781(00000000) released
+volcano without a step, observing, in a peace zone: refused 781(00000000) released
+volcano without a step, observing, before a match of the olympiad: refused 781(00000000) released
+volcano without a step, observing, far away: refused 781(00000000) released
+volcano without a step, observing, out of sight: refused 781(00000000) released
+volcano without a step, sitting, feigning death: refused 31(00000000) released
+volcano without a step, sitting, without a point: refused 31(00000000) released
+volcano without a step, sitting, five seconds to go: refused 31(00000000) released
+volcano without a step, sitting, two minutes to go: refused 31(00000000) released
+volcano without a step, sitting, two hours to go: refused 31(00000000) released
+volcano without a step, sitting, held back: refused 31(00000000) released
+volcano without a step, sitting, in a peace zone: refused 31(00000000) released
+volcano without a step, sitting, before a match of the olympiad: refused 31(00000000) released
+volcano without a step, sitting, far away: refused 31(00000000) released
+volcano without a step, sitting, out of sight: refused 31(00000000) released
+volcano without a step, feigning death, without a point: refused released
+volcano without a step, feigning death, five seconds to go: refused released
+volcano without a step, feigning death, two minutes to go: refused released
+volcano without a step, feigning death, two hours to go: refused released
+volcano without a step, feigning death, held back: refused released
+volcano without a step, feigning death, in a peace zone: refused released
+volcano without a step, feigning death, before a match of the olympiad: refused released
+volcano without a step, feigning death, far away: refused released
+volcano without a step, feigning death, out of sight: refused released
+volcano without a step, without a point, five seconds to go: refused released
+volcano without a step, without a point, two minutes to go: refused released
+volcano without a step, without a point, two hours to go: refused released
+volcano without a step, without a point, held back: refused released
+volcano without a step, without a point, in a peace zone: refused released
+volcano without a step, without a point, before a match of the olympiad: refused released
+volcano without a step, without a point, far away: refused released
+volcano without a step, without a point, out of sight: refused released
+volcano without a step, five seconds to go, two minutes to go: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, five seconds to go, two hours to go: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, five seconds to go, held back: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, five seconds to go, in a peace zone: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, five seconds to go, before a match of the olympiad: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, five seconds to go, far away: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, five seconds to go, out of sight: refused 2303(02000000040000008b050000010000000100000005000000)
+volcano without a step, two minutes to go, two hours to go: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, two minutes to go, held back: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two minutes to go, in a peace zone: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two minutes to go, before a match of the olympiad: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two minutes to go, far away: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two minutes to go, out of sight: refused 2304(03000000040000008b0500000100000001000000020000000100000005000000)
+volcano without a step, two hours to go, held back: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, two hours to go, in a peace zone: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, two hours to go, before a match of the olympiad: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, two hours to go, far away: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, two hours to go, out of sight: refused 2305(04000000040000008b05000001000000010000000200000001000000030000000100000005000000)
+volcano without a step, held back, in a peace zone: refused 48(01000000040000008b05000001000000)
+volcano without a step, held back, before a match of the olympiad: refused 48(01000000040000008b05000001000000)
+volcano without a step, held back, far away: refused 48(01000000040000008b05000001000000)
+volcano without a step, held back, out of sight: refused 48(01000000040000008b05000001000000)
+volcano without a step, in a peace zone, before a match of the olympiad: refused 85(00000000) released
+volcano without a step, in a peace zone, far away: refused 85(00000000) released
+volcano without a step, in a peace zone, out of sight: refused 85(00000000) released
+volcano without a step, before a match of the olympiad, far away: refused released
+volcano without a step, before a match of the olympiad, out of sight: refused released
+volcano without a step, far away, out of sight: refused 22(00000000) released
+rush at a monster: begins
+rush at a monster, paralyzed: refused released
+rush at a monster, dead: refused released
+rush at a monster, fishing: refused 1448(00000000)
+rush at a monster, observing: refused 781(00000000) released
+rush at a monster, sitting: refused 31(00000000) released
+rush at a monster, feigning death: refused released
+rush at a monster, nothing selected: refused released
+rush at a monster, an item selected: refused 109(00000000) released
+rush at a monster, five seconds to go: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, two minutes to go: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two hours to go: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, held back: refused 48(0100000004000000e401000001000000)
+rush at a monster, without a weapon: refused 113(0100000004000000e401000001000000) released
+rush at a monster, before a match of the olympiad: refused released
+rush at a monster, a monster of an event: refused released
+rush at a monster, out of sight: refused 113(0100000004000000e401000001000000) released
+rush at a monster, beyond a gap: refused 2187(00000000)
+rush at a monster, paralyzed, dead: refused released
+rush at a monster, paralyzed, fishing: refused released
+rush at a monster, paralyzed, observing: refused released
+rush at a monster, paralyzed, sitting: refused released
+rush at a monster, paralyzed, feigning death: refused released
+rush at a monster, paralyzed, nothing selected: refused released
+rush at a monster, paralyzed, an item selected: refused released
+rush at a monster, paralyzed, five seconds to go: refused released
+rush at a monster, paralyzed, two minutes to go: refused released
+rush at a monster, paralyzed, two hours to go: refused released
+rush at a monster, paralyzed, held back: refused released
+rush at a monster, paralyzed, without a weapon: refused released
+rush at a monster, paralyzed, before a match of the olympiad: refused released
+rush at a monster, paralyzed, a monster of an event: refused released
+rush at a monster, paralyzed, out of sight: refused released
+rush at a monster, paralyzed, beyond a gap: refused released
+rush at a monster, dead, fishing: refused released
+rush at a monster, dead, observing: refused released
+rush at a monster, dead, sitting: refused released
+rush at a monster, dead, feigning death: refused released
+rush at a monster, dead, nothing selected: refused released
+rush at a monster, dead, an item selected: refused released
+rush at a monster, dead, five seconds to go: refused released
+rush at a monster, dead, two minutes to go: refused released
+rush at a monster, dead, two hours to go: refused released
+rush at a monster, dead, held back: refused released
+rush at a monster, dead, without a weapon: refused released
+rush at a monster, dead, before a match of the olympiad: refused released
+rush at a monster, dead, a monster of an event: refused released
+rush at a monster, dead, out of sight: refused released
+rush at a monster, dead, beyond a gap: refused released
+rush at a monster, fishing, observing: refused 1448(00000000)
+rush at a monster, fishing, sitting: refused 1448(00000000)
+rush at a monster, fishing, feigning death: refused 1448(00000000)
+rush at a monster, fishing, nothing selected: refused 1448(00000000)
+rush at a monster, fishing, an item selected: refused 1448(00000000)
+rush at a monster, fishing, five seconds to go: refused 1448(00000000)
+rush at a monster, fishing, two minutes to go: refused 1448(00000000)
+rush at a monster, fishing, two hours to go: refused 1448(00000000)
+rush at a monster, fishing, held back: refused 1448(00000000)
+rush at a monster, fishing, without a weapon: refused 1448(00000000)
+rush at a monster, fishing, before a match of the olympiad: refused 1448(00000000)
+rush at a monster, fishing, a monster of an event: refused 1448(00000000)
+rush at a monster, fishing, out of sight: refused 1448(00000000)
+rush at a monster, fishing, beyond a gap: refused 1448(00000000)
+rush at a monster, observing, sitting: refused 781(00000000) released
+rush at a monster, observing, feigning death: refused 781(00000000) released
+rush at a monster, observing, nothing selected: refused 781(00000000) released
+rush at a monster, observing, an item selected: refused 781(00000000) released
+rush at a monster, observing, five seconds to go: refused 781(00000000) released
+rush at a monster, observing, two minutes to go: refused 781(00000000) released
+rush at a monster, observing, two hours to go: refused 781(00000000) released
+rush at a monster, observing, held back: refused 781(00000000) released
+rush at a monster, observing, without a weapon: refused 781(00000000) released
+rush at a monster, observing, before a match of the olympiad: refused 781(00000000) released
+rush at a monster, observing, a monster of an event: refused 781(00000000) released
+rush at a monster, observing, out of sight: refused 781(00000000) released
+rush at a monster, observing, beyond a gap: refused 781(00000000) released
+rush at a monster, sitting, feigning death: refused 31(00000000) released
+rush at a monster, sitting, nothing selected: refused 31(00000000) released
+rush at a monster, sitting, an item selected: refused 31(00000000) released
+rush at a monster, sitting, five seconds to go: refused 31(00000000) released
+rush at a monster, sitting, two minutes to go: refused 31(00000000) released
+rush at a monster, sitting, two hours to go: refused 31(00000000) released
+rush at a monster, sitting, held back: refused 31(00000000) released
+rush at a monster, sitting, without a weapon: refused 31(00000000) released
+rush at a monster, sitting, before a match of the olympiad: refused 31(00000000) released
+rush at a monster, sitting, a monster of an event: refused 31(00000000) released
+rush at a monster, sitting, out of sight: refused 31(00000000) released
+rush at a monster, sitting, beyond a gap: refused 31(00000000) released
+rush at a monster, feigning death, nothing selected: refused released
+rush at a monster, feigning death, an item selected: refused released
+rush at a monster, feigning death, five seconds to go: refused released
+rush at a monster, feigning death, two minutes to go: refused released
+rush at a monster, feigning death, two hours to go: refused released
+rush at a monster, feigning death, held back: refused released
+rush at a monster, feigning death, without a weapon: refused released
+rush at a monster, feigning death, before a match of the olympiad: refused released
+rush at a monster, feigning death, a monster of an event: refused released
+rush at a monster, feigning death, out of sight: refused released
+rush at a monster, feigning death, beyond a gap: refused released
+rush at a monster, nothing selected, an item selected: refused 109(00000000) released
+rush at a monster, nothing selected, five seconds to go: refused released
+rush at a monster, nothing selected, two minutes to go: refused released
+rush at a monster, nothing selected, two hours to go: refused released
+rush at a monster, nothing selected, held back: refused released
+rush at a monster, nothing selected, without a weapon: refused released
+rush at a monster, nothing selected, before a match of the olympiad: refused released
+rush at a monster, nothing selected, a monster of an event: refused released
+rush at a monster, nothing selected, out of sight: refused released
+rush at a monster, nothing selected, beyond a gap: refused released
+rush at a monster, an item selected, five seconds to go: refused 109(00000000) released
+rush at a monster, an item selected, two minutes to go: refused 109(00000000) released
+rush at a monster, an item selected, two hours to go: refused 109(00000000) released
+rush at a monster, an item selected, held back: refused 109(00000000) released
+rush at a monster, an item selected, without a weapon: refused 109(00000000) released
+rush at a monster, an item selected, before a match of the olympiad: refused 109(00000000) released
+rush at a monster, an item selected, a monster of an event: refused released
+rush at a monster, an item selected, out of sight: refused 109(00000000) released
+rush at a monster, an item selected, beyond a gap: refused 109(00000000) released
+rush at a monster, five seconds to go, two minutes to go: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, five seconds to go, two hours to go: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, five seconds to go, held back: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, five seconds to go, without a weapon: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, five seconds to go, before a match of the olympiad: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, five seconds to go, a monster of an event: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, five seconds to go, out of sight: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, five seconds to go, beyond a gap: refused 2303(0200000004000000e4010000010000000100000005000000)
+rush at a monster, two minutes to go, two hours to go: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two minutes to go, held back: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two minutes to go, without a weapon: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two minutes to go, before a match of the olympiad: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two minutes to go, a monster of an event: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two minutes to go, out of sight: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two minutes to go, beyond a gap: refused 2304(0300000004000000e40100000100000001000000020000000100000005000000)
+rush at a monster, two hours to go, held back: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two hours to go, without a weapon: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two hours to go, before a match of the olympiad: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two hours to go, a monster of an event: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two hours to go, out of sight: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, two hours to go, beyond a gap: refused 2305(0400000004000000e401000001000000010000000200000001000000030000000100000005000000)
+rush at a monster, held back, without a weapon: refused 48(0100000004000000e401000001000000)
+rush at a monster, held back, before a match of the olympiad: refused 48(0100000004000000e401000001000000)
+rush at a monster, held back, a monster of an event: refused 48(0100000004000000e401000001000000)
+rush at a monster, held back, out of sight: refused 48(0100000004000000e401000001000000)
+rush at a monster, held back, beyond a gap: refused 48(0100000004000000e401000001000000)
+rush at a monster, without a weapon, before a match of the olympiad: refused 113(0100000004000000e401000001000000) released
+rush at a monster, without a weapon, a monster of an event: refused 113(0100000004000000e401000001000000) released
+rush at a monster, without a weapon, out of sight: refused 113(0100000004000000e401000001000000) released
+rush at a monster, without a weapon, beyond a gap: refused 113(0100000004000000e401000001000000) released
+rush at a monster, before a match of the olympiad, a monster of an event: refused released
+rush at a monster, before a match of the olympiad, out of sight: refused 113(0100000004000000e401000001000000) released
+rush at a monster, before a match of the olympiad, beyond a gap: refused released
+rush at a monster, a monster of an event, out of sight: refused 113(0100000004000000e401000001000000) released
+rush at a monster, a monster of an event, beyond a gap: refused released
+rush at a monster, out of sight, beyond a gap: refused 2187(00000000)
+whirlwind: refused 113(01000000040000002400000001000000) released
+whirlwind, paralyzed: refused released
+whirlwind, dead: refused released
+whirlwind, fishing: refused 1448(00000000)
+whirlwind, observing: refused 781(00000000) released
+whirlwind, sitting: refused 31(00000000) released
+whirlwind, feigning death: refused released
+whirlwind, five seconds to go: refused 2303(020000000400000024000000010000000100000005000000)
+whirlwind, two minutes to go: refused 2304(0300000004000000240000000100000001000000020000000100000005000000)
+whirlwind, two hours to go: refused 2305(04000000040000002400000001000000010000000200000001000000030000000100000005000000)
+whirlwind, held back: refused 48(01000000040000002400000001000000)
+silent move: begins
+silent move, paralyzed: refused released
+silent move, dead: refused released
+silent move, fishing: refused 1448(00000000)
+silent move, observing: refused 781(00000000) released
+silent move, sitting: refused 31(00000000) released
+silent move, moving silently: refused 335(0100000004000000dd00000001000000) released
+silent move, feigning death: refused released
+silent move, five seconds to go: refused 2303(0200000004000000dd000000010000000100000005000000)
+silent move, two minutes to go: refused 2304(0300000004000000dd0000000100000001000000020000000100000005000000)
+silent move, two hours to go: refused 2305(0400000004000000dd00000001000000010000000200000001000000030000000100000005000000)
+silent move, held back: refused 48(0100000004000000dd00000001000000)
+silent move, paralyzed, dead: refused released
+silent move, paralyzed, fishing: refused released
+silent move, paralyzed, observing: refused released
+silent move, paralyzed, sitting: refused released
+silent move, paralyzed, moving silently: refused released
+silent move, paralyzed, feigning death: refused released
+silent move, paralyzed, five seconds to go: refused released
+silent move, paralyzed, two minutes to go: refused released
+silent move, paralyzed, two hours to go: refused released
+silent move, paralyzed, held back: refused released
+silent move, dead, fishing: refused released
+silent move, dead, observing: refused released
+silent move, dead, sitting: refused released
+silent move, dead, moving silently: refused released
+silent move, dead, feigning death: refused released
+silent move, dead, five seconds to go: refused released
+silent move, dead, two minutes to go: refused released
+silent move, dead, two hours to go: refused released
+silent move, dead, held back: refused released
+silent move, fishing, observing: refused 1448(00000000)
+silent move, fishing, sitting: refused 1448(00000000)
+silent move, fishing, moving silently: refused 1448(00000000)
+silent move, fishing, feigning death: refused 1448(00000000)
+silent move, fishing, five seconds to go: refused 1448(00000000)
+silent move, fishing, two minutes to go: refused 1448(00000000)
+silent move, fishing, two hours to go: refused 1448(00000000)
+silent move, fishing, held back: refused 1448(00000000)
+silent move, observing, sitting: refused 781(00000000) released
+silent move, observing, moving silently: refused 781(00000000) released
+silent move, observing, feigning death: refused 781(00000000) released
+silent move, observing, five seconds to go: refused 781(00000000) released
+silent move, observing, two minutes to go: refused 781(00000000) released
+silent move, observing, two hours to go: refused 781(00000000) released
+silent move, observing, held back: refused 781(00000000) released
+silent move, sitting, moving silently: refused 31(00000000) released
+silent move, sitting, feigning death: refused 31(00000000) released
+silent move, sitting, five seconds to go: refused 31(00000000) released
+silent move, sitting, two minutes to go: refused 31(00000000) released
+silent move, sitting, two hours to go: refused 31(00000000) released
+silent move, sitting, held back: refused 31(00000000) released
+silent move, moving silently, feigning death: refused 335(0100000004000000dd00000001000000) released
+silent move, moving silently, five seconds to go: refused 335(0100000004000000dd00000001000000) released
+silent move, moving silently, two minutes to go: refused 335(0100000004000000dd00000001000000) released
+silent move, moving silently, two hours to go: refused 335(0100000004000000dd00000001000000) released
+silent move, moving silently, held back: refused 335(0100000004000000dd00000001000000) released
+silent move, feigning death, five seconds to go: refused released
+silent move, feigning death, two minutes to go: refused released
+silent move, feigning death, two hours to go: refused released
+silent move, feigning death, held back: refused released
+silent move, five seconds to go, two minutes to go: refused 2304(0300000004000000dd0000000100000001000000020000000100000005000000)
+silent move, five seconds to go, two hours to go: refused 2305(0400000004000000dd00000001000000010000000200000001000000030000000100000005000000)
+silent move, five seconds to go, held back: refused 2303(0200000004000000dd000000010000000100000005000000)
+silent move, two minutes to go, two hours to go: refused 2305(0400000004000000dd00000001000000010000000200000001000000030000000100000005000000)
+silent move, two minutes to go, held back: refused 2304(0300000004000000dd0000000100000001000000020000000100000005000000)
+silent move, two hours to go, held back: refused 2305(0400000004000000dd00000001000000010000000200000001000000030000000100000005000000)
+pumping: refused 1462(00000000) released
+pumping, paralyzed: refused released
+pumping, dead: refused released
+reeling: refused 1463(00000000) released
+reeling, paralyzed: refused released
+reeling, dead: refused released
+mass resurrection: refused released
+mass resurrection, fishing: refused 1448(00000000)
+mass resurrection, observing: refused 781(00000000) released
+mass resurrection, sitting: refused 31(00000000) released
+mass resurrection, an item selected: begins
+box key at a monster: refused 109(00000000) released
+box key at a monster, paralyzed: refused released
+box key at a monster, dead: refused released
+box key at a monster, fishing: refused 1448(00000000)
+box key at a monster, observing: refused 781(00000000) released
+box key at a monster, sitting: refused 31(00000000) released
+box key at a monster, feigning death: refused released
+box key at a monster, nothing selected: refused released
+box key at a monster, five seconds to go: refused 2303(020000000400000011080000010000000100000005000000)
+box key at a monster, two minutes to go: refused 2304(0300000004000000110800000100000001000000020000000100000005000000)
+box key at a monster, two hours to go: refused 2305(04000000040000001108000001000000010000000200000001000000030000000100000005000000)
+box key at a monster, held back: refused 48(01000000040000001108000001000000)
+healing of a servitor: refused released
+healing of a servitor, fishing: refused 1448(00000000)
+healing of a servitor, observing: refused 781(00000000) released
+healing of a servitor, sitting: refused 31(00000000) released
