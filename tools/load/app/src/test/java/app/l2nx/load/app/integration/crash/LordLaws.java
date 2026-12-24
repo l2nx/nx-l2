@@ -1,0 +1,217 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.load.app.integration.crash;
+
+import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.RowChange;
+import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * What a lord and its clan have, with the treasury of their castle, changes in each commit by exactly the price of the gates
+ * and functions that change in it. Moving adena into the treasury or out of it changes nothing, and nothing that was paid
+ * for goes away. A function has the end of the period that was paid in the commit that has it: a server killed after a commit
+ * without it would ask for the fee again.
+ */
+@RequiredArgsConstructor
+final class LordLaws {
+    /** The two doors of each kind of gate of the castle of Dion: the outer ones, the inner ones and the wall. */
+    static final Map<Integer, Set<Integer>> GATES = Map.of(
+            1, Set.of(20_220_001, 20_220_002),
+            2, Set.of(20_220_005, 20_220_006),
+            3, Set.of(20_220_003, 20_220_004));
+
+    /** By kind of gate and level. */
+    static final Map<Integer, Map<Integer, Long>> GATE_PRICES = Map.of(
+            1, Map.of(2, 3_000_000L, 3, 4_000_000L, 5, 5_000_000L),
+            2, Map.of(2, 750_000L, 3, 900_000L, 5, 1_000_000L),
+            3, Map.of(2, 1_600_000L, 3, 1_800_000L, 5, 2_000_000L));
+
+    /** By function and level: HP, MP and experience. */
+    static final Map<Integer, Map<Integer, Long>> FUNCTION_FEES = Map.of(
+            2, Map.of(300, 12_000L, 400, 20_000L),
+            3, Map.of(40, 45_000L, 50, 65_000L),
+            4, Map.of(45, 63_000L, 50, 70_000L));
+
+    static final Map<Integer, String> FUNCTION_LINKS = Map.of(2, "HP", 3, "MP", 4, "XP");
+
+    private static final String CHARACTERS = "game.characters";
+    private static final String CLANS = "game.clans";
+    private static final String ITEMS = "game.items";
+    private static final String CASTLES = "game.castle_states";
+    private static final String DOORS = "game.castle_door_upgrades";
+    private static final String FUNCTIONS = "game.castle_functions";
+
+    private final String name;
+    private final int castle;
+
+    /** The lord and the clan. */
+    private final Set<String> owners = new HashSet<>();
+
+    private final Map<String, Long> adena = new HashMap<>();
+    private final Map<Integer, Integer> doors = new HashMap<>();
+    private final Map<Integer, Integer> functions = new HashMap<>();
+    /** Those whose row has no end of a period. */
+    private final Set<Integer> functionsWithoutAnEnd = new HashSet<>();
+
+    private long treasury;
+    private int purchases;
+    private boolean begun;
+    private String violation;
+
+    /** @return the commit without what they hold, for the laws of all others */
+    Commit accept(Commit commit) {
+        final long before = total();
+        final Map<Integer, Integer> doorsBefore = Map.copyOf(doors);
+        final Map<Integer, Integer> functionsBefore = Map.copyOf(functions);
+        final List<RowChange> ofOthers = new ArrayList<>();
+        for (RowChange change : commit.changes()) {
+            if (!apply(change)) {
+                ofOthers.add(change);
+            }
+        }
+        if (begun && violation == null) {
+            final List<String> broken = new ArrayList<>();
+            final long paid = priceOfGates(doorsBefore, broken) + priceOfFunctions(functionsBefore, broken);
+            if (before - total() != paid) {
+                broken.add("the lord, the clan and the treasury have %d adena less, and what was bought costs %d"
+                        .formatted(before - total(), paid));
+            }
+            if (!functionsWithoutAnEnd.isEmpty()) {
+                broken.add("the functions %s have no end of the period that is paid".formatted(functionsWithoutAnEnd));
+            }
+            if (!broken.isEmpty()) {
+                violation = "Commit %d (transaction %d): %s\n%s"
+                        .formatted(
+                                commit.number(),
+                                commit.transactionId(),
+                                String.join("; ", broken),
+                                commit.changes().stream()
+                                        .map(RowChange::toString)
+                                        .collect(Collectors.joining("\n")));
+            }
+        }
+        begun |= commit.marks().contains(StreamMark.LORD_STORED);
+        return commit.toBuilder().changes(ofOthers).build();
+    }
+
+    private long priceOfGates(Map<Integer, Integer> before, List<String> broken) {
+        long price = 0;
+        for (Map.Entry<Integer, Set<Integer>> gate : GATES.entrySet()) {
+            final Set<Integer> levels = levelsOf(gate.getValue(), doors);
+            if (levels.size() != 1) {
+                broken.add("the two doors of gate %d are not of one level: %s".formatted(gate.getKey(), doors));
+            } else if (!levels.equals(levelsOf(gate.getValue(), before))) {
+                final int level = levels.iterator().next();
+                if (level == 0) {
+                    broken.add("the gate %d is as weak as at first again".formatted(gate.getKey()));
+                } else {
+                    price += GATE_PRICES.get(gate.getKey()).get(level);
+                    purchases++;
+                }
+            }
+        }
+        return price;
+    }
+
+    private static Set<Integer> levelsOf(Set<Integer> gate, Map<Integer, Integer> levels) {
+        return gate.stream().map(door -> levels.getOrDefault(door, 0)).collect(Collectors.toSet());
+    }
+
+    private long priceOfFunctions(Map<Integer, Integer> before, List<String> broken) {
+        long price = 0;
+        for (Map.Entry<Integer, Map<Integer, Long>> fees : FUNCTION_FEES.entrySet()) {
+            final Integer level = functions.get(fees.getKey());
+            final Integer levelBefore = before.get(fees.getKey());
+            if (level == null && levelBefore != null) {
+                broken.add("the function %d is gone".formatted(fees.getKey()));
+            } else if (level != null && !level.equals(levelBefore)) {
+                price += fees.getValue().get(level);
+                purchases++;
+            }
+        }
+        return price;
+    }
+
+    boolean hasBegun() {
+        return begun;
+    }
+
+    /** How many gates and functions were bought. */
+    int purchases() {
+        return purchases;
+    }
+
+    /** The first broken law with the commit that broke it. */
+    Optional<String> violation() {
+        return Optional.ofNullable(violation);
+    }
+
+    private long total() {
+        return treasury + adena.values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    /** @return whether it is about an item of theirs */
+    private boolean apply(RowChange change) {
+        final Map<String, String> row = change.columns();
+        final boolean gone = change.kind() == RowChange.Kind.DELETE;
+        switch (change.table()) {
+            case CHARACTERS -> {
+                if (!gone && name.equals(row.get("name"))) {
+                    owners.add(row.get("id"));
+                }
+            }
+            case CLANS -> {
+                if (!gone && owners.contains(row.get("leader_character_id"))) {
+                    owners.add(row.get("id"));
+                }
+            }
+            case CASTLES -> {
+                if (!gone && Integer.parseInt(row.get("castle_id")) == castle) {
+                    treasury = Long.parseLong(row.get("treasury"));
+                }
+            }
+            case DOORS -> put(doors, Integer.parseInt(row.get("door_id")), gone ? null : row.get("hp_ratio"));
+            case FUNCTIONS -> {
+                if (Integer.parseInt(row.get("castle_id")) == castle) {
+                    final int function = Integer.parseInt(row.get("function_type"));
+                    put(functions, function, gone ? null : row.get("function_level"));
+                    if (gone || row.get("ends_at") != null) {
+                        functionsWithoutAnEnd.remove(function);
+                    } else {
+                        functionsWithoutAnEnd.add(function);
+                    }
+                }
+            }
+            case ITEMS -> {
+                final boolean theirs = adena.remove(row.get("id")) != null;
+                if (!gone && owners.contains(row.get("owner_id"))) {
+                    adena.put(row.get("id"), Long.parseLong(row.get("count")));
+                    return true;
+                }
+                return theirs;
+            }
+            default -> {}
+        }
+        return false;
+    }
+
+    /** @param level {@code null} when the row is gone */
+    private static void put(Map<Integer, Integer> levels, int key, String level) {
+        if (level == null) {
+            levels.remove(key);
+        } else {
+            levels.put(key, Integer.valueOf(level));
+        }
+    }
+}
