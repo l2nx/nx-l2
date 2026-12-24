@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.movement;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
@@ -175,14 +176,26 @@ public final class Routes {
         return surface;
     }
 
-    /** Whether nothing bars the way of a player to a place next to it; a swimmer first rises as high as that place lies. */
-    public static boolean canStep(Player player, GeoPoint ahead) {
+    /**
+     * Whether nothing bars the way of a player to a place next to it on its way; a swimmer first rises as high as that place
+     * lies. Both places are exact, see {@link GeoEngine#groundAfterStep}.
+     */
+    public static boolean canStep(Player player, double x, double y, double nextX, double nextY, int nextZ) {
         if (swims(player)) {
-            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), Math.max(player.getZ(), ahead.z()));
-            return (reached.x() == ahead.x()) && (reached.y() == ahead.y());
+            final int aheadX = (int) Math.floor(nextX);
+            final int aheadY = (int) Math.floor(nextY);
+            final GeoPoint reached = swim(player, aheadX, aheadY, Math.max(player.getZ(), nextZ));
+            return (reached.x() == aheadX) && (reached.y() == aheadY);
         }
-        final GeoPoint here = placeOf(player);
-        return Geo.canMove(here.x(), here.y(), here.z(), ahead.x(), ahead.y(), here.z(), player.getInstanceId());
+        return Geo.groundAfterStep(x, y, player.getZ(), nextX, nextY, player.getInstanceId()) != GeoEngine.NO_WAY;
+    }
+
+    /** The ground a step ends on, by the way it takes: straight down there may be another floor. */
+    public static int groundAfter(Player player, double x, double y, double nextX, double nextY) {
+        final int ground = Geo.groundAfterStep(x, y, player.getZ(), nextX, nextY, player.getInstanceId());
+        return ground == GeoEngine.NO_WAY
+                ? Geo.height((int) Math.floor(nextX), (int) Math.floor(nextY), player.getZ())
+                : ground;
     }
 
     /** Where a straight swim gets, not above the water unless the ground is. */
@@ -194,9 +207,8 @@ public final class Routes {
      * The height of a step on a way that nothing planned: that of the ground, onto which a player may fall and be hurt, or
      * the one it has when the ground lies under water.
      */
-    public static int comeDown(Player player, int x, int y) {
+    public static int comeDown(Player player, int x, int y, int ground) {
         final int z = player.getZ();
-        final int ground = Geo.height(x, y, z);
         if (ground >= z) {
             return ground;
         }

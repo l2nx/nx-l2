@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,6 +64,43 @@ class ClassicGeoEngineTest {
     private GeoEngine engine(TestTile tile, Obstacles obstacles, ClassicGeoSettings settings) throws IOException {
         tile.write(directory);
         return new ClassicGeoEngine(Geodata.load(directory), obstacles, settings);
+    }
+
+    private static final int GROVE_CELLS = 80;
+
+    /** Every eighth cell is a pillar, which its neighbours are closed to. */
+    private static TestTile grove() {
+        final SplittableRandom random = new SplittableRandom(694);
+        final boolean[][] pillars = new boolean[GROVE_CELLS][GROVE_CELLS];
+        for (boolean[] row : pillars) {
+            for (int y = 0; y < GROVE_CELLS; y++) {
+                row[y] = random.nextInt(8) == 0;
+            }
+        }
+
+        final TestTile tile = new TestTile();
+        for (int x = 1; x < (GROVE_CELLS - 1); x++) {
+            for (int y = 1; y < (GROVE_CELLS - 1); y++) {
+                final int open = Direction.ALL
+                        & (pillars[x + 1][y] ? ~Direction.EAST : Direction.ALL)
+                        & (pillars[x - 1][y] ? ~Direction.WEST : Direction.ALL)
+                        & (pillars[x][y + 1] ? ~Direction.SOUTH : Direction.ALL)
+                        & (pillars[x][y - 1] ? ~Direction.NORTH : Direction.ALL);
+                tile.cell(x, y, pillars[x][y] ? PLATEAU : new Layer(0, open));
+            }
+        }
+        return tile;
+    }
+
+    /** Any place on the ground of the grove, not only the middle of a cell. */
+    private static GeoPoint inTheGrove(GeoEngine engine, SplittableRandom random) {
+        while (true) {
+            final int x = random.nextInt(32, (GROVE_CELLS - 2) * 16);
+            final int y = random.nextInt(32, (GROVE_CELLS - 2) * 16);
+            if (engine.height(x, y, 0) == 0) {
+                return new GeoPoint(x, y, 0);
+            }
+        }
     }
 
     private static TestTile walled() {
@@ -224,7 +262,8 @@ class ClassicGeoEngineTest {
 
             final GeoPoint actual = engine.reachable(world(x), world(y), 0, world(targetX), world(targetY), 48, WORLD);
 
-            assertThat(actual.x()).isEqualTo(world(19));
+            // On the line of the walk, not in the middle of the cell, where another line leads.
+            assertThat(actual.x()).isBetween(world(19) - 8, world(19) + 7);
             assertThat(actual.z()).isZero();
         }
 
@@ -262,6 +301,59 @@ class ClassicGeoEngineTest {
     }
 
     @Nested
+    class GroundAfterStep {
+        /** A part of a line goes through a part of its cells: who was told of a way is stopped nowhere on it. */
+        @Test
+        void groundAfterStep_shouldBarNoStep_ofAWayThatWasTold() throws IOException {
+            final GeoEngine engine = engine(grove());
+            final SplittableRandom random = new SplittableRandom(1);
+
+            for (int way = 0; way < 3_000; way++) {
+                final GeoPoint start = inTheGrove(engine, random);
+                final GeoPoint goal = inTheGrove(engine, random);
+                final GeoPoint end = engine.reachable(start.x(), start.y(), 0, goal.x(), goal.y(), 0, WORLD);
+
+                assertThat(stepsTo(engine, start, end))
+                        .as("%s to %s", start, end)
+                        .isTrue();
+            }
+        }
+
+        private static boolean stepsTo(GeoEngine engine, GeoPoint start, GeoPoint end) {
+            double x = start.x();
+            double y = start.y();
+            for (double left; (left = Math.hypot(end.x() - x, end.y() - y)) > 0; ) {
+                final double part = Math.min(1, 6 / left);
+                final double nextX = part == 1 ? end.x() : x + ((end.x() - x) * part);
+                final double nextY = part == 1 ? end.y() : y + ((end.y() - y) * part);
+                if (engine.groundAfterStep(x, y, 0, nextX, nextY, WORLD) == GeoEngine.NO_WAY) {
+                    return false;
+                }
+                x = nextX;
+                y = nextY;
+            }
+            return true;
+        }
+
+        @ParameterizedTest(name = "up {0}: {1}")
+        @CsvSource({"40,40", "48,-2147483648"})
+        void groundAfterStep_shouldAnswerTheGround_withinTheStepLimit(int height, int expected) throws IOException {
+            final GeoEngine engine = engine(new TestTile().cells(11, 0, 30, 20, new Layer(height, Direction.ALL)));
+
+            assertThat(engine.groundAfterStep(world(10) + 0.5, world(10), 0, world(11) - 0.5, world(10), WORLD))
+                    .isEqualTo(expected);
+        }
+
+        @Test
+        void groundAfterStep_shouldAskTheObstaclesOfTheInstance() throws IOException {
+            final GeoEngine engine = engine(new TestTile(), new InstanceObstacles(-1, INSTANCE), SETTINGS);
+
+            assertThat(engine.groundAfterStep(world(1), world(1), 0, world(2), world(1), INSTANCE))
+                    .isEqualTo(GeoEngine.NO_WAY);
+        }
+    }
+
+    @Nested
     class Standable {
         @Test
         void standable_shouldRejectAnEnclosedCell() throws IOException {
@@ -293,6 +385,38 @@ class ClassicGeoEngineTest {
                         .isTrue();
                 from = to;
             }
+        }
+
+        /** From the place itself, past the corners the search goes round by the sides. */
+        @Test
+        void straighten_shouldLeadThroughOpenCellsOnly() throws IOException {
+            final GeoEngine engine = engine(grove());
+            final PathSearch search = engine.pathSearch();
+            final SplittableRandom random = new SplittableRandom(2);
+
+            for (int way = 0; way < 500; way++) {
+                final GeoPoint start = inTheGrove(engine, random);
+                final GeoPoint goal = inTheGrove(engine, random);
+                GeoPoint from = start;
+                for (GeoPoint to : engine.straighten(
+                                search.findPath(start.x(), start.y(), 0, goal.x(), goal.y(), 0), start, WORLD, false)
+                        .turns()) {
+                    assertThat(engine.canMove(from.x(), from.y(), from.z(), to.x(), to.y(), to.z(), WORLD))
+                            .as("%s to %s on the way from %s to %s", from, to, start, goal)
+                            .isTrue();
+                    from = to;
+                }
+            }
+        }
+
+        @ParameterizedTest(name = "a ledge of {0}: {1}")
+        @CsvSource({"40,true", "48,false"})
+        void findPath_shouldClimbOnlyWithinTheStepLimit(int height, boolean expected) throws IOException {
+            final GeoEngine engine = engine(new TestTile().cells(20, 0, 90, 90, new Layer(height, Direction.ALL)));
+
+            final GeoPath actual = engine.pathSearch().findPath(world(15), world(20), 0, world(25), world(20), height);
+
+            assertThat(actual.complete()).isEqualTo(expected);
         }
 
         @Test

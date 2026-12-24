@@ -95,6 +95,11 @@ public final class Geo {
         return engine().canMove(x, y, z, targetX, targetY, targetZ, instanceId);
     }
 
+    /** @see GeoEngine#groundAfterStep */
+    public static int groundAfterStep(double x, double y, int z, double nextX, double nextY, int instanceId) {
+        return engine().groundAfterStep(x, y, z, nextX, nextY, instanceId);
+    }
+
     public static Location reachable(WorldObject from, int targetX, int targetY, int targetZ) {
         return reachable(from.getX(), from.getY(), from.getZ(), targetX, targetY, targetZ, from.getInstanceId());
     }

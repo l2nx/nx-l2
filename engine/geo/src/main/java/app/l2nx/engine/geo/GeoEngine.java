@@ -22,7 +22,10 @@ public interface GeoEngine {
 
     boolean canSee(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
-    /** A straight walk, no path search. */
+    /** The answer of {@link #groundAfterStep} where something bars the step. */
+    int NO_WAY = Integer.MIN_VALUE;
+
+    /** A straight walk between two places, no path search. */
     boolean canMove(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
     /**
@@ -30,6 +33,15 @@ public interface GeoEngine {
      * obstacle is in the way or the walk ends on another layer.
      */
     GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
+
+    /**
+     * The ground at the end of a step on a straight way, {@link #NO_WAY} where something bars it. The step is asked about
+     * from the exact place on the way: the whole numbers beside it lie on another line, which may lead past the other side
+     * of a corner.
+     *
+     * @param z of the ground the step before ended on
+     */
+    int groundAfterStep(double x, double y, int z, double nextX, double nextY, int instanceId);
 
     /** A new one, for a thread that will search. */
     PathSearch pathSearch();
