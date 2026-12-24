@@ -51,7 +51,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.AnnouncementsTable;
@@ -90,7 +89,6 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
@@ -666,11 +664,6 @@ public final class PlayerWorldEntry {
         AntiFeedManager.getInstance().removePlayer(AntiFeedManager.OFFLINE_PLAY, player);
 
         player.setEnteredWorld();
-
-        if ((player.hasPremiumStatus() || !PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM)
-                && PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
-            PcCafePointsManager.getInstance().run(player);
-        }
     }
 
     static void notifyClanMembers(Player player) {

@@ -30,11 +30,9 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PremiumManager;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -110,12 +108,6 @@ public class AdminPremium implements IAdminCommandHandler {
                         TimeUnit.DAYS,
                         endsAt -> admin.sendMessage(
                                 holder(characterName) + " will now have premium status until " + format(endsAt) + "."));
-        if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE) {
-            final Player player = World.getPlayer(objectId);
-            if (player != null) {
-                PcCafePointsManager.getInstance().run(player);
-            }
-        }
     }
 
     private void viewPremiumInfo(Player admin, String characterName) {
