@@ -8,23 +8,24 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.SystemMessageId;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.logging.RateLimitedLog;
-import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
+import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-/** Fills the legacy system message builder so its High Five parameter rules (NPC id offset) apply. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public final class MessageShownMapper implements SharedMapper<MessageShown> {
+    private static final int NPC_ID_OFFSET = 1_000_000;
     private static final RateLimitedLog RATE = RateLimitedLog.everyTenSeconds();
 
     private final NpcData npcs;
@@ -37,70 +38,77 @@ public final class MessageShownMapper implements SharedMapper<MessageShown> {
     }
 
     @Override
-    public GameServerPacket map(MessageShown event) {
-        return message(event).toWire();
-    }
-
-    SystemMessage message(MessageShown event) {
-        final SystemMessage message = new SystemMessage(P267Messages.id(event.key()));
+    public SSystemMsg map(MessageShown event) {
+        final List<SystemMessageParam> params = new ArrayList<>(event.params().size());
         for (int i = 0; i < event.params().size(); i++) {
             final MessageParam param = event.params().get(i);
             if ((param instanceof MessageParam.Numeric(long number)) && !P267Messages.isLong(event.key(), i)) {
-                message.addInt(Math.toIntExact(number));
+                params.add(new SystemMessageParam.IntNumber(Math.toIntExact(number)));
             } else {
-                add(message, param);
+                params.add(param(param));
             }
         }
-        return message;
+        return new SSystemMsg(P267Messages.id(event.key()), params);
     }
 
-    public GameServerPacket map(SystemMessageId id, List<MessageParam> params) {
-        final SystemMessage message = new SystemMessage(id);
-        params.forEach(param -> add(message, param));
-        return message.toWire();
-    }
-
-    private void add(SystemMessage message, MessageParam param) {
-        switch (param) {
-            case MessageParam.Text text -> message.addString(text.value());
-            case MessageParam.Numeric numeric -> message.addLong(numeric.value());
-            case MessageParam.PlayerName name -> message.addPlayerName(name.name());
-            case MessageParam.NpcTemplate npc -> addNpcName(message, npc.templateId());
-            case MessageParam.ItemTemplate item ->
-                message.addItemName(item.templateId(), items.getTemplate(item.templateId()));
-            case MessageParam.Skill skill -> addSkillName(message, skill);
-            case MessageParam.Residence residence -> message.addCastleId(residence.id());
-            case MessageParam.Instance instance -> message.addInstanceName(instance.templateId());
-            case MessageParam.Place place -> message.addZoneName(place.x(), place.y(), place.z());
-            case MessageParam.Element element -> message.addElemental(element.id());
-            case MessageParam.ClientString string -> message.addSystemString(string.id());
+    private SystemMessageParam param(MessageParam param) {
+        return switch (param) {
+            case MessageParam.Text text -> new SystemMessageParam.Text(text.value());
+            case MessageParam.Numeric number -> new SystemMessageParam.LongNumber(number.value());
+            case MessageParam.PlayerName name -> new SystemMessageParam.PlayerName(name.name());
+            case MessageParam.NpcTemplate npc -> npcName(npc.templateId());
+            case MessageParam.ItemTemplate item -> itemName(item.templateId());
+            case MessageParam.Skill skill -> skillName(skill);
+            case MessageParam.Residence residence -> new SystemMessageParam.CastleName(residence.id());
+            case MessageParam.Instance instance -> new SystemMessageParam.InstanceName(instance.templateId());
+            case MessageParam.Place place ->
+                SystemMessageParam.ZoneName.builder()
+                        .x(place.x())
+                        .y(place.y())
+                        .z(place.z())
+                        .build();
+            case MessageParam.Element element -> new SystemMessageParam.ElementName(element.id());
+            case MessageParam.ClientString string -> new SystemMessageParam.SystemString(string.id());
             case MessageParam.OwnText own ->
                 throw new IllegalArgumentException("A message of the client has no place for " + own.key());
-        }
+        };
     }
 
-    private void addNpcName(SystemMessage message, int templateId) {
-        final NpcTemplate template = npcs.getTemplate(templateId);
-        if (template != null) {
-            message.addNpcName(template);
-            return;
+    // A thing without a template goes out by its id all the same: the client names it from its own data.
+    private SystemMessageParam npcName(int id) {
+        final NpcTemplate template = npcs.getTemplate(id);
+        if (template == null) {
+            if (RATE.tryAcquire("unknown-npc")) {
+                log.warn("No NPC template {} for a system message, sent as a bare NPC id", id);
+            }
+        } else if (template.isUsingServerSideName()) {
+            return new SystemMessageParam.Text(template.getName());
         }
-        if (RATE.tryAcquire("unknown-npc")) {
-            log.warn(
-                    "No NPC template {} for SystemMessageId {}, sent as a bare NPC id",
-                    templateId,
-                    message.getSystemMessageId());
-        }
-        message.addNpcName(templateId);
+        return new SystemMessageParam.NpcName(NPC_ID_OFFSET + id);
     }
 
-    // SkillData logs an unknown skill itself; the client still names it from its own data.
-    private void addSkillName(SystemMessage message, MessageParam.Skill param) {
+    private SystemMessageParam itemName(int id) {
+        final ItemTemplate template = items.getTemplate(id);
+        if (template == null) {
+            if (RATE.tryAcquire("unknown-item")) {
+                log.warn("No item template {} for a system message, sent as a bare item id", id);
+            }
+        } else if (template.getDisplayId() != id) {
+            return new SystemMessageParam.Text(template.getName());
+        }
+        return new SystemMessageParam.ItemName(id);
+    }
+
+    // SkillData logs an unknown skill itself.
+    private SystemMessageParam skillName(MessageParam.Skill param) {
         final Skill skill = skills.getSkill(param.id(), param.level());
-        if (skill != null) {
-            message.addSkillName(skill);
-        } else {
-            message.addSkillName(param.id(), param.level());
+        if ((skill != null) && (skill.getId() != skill.getDisplayId())) {
+            return new SystemMessageParam.Text(skill.getName());
         }
+        // The highest level there is may stand for the one asked for.
+        return SystemMessageParam.SkillName.builder()
+                .id(param.id())
+                .level(skill == null ? param.level() : skill.getLevel())
+                .build();
     }
 }

@@ -23,7 +23,7 @@ final class QuestionMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(shared(
                 QuestionAsked.class,
-                event -> new ConfirmDlg(messages.message(event.text()), millis(event.time()), event.number())));
+                event -> new ConfirmDlg(messages.map(event.text()), millis(event.time()), event.number())));
     }
 
     private static int millis(Duration time) {

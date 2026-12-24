@@ -75,7 +75,7 @@ final class VehicleMappers implements P267Table {
                         event -> SSay2.builder()
                                 .channel(ChatChannel.BOAT)
                                 .senderNameId(HARBOUR)
-                                .messageId(P267Messages.id(event.line()).getId())
+                                .messageId(P267Messages.id(event.line()))
                                 .build()));
     }
 
