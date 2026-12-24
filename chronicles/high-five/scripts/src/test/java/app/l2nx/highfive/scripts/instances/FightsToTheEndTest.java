@@ -211,7 +211,6 @@ class FightsToTheEndTest {
         WorldLoopExtension.runInPass(() -> {
             run.setInstance(mock(Instance.class));
             run.setParameter("controller", controller);
-            run.setParameter("playersInside", List.of());
             ReflectionTestUtils.invokeMethod(battle, "freyaDied", npc);
         });
 

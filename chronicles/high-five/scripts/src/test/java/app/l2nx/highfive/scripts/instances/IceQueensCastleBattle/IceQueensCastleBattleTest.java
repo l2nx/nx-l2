@@ -58,7 +58,6 @@ class IceQueensCastleBattleTest {
                 instance.addPlayer(second.getObjectId());
                 final InstanceWorld world = new InstanceWorld();
                 world.setInstance(instance);
-                world.setParameter("playersInside", List.of(first, second));
                 when(manager.getWorld(controller)).thenReturn(world);
 
                 script.onEvent("FINISH_WORLD", controller, null);
