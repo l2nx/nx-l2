@@ -451,6 +451,17 @@ public final class Casts {
             return;
         }
         cast.ended = true;
+        if (cast.skill != null && (cast.skill.getId() == 247 || cast.skill.getId() == 844)) {
+            org.slf4j.LoggerFactory.getLogger(Casts.class)
+                    .warn(
+                            "PROBE {} of {}: {}, worked {}, spawned {}",
+                            cast.skill.getId(),
+                            cast.caster,
+                            outcome,
+                            cast.worked,
+                            cast.caster.isSpawned(),
+                            new RuntimeException("PROBE"));
+        }
         if (cast.timer != null) {
             cast.timer.cancel(false);
         }
