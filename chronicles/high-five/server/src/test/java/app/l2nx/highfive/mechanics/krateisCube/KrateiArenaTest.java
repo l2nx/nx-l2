@@ -24,6 +24,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -77,6 +79,15 @@ class KrateiArenaTest {
             });
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class RewardedPoints {
+        @ParameterizedTest(name = "place {0} of 24")
+        @CsvSource({"1, 98", "2, 74", "5, 57", "7, 56", "9, 54", "13, 52", "24, 52"})
+        void rewardedPoints_shouldFollowThePlace(int place, int expected) {
+            assertThat(KrateiArena.rewardedPoints(1_000, 0.05, 24, place)).isEqualTo(expected);
         }
     }
 

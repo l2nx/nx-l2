@@ -554,6 +554,15 @@ public class KrateiArena {
         player.broadcastUserInfo();
     }
 
+    /**
+     * The better the place, the more: the fraction of {@code participants / place} is cut off.
+     *
+     * @param share of the points, less for each rewarded player before
+     */
+    static int rewardedPoints(int points, double share, int participants, int place) {
+        return (int) (points * share * (1.0 + ((participants / place) * 0.04)));
+    }
+
     private void checkRewardPlayers() {
         final int participantCount = players.size();
         final Map<Player, Integer> ranking = getParticipants();
@@ -567,7 +576,7 @@ public class KrateiArena {
                 pl.getPlayer().sendPacket(p);
 
                 if (pl.getPoints() >= getParams().getInt("minPoints")) {
-                    final int count = (int) (pl.getPoints() * dif * (1.0 + ((participantCount / pos) * 0.04)));
+                    final int count = rewardedPoints(pl.getPoints(), dif, participantCount, pos);
                     dif -= 0.0016;
                     if (count > 0) {
                         final int exp = count * getParams().getInt("expModifier");
