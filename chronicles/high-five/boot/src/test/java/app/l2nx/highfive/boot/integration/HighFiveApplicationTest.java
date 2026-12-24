@@ -48,6 +48,7 @@ import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
@@ -105,6 +106,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
@@ -144,6 +146,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -1042,6 +1045,196 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("Beleth");
+        }
+    }
+
+    /** The Conquerors' Sepulcher from the statue to the goblet, and the same party again an hour later. */
+    @Nested
+    @Order(3)
+    class RunsOfTheFourSepulchers {
+        private static final int STATUE = 31_921;
+        private static final int SEPULCHER = 200_221;
+        private static final int[] GATEKEEPERS = {31_925, 31_926, 31_927, 31_928, 31_929};
+        private static final int[] GATES = {25_150_012, 25_150_013, 25_150_014, 25_150_015, 25_150_016};
+        private static final int MYSTERIOUS_CHEST = 31_468;
+        private static final int KEY_CHEST = 31_467;
+        private static final int TELEPORTER = 31_452;
+        private static final int REWARD_CHEST = 18_256;
+        private static final int CONQUEROR = 25_346;
+        private static final int ENTRANCE_PASS = 7_075;
+        private static final int USED_PASS = 7_261;
+        private static final int CHAPEL_KEY = 7_260;
+        private static final int GOBLET = 7_256;
+        private static final List<String> PARTY = List.of("hero", "second", "third", "fourth");
+
+        @Test
+        void party_shouldWinAGoblet_andFindTheSepulcherFromItsBeginning_anHourLater() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Quest goblets = ScriptManager.getInstance().getScript("Q00620_FourGoblets");
+                    Party party = null;
+                    for (String name : PARTY) {
+                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                        member.setInvul(true);
+                        goblets.newQuestState(member).setState(State.STARTED);
+                        fight.give(member, ENTRANCE_PASS, 2);
+                        if (party == null) {
+                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                            member.setParty(party);
+                        } else {
+                            member.joinParty(party);
+                        }
+                    }
+                    gather(fight);
+                });
+                try {
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require(
+                            "nobody enters before the hour", () -> !sepulcher().hasPlayersInside());
+
+                    fight.play(Duration.ofMinutes(56));
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require("the party is in", () -> membersInside(fight) == PARTY.size());
+                    fight.require("a pass is taken from each", () -> held(fight, ENTRANCE_PASS) == PARTY.size());
+                    fight.require("a used one is given to each", () -> held(fight, USED_PASS) == PARTY.size());
+                    fight.play(Duration.ofMinutes(4).plusSeconds(5));
+                    for (int room = 0; room < GATES.length; room++) {
+                        clearTheRoom(fight);
+                        passTheGate(fight, room);
+                    }
+                    fight.playUntil(() -> !inside(CONQUEROR).isEmpty());
+                    fight.act(() -> strikeDown(fight, inside(CONQUEROR)));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require("the goblet is with who is near", () -> held(fight, GOBLET) >= 1);
+                    fight.require(
+                            "the way out is there", () -> inside(TELEPORTER).size() == 1);
+                    fight.require(
+                            "so are the chests", () -> !inside(REWARD_CHEST).isEmpty());
+
+                    fight.play(Duration.ofMinutes(50));
+                    fight.require(
+                            "the time is over for everybody", () -> !sepulcher().hasPlayersInside());
+                    fight.act(() -> gather(fight));
+                    waitForTheHour(fight);
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require("the party is in again", () -> membersInside(fight) == PARTY.size());
+                    fight.require(
+                            "nothing of the first run is left",
+                            () -> inside(REWARD_CHEST, TELEPORTER).isEmpty());
+                    fight.require(
+                            "every gate is shut", () -> IntStream.of(GATES).noneMatch(gate -> isOpen(gate)));
+                    fight.play(Duration.ofMinutes(5));
+                    clearTheRoom(fight);
+                    passTheGate(fight, 0);
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        inside(MYSTERIOUS_CHEST, KEY_CHEST, TELEPORTER).forEach(Npc::deleteMe);
+                        monsters().forEach(Npc::deleteMe);
+                        PARTY.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        /** Until there is a key: a monster that comes later is struck down too, and a petrified one once it can be. */
+        private static void clearTheRoom(RecordedFight fight) {
+            fight.require(
+                    "a chest calls the monsters", () -> inside(MYSTERIOUS_CHEST).size() == 1);
+            fight.act(() -> script().onFirstTalk(inside(MYSTERIOUS_CHEST).getFirst(), hero(fight)));
+            fight.require("they have come", () -> !monsters().isEmpty());
+            final boolean[] key = new boolean[1];
+            for (int step = 0; (step < 100) && !key[0]; step++) {
+                fight.act(() -> strikeDown(fight, monsters()));
+                fight.play(Duration.ofSeconds(6));
+                fight.act(() -> key[0] = !inside(KEY_CHEST).isEmpty());
+            }
+            fight.require("there is a key", () -> inside(KEY_CHEST).size() == 1);
+            fight.act(() -> script().onFirstTalk(inside(KEY_CHEST).getFirst(), hero(fight)));
+            fight.require("the hero has it", () -> held(fight, CHAPEL_KEY) == 1);
+        }
+
+        private static void passTheGate(RecordedFight fight, int room) {
+            fight.require("the gate %d is shut".formatted(room + 1), () -> !isOpen(GATES[room]));
+            fight.act(() -> talk(fight, inside(GATEKEEPERS[room]).getFirst(), "OPEN_GATE"));
+            fight.require("the gate %d opens".formatted(room + 1), () -> isOpen(GATES[room]));
+            fight.play(Duration.ofSeconds(16));
+            fight.require("and shuts behind them", () -> !isOpen(GATES[room]));
+        }
+
+        private static void waitForTheHour(RecordedFight fight) {
+            final int[] minute = new int[1];
+            for (int waited = 0; waited < 60; waited++) {
+                fight.act(() -> minute[0] = (int) (ClockBridge.wallMillis() / 60_000 % 60));
+                if (minute[0] >= 55) {
+                    return;
+                }
+                fight.play(Duration.ofMinutes(1));
+            }
+        }
+
+        private static void gather(RecordedFight fight) {
+            for (String name : PARTY) {
+                final Player member = fight.creature(name);
+                member.teleToLocation(181_000, -85_595, -7_200);
+                member.onTeleported();
+            }
+        }
+
+        private static void talk(RecordedFight fight, Npc npc, String event) {
+            script().onEvent(event, npc, hero(fight));
+            for (String name : PARTY) {
+                ((Player) fight.creature(name)).onTeleported();
+            }
+        }
+
+        private static void strikeDown(RecordedFight fight, List<Npc> npcs) {
+            npcs.forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
+        }
+
+        private static Npc statue() {
+            return World.getNpc(STATUE);
+        }
+
+        private static List<Npc> monsters() {
+            return sepulcher().getCharactersInside().stream()
+                    .filter(Monster.class::isInstance)
+                    .map(Npc.class::cast)
+                    .filter(npc -> !npc.isDead())
+                    .toList();
+        }
+
+        private static List<Npc> inside(int... ids) {
+            return sepulcher().getCharactersInside().stream()
+                    .filter(Npc.class::isInstance)
+                    .map(Npc.class::cast)
+                    .filter(npc -> !npc.isDead() && IntStream.of(ids).anyMatch(id -> id == npc.getId()))
+                    .toList();
+        }
+
+        private static long membersInside(RecordedFight fight) {
+            return PARTY.stream()
+                    .filter(name -> sepulcher().isCharacterInZone(fight.creature(name)))
+                    .count();
+        }
+
+        private static long held(RecordedFight fight, int item) {
+            return PARTY.stream()
+                    .mapToLong(name ->
+                            ((Player) fight.creature(name)).getInventory().getInventoryItemCount(item, -1))
+                    .sum();
+        }
+
+        private static boolean isOpen(int door) {
+            return DoorData.getInstance().getDoor(door).isOpen();
+        }
+
+        private static ZoneType sepulcher() {
+            return ZoneManager.getInstance().getZoneById(SEPULCHER);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("FourSepulchers");
         }
     }
 
