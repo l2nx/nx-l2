@@ -45,6 +45,7 @@ class LogoutHandler implements ContextCommandHandler<GameClient, Logout> {
         // A half-loaded character must not run the logout.
         if (!player.hasEnteredWorld()) {
             RefusalLog.note(player, LeaveRefusal.STILL_ENTERS, "leaving the world");
+            player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
 
