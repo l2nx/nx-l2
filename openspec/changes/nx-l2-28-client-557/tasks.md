@@ -31,7 +31,7 @@
 ## 8. After the first day
 
 - [x] 8.1 Sieges of castles, fortresses and clan halls: their windows and lists, registration, the time of a siege; the look of a clan hall inside.
-- [ ] 8.2 The second password.
+- [x] 8.2 The second password.
 - [ ] 8.3 The Olympiad, heroes, observers.
 - [ ] 8.4 Territories.
 - [ ] 8.5 Manors.
