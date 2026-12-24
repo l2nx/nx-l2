@@ -117,7 +117,10 @@ import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
+import app.l2nx.highfive.login.command.AskSecondaryPassword;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.login.command.EnterSecondaryPassword;
+import app.l2nx.highfive.login.command.SetSecondaryPassword;
 import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.matching.command.AnswerPartyRoomInvitation;
 import app.l2nx.highfive.matching.command.DismissPartyRoom;
@@ -142,6 +145,7 @@ import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
+import app.l2nx.highfive.network.protocol.SecondaryPasswordDecoders;
 import app.l2nx.highfive.network.protocol.SiegeDecoders;
 import app.l2nx.highfive.network.protocol.TryOnDecoders;
 import app.l2nx.highfive.network.protocol.VehicleDecoders;
@@ -367,6 +371,9 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int ASK_SECONDARY_PASSWORD = 0x0A9;
+    private static final int ENTER_SECONDARY_PASSWORD = 0x0AA;
+    private static final int SET_SECONDARY_PASSWORD = 0x0AB;
     private static final int SHOW_SIEGE_ATTACKERS = 0xAB;
     private static final int SHOW_SIEGE_DEFENDERS = 0xAC;
     private static final int CHANGE_SIEGE_ENTRY = 0xAD;
@@ -749,6 +756,9 @@ final class P557Inbound {
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.exCommand(ASK_SECONDARY_PASSWORD, AskSecondaryPassword.class, SecondaryPasswordDecoders::ask);
+        table.exCommand(ENTER_SECONDARY_PASSWORD, EnterSecondaryPassword.class, SecondaryPasswordDecoders::enter);
+        table.exCommand(SET_SECONDARY_PASSWORD, SetSecondaryPassword.class, SecondaryPasswordDecoders::set);
         table.command(SHOW_SIEGE_ATTACKERS, ShowSiegeAttackers.class, SiegeDecoders::attackers);
         table.command(SHOW_SIEGE_DEFENDERS, ShowSiegeDefenders.class, SiegeDecoders::defenders);
         table.command(CHANGE_SIEGE_ENTRY, ChangeSiegeEntry.class, SiegeDecoders::changeEntry);
