@@ -326,16 +326,6 @@ public class CHSiegeManager {
         return registrationRows(clanHallId).flagWarAttackers();
     }
 
-    /** @return the War Decrees each clan handed in, by clan handle */
-    public Map<Integer, Long> findRainbowSpringsAttackers() {
-        WorldPartition.assertOwner();
-        final Map<Integer, Long> counts = new LinkedHashMap<>();
-        registrationRows(ClanHallSiege.RAINBOW_SPRINGS)
-                .rainbowSpringsAttackers()
-                .forEach(row -> counts.put(IdManager.getInstance().handleOf(row.clanId()), row.warDecreeCount()));
-        return counts;
-    }
-
     // TODO: callers receive the bean through their constructor (#41).
     public static CHSiegeManager getInstance() {
         WorldPartition.assertOwner();
