@@ -140,7 +140,9 @@ import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
@@ -896,9 +898,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private void inTheHeart(BiConsumer<RecordedFight, InstanceWorld> attack) {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final InstanceWorld[] run = new InstanceWorld[1];
-                final int[] slain = new int[1];
+                final SeedState[] seed = new SeedState[1];
                 fight.act(() -> {
-                    slain[0] = SeedOfInfinityManager.getEkimusCount();
+                    seed[0] = GraciaSeeds.of(GraciaSeed.INFINITY);
                     CHANNEL.forEach(name ->
                             fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true));
                     final CommandChannel channel = new CommandChannel(gather(fight, 0));
@@ -927,7 +929,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     attack.accept(fight, run[0]);
                 } finally {
                     fight.act(() -> {
-                        SeedOfInfinityManager.setEkimusCount(slain[0]);
+                        GraciaSeeds.set(GraciaSeed.INFINITY, seed[0]);
                         raiders(fight).forEach(raider -> {
                             InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
                             InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
