@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -86,6 +88,31 @@ class QuestTalkTest {
     }
 
     @Test
+    void acceptAndShowAgain_shouldStartTheQuestOnce_andOnlyOpenThePageLater() {
+        try (ScriptPlay play = new ScriptPlay(new Reminder())) {
+            final Player player = play.player();
+
+            play.click(player, GIVER, "begun.htm");
+            play.click(player, GIVER, "go on");
+            play.click(player, GIVER, "begun.htm");
+
+            assertThat(play.pagesOf(player)).containsExactly("begun.htm", "begun.htm");
+            assertThat(play.stepOf(player, "Reminder")).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void define_shouldGiveTheQuestTheTitleOfAnother() {
+        try (ScriptPlay _ = new ScriptPlay(new Reminder())) {
+            final Quest quest = WorldLoopExtension.callInPass(
+                    () -> ScriptManager.getInstance().getScript("Reminder"));
+
+            assertThat(quest.getId()).isEqualTo(1);
+            assertThat(quest.getNpcStringId()).isEqualTo(640);
+        }
+    }
+
+    @Test
     void talk_shouldOfferTheQuestAgain_whenItIsRepeatable() {
         try (ScriptPlay play = new ScriptPlay(new RepeatableErrand())) {
             final Player player = play.player();
@@ -149,6 +176,15 @@ class QuestTalkTest {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).startAtOnce("begun.htm");
             quest.talk(GIVER).atStep(1).open("go.htm");
+        }
+    }
+
+    private static final class Reminder implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1, 640);
+            quest.start(GIVER).offer("offer.htm").acceptAndShowAgain("begun.htm");
+            quest.link(GIVER, "go on").atStep(1).run(click -> click.progress().advanceTo(2));
         }
     }
 

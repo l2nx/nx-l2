@@ -111,20 +111,33 @@ public final class QuestStart {
             accept(page, click -> click.open(page));
         }
 
+        /** As {@link #accept(String)}; a page of a later step has the same link, and there it only opens the page. */
+        public void acceptAndShowAgain(String page) {
+            on.requirePage(page);
+            finished.run();
+            on.npc(npcId).link(page, click -> {
+                if (quest.progressOf(click.player()).isStarted()) {
+                    click.open(page);
+                } else {
+                    begin(click, begun -> begun.open(page));
+                }
+            });
+        }
+
         /** The link starts the quest and runs the code, if the player still meets the requirements. */
         public void accept(String event, Consumer<QuestClick> handler) {
             finished.run();
-            on.npc(npcId)
-                    .link(
-                            event,
-                            click -> whenOffered(
-                                    click,
-                                    () -> refusalFor(requirementsToAccept, click)
-                                            .ifPresentOrElse(click::open, () -> {
-                                                final QuestProgress progress = quest.progressOf(click.player());
-                                                progress.start();
-                                                handler.accept(new QuestClick(click, progress));
-                                            })));
+            on.npc(npcId).link(event, click -> begin(click, handler));
+        }
+
+        private void begin(Click click, Consumer<QuestClick> handler) {
+            whenOffered(
+                    click,
+                    () -> refusalFor(requirementsToAccept, click).ifPresentOrElse(click::open, () -> {
+                        final QuestProgress progress = quest.progressOf(click.player());
+                        progress.start();
+                        handler.accept(new QuestClick(click, progress));
+                    }));
         }
     }
 
