@@ -215,7 +215,6 @@ final class QuestCharacter {
                 .exp(ExperienceData.getInstance().getExpForLevel(QuestStart.HIGHEST_LEVEL))
                 .maxHp(1)
                 .currentHp(1)
-                .maxCp(1)
                 .maxMp(1)
                 .x(X)
                 .y(Y)
