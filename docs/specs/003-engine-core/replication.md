@@ -102,6 +102,10 @@ changes the state marks it; the inventory marks every change of equipment itself
   ms (20 MB/s at most, a fifth of the loop), so the last of 2,500 waits about 6 s. The present target of each is told in
   the next pass and a newly selected one at the click: an attack by an old answer costs karma. Rejected: telling far
   viewers later, since whom one may attack is shown at any distance.
+- **Who crosses the border of a zone is marked both ways** (`RelationUpdates.placeChanged`): what a click attacks
+  depends on where both stand (arena, siege, peace, no PvP, a boat), and nobody looks different for it. A siege that
+  begins or ends around somebody is such a border too. Whoever has selected the other is told in the next pass, the rest
+  in turn, so the last of 1,000 who are sent into a town together learns it after 2.5 s (computed).
 - **A pass has a budget** (`pass-budget`, 10 ms) for all queues, relations one of their own. What does not fit waits for
   a pass 1 ms later, after the input that came meanwhile. Each queue sends at least one creature per pass, in the order
   they were marked, so none is starved (`l2nx.replication.waiting`, `l2nx.replication.wait`).

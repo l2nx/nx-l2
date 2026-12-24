@@ -9,11 +9,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +52,7 @@ import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.SkillSource;
@@ -82,6 +85,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -121,6 +125,30 @@ class CreatureTest {
             WorldLoopExtension.runInPass(() -> actual.set(creature.getTeam()));
 
             assertThat(actual.get()).isNotNull();
+        }
+    }
+
+    /** Zones overlap: only the first one in and the last one out are a border. */
+    @Nested
+    class SetInsideZone {
+        @Test
+        void setInsideZone_shouldTellOfAPlayer_whenTheFirstZoneBeginsAndTheLastOneEnds() {
+            final Player player = mock(Player.class);
+            ReflectionTestUtils.setField(player, "zones", new byte[ZoneId.values().length]);
+            doCallRealMethod().when(player).setInsideZone(any(), anyBoolean());
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<RelationUpdates> relations = mockStatic(RelationUpdates.class)) {
+                    player.setInsideZone(ZoneId.PEACE, false);
+                    relations.verifyNoInteractions();
+                    player.setInsideZone(ZoneId.PEACE, true);
+                    player.setInsideZone(ZoneId.PEACE, true);
+                    player.setInsideZone(ZoneId.PEACE, false);
+                    relations.verify(() -> RelationUpdates.crossed(player, ZoneId.PEACE), times(1));
+                    player.setInsideZone(ZoneId.PEACE, false);
+                    relations.verify(() -> RelationUpdates.crossed(player, ZoneId.PEACE), times(2));
+                }
+            });
         }
     }
 

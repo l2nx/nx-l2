@@ -174,12 +174,12 @@ class PlayerTest {
             install("autoSoulShot", new IntLinkedOpenHashSet());
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                final boolean before = player.hasAutoSoulShots();
+                final boolean before = player.hasAutoSoulShot(1835);
                 player.addAutoSoulShot(1835);
-                return List.of(before, player.hasAutoSoulShots(), player.hasAutoSoulShot(1835));
+                return List.of(before, player.hasAutoSoulShot(1835));
             });
 
-            assertThat(actual).containsExactly(false, true, true);
+            assertThat(actual).containsExactly(false, true);
         }
     }
 

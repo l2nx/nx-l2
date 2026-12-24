@@ -177,6 +177,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -194,6 +195,8 @@ import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
+import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.combat.Relations;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.protocol.codec.crypt.GameXorCipher;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -224,6 +227,7 @@ import java.util.Collection;
 import java.util.DoubleSummaryStatistics;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -3411,6 +3415,111 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id, int level) {
             return SkillData.getInstance().getSkill(id, level);
+        }
+    }
+
+    /** Nobody looks different for the sake of a border, so a click would go by the answer from before. */
+    @Nested
+    class BorderOfAZone {
+        private record Crossing(Consumer<Pair> before, Consumer<Pair> happens) {}
+
+        private record Pair(Player hero, Player rival) {
+            private List<Player> both() {
+                return List.of(hero, rival);
+            }
+        }
+
+        static Map<String, Crossing> crossings() {
+            final Consumer<Pair> flag = pair -> pair.rival.updatePvPFlag(1);
+            final Map<String, Crossing> crossings = new LinkedHashMap<>();
+            crossings.put("both into an arena", new Crossing(_ -> {}, pair -> cross(pair.both(), ZoneId.PVP, true)));
+            crossings.put(
+                    "one out of the arena",
+                    new Crossing(
+                            pair -> cross(pair.both(), ZoneId.PVP, true),
+                            pair -> cross(List.of(pair.hero), ZoneId.PVP, false)));
+            for (ZoneId peace : List.of(ZoneId.PEACE, ZoneId.NO_PVP)) {
+                crossings.put(
+                        "who has a flag into " + peace,
+                        new Crossing(flag, pair -> cross(List.of(pair.rival), peace, true)));
+                crossings.put(
+                        "who sees one with a flag into " + peace,
+                        new Crossing(flag, pair -> cross(List.of(pair.hero), peace, true)));
+                crossings.put(
+                        "who has a flag out of " + peace,
+                        new Crossing(
+                                flag.andThen(pair -> cross(List.of(pair.rival), peace, true)),
+                                pair -> cross(List.of(pair.rival), peace, false)));
+            }
+            crossings.put(
+                    "the arena becomes the zone of a siege around two of one clan",
+                    new Crossing(
+                            pair -> {
+                                clanOf(pair);
+                                cross(pair.both(), ZoneId.PVP, true);
+                            },
+                            pair -> cross(pair.both(), ZoneId.SIEGE, true)));
+            return crossings;
+        }
+
+        static Stream<Arguments> names() {
+            return crossings().keySet().stream().map(Arguments::of);
+        }
+
+        private static void cross(List<Player> players, ZoneId zone, boolean inside) {
+            players.forEach(player -> player.setInsideZone(zone, inside));
+        }
+
+        private static void clanOf(Pair pair) {
+            final Clan clan = new Clan(pair.hero.getObjectId(), EntityIds.next(), "Mates");
+            clan.addClanMember(pair.hero, 0);
+            clan.setLeader(clan.getClanMember(pair.hero.getObjectId()));
+            clan.addClanMember(pair.rival, 0);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("names")
+        void clients_shouldKnowWhomAClickAttacks(String name) {
+            final Crossing crossing = crossings().get(name);
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                final Pair[] pair = new Pair[1];
+                fight.act(() -> pair[0] = new Pair(
+                        fight.player("hero", PlayerClass.WARRIOR, 1), fight.player("rival", PlayerClass.WARRIOR, 40)));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> crossing.before.accept(pair[0]));
+                fight.play(Duration.ofSeconds(1));
+                final List<Boolean> before = new ArrayList<>();
+                fight.act(() -> {
+                    // Whatever the scene has begun with, both know it now.
+                    pair[0].both().forEach(RelationUpdates::tellChanged);
+                    before.addAll(answers(pair[0]));
+                });
+
+                fight.act(() -> crossing.happens.accept(pair[0]));
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> {
+                    assertThat(answers(pair[0]))
+                            .as("somebody may attack another one")
+                            .isNotEqualTo(before);
+                    assertThat(isKnown(pair[0].hero, pair[0].rival))
+                            .as("to the hero")
+                            .isTrue();
+                    assertThat(isKnown(pair[0].rival, pair[0].hero))
+                            .as("to the rival")
+                            .isTrue();
+                });
+            }));
+        }
+
+        private static List<Boolean> answers(Pair pair) {
+            return List.of(
+                    Hostility.attacksOnClick(pair.hero, pair.rival), Hostility.attacksOnClick(pair.rival, pair.hero));
+        }
+
+        private static boolean isKnown(Player viewer, Player shown) {
+            return !viewer.clientView()
+                    .learnRelation(shown, Relations.of(shown, viewer), Hostility.attacksOnClick(viewer, shown));
         }
     }
 
