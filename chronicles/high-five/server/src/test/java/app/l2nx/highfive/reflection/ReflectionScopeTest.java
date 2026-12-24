@@ -34,8 +34,7 @@ class ReflectionScopeTest {
 
     private final Npc inside = mock(Npc.class);
     private final Instance reflection = mock(Instance.class);
-    private final ReflectionScope<Object> scope =
-            new ReflectionScope<>(null, 137, ScriptState.of(Object.class, Object::new));
+    private final ReflectionScope<Object> scope = new ReflectionScope<>(137, ScriptState.of(Object.class, Object::new));
     private MockedStatic<InstanceManager> manager;
 
     @BeforeEach

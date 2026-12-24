@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
@@ -173,6 +174,10 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void kill(Player killer, Attackable npc) {
         fire(npc, OnAttackableKill.builder().attacker(killer).target(npc).build());
+    }
+
+    public void finishCast(Npc npc, Skill skill) {
+        fire(npc, OnNpcSkillFinished.builder().caster(npc).skill(skill).build());
     }
 
     /** The NPC has come to the end of its route. */

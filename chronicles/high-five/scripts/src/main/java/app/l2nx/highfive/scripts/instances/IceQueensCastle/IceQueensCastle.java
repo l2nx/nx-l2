@@ -52,14 +52,12 @@ import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
 
 /**
  * The castle of the Ice Queen before the great battle: the player sees how Freya puts an end to the fight, a step of the quest Meeting Sirra.
  *
  * @author Adry_85
  */
-@RequiredArgsConstructor
 public final class IceQueensCastle implements Script {
     private static final int JINIA = 32781;
     private static final int FREYA = 18847;
@@ -89,7 +87,6 @@ public final class IceQueensCastle implements Script {
     private static final int MEMO_HAS_SEEN_FREYA = 3;
     private static final int HAS_SEEN_FREYA = 10;
 
-    private final Reflections reflections;
     private final Quests quests;
     private final Timers timers;
     private final Spawns spawns;
@@ -101,7 +98,7 @@ public final class IceQueensCastle implements Script {
     private final Scenes scenes;
 
     private final ScriptState<Soldier> soldiers = ScriptState.of(Soldier.class, Soldier::new);
-    private ReflectionScope<Run> castle;
+    private final ReflectionScope<Run> castle;
 
     /** Nothing is remembered of a run but by its NPCs. */
     private static final class Run {}
@@ -110,12 +107,34 @@ public final class IceQueensCastle implements Script {
         private boolean fights;
     }
 
+    IceQueensCastle(
+            Reflections reflections,
+            Quests quests,
+            Timers timers,
+            Spawns spawns,
+            Speech speech,
+            Movements movements,
+            Casting casting,
+            NpcAi ai,
+            Neighbours neighbours,
+            Scenes scenes) {
+        castle = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+        this.quests = quests;
+        this.timers = timers;
+        this.spawns = spawns;
+        this.speech = speech;
+        this.movements = movements;
+        this.casting = casting;
+        this.ai = ai;
+        this.neighbours = neighbours;
+        this.scenes = scenes;
+    }
+
     @Override
     public void register(ScriptRegistration on) {
         on.npc(JINIA).talk(this::enter);
-        castle = reflections.define(on, TEMPLATE_ID, Run.class, Run::new);
-        castle.npc(FREYA).spawn(this::begin).castFinished(this::endWithTheBlizzard);
-        castle.npc(SOLDIERS).sees(this::blessAndFight);
+        castle.npc(on, FREYA).spawn(this::begin).castFinished(this::endWithTheBlizzard);
+        castle.npc(on, SOLDIERS).sees(this::blessAndFight);
     }
 
     private void enter(Talk talk) {

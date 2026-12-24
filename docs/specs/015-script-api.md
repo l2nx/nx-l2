@@ -53,7 +53,7 @@ service of its module, so `script` knows none of them and a boss does not depend
 | Scope | A handler runs only when | It also receives |
 | --- | --- | --- |
 | `quests.define(on, id)` | the player is at the step the registration names | the player's `QuestProgress` |
-| `reflections.define(on, template, Run.class, Run::new)` | it happens inside a reflection of that template | nothing; `mine.of(npc)` is the typed state of that one reflection |
+| `reflections.of(template, Run.class, Run::new)` | it happens inside a reflection of that template | nothing; `mine.of(npc)` is the typed state of that one reflection |
 | `events.define(on)` | the event is running, by `events/<name of the script>/config.xml` | nothing |
 
 ## 3. Decisions
@@ -111,7 +111,7 @@ service of its module, so `script` knows none of them and a boss does not depend
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel.class, Duel::new)`, read with
     `duels.of(npc)`; it is gone when that life or stay ends. Replaces `scriptValue`, `NpcVariables` and maps keyed by
     objects;
-  - a reflection: the object made by `reflections.define(on, template, Run.class, Run::new)`;
+  - a reflection: the object made by `reflections.of(template, Run.class, Run::new)`;
   - these numbers share one table, `character_script_values`, with the script, the name and one `bigint`. It is the only
     store with names that is left, and only for scripts: they are an open set, and a table for each of some twenty
     times and yes-or-no marks would mean that nobody adds an event without a change of the schema. It takes no strings
@@ -504,14 +504,18 @@ private static final class Run {
     private TimerScope blessings;
 }
 
-private ReflectionScope<Run> mine;
+private final ReflectionScope<Run> mine;
+
+MithrilMine(Reflections reflections, …) {
+    mine = reflections.of(TEMPLATE_ID, Run.class, Run::new);
+    …
+}
 
 @Override
 public void register(ScriptRegistration on) {
     on.npc(TARUN, KRUN).talk(this::enter);
-    mine = reflections.define(on, TEMPLATE_ID, Run.class, Run::new);
-    mine.npc(KEGOR).firstTalk(this::greet).talk(this::handOverThePotion).kill(this::kegorDied);
-    mine.npc(MITHRIL_MILLIPEDE).kill(this::millipedeDied);
+    mine.npc(on, KEGOR).firstTalk(this::greet).talk(this::handOverThePotion).kill(this::kegorDied);
+    mine.npc(on, MITHRIL_MILLIPEDE).kill(this::millipedeDied);
 }
 
 private void enter(Talk talk) {

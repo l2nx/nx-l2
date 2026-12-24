@@ -29,11 +29,11 @@ import lombok.RequiredArgsConstructor;
 /** @param <R> what the script keeps for one reflection */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReflectionScope<R> {
-    private final ScriptRegistration on;
     private final int templateId;
     private final ScriptState<R> states;
 
-    public NpcHooks npc(int... npcIds) {
+    /** The script hears of these NPCs only inside. */
+    public NpcHooks npc(ScriptRegistration on, int... npcIds) {
         return on.npcWhen(this::isInside, npcIds);
     }
 

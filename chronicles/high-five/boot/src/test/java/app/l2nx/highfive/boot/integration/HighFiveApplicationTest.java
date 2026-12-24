@@ -1958,6 +1958,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> {
                 hero[0] = fight.player("hero", PlayerClass.WARLORD, level, 0);
                 hero[0].setInvul(true);
+                // As the entry into the world does: without a life no timer of a script runs for the player.
+                Lives.begin(hero[0]);
             });
             return hero[0];
         }

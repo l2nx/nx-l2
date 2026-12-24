@@ -187,7 +187,6 @@ Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.rewardedPlayers>
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.santaFree> is set after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.specialTrees> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.waitingForPlayerSkill> is set after the start
-Field <app.l2nx.highfive.scripts.instances.MithrilMine.MithrilMine.mine> is set after the start
 Field <app.l2nx.highfive.scripts.quests.AbstractSagaQuest.SPAWN_LIST> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth.GHOST_SPAWNED> is set after the start
 Field <app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth.pages> is a collection that is changed after the start
