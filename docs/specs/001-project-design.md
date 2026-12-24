@@ -379,7 +379,8 @@ constraints).
 
 Design: [spec 013](013-l2nx-adapter.md).
 
-- **`engine/adapter` hosts the adapter:** lifecycle, settings, connections, commands and events.
+- **`engine/adapter` will host the adapter:** lifecycle, settings, connections, commands and events. The module is
+  designed and does not exist yet.
 - **A chronicle supplies only chronicle data through an SPI:** class and item mapping, hook points.
 - **Integration is active only when it is enabled with platform credentials.** Without them the server runs as a
   plain emulator.
