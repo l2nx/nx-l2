@@ -68,6 +68,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -1202,7 +1203,7 @@ public class Siege implements Siegable {
                 && !player.isTeleporting()
                 && !player.isGM()
                 && !player.isJailed()
-                && !player.inObserverMode();
+                && !Observers.isObserver(player);
         final List<Player> players = zone.getPlayersInside();
         // Before they go: without a crowd they are out when this returns.
         final int sent = (int) players.stream().filter(isSentAway).count();

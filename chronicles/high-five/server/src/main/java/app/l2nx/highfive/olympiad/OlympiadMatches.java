@@ -24,20 +24,25 @@
 package app.l2nx.highfive.olympiad;
 
 import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 
 /** The match of the olympiad a player is drawn for, plays in or watches. */
 public final class OlympiadMatches {
     public static final int NONE = -1;
     private static final int NO_SIDE = -1;
     private static final ComponentKey<Match> MATCH = ComponentKey.of(Match.class);
+    private static final ComponentKey<CameFrom> CAME_FROM = ComponentKey.of(CameFrom.class);
 
     private OlympiadMatches() {}
 
     /** @param buffs how many the manager in the arena still gives */
     @Builder(toBuilder = true)
     private record Match(int id, int side, boolean inTheArena, boolean begun, int buffs) {}
+
+    private record CameFrom(int x, int y, int z) {}
 
     /** Neither in the arena yet, nor one who fights: the player is drawn for the match or watches it. */
     public static void take(Player player, int id) {
@@ -100,5 +105,16 @@ public final class OlympiadMatches {
     public static void useBuff(Player player) {
         final Match match = MATCH.require(player);
         MATCH.attach(player, match.toBuilder().buffs(match.buffs() - 1).build());
+    }
+
+    public static void keepPlaceBefore(Player player) {
+        CAME_FROM.attach(player, new CameFrom(player.getX(), player.getY(), player.getZ()));
+    }
+
+    /** @return {@code null} for who was not taken to an arena; it is used up */
+    public static @Nullable Location takePlaceBefore(Player player) {
+        final CameFrom place = CAME_FROM.get(player);
+        CAME_FROM.detach(player);
+        return place == null ? null : new Location(place.x(), place.y(), place.z());
     }
 }

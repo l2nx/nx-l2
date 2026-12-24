@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -64,7 +65,7 @@ public class Hide extends AbstractEffect {
     public void onExit(Creature effector, Creature effected, Skill skill) {
         if (effected.isPlayer()) {
             final Player player = effected.asPlayer();
-            if (!player.inObserverMode()) {
+            if (!Observers.isObserver(player)) {
                 player.setInvisible(false);
             }
         }

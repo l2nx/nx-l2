@@ -30,6 +30,7 @@ import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -146,7 +147,7 @@ class MoveToHandlerTest {
         @ParameterizedTest(name = "a skill moves the player: {0}")
         @ValueSource(booleans = {false, true})
         void handle_shouldAskWhetherTheClientCanBeAtTheKeyboardOrigin(boolean blink) {
-            when(player.inObserverMode()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Observers.begin(player));
             final MoveTo move = MOUSE_MOVE.toBuilder()
                     .targetX(50_000)
                     .input(MoveInput.KEYBOARD)

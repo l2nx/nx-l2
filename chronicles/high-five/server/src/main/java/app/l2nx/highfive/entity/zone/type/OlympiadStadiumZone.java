@@ -37,6 +37,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
@@ -115,7 +116,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
             players.removeIf(target -> (target.getInstanceId() != player.getInstanceId())
-                    || (!target.inObserverMode()
+                    || (!Observers.isObserver(target)
                             && (OlympiadMatches.sideOf(target) == OlympiadMatches.sideOf(player))));
             Replication.tell(players, OlympiadParticipantShown.of(player));
         }
@@ -126,7 +127,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         final int instanceId = getInstanceId();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            players.removeIf(player -> !player.inObserverMode() || (player.getInstanceId() != instanceId));
+            players.removeIf(player -> !Observers.isObserver(player) || (player.getInstanceId() != instanceId));
             Replication.tell(players, event);
         }
     }
@@ -170,7 +171,7 @@ public class OlympiadStadiumZone extends ZoneRespawn {
 
         final Player player = creature.controller();
         if (player != null) {
-            if (!player.isGM() && !OlympiadMatches.isInArena(player) && !player.inObserverMode()) {
+            if (!player.isGM() && !OlympiadMatches.isInArena(player) && !Observers.isObserver(player)) {
                 WorldPartition.loop().execute(new KickPlayer(player));
             } else {
                 if (player.hasPet()) {

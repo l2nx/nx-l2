@@ -15,6 +15,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -109,7 +110,7 @@ public class ReportedPlaces {
         if (!isInWorld(x, y, z)) {
             return refuse(player, grown(player, here), reported, Reason.TOO_FAR);
         }
-        if (player.inObserverMode()) {
+        if (Observers.isObserver(player)) {
             // It is held like a paralysed one and touches nothing: only its view moves.
             final boolean near = flatDistance(here, reported) < OBSERVER_STEP;
             if (near) {

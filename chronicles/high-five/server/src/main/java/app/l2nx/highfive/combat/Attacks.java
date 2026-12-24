@@ -49,6 +49,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
@@ -181,7 +182,7 @@ public final class Attacks {
         if (player == null) {
             return !attacker.isInsidePeaceZone(attacker, target) || standDown(attacker);
         }
-        if (player.inObserverMode()) {
+        if (Observers.isObserver(player)) {
             attacker.tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
             attacker.tell(ActionCancelled.INSTANCE);
             return false;
