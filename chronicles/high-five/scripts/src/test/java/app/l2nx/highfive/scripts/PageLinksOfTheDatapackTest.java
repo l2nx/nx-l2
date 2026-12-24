@@ -150,6 +150,10 @@ class PageLinksOfTheDatapackTest {
                 unanswered.add(offer);
             } else if (!event.isEmpty()) {
                 final ScriptSource source = sources.computeIfAbsent(script, _ -> source(scripts, script));
+                // What a script registers is asked on a started server; its source may put a link together.
+                if (source.registersItsLinks()) {
+                    continue;
+                }
                 // A script that does not know the event opens the page of that name.
                 final boolean opened = !event.matches("\\S+\\.html?")
                         || source.compares(event)

@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestRegistration;
@@ -68,39 +69,43 @@ public final class Q00288_HandleWithCare implements Script {
         quest.talk(ANKUMI).atStep(SLAY_UGOROS).open("32741-05.html");
         quest.talk(ANKUMI).atStep(RETURN_WITH_A_MIDDLE_SCALE).open("32741-06.html");
         quest.talk(ANKUMI).atStep(RETURN_WITH_A_HIGH_SCALE).open("32741-07.html");
-        quest.link(ANKUMI, "32741-08.html").atStep(RETURN_WITH_A_MIDDLE_SCALE).run(this::payForAMiddleScale);
-        quest.link(ANKUMI, "32741-08.html").atStep(RETURN_WITH_A_HIGH_SCALE).run(this::payForAHighScale);
+        quest.link(ANKUMI, "32741-08.html")
+                .atStep(RETURN_WITH_A_MIDDLE_SCALE, RETURN_WITH_A_HIGH_SCALE)
+                .run(this::payForTheScale);
     }
 
-    private void payForAMiddleScale(QuestClick click) {
-        if (items.take(click.player(), MIDDLE_GRADE_LIZARD_SCALE, 1)) {
-            switch (ClockBridge.random().nextInt(10)) {
-                case 0 -> items.give(click.player(), SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
-                case 1, 2, 3 -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
-                case 4, 5 -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
-                case 6 -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
-                case 7, 8 -> items.give(click.player(), HOLY_CRYSTAL, 1);
-                default -> items.give(click.player(), HOLY_CRYSTAL, 2);
-            }
-            end(click);
+    private void payForTheScale(QuestClick click) {
+        final Player player = click.player();
+        if (items.take(player, MIDDLE_GRADE_LIZARD_SCALE, 1)) {
+            payForAMiddleScale(player);
+        } else if (items.take(player, HIGH_GRADE_LIZARD_SCALE, 1)) {
+            payForAHighScale(player);
+        } else {
+            return;
         }
-    }
 
-    private void payForAHighScale(QuestClick click) {
-        if (items.take(click.player(), HIGH_GRADE_LIZARD_SCALE, 1)) {
-            items.give(click.player(), HOLY_CRYSTAL, 1);
-            switch (ClockBridge.random().nextInt(10)) {
-                case 0 -> items.give(click.player(), SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
-                case 1, 2, 3, 4 -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
-                case 5, 6, 7 -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
-                default -> items.give(click.player(), SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
-            }
-            end(click);
-        }
-    }
-
-    private static void end(QuestClick click) {
         click.progress().finishRepeatable();
         click.open("32741-08.html");
+    }
+
+    private void payForAMiddleScale(Player player) {
+        switch (ClockBridge.random().nextInt(10)) {
+            case 0 -> items.give(player, SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
+            case 1, 2, 3 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
+            case 4, 5 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
+            case 6 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
+            case 7, 8 -> items.give(player, HOLY_CRYSTAL, 1);
+            default -> items.give(player, HOLY_CRYSTAL, 2);
+        }
+    }
+
+    private void payForAHighScale(Player player) {
+        items.give(player, HOLY_CRYSTAL, 1);
+        switch (ClockBridge.random().nextInt(10)) {
+            case 0 -> items.give(player, SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
+            case 1, 2, 3, 4 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
+            case 5, 6, 7 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
+            default -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
+        }
     }
 }
