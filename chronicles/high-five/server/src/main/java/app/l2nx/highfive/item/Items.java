@@ -180,11 +180,13 @@ public class Items {
     }
 
     private static long atRate(ItemTemplate template, long count) {
-        return template.isQuestItem() ? (long) (atQuestItemRate(count) + luckFor(count)) : count;
+        final double rate = questItemRate(template);
+        return (long) ((count * rate) + luckFor(rate, count));
     }
 
-    private static double atQuestItemRate(long count) {
-        return (double) count * RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    /** Only for quest items: what a hunt gives to sell or to use comes as written. */
+    private static double questItemRate(ItemTemplate template) {
+        return template.isQuestItem() ? RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER : 1;
     }
 
     /**
@@ -192,8 +194,8 @@ public class Items {
      *
      * @return to add before the fraction is cut off; 0 without a roll where the rate leaves none
      */
-    private static double luckFor(long... counts) {
-        return Arrays.stream(counts).mapToDouble(Items::atQuestItemRate).allMatch(amount -> amount == Math.rint(amount))
+    private static double luckFor(double rate, long... counts) {
+        return Arrays.stream(counts).mapToDouble(count -> count * rate).allMatch(amount -> amount == Math.rint(amount))
                 ? 0
                 : ClockBridge.random().nextDouble();
     }
@@ -219,7 +221,7 @@ public class Items {
     }
 
     /**
-     * For the trophies of a hunt: with the rate of quest items, more from a champion, never above the limit. As a reward they are never
+     * For the trophies of a hunt: quest items with their rate, more from a champion, never above the limit. As a reward they are never
      * refused, however full or heavy the bag is.
      *
      * @return whether the player has as many as the limit now; {@code false} while some are missing, though one was given
@@ -267,10 +269,16 @@ public class Items {
             return true;
         }
 
+        final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
+        if (template == null) {
+            return false;
+        }
+
+        final double rate = questItemRate(template);
         // One for both ends, or the least could pass the most.
-        final double luck = luckFor(min, max);
-        long least = (long) (atQuestItemRate(min) + luck);
-        long most = (long) (atQuestItemRate(max) + luck);
+        final double luck = luckFor(rate, min, max);
+        long least = (long) ((min * rate) + luck);
+        long most = (long) ((max * rate) + luck);
         double likely = chance;
         if ((from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion()) {
             final boolean money = (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
