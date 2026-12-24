@@ -30,6 +30,7 @@ import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
 import app.l2nx.highfive.enchant.view.SkillEnchantRoutesShown;
 import app.l2nx.highfive.enchant.view.SkillEnchanted;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.exchange.Exchanges;
@@ -40,10 +41,12 @@ import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillH
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
@@ -161,14 +164,21 @@ public final class SkillEnchants {
             return MessageKey
                     .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV;
         }
-        if (!player.isAllowedToEnchantSkills()
-                || BuffSales.isOpen(player)
-                || PrivateStores.isOpen(player)
-                || Exchanges.isOpen(player)) {
+        if (isBusy(player) || BuffSales.isOpen(player) || PrivateStores.isOpen(player) || Exchanges.isOpen(player)) {
             return MessageKey
                     .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD;
         }
         return null;
+    }
+
+    private static boolean isBusy(Player player) {
+        return PlayerClasses.of(player).isChanging()
+                || player.isTransformed()
+                || player.isInStance()
+                || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)
+                || player.isCastingNow()
+                || player.isCastingSimultaneouslyNow()
+                || Vehicle.isAboard(player);
     }
 
     private static boolean isNext(EnchantSkillLearn routes, SkillEnchantKind kind, int before, int wanted) {
