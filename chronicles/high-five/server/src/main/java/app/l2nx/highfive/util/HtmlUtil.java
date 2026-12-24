@@ -22,11 +22,10 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
-import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -363,54 +362,16 @@ public class HtmlUtil {
             DialogWindows.closeBoard(player);
         }
 
-        if (fillMultiEdit != null) {
-            player.sendPacket(new ShowBoard(html, "1001"));
-            fillMultiEditContent(player, fillMultiEdit);
-        } else if (html.length() < 16250) {
-            player.sendPacket(new ShowBoard(html, "101"));
-            player.sendPacket(new ShowBoard(null, "102"));
-            player.sendPacket(new ShowBoard(null, "103"));
-        } else if (html.length() < (16250 * 2)) {
-            player.sendPacket(new ShowBoard(html.substring(0, 16250), "101"));
-            player.sendPacket(new ShowBoard(html.substring(16250), "102"));
-            player.sendPacket(new ShowBoard(null, "103"));
-        } else if (html.length() < (16250 * 3)) {
-            player.sendPacket(new ShowBoard(html.substring(0, 16250), "101"));
-            player.sendPacket(new ShowBoard(html.substring(16250, 16250 * 2), "102"));
-            player.sendPacket(new ShowBoard(html.substring(16250 * 2), "103"));
-        } else {
-            player.sendPacket(
-                    new ShowBoard("<html><body><br><center>Error: HTML was too long!</center></body></html>", "101"));
-            player.sendPacket(new ShowBoard(null, "102"));
-            player.sendPacket(new ShowBoard(null, "103"));
-        }
-    }
-
-    /**
-     * Fills the community board's multiedit window with specified text.<br>
-     * This method should be called after {@code sendCBHtml} to ensure the multiedit field is populated.
-     * @param player the player to whom the multiedit content is sent
-     * @param text the text to populate in the multiedit field
-     */
-    public static void fillMultiEditContent(Player player, String text) {
-        player.sendPacket(new ShowBoard(Arrays.asList(
-                "0",
-                "0",
-                "0",
-                "0",
-                "0",
-                "0",
-                player.getName(),
-                Integer.toString(player.getObjectId()),
-                player.getAccountName(),
-                "9",
-                " ",
-                " ",
-                text.replace("<br>", System.lineSeparator()),
-                "0",
-                "0",
-                "0",
-                "0")));
+        player.tell(new BoardShown(
+                html,
+                (fillMultiEdit == null)
+                        ? null
+                        : BoardShown.EditedText.builder()
+                                .handle(player.getObjectId())
+                                .writer(player.getName())
+                                .account(player.getAccountName())
+                                .text(fillMultiEdit)
+                                .build()));
     }
 
     /**
