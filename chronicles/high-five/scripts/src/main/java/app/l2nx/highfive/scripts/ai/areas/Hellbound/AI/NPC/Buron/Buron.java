@@ -21,16 +21,18 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Buron AI.
  * @author DS
  */
 public class Buron extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     private static final Items ITEMS = new Items();
 
     private static final int BURON = 32345;
@@ -47,7 +49,7 @@ public class Buron extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        final int level = HellboundEngine.getInstance().getLevel();
+        final int level = HELLBOUND.level();
         return switch (event) {
             case "Rumor" -> "32345-" + level + "r.htm";
             case "Helmet" -> craft(player, HELMET, level);
@@ -70,7 +72,7 @@ public class Buron extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         getQuestState(player, true);
-        switch (HellboundEngine.getInstance().getLevel()) {
+        switch (HELLBOUND.level()) {
             case 1: {
                 return "32345-01.htm";
             }
