@@ -35,6 +35,7 @@ import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.DelevelManagerConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FindPvpConfig;
@@ -105,6 +106,7 @@ public class ConfigLoader {
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
             new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
             new Settings(DualboxCheckConfig.class, DualboxCheckConfig::load),
+            new Settings(ExperienceCommandConfig.class, ExperienceCommandConfig::load),
             new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
             new Settings(FakePlayersConfig.class, FakePlayersConfig::load),
             new Settings(FindPvpConfig.class, FindPvpConfig::load),
