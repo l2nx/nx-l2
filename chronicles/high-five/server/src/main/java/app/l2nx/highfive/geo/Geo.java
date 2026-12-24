@@ -137,10 +137,10 @@ public final class Geo {
         return engine().straighten(path, new GeoPoint(x, y, z), instanceId, playable);
     }
 
-    /** Where a straight swim gets, held between the bottom and what is above it; the surface it does not know. */
+    /** @see GeoEngine#swim */
     public static GeoPoint swim(
-            double x, double y, int z, double targetX, double targetY, int targetZ, int instanceId) {
-        return engine().swim(x, y, z, targetX, targetY, targetZ, instanceId);
+            double x, double y, int z, double targetX, double targetY, int targetZ, int surface, int instanceId) {
+        return engine().swim(x, y, z, targetX, targetY, targetZ, surface, instanceId);
     }
 
     /** Whether a closed door or a fence stands between two turns of a path. */
