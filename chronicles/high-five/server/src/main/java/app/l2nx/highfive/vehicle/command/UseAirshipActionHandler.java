@@ -8,13 +8,15 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.ReportedBots;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.AirshipAction;
+import app.l2nx.highfive.vehicle.Helms;
+import app.l2nx.highfive.vehicle.Passengers;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -50,27 +52,23 @@ class UseAirshipActionHandler implements ContextCommandHandler<Player, UseAirshi
             return;
         }
 
-        final AirShip ship = player.getAirShip();
         switch (action) {
-            case TAKE_HELM -> {
-                if (ship.setCaptain(player)) {
-                    player.broadcastUserInfo();
-                }
-            }
-            case LEAVE_HELM -> leaveHelm(player, ship);
+            case TAKE_HELM -> Helms.take(player.getAirShip(), player);
+            case LEAVE_HELM -> leaveHelm(player);
             case SHOW_DESTINATIONS -> AirShipManager.getInstance().sendAirShipTeleportList(player);
             case GET_OFF -> {
-                if (ship.isCaptain(player)) {
-                    leaveHelm(player, ship);
-                } else if (ship.isInDock()) {
-                    ship.oustPlayer(player);
+                if (Helm.isHeldBy(player)) {
+                    leaveHelm(player);
+                } else if (player.getAirShip().isInDock()) {
+                    Passengers.putAshore(player);
                 }
             }
         }
     }
 
-    private static void leaveHelm(Player player, AirShip ship) {
-        if (ship.isCaptain(player) && ship.setCaptain(null)) {
+    private static void leaveHelm(Player player) {
+        if (Helm.isHeldBy(player)) {
+            Helms.leave(player);
             player.broadcastUserInfo();
         }
     }

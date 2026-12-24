@@ -18,6 +18,7 @@ import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Voyages;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -107,7 +108,7 @@ final class VoyageStage {
         for (Vehicle ship : ships) {
             boats.remove(ship.getObjectId());
             if (ship.isSpawned()) {
-                ship.deleteMe();
+                Voyages.end(ship);
             }
         }
         InstanceManager.getInstance().destroyInstance(instance);

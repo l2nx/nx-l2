@@ -20,117 +20,81 @@
 package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
-import app.l2nx.highfive.entity.actor.stat.VehicleStat;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
-import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.zone.ZoneRegion;
-import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.Despawned;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.Voyage;
-import app.l2nx.highfive.vehicle.Voyages;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleShown;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collection;
-import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
+import java.util.function.Consumer;
 
-/**
- * @author DS
- */
-@Slf4j
+/** A ship in the world: where it is, how it sails, who is on board. What it may do is in {@code app.l2nx.highfive.vehicle}. */
 @SingleWriter
-public abstract class Vehicle extends Creature {
+public final class Vehicle extends WorldObject {
     /** No data says how large a vehicle is; far more than any deck and the way from it to the shore. */
     private static final int REACH = 1_000;
 
-    protected int dockId = 0;
+    /** Of its speed, for an airship without fuel. */
+    private static final double CRAWL = 0.05f;
 
-    // Dense and in boarding order: oust and broadcast walk a copy, which is one arraycopy.
-    private final ObjectArraySet<Player> passengers = new ObjectArraySet<>();
-
-    protected Location oustLoc = null;
-
-    private Runnable engine = null;
-
+    private final VehicleKind kind;
+    private final Helm helm;
     private final Voyage voyage = new Voyage();
 
-    public Vehicle(CreatureTemplate template) {
-        super(template);
+    // Dense and in boarding order: a step walks a copy, which is one arraycopy.
+    private final ObjectArraySet<Player> passengers = new ObjectArraySet<>();
+
+    private double speed;
+    private int rotationSpeed;
+    private int dockId;
+    private Location oustLoc;
+    private boolean teleporting;
+
+    public Vehicle(VehicleKind kind) {
+        this(kind, null);
+    }
+
+    /** @param helm {@code null} for one that sails by a timetable */
+    public Vehicle(VehicleKind kind, Helm helm) {
+        super(IdManager.getInstance().getNextId());
         setInstanceType(InstanceType.Vehicle);
-        setFlying(true);
+        this.kind = kind;
+        this.helm = helm;
     }
 
-    public int getDockId() {
+    public VehicleKind kind() {
         WorldPartition.assertOwner();
-        return dockId;
-    }
-
-    public Collection<Player> getPassengers() {
-        WorldPartition.assertOwner();
-        return ObjectLists.unmodifiable(new ObjectArrayList<>(passengers));
-    }
-
-    public void setOustLoc(Location oustLoc) {
-        WorldPartition.assertOwner();
-        this.oustLoc = oustLoc;
+        return kind;
     }
 
     public boolean isBoat() {
         WorldPartition.assertOwner();
-        return false;
+        return kind == VehicleKind.BOAT;
     }
 
     public boolean isAirShip() {
         WorldPartition.assertOwner();
-        return false;
+        return kind == VehicleKind.AIRSHIP;
     }
 
-    public boolean canBeControlled() {
+    /** @return {@code null} for one that sails by a timetable */
+    public Helm helm() {
         WorldPartition.assertOwner();
-        return (engine == null) && !voyage.followsAWay();
-    }
-
-    public void registerEngine(Runnable r) {
-        WorldPartition.assertOwner();
-        engine = r;
-    }
-
-    public void runEngine(int delay) {
-        WorldPartition.assertOwner();
-        if (engine != null) {
-            final Runnable scheduled = engine;
-            // A run fires only while its engine is still set, so stopEngine silences every pending run.
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                if (engine == scheduled) {
-                                    scheduled.run();
-                                }
-                            },
-                            delay,
-                            TimeUnit.MILLISECONDS);
-        }
-    }
-
-    public void stopEngine() {
-        WorldPartition.assertOwner();
-        engine = null;
+        return helm;
     }
 
     public Voyage voyage() {
@@ -138,40 +102,32 @@ public abstract class Vehicle extends Creature {
         return voyage;
     }
 
-    @Override
     public boolean isMoving() {
         WorldPartition.assertOwner();
         return voyage.isUnderWay();
     }
 
-    @Override
-    public int getXdestination() {
+    /** Units a second; without fuel an airship crawls, but not in a dock. */
+    public double speed() {
         WorldPartition.assertOwner();
-        return voyage.isUnderWay() ? voyage.destination().x() : getX();
+        return (helm != null) && (helm.fuel() == 0) && !isInDock() ? speed * CRAWL : speed;
     }
 
-    @Override
-    public int getYdestination() {
+    public int rotationSpeed() {
         WorldPartition.assertOwner();
-        return voyage.isUnderWay() ? voyage.destination().y() : getY();
+        return rotationSpeed;
     }
 
-    @Override
-    public int getZdestination() {
+    public void setSpeeds(int speed, int rotationSpeed) {
         WorldPartition.assertOwner();
-        return voyage.isUnderWay() ? voyage.destination().z() : getZ();
+        this.speed = speed;
+        this.rotationSpeed = rotationSpeed;
     }
 
-    @Override
-    public VehicleStat getStat() {
+    /** The zone of the dock it lies in, 0 for none. */
+    public int getDockId() {
         WorldPartition.assertOwner();
-        return (VehicleStat) super.getStat();
-    }
-
-    @Override
-    public void initCharStat() {
-        WorldPartition.assertOwner();
-        setStat(new VehicleStat(this));
+        return dockId;
     }
 
     public boolean isInDock() {
@@ -184,9 +140,43 @@ public abstract class Vehicle extends Creature {
         dockId = d;
     }
 
+    public void setOustLoc(Location oustLoc) {
+        WorldPartition.assertOwner();
+        this.oustLoc = oustLoc;
+    }
+
     public Location getOustLoc() {
         WorldPartition.assertOwner();
-        return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
+        return oustLoc != null ? oustLoc : MapRegionData.getInstance().getNearestTownRespawn(this);
+    }
+
+    public boolean isTeleporting() {
+        WorldPartition.assertOwner();
+        return teleporting;
+    }
+
+    public void setTeleporting(boolean teleporting) {
+        WorldPartition.assertOwner();
+        this.teleporting = teleporting;
+    }
+
+    /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */
+    public static boolean isOnDeck(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return (Math.abs((long) x) <= REACH) && (Math.abs((long) y) <= REACH) && (Math.abs((long) z) <= REACH);
+    }
+
+    /** Whether a place in the world is one where players board the vehicle and leave it. */
+    public boolean isNear(int x, int y, int z) {
+        WorldPartition.assertOwner();
+        return calculateDistance3D(x, y, z) < REACH;
+    }
+
+    /** A passenger may have left without telling, on foot, by a skill or a teleport: then the vehicle is not with them. */
+    public boolean isWith(Player passenger) {
+        WorldPartition.assertOwner();
+        return (getInstanceId() == passenger.getInstanceId())
+                && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
     }
 
     /**
@@ -203,67 +193,9 @@ public abstract class Vehicle extends Creature {
         }
     }
 
-    /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */
-    public static boolean isOnDeck(int x, int y, int z) {
+    public Collection<Player> getPassengers() {
         WorldPartition.assertOwner();
-        return (Math.abs((long) x) <= REACH) && (Math.abs((long) y) <= REACH) && (Math.abs((long) z) <= REACH);
-    }
-
-    /** Whether a place in the world is one where players board the vehicle and leave it. */
-    public boolean isNear(int x, int y, int z) {
-        WorldPartition.assertOwner();
-        return isInsideRadius3D(x, y, z, REACH);
-    }
-
-    /**
-     * Whoever walks away from a waiting vehicle is on board no more, or it would be fetched back from wherever it is.
-     *
-     * @return whether the player has left
-     */
-    public boolean leaveBehind(Player player) {
-        WorldPartition.assertOwner();
-        if (isMoving() || isNear(player.getX(), player.getY(), player.getZ())) {
-            return false;
-        }
-
-        player.setVehicle(null);
-        player.setInVehiclePosition(null);
-        return true;
-    }
-
-    public void oustPlayers() {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> ousted = ScratchBuffers.snapshot(passengers)) {
-            for (Player player : ousted) {
-                oustPlayer(player);
-            }
-        }
-
-        passengers.clear();
-    }
-
-    public void oustPlayer(Player player) {
-        WorldPartition.assertOwner();
-        player.setVehicle(null);
-        player.setInVehiclePosition(null);
-        removePassenger(player);
-    }
-
-    public boolean addPassenger(Player player) {
-        WorldPartition.assertOwner();
-        if ((player == null)
-                || passengers.contains(player)
-                || ((player.getVehicle() != null) && (player.getVehicle() != this))) {
-            return false;
-        }
-
-        passengers.add(player);
-        return true;
-    }
-
-    public void removePassenger(Player player) {
-        WorldPartition.assertOwner();
-        passengers.remove(player);
+        return ObjectLists.unmodifiable(new ObjectArrayList<>(passengers));
     }
 
     public boolean isEmpty() {
@@ -271,50 +203,23 @@ public abstract class Vehicle extends Creature {
         return passengers.isEmpty();
     }
 
-    /** A passenger may have left without telling, on foot, by a skill or a teleport: then the vehicle is not with them. */
-    public boolean isWith(Player passenger) {
+    public boolean carries(Player player) {
         WorldPartition.assertOwner();
-        return (getInstanceId() == passenger.getInstanceId())
-                && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
+        return passengers.contains(player);
     }
 
-    public void broadcastToPassengers(ViewEvent event) {
+    public void addPassenger(Player player) {
         WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> receivers = ScratchBuffers.snapshot(passengers)) {
-            Replication.tell(receivers, event);
-        }
+        passengers.add(player);
     }
 
-    public void payForRide(int itemId, int count, int oustX, int oustY, int oustZ) {
+    public void removePassenger(Player player) {
         WorldPartition.assertOwner();
-        // The passengers of the last ride: who is still on board pays again.
-        passengers.clear();
-        World.forEachVisibleObjectInRange(this, Player.class, 1000, player -> {
-            if (player.isInBoat() && (player.getBoat() == this)) {
-                if ((itemId > 0) && !ItemTransfers.take(ItemProcessType.FEE, player, itemId, count, this)) {
-                    player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
-                    player.teleToLocation(new Location(oustX, oustY, oustZ), true);
-                    return;
-                }
-
-                addPassenger(player);
-            }
-        });
-        // Who boarded and walked off without telling would be taken along by whoever sees it next.
-        for (Player player : World.getPlayers()) {
-            if ((player.getVehicle() == this) && !passengers.contains(player)) {
-                player.setVehicle(null);
-                player.setInVehiclePosition(null);
-            }
-        }
+        passengers.remove(player);
     }
 
-    /**
-     * A step of its voyage, with everybody on board.
-     *
-     * @param point whether it has come to a point of its way, where the zones are asked at once
-     */
-    public void carryTo(GeoPoint place, boolean point) {
+    /** With everybody on board. */
+    public void carryTo(GeoPoint place) {
         WorldPartition.assertOwner();
         setXYZ(place.x(), place.y(), place.z());
         try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
@@ -325,109 +230,45 @@ public abstract class Vehicle extends Creature {
                 }
             }
         }
-        revalidateZone(point);
-    }
-
-    @Override
-    public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
-        WorldPartition.assertOwner();
-        Voyages.stop(this);
-        setTeleporting(true);
-
-        try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
-            for (Player player : aboard) {
-                if (player != null) {
-                    player.teleToLocation(loc, false);
-                }
-            }
-        }
-
-        decayMe();
-        setXYZ(loc);
-
-        if (loc.getHeading() != 0) {
-            setHeading(loc.getHeading());
-        }
-
-        onTeleported();
-        revalidateZone(true);
-    }
-
-    @Override
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-        Voyages.stop(this);
-    }
-
-    @Override
-    public boolean deleteMe() {
-        WorldPartition.assertOwner();
-        stopEngine();
-
-        Voyages.stop(this);
-
-        try {
-            oustPlayers();
-        } catch (Exception e) {
-            log.error("Failed oustPlayers().", e);
-        }
-
-        final ZoneRegion oldZoneRegion = ZoneManager.getInstance().getRegion(this);
-
-        try {
-            decayMe();
-        } catch (Exception e) {
-            log.error("Failed decayMe().", e);
-        }
-
-        oldZoneRegion.removeFromZones(this);
-
-        return super.deleteMe();
-    }
-
-    @Override
-    public void updateAbnormalEffect() {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public Item getActiveWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getActiveWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Item getSecondaryWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getSecondaryWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public int getLevel() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
-    @Override
-    public void detachAI() {
-        WorldPartition.assertOwner();
     }
 
     @Override
     public boolean isVehicle() {
         WorldPartition.assertOwner();
         return true;
+    }
+
+    @Override
+    public void refreshId() {
+        WorldPartition.assertOwner();
+        super.refreshId();
+        if (helm != null) {
+            helm.refreshHandle();
+        }
+    }
+
+    /** Who comes up to it under way learns where it goes, too. */
+    @Override
+    public void sendInfo(Player player) {
+        WorldPartition.assertOwner();
+        if (!isVisibleFor(player)) {
+            return;
+        }
+        player.tell(VehicleShown.of(this));
+        final Player captain = helm == null ? null : helm.captain();
+        if ((captain != null) && player.clientView().contains(captain)) {
+            captain.sendInfo(player);
+        }
+        if (isMoving()) {
+            player.tell(VehicleSailed.of(this));
+        }
+    }
+
+    @Override
+    protected void sendDespawn(Consumer<Consumer<ClientPort>> viewers) {
+        super.sendDespawn(viewers);
+        if (helm != null) {
+            Audience.emit(new Despawned(helm.handle()), viewers);
+        }
     }
 }

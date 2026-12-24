@@ -31,6 +31,7 @@ import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -70,11 +71,7 @@ public class UserInfo extends ServerPacket {
             case TERRITORY_ATTACKER -> 0x1000;
             case null -> 0;
         };
-        if (this.player.isInAirShip() && this.player.getAirShip().isCaptain(this.player)) {
-            airShipHelm = this.player.getAirShip().getHelmItemId();
-        } else {
-            airShipHelm = 0;
-        }
+        airShipHelm = Helm.isHeldBy(player) ? Helm.ITEM : 0;
 
         moveMultiplier = player.getMovementSpeedMultiplier();
         runSpd = (int) Math.round(player.getRunSpeed() / moveMultiplier);
