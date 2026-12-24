@@ -54,6 +54,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
@@ -130,6 +131,7 @@ import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -152,6 +154,7 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -3416,6 +3419,151 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id, int level) {
             return SkillData.getInstance().getSkill(id, level);
+        }
+    }
+
+    /** Whoever returns to a village has left the rift; before, the next jump pulled it back in and its party held it. */
+    @Nested
+    class LeavingTheDimensionalRift {
+        private static final byte RECRUITS = 1;
+        private static final byte FIRST_ROOM = 1;
+        private static final Location GIRAN = new Location(83_400, 147_943, -3_404);
+        private static final int JUMP_SECONDS = 10;
+        private static final String LEAVE_PARTY = "44";
+
+        @Test
+        void jump_shouldLeaveWhereItIs_whoHasLeft() {
+            stage(3, (fight, members) -> {
+                final Player gone = members.getFirst();
+                teleport(fight, gone);
+
+                jump(fight, members);
+
+                fight.act(() -> {
+                    assertThat(gone.isInsideRadius2D(GIRAN, 500))
+                            .as("who has left")
+                            .isTrue();
+                    assertThat(members.get(1).isInsideRadius2D(GIRAN, 500)).isFalse();
+                    assertThat(gone.getParty().isInDimensionalRift())
+                            .as("the others go on")
+                            .isTrue();
+                });
+            });
+        }
+
+        @Test
+        void jump_shouldLeaveWhereItIs_whoIsStillOnItsWayToTheVillage() {
+            stage(3, (fight, members) -> {
+                final Player gone = members.getFirst();
+                fight.act(() -> gone.teleToLocation(GIRAN));
+
+                jump(fight, members);
+
+                fight.act(() -> assertThat(gone.isInsideRadius2D(GIRAN, 500)).isTrue());
+            });
+        }
+
+        @Test
+        void jump_shouldTakeAlong_whoStillLoadsTheRoomBefore() {
+            stage(3, (fight, members) -> {
+                final Player slow = members.getLast();
+                playAJump(fight);
+                arrive(fight, members.subList(0, 2));
+
+                jump(fight, members);
+
+                fight.act(() -> {
+                    final DimensionalRift rift = slow.getParty().getDimensionalRift();
+                    assertThat(members)
+                            .allMatch(member -> member.isInsideRadius2D(rift.getRoomCoord(rift.getCurrentRoom()), 300));
+                });
+            });
+        }
+
+        @Test
+        void leaveParty_shouldBeAllowed_onlyToWhoHasLeftTheRift() {
+            stage(4, (fight, members) -> {
+                // Not the leader, with whom the party ends.
+                teleport(fight, members.getLast());
+
+                fight.send("member3", LEAVE_PARTY);
+                fight.send("member1", LEAVE_PARTY);
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() ->
+                        assertThat(members).extracting(Player::isInParty).containsExactly(true, true, true, false));
+            });
+        }
+
+        @Test
+        void rift_shouldEnd_whenTooFewAreLeftInside() {
+            stage(2, (fight, members) -> {
+                teleport(fight, members.getFirst());
+
+                fight.act(() -> {
+                    final Player last = members.getLast();
+                    assertThat(last.getParty().isInDimensionalRift()).isFalse();
+                    assertThat(DimensionalRiftManager.getInstance()
+                                    .checkIfInPeaceZone(last.getX(), last.getY(), last.getZ()))
+                            .as("in the waiting room")
+                            .isTrue();
+                });
+            });
+        }
+
+        private void stage(int count, BiConsumer<RecordedFight, List<Player>> scene) {
+            final int shortest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN;
+            final int longest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX;
+            final int spawnDelay = GeneralConfig.RIFT_SPAWN_DELAY;
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                final List<Player> members = new ArrayList<>();
+                try {
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = JUMP_SECONDS;
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_SECONDS;
+                    GeneralConfig.RIFT_SPAWN_DELAY = (int) Duration.ofHours(1).toMillis();
+                    fight.act(() -> {
+                        for (int i = 0; i < count; i++) {
+                            members.add(fight.player("member" + i, PlayerClass.WARRIOR, 1 + 40 * i));
+                        }
+                        final Party party = new Party(members.getFirst(), PartyDistributionType.FINDERS_KEEPERS);
+                        members.getFirst().setParty(party);
+                        members.stream().skip(1).forEach(member -> member.joinParty(party));
+                        new DimensionalRift(party, RECRUITS, FIRST_ROOM);
+                    });
+                    arrive(fight, members);
+
+                    scene.accept(fight, members);
+                } finally {
+                    fight.act(() -> members.stream()
+                            .map(Player::getParty)
+                            .filter(party -> party != null && party.isInDimensionalRift())
+                            .findFirst()
+                            .ifPresent(party -> party.getDimensionalRift().killRift()));
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = shortest;
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = longest;
+                    GeneralConfig.RIFT_SPAWN_DELAY = spawnDelay;
+                }
+            }));
+        }
+
+        private static void teleport(RecordedFight fight, Player member) {
+            fight.act(() -> member.teleToLocation(GIRAN));
+            arrive(fight, List.of(member));
+        }
+
+        /** The room of a boss holds them half as long again. */
+        private static void playAJump(RecordedFight fight) {
+            fight.play(Duration.ofSeconds(JUMP_SECONDS + JUMP_SECONDS / 2 + 1));
+        }
+
+        private static void jump(RecordedFight fight, List<Player> members) {
+            playAJump(fight);
+            arrive(fight, members);
+        }
+
+        /** The client says so when it has loaded the place. */
+        private static void arrive(RecordedFight fight, List<Player> members) {
+            fight.act(() -> members.stream().filter(Player::isTeleporting).forEach(Player::onTeleported));
         }
     }
 
