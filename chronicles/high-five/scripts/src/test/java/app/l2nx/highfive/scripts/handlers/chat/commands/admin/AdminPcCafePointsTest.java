@@ -6,17 +6,19 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -28,6 +30,19 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class AdminPcCafePointsTest {
     private final Player admin = mock(Player.class);
+
+    private final int most = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+
+    @BeforeEach
+    void theAdminHasPoints() {
+        PremiumSystemConfig.PC_CAFE_MAX_POINTS = 100;
+        WorldLoopExtension.runInPass(() -> PcCafePoints.set(admin, 10));
+    }
+
+    @AfterEach
+    void restoreConfig() {
+        PremiumSystemConfig.PC_CAFE_MAX_POINTS = most;
+    }
 
     @Nested
     class OnCommand {
@@ -47,7 +62,8 @@ class AdminPcCafePointsTest {
 
             assertThat(done).isFalse();
             verify(admin).sendSysMessage("The number of points must not be negative.");
-            verify(admin, never()).setPcCafePoints(anyInt());
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> PcCafePoints.of(admin)))
+                    .isEqualTo(10);
         }
     }
 }

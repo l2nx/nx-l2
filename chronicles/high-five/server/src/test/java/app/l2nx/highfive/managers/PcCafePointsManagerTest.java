@@ -5,9 +5,6 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +22,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Ten points for five minutes with premium. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -43,7 +42,7 @@ class PcCafePointsManagerTest {
     private final boolean onlyPremium = PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM;
     private final int rewardTime = PremiumSystemConfig.PC_CAFE_REWARD_TIME;
     private final int maxPoints = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
-    private final int points = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
+    private final int each = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
 
     @BeforeEach
     void setUp() {
@@ -53,9 +52,6 @@ class PcCafePointsManagerTest {
         PremiumSystemConfig.PC_CAFE_REWARD_TIME = (int) PERIOD.toMillis();
         PremiumSystemConfig.PC_CAFE_MAX_POINTS = 200_000;
         PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS = 10;
-        doAnswer(call -> when(player.getPcCafePoints()).thenReturn(call.getArgument(0)))
-                .when(player)
-                .setPcCafePoints(anyInt());
         WorldLoopExtension.runInPass(() -> manager.entered(player));
     }
 
@@ -66,25 +62,39 @@ class PcCafePointsManagerTest {
         PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM = onlyPremium;
         PremiumSystemConfig.PC_CAFE_REWARD_TIME = rewardTime;
         PremiumSystemConfig.PC_CAFE_MAX_POINTS = maxPoints;
-        PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS = points;
+        PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS = each;
+    }
+
+    private int points() {
+        return WorldLoopExtension.callInPass(() -> PcCafePoints.of(player));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"-1, 0", "0, 0", "200, 200", "201, 200"})
+    void set_shouldStayBetweenNoneAndTheMaximum(int count, int expected) {
+        PremiumSystemConfig.PC_CAFE_MAX_POINTS = 200;
+
+        WorldLoopExtension.runInPass(() -> PcCafePoints.set(player, count));
+
+        assertThat(points()).isEqualTo(expected);
     }
 
     @Test
     void points_shouldComeOnceAPeriod_fromTheTimeThePlayerHasPremium() {
         WorldLoopExtension.passAfter(PERIOD);
-        assertThat(player.getPcCafePoints()).isZero();
+        assertThat(points()).isZero();
 
         when(player.hasPremiumStatus()).thenReturn(true);
         WorldLoopExtension.passAfter(PERIOD);
         WorldLoopExtension.passAfter(PERIOD);
 
-        assertThat(player.getPcCafePoints()).isEqualTo(20);
+        assertThat(points()).isEqualTo(20);
     }
 
     @Test
     void points_shouldNotBeAnnounced_whenThePlayerHasTheMost() {
         when(player.hasPremiumStatus()).thenReturn(true);
-        when(player.getPcCafePoints()).thenReturn(200_000);
+        WorldLoopExtension.runInPass(() -> PcCafePoints.set(player, 200_000));
 
         WorldLoopExtension.passAfter(PERIOD);
 
@@ -92,7 +102,7 @@ class PcCafePointsManagerTest {
                 .tell(
                         MessageKey
                                 .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
-        verify(player, never()).setPcCafePoints(anyInt());
+        assertThat(points()).isEqualTo(200_000);
     }
 
     @Test
@@ -103,6 +113,6 @@ class PcCafePointsManagerTest {
         WorldLoopExtension.runInPass(() -> manager.leaving(player));
         WorldLoopExtension.passAfter(PERIOD);
 
-        assertThat(player.getPcCafePoints()).isEqualTo(10);
+        assertThat(points()).isEqualTo(10);
     }
 }
