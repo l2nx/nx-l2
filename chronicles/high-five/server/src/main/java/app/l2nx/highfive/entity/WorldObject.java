@@ -689,7 +689,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     }
 
     /**
-     * 0 is the global instance. Only takes the object out of the views of the old instance: nearly every caller teleports
+     * 0 is the open world. Only takes the object out of the views of the old instance: nearly every caller teleports
      * next, and that shows it in the new one. A caller that does not calls {@link World#updateVisibility}.
      */
     @Override
@@ -701,21 +701,21 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
 
         final Instance newI = InstanceManager.getInstance().getInstance(instanceId);
-        if (newI == null) {
+        if ((newI == null) && (instanceId != 0)) {
             return;
         }
 
         final Instance oldI = InstanceManager.getInstance().getInstance(oldInstanceId);
 
         if (this instanceof Player player) {
-            if ((oldInstanceId > 0) && (oldI != null)) {
+            if (oldI != null) {
                 oldI.removePlayer(objectId);
                 if (oldI.isShowTimer()) {
                     sendInstanceUpdate(oldI, true);
                 }
             }
 
-            if (instanceId > 0) {
+            if (newI != null) {
                 newI.addPlayer(objectId);
                 if (newI.isShowTimer()) {
                     sendInstanceUpdate(newI, false);
@@ -723,11 +723,11 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
             }
         } else if (isNpc()) {
             final Npc npc = asNpc();
-            if ((oldInstanceId > 0) && (oldI != null)) {
+            if (oldI != null) {
                 oldI.removeNpc(npc);
             }
 
-            if (instanceId > 0) {
+            if (newI != null) {
                 newI.addNpc(npc);
             }
         }
