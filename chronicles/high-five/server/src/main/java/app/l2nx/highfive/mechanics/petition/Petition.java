@@ -30,8 +30,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -133,7 +133,7 @@ public class Petition {
             petitioner.setLastPetitionGmId(responder.getObjectId());
             petitioner.tell(
                     MessageKey.THIS_ENDS_THE_GM_PETITION_CONSULTATION_NPLEASE_GIVE_US_FEEDBACK_ON_THE_PETITION_SERVICE);
-            petitioner.sendPacket(PetitionVotePacket.STATIC_PACKET);
+            petitioner.tell(PetitionRatingAsked.INSTANCE);
         }
 
         return PetitionManager.getInstance().completePetition(id);

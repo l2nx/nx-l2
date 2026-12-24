@@ -28,10 +28,8 @@ import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
@@ -80,18 +78,7 @@ public class Wear implements IBypassHandler {
         player.setInventoryBlockingStatus(true);
 
         NpcServices.open(player, NpcService.EQUIPMENT_PREVIEW, npc);
-        final int grade = player.getExpertiseLevel();
-        player.tell(TryOnOffersShown.builder()
-                .listId(buyList.getListId())
-                .adena(player.getAdena())
-                .price(GeneralConfig.WEAR_PRICE)
-                .itemTemplateIds(buyList.getProducts().stream()
-                        .map(Product::getItem)
-                        .filter(item ->
-                                item.isEquipable() && (item.getCrystalType().getLevel() <= grade))
-                        .map(ItemTemplate::getId)
-                        .toList())
-                .build());
+        player.tell(TryOnOffersShown.of(buyList, player.getExpertiseLevel(), player.getAdena()));
     }
 
     @Override
