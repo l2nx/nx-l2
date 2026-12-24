@@ -594,7 +594,8 @@ public class ClanHallAuction {
 
             if (sellerClanId > 0) {
                 final Clan seller = clanOf(sellerClanId);
-                returnItem(seller, highestBidderMaxBid, true);
+                final long price = highestBidderMaxBid;
+                WorldPartition.loop().schedule(() -> returnItem(seller, price, true), 3000, TimeUnit.MILLISECONDS);
                 returnItem(
                         seller,
                         ClanHallTable.getInstance().getAuctionableHallById(id).getLease(),
