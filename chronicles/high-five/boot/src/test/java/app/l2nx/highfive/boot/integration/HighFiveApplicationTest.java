@@ -290,6 +290,7 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
@@ -7339,6 +7340,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("voyages"), file, actual);
             assertThat(byClient(actual)).isEqualTo(byClient(recorded("/voyages/" + file)));
+        }
+
+        @ParameterizedTest
+        @EnumSource(VehicleKind.class)
+        void teleport_shouldTakeThePassengerAlongOnlyWithTheShip(VehicleKind kind) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context, StatScenario::player, 7, fight -> VoyageScenes.teleports(fight, kind)));
         }
 
         /** Random cases with one seed: what is left of everybody is what it was before the damage had one method. */
