@@ -45,7 +45,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.view.VoicePlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.TutorialEnableClientEvent;
+import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import org.apache.commons.lang3.StringUtils;
 
@@ -254,7 +254,7 @@ public class Q00255_Tutorial extends Quest {
             player.removeListenerIf(EventType.ON_CREATURE_ATTACKED, listener -> listener.getOwner() == player);
         }
 
-        player.sendPacket(new TutorialEnableClientEvent(eventStatus));
+        player.tell(new TutorialEventsAwaited(eventStatus));
     }
 
     @Override
