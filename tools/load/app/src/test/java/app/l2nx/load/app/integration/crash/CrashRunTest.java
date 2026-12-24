@@ -354,7 +354,11 @@ class CrashRunTest {
     private ClanScenes growing;
     private CertificateScenes certifying;
     private DeletionScenes deleting;
+    private ErrandScenes errands;
     private int charactersDeleted;
+    /** Each kind at least once. */
+    private boolean errandsDone;
+
     private CurseScenes cursing;
     private SiegeScenes siege;
     private WarScenes territories;
@@ -408,6 +412,7 @@ class CrashRunTest {
         AuctionScenes.write(gameDistribution);
         HallScenes.write(gameDistribution);
         LordScenes.write(gameDistribution);
+        ErrandScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -758,8 +763,9 @@ class CrashRunTest {
             final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
             final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
             final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
+            final ErrandClient dwarf = errands.enter(protocol(servers.loginPort(), servers.serverId()));
             deleting.playTheRest(protocol(servers.loginPort(), servers.serverId()));
-            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept)) {
+            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept, dwarf)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
@@ -811,6 +817,7 @@ class CrashRunTest {
             assertThat(cancelledCertificates)
                     .as("cancellations of certificates")
                     .isPositive();
+            assertThat(errandsDone).as("a teleport, a transfer and a coupon").isTrue();
             assertThat(charactersDeleted)
                     .as("characters deleted, one of them over a kill")
                     .isEqualTo(DeletionScenes.DOOMED.size());
@@ -884,7 +891,8 @@ class CrashRunTest {
                 BadgeClient.NAME,
                 MallClient.NAME,
                 ClanClient.NAME,
-                CertificateClient.NAME));
+                CertificateClient.NAME,
+                ErrandClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -988,6 +996,10 @@ class CrashRunTest {
         connection.commit();
         territories = new WarScenes(loop, connection, random.split());
         territories.store();
+        connection.commit();
+        errands = new ErrandScenes(loop, connection, random.split());
+        errands.store();
+        CommitStream.mark(connection, StreamMark.ERRANDS_STORED);
         connection.commit();
         new LeaseScenes(connection).store();
         connection.commit();
@@ -1235,6 +1247,7 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         certifying.place();
+        errands.place();
         cursing.place();
         siege.place();
         territories.place();
@@ -1316,6 +1329,7 @@ class CrashRunTest {
         final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
         final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
         final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
+        final ErrandClient dwarf = errands.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
@@ -1325,7 +1339,7 @@ class CrashRunTest {
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
         cursing.assertNotBroken();
-        for (TownClient client : List.of(fighter, customer, leader, adept)) {
+        for (TownClient client : List.of(fighter, customer, leader, adept, dwarf)) {
             assertStillThere(client);
         }
         final long killedAtNanos = System.nanoTime();
@@ -1339,6 +1353,7 @@ class CrashRunTest {
         assertOneToldIsStored(loop, customer, mall.stored(), killedAtNanos);
         assertOneToldIsStored(loop, leader, growing.stored(), killedAtNanos);
         assertOneToldIsStored(loop, adept, certifying.stored(), killedAtNanos);
+        assertOneToldIsStored(loop, dwarf, errands.stored(), killedAtNanos);
         // Nobody tells the lord of the seeds that are sold.
         final long income = harvest.seeds() * ManorLaws.SEED_PRICE;
         assertOneToldIsStored(
@@ -3674,6 +3689,7 @@ class CrashRunTest {
         final CertificateLaws certificates = new CertificateLaws();
         final DeletionLaws deletions = new DeletionLaws(DeletionScenes.DOOMED);
         final LeaseLaws leases = new LeaseLaws(LeaseScenes.LEADERS);
+        final ErrandLaws running = new ErrandLaws();
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3684,8 +3700,8 @@ class CrashRunTest {
             war.accept(commit);
             loot.accept(commit);
             laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(
-                            hennas.accept(shopping.accept(deletions.accept(leases.accept(commit))))))))))))));
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(
+                            shopping.accept(deletions.accept(leases.accept(running.accept(commit)))))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3769,6 +3785,16 @@ class CrashRunTest {
         assertThat(deletions.violation()).as("the laws of a deletion").isEmpty();
         charactersDeleted = deletions.deleted();
         log.info("{} characters are deleted", charactersDeleted);
+        assertThat(running.hasBegun())
+                .as("the laws of errands know the beginning")
+                .isTrue();
+        assertThat(running.violation()).as("the laws of errands").isEmpty();
+        errandsDone = running.journeys() > 0 && running.transfers() > 0 && running.exchanges() > 0;
+        log.info(
+                "A dwarf was transferred {} times, commits: {} with a teleport, {} with a coupon",
+                running.transfers(),
+                running.journeys(),
+                running.exchanges());
         assertThat(leases.violation()).as("the laws of functions").isEmpty();
         assertThat(leases.payments()).as("functions paid for").containsOnlyKeys(LeaseScenes.LEADERS.keySet());
         assertThat(leases.unpaid()).as("functions nobody pays for").isEmpty();
