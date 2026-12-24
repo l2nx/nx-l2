@@ -715,7 +715,7 @@ is known to name the harbour as the speaker. No real client confirms any of them
 
 What still was a packet of High Five and is an event or a command for both protocols now (change `nx-l2-28-client-557`): the title and the mount of others, states of NPCs, the pet and its name, the tutorial,
 crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel and the windows of a siege. `BothClientsTest` holds the bytes of each in both protocols. The client packets have one body in both, so
-one decoder serves them (`BoardDecoders`, `DuelDecoders`, `MovieDecoders`, `PetitionDecoders`, `SiegeDecoders`, `TryOnDecoders`); only the end of a film, the surrender and the sieges of fortresses have another number (`D0:58`, `D0:42` and `D0:3C` in `p557`).
+one decoder serves them (`BoardDecoders`, `DuelDecoders`, `MovieDecoders`, `PetitionDecoders`, `SecondaryPasswordDecoders`, `SiegeDecoders`, `TryOnDecoders`); only the end of a film, the surrender, the sieges of fortresses and the second password have another number (`D0:58`, `D0:42`, `D0:3C` and `D0:A9` to `D0:AB` in `p557`).
 Level, SP and karma reach a player with its whole state only.
 What is tried on goes out for the first 19 slots of the paperdoll, under garment to left bracelet, in both protocols: there the packet of High Five ends. The 557 client has more slots, for talismans, the belt and what High
 Five does not know; no merchant lets a player try such a thing on, and how the client wants them is not known.

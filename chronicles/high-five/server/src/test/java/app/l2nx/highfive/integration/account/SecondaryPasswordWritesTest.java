@@ -23,15 +23,18 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
+import app.l2nx.highfive.login.view.SecondaryPasswordSet;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
@@ -43,7 +46,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -89,7 +91,6 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     private final UUID accountId = EntityIds.next();
     private final PasswordHashing hashing = mock(PasswordHashing.class);
     private final LoginService login = mock(LoginService.class);
-    private final AtomicInteger answers = new AtomicInteger();
     private final Client client = new Client();
 
     private MockedStatic<SecondaryAuthData> settings;
@@ -97,12 +98,14 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     private final class Client {
         private final GameClient connection = mock(GameClient.class);
         private final Session session = mock(Session.class);
+        private final RecordingPort port = spy(new RecordingPort());
         private SecondaryPasswordAuth auth;
 
         private Client logIn() {
             when(connection.getAccountId()).thenReturn(accountId);
             when(connection.getAccountName()).thenReturn("account");
             when(connection.session()).thenReturn(session);
+            when(connection.port()).thenReturn(port);
             auth = new SecondaryPasswordAuth(connection);
             return this;
         }
@@ -144,16 +147,16 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     class SavePassword {
         @Test
         void savePassword_shouldStoreAnArgon2HashOffTheLoopAndAnswerOnceStored_whileTheSessionIsHeld() {
-            WorldLoopExtension.runInPass(() -> client.auth.savePassword(PASSWORD, answers::incrementAndGet));
+            WorldLoopExtension.runInPass(() -> client.auth.savePassword(PASSWORD));
             verify(client.session).hold();
             verify(client.session, never()).release();
             verifyNoInteractions(encoder);
-            assertThat(answers).as("answers before the write").hasValue(0);
+            assertThat(client.port.events()).as("answers before the write").isEmpty();
 
             WorldLoopExtension.settle(executor);
 
             verify(client.session).release();
-            assertThat(answers).hasValue(1);
+            assertThat(client.port.events()).containsExactly(new SecondaryPasswordSet(true));
             assertThat(WorldLoopExtension.callInPass(client.auth::passwordExist))
                     .isTrue();
             assertThat(variable("secauth_pwd")).startsWith("{argon2}");
@@ -165,11 +168,11 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
         void savePassword_shouldNotAnswer_whenThePasswordWasStoredMeanwhile() {
             store(WRONG_PASSWORD);
 
-            WorldLoopExtension.runInPass(() -> client.auth.savePassword(PASSWORD, answers::incrementAndGet));
+            WorldLoopExtension.runInPass(() -> client.auth.savePassword(PASSWORD));
             WorldLoopExtension.settle(executor);
 
             verify(client.session).release();
-            assertThat(answers).hasValue(0);
+            assertThat(client.port.events()).containsExactly(new SecondaryPasswordAsked(Need.CREATE));
             assertThat(ARGON2.matches(WRONG_PASSWORD, variable("secauth_pwd"))).isTrue();
         }
     }
@@ -226,8 +229,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             WorldLoopExtension.settle(executor);
 
             verify(login).sendCommand(BAN);
-            verify(second.connection, never()).close(any(ServerPacket.class));
-            verify(client.connection).close(any(Ex2ndPasswordVerify.class));
+            assertThat(second.port.events()).doesNotContain(new SecondaryPasswordChecked(Result.BANNED, MAX_ATTEMPTS));
+            verify(client.port).emitAndClose(new SecondaryPasswordChecked(Result.BANNED, MAX_ATTEMPTS));
             assertThat(variable("secauth_wte")).as("forgotten with the ban").isEqualTo("0");
         }
 
@@ -239,8 +242,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             }
 
             client.check(PASSWORD);
-            WorldLoopExtension.runInPass(
-                    () -> client.auth.changePassword(PASSWORD, WRONG_PASSWORD, answers::incrementAndGet));
+            WorldLoopExtension.runInPass(() -> client.auth.changePassword(PASSWORD, WRONG_PASSWORD));
             WorldLoopExtension.settle(executor);
 
             verify(client.session, times(MAX_ATTEMPTS)).hold();
@@ -288,7 +290,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
 
             assertThat(variables.findContent(accountId, "secauth_wte")).isEmpty();
             verify(client.session).release();
-            verify(client.connection).sendPacket(any(Ex2ndPasswordCheck.class));
+            assertThat(client.port.events()).containsExactly(new SecondaryPasswordAsked(Need.ENTER));
         }
 
         @Test
@@ -321,7 +323,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             final InOrder order = inOrder(client.session);
             order.verify(client.session).hold();
             order.verify(client.session).release();
-            assertThat(answers).hasValue(1);
+            assertThat(client.port.events()).containsExactly(new SecondaryPasswordSet(true));
             assertThat(ARGON2.matches(WRONG_PASSWORD, variable("secauth_pwd"))).isTrue();
             assertThat(variable("secauth_wte")).isEqualTo("0");
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
@@ -331,14 +333,13 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
         void changePassword_shouldCountTheAttemptAndKeepThePassword_whenTheOldOneIsWrong() {
             change("975310");
 
-            assertThat(answers).hasValue(0);
+            assertThat(client.port.events()).containsExactly(new SecondaryPasswordChecked(Result.WRONG, 1));
             assertThat(ARGON2.matches(PASSWORD, variable("secauth_pwd"))).isTrue();
             assertThat(variable("secauth_wte")).isEqualTo("1");
         }
 
         private void change(String oldPassword) {
-            WorldLoopExtension.runInPass(
-                    () -> client.auth.changePassword(oldPassword, WRONG_PASSWORD, answers::incrementAndGet));
+            WorldLoopExtension.runInPass(() -> client.auth.changePassword(oldPassword, WRONG_PASSWORD));
             WorldLoopExtension.settle(executor);
         }
     }
