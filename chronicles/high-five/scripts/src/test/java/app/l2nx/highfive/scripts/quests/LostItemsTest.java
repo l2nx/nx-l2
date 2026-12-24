@@ -39,7 +39,13 @@ import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_Se
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
 import app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal.Q00197_SevenSignsTheSacredBookOfSeal;
+import app.l2nx.highfive.scripts.quests.Q00211_TrialOfTheChallenger.Q00211_TrialOfTheChallenger;
+import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
+import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
 import app.l2nx.highfive.scripts.quests.Q00218_TestimonyOfLife.Q00218_TestimonyOfLife;
+import app.l2nx.highfive.scripts.quests.Q00219_TestimonyOfFate.Q00219_TestimonyOfFate;
+import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
+import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
 import app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper.Q00234_FatesWhisper;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
@@ -96,6 +102,15 @@ class LostItemsTest {
                 new Q00197_SevenSignsTheSacredBookOfSeal(new Quests(), bag, mock(EvilThoughtsFight.class));
         final Script fatesWhisper =
                 new Q00234_FatesWhisper(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script challenger =
+                new Q00211_TrialOfTheChallenger(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script duty = new Q00212_TrialOfDuty(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script trust = new Q00217_TestimonyOfTrust(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script fate = new Q00219_TestimonyOfFate(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script champion = new Q00223_TestOfTheChampion(
+                new Quests(), bag, ScriptPlay.timers(), mock(Spawns.class), mock(NpcAi.class));
+        final Script sagittarius =
+                new Q00224_TestOfSagittarius(new Quests(), bag, ScriptPlay.timers(), mock(Spawns.class));
         return List.of(
                 Arguments.of(new Q00006_StepIntoTheFuture(new TravelerPassCourse(new Quests(), bag)), 2, 30033, 7571),
                 Arguments.of(new Q00007_ATripBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30148, 7572),
@@ -154,6 +169,67 @@ class LostItemsTest {
                 Arguments.of(secretRitual, 4, 30289, 13823),
                 Arguments.of(sacredBook, 6, 32596, 13829),
                 Arguments.of(fatesWhisper, 10, 30833, 4671),
+                Arguments.of(challenger, 3, 30644, 2628),
+                Arguments.of(duty, 7, 30654, 2636),
+                Arguments.of(duty, 8, 30654, 2636),
+                Arguments.of(duty, 7, 30654, 2639),
+                Arguments.of(duty, 8, 30654, 2639),
+                Arguments.of(duty, 13, 30655, 2640),
+                Arguments.of(duty, 16, 30116, 2642),
+                Arguments.of(duty, 17, 30311, 2646),
+                Arguments.of(duty, 18, 30116, 2634),
+                Arguments.of(trust, 1, 30191, 2735),
+                Arguments.of(trust, 1, 30191, 2736),
+                Arguments.of(trust, 2, 30191, 2736),
+                Arguments.of(trust, 3, 30191, 2736),
+                Arguments.of(trust, 4, 30191, 2736),
+                Arguments.of(trust, 4, 30154, 2741),
+                Arguments.of(trust, 5, 30154, 2741),
+                Arguments.of(trust, 6, 30154, 2741),
+                Arguments.of(trust, 7, 30154, 2741),
+                Arguments.of(trust, 8, 30154, 2741),
+                Arguments.of(trust, 9, 30154, 2741),
+                Arguments.of(trust, 5, 30358, 2748),
+                Arguments.of(trust, 9, 30358, 2740),
+                Arguments.of(trust, 10, 30191, 2739),
+                Arguments.of(trust, 11, 30191, 2739),
+                Arguments.of(trust, 12, 30657, 2738),
+                Arguments.of(trust, 12, 30657, 2737),
+                Arguments.of(trust, 13, 30657, 2737),
+                Arguments.of(trust, 14, 30657, 2737),
+                Arguments.of(trust, 15, 30657, 2737),
+                Arguments.of(trust, 16, 30657, 2737),
+                Arguments.of(trust, 17, 30657, 2737),
+                Arguments.of(trust, 13, 30565, 2757),
+                Arguments.of(trust, 17, 30565, 2743),
+                Arguments.of(trust, 18, 30565, 2743),
+                Arguments.of(trust, 19, 30565, 2743),
+                Arguments.of(trust, 20, 30565, 2743),
+                Arguments.of(trust, 21, 30565, 2743),
+                Arguments.of(trust, 22, 30565, 2743),
+                Arguments.of(trust, 18, 30531, 2759),
+                Arguments.of(trust, 22, 30531, 2742),
+                Arguments.of(trust, 23, 30191, 2744),
+                Arguments.of(fate, 1, 30476, 3173),
+                Arguments.of(fate, 5, 30614, 3176),
+                Arguments.of(fate, 8, 30463, 3183),
+                Arguments.of(fate, 9, 30614, 3184),
+                Arguments.of(fate, 11, 30476, 3185),
+                Arguments.of(fate, 12, 30114, 3186),
+                Arguments.of(fate, 13, 30210, 3187),
+                Arguments.of(fate, 15, 30476, 3189),
+                Arguments.of(fate, 16, 30358, 3191),
+                Arguments.of(fate, 18, 30419, 3202),
+                Arguments.of(champion, 1, 30624, 3277),
+                Arguments.of(champion, 4, 30625, 3278),
+                Arguments.of(champion, 5, 30624, 3280),
+                Arguments.of(champion, 8, 30093, 3282),
+                Arguments.of(champion, 9, 30624, 3283),
+                Arguments.of(champion, 14, 30196, 3286),
+                Arguments.of(sagittarius, 1, 30702, 3294),
+                Arguments.of(sagittarius, 2, 30626, 3295),
+                Arguments.of(sagittarius, 5, 30626, 3296),
+                Arguments.of(sagittarius, 9, 30626, 3297),
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
