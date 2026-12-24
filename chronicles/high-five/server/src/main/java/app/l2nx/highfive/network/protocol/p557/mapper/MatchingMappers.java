@@ -51,7 +51,7 @@ final class MatchingMappers implements P557Table {
                 shared(
                                 RoomsListed.class,
                                 event -> new SListPartyWaiting(
-                                        event.total(),
+                                        event.page(),
                                         event.rooms().stream()
                                                 .map(MatchingMappers::row)
                                                 .toList()))

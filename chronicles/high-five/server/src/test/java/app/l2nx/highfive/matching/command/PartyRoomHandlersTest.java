@@ -231,6 +231,15 @@ class PartyRoomHandlersTest {
     }
 
     @Test
+    void list_shouldNameThePageThatWasAsked_sinceTheClientCountsOnFromIt() {
+        final ListPartyRoomsHandler handler = new ListPartyRoomsHandler(rooms, seekers);
+
+        run(() -> handler.handle(outsider, new ListPartyRooms(2, RoomSearch.ALL)));
+
+        assertThat(players.told(outsider)).containsExactly(new RoomsListed(2, List.of()));
+    }
+
+    @Test
     void list_shouldShowTheOwnRoom_orThePage_andAddOnlyWhoHasNoParty() {
         final ListPartyRoomsHandler handler = new ListPartyRoomsHandler(rooms, seekers);
         final Player leader = players.enter("Erin", 50);
@@ -242,7 +251,7 @@ class PartyRoomHandlersTest {
 
         assertThat(players.told(member)).last().isInstanceOf(RoomMembersShown.class);
         assertThat(players.told(outsider)).singleElement().isInstanceOfSatisfying(RoomsListed.class, listed -> {
-            assertThat(listed.total()).isOne();
+            assertThat(listed.page()).isOne();
             assertThat(listed.rooms().getFirst().members()).hasSize(3);
         });
         assertThat(players.told(leader)).singleElement().isInstanceOf(RoomsListed.class);

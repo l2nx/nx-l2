@@ -10,7 +10,7 @@ import java.util.List;
 import lombok.Builder;
 
 /** One page of the party matching rooms. No real client confirms it. */
-public record SListPartyWaiting(int total, List<Room> rooms) implements WirePacket {
+public record SListPartyWaiting(int page, List<Room> rooms) implements WirePacket {
     public SListPartyWaiting {
         rooms = List.copyOf(rooms);
     }
@@ -35,7 +35,7 @@ public record SListPartyWaiting(int total, List<Room> rooms) implements WirePack
     @Override
     public void write(ByteBuf out) {
         out.writeByte(0x9C);
-        out.writeIntLE(total);
+        out.writeIntLE(page);
         out.writeIntLE(rooms.size());
         for (Room room : rooms) {
             out.writeIntLE(room.id());

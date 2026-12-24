@@ -50,7 +50,7 @@ class ListPartyRoomsHandler implements ContextCommandHandler<Player, ListPartyRo
         if (party == null) {
             seekers.add(player);
         }
-        player.tell(
-                RoomWindows.rooms(rooms.page(command.page(), command.search().by(player))));
+        player.tell(RoomWindows.rooms(
+                command.page(), rooms.page(command.page(), command.search().by(player))));
     }
 }

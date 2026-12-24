@@ -50,9 +50,9 @@ public final class RoomWindows {
         return new RoomMemberChanged(change, member(room, member));
     }
 
-    public static RoomsListed rooms(Page<MatchingRoom> page) {
+    public static RoomsListed rooms(int page, Page<MatchingRoom> rooms) {
         return new RoomsListed(
-                page.total(), page.rows().stream().map(RoomWindows::row).toList());
+                Math.max(page, 1), rooms.rows().stream().map(RoomWindows::row).toList());
     }
 
     public static SeekersListed seekers(Page<Player> page) {
