@@ -363,6 +363,7 @@ other and checks that no crash loses or doubles one
 | `BadgeClient` | takes the badges for a territory war, at any moment around the kill | `BadgeLaws`: either the points or what is given for them |
 | `SiegeScenes` | one castle siege over four servers: a gate falls and a headquarters stands, the castle changes hands, the siege ends; a kill after each, the last one during the commit of the end | `SiegeLaws`: one end with one reward and one new date, and what has fallen stays down until then |
 | `WarScenes` | one territory war over four servers: its begin, a gate, a catapult and an outpost, its end; a kill after each, the last one during the commit of the end | `TerritoryLaws`: one begin and one end, what has fallen stays down and the counters stay until then, and nothing of the war is left after it |
+| `FortScenes` | one siege of a fortress and one war of the flags in a clan hall over four servers: a gate falls, a headquarters stands and a clan is out; the fortress is won, then the war runs out of time; a kill after each, two of them during the commit of an end | `FortSiegeLaws`, `FlagWarLaws`: one begin and one end, the owner changes only with it, what has fallen stays down, what stands stays until then, and who is out stays out |
 | two pets | die with items; one owner is back in time, the other is not | exactly what they had before |
 
 - Whether a character is in the game is checked in the database too, and who has no store any more stands up.
