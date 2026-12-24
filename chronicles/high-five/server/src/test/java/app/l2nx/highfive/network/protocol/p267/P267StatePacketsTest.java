@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,8 +30,10 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.view.PartyMemberChanged;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.HealthShown;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -43,7 +46,9 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -112,6 +117,37 @@ class P267StatePacketsTest {
 
             verify(crowded ? whole : all).legacy(any(StatusUpdate.class));
             verify(crowded ? all : whole, never()).legacy(any());
+        }
+    }
+
+    @Nested
+    class RelationToViewers {
+        private final Player player = mock(Player.class);
+
+        @ParameterizedTest(name = "together with {0}")
+        @EnumSource(
+                value = StateChange.class,
+                names = {"RELATION_TO_VIEWERS", "SPEED", "APPEARANCE"})
+        void send_shouldAskTheViewersOnce_whateverElseHasChanged(StateChange other) {
+            when(player.controller()).thenReturn(player);
+
+            try (MockedStatic<RelationUpdates> relations = mockStatic(RelationUpdates.class)) {
+                WorldLoopExtension.runInPass(
+                        () -> packets.send(player, EnumSet.of(StateChange.RELATION_TO_VIEWERS, other)));
+
+                relations.verify(() -> RelationUpdates.tellViewersIfChanged(player));
+            }
+        }
+
+        @Test
+        void send_shouldNotShowThePlayerAnew() {
+            when(player.controller()).thenReturn(player);
+
+            try (MockedStatic<RelationUpdates> _ = mockStatic(RelationUpdates.class)) {
+                WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.RELATION_TO_VIEWERS)));
+            }
+
+            verify(player, never()).forEachViewerPort(any());
         }
     }
 

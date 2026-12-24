@@ -54,6 +54,15 @@ public final class RelationUpdates {
         WorldPartition.loop().execute(() -> viewers.forEach(RelationUpdates::tellOfItsTarget));
     }
 
+    /**
+     * What the player is to others has changed, and each of its viewers may see it. It is told in its turn, those whose answer is
+     * another one now. What the player itself sees changed belongs to {@link #changedFor}.
+     */
+    public static void changedToViewers(Player shown) {
+        WorldPartition.assertOwner();
+        Replication.markChanged(shown, StateChange.RELATION_TO_VIEWERS);
+    }
+
     /** The answer may still wait for its turn since a siege began, and a click is about to use it. */
     public static void tellOfItsTarget(Player viewer) {
         WorldPartition.assertOwner();
