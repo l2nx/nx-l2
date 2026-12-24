@@ -39,6 +39,7 @@ public final class Helm {
     private int handle = IdManager.getInstance().getNextId();
     private Player captain;
     private int fuel;
+    private boolean summonPaid;
 
     public Helm(int clanId) {
         this.clanId = clanId;
@@ -80,6 +81,17 @@ public final class Helm {
     public void setFuel(int fuel) {
         WorldPartition.assertOwner();
         this.fuel = Math.clamp(fuel, 0, MAX_FUEL);
+    }
+
+    /** From the payment until the airship is put away, also over a restart of the server, which takes the airship away. */
+    public boolean isSummonPaid() {
+        WorldPartition.assertOwner();
+        return summonPaid;
+    }
+
+    public void setSummonPaid(boolean summonPaid) {
+        WorldPartition.assertOwner();
+        this.summonPaid = summonPaid;
     }
 
     /** Whether the player steers the airship it is on. */

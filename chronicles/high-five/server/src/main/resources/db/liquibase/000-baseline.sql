@@ -1402,8 +1402,10 @@ CREATE TABLE underground_coliseum_best_teams (
 CREATE INDEX underground_coliseum_best_teams_leader_idx ON underground_coliseum_best_teams (leader_character_id);
 
 CREATE TABLE airships (
-    clan_id uuid    PRIMARY KEY REFERENCES clans (id) ON DELETE CASCADE,
-    fuel    integer NOT NULL CHECK (fuel >= 0)
+    clan_id     uuid    PRIMARY KEY REFERENCES clans (id) ON DELETE CASCADE,
+    fuel        integer NOT NULL CHECK (fuel >= 0),
+    -- While its airship is out. True at a start of the server: the clan summons the next one without paying.
+    summon_paid boolean NOT NULL DEFAULT false
 );
 
 -- Cycles: characters.clan_id and clan_hall_auction_bids.clan_id reference clans, so these are added after both exist.

@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -157,6 +158,7 @@ import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vitality.Vitality;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
@@ -1068,6 +1070,21 @@ class PlayerLoadTest {
 
             assertThat(actual.get(1)).isEqualTo(new Location(10, 20, 30));
             assertThat(actual.getFirst()).isEqualTo(actual.getLast()).isNotEqualTo(actual.get(1));
+        }
+
+        @Test
+        void characterRow_shouldPutAPassengerAshore() {
+            final Location actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                final Vehicle airship = new Vehicle(VehicleKind.AIRSHIP);
+                airship.setOustLoc(new Location(10, 20, 30));
+                try (MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS)) {
+                    ships.when(() -> Vehicle.of(player)).thenReturn(airship);
+                    return placeOf(player.characterRow());
+                }
+            });
+
+            assertThat(actual).isEqualTo(new Location(10, 20, 30));
         }
 
         private static Location placeOf(CharacterEntity row) {
