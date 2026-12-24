@@ -18,10 +18,8 @@ import java.util.function.Consumer;
 /** Who of the very many viewers of one player sees it whole, and who has its current appearance. */
 @SingleWriter
 public final class Crowd {
-    // Each by the number of a viewer.
-    private final BitSet viewers = new BitSet();
+    // By the numbers of the viewers.
     private final BitSet upToDate = new BitSet();
-    private final BitSet seesWhole = new BitSet();
     // Whom the player or its summon has attacked, with the game time of the last attack.
     private final Reference2LongOpenHashMap<Player> victims = new Reference2LongOpenHashMap<>();
     private final Viewers all;
@@ -44,24 +42,15 @@ public final class Crowd {
                 ? Shape.of(player)
                 : null;
         // Until now everybody got everything.
-        all.forEach(this::add);
-    }
-
-    void collectViewers(BitSet numbers) {
-        numbers.or(viewers);
+        appearanceSentToAll();
     }
 
     void add(Player viewer) {
-        final int number = viewer.clientView().number();
-        viewers.set(number);
-        upToDate.set(number);
+        upToDate.set(viewer.clientView().number());
     }
 
     void remove(Player viewer) {
-        final int number = viewer.clientView().number();
-        viewers.clear(number);
-        upToDate.clear(number);
-        seesWhole.clear(number);
+        upToDate.clear(viewer.clientView().number());
         victims.removeLong(viewer);
         if (whole != null) {
             whole.remove(viewer, viewer.clientView().lane());
@@ -69,10 +58,7 @@ public final class Crowd {
     }
 
     void takeOut(Parting parting) {
-        final BitSet gone = parting.numbers();
-        viewers.andNot(gone);
-        upToDate.andNot(gone);
-        seesWhole.andNot(gone);
+        upToDate.andNot(parting.numbers());
         victims.keySet().removeIf(parting::includes);
         if (whole != null) {
             whole.takeOut(parting);
@@ -81,24 +67,25 @@ public final class Crowd {
 
     public boolean isSeenBy(Player viewer) {
         WorldPartition.assertOwner();
-        final int number = viewer.clientView().number();
-        return number >= 0 && viewers.get(number);
+        return all.includes(viewer);
     }
 
     /** @param chosen viewers only, each once */
     public void choose(Iterable<Player> chosen) {
         WorldPartition.assertOwner();
-        final BitSet next = new BitSet(viewers.length());
+        final BitSet next = new BitSet();
         for (Player viewer : chosen) {
             next.set(viewer.clientView().number());
         }
         // A crowd that stands still keeps its groups, and the port each has made for its broadcasts.
-        if (whole != null && next.equals(seesWhole)) {
-            return;
+        if (whole != null) {
+            final BitSet now = new BitSet();
+            whole.collectNumbers(now);
+            if (now.equals(next)) {
+                return;
+            }
         }
         whole = Viewers.of(chosen);
-        seesWhole.clear();
-        seesWhole.or(next);
     }
 
     /**
@@ -112,16 +99,13 @@ public final class Crowd {
             return false;
         }
         whole.add(viewer, viewer.clientView().lane());
-        seesWhole.set(viewer.clientView().number());
         return catchUp(viewer);
     }
 
     /** Has the player in view, but does not see it whole. */
     public boolean isFar(Player viewer) {
         WorldPartition.assertOwner();
-        return whole != null
-                && isSeenBy(viewer)
-                && !seesWhole.get(viewer.clientView().number());
+        return whole != null && isSeenBy(viewer) && !whole.includes(viewer);
     }
 
     public void attacked(Player victim, long now) {
@@ -156,7 +140,7 @@ public final class Crowd {
     }
 
     void appearanceSentToAll() {
-        upToDate.or(viewers);
+        all.collectNumbers(upToDate);
     }
 
     /** The appearance has changed, and those who see the player whole are being told. */
