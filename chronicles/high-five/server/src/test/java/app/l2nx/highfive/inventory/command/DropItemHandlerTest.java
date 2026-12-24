@@ -4,21 +4,29 @@
  */
 package app.l2nx.highfive.inventory.command;
 
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.type.EtcItemType;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.PlayerInventory;
@@ -32,6 +40,8 @@ import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,15 +49,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GeneralConfig")
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class DropItemHandlerTest {
     private static final int HANDLE = 7;
     private static final int ARROW_ID = 17;
+    private static final int PLACE_Z = 3;
 
     private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
     private final MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
@@ -57,16 +73,20 @@ class DropItemHandlerTest {
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
     private final Item arrows = mock(Item.class);
+    private final EtcItem template = mock(EtcItem.class);
+    private final FloodProtectors limits = mock(FloodProtectors.class);
+    private final AccessLevel access = mock(AccessLevel.class);
     private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
+    private final boolean jailed = GeneralConfig.JAIL_DISABLE_TRANSACTION;
+    private final boolean restricted = GeneralConfig.GM_TRADE_RESTRICTED_ITEMS;
+    private final int protection = PlayerConfig.PLAYER_SPAWN_PROTECTION;
 
     @BeforeEach
     void setUp() {
         GeneralConfig.ALLOW_DISCARDITEM = true;
         final GameClient client = mock(GameClient.class);
-        final FloodProtectors limits = mock(FloodProtectors.class);
         when(limits.canDropItem()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
-        final AccessLevel access = mock(AccessLevel.class);
         when(access.allowTransaction()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(access);
         when(player.getClient()).thenReturn(client);
@@ -77,7 +97,7 @@ class DropItemHandlerTest {
         when(arrows.getCount()).thenReturn(10L);
         when(arrows.isStackable()).thenReturn(true);
         when(arrows.isDropable()).thenReturn(true);
-        when(arrows.getTemplate()).thenReturn(mock(EtcItem.class));
+        when(arrows.getTemplate()).thenReturn(template);
         when(inventory.getItemByObjectId(HANDLE)).thenReturn(arrows);
         when(inventory.getInventoryItemCount(ARROW_ID, -1)).thenReturn(10L);
         when(inventory.canManipulateWithItemId(ARROW_ID)).thenReturn(true);
@@ -86,6 +106,9 @@ class DropItemHandlerTest {
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
+        GeneralConfig.JAIL_DISABLE_TRANSACTION = jailed;
+        GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = restricted;
+        PlayerConfig.PLAYER_SPAWN_PROTECTION = protection;
         List.of(exchanges, stores, angling, punishments, ground).forEach(MockedStatic::close);
     }
 
@@ -93,7 +116,7 @@ class DropItemHandlerTest {
     void handle_shouldDropTheItemWhereThePlayerPutsIt() {
         drop(4);
 
-        ground.verify(() -> GroundItems.put(player, arrows, 4, 1, 2, 3));
+        ground.verify(() -> GroundItems.put(player, arrows, 4, 1, 2, PLACE_Z));
     }
 
     @Test
@@ -132,6 +155,135 @@ class DropItemHandlerTest {
         assertNothingDropped();
     }
 
+    static Stream<Arguments> refusals() {
+        return Stream.of(
+                refusal("the player is dead", test -> when(test.player.isDead()).thenReturn(true)),
+                refusal(
+                        "another drop was a moment ago",
+                        test -> when(test.limits.canDropItem()).thenReturn(false)),
+                refusal(
+                        "the place is 51 below",
+                        test -> when(test.player.getZ()).thenReturn(PLACE_Z + 51)),
+                refusal("the server lets nobody discard", _ -> GeneralConfig.ALLOW_DISCARDITEM = false),
+                refusal(
+                        "the item is bound to its owner",
+                        test -> when(test.arrows.isDropable()).thenReturn(false)),
+                refusal(
+                        "it is a quest item",
+                        test -> when(test.arrows.isQuestItem()).thenReturn(true)),
+                refusal(
+                        "it is a quest item by its second type",
+                        test -> when(test.template.getType2()).thenReturn(ItemTemplate.TYPE2_QUEST)),
+                refusal(
+                        "it is in another transaction",
+                        test -> when(test.player.validateItemManipulation(HANDLE, ItemProcessType.DROP))
+                                .thenReturn(false)),
+                refusal("it is the collar of a pet that carries something", test -> {
+                    when(test.arrows.getItemType()).thenReturn(EtcItemType.PET_COLLAR);
+                    when(test.player.havePetInvItems()).thenReturn(true);
+                }),
+                refusal(
+                        "nothing may be dropped in the zone",
+                        test -> when(test.player.isInsideZone(ZoneId.NO_ITEM_DROP))
+                                .thenReturn(true)),
+                refusal("the player is still protected after a teleport", test -> {
+                    PlayerConfig.PLAYER_SPAWN_PROTECTION = 5;
+                    when(test.player.isInvul()).thenReturn(true);
+                }),
+                refusal("the player is in jail", test -> {
+                    GeneralConfig.JAIL_DISABLE_TRANSACTION = true;
+                    when(test.player.isJailed()).thenReturn(true);
+                }),
+                refusal(
+                        "the access level allows no transaction",
+                        test -> when(test.access.allowTransaction()).thenReturn(false)),
+                refusal(
+                        "an exchange is open",
+                        test -> test.exchanges
+                                .when(() -> Exchanges.isOpen(test.player))
+                                .thenReturn(true)),
+                refusal(
+                        "a store is open",
+                        test -> test.stores
+                                .when(() -> PrivateStores.isOpen(test.player))
+                                .thenReturn(true)),
+                refusal(
+                        "the player fishes",
+                        test -> test.angling
+                                .when(() -> Angling.isFishing(test.player))
+                                .thenReturn(true)),
+                refusal("the player flies", test -> when(test.player.isFlying()).thenReturn(true)),
+                refusal(
+                        "the bag is locked for the item",
+                        test -> when(test.inventory.canManipulateWithItemId(ARROW_ID))
+                                .thenReturn(false)));
+    }
+
+    private static Arguments refusal(String name, Consumer<DropItemHandlerTest> given) {
+        return arguments(named(name, given));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refusals")
+    void handle_shouldKeepTheItem(Consumer<DropItemHandlerTest> given) {
+        given.accept(this);
+
+        drop(4);
+
+        assertNothingDropped();
+        verify(inventory, never()).unEquipItemInSlotAndRecord(anyInt());
+    }
+
+    /** Without the last ones the skill would be cast for nothing. */
+    @Test
+    void handle_shouldRefuse_whileASkillOfThePlayerIsCast() {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(1_177);
+        when(player.getKnownSkill(1_177)).thenReturn(skill);
+        WorldLoopExtension.runInPass(() -> Casts.waitFor(player, skill, 1_000, () -> {}));
+
+        drop(4);
+
+        assertNothingDropped();
+    }
+
+    @Test
+    void handle_shouldPunishTwoOfAnItemThatDoesNotStack() {
+        when(arrows.isStackable()).thenReturn(false);
+
+        drop(2);
+
+        punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(eq(player), anyString(), any()));
+        assertNothingDropped();
+    }
+
+    @Test
+    void handle_shouldTakeTheItemOffFirst_whenItIsWorn() {
+        final Item shield = mock(Item.class);
+        when(arrows.isEquipped()).thenReturn(true);
+        when(arrows.getLocationSlot()).thenReturn(5);
+        when(inventory.unEquipItemInSlotAndRecord(5)).thenReturn(List.of(arrows, shield));
+
+        drop(10);
+
+        verify(arrows).unChargeAllShots();
+        verify(shield).unChargeAllShots();
+        ground.verify(() -> GroundItems.put(player, arrows, 10, 1, 2, PLACE_Z));
+    }
+
+    /** With the setting on; a player never may. */
+    @ParameterizedTest(name = "a game master: {0}, the setting: {1}")
+    @CsvSource({"true,true,true", "true,false,false", "false,true,false"})
+    void handle_shouldLetAGameMasterDropABoundItem(boolean gameMaster, boolean lifted, boolean dropped) {
+        GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = lifted;
+        when(player.isGM()).thenReturn(gameMaster);
+        when(arrows.isDropable()).thenReturn(false);
+
+        drop(4);
+
+        ground.verify(() -> GroundItems.put(player, arrows, 4, 1, 2, PLACE_Z), times(dropped ? 1 : 0));
+    }
+
     private void assertKept(MessageKey expected) {
         verify(player).tell(expected);
         assertNothingDropped();
@@ -147,7 +299,7 @@ class DropItemHandlerTest {
                 .count(count)
                 .x(1)
                 .y(2)
-                .z(3)
+                .z(PLACE_Z)
                 .build();
         WorldLoopExtension.runInPass(() -> new DropItemHandler().handle(player, command));
     }
