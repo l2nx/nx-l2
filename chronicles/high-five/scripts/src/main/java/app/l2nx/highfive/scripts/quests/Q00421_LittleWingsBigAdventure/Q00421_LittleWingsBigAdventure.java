@@ -47,6 +47,8 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
     private static final int CRONOS = 30610;
     private static final int MIMYU = 30747;
 
+    private static final String FLUTE = "fluteId";
+
     // Items
     private static final int DRAGONFLUTE_OF_WIND = 3500;
     private static final int DRAGONFLUTE_OF_STAR = 3501;
@@ -136,7 +138,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                         } else {
                             qs.startQuest();
                             qs.setMemoState(100);
-                            qs.set("fluteObjectId", flute.getObjectId());
+                            qs.set(FLUTE, flute.getPersistentId().toString());
                             htmltext = event;
                         }
                     } else {
@@ -149,7 +151,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                 final Summon summon = player.getSummon();
                 if (summon == null) {
                     htmltext = "30747-02.html";
-                } else if (summon.getControlObjectId() != qs.getInt("fluteObjectId")) {
+                } else if (!isCalledByTheFlute(qs, summon)) {
                     htmltext = "30747-03.html";
                 } else {
                     htmltext = event;
@@ -160,7 +162,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                 final Summon summon = player.getSummon();
                 if (summon == null) {
                     htmltext = "30747-06.html";
-                } else if (summon.getControlObjectId() != qs.getInt("fluteObjectId")) {
+                } else if (!isCalledByTheFlute(qs, summon)) {
                     htmltext = "30747-06.html";
                 } else {
                     giveItems(player, FAIRY_LEAF, 4);
@@ -230,7 +232,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                         final Summon summon = talker.getSummon();
                         if (summon == null) {
                             htmltext = "30747-02.html";
-                        } else if (summon.getControlObjectId() != qs.getInt("fluteObjectId")) {
+                        } else if (!isCalledByTheFlute(qs, summon)) {
                             htmltext = "30747-03.html";
                         } else {
                             htmltext = "30747-04.html";
@@ -265,7 +267,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                             final Summon summon = talker.getSummon();
                             if (summon == null) {
                                 htmltext = "30747-12.html";
-                            } else if (summon.getControlObjectId() == qs.getInt("fluteObjectId")) {
+                            } else if (isCalledByTheFlute(qs, summon)) {
                                 qs.setMemoState(16);
                                 htmltext = "30747-13.html";
                             } else {
@@ -285,7 +287,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                                     htmltext = "30747-17.html";
                                 } else if (fluteCount == 1) {
                                     final Item flute = getFlute(talker);
-                                    if (flute.getObjectId() == qs.getInt("fluteObjectId")) {
+                                    if (qs.remembers(FLUTE, flute.getPersistentId())) {
                                         // TODO what if the hatchling has items in his inventory?
                                         // Should they be transfered to the strider or given to the player?
                                         switch (flute.getId()) {
@@ -333,7 +335,7 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
             if (isSummon) {
                 final NpcData data = NPC_DATA.get(npc.getId());
                 if ((qs.getMemoState() % data.memoStateMod) < data.memoStateValue) {
-                    if (attacker.getSummon().getControlObjectId() == qs.getInt("fluteObjectId")) {
+                    if (isCalledByTheFlute(qs, attacker.getSummon())) {
                         final int hits = qs.getInt("hits") + 1;
                         qs.set("hits", hits);
                         if (hits < data.minHits) {
@@ -400,6 +402,11 @@ public class Q00421_LittleWingsBigAdventure extends Quest {
                 npc.getAI().setIntentionAttack(killer);
             }
         }
+    }
+
+    private static boolean isCalledByTheFlute(QuestState qs, Summon hatchling) {
+        final Item flute = qs.getPlayer().getInventory().getItemByObjectId(hatchling.getControlObjectId());
+        return (flute != null) && qs.remembers(FLUTE, flute.getPersistentId());
     }
 
     private static Item getFlute(Player player) {

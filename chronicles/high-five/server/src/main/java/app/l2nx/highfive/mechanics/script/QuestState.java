@@ -32,6 +32,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -357,6 +358,17 @@ public class QuestState {
         }
 
         return vars.get(variable);
+    }
+
+    /**
+     * Whether the variable names this character or item. While it names nobody, as after a restart from a version that
+     * wrote a handle under another name, the first one asked about is remembered.
+     */
+    public boolean remembers(String variable, UUID id) {
+        if (!isSet(variable)) {
+            set(variable, id.toString());
+        }
+        return id.toString().equals(get(variable));
     }
 
     /**

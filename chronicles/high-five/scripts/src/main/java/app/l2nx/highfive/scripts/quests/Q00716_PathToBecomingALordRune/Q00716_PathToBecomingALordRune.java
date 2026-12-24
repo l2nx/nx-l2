@@ -45,6 +45,8 @@ import java.util.List;
  * @author Sacrifice
  */
 public class Q00716_PathToBecomingALordRune extends Quest {
+    private static final String CONFIDANT = "confidantId";
+
     private static final int FREDERICK = 35509;
     private static final int AGRIPEL = 31348;
     private static final int INNOCENTIN = 31328;
@@ -94,7 +96,7 @@ public class Q00716_PathToBecomingALordRune extends Quest {
             case "35509-08.html": {
                 castleOwner
                         .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                        .set("confidant", String.valueOf(qs.getPlayer().getObjectId()));
+                        .set(CONFIDANT, player.getCharacterId().toString());
                 castleOwner
                         .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
                         .setCond(5);
@@ -245,9 +247,8 @@ public class Q00716_PathToBecomingALordRune extends Quest {
                                     .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
                                     .isCond(5))) {
                         if (castleOwner
-                                        .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
-                                        .getInt("confidant")
-                                == qs.getPlayer().getObjectId()) {
+                                .getQuestState(Q00716_PathToBecomingALordRune.class.getSimpleName())
+                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
                             htmltext = "31328-01.html";
                         } else {
                             htmltext = "31328-00.html";
