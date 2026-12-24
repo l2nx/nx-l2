@@ -6,6 +6,7 @@ package app.l2nx.highfive.item.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.PremiumItems;
 import java.util.List;
 import lombok.Builder;
 
@@ -18,7 +19,7 @@ public record PremiumItemsShown(int ownerHandle, List<Row> rows) implements View
     public static PremiumItemsShown of(Player player) {
         return new PremiumItemsShown(
                 player.getObjectId(),
-                player.getPremiumItemList().entrySet().stream()
+                PremiumItems.of(player).entrySet().stream()
                         .map(entry -> Row.builder()
                                 .number(entry.getKey())
                                 .itemTemplateId(entry.getValue().getItemId())

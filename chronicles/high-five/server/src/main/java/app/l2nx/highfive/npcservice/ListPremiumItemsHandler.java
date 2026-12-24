@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogActionHandler;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
 import app.l2nx.highfive.message.MessageKey;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,7 @@ class ListPremiumItemsHandler implements DialogActionHandler<ListPremiumItems> {
 
     @Override
     public void follow(Player player, Npc npc, ListPremiumItems action, String input) {
-        if (!player.hasPremiumItems()) {
+        if (!PremiumItems.hasAny(player)) {
             player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
             return;
         }
