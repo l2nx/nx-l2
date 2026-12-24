@@ -81,7 +81,7 @@ class AbstractOlympiadGameTest {
         }
 
         private Player fighter(int objectId) {
-            final Player player = player(GAME);
+            final Player player = player();
             when(player.getObjectId()).thenReturn(objectId);
             when(player.isOnline()).thenReturn(true);
             final ClientPort port = mock(ClientPort.class);

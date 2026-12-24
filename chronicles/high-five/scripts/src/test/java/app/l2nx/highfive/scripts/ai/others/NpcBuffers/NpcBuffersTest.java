@@ -30,6 +30,7 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.Neighbours;
 import app.l2nx.highfive.world.casting.Casting;
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,7 +114,7 @@ class NpcBuffersTest {
 
         play.pass(PERIOD);
 
-        verify(casting, never()).strike(any(), any(), any());
+        verify(casting, never()).strikeEach(any(), any());
     }
 
     @Test
@@ -144,6 +145,6 @@ class NpcBuffersTest {
     }
 
     private void assertBuffs(int count) {
-        verify(casting, times(count)).strike(eq(owner), eq(owner), any(SkillHolder.class));
+        verify(casting, times(count)).strikeEach(eq(List.of(owner)), any(SkillHolder.class));
     }
 }
