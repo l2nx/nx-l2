@@ -15,7 +15,10 @@ import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Runs code of a script on a date that outlives a restart, such as the return of a raid boss. */
+/**
+ * Runs code of a script once, on a date that outlives a restart, such as the return of a raid boss. A date that has come
+ * is no longer stored.
+ */
 @Component
 @SingleWriter
 @RequiredArgsConstructor
@@ -34,7 +37,7 @@ public class SavedDates {
     /**
      * For the start of the server: the code runs when the stored date comes, soon when it has passed.
      *
-     * @return {@code false} when there is no date, and the code never runs
+     * @return {@code false} when nothing is awaited: no date was set, or its code has run
      */
     public boolean resume(ServerValue date, Runnable code) {
         WorldPartition.assertOwner();
@@ -56,6 +59,7 @@ public class SavedDates {
 
     private void run(ServerValue date, Runnable code) {
         waiting.remove(date);
+        date.set(0);
         guard.run(code.getClass().getNestHost().getSimpleName(), "saved date", code);
     }
 }

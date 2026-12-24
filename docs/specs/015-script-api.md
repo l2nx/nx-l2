@@ -98,12 +98,12 @@ service of its module, so `script` knows none of them and a boss does not depend
     §4.3.
   - **A lambda captures the NPC or player it needs, not the event object,** which would keep the attacker in memory for
     the whole fight.
-- **D6. What must survive a restart is a date, a number of the server (D7).** `dates.runAt(COMES_AT, instant, this::comeBack)`
-  stores it and runs the code when it comes; at the start of the server `dates.resume(COMES_AT, this::comeBack)` names the
-  code again, which runs soon when the date has passed. The script names the code because a lambda cannot be stored. A date
-  that is only compared needs no `SavedDates`. `TimerScope.after` refuses more than 24 hours. The return of an epic boss
-  stays with the module that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive a restart, so
-  its end is a timer.
+- **D6. What must survive a restart is a date, a number of the server (D7).** `dates.runAt(COMES_AT, instant,
+  this::comeBack)` stores it and runs the code when it comes; at the start of the server `dates.resume(COMES_AT,
+  this::comeBack)` names the code again, which runs soon when the date has passed. It runs once: a date that has come is
+  gone, also for the next start. The script names the code because a lambda cannot be stored. A date that is only compared
+  needs no `SavedDates`. `TimerScope.after` refuses more than 24 hours. The return of an epic boss stays with the module
+  that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive a restart, so its end is a timer.
 - **D7. State is typed and has an owner.** Four places, and no fifth:
   - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase, a constant of
     the script: `CharacterValue.named("PriestOfBlessing", "voiceAgainAt")`. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
