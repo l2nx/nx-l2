@@ -15,7 +15,8 @@ import java.util.List;
 /** What a client of this protocol gets for an event. */
 public final class P557Frames {
     private static final P557Mappers MAPPERS = new P557Mappers(
-            List.of(), List.of(new CharacterMappers(), new ReplicationMappers(), new SkillMappers(null)));
+            List.of(),
+            List.of(new CharacterMappers(), new QuestMappers(), new ReplicationMappers(), new SkillMappers(null)));
 
     private P557Frames() {}
 
