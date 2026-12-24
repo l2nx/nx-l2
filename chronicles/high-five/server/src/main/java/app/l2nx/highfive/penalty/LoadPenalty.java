@@ -25,6 +25,7 @@ package app.l2nx.highfive.penalty;
 
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.skill.SkillSource;
@@ -42,7 +43,7 @@ public final class LoadPenalty {
     /** @return 0 for none, 4 at most */
     public static int of(Player player) {
         final Step step = STEP.get(player);
-        return (step == null) || player.getDietMode() ? 0 : step.level();
+        return (step == null) || GameMasterStates.isOnDiet(player) ? 0 : step.level();
     }
 
     /** What is carried, or the most that can be, has changed. */
@@ -52,7 +53,7 @@ public final class LoadPenalty {
             return;
         }
 
-        final int level = player.getDietMode()
+        final int level = GameMasterStates.isOnDiet(player)
                 ? 0
                 : stepAt(((player.getCurrentLoad() - player.getBonusWeightPenalty()) * 1_000L) / most);
         final Step before = STEP.get(player);
