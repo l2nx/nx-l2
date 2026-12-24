@@ -26,58 +26,44 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.AbyssGaze;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
-public class AbyssGaze extends Script {
-    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+/**
+ * Abyss Gaze shows the way into the Seed of Infinity, or into its heart, by the stage of the seed.
+ */
+@RequiredArgsConstructor
+public final class AbyssGaze implements Script {
+    private static final int ABYSS_GAZE = 32539;
 
-    // NPC
-    private static final int ABYSS_GATEKEEPER = 32539;
-
-    public AbyssGaze() {
-        addStartNpc(ABYSS_GATEKEEPER);
-        addFirstTalkId(ABYSS_GATEKEEPER);
-        addTalkId(ABYSS_GATEKEEPER);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            qs = newQuestState(player);
-        }
-
-        if (event.equals("request_permission")) {
-            htmltext = switch (SEED_OF_INFINITY.stage()) {
-                case 2 -> "32539-2.htm";
-                case 3 -> SEED_OF_INFINITY.isOpen() ? "32539-3.htm" : "32539-1.htm";
-                case 5 -> "32539-4.htm";
-                default -> "32539-1.htm";
-            };
-        } else if (event.equals("enter_seed")) {
-            // The page stays open after the seed has closed.
-            if (!SEED_OF_INFINITY.isOpen()) {
-                return "32539-1.htm";
-            }
-            SEED_OF_INFINITY.enter(player);
-            return null;
-        }
-
-        return htmltext;
-    }
+    private final SeedOfInfinity seedOfInfinity;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            qs = newQuestState(player);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(ABYSS_GAZE)
+                .firstTalk("32539.htm")
+                .link("request_permission", this::showTheWay)
+                .link("enter_seed", this::letIn);
+    }
 
-        return "32539.htm";
+    private void showTheWay(Click click) {
+        click.open(
+                switch (seedOfInfinity.stage()) {
+                    case 2 -> "32539-2.htm";
+                    case 3 -> seedOfInfinity.isOpen() ? "32539-3.htm" : "32539-1.htm";
+                    case 5 -> "32539-4.htm";
+                    default -> "32539-1.htm";
+                });
+    }
+
+    private void letIn(Click click) {
+        if (seedOfInfinity.isOpen()) {
+            seedOfInfinity.enter(click.player());
+        } else {
+            click.open("32539-1.htm");
+        }
     }
 }

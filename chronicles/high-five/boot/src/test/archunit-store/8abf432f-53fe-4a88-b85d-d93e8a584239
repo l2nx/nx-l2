@@ -16,8 +16,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.n
 Field <app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods.ForgeOfTheGods.npcCount> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios.GeneralDilios.general> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios.GeneralDilios.guards> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation.seedsNextStatusChange> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.arrivalPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departPath> is set after the start

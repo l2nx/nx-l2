@@ -19,139 +19,99 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Kief;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Kief AI.
+ * Kief of the caravan gives the trust of the natives for badges and life force, and a magic bottle for stingers.
+ *
  * @author DS
  */
-public class Kief extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Kief implements Script {
     private static final int KIEF = 32354;
+    private static final int MAGIC_BOTTLE = 9672;
+    private static final int MIN_LEVEL_FOR_A_BOTTLE = 7;
+    private static final int SCORPION_POISON_STINGER = 10012;
+    private static final int PRICE_OF_A_BOTTLE = 20;
+    private static final int DARIONS_BADGE = 9674;
+    private static final int TRUST_FOR_A_BADGE = 10;
+    private static final int LEVEL_OF_LIFE_FORCE = 7;
+    private static final int DIM_LIFE_FORCE = 9680;
+    private static final int LIFE_FORCE = 9681;
+    private static final int CONTAINED_LIFE_FORCE = 9682;
 
-    // Items
-    private static final int BOTTLE = 9672; // Magic Bottle
-    private static final int DARION_BADGE = 9674; // Darion's Badge
-    private static final int DIM_LIFE_FORCE = 9680; // Dim Life Force
-    private static final int LIFE_FORCE = 9681; // Life Force
-    private static final int CONTAINED_LIFE_FORCE = 9682; // Contained Life Force
-    private static final int STINGER = 10012; // Scorpion Poison Stinger
-
-    public Kief() {
-        addFirstTalkId(KIEF);
-        addStartNpc(KIEF);
-        addTalkId(KIEF);
-    }
+    private final Items items;
+    private final Hellbound hellbound;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "32354-11g.htm": {
-                htmltext = event;
-                break;
-            }
-            case "Badges": {
-                switch (HELLBOUND.level()) {
-                    case 2:
-                    case 3: {
-                        if (hasQuestItems(player, DARION_BADGE)) {
-                            HELLBOUND.addTrust(getQuestItemsCount(player, DARION_BADGE) * 10);
-                            takeItems(player, DARION_BADGE, -1);
-                            return "32354-10.htm";
-                        }
-                        break;
-                    }
-                    default: {
-                        htmltext = "32354-10a.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case "Bottle": {
-                if (HELLBOUND.level() >= 7) {
-                    if (getQuestItemsCount(player, STINGER) >= 20) {
-                        takeItems(player, STINGER, 20);
-                        giveItems(player, BOTTLE, 1);
-                        htmltext = "32354-11h.htm";
-                    } else {
-                        htmltext = "32354-11i.htm";
-                    }
-                }
-                break;
-            }
-            case "dlf": {
-                if (HELLBOUND.level() == 7) {
-                    if (hasQuestItems(player, DIM_LIFE_FORCE)) {
-                        HELLBOUND.addTrust(getQuestItemsCount(player, DIM_LIFE_FORCE) * 20);
-                        takeItems(player, DIM_LIFE_FORCE, -1);
-                        htmltext = "32354-11a.htm";
-                    } else {
-                        htmltext = "32354-11b.htm";
-                    }
-                }
-                break;
-            }
-            case "lf": {
-                if (HELLBOUND.level() == 7) {
-                    if (hasQuestItems(player, LIFE_FORCE)) {
-                        HELLBOUND.addTrust(getQuestItemsCount(player, LIFE_FORCE) * 80);
-                        takeItems(player, LIFE_FORCE, -1);
-                        htmltext = "32354-11c.htm";
-                    } else {
-                        htmltext = "32354-11d.htm";
-                    }
-                }
-                break;
-            }
-            case "clf": {
-                if (HELLBOUND.level() == 7) {
-                    if (hasQuestItems(player, CONTAINED_LIFE_FORCE)) {
-                        HELLBOUND.addTrust(getQuestItemsCount(player, CONTAINED_LIFE_FORCE) * 200);
-                        takeItems(player, CONTAINED_LIFE_FORCE, -1);
-                        htmltext = "32354-11e.htm";
-                    } else {
-                        htmltext = "32354-11f.htm";
-                    }
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(KIEF)
+                .firstTalk(this::greet)
+                .pages("32354-11g.htm")
+                .link("Badges", this::takeBadges)
+                .link("Bottle", this::sellABottle)
+                .link("dlf", click -> takeLifeForce(click, DIM_LIFE_FORCE, 20, "32354-11a.htm", "32354-11b.htm"))
+                .link("lf", click -> takeLifeForce(click, LIFE_FORCE, 80, "32354-11c.htm", "32354-11d.htm"))
+                .link(
+                        "clf",
+                        click -> takeLifeForce(click, CONTAINED_LIFE_FORCE, 200, "32354-11e.htm", "32354-11f.htm"));
+    }
+
+    private void greet(Talk talk) {
+        talk.open(
+                switch (hellbound.level()) {
+                    case 1 -> "32354-01.htm";
+                    case 2, 3 -> "32354-01a.htm";
+                    case 4 -> "32354-01e.htm";
+                    case 5 -> "32354-01d.htm";
+                    case 6 -> "32354-01b.htm";
+                    case 7 -> "32354-01c.htm";
+                    default -> "32354-01f.htm";
+                });
+    }
+
+    private void takeBadges(Click click) {
+        final int level = hellbound.level();
+        if ((level != 2) && (level != 3)) {
+            click.open("32354-10a.htm");
+        } else if (takeForTrust(click.player(), DARIONS_BADGE, TRUST_FOR_A_BADGE)) {
+            click.open("32354-10.htm");
         }
-
-        return htmltext;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        switch (HELLBOUND.level()) {
-            case 1: {
-                return "32354-01.htm";
-            }
-            case 2:
-            case 3: {
-                return "32354-01a.htm";
-            }
-            case 4: {
-                return "32354-01e.htm";
-            }
-            case 5: {
-                return "32354-01d.htm";
-            }
-            case 6: {
-                return "32354-01b.htm";
-            }
-            case 7: {
-                return "32354-01c.htm";
-            }
-            default: {
-                return "32354-01f.htm";
-            }
+    private void takeLifeForce(Click click, int item, int trust, String page, String pageWithout) {
+        if (hellbound.level() == LEVEL_OF_LIFE_FORCE) {
+            click.open(takeForTrust(click.player(), item, trust) ? page : pageWithout);
+        }
+    }
+
+    /** Takes all of them, or says {@code false}. */
+    private boolean takeForTrust(Player player, int item, int trustForOne) {
+        final long count = items.count(player, item);
+        if (count == 0) {
+            return false;
+        }
+        items.takeAll(player, item);
+        hellbound.addTrust(count * trustForOne);
+        return true;
+    }
+
+    private void sellABottle(Click click) {
+        if (hellbound.level() < MIN_LEVEL_FOR_A_BOTTLE) {
+            return;
+        }
+        final Exchanged outcome = items.exchange(
+                click.player(), Items.item(SCORPION_POISON_STINGER, PRICE_OF_A_BOTTLE), Items.item(MAGIC_BOTTLE, 1));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32354-11h.htm" : "32354-11i.htm");
         }
     }
 }
