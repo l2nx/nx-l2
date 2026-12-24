@@ -26,6 +26,7 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -392,7 +393,21 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     @Override
     public void startSiege() {
         WorldPartition.assertOwner();
-        start();
+        final Duration untilTheNight = kind.onlyAtNight() ? untilTheNight() : Duration.ZERO;
+        if (untilTheNight.isZero()) {
+            start();
+            return;
+        }
+        cancelSiegeTask();
+        // A restart until then does not lose the siege.
+        hall.setNextSiegeDate(ClockBridge.wallMillis() + untilTheNight.toMillis());
+        scheduleSiegeStart(untilTheNight.toMillis());
+    }
+
+    /** Zero from midnight until seven. An hour of the game is ten minutes. */
+    private static Duration untilTheNight() {
+        final int hour = (GameTime.minutesOfDay() / 60) % 24;
+        return hour <= 6 ? Duration.ZERO : Duration.ofMinutes((24 - hour) * 10L);
     }
 
     private void start() {
@@ -528,7 +543,8 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     }
 
     /** A clan may have bought one at the auction since it registered; some sieges have no registration at all. */
-    protected boolean ownsAnotherHall(Clan clan) {
+    public boolean ownsAnotherHall(Clan clan) {
+        WorldPartition.assertOwner();
         return (clan.getHideoutId() > 0) && (clan.getHideoutId() != hall.getId());
     }
 
