@@ -120,6 +120,7 @@ import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.EntryPlace;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -211,7 +212,7 @@ public final class PlayerWorldEntry {
     }
 
     private static void showWhatItCanDo(Player player) {
-        player.sendSkillList();
+        SkillList.showSoon(player);
         player.tell(CooldownsShown.of(player));
         if (PlayerConfig.NEVIT_ENABLED) {
             Recommendations.show(player);

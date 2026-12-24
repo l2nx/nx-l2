@@ -78,6 +78,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
 import app.l2nx.highfive.repository.residence.model.CastleState;
+import app.l2nx.highfive.skill.SkillList;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -442,7 +443,7 @@ public class Castle extends AbstractResidence {
                 oldOwner.setCastleId(0);
                 for (Player member : oldOwner.getOnlineMembers(0)) {
                     removeResidentialSkills(member);
-                    member.sendSkillList();
+                    SkillList.showSoon(member);
                 }
             }
         }
@@ -463,7 +464,7 @@ public class Castle extends AbstractResidence {
         if (clan != null) {
             for (Player member : clan.getOnlineMembers(0)) {
                 giveResidentialSkills(member);
-                member.sendSkillList();
+                SkillList.showSoon(member);
             }
         }
     }
@@ -477,7 +478,7 @@ public class Castle extends AbstractResidence {
 
             for (Player member : clan.getOnlineMembers(0)) {
                 removeResidentialSkills(member);
-                member.sendSkillList();
+                SkillList.showSoon(member);
             }
 
             clan.setCastleId(0);

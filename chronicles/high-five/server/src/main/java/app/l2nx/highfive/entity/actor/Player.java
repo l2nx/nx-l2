@@ -84,7 +84,6 @@ import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
-import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -202,7 +201,6 @@ import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -269,12 +267,11 @@ import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.ItemCooldown;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.CooldownsShown;
-import app.l2nx.highfive.skill.view.SkillsShown;
-import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
@@ -347,7 +344,6 @@ public class Player extends Playable {
     // The game time the player left the world at for its logout; 0 while in the world or once its memory is dropped.
     private long leftWorldAt;
 
-    private ScheduledFuture<?> skillListTask;
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
 
     private boolean petItems = false;
@@ -1173,7 +1169,7 @@ public class Player extends Playable {
         }
 
         checkItemRestriction();
-        sendSkillList();
+        SkillList.showSoon(this);
     }
 
     /** What depends on the class in play beside the learned skills. */
@@ -1594,7 +1590,7 @@ public class Player extends Playable {
         StatChanges.maximumsChanged(this);
         getEffectList().stopAllToggles();
         transformation.onTransform(this);
-        sendSkillList();
+        SkillList.showSoon(this);
         tell(CooldownsShown.of(this));
         broadcastUserInfo();
     }
@@ -1612,7 +1608,7 @@ public class Player extends Playable {
         inventory.settle();
         StatChanges.maximumsChanged(this);
         getEffectList().stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
-        sendSkillList();
+        SkillList.showSoon(this);
         tell(CooldownsShown.of(this));
         broadcastUserInfo();
     }
@@ -2884,7 +2880,7 @@ public class Player extends Playable {
 
         this.hero = hero;
         ClanSkillGrants.refresh(this);
-        sendSkillList();
+        SkillList.showSoon(this);
     }
 
     public void setNoble(boolean value) {
@@ -2900,7 +2896,7 @@ public class Player extends Playable {
 
         noble = value;
         ClanSkillGrants.refresh(this);
-        sendSkillList();
+        SkillList.showSoon(this);
     }
 
     @Override
@@ -2916,52 +2912,6 @@ public class Player extends Playable {
         broadcastUserInfo();
         if (hasSummon()) {
             summon.broadcastStatusUpdate();
-        }
-    }
-
-    public void sendSkillList() {
-        WorldPartition.assertOwner();
-        if (skillListTask == null) {
-            skillListTask = WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                boolean isDisabled = false;
-                                final List<ShownSkill> shown = new ArrayList<>();
-                                for (Skill skill : getAllSkills()) {
-                                    if ((transformation != null)
-                                            && !skill.isPassive()
-                                            && !hasTransformSkill(skill.getId())) {
-                                        continue;
-                                    }
-
-                                    if (clan != null) {
-                                        isDisabled = skill.isClanSkill() && (clan.getReputationScore() < 0);
-                                    }
-
-                                    boolean isEnchantable =
-                                            SkillData.getInstance().isEnchantable(skill.getId());
-                                    if (isEnchantable) {
-                                        final EnchantSkillLearn esl = EnchantSkillGroupsData.getInstance()
-                                                .getSkillEnchantmentBySkillId(skill.getId());
-                                        if ((esl == null) || (skill.getLevel() < esl.getBaseLevel())) {
-                                            isEnchantable = false;
-                                        }
-                                    }
-
-                                    shown.add(ShownSkill.builder()
-                                            .id(skill.getDisplayId())
-                                            .level(skill.getDisplayLevel())
-                                            .passive(skill.isPassive())
-                                            .disabled(isDisabled)
-                                            .enchantable(isEnchantable)
-                                            .build());
-                                }
-
-                                getPort().emit(new SkillsShown(shown));
-                                skillListTask = null;
-                            },
-                            300,
-                            TimeUnit.MILLISECONDS);
         }
     }
 
@@ -3613,13 +3563,6 @@ public class Player extends Playable {
         }
     }
 
-    /** Whether the skill may be used in a transformation that knows only its own. */
-    public boolean hasTransformSkill(int id) {
-        WorldPartition.assertOwner();
-        return (Skills.levelFrom(this, SkillSource.TRANSFORMATION, id) > 0)
-                || (Skills.levelFrom(this, SkillSource.CURSED_WEAPON, id) > 0);
-    }
-
     public boolean isFlyingMounted() {
         WorldPartition.assertOwner();
         return isTransformed() && transformation.isFlying();
@@ -4030,10 +3973,7 @@ public class Player extends Playable {
 
         PlayerTimers.stopAll(this);
 
-        if (skillListTask != null) {
-            skillListTask.cancel(false);
-            skillListTask = null;
-        }
+        SkillList.forget(this);
 
         // A cancelled timer may unregister itself, so the walk runs over a copy.
         try (Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {

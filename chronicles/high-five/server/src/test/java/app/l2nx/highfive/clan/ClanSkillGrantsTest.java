@@ -8,9 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -22,6 +19,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
 import java.util.List;
@@ -131,9 +129,11 @@ class ClanSkillGrantsTest {
 
     @Test
     void refresh_shouldTellNothing_whenNothingHasChanged() {
-        refresh();
+        try (MockedStatic<SkillList> lists = mockStatic(SkillList.class)) {
+            refresh();
 
-        verify(bob, never()).sendSkillList();
+            lists.verifyNoInteractions();
+        }
     }
 
     // They are taken for the game, and given again after it.
@@ -156,10 +156,14 @@ class ClanSkillGrantsTest {
         final SkillLearn viscount = from(SocialClass.BARON);
         when(SkillTreeData.getInstance().getPledgeSkill(390, 1)).thenReturn(viscount);
 
-        WorldLoopExtension.runInPass(() -> ClanSkillGrants.learn(clan, luck));
-        WorldLoopExtension.passAfter(Duration.ZERO);
+        final MockedStatic<SkillList> lists = mockStatic(SkillList.class);
+        try (lists) {
+            WorldLoopExtension.runInPass(() -> ClanSkillGrants.learn(clan, luck));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            lists.verify(() -> SkillList.showSoon(bob));
+        }
 
         assertThat(bobsSkills().contains(390)).isEqualTo(!inTheAcademy);
-        verify(bob, times(1)).sendSkillList();
     }
 }

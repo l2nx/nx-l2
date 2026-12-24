@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import java.io.File;
 import java.util.ArrayList;
@@ -384,7 +385,7 @@ public class ClassMaster extends Script implements IXmlReader {
                     }
 
                     player.broadcastUserInfo();
-                    player.sendSkillList();
+                    SkillList.showSoon(player);
                     player.tell(new SoundPlayed("ItemSound.quest_fanfare_2"));
                     return "test_server_helper021.html";
                 }
@@ -681,7 +682,7 @@ public class ClassMaster extends Script implements IXmlReader {
             }
 
             player.broadcastUserInfo();
-            player.sendSkillList();
+            SkillList.showSoon(player);
             return true;
         }
     }

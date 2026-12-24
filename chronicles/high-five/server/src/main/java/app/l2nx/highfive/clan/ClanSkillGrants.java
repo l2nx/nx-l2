@@ -36,6 +36,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.LinkedHashMap;
@@ -103,7 +104,7 @@ public final class ClanSkillGrants {
             return;
         }
         if (give(player)) {
-            player.sendSkillList();
+            SkillList.showSoon(player);
         }
     }
 

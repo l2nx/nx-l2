@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -199,11 +200,14 @@ class GameMasterStatesTest {
 
     @Test
     void rightsChanged_shouldTakeTheListEntryAndTheSkills_whenThePlayerIsNoGameMasterAnyMore() {
-        rightsChanged(false, Set.of());
+        try (MockedStatic<SkillList> lists = mockStatic(SkillList.class)) {
+            rightsChanged(false, Set.of());
+
+            lists.verify(() -> SkillList.showSoon(player));
+        }
 
         verify(table).deleteGm(player);
         assertThat(knownSkills()).containsOnly(OWN_SKILL);
-        verify(player).sendSkillList();
     }
 
     @Test

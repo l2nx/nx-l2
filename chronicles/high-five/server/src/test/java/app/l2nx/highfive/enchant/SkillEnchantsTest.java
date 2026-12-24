@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResul
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
@@ -86,6 +87,7 @@ class SkillEnchantsTest {
     private HeldItems items;
     private MockedStatic<SkillData> skillBridge;
     private MockedStatic<EnchantSkillGroupsData> groupBridge;
+    private MockedStatic<SkillList> lists;
     private Player player;
     private long sp = 10_000;
 
@@ -113,6 +115,7 @@ class SkillEnchantsTest {
         when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
         when(player.getLevel()).thenReturn(80);
         when(player.isAllowedToEnchantSkills()).thenReturn(true);
+        lists = mockStatic(SkillList.class);
         listen();
 
         final SkillData skills = mock(SkillData.class);
@@ -146,6 +149,7 @@ class SkillEnchantsTest {
 
     @AfterEach
     void release() {
+        lists.close();
         groupBridge.close();
         skillBridge.close();
         items.close();
@@ -169,7 +173,7 @@ class SkillEnchantsTest {
         doAnswer(call -> told.add(hex(new ExEnchantSkillInfoDetail(call.getArgument(0)))))
                 .when(player)
                 .tell(any(SkillEnchantPriceShown.class));
-        doAnswer(_ -> told.add("skills")).when(player).sendSkillList();
+        lists.when(() -> SkillList.showSoon(player)).thenAnswer(_ -> told.add("skills"));
         doAnswer(_ -> told.add("cancelled")).when(player).tell(any(ActionCancelled.class));
     }
 
