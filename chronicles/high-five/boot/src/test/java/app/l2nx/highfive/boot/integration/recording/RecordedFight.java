@@ -366,7 +366,7 @@ public final class RecordedFight {
         return player(name, playerClass, LEVEL, at, instance);
     }
 
-    Player player(String name, PlayerClass playerClass, int level, int x) {
+    public Player player(String name, PlayerClass playerClass, int level, int x) {
         return player(name, playerClass, level, new Location(x, 1, 0), 0);
     }
 
