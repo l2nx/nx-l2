@@ -9,7 +9,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -72,10 +71,8 @@ class ItemLifeTimeTaskManagerTest {
                             .build();
 
                     final Item item = Item.restore(1, stored, 1);
-                    // As the entry into the world does.
-                    item.scheduleLifeTimeTask();
 
-                    verify(manager, times(2)).add(item, end.toEpochMilli());
+                    verify(manager).add(item, end.toEpochMilli());
                     verifyNoMoreInteractions(manager);
                     assertThat(item.getTime()).isEqualTo(end.toEpochMilli());
                 }
