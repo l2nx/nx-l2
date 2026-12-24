@@ -13,20 +13,24 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.logging.RecordedLogs;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,15 +58,31 @@ class TakePremiumItemHandlerTest {
         items.close();
     }
 
+    private static void keepAnEntry(Player player) {
+        final CharacterPremiumItem entry = CharacterPremiumItem.builder()
+                .id(new CharacterPremiumItem.Key(EntityIds.next(), ENTRY))
+                .itemTemplateId(Inventory.ADENA_ID)
+                .count(100)
+                .senderName("Event")
+                .build();
+        WorldLoopExtension.runInPass(() -> PremiumItems.load(player, List.of(entry)));
+    }
+
+    private static boolean isKept(Player player) {
+        return WorldLoopExtension.callInPass(() -> {
+            final PremiumItem entry = PremiumItems.find(player, ENTRY);
+            return (entry != null) && (entry.getCount() == 100);
+        });
+    }
+
     @ParameterizedTest(name = "holds {0} of 1000, asks for 100")
     @CsvSource({"900, 1000", "901, 901"})
     void handle_shouldKeepTheEntry_whenTheAdenaDoesNotFit(long held, long after) {
         PlayerConfig.MAX_ADENA = 1_000;
         final boolean fits = after != held;
         final Player player = items.player(80, 80, 1_000);
-        when(player.hasPremiumItems()).thenReturn(true);
+        keepAnEntry(player);
         when(player.isInventoryUnder90(false)).thenReturn(true);
-        when(player.getPremiumItem(ENTRY)).thenReturn(new PremiumItem(Inventory.ADENA_ID, 100, "Event"));
         WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), adena, held));
 
         final FloodProtectors limits = mock(FloodProtectors.class);
@@ -78,7 +98,7 @@ class TakePremiumItemHandlerTest {
 
         final long actual = WorldLoopExtension.<Long>callInPass(player.getInventory()::getAdena);
         assertThat(actual).isEqualTo(after);
-        verify(player, times(fits ? 1 : 0)).deletePremiumItem(ENTRY);
+        assertThat(isKept(player)).isEqualTo(!fits);
         verify(player, fits ? never() : times(1)).tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
     }
 
@@ -111,7 +131,7 @@ class TakePremiumItemHandlerTest {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
-        when(player.hasPremiumItems()).thenReturn(true);
+        keepAnEntry(player);
 
         try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class)) {
             services.when(() -> NpcServices.admits(any(), any())).thenReturn(false);
@@ -119,8 +139,7 @@ class TakePremiumItemHandlerTest {
                     new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, player.getObjectId(), 100)));
         }
 
-        verify(player, never()).getPremiumItem(ENTRY);
-        verify(player, never()).deletePremiumItem(ENTRY);
+        assertThat(isKept(player)).isTrue();
     }
 
     @Test
@@ -131,7 +150,7 @@ class TakePremiumItemHandlerTest {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
-        when(player.hasPremiumItems()).thenReturn(true);
+        keepAnEntry(player);
         final int owner = player.getObjectId() + 1;
 
         try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
@@ -143,7 +162,6 @@ class TakePremiumItemHandlerTest {
             assertThat(logs.events()).hasSize(1);
         }
 
-        verify(player, never()).getPremiumItem(ENTRY);
-        verify(player, never()).deletePremiumItem(ENTRY);
+        assertThat(isKept(player)).isTrue();
     }
 }

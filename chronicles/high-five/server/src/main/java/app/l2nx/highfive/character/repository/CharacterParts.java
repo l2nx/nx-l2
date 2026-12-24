@@ -17,6 +17,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -163,7 +164,7 @@ public class CharacterParts {
                 part(
                         "character_premium_items",
                         stored.premiumItems(),
-                        player::premiumItemRows,
+                        () -> PremiumItems.rowsOf(player),
                         CharacterRows.of(
                                 characterId,
                                 premiumItems::findAllByCharacterIds,
