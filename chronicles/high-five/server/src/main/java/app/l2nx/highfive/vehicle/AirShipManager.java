@@ -48,8 +48,10 @@ import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown;
 import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown.Destination;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -96,8 +98,8 @@ public class AirShipManager {
     private final Int2ObjectMap<StatSet> airShipsInfo = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Vehicle> airShips = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<DockKeeper> docks = new Int2ObjectLinkedOpenHashMap<>();
-    // Of the airship of each clan that is in the world.
-    private final Int2ObjectMap<ScheduledFuture<?>> watches = new Int2ObjectLinkedOpenHashMap<>();
+    // Of the airships of clans that are in the world.
+    private final Map<Vehicle, ScheduledFuture<?>> watches = new Reference2ObjectOpenHashMap<>();
     private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
 
     private final AirshipRepository airshipRepository;
@@ -150,7 +152,6 @@ public class AirShipManager {
     }
 
     private void watch(Vehicle airship) {
-        final int clanId = airship.helm().clanId();
         final Runnable look = new Runnable() {
             private int looks;
 
@@ -164,7 +165,7 @@ public class AirShipManager {
             }
         };
         watches.put(
-                clanId,
+                airship,
                 WorldPartition.loop().scheduleAtFixedRate(look, FIRST_LOOK_MILLIS, LOOK_MILLIS, TimeUnit.MILLISECONDS));
     }
 
@@ -178,8 +179,7 @@ public class AirShipManager {
     /** Out of the world, until the clan summons it again. */
     public void putAway(Vehicle airship) {
         WorldPartition.assertOwner();
-        final int clanId = airship.helm().clanId();
-        final ScheduledFuture<?> watch = watches.remove(clanId);
+        final ScheduledFuture<?> watch = watches.remove(airship);
         if (watch == null) {
             // It is being put away.
             return;
@@ -188,7 +188,7 @@ public class AirShipManager {
         watch.cancel(false);
         Voyages.end(airship, () -> {
             leaveDock(airship);
-            final StatSet info = airShipsInfo.get(clanId);
+            final StatSet info = airShipsInfo.get(airship.helm().clanId());
             if (info != null) {
                 info.set("fuel", airship.helm().fuel());
             }
