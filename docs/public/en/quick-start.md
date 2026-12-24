@@ -9,15 +9,15 @@ longer than the Windows path limit allows by default.
 ## Database
 
 ```sh
+cp .env.example .env
 docker compose up -d
 ```
 
 This starts PostgreSQL 18 on `127.0.0.1:5432` with the database `l2nx`, and on the first start creates one role and
 one schema per server: `l2nx_login` owns `login`, `l2nx_game` owns `game`. The servers create their tables
-themselves at start (Liquibase). This matches the defaults of both servers (`spring.datasource.*`): password `l2nx`.
-The port is open to your machine only; change the passwords before you expose the database anywhere else, and set the
-same ones for the servers in `config/application.yaml` (see [operations](/core/operations/)). To set up a database
-without Compose, see [the database section of operations](/core/operations/#database).
+themselves at start (Liquibase). Both roles get the password `SPRING_DATASOURCE_PASSWORD` of `.env`. The one in
+`.env.example` is known to everybody and is for a database only your machine can reach, as this one; anywhere else choose
+your own. The servers have no password of their own and stop at start without one. To set up a database without Compose, see [the database section of operations](/core/operations/#database).
 
 The roles and schemas are created only when the volume is created. Before 1.0 each server has a single schema
 baseline that is edited in place, so after you pull a change that touches the database, recreate it with
@@ -26,13 +26,16 @@ means exactly this.
 
 ## Servers
 
-Both servers need the same GS-link secret of at least 32 characters; export it in each terminal before starting:
+Both servers need the same GS-link secret of at least 32 characters. Put it into `.env` once:
 
 ```sh
-export L2NX_GSLINK_SECRET=$(openssl rand -base64 32)   # first terminal; copy the value to the second
+echo "L2NX_GSLINK_SECRET=$(openssl rand -base64 32)" >> .env
 ```
 
+Load `.env` in each terminal, then start one server in each:
+
 ```sh
+set -a; . ./.env; set +a
 ./gradlew :login:boot:run
 ./gradlew :chronicles:high-five:boot:run
 ```

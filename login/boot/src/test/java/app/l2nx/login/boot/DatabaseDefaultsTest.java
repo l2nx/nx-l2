@@ -41,23 +41,40 @@ class DatabaseDefaultsTest {
                 assertThat(actual).containsEntry("socketTimeout", "60").containsEntry("tcpKeepAlive", "true");
             });
         }
+
+        @Test
+        void pool_shouldHaveNoPasswordOfItsOwn() {
+            runner.run(context -> assertThat(
+                            context.getBean(HikariDataSource.class).getPassword())
+                    .isNull());
+        }
     }
 
     @Nested
     class Liquibase {
         @Test
         void liquibase_shouldConnectAsTheServerWithoutTheSocketTimeout() {
-            runner.run(context -> {
-                final HikariDataSource pool = context.getBean(HikariDataSource.class);
+            runner.withPropertyValues("spring.datasource.password=of-the-operator")
+                    .run(context -> {
+                        final HikariDataSource pool = context.getBean(HikariDataSource.class);
 
-                assertThat(context.getBean(SpringLiquibase.class).getDataSource())
-                        .isInstanceOfSatisfying(SimpleDriverDataSource.class, actual -> {
-                            assertThat(actual.getUrl()).isEqualTo(pool.getJdbcUrl());
-                            assertThat(actual.getUsername()).isEqualTo("l2nx_login");
-                            assertThat(actual.getPassword()).isEqualTo(pool.getPassword());
-                            assertThat(actual.getConnectionProperties()).isNull();
-                        });
-            });
+                        assertThat(context.getBean(SpringLiquibase.class).getDataSource())
+                                .isInstanceOfSatisfying(SimpleDriverDataSource.class, actual -> {
+                                    assertThat(actual.getUrl()).isEqualTo(pool.getJdbcUrl());
+                                    assertThat(actual.getUsername()).isEqualTo("l2nx_login");
+                                    assertThat(actual.getPassword()).isEqualTo("of-the-operator");
+                                    assertThat(actual.getConnectionProperties()).isNull();
+                                });
+                    });
+        }
+
+        @Test
+        void liquibase_shouldHaveNoPasswordEither_whenNoneIsSet() {
+            runner.run(context -> assertThat(
+                            context.getBean(SpringLiquibase.class).getDataSource())
+                    .isInstanceOfSatisfying(
+                            SimpleDriverDataSource.class,
+                            actual -> assertThat(actual.getPassword()).isEmpty()));
         }
     }
 

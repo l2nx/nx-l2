@@ -11,6 +11,7 @@ dependencies {
     testImplementation(testFixtures(project))
     testImplementation(libs.spring.boot.starter.jdbc)
     testImplementation(libs.liquibase.core)
+    testImplementation(libs.postgresql)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesApi(libs.testcontainers.postgresql)
@@ -18,4 +19,9 @@ dependencies {
     testFixturesImplementation(libs.spring.boot.starter.jdbc)
     testFixturesImplementation(libs.liquibase.core)
     testFixturesImplementation(libs.postgresql)
+}
+
+tasks.test {
+    // ComposeRolesTest sets a database up with it.
+    inputs.file(rootProject.file("docker/postgres-init.sql"))
 }

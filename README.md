@@ -16,7 +16,10 @@ Requirements: JDK 25, Docker. On Windows, clone with `git clone -c core.longpath
 the default path limit.
 
 ```sh
+cp .env.example .env                          # the password of the database roles
+echo "L2NX_GSLINK_SECRET=$(openssl rand -base64 32)" >> .env   # shared by the two servers
 docker compose up -d                          # PostgreSQL 18 `l2nx` with a schema and role per server, on 127.0.0.1:5432
+set -a; . ./.env; set +a                      # in every terminal that starts a server
 ./gradlew :login:boot:run                     # login server, client port 2106
 ./gradlew :chronicles:high-five:boot:run      # High Five game server, registers on the login server
 ```
