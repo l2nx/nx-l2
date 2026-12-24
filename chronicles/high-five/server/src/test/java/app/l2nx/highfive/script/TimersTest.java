@@ -99,6 +99,24 @@ class TimersTest {
     }
 
     @Test
+    void isRunning_shouldEnd_withTheTimerAndWithTheLifeOfItsOwner() {
+        final TimerScope done = WorldLoopExtension.callInPass(() -> timers.with(npc));
+        final TimerScope ended = WorldLoopExtension.callInPass(() -> timers.with(npc));
+        WorldLoopExtension.runInPass(() -> {
+            done.after(SECOND, () -> {});
+            assertThat(done.isRunning()).isTrue();
+        });
+        pass(1);
+        WorldLoopExtension.runInPass(() -> {
+            ended.after(SECOND, () -> {});
+            Lives.end(npc);
+
+            assertThat(done.isRunning()).isFalse();
+            assertThat(ended.isRunning()).isFalse();
+        });
+    }
+
+    @Test
     void after_shouldNotStart_forAnNpcThatDecayed() {
         when(npc.isDecayed()).thenReturn(true);
 

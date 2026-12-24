@@ -204,6 +204,16 @@ class SkillLearningTest {
     }
 
     @Nested
+    class Transfer {
+        @Test
+        void transferSkills_shouldBeNone_forAClassWithoutATree() {
+            when(trees.getTransferSkillTree(PlayerClass.HIEROPHANT)).thenReturn(null);
+
+            assertThat(learning.transferSkills(PlayerClass.HIEROPHANT)).isEmpty();
+        }
+    }
+
+    @Nested
     class Price {
         @ParameterizedTest
         @EnumSource(SkillTreeKind.class)
