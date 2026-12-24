@@ -80,7 +80,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
 
         String htmltext = event;
         final QuestState qs = player.getQuestState(getName());
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
         switch (event) {
             case "35142-03.html": {
                 qs.startQuest();
@@ -168,7 +168,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
 
         final QuestState qs = getQuestState(talker, true);
         String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
 
         switch (npc.getId()) {
             case CROSBY: {
@@ -254,9 +254,8 @@ public class Q00709_PathToBecomingALordDion extends Quest {
     private boolean isLordAvailable(int cond, QuestState qs) {
         final Castle castle = CastleManager.getInstance().getCastleById(DION_CASTLE);
         final Clan owner = castle.getOwner();
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
-        return (owner != null)
-                && (castleOwner != null)
+        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
+        return (castleOwner != null)
                 && (castleOwner != qs.getPlayer())
                 && (owner == qs.getPlayer().getClan())
                 && (castleOwner.getQuestState(getName()) != null)

@@ -216,6 +216,17 @@ class ClanRankCommandsTest {
         verify(clan, never()).broadcastClanStatus();
     }
 
+    @ParameterizedTest(name = "sets the rights: {0}")
+    @ValueSource(booleans = {true, false})
+    void manageRank_shouldBeIgnored_whenThePlayerHasNoClan(boolean sets) {
+        when(ann.getClan()).thenReturn(null);
+
+        ann(new ManageRankHandler(), new ManageRank(3, sets, 7));
+
+        verify(ann, never()).tell(any(RankPrivilegesShown.class));
+        verify(clan, never()).broadcastClanStatus();
+    }
+
     @Test
     void manageRank_shouldGiveOnlyRightsThereAre_andFewToTheAcademy() {
         when(ann.isClanLeader()).thenReturn(true);
