@@ -188,7 +188,7 @@ public final class IceQueensCastle implements Script {
         final List<Player> members = castle.members(freya);
         members.forEach(member -> {
             advanceTheQuest(member);
-            castle.release(member);
+            castle.release(freya, member);
         });
         final List<Player> witnesses = members.stream()
                 .filter(member -> member.getInstanceId() == freya.getInstanceId())
