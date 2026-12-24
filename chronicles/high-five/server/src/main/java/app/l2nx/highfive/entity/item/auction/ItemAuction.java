@@ -341,7 +341,6 @@ public class ItemAuction {
         }
 
         onPlayerBid(player, bid);
-        WorldPartition.writeBehind().join(persistentId);
 
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_SUBMITTED_A_BID_FOR_THE_AUCTION_OF_S1);
         sm.number(newBid);
