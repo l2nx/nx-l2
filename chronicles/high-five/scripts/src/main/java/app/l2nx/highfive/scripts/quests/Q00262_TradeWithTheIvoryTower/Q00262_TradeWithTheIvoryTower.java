@@ -19,105 +19,80 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00262_TradeWithTheIvoryTower;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Trade With The Ivory Tower (262)
  * @author ivantotov
  */
-public class Q00262_TradeWithTheIvoryTower extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00262_TradeWithTheIvoryTower implements Script {
+    // NPC
     private static final int VOLLODOS = 30137;
 
-    // Items
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_SAC = Map.of(
+            20007, 0.3, // Green Fungus
+            20400, 0.4); // Blood Fungus
+
+    // Item
     private static final int SPORE_SAC = 707;
 
     // Misc
     private static final int MIN_LEVEL = 8;
     private static final int REQUIRED_ITEM_COUNT = 10;
 
-    // Monsters
-    private static final Map<Integer, Integer> MOBS_SAC = new HashMap<>();
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    static {
-        MOBS_SAC.put(20007, 3); // Green Fungus
-        MOBS_SAC.put(20400, 4); // Blood Fungus
-    }
-
-    public Q00262_TradeWithTheIvoryTower() {
-        super(262);
-        addStartNpc(VOLLODOS);
-        addTalkId(VOLLODOS);
-        addKillId(MOBS_SAC.keySet());
-        registerQuestItems(SPORE_SAC);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30137-03.htm")) {
-            qs.startQuest();
-            return event;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 262).items(SPORE_SAC);
+
+        quest.start(VOLLODOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30137-01.htm")
+                .offer("30137-02.htm")
+                .accept("30137-03.htm");
+        quest.talk(VOLLODOS).atStep(COLLECT).run(this::remind);
+        quest.talk(VOLLODOS).atStep(RETURN).run(this::reward);
+
+        CHANCES_OF_A_SAC.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), SPORE_SAC, 1, REQUIRED_ITEM_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
-
-        return null;
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    private void remind(QuestTalk talk) {
+        if (items.count(talk.player(), SPORE_SAC) < REQUIRED_ITEM_COUNT) {
+            talk.open("30137-04.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), SPORE_SAC) < REQUIRED_ITEM_COUNT) {
+            talk.openNothingHere();
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        if (getRandom(10) < MOBS_SAC.get(npc.getId())) {
-            rewardItems(partyMember, SPORE_SAC, 1);
-            if (getQuestItemsCount(partyMember, SPORE_SAC) >= REQUIRED_ITEM_COUNT) {
-                qs.setCond(2, true);
-            } else {
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30137-02.htm" : "30137-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (getQuestItemsCount(player, SPORE_SAC) < REQUIRED_ITEM_COUNT) {
-                            htmltext = "30137-04.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, SPORE_SAC) >= REQUIRED_ITEM_COUNT) {
-                            htmltext = "30137-05.html";
-                            giveAdena(player, 3000, true);
-                            qs.exitQuest(true, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        items.rewardAdena(talk.player(), 3000);
+        talk.progress().finishRepeatable();
+        talk.open("30137-05.html");
     }
 }

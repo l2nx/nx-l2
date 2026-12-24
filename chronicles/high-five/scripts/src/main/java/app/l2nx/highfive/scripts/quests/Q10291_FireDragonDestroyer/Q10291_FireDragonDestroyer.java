@@ -19,20 +19,18 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10291_FireDragonDestroyer;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.function.Function;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.dragonslayer.DragonSlayer;
+import app.l2nx.highfive.scripts.quests.dragonslayer.DragonSlayerCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fire Dragon Destroyer (10291)
  * @author malyelfik
  */
-public class Q10291_FireDragonDestroyer extends Quest {
+@RequiredArgsConstructor
+public final class Q10291_FireDragonDestroyer implements Script {
     // NPC
     private static final int KLEIN = 31540;
 
@@ -44,99 +42,29 @@ public class Q10291_FireDragonDestroyer extends Quest {
     private static final int POOR_NECKLACE = 15524;
     private static final int VALOR_NECKLACE = 15525;
 
+    // Reward
     private static final int VALAKAS_SLAYER_CIRCLET = 8567;
+    private static final int ADENA = 126_549;
+    private static final int EXPERIENCE = 717_291;
+    private static final int SKILL_POINTS = 77_397;
 
-    public Q10291_FireDragonDestroyer() {
-        super(10291);
-        addStartNpc(KLEIN);
-        addTalkId(KLEIN);
-        addKillId(VALAKAS);
-        registerQuestItems(POOR_NECKLACE, VALOR_NECKLACE);
-    }
+    private final DragonSlayerCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (event.equals("31540-05.htm")) {
-            if (!qs.isCreated() || !hasQuestItems(player, FLOATING_STONE)) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, POOR_NECKLACE, 1);
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        if (!player.isInParty()) {
-            return;
-        }
-
-        final Function<Player, Boolean> rewardCheck = p -> {
-            if (LocationUtil.checkIfInRange(8000, npc, p, false)) {
-                final QuestState qs = getQuestState(p, false);
-                if ((qs != null) && qs.isCond(1) && hasQuestItems(p, POOR_NECKLACE)) {
-                    takeItems(p, POOR_NECKLACE, -1);
-                    giveItems(p, VALOR_NECKLACE, 1);
-                    qs.setCond(2, true);
-                }
-            }
-
-            return true;
-        };
-
-        // Rewards go only to command channel, not to a single party or player.
-        final Party party = player.getParty();
-        if (party.isInCommandChannel()) {
-            party.getCommandChannel().forEachMember(rewardCheck);
-        } else {
-            party.forEachMember(rewardCheck);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < 83) {
-                    htmltext = "31540-00.htm";
-                } else {
-                    htmltext = hasQuestItems(player, FLOATING_STONE) ? "31540-02.htm" : "31540-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    if (hasQuestItems(player, POOR_NECKLACE)) {
-                        htmltext = "31540-06.html";
-                    } else {
-                        giveItems(player, POOR_NECKLACE, 1);
-                        htmltext = "31540-07.html";
-                    }
-                } else if (qs.isCond(2) && hasQuestItems(player, VALOR_NECKLACE)) {
-                    htmltext = "31540-08.html";
-                    giveAdena(player, 126549, true);
-                    addExpAndSp(player, 717291, 77397);
-                    giveItems(player, VALAKAS_SLAYER_CIRCLET, 1);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "31540-09.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                DragonSlayer.builder()
+                        .questId(10291)
+                        .npc(KLEIN)
+                        .dragon(VALAKAS)
+                        .entryStone(FLOATING_STONE)
+                        .necklace(POOR_NECKLACE)
+                        .proof(VALOR_NECKLACE)
+                        .circlet(VALAKAS_SLAYER_CIRCLET)
+                        .adena(ADENA)
+                        .experience(EXPERIENCE)
+                        .skillPoints(SKILL_POINTS)
+                        .build());
     }
 }
