@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -148,7 +147,7 @@ public final class Vehicle extends WorldObject {
 
     public Location getOustLoc() {
         WorldPartition.assertOwner();
-        return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
+        return oustLoc != null ? oustLoc : MapRegionData.getInstance().getNearestTownRespawn(this);
     }
 
     public boolean isTeleporting() {
@@ -170,7 +169,7 @@ public final class Vehicle extends WorldObject {
     /** Whether a place in the world is one where players board the vehicle and leave it. */
     public boolean isNear(int x, int y, int z) {
         WorldPartition.assertOwner();
-        return isInsideRadius3D(x, y, z, REACH);
+        return calculateDistance3D(x, y, z) < REACH;
     }
 
     /** A passenger may have left without telling, on foot, by a skill or a teleport: then the vehicle is not with them. */
