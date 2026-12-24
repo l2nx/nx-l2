@@ -100,7 +100,13 @@ public class RequestBrBuyProduct extends ClientPacket {
                 if (GeneralConfig.PRIME_SHOP_ITEM_ID == -1) {
                     player.setGamePoints(player.getGamePoints() - totalPoints);
                 }
-                PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
+                final Runnable record = () -> PrimeShopManager.getInstance()
+                        .recordPurchase(player.getObjectId(), product.getProductId(), count);
+                if (GeneralConfig.PRIME_SHOP_ITEM_ID == -1) {
+                    record.run();
+                } else {
+                    WorldPartition.loop().schedule(record, 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
+                }
             }
             return refused;
         });
