@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.WaysOnBoard;
@@ -84,7 +85,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         }
 
         // No validation during a fall, or the player jumps.
-        if (player.isFalling(z)) {
+        if (Falls.isFalling(player, z)) {
             return;
         }
 

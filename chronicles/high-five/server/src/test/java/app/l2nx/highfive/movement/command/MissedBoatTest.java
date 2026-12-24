@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
@@ -60,6 +61,7 @@ class MissedBoatTest {
 
     @BeforeEach
     void standOnThePier() {
+        Perils.neverFall(player);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
         when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);

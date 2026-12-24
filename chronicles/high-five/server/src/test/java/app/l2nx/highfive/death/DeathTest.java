@@ -37,6 +37,8 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -273,7 +275,10 @@ class DeathTest {
             when(dead.isChannelized()).thenReturn(true);
             when(dead.getSkillChannelized()).thenReturn(channel);
             when(dead.getAgathionId()).thenReturn(16_032);
-            WorldLoopExtension.runInPass(() -> Cubics.summon(dead, mock(Cubic.class)));
+            WorldLoopExtension.runInPass(() -> {
+                Cubics.summon(dead, mock(Cubic.class));
+                Perils.holdBreath(dead);
+            });
 
             die(null);
 
@@ -281,7 +286,8 @@ class DeathTest {
             assertThat(WorldLoopExtension.<List<Cubic>>callInPass(() -> Cubics.of(dead)))
                     .isEmpty();
             verify(dead).stopRentPet();
-            verify(dead).stopWaterTask();
+            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> Breath.isHeld(dead)))
+                    .isFalse();
             verify(dead).setAgathionId(0);
             verify(channel).abortChannelization();
         }

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Breath;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -73,7 +74,7 @@ public class AdminTransform implements IAdminCommandHandler {
                 return false;
             }
 
-            if (player.isInWater()) {
+            if (Breath.isHeld(player)) {
                 activeChar.tell(MessageKey.YOU_CANNOT_POLYMORPH_INTO_THE_DESIRED_FORM_IN_WATER);
                 return false;
             }

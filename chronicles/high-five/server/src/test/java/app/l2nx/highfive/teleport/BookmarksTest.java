@@ -31,6 +31,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
@@ -333,7 +334,9 @@ class BookmarksTest {
                         MessageKey.BOOKMARK_IN_THE_OLYMPIAD),
                 obstacle(player -> when(player.isParalyzed()).thenReturn(true), MessageKey.BOOKMARK_WHILE_PARALYZED),
                 obstacle(player -> when(player.isDead()).thenReturn(true), MessageKey.BOOKMARK_WHILE_DEAD),
-                obstacle(player -> when(player.isInWater()).thenReturn(true), MessageKey.BOOKMARK_UNDER_WATER));
+                obstacle(
+                        player -> WorldLoopExtension.runInPass(() -> Perils.holdBreath(player)),
+                        MessageKey.BOOKMARK_UNDER_WATER));
     }
 
     private static void takePartInASiege(Player player) {

@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
@@ -216,20 +217,21 @@ class PlayerWalkTest {
         doReturn(swims).when(player).isInsideZone(ZoneId.WATER);
         final ZoneManager zones = mock(ZoneManager.class);
         when(zones.getZones(110, 0)).thenReturn(List.of(sea));
-        doReturn(true).when(player).isFalling(anyInt());
 
         final int height = WorldLoopExtension.callInPass(() -> {
             Geo.bind(geo, null);
-            try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class)) {
+            try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class);
+                    MockedStatic<Falls> falls = mockStatic(Falls.class)) {
                 bound.when(ZoneManager::getInstance).thenReturn(zones);
-                return Routes.comeDown(player, 110, 0, -900);
+                final int comesTo = Routes.comeDown(player, 110, 0, -900);
+                falls.verify(() -> Falls.isFalling(player, -900), times(floats ? 0 : 1));
+                return comesTo;
             } finally {
                 Geo.bind(null, null);
             }
         });
 
         assertThat(height).isEqualTo(floats ? Math.min(0, surface) : -900);
-        verify(player, times(floats ? 0 : 1)).isFalling(-900);
     }
 
     /** It passed for a fall, which nothing asked about, so it led through the wall at the edge as well. */

@@ -128,7 +128,7 @@ Sub-features: fall damage (`EnableFallingDamage`) · water zone · water task wi
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/WaterTask.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`EnableFallingDamage`, `AllowWater`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/Breath.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`EnableFallingDamage`, `AllowWater`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 

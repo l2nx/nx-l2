@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 
 /**
  * Player Can Summon condition implementation.
@@ -42,7 +43,7 @@ public class ConditionPlayerCanSummon extends Condition {
     @Override
     public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         final Player player = effector.controller();
-        if ((player == null) || player.isSpawnProtected() || player.isTeleportProtected()) {
+        if ((player == null) || ArrivalProtection.SPAWN.isOn(player) || ArrivalProtection.TELEPORT.isOn(player)) {
             return false;
         }
 

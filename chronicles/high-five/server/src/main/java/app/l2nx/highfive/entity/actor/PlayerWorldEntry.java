@@ -123,6 +123,7 @@ import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
@@ -396,7 +397,7 @@ public final class PlayerWorldEntry {
 
         QuestLog.show(player);
         if (PlayerConfig.PLAYER_SPAWN_PROTECTION > 0) {
-            player.setSpawnProtection(true);
+            ArrivalProtection.SPAWN.begin(player);
         }
 
         player.spawnMe(player.getX(), player.getY(), player.getZ());

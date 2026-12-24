@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -120,7 +121,7 @@ public class FindPvP implements IBypassHandler {
                     (mostPvP.getX() + random.nextInt(300)) - 150,
                     (mostPvP.getY() + random.nextInt(300)) - 150,
                     mostPvP.getZ());
-            player.setSpawnProtection(true);
+            ArrivalProtection.SPAWN.begin(player);
             if (!player.isGM()) {
                 player.setPvpFlagLasts(ClockBridge.gameMillis() + PvpConfig.PVP_PVP_TIME);
                 player.startPvPFlag();

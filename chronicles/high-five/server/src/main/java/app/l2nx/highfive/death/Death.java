@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cubics;
@@ -67,7 +68,7 @@ public final class Death {
         }
         leaveTheSummonWithoutOrders(dead);
         dead.stopRentPet();
-        dead.stopWaterTask();
+        Breath.release(dead);
 
         AntiFeedManager.getInstance().setLastDeathTime(dead.getObjectId());
         takeKarma(dead);
