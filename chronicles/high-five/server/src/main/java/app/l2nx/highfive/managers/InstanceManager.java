@@ -85,6 +85,7 @@ public class InstanceManager implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
+        instances.put(0, new Instance(0));
         loadingIdNames = new Int2ObjectLinkedOpenHashMap<>();
         parseDatapackFile("data/InstanceNames.xml");
         final InstanceTemplates read = new InstanceTemplates();
