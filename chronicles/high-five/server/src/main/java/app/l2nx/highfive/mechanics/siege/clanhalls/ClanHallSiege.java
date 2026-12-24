@@ -243,8 +243,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         return WorldPartition.writeBehind().move(() -> {
             final boolean paid = payment.getAsBoolean();
             if (paid) {
-                addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
-                WorldPartition.writeBehind().join(hall.getPersistentId());
+                WorldPartition.loop().schedule(() -> addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER)), 3, TimeUnit.SECONDS);
             }
             return paid;
         });
