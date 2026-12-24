@@ -33,12 +33,12 @@ import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * @URL https://eu.4gameforum.com/threads/653089/
@@ -349,15 +349,15 @@ public class WatermelonNinja extends LongTimeEvent {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isPet) {
-        if (ArrayUtil.contains(INITIAL_WATERMELONS, npc.getId())) {
+        if (ArrayUtils.contains(INITIAL_WATERMELONS, npc.getId())) {
             dontHitMeText(npc);
             return;
         }
 
         if ((attacker.getActiveWeaponItem() != null)
-                && ArrayUtil.contains(
+                && ArrayUtils.contains(
                         CHRONO_LIST, attacker.getActiveWeaponItem().getId())
-                && ArrayUtil.contains(HONEY_WATERMELONS_LIST, npc.getId())) {
+                && ArrayUtils.contains(HONEY_WATERMELONS_LIST, npc.getId())) {
             chronoText(npc);
             npc.setInvul(false);
 
@@ -365,7 +365,7 @@ public class WatermelonNinja extends LongTimeEvent {
             final double currentHp = npc.getCurrentHp();
             final double newHp = Math.max(currentHp - 30, 1);
             Health.setHp(npc, newHp);
-        } else if ((attacker.getActiveWeaponItem() != null) && ArrayUtil.contains(WATERMELONS_LIST, npc.getId())) {
+        } else if ((attacker.getActiveWeaponItem() != null) && ArrayUtils.contains(WATERMELONS_LIST, npc.getId())) {
             watermelonText(npc);
             npc.setInvul(false);
 
@@ -404,7 +404,7 @@ public class WatermelonNinja extends LongTimeEvent {
         npc.disableCoreAI(true);
         npc.setInvul(true);
 
-        if (ArrayUtil.contains(INITIAL_WATERMELONS, npc.getId())) {
+        if (ArrayUtils.contains(INITIAL_WATERMELONS, npc.getId())) {
             initialSpawnText(npc);
         } else {
             evolveSpawnText(npc);

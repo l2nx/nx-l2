@@ -54,7 +54,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -63,6 +62,7 @@ import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HallOfErosionDefence extends Script {
@@ -560,7 +560,7 @@ public class HallOfErosionDefence extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        if (ArrayUtil.contains(NOTMOVE, npc.getId())) {
+        if (ArrayUtils.contains(NOTMOVE, npc.getId())) {
             npc.setRandomWalking(false);
             npc.setImmobilized(true);
         }

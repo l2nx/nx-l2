@@ -23,10 +23,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Relics of the Old Empire (619)
@@ -254,7 +254,7 @@ public class Q00619_RelicsOfTheOldEmpire extends Quest {
         final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
         if (qs != null) {
             final int npcId = npc.getId();
-            if (ArrayUtil.contains(ARCHON_OF_HALISHA, npcId)) {
+            if (ArrayUtils.contains(ARCHON_OF_HALISHA, npcId)) {
                 final int itemCount = ((getRandom(100) < 79) ? 4 : 3);
                 giveItemRandomly(qs.getPlayer(), npc, BROKEN_RELIC_PART, itemCount, 0, 1, true);
             } else {

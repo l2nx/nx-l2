@@ -37,12 +37,12 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Don't Know, Don't Care (456)
@@ -174,7 +174,7 @@ public class Q00456_DontKnowDontCare extends Quest {
     public String onTalk(Npc npc, Player player) {
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
-        if (ArrayUtil.contains(SEPARATED_SOUL, npc.getId())) {
+        if (ArrayUtils.contains(SEPARATED_SOUL, npc.getId())) {
             switch (qs.getState()) {
                 case State.COMPLETED: {
                     if (!qs.isNowAvailable()) {

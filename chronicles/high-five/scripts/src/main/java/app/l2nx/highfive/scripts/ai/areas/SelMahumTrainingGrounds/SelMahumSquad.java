@@ -36,8 +36,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.List;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Sel Mahum Training Ground AI for squads and chefs.
@@ -179,7 +179,7 @@ public class SelMahumSquad extends Script {
             startQuestTimer("chef_heal_player", 1000, npc, attacker);
             startQuestTimer("chef_set_invul", 60000, npc, null);
             npc.getVariables().set("BUSY_STATE", 1);
-        } else if (ArrayUtil.contains(SQUAD_LEADERS, npc.getId())) {
+        } else if (ArrayUtils.contains(SQUAD_LEADERS, npc.getId())) {
             handlePreAttackMotion(npc);
         }
     }
@@ -207,7 +207,7 @@ public class SelMahumSquad extends Script {
                 if (receiver.isRandomWalkingEnabled()
                         && !receiver.isDead()
                         && (receiver.getAI().getIntention() != Intention.ATTACK)
-                        && ArrayUtil.contains(SQUAD_LEADERS, receiver.getId())) {
+                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
                     receiver.setRandomWalking(false); // Moving to fire - i_ai0 = 1
                     receiver.setRunning();
                     final Location loc = sender.getPointInRange(100, 200);
@@ -223,7 +223,7 @@ public class SelMahumSquad extends Script {
                 if ((receiver.getId() == STOVE) && (receiver.getSummoner() == sender)) {
                     receiver.deleteMe();
                 } else if ((receiver.getAI().getIntention() != Intention.ATTACK)
-                        && ArrayUtil.contains(SQUAD_LEADERS, receiver.getId())) {
+                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
                     receiver.setRandomWalking(true);
                     receiver.getVariables().remove("BUSY_STATE");
                     receiver.setRHandId(THS_WEAPON);
@@ -235,7 +235,7 @@ public class SelMahumSquad extends Script {
                 if (!receiver.isDead()
                         && (receiver.getAI().getIntention() != Intention.ATTACK)
                         && (receiver.getVariables().getInt("BUSY_STATE", 0) == 0)
-                        && ArrayUtil.contains(SQUAD_LEADERS, receiver.getId())) {
+                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
                     if (!receiver.isRandomWalkingEnabled()) // i_ai0 == 1
                     {
                         receiver.setRHandId(THS_WEAPON);
@@ -257,7 +257,7 @@ public class SelMahumSquad extends Script {
                 break;
             }
             case "SCE_SOUP_FAILURE": {
-                if (ArrayUtil.contains(SQUAD_LEADERS, receiver.getId())) {
+                if (ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
                     receiver.getVariables()
                             .set("FULL_BARREL_REWARDING_PLAYER", reference.getObjectId()); // TODO: Use it in 289 quest
                     startQuestTimer("reset_full_bottle_prize", 180000, receiver, null);
@@ -312,7 +312,7 @@ public class SelMahumSquad extends Script {
         } else if (npc.getId() == FIRE) {
             cancelQuestTimer("fire", npc, null);
             startQuestTimer("fire", 1000, npc, null);
-        } else if (ArrayUtil.contains(SQUAD_LEADERS, npc.getId())) {
+        } else if (ArrayUtils.contains(SQUAD_LEADERS, npc.getId())) {
             npc.setDisplayEffect(3);
             npc.setRandomWalking(true);
         }
