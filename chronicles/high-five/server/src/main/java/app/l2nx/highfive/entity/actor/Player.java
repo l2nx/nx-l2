@@ -3773,12 +3773,19 @@ public class Player extends Playable {
         }
     }
 
-    /** Lowers a skill to the next possible level once player level falls below its learn level - 9. */
+    /**
+     * Lowers a skill to the next possible level once player level falls below its learn level - 9. An enchanted one is judged as
+     * its last normal step, and the enchantment goes whole.
+     */
     public void checkPlayerSkills() {
         WorldPartition.assertOwner();
         for (Entry<Integer, Skill> e : Skills.from(this, SkillSource.LEARNED).entrySet()) {
-            final SkillLearn learn = SkillTreeData.getInstance()
-                    .getClassSkill(e.getKey(), e.getValue().getLevel() % 100, getPlayerClass());
+            final int step = e.getValue().getLevel() < 100
+                    ? e.getValue().getLevel()
+                    : EnchantSkillGroupsData.getInstance()
+                            .getSkillEnchantmentBySkillId(e.getKey())
+                            .getBaseLevel();
+            final SkillLearn learn = SkillTreeData.getInstance().getClassSkill(e.getKey(), step, getPlayerClass());
             if (learn != null) {
                 final int levelDiff = e.getKey() == CommonSkill.EXPERTISE.getId() ? 0 : 9;
                 if (getLevel() < (learn.getGetLevel() - levelDiff)) {
