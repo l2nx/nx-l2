@@ -918,20 +918,23 @@ public class CtF extends Event {
                     removeFlagCarrier(player);
                     enemyTeamFlag(player);
 
-                    for (Player activeChar : getParticipantEnemyTeam(player)) {
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> activeChar.tell(onScreen(ScriptText.CTF_ENEMY_BRINGS_FLAG, 4)
-                                                .build()),
-                                        1000,
-                                        TimeUnit.MILLISECONDS);
-                        WorldPartition.loop()
-                                .schedule(
-                                        () -> activeChar.tell(onScreen(ScriptText.CTF_FLAG_BACK, 3)
-                                                .build()),
-                                        4000,
-                                        TimeUnit.MILLISECONDS);
-                    }
+                    final List<Player> enemies = List.copyOf(getParticipantEnemyTeam(player));
+                    WorldPartition.loop()
+                            .schedule(
+                                    () -> Replication.tell(
+                                            enemies,
+                                            onScreen(ScriptText.CTF_ENEMY_BRINGS_FLAG, 4)
+                                                    .build()),
+                                    1000,
+                                    TimeUnit.MILLISECONDS);
+                    WorldPartition.loop()
+                            .schedule(
+                                    () -> Replication.tell(
+                                            enemies,
+                                            onScreen(ScriptText.CTF_FLAG_BACK, 3)
+                                                    .build()),
+                                    4000,
+                                    TimeUnit.MILLISECONDS);
                 }
             }
         }
@@ -1294,11 +1297,7 @@ public class CtF extends Event {
                                 ChatType.WHISPER, killer.getName(), ScriptText.CTF_KILL_REPORT)
                         .player(killedPlayer.getName())
                         .build();
-                for (Player activeChar : getParticipantTeam(killer)) {
-                    if (activeChar != null) {
-                        activeChar.tell(report);
-                    }
-                }
+                Replication.tell(getParticipantTeam(killer), report);
             }
 
             if (playerIsCarrier(killedPlayer)) {
