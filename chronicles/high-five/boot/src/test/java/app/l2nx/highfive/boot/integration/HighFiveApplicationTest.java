@@ -7135,6 +7135,21 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
     @Nested
     @Order(3)
+    class NpcCrawl {
+        @ParameterizedTest
+        @ValueSource(strings = {"Abercrombie", "ArenaManager", "Asamah", "AvantGarde", "BlackJudge", "BlackMarketeerOfMammon",
+            "CastleBlacksmith", "CastleCourtMagician", "CastleMercenaryManager", "CastleSiegeManager", "CastleWarehouse",
+            "ClanTrader", "DelusionTeleport", "FameManager", "FortressArcherCaptain", "FortressSiegeManager", "HealerTrainer",
+            "HuntingGroundsTeleport", "Kier"})
+        void crawl(String script) {
+            StatCalculation.onLoop(() -> app.l2nx.highfive.boot.integration.recording.NpcCrawler.crawl(
+                            context, StatScenario::player, script))
+                    .forEach(line -> System.out.println("REC|" + script + "|" + line));
+        }
+    }
+
+    @Nested
+    @Order(3)
     class SentAwayWithACrowd {
         private static final int GIRAN = 3;
         private static final int NOBODY = -1;
