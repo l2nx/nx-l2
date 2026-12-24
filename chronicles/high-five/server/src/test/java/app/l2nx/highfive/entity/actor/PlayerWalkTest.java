@@ -361,6 +361,58 @@ class PlayerWalkTest {
         assertThat(actual.x()).isLessThanOrEqualTo(wall);
     }
 
+    @Test
+    void updatePosition_shouldRiseAlongTheBed_whereItIsSteeperThanTheWay() {
+        ReflectionTestUtils.setField(player, "location", new Location(100, 0, -200));
+
+        final GeoPoint actual = swimTo(200, -100, steepBedUnder(0));
+
+        assertThat(actual).isEqualTo(new GeoPoint(200, 0, -100));
+    }
+
+    /** One pass would take it above the deck. */
+    @Test
+    void updatePosition_shouldRiseNoHigherThanADeck() {
+        ReflectionTestUtils.setField(player, "location", new Location(100, 0, -200));
+        when(stat.getMoveSpeed()).thenReturn(1_000.0);
+
+        inTheSea(steepBedUnder(-130), () -> {
+            WorldLoopExtension.runInPass(() -> player.moveToLocation(400, 0, -100, 0));
+
+            assertThat(finishes()).isFalse();
+        });
+
+        assertThat(place()).isEqualTo(new GeoPoint(100, 0, -131));
+    }
+
+    /** From 150 on the bed lies 100 higher, and is reached from 40 below it. The straight way gets there too low. */
+    private static Answer<GeoPoint> steepBedUnder(int deck) {
+        return call -> {
+            final int x = call.getArgument(3);
+            final int z = call.getArgument(5);
+            if (x < 150) {
+                return new GeoPoint(x, 0, Math.min(z, deck - 1));
+            }
+            final int height = Math.min(Math.max(call.<Integer>getArgument(2), z), deck - 1);
+            return height >= -140 ? new GeoPoint(x, 0, Math.max(z, -100)) : new GeoPoint(149, 0, height);
+        };
+    }
+
+    /** A cell begins at a multiple of 16 on both sides of zero. */
+    @Test
+    void updatePosition_shouldRoundDown_westOfZeroToo() {
+        ReflectionTestUtils.setField(player, "location", new Location(-100, 0, 0));
+        when(stat.getMoveSpeed()).thenReturn(39.0);
+
+        inTheSea(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)), () -> {
+            WorldLoopExtension.runInPass(() -> player.moveToLocation(-400, 0, 0, 0));
+
+            assertThat(finishes()).isFalse();
+        });
+
+        assertThat(place()).isEqualTo(new GeoPoint(-104, 0, 0));
+    }
+
     /** It was told of 700 units and stopped at the first step, however often it was clicked. */
     @ParameterizedTest(name = "wall at {0}: told of {1}, on its way {2}")
     @CsvSource({"250,250,true", "100,100,false"})
@@ -389,6 +441,10 @@ class PlayerWalkTest {
             }
             assertThat(ended).as("the swim ends").isTrue();
         });
+        return place();
+    }
+
+    private GeoPoint place() {
         final Location place = (Location) ReflectionTestUtils.getField(player, "location");
         return new GeoPoint(place.getX(), place.getY(), place.getZ());
     }

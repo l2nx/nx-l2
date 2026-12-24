@@ -175,10 +175,10 @@ public final class Routes {
         return surface;
     }
 
-    /** Whether nothing bars the way of a player to a place next to it. */
+    /** Whether nothing bars the way of a player to a place next to it; a swimmer first rises as high as that place lies. */
     public static boolean canStep(Player player, GeoPoint ahead) {
         if (swims(player)) {
-            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), player.getZ());
+            final GeoPoint reached = swim(player, ahead.x(), ahead.y(), Math.max(player.getZ(), ahead.z()));
             return (reached.x() == ahead.x()) && (reached.y() == ahead.y());
         }
         final GeoPoint here = placeOf(player);

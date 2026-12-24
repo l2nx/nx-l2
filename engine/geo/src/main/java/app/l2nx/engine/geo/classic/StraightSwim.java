@@ -51,7 +51,7 @@ final class StraightSwim {
         while (line.next()) {
             final int done = Math.max(Math.abs(line.x() - firstX), Math.abs(line.y() - firstY));
             riseOrDive(start.z() + (int) (((long) target.z() - start.z()) * done / cells));
-            if (!enter(line.x(), line.y())) {
+            if (!enter(line.x(), line.y()) && !riseAndEnter(target.z(), line.x(), line.y())) {
                 return (geoX == firstX) && (geoY == firstY)
                         ? new GeoPoint(start.x(), start.y(), z)
                         : new GeoPoint(Geodata.toWorldX(geoX), Geodata.toWorldY(geoY), z);
@@ -66,6 +66,12 @@ final class StraightSwim {
         final int floor = geodata.floorZ(geoX, geoY, z);
         final int ceiling = geodata.ceilingZ(geoX, geoY, z);
         z = Math.max(floor, ceiling == NO_CEILING ? wanted : Math.min(wanted, ceiling - 1));
+    }
+
+    /** The bed rises faster than the straight way: up along it first, no higher than the goal. */
+    private boolean riseAndEnter(int goal, int nextX, int nextY) {
+        riseOrDive(Math.max(z, goal));
+        return enter(nextX, nextY);
     }
 
     private boolean enter(int nextX, int nextY) {
