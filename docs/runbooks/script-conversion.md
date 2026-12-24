@@ -18,7 +18,8 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
    `./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*"`, result in `chronicles/high-five/boot/build/quest-records`.
 2. **Write down what the quest is,** not what the code does: who gives it, its steps in words, what each step needs, what it pays. The
    steps become named constants.
-3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`.
+3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`. It leaves
+   the frozen list of old scripts (`archunit-store`); a new script never joins it.
 4. **Play the same cases:** the same command with `"-Pquest.plans=<the kept folder>"`, then compare the two folders with `diff`.
 5. **Explain each difference** in one line: was, is, reason. A difference without a reason is a mistake.
 6. **Test what the record does not see** (§4), break the script once to see the test fail.
@@ -40,9 +41,17 @@ a CI step: a comparison with half a record finds nothing.
 | `switch` over the state and `isCond` in `onTalk` | one `quest.talk(npc).atStep(...)` for each step, with `.open(page)` or `.run(this::...)` |
 | `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
+| `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
+| the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
+| `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
+| a condition asked only when the player says yes | `.requires(...)` after `offer` |
+| a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)` |
+| `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
+| `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
+| a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
-| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`; for the killer `.byKiller()`, for all `.byEveryMember()` |
+| `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()` |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
 | `giveItems`: a gift of an NPC, a key, a mark, as many as written | `items.give(player, item, n)` |
@@ -69,8 +78,13 @@ a CI step: a comparison with half a record finds nothing.
 | `new RadarControl(0, 2, x, y, z)` | `Radar.flag(player, x, y, z)`; with an arrow `Radar.mark` |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 
-## 3. Mistakes made with the first five
+## 3. Mistakes made with the first five and with the trial of 2026-12-24
 
+- **Two registrations for one link.** A link belongs to an NPC once: name all its steps in one `atStep(..)`.
+- **A kill that counts later too.** The monster a player has called may die after the quest has moved on or back; ask at which
+  steps the old code still paid for it. The record shows it as a case that gives nothing any more.
+- **Progress outside a handler.** In a timer ask `quests.of(player, getClass())` with the player `World.getPlayer(id)` finds: the one of
+  the click may have left and come back as another object.
 - **The step went back.** A task that can be repeated ran after the last step and set an earlier one. Before `advanceTo`, ask whether the
   player can be further already, and let what they hold decide the reward.
 - **A value with the wrong meaning.** An old call with ten numbers was read by position. Read the constructor, not the call.
@@ -83,8 +97,8 @@ a CI step: a comparison with half a record finds nothing.
 
 ## 4. What the record does not see
 
-The run fails, and still records the other quests, when a quest takes longer than an hour, when it deals in items but no case gives or takes one, and when a rewritten
-quest comes without `-Pquest.plans`. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
+The run fails, and still records the other quests, when a quest takes longer than an hour, when it deals in items but no case gives or takes one. A rewritten quest is
+recorded without `-Pquest.plans` too: its plan comes from what the script registers and from the steps, items and levels its source names. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
 it, or it needs a test.
 
 The record plays talks, links, double clicks on an item, kills, hits and skills cast at an NPC. Where the source asks for it, the quest is also begun by a clan of the levels around the
@@ -110,5 +124,5 @@ Not seen: a hit by a summon, what an NPC says that the script has just brought, 
 
 Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
 Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
-it. Known to be missing: a chance below 1 in `items.collect`, input typed into a link, repeatable and daily quests, saved timers, hooks for spawn, zones, sight of a creature
-and sight of a skill, links on a page without an NPC.
+it. Known to be missing: input typed into a link, hooks for
+zones, links on a page without an NPC.

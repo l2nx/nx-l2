@@ -23,6 +23,9 @@ class ScriptArchitectureTest {
     static final ArchRule noChangingState = freeze(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE);
 
     @ArchTest
+    static final ArchRule noNewScriptOfTheOldApi = freeze(ScriptRules.NO_NEW_SCRIPT_OF_THE_OLD_API);
+
+    @ArchTest
     static final ArchRule noPackets = ScriptRules.SCRIPTS_SEND_NO_PACKETS;
 
     @ArchTest

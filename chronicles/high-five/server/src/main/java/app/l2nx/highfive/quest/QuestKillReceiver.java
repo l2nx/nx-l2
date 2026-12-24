@@ -11,6 +11,7 @@ import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -29,8 +30,14 @@ public final class QuestKillReceiver {
 
     /** One of the party members at the step, by {@link PartyDraw}. */
     public QuestKillAnswer byRandomMember() {
+        return byRandomMember(_ -> true);
+    }
+
+    /** One of the party members at the step who meet this as well. */
+    public QuestKillAnswer byRandomMember(Predicate<Player> condition) {
         return creditedTo(kill -> {
-            final Player drawn = PartyDraw.draw(kill.player(), kill.npc(), this::isAtStep);
+            final Player drawn =
+                    PartyDraw.draw(kill.player(), kill.npc(), member -> isAtStep(member) && condition.test(member));
             return drawn == null ? List.of() : List.of(drawn);
         });
     }

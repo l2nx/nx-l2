@@ -49,8 +49,9 @@ import java.util.stream.Collectors;
 /** What a script of the new API may do; a class nested in a script counts with it. */
 final class ScriptRules {
     private static final String NETWORK = "app.l2nx.highfive.network..";
+    /** To tell a player something changes nothing of the game. */
     private static final Pattern READS = Pattern.compile(
-            "(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
+            "tell|(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
 
     private static final List<Class<?>> GAME_STATE =
             List.of(WorldObject.class, Item.class, Party.class, Clan.class, Instance.class);
@@ -117,6 +118,15 @@ final class ScriptRules {
                     "are scripts", type -> isScript(type) || type.isAssignableTo(Quest.class)))
             .should(keepWhatTheConstructorGave())
             .because("a field of a script lives until the server restarts");
+
+    /** The scripts of the old API are frozen by name: a converted one leaves the list. */
+    static final ArchRule NO_NEW_SCRIPT_OF_THE_OLD_API = noClasses()
+            .that()
+            .resideInAPackage("app.l2nx.highfive.scripts..")
+            .should()
+            .beAssignableTo(Quest.class)
+            .as(
+                    "scripts implement the interface Script, those of the old API are converted and not joined by new ones");
 
     static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
             .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
