@@ -186,6 +186,7 @@ import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -3956,10 +3957,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
             siege.load();
         }
 
-        /** The script of today keeps them in fields of its own. */
+        /** Who went into the arenas is forgotten first, or they would be sent home. */
         private static void forgetTheGames(ClanHallSiege<?> siege) {
-            ((List<?>) ReflectionTestUtils.getField(script().getClass(), "playersOnArena")).clear();
-            ReflectionTestUtils.invokeMethod(siege, "onSiegeEnds");
+            final Object arenas = ReflectionTestUtils.getField(siege.registrations(), "arenas");
+            ((Set<?>) ReflectionTestUtils.getField(arenas, "players")).clear();
+            siege.battle().ifPresent(HallBattle::ends);
+            ReflectionTestUtils.setField(siege, "battle", null);
         }
 
         /** Its leader and four members, all of them in one party before the messenger. */
@@ -4079,10 +4082,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static ClanHallSiege<?> siege() {
             return hall().getSiege();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("RainbowSpringsChateau");
         }
     }
 

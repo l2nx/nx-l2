@@ -138,10 +138,6 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         endSiege();
     }
 
-    void setWinner(Clan clan) {
-        winner = clan;
-    }
-
     /** To call once, when the scripts are loaded: from then on this is the siege of the hall. */
     public void load() {
         WorldPartition.assertOwner();
@@ -247,6 +243,16 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
                 WorldPartition.writeBehind().join(hall.getPersistentId());
             }
             return paid;
+        });
+    }
+
+    /** The clan withdraws, and what it gets back is saved together with that. */
+    public void withdraw(Clan clan, Runnable refund) {
+        WorldPartition.assertOwner();
+        WorldPartition.writeBehind().move(() -> {
+            refund.run();
+            removeAttacker(clan.getId());
+            WorldPartition.writeBehind().join(hall.getPersistentId());
         });
     }
 
@@ -450,6 +456,16 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     }
 
     private void begin() {
+        if (!kind.contest()) {
+            openTheBattlefield();
+        }
+        hall.updateSiegeStatus(SiegeStatus.RUNNING);
+        battle = battles.get();
+        battle.begins();
+        scheduleSiegeEnd();
+    }
+
+    private void openTheBattlefield() {
         hall.spawnDoor();
         loadGuards();
         spawnSiegeGuards();
@@ -457,9 +473,6 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         SiegeSides.begun(hall.getId(), this);
         tellMembers();
         hall.updateSiegeZone(true);
-        hall.updateSiegeStatus(SiegeStatus.RUNNING);
-        onSiegeStarts();
-        scheduleSiegeEnd();
     }
 
     private void tellMembers() {
@@ -474,8 +487,8 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     }
 
     /** For lack of attackers: the registration for the next siege opens. */
-    protected void cancelSiege() {
-        onSiegeEnds();
+    private void cancelSiege() {
+        endBattle();
         clearAttackers();
         hall.updateNextSiege();
         scheduleNextSiege();
@@ -526,7 +539,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         SiegeSides.ended(hall.getId());
         tellMembers();
 
-        onSiegeEnds();
+        endBattle();
         registrations.clear();
 
         scheduleNextSiege();
@@ -556,7 +569,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     }
 
     /** The owner is prepared an hour before the hall's next siege date. */
-    protected void scheduleNextSiege() {
+    private void scheduleNextSiege() {
         siegeTask = WorldPartition.loop()
                 .schedule(
                         new PrepareOwner(),
@@ -564,11 +577,11 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
                         TimeUnit.MILLISECONDS);
     }
 
-    protected void scheduleSiegeStart(long delay) {
+    private void scheduleSiegeStart(long delay) {
         siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), delay, TimeUnit.MILLISECONDS);
     }
 
-    protected void scheduleSiegeEnd() {
+    private void scheduleSiegeEnd() {
         siegeTask = WorldPartition.loop()
                 .schedule(new SiegeEnds(), hall.getSiegeTimeLeft().toMillis(), TimeUnit.MILLISECONDS);
     }
@@ -615,12 +628,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         return kind.gatesCanBeAttacked();
     }
 
-    protected void onSiegeStarts() {
-        battle = battles.get();
-        battle.begins();
-    }
-
-    protected void onSiegeEnds() {
+    private void endBattle() {
         if (battle != null) {
             battle.ends();
             battle = null;

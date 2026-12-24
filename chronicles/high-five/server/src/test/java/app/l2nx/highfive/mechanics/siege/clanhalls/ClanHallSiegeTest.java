@@ -363,6 +363,28 @@ class ClanHallSiegeTest {
         }
     }
 
+    /** A stop of the server between the two would leave a clan that has its money back and still takes part. */
+    @Test
+    void withdraw_shouldSaveTheRefundWithTheWithdrawal() {
+        final UUID hallId = EntityIds.next();
+        final UUID payerId = EntityIds.next();
+        final Clan clan = mock(Clan.class);
+        when(clan.getId()).thenReturn(7);
+        when(hall.getPersistentId()).thenReturn(hallId);
+        final Engine engine = WorldLoopExtension.callInPass(() -> new Engine(hall));
+
+        final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+            engine.addAttacker(new SiegeClan(7, SiegeClanType.ATTACKER));
+            engine.withdraw(clan, () -> WorldPartition.writeBehind().join(payerId));
+            return List.of(
+                    engine.checkIsAttacker(clan),
+                    WorldPartition.writeBehind().isLinked(payerId),
+                    WorldPartition.writeBehind().isLinked(hallId));
+        });
+
+        assertThat(actual).containsExactly(false, true, true);
+    }
+
     @Nested
     class Winner {
         @ParameterizedTest(name = "a clan that owns hall {0}: {1}")
