@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.event.EventRegistration;
 import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam.Numeric;
@@ -148,15 +149,30 @@ public final class MasterOfEnchanting implements Script {
 
         // The mailboxes answer on a later pass; a second click may have bought the staff meanwhile.
         mail.hasAttached(player, new int[] {STAFF}, inMail -> {
-            final boolean sold =
-                    !inMail && !items.owns(player, STAFF) && items.exchange(player, adena(STAFF_PRICE), item(STAFF, 1));
-            click.open(sold ? "32599-staffbuyed.htm" : "32599-staffcant.htm");
+            if (inMail || items.owns(player, STAFF)) {
+                click.open("32599-staffcant.htm");
+                return;
+            }
+            openAfter(
+                    items.exchange(player, adena(STAFF_PRICE), item(STAFF, 1)),
+                    click,
+                    "32599-staffbuyed.htm",
+                    "32599-staffcant.htm");
         });
     }
 
     private void sellScrolls(Click click, int count, String tooPoor) {
-        final boolean sold = items.exchange(click.player(), adena((long) count * SCROLL_PRICE), item(SCROLL, count));
-        click.open(sold ? "32599-scroll-ok.htm" : tooPoor);
+        openAfter(
+                items.exchange(click.player(), adena((long) count * SCROLL_PRICE), item(SCROLL, count)),
+                click,
+                "32599-scroll-ok.htm",
+                tooPoor);
+    }
+
+    private static void openAfter(Exchanged outcome, Click click, String sold, String tooPoor) {
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? sold : tooPoor);
+        }
     }
 
     /** 24 scrolls for the price of ten, once in six hours. */
@@ -173,11 +189,12 @@ public final class MasterOfEnchanting implements Script {
         if (pause.toMinutes() > 0) {
             tellThePause(player, pause);
             click.open("32599-scroll24.htm");
-        } else if (items.exchange(player, adena(SCROLL_24_PRICE), item(SCROLL, 24))) {
-            SCROLL_24_AGAIN_AT.set(player, now + SCROLL_24_PAUSE.toMillis());
-            click.open("32599-scroll24.htm");
         } else {
-            click.open("32599-s24-no.htm");
+            final Exchanged outcome = items.exchange(player, adena(SCROLL_24_PRICE), item(SCROLL, 24));
+            if (outcome.isDone()) {
+                SCROLL_24_AGAIN_AT.set(player, now + SCROLL_24_PAUSE.toMillis());
+            }
+            openAfter(outcome, click, "32599-scroll24.htm", "32599-s24-no.htm");
         }
     }
 

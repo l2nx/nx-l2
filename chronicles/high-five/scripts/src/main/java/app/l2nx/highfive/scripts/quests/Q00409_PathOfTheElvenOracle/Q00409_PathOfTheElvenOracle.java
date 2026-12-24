@@ -257,14 +257,16 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
     }
 
     private void payForTheNecklace(QuestTalk talk) {
-        if (items.exchange(talk.player(), Items.item(TAMIL_NECKLACE, 1), Items.item(SWINDLERS_MONEY, 1))) {
+        if (items.exchange(talk.player(), Items.item(TAMIL_NECKLACE, 1), Items.item(SWINDLERS_MONEY, 1))
+                .isDone()) {
             talk.progress().advanceTo(BRING_THE_MONEY);
             talk.open("30428-04.html");
         }
     }
 
     private void handOverTheDiary(QuestTalk talk) {
-        if (items.exchange(talk.player(), Items.item(HALF_OF_DAIRY, 1), Items.item(ALLANA_OF_DAIRY, 1))) {
+        if (items.exchange(talk.player(), Items.item(HALF_OF_DAIRY, 1), Items.item(ALLANA_OF_DAIRY, 1))
+                .isDone()) {
             talk.progress().advanceTo(RETURN);
             talk.open("30424-04.html");
         }

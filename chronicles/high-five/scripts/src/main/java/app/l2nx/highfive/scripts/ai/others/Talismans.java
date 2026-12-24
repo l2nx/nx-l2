@@ -24,7 +24,12 @@
 package app.l2nx.highfive.scripts.ai.others;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The talismans that the court magicians of the castles and the support unit captains of the fortresses give for
@@ -121,6 +126,20 @@ public final class Talismans {
     private record Talisman(int last, int itemId) {}
 
     private Talismans() {}
+
+    public static final Set<Integer> OF_A_CASTLE = allWith(COMMON.length);
+    public static final Set<Integer> OF_A_FORTRESS = allWith(COMMON.length - 1);
+
+    private static Set<Integer> allWith(int commons) {
+        return Stream.of(
+                        RARE.stream()
+                                .flatMap(group -> group.talismans().stream())
+                                .map(Talisman::itemId),
+                        Arrays.stream(COMMON, 0, commons).boxed(),
+                        Stream.of(WHITE_FIRE))
+                .flatMap(Function.identity())
+                .collect(Collectors.toUnmodifiableSet());
+    }
 
     /** @return the id of the item */
     public static int drawInACastle() {

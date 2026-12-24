@@ -368,7 +368,8 @@ public final class Q00230_TestOfTheSummoner implements Script {
         final Crystals crystals = duel.crystals();
         if (items.has(player, duel.arcana())) {
             talk.open(duel.page("10"));
-        } else if (items.exchange(player, Items.item(crystals.victory(), 1), Items.item(duel.arcana(), 1))) {
+        } else if (items.exchange(player, Items.item(crystals.victory(), 1), Items.item(duel.arcana(), 1))
+                .isDone()) {
             if (items.hasAll(player, ALL_ARCANA)) {
                 talk.progress().advanceTo(RETURN);
             }
@@ -393,7 +394,8 @@ public final class Q00230_TestOfTheSummoner implements Script {
     private void challenge(QuestClick click, Duel duel) {
         final Player player = click.player();
         final Crystals crystals = duel.crystals();
-        if (items.exchange(player, Items.item(BEGINNERS_ARCANA, 1), Items.item(crystals.starting(), 1))) {
+        if (items.exchange(player, Items.item(BEGINNERS_ARCANA, 1), Items.item(crystals.starting(), 1))
+                .isDone()) {
             items.takeAll(player, crystals.foul(), crystals.defeat());
             ai.cast(click.npc(), player, REDUCTION_IN_RECOVERY_TIME, 0);
             click.open(duel.page("04"));
