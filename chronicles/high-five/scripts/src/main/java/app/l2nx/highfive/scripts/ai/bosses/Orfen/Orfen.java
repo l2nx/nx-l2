@@ -33,11 +33,11 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -53,8 +53,6 @@ import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
-import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -86,15 +84,11 @@ public class Orfen extends Script {
     private static final String EVENT_ORFEN_UNLOCK = "orfen_unlock";
     private static final String EVENT_CHECK_ORFEN_POSITION = "check_orfen_pos";
     private static final String EVENT_CHECK_MINION_LOCATION = "check_minion_loc";
-    private static final String EVENT_DESPAWN_MINIONS = "despawn_minions";
-    private static final String EVENT_SPAWN_MINION = "spawn_minion";
 
     // Timing configuration.
     private static final long MILLIS_PER_HOUR = 3600000L;
     private static final int CHECK_POSITION_INTERVAL_MS = 10000;
     private static final int CHECK_MINION_INTERVAL_MS = 10000;
-    private static final int MINION_DESPAWN_DELAY_MS = 20000;
-    private static final int MINION_RESPAWN_DELAY_MS = 360000;
 
     // Distance thresholds.
     private static final int MINION_FOLLOW_RADIUS = 3000;
@@ -135,7 +129,6 @@ public class Orfen extends Script {
     };
 
     // Runtime flags and collections.
-    private static final Collection<Attackable> MINIONS = new LinkedHashSet<>();
     private static boolean hasTeleported;
 
     /**
@@ -145,7 +138,6 @@ public class Orfen extends Script {
         addSkillSeeId(ORFEN_NPC_ID);
         addFactionCallId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
         addAttackId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
-        addKillId(RAIKEL_LEOS_NPC_ID);
     }
 
     @Override
@@ -207,42 +199,16 @@ public class Orfen extends Script {
     }
 
     /**
-     * Registers Orfen in the boss manager, plays spawn sound and spawns minions.
+     * Registers Orfen in the boss manager, plays spawn sound and watches over the guards of its template.
      * @param npc Orfen boss instance.
      */
     public void spawnBoss(GrandBoss npc) {
+        // The one before may have died in the nest it had fled to.
+        hasTeleported = false;
         GrandBossManager.getInstance().addBoss(npc);
         Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS01_A"));
 
         startQuestTimer(EVENT_CHECK_ORFEN_POSITION, CHECK_POSITION_INTERVAL_MS, npc, null, true);
-
-        // Spawn minions.
-        final int bossX = npc.getX();
-        final int bossY = npc.getY();
-        final int bossZ = npc.getZ();
-
-        Attackable minion;
-
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY + 100, bossZ, 0, false, 0)
-                .asAttackable();
-        minion.setIsRaidMinion(true);
-        MINIONS.add(minion);
-
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX + 100, bossY - 100, bossZ, 0, false, 0)
-                .asAttackable();
-        minion.setIsRaidMinion(true);
-        MINIONS.add(minion);
-
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY + 100, bossZ, 0, false, 0)
-                .asAttackable();
-        minion.setIsRaidMinion(true);
-        MINIONS.add(minion);
-
-        minion = addSpawn(RAIKEL_LEOS_NPC_ID, bossX - 100, bossY - 100, bossZ, 0, false, 0)
-                .asAttackable();
-        minion.setIsRaidMinion(true);
-        MINIONS.add(minion);
-
         startQuestTimer(EVENT_CHECK_MINION_LOCATION, CHECK_MINION_INTERVAL_MS, npc, null, true);
     }
 
@@ -282,29 +248,12 @@ public class Orfen extends Script {
                 break;
             }
             case EVENT_CHECK_MINION_LOCATION: {
-                for (Attackable minion : MINIONS) {
+                for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
                     if (!npc.isInsideRadius2D(minion, MINION_FOLLOW_RADIUS)) {
                         minion.teleToLocation(npc.getLocation());
                         minion.clearAggroList();
                     }
                 }
-                break;
-            }
-            case EVENT_DESPAWN_MINIONS: {
-                for (Attackable minion : MINIONS) {
-                    if (minion != null) {
-                        minion.decayMe();
-                    }
-                }
-
-                MINIONS.clear();
-                break;
-            }
-            case EVENT_SPAWN_MINION: {
-                final Attackable minion = addSpawn(RAIKEL_LEOS_NPC_ID, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0)
-                        .asAttackable();
-                minion.setIsRaidMinion(true);
-                MINIONS.add(minion);
                 break;
             }
         }
@@ -413,20 +362,6 @@ public class Orfen extends Script {
         startQuestTimer(EVENT_ORFEN_UNLOCK, respawnTime, null, null);
         cancelQuestTimer(EVENT_CHECK_MINION_LOCATION, orfen, null);
         cancelQuestTimer(EVENT_CHECK_ORFEN_POSITION, orfen, null);
-        startQuestTimer(EVENT_DESPAWN_MINIONS, MINION_DESPAWN_DELAY_MS, null, null);
-        cancelQuestTimers(EVENT_SPAWN_MINION);
-    }
-
-    /**
-     * Handles Orfen and Raikel Leos death, including respawn scheduling.
-     */
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int npcId = npc.getId();
-        if ((GrandBossManager.getInstance().getStatus(ORFEN_NPC_ID) == STATUS_ALIVE) && (npcId == RAIKEL_LEOS_NPC_ID)) {
-            MINIONS.remove(npc.asAttackable());
-            startTimerAfterDeath(EVENT_SPAWN_MINION, MINION_RESPAWN_DELAY_MS, npc, null);
-        }
     }
 
     public static void main(String[] args) {

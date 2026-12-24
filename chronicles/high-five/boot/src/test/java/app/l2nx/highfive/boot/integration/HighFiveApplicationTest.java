@@ -149,6 +149,7 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -1387,6 +1388,171 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static ZoneType nest() {
             return ZoneManager.getInstance().getZoneById(NEST);
+        }
+    }
+
+    /** Core and Orfen, each slain once, and the next one that begins from its beginning. */
+    @Nested
+    @Order(3)
+    class RaidsOnCoreAndOrfen {
+        private static final int CORE = 29_006;
+        private static final int CUBE = 899_099;
+        private static final int SUSCEPTOR = 29_011;
+        private static final Set<Integer> GUARDS_OF_CORE = Set.of(29_007, 29_008, SUSCEPTOR);
+        private static final int ORFEN = 29_014;
+        private static final int RAIKEL_LEOS = 29_016;
+        private static final Location ENTRANCE_OF_CRUMA = new Location(17_253, 114_232, -3_440);
+        private static final Location NEST_OF_ORFEN = new Location(43_728, 17_220, -4_342);
+        private static final int ALIVE = 0;
+        private static final int DEAD = 1;
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void core_shouldCallItsGuardsBack_andKnowNoIntruderWhenItReturns() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                begin(fight, "Core", "core_unlock", CORE, GUARDS_OF_CORE);
+                try {
+                    fight.require("seventeen guards stand around it", () -> guards() == 17);
+                    fight.require("it knows of no intruder", () -> !isAttacked());
+                    fight.act(() -> one(CORE).reduceCurrentHp(1, hero(fight), null));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("until one strikes", RaidsOnCoreAndOrfen::isAttacked);
+                    slay(fight, SUSCEPTOR);
+                    fight.require("a guard falls", () -> guards() == 16);
+                    fight.play(Duration.ofMinutes(5));
+                    fight.require("its place stays empty for five minutes", () -> guards() == 16);
+                    fight.play(Duration.ofMinutes(1));
+                    fight.require("and is taken after six", () -> guards() == 17);
+
+                    slay(fight, CORE);
+                    fight.require("it is destroyed", () -> status(CORE) == DEAD);
+                    fight.require("and forgets the intruders", () -> !isAttacked());
+                    fight.require("two cubes lead out", () -> standing(Set.of(CUBE)) == 2);
+                    fight.act(() -> {
+                        script("Core").onEvent("TELEPORT ground", one(CUBE), hero(fight));
+                        hero(fight).onTeleported();
+                    });
+                    fight.require("to the entrance", () -> hero(fight).isInsideRadius2D(ENTRANCE_OF_CRUMA, 300));
+                    fight.require("the guards are gone", () -> guards() == 0);
+                    fight.play(Duration.ofMinutes(15));
+                    fight.require("and the cubes", () -> standing(Set.of(CUBE)) == 0);
+
+                    fight.skip(
+                            Duration.ofHours(GrandBossConfig.CORE_SPAWN_INTERVAL + GrandBossConfig.CORE_SPAWN_RANDOM));
+                    fight.require(
+                            "it returns with all of them",
+                            () -> (status(CORE) == ALIVE) && (standing(Set.of(CORE)) == 1) && (guards() == 17));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void orfen_shouldFleeToHerNest_andTheNextOneStayWhereSheCame() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                begin(fight, "Orfen", "orfen_unlock", ORFEN, Set.of(RAIKEL_LEOS));
+                try {
+                    fight.require("four guards come with her", () -> standing(Set.of(RAIKEL_LEOS)) == 4);
+                    fight.require("far from her nest", () -> !isInTheNest());
+                    drive(fight, 0.6);
+                    fight.require("below half of her life she flees there", RaidsOnCoreAndOrfen::isInTheNest);
+                    fight.play(Duration.ofSeconds(11));
+                    fight.require(
+                            "and her guards follow",
+                            () -> all(Set.of(RAIKEL_LEOS))
+                                    .allMatch(guard -> guard.isInsideRadius2D(one(ORFEN), 3_000)));
+                    fight.act(() -> Health.setHp(one(ORFEN), one(ORFEN).getMaxHp()));
+                    fight.play(Duration.ofSeconds(11));
+                    fight.require("healed she leaves it", () -> !isInTheNest());
+
+                    slay(fight, RAIKEL_LEOS);
+                    fight.require("a guard falls", () -> standing(Set.of(RAIKEL_LEOS)) == 3);
+                    fight.play(Duration.ofMinutes(6));
+                    fight.require("and is back after six minutes", () -> standing(Set.of(RAIKEL_LEOS)) == 4);
+
+                    drive(fight, 0.6);
+                    slay(fight, ORFEN);
+                    fight.require("she is slain in her nest", () -> status(ORFEN) == DEAD);
+                    fight.require("her guards are gone", () -> standing(Set.of(RAIKEL_LEOS)) == 0);
+
+                    fight.skip(Duration.ofHours(
+                            GrandBossConfig.ORFEN_SPAWN_INTERVAL + GrandBossConfig.ORFEN_SPAWN_RANDOM));
+                    fight.require(
+                            "the next one comes with hers",
+                            () -> (status(ORFEN) == ALIVE) && (standing(Set.of(RAIKEL_LEOS)) == 4));
+                    final Location[] came = new Location[1];
+                    fight.act(() -> came[0] = new Location(one(ORFEN)));
+                    fight.play(Duration.ofSeconds(11));
+                    fight.require(
+                            "and does not leave the place at once",
+                            () -> one(ORFEN).isInsideRadius2D(came[0], 1_000));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
+        private static void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
+            fight.act(() -> {
+                script(script).cancelAllQuestTimers();
+                all(guards).forEach(Npc::deleteMe);
+                all(Set.of(boss)).forEach(Npc::deleteMe);
+                script(script).onEvent(comes, null, null);
+                final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
+                hero.setInvul(true);
+                hero.teleToLocation(one(boss).getLocation(), 0, 0);
+                hero.onTeleported();
+            });
+            fight.require("it is there", () -> status(boss) == ALIVE);
+        }
+
+        private static void drive(RecordedFight fight, double partOfHerLife) {
+            fight.act(() -> one(ORFEN).reduceCurrentHp(one(ORFEN).getMaxHp() * partOfHerLife, hero(fight), null));
+            fight.play(Duration.ofSeconds(1));
+            fight.act(() -> hero(fight).onTeleported());
+        }
+
+        private static void slay(RecordedFight fight, int id) {
+            fight.act(() -> one(id).reduceCurrentHp(one(id).getMaxHp() + 1, hero(fight), null));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static boolean isInTheNest() {
+            return one(ORFEN).isInsideRadius2D(NEST_OF_ORFEN, 1_000);
+        }
+
+        private static boolean isAttacked() {
+            return GlobalVariablesManager.getInstance().getBoolean("Core_Attacked", false);
+        }
+
+        private static long guards() {
+            return standing(GUARDS_OF_CORE);
+        }
+
+        private static long standing(Set<Integer> ids) {
+            return all(ids).count();
+        }
+
+        private static Npc one(int id) {
+            return all(Set.of(id)).findFirst().orElseThrow();
+        }
+
+        private static Stream<Npc> all(Set<Integer> ids) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && ids.contains(npc.getId()))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .stream();
+        }
+
+        private static int status(int boss) {
+            return GrandBossManager.getInstance().getStatus(boss);
+        }
+
+        private static Quest script(String name) {
+            return ScriptManager.getInstance().getScript(name);
         }
     }
 
@@ -2718,22 +2884,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         () -> standing(fight, 31_112).isEmpty());
                 fight.play(Duration.ofSeconds(6));
                 fight.require("and comes", () -> standing(fight, 31_112).size() == 1);
-            });
-        }
-
-        @Test
-        void raikelLeos_shouldComeBackToOrfen() {
-            // Only while she lives, and another scene may have slain her.
-            StatCalculation.onLoop(() -> {
-                GrandBossManager.getInstance().setStatus(29_014, 0);
-                return null;
-            });
-            afterTheDeathOf(29_016, PLACE, fight -> {
-                fight.play(Duration.ofMinutes(5));
-                fight.require(
-                        "not within five minutes", () -> standing(fight, 29_016).isEmpty());
-                fight.play(Duration.ofMinutes(1));
-                fight.require("but after six", () -> standing(fight, 29_016).size() == 1);
             });
         }
 
@@ -4201,6 +4351,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.act(
                             () -> script().onEvent("EmeraldSteam", run[0].getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
                     fight.require("the way to the gatekeepers is open", () -> isOpen(run[0], 24_220_021));
+                    fight.require(
+                            "two guards stand beside each of them",
+                            () -> (alive(run[0], 22_276) == 2) && (alive(run[0], 22_278) == 2));
                     strikeDown(fight, run[0], LOHAN);
                     fight.require("with Lohan's death the other way is closed", () -> alive(run[0], PROVO) == 0);
                     clear(fight, run[0]);
