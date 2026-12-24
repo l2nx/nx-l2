@@ -545,7 +545,7 @@ class CrashRunTest {
             }
             if (round == CASTLE_ENDS) {
                 auctions.letThemEnd();
-                halls.letItEnd(AuctionScenes.UNTIL_THE_HELD_END);
+                halls.letThemEnd(AuctionScenes.UNTIL_THE_HELD_END);
             }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
@@ -557,7 +557,7 @@ class CrashRunTest {
             }
         }
         if (rounds.contains(CASTLE_ENDS)) {
-            halls.letTheLeaseFallDue();
+            halls.letTheLeasesFallDue();
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -1000,7 +1000,7 @@ class CrashRunTest {
         if (round == CASTLE_ENDS) {
             servers.killGame();
             auctions.letTheEndCommit();
-            await("the sale of the hall that was open", halls::isSold);
+            await("the sales of the halls that were open", halls::areSold);
         } else {
             killGame(connection);
             for (HallBidClient client : halls.clients()) {
@@ -3241,7 +3241,7 @@ class CrashRunTest {
         final SmithLaws forging = new SmithLaws(SmithClient.NAME);
         final CafeLaws cafe = new CafeLaws();
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
-        final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALL, HallScenes.LEASE);
+        final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALLS, HallScenes.LEASE);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
@@ -3297,7 +3297,7 @@ class CrashRunTest {
                 .as("the laws of the hall know the beginning")
                 .isTrue();
         assertThat(sale.violation()).as("the laws of the hall").isEmpty();
-        log.info("{} auctions of items have ended, the hall is sold: {}", bidding.ended(), sale.isSold());
+        log.info("{} auctions of items have ended, {} halls are sold", bidding.ended(), sale.sold());
         return laws;
     }
 
