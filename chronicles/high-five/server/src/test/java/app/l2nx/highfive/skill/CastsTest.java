@@ -6,7 +6,9 @@ package app.l2nx.highfive.skill;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -24,6 +26,7 @@ import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -49,6 +52,7 @@ import app.l2nx.highfive.world.combat.CreatureDied;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -337,6 +341,120 @@ class CastsTest {
             WorldLoopExtension.runInPass(() -> Casts.breakByDamage(caster));
 
             assertThat(isCasting()).isEqualTo(casting);
+        }
+    }
+
+    /** Pressed before the cast under way is done. */
+    @Nested
+    class TheSkillThatWaits {
+        private final Skill waiting = skill(2, CAST_MILLIS);
+        private final Skill newer = skill(3, CAST_MILLIS);
+        private MockedStatic<CastRules> rules;
+
+        @BeforeEach
+        void pressBoth() {
+            rules = mockStatic(CastRules.class);
+            rules.when(() -> CastRules.allow(any(), any(), anyBoolean(), anyBoolean()))
+                    .thenAnswer(call -> !call.<Player>getArgument(0).isDead());
+            when(caster.isCastingNow()).thenAnswer(_ -> Casts.isCasting(caster));
+            when(caster.useMagic(any(), anyBoolean(), anyBoolean()))
+                    .thenAnswer(call ->
+                            PressedSkills.use(caster, call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+            final Skill first = skill(1, CAST_MILLIS);
+            press(first);
+            start(first);
+            press(waiting);
+        }
+
+        @AfterEach
+        void close() {
+            rules.close();
+        }
+
+        private void press(Skill skill) {
+            WorldLoopExtension.runInPass(() -> caster.useMagic(skill, false, false));
+        }
+
+        /** Up to the pass in which it ends. */
+        private void endTheCast() {
+            for (int passed = 0; passed < CAST_MILLIS; passed += 100) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(100));
+            }
+            while (isCasting()) {
+                nextPass();
+            }
+            verify(mind, never()).setIntentionCast(eq(waiting), any());
+        }
+
+        private void nextPass() {
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+        }
+
+        @Test
+        void finish_shouldBeginItOnceInTheNextPass() {
+            endTheCast();
+            nextPass();
+            nextPass();
+
+            verify(mind).setIntentionCast(eq(waiting), any());
+        }
+
+        @Test
+        void finish_shouldBeginItAtTheTargetOfThatMoment() {
+            final Npc before = mock(Npc.class);
+            final Npc now = mock(Npc.class);
+            when(waiting.getTargetType()).thenReturn(TargetType.ONE);
+            when(waiting.getFirstOfTargetList(caster)).thenReturn(before);
+            endTheCast();
+
+            when(waiting.getFirstOfTargetList(caster)).thenReturn(now);
+            nextPass();
+
+            verify(mind).setIntentionCast(waiting, now);
+            verify(mind, never()).setIntentionCast(waiting, before);
+        }
+
+        @Test
+        void finish_shouldBeginOnlyTheNewer_whenItIsPressedBeforeItsTurn() {
+            endTheCast();
+            press(newer);
+            nextPass();
+            nextPass();
+
+            verify(mind).setIntentionCast(eq(newer), any());
+            verify(mind, never()).setIntentionCast(eq(waiting), any());
+        }
+
+        @Test
+        void finish_shouldBeginNothing_whenItIsDroppedBeforeItsTurn() {
+            endTheCast();
+            WorldLoopExtension.runInPass(() -> PressedSkills.forgetNext(caster));
+            nextPass();
+
+            verify(mind, never()).setIntentionCast(eq(waiting), any());
+        }
+
+        /** It has left the game, or a teleport has taken it: there it must not begin either. */
+        @Test
+        void finish_shouldBeginNothing_whenTheCasterIsOutOfTheWorldAtItsTurn() {
+            endTheCast();
+            when(caster.isSpawned()).thenReturn(false);
+            nextPass();
+            when(caster.isSpawned()).thenReturn(true);
+            nextPass();
+
+            verify(mind, never()).setIntentionCast(eq(waiting), any());
+            assertThat(WorldLoopExtension.<SkillUseHolder>callInPass(() -> PressedSkills.next(caster)))
+                    .isNull();
+        }
+
+        @Test
+        void finish_shouldBeginNothing_whenTheCasterDiesBeforeItsTurn() {
+            endTheCast();
+            when(caster.isDead()).thenReturn(true);
+            nextPass();
+
+            verify(mind, never()).setIntentionCast(eq(waiting), any());
         }
     }
 
