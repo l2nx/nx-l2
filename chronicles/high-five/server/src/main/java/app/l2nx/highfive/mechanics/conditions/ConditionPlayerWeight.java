@@ -21,6 +21,7 @@ package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -46,7 +47,7 @@ public class ConditionPlayerWeight extends Condition {
         if ((player != null) && (player.getMaxLoad() > 0)) {
             final int weightproc =
                     ((player.getCurrentLoad() - player.getBonusWeightPenalty()) * 100) / player.getMaxLoad();
-            return (weightproc < weight) || player.getDietMode();
+            return (weightproc < weight) || GameMasterStates.isOnDiet(player);
         }
 
         return true;

@@ -18,6 +18,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.exchange.Exchanges;
@@ -88,6 +89,8 @@ class GameMasterStatesTest {
             Skills.add(player, SkillSource.GAME_MASTER, gameMasterSkill);
             Skills.add(player, SkillSource.LEARNED, ownSkill);
             Silence.keep(player, true);
+            GameMasterStates.setDiet(player, true);
+            GameMasterStates.setClickMove(player, ClickMove.JUMPS);
         });
     }
 
@@ -99,8 +102,10 @@ class GameMasterStatesTest {
                         "admin_invisible",
                         test -> verify(test.player, test.once()).setInvisible(false)),
                 state("admin_silence", test -> assertThat(test.isSilent()).isEqualTo(test.ends == 0)),
-                state("admin_teleto", test -> verify(test.player, test.once()).setTeleMode(0)),
-                state("admin_diet", test -> verify(test.player, test.once()).setDietMode(false)),
+                state(
+                        "admin_teleto",
+                        test -> assertThat(test.clickMove() == ClickMove.WALKS).isEqualTo(test.ends == 1)),
+                state("admin_diet", test -> assertThat(test.isOnDiet()).isEqualTo(test.ends == 0)),
                 state(
                         "admin_tradeoff",
                         test -> test.exchanges.verify(() -> Exchanges.refuse(test.player, false), test.once())),
@@ -119,6 +124,14 @@ class GameMasterStatesTest {
 
     private boolean isSilent() {
         return WorldLoopExtension.callInPass(() -> Silence.isKeptBy(player));
+    }
+
+    private boolean isOnDiet() {
+        return WorldLoopExtension.callInPass(() -> GameMasterStates.isOnDiet(player));
+    }
+
+    private ClickMove clickMove() {
+        return WorldLoopExtension.callInPass(() -> GameMasterStates.clickMoveOf(player));
     }
 
     private VerificationMode once() {
@@ -163,7 +176,7 @@ class GameMasterStatesTest {
         rightsChanged(now.isGm(), shipped);
 
         verify(chat, times(snoopingEnds ? 1 : 0)).stopSnooping(player);
-        verify(player).setDietMode(false);
+        assertThat(isOnDiet()).isFalse();
     }
 
     @Test

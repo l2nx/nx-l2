@@ -30,6 +30,8 @@ import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
+import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -73,21 +75,21 @@ public class AdminTeleport implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.equals("admin_teleto")) {
-            activeChar.setTeleMode(1);
+            GameMasterStates.setClickMove(activeChar, ClickMove.JUMPS_ONCE);
         }
 
         if (command.equals("admin_instant_move")) {
             activeChar.sendSysMessage("Instant move ready. Click where you want to go.");
-            activeChar.setTeleMode(1);
+            GameMasterStates.setClickMove(activeChar, ClickMove.JUMPS_ONCE);
         }
 
         if (command.equals("admin_teleto r")) {
             activeChar.sendSysMessage("Instant move ready. Click where you want to go.");
-            activeChar.setTeleMode(2);
+            GameMasterStates.setClickMove(activeChar, ClickMove.JUMPS);
         }
 
         if (command.equals("admin_teleto end")) {
-            activeChar.setTeleMode(0);
+            GameMasterStates.setClickMove(activeChar, ClickMove.WALKS);
         }
 
         if (command.equals("admin_show_moves")) {

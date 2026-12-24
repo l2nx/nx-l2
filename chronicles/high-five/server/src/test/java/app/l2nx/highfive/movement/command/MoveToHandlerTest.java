@@ -19,6 +19,8 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
+import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
@@ -177,7 +179,7 @@ class MoveToHandlerTest {
             when(stat.getMoveSpeed()).thenReturn(200.0);
             when(player.getStat()).thenReturn(stat);
             // Ends the order after its origin.
-            when(player.getTeleMode()).thenReturn(3);
+            WorldLoopExtension.runInPass(() -> GameMasterStates.setClickMove(player, ClickMove.MARKS));
             final GeoEngine engine = mock(GeoEngine.class);
             when(engine.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
             when(engine.covers(anyInt(), anyInt())).thenReturn(true);

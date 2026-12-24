@@ -29,6 +29,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.exchange.Exchanges;
@@ -218,18 +219,18 @@ public class AdminAdmin implements IAdminCommandHandler {
                 final StringTokenizer st = new StringTokenizer(command);
                 st.nextToken();
                 if (st.nextToken().equalsIgnoreCase("on")) {
-                    activeChar.setDietMode(true);
+                    GameMasterStates.setDiet(activeChar, true);
                     activeChar.sendSysMessage("Diet mode on");
                 } else if (st.nextToken().equalsIgnoreCase("off")) {
-                    activeChar.setDietMode(false);
+                    GameMasterStates.setDiet(activeChar, false);
                     activeChar.sendSysMessage("Diet mode off");
                 }
             } catch (Exception ex) {
-                if (activeChar.getDietMode()) {
-                    activeChar.setDietMode(false);
+                if (GameMasterStates.isOnDiet(activeChar)) {
+                    GameMasterStates.setDiet(activeChar, false);
                     activeChar.sendSysMessage("Diet mode off");
                 } else {
-                    activeChar.setDietMode(true);
+                    GameMasterStates.setDiet(activeChar, true);
                     activeChar.sendSysMessage("Diet mode on");
                 }
             } finally {
