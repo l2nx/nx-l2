@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
@@ -49,6 +51,49 @@ class DoorTest {
             });
 
             assertThat(waiting).isTrue();
+        }
+    }
+
+    @Nested
+    class Repair {
+        private static final int WHOLE = 900;
+
+        private final Door door = StandIns.withVitals(mock(Door.class));
+
+        @BeforeEach
+        void gate() {
+            when(door.getMaxHp()).thenReturn(WHOLE);
+            doCallRealMethod().when(door).repair();
+        }
+
+        @Test
+        void repair_shouldGiveADamagedDoorAllOfItsHp() {
+            final double hp = WorldLoopExtension.callInPass(() -> {
+                door.vitals().setHp(100, WHOLE);
+                door.repair();
+                return door.vitals().hp();
+            });
+
+            assertThat(hp).isEqualTo(WHOLE);
+        }
+
+        @Test
+        void repair_shouldPutABrokenDoorUpAgain_withAllOfItsHp() {
+            doAnswer(call -> {
+                        door.vitals().setDead(false);
+                        door.vitals().setHp(call.<Integer>getArgument(0), WHOLE);
+                        return null;
+                    })
+                    .when(door)
+                    .rebuild(anyInt());
+
+            final double hp = WorldLoopExtension.callInPass(() -> {
+                door.vitals().setDead(true);
+                door.repair();
+                return door.vitals().hp();
+            });
+
+            assertThat(hp).isEqualTo(WHOLE);
         }
     }
 

@@ -540,7 +540,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         }
         hall.updateSiegeZone(false);
         hall.updateNextSiege();
-        hall.spawnDoor(false);
+        hall.spawnDoor();
         hall.banishForeigners();
 
         SiegeSides.ended(hall.getId());

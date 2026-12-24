@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
@@ -75,6 +76,22 @@ class SiegableHallTest {
         set.set("siegeHour", 20);
         set.set("siegeMinute", 0);
         return set;
+    }
+
+    @Nested
+    class Gates {
+        @Test
+        void spawnDoor_shouldRepairEveryGate() {
+            final Door gate = mock(Door.class);
+
+            WorldLoopExtension.runInPass(() -> {
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), null, List.of());
+                hall.addDoor(gate);
+                hall.spawnDoor();
+            });
+
+            verify(gate).repair();
+        }
     }
 
     @Nested

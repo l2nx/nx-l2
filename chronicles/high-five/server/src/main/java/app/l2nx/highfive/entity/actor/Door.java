@@ -363,6 +363,13 @@ public final class Door extends Damageable implements DamageRule {
         Replication.emit(this, new Revived(getObjectId()));
     }
 
+    /** It stands with all of its HP, whether it was broken, damaged or whole. */
+    public void repair() {
+        WorldPartition.assertOwner();
+        rebuild(getMaxHp());
+        Health.setHp(this, getMaxHp());
+    }
+
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();

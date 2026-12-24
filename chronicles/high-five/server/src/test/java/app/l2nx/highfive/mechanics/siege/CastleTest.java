@@ -523,6 +523,45 @@ class CastleTest {
     }
 
     @Nested
+    class Gates {
+        private final Door gate = StandIns.withVitals(mock(Door.class));
+
+        @BeforeEach
+        void bindTheGate() {
+            final Castle itsCastle = mock(Castle.class);
+            when(itsCastle.getResidenceId()).thenReturn(CASTLE_ID);
+            when(gate.getCastle()).thenReturn(itsCastle);
+            when(gate.getMaxHp()).thenReturn(900);
+            final DoorData doorData = mock(DoorData.class);
+            when(doorData.getDoors()).thenReturn(List.of(gate));
+            bind(DoorData.class, DoorData::getInstance, doorData);
+        }
+
+        @Test
+        void spawnDoor_shouldRepairEveryGate_forTheNextSiege() {
+            WorldLoopExtension.runInPass(() -> {
+                final Castle castle = castle();
+                castle.activateInstance();
+                castle.spawnDoor();
+            });
+
+            verify(gate).repair();
+        }
+
+        @Test
+        void spawnDoor_shouldPutUpOnlyBrokenGates_withHalfOfTheirHp_inTheMiddleOfASiege() {
+            WorldLoopExtension.runInPass(() -> {
+                final Castle castle = castle();
+                castle.activateInstance();
+                castle.spawnDoor(true);
+            });
+
+            verify(gate).rebuild(450);
+            verify(gate, never()).repair();
+        }
+    }
+
+    @Nested
     class JoinMove {
         private final TowerSpawn tower = mock(TowerSpawn.class);
 

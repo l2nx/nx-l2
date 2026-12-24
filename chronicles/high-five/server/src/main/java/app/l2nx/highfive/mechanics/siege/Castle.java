@@ -512,11 +512,16 @@ public class Castle extends AbstractResidence {
         spawnDoor(false);
     }
 
+    /** @param isDoorWeak in the middle of a siege: a broken door stands again with half of its HP, the others stay as they are */
     public void spawnDoor(boolean isDoorWeak) {
         WorldPartition.assertOwner();
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
-                door.rebuild(isDoorWeak ? door.getMaxHp() / 2 : door.getMaxHp());
+                if (isDoorWeak) {
+                    door.rebuild(door.getMaxHp() / 2);
+                } else {
+                    door.repair();
+                }
                 if (door.isOpen()) {
                     Doors.close(door);
                 }

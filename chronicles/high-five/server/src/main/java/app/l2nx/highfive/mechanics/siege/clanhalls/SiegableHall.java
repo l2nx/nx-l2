@@ -135,14 +135,8 @@ public class SiegableHall extends ClanHall {
 
     public void spawnDoor() {
         WorldPartition.assertOwner();
-        spawnDoor(false);
-    }
-
-    public void spawnDoor(boolean isDoorWeak) {
-        WorldPartition.assertOwner();
         for (Door door : getDoors()) {
-            door.rebuild(isDoorWeak ? door.getMaxHp() / 2 : door.getMaxHp());
-
+            door.repair();
             if (door.isOpen()) {
                 Doors.close(door);
             }
