@@ -207,7 +207,7 @@ public class FortSiege implements Siegable {
 
         final int ownerId = fort.getOwnerClan() != null ? fort.getOwnerClan().getId() : -1;
         fort.getZone().banishForeigners(ownerId);
-        MassWork.run(Kind.CROWD, this::finish);
+        WorldPartition.loop().schedule(this::finish, 3000, TimeUnit.MILLISECONDS);
     }
 
     private void finish() {
