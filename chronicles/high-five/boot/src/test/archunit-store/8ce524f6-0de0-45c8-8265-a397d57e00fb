@@ -94,7 +94,6 @@ app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOf
 app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence references app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent
 app.l2nx.highfive.scripts.ai.bosses.Baium.Baium references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
 app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb references app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake
-app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry

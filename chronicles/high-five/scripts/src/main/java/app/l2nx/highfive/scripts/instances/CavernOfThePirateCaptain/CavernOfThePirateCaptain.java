@@ -469,9 +469,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
     }
 
     private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
-        for (Player player : playersInside(world)) {
-            player.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
-        }
+        world.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
     }
 
     private Attackable spawnNpc(int npcId, int roomId, Player player, InstanceWorld world) {

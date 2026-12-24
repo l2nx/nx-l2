@@ -41,6 +41,7 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Basic instance zone data transfer object.
@@ -371,35 +372,25 @@ public class InstanceWorld {
     /** Shows the event to every player inside. */
     public void tell(ViewEvent event) {
         WorldPartition.assertOwner();
-        final int instanceId = instance.getId();
-        try (IntSnapshot inside = ScratchBuffers.intEmpty()) {
-            instance.collectPlayers(inside);
-            Audience.emit(event, send -> {
-                for (int i = 0; i < inside.size(); i++) {
-                    final Player player = World.getPlayer(inside.getInt(i));
-                    if ((player != null) && (player.getInstanceId() == instanceId)) {
-                        send.accept(player.getPort());
-                    }
-                }
-            });
+        Audience.emit(event, send -> forEachInside(player -> send.accept(player.getPort())));
+    }
+
+    /** Sends each of the packets to every player inside. */
+    public void broadcastPacket(ServerPacket... packets) {
+        WorldPartition.assertOwner();
+        for (ServerPacket packet : packets) {
+            packet.<Player>sendTo(this::forEachInside);
         }
     }
 
-    /**
-     * Send packet to each player from instance world.
-     * @param packets packets to be send
-     */
-    public void broadcastPacket(ServerPacket... packets) {
-        WorldPartition.assertOwner();
+    private void forEachInside(Consumer<Player> action) {
         final int instanceId = instance.getId();
         try (IntSnapshot inside = ScratchBuffers.intEmpty()) {
             instance.collectPlayers(inside);
             for (int i = 0; i < inside.size(); i++) {
                 final Player player = World.getPlayer(inside.getInt(i));
                 if ((player != null) && (player.getInstanceId() == instanceId)) {
-                    for (ServerPacket packet : packets) {
-                        player.sendPacket(packet);
-                    }
+                    action.accept(player);
                 }
             }
         }
