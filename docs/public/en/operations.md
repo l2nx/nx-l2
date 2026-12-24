@@ -378,7 +378,8 @@ The server writes to the console and to files in `./log` relative to the distrib
 - `server.log`: everything the console shows;
 - `error.log`: events at `WARN` and above;
 - one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`,
-  `olympiad`, created on first use.
+  `olympiad`, created on first use;
+- `gc.log`: the garbage collector and the pauses of the JVM, 5 files of 20 MB. When the world stood still, look here first.
 
 Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit`. To replace the
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
@@ -469,8 +470,8 @@ With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 
   own limit, the network buffers took up to 43 MB with 1,000 players in one siege.
 - **`mem_limit` is `-Xmx` plus 3 GB:** both limits of direct memory and 1 GB for the rest. Without geodata the process took
   0.7 to 1.4 GB above its heap. PostgreSQL needs its own memory on top.
-- **When to raise it:** `jvm_gc_live_data_size_bytes` above 65% of `-Xmx`, or any `Allocation Stall` in the log of the
-  collector (`-Xlog:gc`): the game waits for memory then.
+- **When to raise it:** `jvm_gc_live_data_size_bytes` above 65% of `-Xmx`, or any `Allocation Stall` in
+  `log/gc.log`: the game waits for memory then.
 
 The numbers come from a machine with 4 cores and the 267 client.
 
