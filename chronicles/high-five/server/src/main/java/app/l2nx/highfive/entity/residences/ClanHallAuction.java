@@ -670,7 +670,7 @@ public class ClanHallAuction {
         stopEnd();
         WorldPartition.writeBehind().move(() -> {
             deleteAuctionFromDB();
-            removeBids();
+            WorldPartition.loop().schedule(this::removeBids, 3000, TimeUnit.MILLISECONDS);
             player.getClan().banHallSalesUntil(ClockBridge.wallMillis() + BAN_AFTER_A_CANCELLED_SALE.toMillis());
         });
         player.tell(ServerText.CLAN_HALL_AUCTION_CANCELLED);
