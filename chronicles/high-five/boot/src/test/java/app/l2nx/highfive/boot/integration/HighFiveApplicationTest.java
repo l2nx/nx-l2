@@ -52,6 +52,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.DeathPenalty;
@@ -3846,6 +3847,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     "who breaks it has the hall",
                     () -> hall().getOwnerId() == clan(fight, "Gold").getId());
             fight.require("the arenas are empty", () -> isEmptyOf(fight, byDecrees));
+            fight.require(
+                    "everybody there hears how long they have",
+                    () -> byDecrees.stream()
+                            .allMatch(
+                                    name -> fight.heard(
+                                            name + 1,
+                                            NpcStringId
+                                                    .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW)));
             fight.require("the registration is open again", () -> hall().isRegistering());
             fight.require("for a later day", () -> hall().getSiegeDate().getTimeInMillis() > date[0]);
             fight.play(Duration.ofMinutes(2));

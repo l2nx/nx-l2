@@ -114,6 +114,10 @@ public final class RainbowGames implements HallBattle {
     public void ends() {
         timers.cancelAll();
         for (Arena arena : arenas) {
+            speech.shout(
+                    arena.yeti,
+                    NpcStringId
+                            .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW);
             spawns.despawn(arena.gourd);
             spawns.despawn(arena.yeti);
             arena.chests.forEach(spawns::despawn);
