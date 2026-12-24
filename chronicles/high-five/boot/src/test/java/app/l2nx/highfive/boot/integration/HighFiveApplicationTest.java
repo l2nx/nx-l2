@@ -101,6 +101,7 @@ import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.actor.view.PlayerLooks;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
@@ -215,6 +216,7 @@ import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -7602,6 +7604,120 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id, int level) {
             return SkillData.getInstance().getSkill(id, level);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class CubicsOfAPlayer {
+        private static final int STORM = 10;
+        private static final int VAMPIRIC = 22;
+        private static final int PHANTOM = 33;
+        private static final int LIFE = 67;
+        private static final int CUBIC_MASTERY = 143;
+
+        private final List<List<Integer>> shown = new ArrayList<>();
+
+        @Test
+        void summon_shouldSendTheOldestAway_whenThereAreTooMany() {
+            play(fight -> {
+                summon(fight, STORM);
+                summon(fight, VAMPIRIC);
+                fight.act(() -> Skills.add(fight.creature("hero"), SkillSource.LEARNED, skill(CUBIC_MASTERY)));
+                summon(fight, PHANTOM);
+                // From now on it is the younger one.
+                summon(fight, VAMPIRIC);
+                summon(fight, LIFE);
+            });
+
+            assertThat(shown).containsExactly(List.of(1), List.of(2), List.of(2, 5), List.of(2, 5), List.of(2, 3));
+        }
+
+        @Test
+        void eachCubic_shouldLeaveAfterItsQuarterOfAnHour() {
+            play(fight -> {
+                fight.act(() -> Skills.add(fight.creature("hero"), SkillSource.LEARNED, skill(CUBIC_MASTERY)));
+                summon(fight, STORM);
+                fight.play(Duration.ofMinutes(5));
+                summon(fight, VAMPIRIC);
+                fight.play(Duration.ofMinutes(9));
+                look(fight);
+                fight.play(Duration.ofMinutes(2));
+                look(fight);
+                fight.play(Duration.ofMinutes(5));
+                look(fight);
+            });
+
+            assertThat(shown).containsExactly(List.of(1), List.of(1, 2), List.of(1, 2), List.of(2), List.of());
+        }
+
+        @Test
+        void death_shouldSendThemAway() {
+            play(fight -> {
+                summon(fight, STORM);
+                fight.act(() -> fight.<Creature>creature("hero").doDie(null));
+                look(fight);
+            });
+
+            assertThat(shown).containsExactly(List.of(1), List.of());
+        }
+
+        @Test
+        void cubic_shouldStrikeTheTarget_onceItsMasterFights() {
+            final double[] lowest = {Double.MAX_VALUE, Double.MAX_VALUE};
+            play(fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    final Monster monster = fight.monster("monster", 40);
+                    monster.disableCoreAI(true);
+                    monster.addDamageHate(hero, 0, 1);
+                    hero.setTarget(monster);
+                });
+                summon(fight, STORM);
+                watch(fight, lowest, 0);
+                fight.act(() -> AttackStanceTaskManager.getInstance().addAttackStanceTask(fight.creature("hero")));
+                watch(fight, lowest, 1);
+                fight.act(() -> AttackStanceTaskManager.getInstance().removeAttackStanceTask(fight.creature("hero")));
+            });
+
+            assertThat(lowest[0]).as("before the fight").isEqualTo(1);
+            assertThat(lowest[1]).as("in the fight").isLessThan(1);
+        }
+
+        /** Five minutes; the share of its HP the monster has left at the worst of times. */
+        private static void watch(RecordedFight fight, double[] lowest, int at) {
+            for (int second = 0; second < 300; second++) {
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    final Creature monster = fight.creature("monster");
+                    lowest[at] = Math.min(lowest[at], monster.getCurrentHp() / monster.getMaxHp());
+                });
+            }
+        }
+
+        private void play(Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.MAGE, 1));
+                scene.accept(fight);
+            }));
+        }
+
+        private void summon(RecordedFight fight, int skillId) {
+            fight.act(() -> {
+                final Creature hero = fight.creature("hero");
+                skill(skillId).applyEffects(hero, hero);
+            });
+            look(fight);
+        }
+
+        private void look(RecordedFight fight) {
+            fight.act(() -> shown.add(Arrays.stream(new PlayerLooks(fight.creature("hero")).cubicIds())
+                    .boxed()
+                    .toList()));
+        }
+
+        private static Skill skill(int id) {
+            return SkillData.getInstance().getSkill(id, 1);
         }
     }
 
