@@ -28,6 +28,7 @@ public class Scripts {
             .thenComparing(registration -> registration.script().name());
 
     private final ScriptGuard guard;
+    private final ScriptEvents events;
     private final Map<String, ScriptRegistration> registrations = new LinkedHashMap<>();
 
     public boolean owns(String name) {
@@ -99,7 +100,7 @@ public class Scripts {
     void register(Script script, String folder, List<String> mistakes) {
         WorldPartition.assertOwner();
         final ScriptRegistration registration =
-                new ScriptRegistration(script, new ScriptPages(folder), guard, mistakes);
+                new ScriptRegistration(script, new ScriptPages(folder), guard, events, mistakes);
         final ScriptRegistration earlier = registrations.putIfAbsent(script.name(), registration);
         if (earlier != null) {
             registration.mistake("the name " + script.name() + " belongs to "
