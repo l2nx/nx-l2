@@ -83,6 +83,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only the job build of main writes: a job without an entry of its own restores the newest one, and that has to have every jar.
+          cache-read-only: true
       - run: ./gradlew :tools:load:app:crashTest -Pcrash.round=${{ matrix.round }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -109,6 +112,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only the job build of main writes: a job without an entry of its own restores the newest one, and that has to have every jar.
+          cache-read-only: true
       - run: ./gradlew -Pcrash.seed=${{ matrix.seed }} -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

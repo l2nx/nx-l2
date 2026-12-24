@@ -31,6 +31,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only the job build of main writes: a job without an entry of its own restores the newest one, and that has to have every jar.
+          cache-read-only: true
       # The rules read bytecode as well. Before the token, which the build has no use for.
       - run: ./gradlew testClasses
       # The tests do not run a second time.
