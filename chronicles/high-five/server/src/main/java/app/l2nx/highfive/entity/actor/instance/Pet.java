@@ -71,6 +71,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
@@ -213,10 +214,11 @@ public class Pet extends Summon {
                     if (ClockBridge.random().nextInt(100) < 30) {
                         // Owl Monk remove PK.
                         if ((getTemplate().getId() == 16050) && (getOwner() != null)) {
-                            getOwner()
-                                    .setPkKills(Math.max(
+                            Kills.setMurders(
+                                    getOwner(),
+                                    Math.max(
                                             0,
-                                            getOwner().getPkKills()
+                                            Kills.murders(getOwner())
                                                     - ClockBridge.random().nextInt(1, 7)));
                         }
 

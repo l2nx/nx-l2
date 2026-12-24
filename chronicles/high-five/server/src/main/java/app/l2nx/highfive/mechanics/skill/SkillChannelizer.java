@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.util.LocationUtil;
@@ -207,7 +208,7 @@ public class SkillChannelizer implements Runnable {
                             if (creature.isPlayable()
                                     && (channelizer instanceof Player player)
                                     && channelingSkill.hasNegativeEffect()) {
-                                player.updatePvPStatus(creature);
+                                PvpFlag.raiseAgainst(player, creature);
                             }
 
                             channelingSkill.applyEffects(channelizer, creature);

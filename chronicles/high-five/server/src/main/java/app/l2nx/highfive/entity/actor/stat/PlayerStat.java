@@ -40,7 +40,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
-import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
@@ -51,6 +50,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -81,15 +81,7 @@ public class PlayerStat extends PlayableStat {
             return false;
         }
 
-        if (!player.isCursedWeaponEquipped() && (player.getKarma() > 0) && !player.isInsideZone(ZoneId.PVP)) {
-            final int karmaLost = Formulas.calculateKarmaLost(player, value);
-            if (karmaLost > 0) {
-                player.setKarma(player.getKarma() - karmaLost);
-                final MessageShownBuilder msg = MessageShown.builder(MessageKey.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
-                msg.number(player.getKarma());
-                player.tell(msg.build());
-            }
-        }
+        Karma.workOff(player, value);
 
         player.updateUserInfo();
         return true;

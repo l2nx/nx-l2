@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.pvp.Kills;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 
@@ -79,7 +80,7 @@ public final class DeathDrops {
 
     /** @return {@code null} when nothing can fall */
     private static Chances chances(Player dead, Creature killer) {
-        if ((dead.getKarma() > 0) && (dead.getPkKills() >= PvpConfig.KARMA_PK_LIMIT)) {
+        if ((dead.getKarma() > 0) && (Kills.murders(dead) >= PvpConfig.KARMA_PK_LIMIT)) {
             return new Chances(
                     RatesConfig.KARMA_RATE_DROP,
                     RatesConfig.KARMA_RATE_DROP_EQUIP,

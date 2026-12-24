@@ -21,12 +21,14 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Cooldowns;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -161,6 +163,30 @@ class DuelTest {
 
     @Nested
     class Conditions {
+        /** The last blow has frozen the loser; the skills of the winner may be off for another reason. */
+        @Test
+        void restorePlayerConditions_shouldThawTheLoserOnly() {
+            for (Player duelist : List.of(playerA, playerB)) {
+                when(duelist.getStatus()).thenReturn(mock(PlayerStatus.class));
+            }
+
+            final List<Boolean> frozen = WorldLoopExtension.callInPass(() -> {
+                final Duel duel = new Duel(playerA, playerB, 0, 1);
+                Duels.begin(playerA, 1);
+                Duels.begin(playerB, 1);
+                Duels.defeat(playerA);
+                Duels.win(playerB);
+                Cooldowns.turnSkillsOff(playerA);
+                Cooldowns.turnSkillsOff(playerB);
+
+                duel.restorePlayerConditions(true);
+                return List.of(Cooldowns.areSkillsOff(playerA), Cooldowns.areSkillsOff(playerB));
+            });
+
+            assertThat(frozen).containsExactly(false, true);
+            verify(playerA.getStatus()).startHpMpRegeneration();
+        }
+
         @Test
         void restoreCondition_shouldRemoveTheDebuffsInTheOrderTheyLanded() {
             final Skill first = skill(1002);

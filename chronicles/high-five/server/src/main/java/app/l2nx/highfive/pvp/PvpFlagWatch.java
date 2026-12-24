@@ -20,7 +20,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.taskmanagers;
+package app.l2nx.highfive.pvp;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -31,13 +31,14 @@ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * Looks once a second at everybody with a flag.
  * @author Mobius
  */
 @SingleWriter
-public class PvpFlagTaskManager implements Runnable {
+public class PvpFlagWatch implements Runnable {
     private final ObjectLinkedOpenHashSet<Player> players = new ObjectLinkedOpenHashSet<>();
 
-    protected PvpFlagTaskManager() {
+    protected PvpFlagWatch() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
     }
 
@@ -49,20 +50,14 @@ public class PvpFlagTaskManager implements Runnable {
         }
 
         final long currentTime = ClockBridge.gameMillis();
-        // Snapshot: stopPvPFlag removes the player from the set mid-loop.
+        // Snapshot: a flag that ends leaves the set mid-loop.
         try (ScratchBuffers.Snapshot<Player> flagged = ScratchBuffers.snapshot(players)) {
             for (Player player : flagged) {
                 if (!players.contains(player)) {
                     continue;
                 }
 
-                if (currentTime > player.getPvpFlagLasts()) {
-                    player.stopPvPFlag();
-                } else if (currentTime > (player.getPvpFlagLasts() - 20000)) {
-                    player.updatePvPFlag(2);
-                } else {
-                    player.updatePvPFlag(1);
-                }
+                PvpFlag.follow(player, currentTime);
             }
         }
     }
@@ -77,12 +72,12 @@ public class PvpFlagTaskManager implements Runnable {
         players.remove(player);
     }
 
-    public static PvpFlagTaskManager getInstance() {
+    public static PvpFlagWatch getInstance() {
         WorldPartition.assertOwner();
         return SingletonHolder.INSTANCE;
     }
 
     private static class SingletonHolder {
-        protected static final PvpFlagTaskManager INSTANCE = new PvpFlagTaskManager();
+        protected static final PvpFlagWatch INSTANCE = new PvpFlagWatch();
     }
 }

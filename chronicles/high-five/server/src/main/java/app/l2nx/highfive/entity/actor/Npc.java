@@ -106,12 +106,13 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
@@ -1020,9 +1021,8 @@ public class Npc extends Creature {
             final Player player = killer.controller();
             if (isScriptValue(0) && (getKarma() < 0)) {
                 if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA) {
-                    player.setKarma(
-                            player.getKarma() + Formulas.calculateKarmaGain(player.getPkKills(), killer.isSummon()));
-                    player.setPkKills(player.getPkKills() + 1);
+                    Karma.addForAMurder(player, killer.isSummon());
+                    Kills.setMurders(player, Kills.murders(player) + 1);
                     player.broadcastUserInfo();
                     player.checkItemRestriction();
 
@@ -1042,7 +1042,7 @@ public class Npc extends Creature {
                     }
                 }
             } else if (FakePlayersConfig.FAKE_PLAYER_KILL_PVP) {
-                player.setPvpKills(player.getPvpKills() + 1);
+                Kills.setWon(player, Kills.won(player) + 1);
                 player.broadcastUserInfo();
 
                 KillRewards.give(player, this, false);

@@ -56,8 +56,10 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Cooldowns;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -395,7 +397,7 @@ public class Duel {
         if (partyDuel) {
             // Party duels take place in arenas - should be no other players there.
             return false;
-        } else if ((playerA.getPvpFlag() != 0) || (playerB.getPvpFlag() != 0)) {
+        } else if ((PvpFlag.of(playerA) != 0) || (PvpFlag.of(playerB) != 0)) {
             if (sendMessage) {
                 playerA.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                 playerB.tell(ServerText.DUEL_CANCELLED_BY_PVP);
@@ -454,8 +456,15 @@ public class Duel {
         DuelManager.getInstance().removeDuel(this);
     }
 
+    private void letGo(Player player) {
+        if (Duels.end(player, id)) {
+            Cooldowns.turnSkillsOn(player);
+            player.getStatus().startHpMpRegeneration();
+        }
+    }
+
     private void release(Player player) {
-        Duels.end(player, id);
+        letGo(player);
         final PlayerCondition condition = playerConditions.remove(player.getObjectId());
         // A player who has left the arena already stays in the new place.
         if ((condition != null) && (player.getInstanceId() == dueldInstanceId)) {
@@ -559,7 +568,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    Duels.end(temp, id);
+                    letGo(temp);
                     temp.setTeam(Team.NONE);
                     temp.broadcastUserInfo();
                 }
@@ -568,16 +577,16 @@ public class Duel {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerB.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    Duels.end(temp, id);
+                    letGo(temp);
                     temp.setTeam(Team.NONE);
                     temp.broadcastUserInfo();
                 }
             }
         } else {
-            Duels.end(playerA, id);
+            letGo(playerA);
             playerA.setTeam(Team.NONE);
             playerA.broadcastUserInfo();
-            Duels.end(playerB, id);
+            letGo(playerB);
             playerB.setTeam(Team.NONE);
             playerB.broadcastUserInfo();
         }
@@ -953,7 +962,7 @@ public class Duel {
             try (ScratchBuffers.Snapshot<PlayerCondition> saved = ScratchBuffers.snapshot(playerConditions.values())) {
                 for (PlayerCondition cond : saved) {
                     cond.teleportBack();
-                    Duels.end(cond.getPlayer(), id);
+                    letGo(cond.getPlayer());
                 }
             }
 
@@ -965,7 +974,7 @@ public class Duel {
                 cond.teleportBack();
             }
 
-            Duels.end(player, id);
+            letGo(player);
         }
     }
 

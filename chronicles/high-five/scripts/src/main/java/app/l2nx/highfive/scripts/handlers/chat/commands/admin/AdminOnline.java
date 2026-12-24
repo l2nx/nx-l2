@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,7 +73,7 @@ public class AdminOnline implements IAdminCommandHandler {
                 }
 
                 if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)
-                        || (player.getPvpFlag() > 0)
+                        || (PvpFlag.of(player) > 0)
                         || player.isInsideZone(ZoneId.PVP)
                         || player.isInsideZone(ZoneId.SIEGE)) {
                     combat++;

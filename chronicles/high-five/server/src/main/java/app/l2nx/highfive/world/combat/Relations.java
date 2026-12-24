@@ -24,6 +24,7 @@
 package app.l2nx.highfive.world.combat;
 
 import app.l2nx.highfive.clan.ClanMemberships;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
 /**
@@ -122,5 +124,10 @@ public record Relations(int bits) {
         return bit(Relation.IN_SIEGE)
                 | bit(Relation.SIEGE_ATTACKER)
                 | bit(team == 0 ? Relation.SIEGE_ENEMY : Relation.SIEGE_ALLY);
+    }
+
+    /** The PvP flag as the client is told, 0 for none. */
+    public static int flagOf(Playable shown) {
+        return PvpFlag.of(shown);
     }
 }

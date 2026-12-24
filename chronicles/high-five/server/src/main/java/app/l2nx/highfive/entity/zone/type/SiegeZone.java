@@ -57,6 +57,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 import lombok.extern.slf4j.Slf4j;
 
@@ -170,8 +171,8 @@ public class SiegeZone extends ZoneType {
                 Mounts.flyOn(player);
             }
 
-            if (player.getPvpFlag() == 0) {
-                player.startPvPFlag();
+            if (PvpFlag.of(player) == 0) {
+                PvpFlag.raiseWithoutTime(player);
             }
         }
 

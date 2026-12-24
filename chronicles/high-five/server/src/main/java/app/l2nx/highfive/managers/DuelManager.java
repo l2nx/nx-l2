@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
 @SingleWriter
@@ -57,7 +58,7 @@ public class DuelManager {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
-                    if (temp.getPvpFlag() != 0) {
+                    if (PvpFlag.of(temp) != 0) {
                         playerInPvP = true;
                         break;
                     }
@@ -68,7 +69,7 @@ public class DuelManager {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     playerB.getParty().collectMembers(members);
                     for (Player temp : members) {
-                        if (temp.getPvpFlag() != 0) {
+                        if (PvpFlag.of(temp) != 0) {
                             playerInPvP = true;
                             break;
                         }
@@ -82,7 +83,7 @@ public class DuelManager {
                 return;
             }
         } else {
-            if ((playerA.getPvpFlag() != 0) || (playerB.getPvpFlag() != 0)) {
+            if ((PvpFlag.of(playerA) != 0) || (PvpFlag.of(playerB) != 0)) {
                 playerA.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                 playerB.tell(ServerText.DUEL_CANCELLED_BY_PVP);
                 return;

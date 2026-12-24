@@ -49,6 +49,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
@@ -237,7 +238,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
                 slots(), new CharacterSummaries(registry, mock(PunishmentManager.class)), queries, registry);
 
         WorldLoopExtension.runInPass(() -> {
-            player.setPvpKills(7);
+            Kills.setWon(player, 7);
             Disconnection.of(player).storeAndDelete();
             characters.refreshSlots(client);
         });

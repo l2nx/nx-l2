@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** When a player may use the community board, by the settings of the server. */
@@ -84,7 +85,7 @@ public final class BoardAccess {
                 || player.isInOlympiadMode()
                 || player.isInsideZone(ZoneId.SIEGE)
                 || player.isInsideZone(ZoneId.PVP)
-                || (player.getPvpFlag() > 0)
+                || (PvpFlag.of(player) > 0)
                 || player.isAlikeDead()
                 || player.isOnEvent()
                 || PrivateStores.isOpen(player);
