@@ -95,16 +95,6 @@ public final class GameClientAdapter implements ClientPort {
     }
 
     @Override
-    public void legacyAndClose(LegacyPacket packet) {
-        final ByteBuf frame = serializeLegacy(packet);
-        if (frame == null) {
-            connection.outbound().closeBehind(handoff());
-            return;
-        }
-        connection.outbound().sendAndClose(frame, handoff());
-    }
-
-    @Override
     public long unsentBytes() {
         return connection.outbound().pendingBytes();
     }

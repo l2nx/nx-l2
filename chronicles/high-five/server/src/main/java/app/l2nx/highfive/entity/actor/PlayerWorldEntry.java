@@ -34,6 +34,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.WorldEntered;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -111,7 +112,6 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -617,7 +617,7 @@ public final class PlayerWorldEntry {
                                 }
 
                                 if (client.isPunishedByHardware(PunishmentType.BAN)) {
-                                    Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                                    Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
                                     return;
                                 }
 
@@ -627,7 +627,7 @@ public final class PlayerWorldEntry {
                                         && (ServerConfig.REQUIRE_FRESH_HWID
                                                 ? (freshHwInfo == null)
                                                 : (hwInfo == null))) {
-                                    Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                                    Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
                                 } else if (ServerConfig.MAX_PLAYERS_PER_HWID > 0) {
                                     int count = 0;
                                     for (Player plr : World.getPlayers()) {
@@ -641,7 +641,7 @@ public final class PlayerWorldEntry {
                                     }
 
                                     if (count > ServerConfig.MAX_PLAYERS_PER_HWID) {
-                                        Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                                        Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
                                     }
                                 }
                             },

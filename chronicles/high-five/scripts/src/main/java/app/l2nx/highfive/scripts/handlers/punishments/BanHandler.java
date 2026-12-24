@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.punishments;
 
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.login.LoginService;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import java.util.UUID;
 
 /**
@@ -46,7 +46,7 @@ public class BanHandler implements IPunishmentHandler {
                 : null;
         if ((client != null) && (client.getPlayer() == null)) {
             // At the character selection the account has no player yet.
-            Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+            Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
         }
         task.forEachOnlinePlayer(this::applyToPlayer);
     }
@@ -61,7 +61,7 @@ public class BanHandler implements IPunishmentHandler {
      * @param player
      */
     private void applyToPlayer(Player player) {
-        Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET);
+        Disconnection.throwOut(player);
     }
 
     @Override

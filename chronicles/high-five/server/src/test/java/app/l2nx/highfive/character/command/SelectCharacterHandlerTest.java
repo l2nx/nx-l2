@@ -48,7 +48,6 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -358,7 +357,7 @@ class SelectCharacterHandlerTest {
                 fighters.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     WorldPartition.loadedCharacters().loaded(characterId, previous);
-                    Disconnection.throwOut(previous, LeaveWorld.STATIC_PACKET);
+                    Disconnection.throwOut(previous);
                 });
                 verify(previous, never()).leaveWorld();
 
