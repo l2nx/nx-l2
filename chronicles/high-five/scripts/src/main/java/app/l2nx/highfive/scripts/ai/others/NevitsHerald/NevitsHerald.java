@@ -81,15 +81,13 @@ public class NevitsHerald extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        if (npc.getId() == NEVITS_HERALD) {
-            if (event.equalsIgnoreCase("buff")) {
-                if (player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) != null) {
-                    return "4326-1.htm";
-                }
-
-                npc.setTarget(player);
-                npc.doCast(FALL_OF_THE_DRAGON.getSkill());
+        if (event.equalsIgnoreCase("buff") && (npc.getId() == NEVITS_HERALD)) {
+            if (player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) != null) {
+                return "4326-1.htm";
             }
+
+            npc.setTarget(player);
+            npc.doCast(FALL_OF_THE_DRAGON.getSkill());
         } else if (event.equalsIgnoreCase("text_spam")) {
             npc.say(ChatType.SHOUT, SPAM[getRandom(0, SPAM.length - 1)]);
             startQuestTimer("text_spam", 60000, npc, null);
