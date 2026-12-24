@@ -37,7 +37,12 @@ final class AugmentationMappers implements P557Table {
                         event -> new SExPutVariationItemResult(event.itemHandle(), event.itemTemplateId())),
                 shared(
                         LifeStonePlaced.class,
-                        event -> new SExPutVariationStoneResult(event.stoneTemplateId(), event.stoneHandle())),
+                        event -> SExPutVariationStoneResult.builder()
+                                .stoneObjectId(event.stoneHandle())
+                                .stoneTemplateId(event.stoneTemplateId())
+                                .feeTemplateId(event.gemstoneTemplateId())
+                                .feeCount(event.gemstones())
+                                .build()),
                 shared(
                         GemstonesPlaced.class,
                         event -> new SExPutVariationFeeResult(
