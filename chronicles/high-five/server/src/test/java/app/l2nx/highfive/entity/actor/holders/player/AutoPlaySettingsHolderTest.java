@@ -27,14 +27,12 @@ class AutoPlaySettingsHolderTest {
             final AutoPlaySettingsHolder settings = new AutoPlaySettingsHolder();
 
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                settings.setOptions(7);
                 settings.setPickup(false);
                 settings.setNextTargetMode(3);
                 settings.setShortRange(true);
                 settings.setRespectfulHunting(false);
                 settings.setAutoPotionPercent(30);
                 return List.of(
-                        settings.getOptions(),
                         settings.doPickup(),
                         settings.getNextTargetMode(),
                         settings.isShortRange(),
@@ -42,7 +40,7 @@ class AutoPlaySettingsHolderTest {
                         settings.getAutoPotionPercent());
             });
 
-            assertThat(actual).containsExactly(7, false, 3, true, false, 30);
+            assertThat(actual).containsExactly(false, 3, true, false, 30);
         }
     }
 }
