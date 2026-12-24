@@ -54,7 +54,7 @@ In nx-l2 all dialog pages are read at boot: after an edit of a page on a running
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader.java,ConfigReader.java,GeneralConfig.java,ServerConfig.java,ThreadConfig.java,NetworkConfig.java}`, `nx-l2:chronicles/high-five/datapack/config/Development.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader,ConfigReader,GeneralConfig,ServerConfig}.java`, `nx-l2:libs/network/src/main/java/app/l2nx/network/config/NetworkProperties.java`, `nx-l2:chronicles/high-five/datapack/config/Development.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/config/`, `mobius-il:dist/game/config/`
 
 Packets: none.
@@ -76,12 +76,13 @@ Sub-features: thread pools · priorities · task managers · deadlock watcher.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/threads/{ThreadPool.java,ThreadPriority.java,ThreadProvider.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/ThreadConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/DeadlockWatcher.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/partition/{WorldPartition,BackgroundTasks}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/RandomAnimationTaskManager.java`, `nx-l2:engine/core/src/main/java/app/l2nx/engine/core/loop/LoopWatchdog.java`
 - `mobius-il:java/org/l2jmobius/commons/threads/ThreadPool.java`, `mobius-il:java/org/l2jmobius/gameserver/util/DeadlockWatcher.java`
 
 Packets: none.
 
-Notes: pool sizes default to `-1` (auto) in `ThreadConfig` (`ScheduledThreadPoolSize`, `ExecutorThreadPoolSize` keys). A scan of scheduled tasks lists 411 task rows for IL, 593 for HF, 535 for Essence.
+Notes: in Mobius pool sizes default to `-1` (auto) in `ThreadConfig` (`ScheduledThreadPoolSize`, `ExecutorThreadPoolSize`
+keys); nx-l2 has no such pools, the game runs on one loop. A scan of scheduled tasks lists 411 task rows for IL, 593 for HF, 535 for Essence.
 
 ### server.id-factory — Object IDs
 
@@ -120,7 +121,7 @@ Sub-features: connection pool · player autosave · periodic cleanup · optional
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/PlayerAutoSaveTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/repository/**`, `nx-l2:libs/database` (shared library of nx-l2)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/CharacterAggregate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/repository/**`, `nx-l2:libs/database` (shared library of nx-l2)
 - `mobius-il:java/org/l2jmobius/commons/database/DatabaseFactory.java`, `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/PlayerAutoSaveTaskManager.java`
 
 Packets: none.
@@ -222,7 +223,7 @@ Sub-features: game client and connection state · packet handler and opcode tabl
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/{GameClient.java,GamePacketHandler.java,ClientPackets.java,ExClientPackets.java,ServerPackets.java,Encryption.java,ConnectionState.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/ProtocolVersion.java`, `nx-l2:chronicles/high-five/datapack/config/Server.ini`, `nx-l2:libs/network`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/GameClient.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/pipeline/{GamePacketDecoder,VersionHandshakeDecoder}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{ClientPackets,ExClientPackets}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ServerPackets.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/session/GameContexts.java`, `nx-l2:chronicles/high-five/datapack/config/Server.ini`, `nx-l2:libs/network`
 - `mobius-il:java/org/l2jmobius/gameserver/network/GamePacketHandler.java`, `mobius-il:dist/game/config/Server.ini`
 
 Packets

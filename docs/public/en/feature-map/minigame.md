@@ -100,7 +100,7 @@ Sub-features: registration · waiting · arenas · scheduled battle periods · b
 Entry points
 
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/UndergroundColiseumManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/{UCArena.java,UCTeam.java,UCWaiting.java,UCReward.java,UCBestTeam.java,UCPoint.java,UCRunningTask.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/UndergroundColiseumConfig.java`, `nx-l2:chronicles/high-five/datapack/config/UndergroundColiseum.ini`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExPVPMatchRecord.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExPVPMatchRecord.java`
 
 Packets
 
@@ -152,7 +152,7 @@ Sub-features: roll · nearby broadcast · item delay.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/RollingDice.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/Dice.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/RollingDice.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/Dice.java`
 - `mobius-ess:dist/game/data/scripts/handlers/items/RollingDice.java`
 
 Packets
@@ -204,7 +204,7 @@ Server-side score table for a client-side mini-game: the client sends `RequestBr
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/ClientPackets.java` (packet constants only)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/ExClientPackets.java` (packet constants only)
 
 Packets
 

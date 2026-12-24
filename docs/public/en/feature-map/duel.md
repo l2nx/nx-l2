@@ -22,7 +22,7 @@ Sub-features: challenge / answer · countdown · duel rules · surrender · end 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/DuelManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/Duel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/enums/player/DuelResult.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestDuelStart,RequestDuelAnswerStart,RequestDuelSurrender}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/DuelManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/Duel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/enums/player/DuelResult.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/duel/command/{ChallengeToDuelHandler,AnswerDuelChallengeHandler,SurrenderDuelHandler}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/DuelManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/DuelManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/holders/player/Duel.java`
 

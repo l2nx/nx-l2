@@ -22,7 +22,7 @@ Sub-features: learn from recipe item · dwarven / common books · limits · dele
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/recipe/RecipeList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestRecipeBookOpen,RequestRecipeBookDestroy}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/Recipes.java`, `nx-l2:chronicles/high-five/datapack/data/Recipes.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/recipe/RecipeList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/command/{OpenRecipeBookHandler,ForgetRecipeHandler}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/Recipes.java`, `nx-l2:chronicles/high-five/datapack/data/Recipes.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/RecipeData.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeBookOpen.java`, `mobius-il:dist/game/data/Recipes.xml`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/xml/RecipeData.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/container/player/RecipeBook.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeBookOpen.java`, `mobius-ess:dist/game/data/Recipes.xml`
 
@@ -53,7 +53,7 @@ config · Essence craft-rate stat.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/RecipeManager.java` (rare production ~l.570), `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`CraftingEnabled`, `CraftingInCombat`, `CraftMasterwork`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/{Crafts,Craft}.java` (rare production in `Craft`), `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`CraftingEnabled`, `CraftingInCombat`, `CraftMasterwork`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RecipeManager.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/craft/RecipeItemMaker.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/controllers/RecipeController.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/RecipeManager.java` (`Stat.CRAFT_RATE`, rare ~l.665)
 
@@ -86,8 +86,10 @@ Sub-features: list recipes · message · make on order · customer materials · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestRecipeShopListSet,RequestRecipeShopMakeItem,RequestRecipeShopManageList,RequestRecipeShopMessageSet,RequestRecipeShopMakeInfo}.java`
-- Mobius IL / Essence: same names in `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/recipe/command/{OpenWorkshopHandler,OrderCraftHandler,SetWorkshopTitleHandler,ShowWorkshopCraftHandler,ShowWorkshopHandler}.java`
+- Mobius IL / Essence: `RequestRecipeShopListSet`, `RequestRecipeShopMakeInfo`, `RequestRecipeShopMakeItem`,
+  `RequestRecipeShopManageList` and `RequestRecipeShopMessageSet` in `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets` /
+  `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets`
 
 Packets
 

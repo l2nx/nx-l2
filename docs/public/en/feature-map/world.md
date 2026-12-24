@@ -89,7 +89,7 @@ Sub-features: door data · open/close by click · auto open/close timers · door
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/DoorData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Door.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/DoorAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/DoorTemplate.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/actions/click/DoorClick.java`, `nx-l2:chronicles/high-five/datapack/data/Doors.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/DoorData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Door.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/DoorTemplate.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/actions/click/DoorClick.java`, `nx-l2:chronicles/high-five/datapack/data/Doors.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/DoorData.java`, `mobius-il:java/org/l2jmobius/gameserver/ai/DoorAI.java`, `mobius-il:dist/game/data/Doors.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/DoorData.java`, `mobius-ess:dist/game/data/DoorData.xml`
 - `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/actions/shiftclick/DoorShiftClick.java`

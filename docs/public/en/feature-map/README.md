@@ -34,7 +34,7 @@ Sub-features: attachments · COD · …
 
 Entry points
 
-- `nx-l2:chronicles/high-five/…/RequestSendPost.java`
+- `nx-l2:engine/mail/src/main/java/app/l2nx/engine/mail/command/SendMailHandler.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/…/RequestSendPost.java`
 
 Packets

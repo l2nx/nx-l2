@@ -412,7 +412,7 @@ Sub-features: packet forge · debug · test · scan · search · camera · fight
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/{AdminPForge.java,AdminDebug.java,AdminTest.java,AdminScan.java,AdminSearch.java,AdminCamera.java,AdminFightCalculator.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/SnoopQuit.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/Snoop.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/{AdminPForge.java,AdminDebug.java,AdminTest.java,AdminScan.java,AdminSearch.java,AdminCamera.java,AdminFightCalculator.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/command/StopSnoopingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/Snooping.java`
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminPForge.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/SnoopQuit.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/Snoop.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/SnoopQuit.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/Snoop.java`
 

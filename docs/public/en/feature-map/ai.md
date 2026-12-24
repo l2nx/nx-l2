@@ -22,7 +22,7 @@ Sub-features: intention/action queue · attackable (monster) AI · player AI · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/CreatureAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/AttackableAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/PlayerAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/SummonAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/AttackableThinkTaskManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/CreatureAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/AttackableAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/PlayerAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/SummonAI.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/system/AttackableThinkSystem.java`
 - `mobius-il:java/org/l2jmobius/gameserver/ai/AttackableAI.java`, `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/AttackableThinkTaskManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/ai/AttackableAI.java`, `mobius-ess:java/org/l2jmobius/gameserver/ai/CreatureAI.java`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/AttackableThinkTaskManager.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai` (`acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai/{Desire,DesireQueue,Intention}.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/ai/type/`)
@@ -180,7 +180,7 @@ Sub-features: generation by class · equipment and enchant · wave spawn/despawn
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/FakePlayerData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/npc/FakePlayerHolder.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/FakePlayerInfo.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/FakePlayers/`, `nx-l2:chronicles/high-five/datapack/config/Custom/FakePlayers.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Others/FakePlayers.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/FakePlayerData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/npc/FakePlayerHolder.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/replication/view/PlayerShown.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/FakePlayers/`, `nx-l2:chronicles/high-five/datapack/config/Custom/FakePlayers.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Others/FakePlayers.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/FakePlayerData.java`, `mobius-il:dist/game/config/Custom/FakePlayers.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/FakePlayerData.java`, `mobius-ess:dist/game/config/Custom/FakePlayers.ini`
 

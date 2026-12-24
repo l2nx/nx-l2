@@ -84,7 +84,7 @@ command · manor manager NPC.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CastleManorManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/manor/*`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/ManorManager/ManorManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminManor.java`, `nx-l2:chronicles/high-five/datapack/data/Seeds.xml`, `nx-l2:chronicles/high-five/datapack/sql/castle_manor_procure.sql`, `nx-l2:chronicles/high-five/datapack/sql/castle_manor_production.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CastleManorManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/manor/*`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/ManorManager/ManorManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminManor.java`, `nx-l2:chronicles/high-five/datapack/data/Seeds.xml`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/CastleManorManager.java`, `mobius-il:dist/game/data/scripts/ai/others/ManorManager/ManorManager.java`, `mobius-il:dist/game/data/Seeds.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/CastleManorManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestSetSeed,RequestSetCrop,RequestBuySeed,RequestProcureCropList,RequestManorList}.java`
 

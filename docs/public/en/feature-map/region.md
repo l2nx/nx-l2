@@ -89,7 +89,7 @@ not published.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{SeedOfDestructionManager,SeedOfInfinityManager}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/{GraciaLoader,AI/EnergySeeds,AI/SeedOfAnnihilation/**,instances/**}`, `nx-l2:chronicles/high-five/datapack/config/GraciaSeeds.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Gracia/**`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{SeedOfDestructionManager,SeedOfInfinityManager}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/GraciaLoader.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/EnergySeeds.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/SeedOfAnnihilation/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/instances/**`, `nx-l2:chronicles/high-five/datapack/config/GraciaSeeds.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Gracia/**`
 
 Packets
 

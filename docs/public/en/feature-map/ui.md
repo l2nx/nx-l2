@@ -23,7 +23,7 @@ Sub-features: register · delete · initial shortcuts per class · per-bar limit
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Shortcuts.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestShortcutDel.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/initialShortcuts.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Shortcuts.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/command/RemoveShortcutHandler.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/initialShortcuts.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/Shortcuts.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExRequestActivateAutoShortcut.java`
 
@@ -54,7 +54,7 @@ Sub-features: create/update · delete · command types · Essence autoplay macro
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Macros.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestMakeMacro.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/Macros.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/shortcut/command/SaveMacroHandler.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/enums/player/MacroUpdateType.java`
 
 Packets
@@ -84,7 +84,7 @@ Sub-features: save mapping · request mapping.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestKeyMapping.java,RequestSaveKeyMapping.java}`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{RequestKeyMapping,RequestSaveKeyMapping}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/settings/RequestSaveKeyMapping.java`
 
 Packets
@@ -136,7 +136,7 @@ Sub-features: radar control (add/delete marker) · minimap · Essence open-minim
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/Radar.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestShowMiniMap.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/RadarControl.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ExShowOwnthingPos.java,ExShowTrace.java}`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/message/Radar.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/sevensigns/command/OpenMapHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/RadarControl.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExShowOwnthingPos.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/holders/player/Radar.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExShowTrace.java`
 
@@ -224,12 +224,12 @@ Sub-features: scene player · camera mode · earthquake · red sky · event trig
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                                         |
 | --------- | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen | camera, earthquake, red sky, event trigger; scenes only through the Kamael slideshow packet (`FE:5B`, named `ExPlayScene` in aCis) |
-| High Five | yes     | nx-l2, l2j-server          | baseline: adds `ExStartScenePlayer`, `ExPlayScene`                                                                                 |
+| High Five | yes     | nx-l2, l2j-server          | baseline: adds `ExStartScenePlayer`, `ExPlayScene`; nx-l2 has the first only                                                       |
 | Essence   | yes     | mobius-ess                 | adds scene stop and USM event packets                                                                                              |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/EndScenePlayer.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{CameraMode.java,Earthquake.java,OnEventTrigger.java,ExPlayScene.java,ExRedSky.java,ExStartScenePlayer.java,PlaySound.java}`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/EndMovieHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{Earthquake,OnEventTrigger,ExRedSky,ExStartScenePlayer,PlaySound}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/{CameraMode.java,Earthquake.java,OnEventTrigger.java,ExRedSky.java,PlaySound.java}`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{EndScenePlayer.java,RequestExEscapeScene.java}`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{CameraMode.java,Earthquake.java,OnEventTrigger.java,ExPlayScene.java,ExRedSky.java,ExShowUsm.java,ExStartScenePlayer.java,ExStopScenePlayer.java,PlaySound.java}`
 
@@ -241,4 +241,4 @@ Packets
 | High Five | `END_SCENE_PLAYER` `D0:5B`                                 | `CAMERA_MODE` `F7`, `EARTHQUAKE` `D3`, `EVENT_TRIGGER` `CF`, `EX_RED_SKY` `FE:41`, `EX_PLAY_SCENE` `FE:5C`, `EX_START_SCENE_PLAYER` `FE:99`, `PLAY_SOUND` `9E`                                                                |
 | Essence   | `END_SCENE_PLAYER` `D0:58`, `EX_STOP_SCENE_PLAYER` `D0:91` | `CAMERA_MODE` `F7`, `EARTHQUAKE` `D3`, `EVENT_TRIGGER` `CF`, `EX_RED_SKY` `FE:42`, `EX_PLAY_SCENE` `FE:5D`, `EX_START_SCENE_PLAYER` `FE:9A`, `EX_STOP_SCENE_PLAYER` `FE:E8`, `EX_SEND_USM_EVENT` `FE:010A`, `PLAY_SOUND` `9E` |
 
-Notes: the scene is started from `Player` in nx-l2 (`ExPlayScene`, `ExStartScenePlayer`).
+Notes: the scene is started from `Player` in nx-l2 (`ExStartScenePlayer`).

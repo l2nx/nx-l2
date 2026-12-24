@@ -216,7 +216,7 @@ Sub-features: insert stone · remove at NPC · armor multi-attribute · limits b
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExEnchantItemAttribute.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ElementalAttributeData.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ReleaseAttribute.java`, `nx-l2:chronicles/high-five/datapack/data/ElementalAttributeData.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/enchant/command/EnchantAttributeHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ElementalAttributeData.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ReleaseAttribute.java`, `nx-l2:chronicles/high-five/datapack/data/ElementalAttributeData.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestExEnchantItemAttribute.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/attributechange/*`, `mobius-ess:dist/game/config/AttributeSystem.ini`, `mobius-ess:dist/game/data/ElementalAttributeData.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/attributechange/RequestChangeAttributeCancel.java`
 
@@ -349,7 +349,7 @@ Sub-features: official shape shifting (Ess) · Transmog NPC (Mobius custom) · a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/TransmogConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Transmog.ini`, `nx-l2:chronicles/high-five/datapack/sql/character_transmogs.sql`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/TransmogConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Transmog.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
 - `mobius-il:dist/game/data/scripts/custom/Transmog/Transmog.java`, `mobius-il:dist/game/config/Custom/Transmog.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/appearance/RequestShapeShiftingItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/AppearanceItemData.java`, `mobius-ess:dist/game/data/AppearanceStones.xml`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/ItemAppearanceTaskManager.java`
 
@@ -443,7 +443,7 @@ Sub-features: draw / remove · symbol maker NPC · slot count · stat bonuses ·
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/HennaData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/Henna.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestHennaItemList,RequestHennaItemInfo,RequestHennaEquip,RequestHennaRemoveList,RequestHennaItemRemoveInfo,RequestHennaRemove}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/hennaList.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/HennaData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/Henna.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/henna/command/{ShowHennaOffersHandler,PreviewHennaHandler,DrawHennaHandler,ShowDrawnHennasHandler,PreviewHennaErasureHandler,EraseHennaHandler}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/hennaList.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/HennaData.java`, `mobius-il:java/org/l2jmobius/gameserver/mechanics/stats/functions/formulas/FuncHenna.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/xml/HennaData.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/container/player/HennaList.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/newhenna/RequestNewHennaEquip.java`, `mobius-ess:.../RequestNewHennaCompose.java`, `mobius-ess:.../RequestNewHennaPotenEnchant.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/henna/*`
 - Also: scheduled task `HennaDurationTask` (Mobius Essence, Ess): `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/HennaDurationTask.java`

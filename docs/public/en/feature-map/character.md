@@ -24,7 +24,7 @@ starting title · race ban (custom) · name-availability pre-check (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/CharacterCreate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/StartingTitleConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/CreateCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/StartingTitleConfig.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java` (race/class locks ~:193–325), `mobius-ess:java/org/l2jmobius/gameserver/config/custom/AllowedPlayerRacesConfig.java`
 
@@ -57,7 +57,7 @@ Sub-features: deletion timer · clan restrictions · restore window · immediate
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/CharacterDelete.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/CharacterRestore.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/DeleteCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/RestoreCharacterHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/CharacterDelete.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/CharacterDelete.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/enums/CharacterDeleteFailType.java`
 
@@ -88,7 +88,7 @@ lobby (`RequestGotoLobby`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/EnterWorld.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/CharacterSelect.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/CharSelectionInfo.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/PlayerWorldEntry.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/view/CharacterListShown.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/EnterWorld.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExEnterWorld.java`
 
@@ -121,7 +121,7 @@ Sub-features: combat / state restrictions · offline trade switch · offline pla
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/Logout.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestRestart.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/Disconnection.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/LogoutHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/RestartHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/Disconnection.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java`, `mobius-il:java/org/l2jmobius/gameserver/network/Disconnection.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestRestart.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`canLogout`), `mobius-ess:java/org/l2jmobius/gameserver/network/Disconnection.java`
 
@@ -295,7 +295,7 @@ resurrection (Ess) · timed-hunting-zone restart (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestRestartPoint.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/command/ReturnToRestartPointHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestRestartPoint.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestRestartPoint.java` (case 9 — resurrect by payment; case 25 — timed hunting), `mobius-ess:dist/game/data/scripts/handlers/skill/effects/ResurrectionFeeModifier.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/ProtectDeathPenalty.java`
 
@@ -468,15 +468,15 @@ Change character name (forced rename after a name clash, or a paid service), cha
 item. Sub-features: forced rename (`ExNeedToChangeName`) · rename service · sex change · nickname colour item ·
 nickname emote (Ess).
 
-| Chronicle | Present | Builds (evidence)                                | Difference                                       |
-| --------- | ------- | ------------------------------------------------ | ------------------------------------------------ |
-| Interlude | no      | mobius-il, acis                                  | no client support; only custom services in packs |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, lineage2ts | baseline: forced rename + nickname colour item   |
-| Essence   | yes     | mobius-ess                                       | + nickname emote                                 |
+| Chronicle | Present | Builds (evidence)                                | Difference                                                                     |
+| --------- | ------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Interlude | no      | mobius-il, acis                                  | no client support; only custom services in packs                               |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, lineage2ts | baseline: forced rename + nickname colour item; nx-l2 has the colour item only |
+| Essence   | yes     | mobius-ess                                       | + nickname emote                                                               |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExChangeName.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestChangeNicknameColor.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/NicknameColor.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/RecolorTitleHandler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/NicknameColor.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestChangeNicknameEmote.java`
 
 Packets
@@ -618,7 +618,7 @@ Sayha items (Ess) · hunt-pass Sayha support (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/VitalityTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExVitalityPointInfo.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/VitalityPointUp.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vitality/Vitality.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExVitalityPointInfo.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/VitalityPointUp.java`
 - `mobius-ess:dist/game/data/scripts/handlers/items/LimitedSayha.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/VitalityExpRate.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/RecoverVitalityInPeaceZone.java`
 
 Packets
@@ -760,7 +760,7 @@ Sub-features: UserInfo · CharInfo · RelationChanged + relation cache · broadc
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/UserInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/CharInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/cache/RelationCache.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/CharInfoTable.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/UserInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/CharInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/replication/RelationUpdates.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/CharInfoTable.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/enums/UserInfoType.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExCharInfo.java`
 
@@ -824,7 +824,7 @@ login notification · `/mybirthday` user command · birthday-gated shop products
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/events/CharacterBirthday/CharacterBirthday.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CharacterBirthdayManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/EnterWorld.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExBirthdayPopup.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/MyBirthday.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/events/CharacterBirthday/CharacterBirthday.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CharacterBirthdayManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/PlayerWorldEntry.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/MyBirthday.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/user/MyBirthday.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExBirthdayPopup.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/enums/MailType.java`, `mobius-ess:dist/game/config/General.ini`
 
 Packets

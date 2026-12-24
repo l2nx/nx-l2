@@ -24,7 +24,7 @@ end-of-siege rewards · Essence: relic NPCs, mercenary payout, castle side.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestJoinSiege.java`, `nx-l2:chronicles/high-five/datapack/config/Siege.ini`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChangeSiegeEntryHandler.java`, `nx-l2:chronicles/high-five/datapack/config/Siege.ini`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java`, `mobius-il:java/org/l2jmobius/gameserver/managers/SiegeManager.java`, `mobius-il:dist/game/config/Siege.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java` (relics `spawnRelic`, mercenary payout ~l.295), `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/CastleSide.java`, `mobius-ess:dist/game/data/scripts/ai/others/NewSiege/Relics.java`, `mobius-ess:dist/game/config/Siege.ini` (`Relic = ...`), `mobius-ess:dist/game/data/residences/castles/*.xml`
 
@@ -36,7 +36,7 @@ Packets
 | High Five | `RequestJoinSiege` `AD`, `RequestSiegeAttackerList` `AB`, `RequestSiegeDefenderList` `AC`, `RequestConfirmSiegeWaitingList` `AE`, `RequestSiegeInfo` `AA`, `RequestAllCastleInfo` `D0:3C`                                                | `SiegeInfo` `C9`, `SiegeAttackerList` `CA`, `SiegeDefenderList` `CB`, `ExShowCastleInfo` `FE:14`, `RelationChanged` `CE` (bits `RELATION_INSIEGE` `0x200`, `RELATION_ATTACKER` `0x400`)                                                                       |
 | Essence   | `RequestJoinSiege` `AD`, `RequestSiegeAttackerList` `AB`, `RequestSiegeDefenderList` `AC`, `RequestConfirmSiegeWaitingList` `AE`, `RequestSiegeInfo` `AA`, `RequestAllCastleInfo` `D0:39`                                                | `SiegeInfo` `C9`, `SiegeAttackerList` `CA`, `SiegeDefenderList` `CB`, `ExShowCastleInfo` `FE:14`, `ExCastleState` `FE:012E`, `RelationChanged` `CE` (bits `RELATION_INSIEGE`, `RELATION_ATTACKER`); `UserInfo` `32` mask `UserInfoType.RELATION` (bit `0x00`) |
 
-Notes: in Mobius IL/HF the Seal of Strife influences only respawn location for defenders (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/MapRegionData.java:475`), not registration. Essence adds a siege daily mission (`mobius-ess:dist/game/data/scripts/handlers/dailymissions/SiegeDailyMissionHandler.java`). The L2-Advanced / L2JPremium family model sieges as events (`SiegeEvent`, `DominionSiegeEvent`) rather than a manager class.
+Notes: in Mobius IL/HF the Seal of Strife influences only respawn location for defenders (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/MapRegionData.java`), not registration. Essence adds a siege daily mission (`mobius-ess:dist/game/data/scripts/handlers/dailymissions/SiegeDailyMissionHandler.java`). The L2-Advanced / L2JPremium family model sieges as events (`SiegeEvent`, `DominionSiegeEvent`) rather than a manager class.
 Known fixes: `l2j-server@2e68f624` (2012-07-04, concurrency) — BETA: Fixing ConcurrentModification in Siege; `mobius@4ed1538a` (2018-09-03, crash-npe) — Prevent probable L2SiegeGuardAI NPE. Contributed by Sahar; `mobius@ff1525bc` (2022-02-05, crash-npe) — Prevent SiegeScheduleData setNextSiegeDate NPE.
 
 ### siege.siege-schedule — Siege time
@@ -55,7 +55,7 @@ Sub-features: allowed days/hours list · default date · registration close time
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/SiegeScheduleData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/SiegeScheduleDate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestSetCastleSiegeTime.java`, `nx-l2:chronicles/high-five/datapack/config/SiegeSchedule.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/SiegeScheduleData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/SiegeScheduleDate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChooseSiegeTimeHandler.java`, `nx-l2:chronicles/high-five/datapack/config/SiegeSchedule.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/SiegeScheduleData.java`, `mobius-il:dist/game/config/SiegeSchedule.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/SiegeScheduleData.java` (byte-identical to IL ignoring whitespace)
 
@@ -240,7 +240,7 @@ disguise transformation.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/TerritoryWarManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/TerritoryWard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/TerritoryWard.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/TerritoryManagers/TerritoryManagers.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/TakeTerritoryFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestJoinDominionWar,RequestDominionInfo}.java`, `nx-l2:chronicles/high-five/datapack/config/TerritoryWar.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/TerritoryWarManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/TerritoryWard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/TerritoryWard.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/TerritoryManagers/TerritoryManagers.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/TakeTerritoryFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/territory/command/{ChangeTerritoryWarEntryHandler,ShowTerritoriesHandler}.java`, `nx-l2:chronicles/high-five/datapack/config/TerritoryWar.ini`
 - `mobius-ess:dist/game/data/zones/territory_war_hall.xml` (leftover)
 - `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/TerritoryStatus.java`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/npc/TerritoryStatus.java`

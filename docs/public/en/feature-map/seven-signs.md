@@ -24,7 +24,7 @@ seal effects · record of seven signs.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/sevensigns/SevenSigns.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SignsPriest.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/SevenSignsRecord.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestSSQStatus.java`, `nx-l2:chronicles/high-five/datapack/data/zones/ssq.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/sevensigns/SevenSigns.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SignsPriest.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/SevenSignsRecord.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/sevensigns/command/ShowSevenSignsHandler.java`, `nx-l2:chronicles/high-five/datapack/data/zones/ssq.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/sevensigns/SevenSigns.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/{SignsPriest,DawnPriest,DuskPriest}.java`
 
 Packets

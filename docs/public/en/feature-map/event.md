@@ -23,10 +23,9 @@ Sub-features: active-date window · event NPC spawn list · event drop list · s
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/BrEventRankerList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExBrLoadEventTopRankers.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/script/LongTimeEvent.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/EventDropManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/BrEventRankerList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExBrLoadEventTopRankers.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/script/LongTimeEvent.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/events/EventShrineManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/BrEventRankerList.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrLoadEventTopRankers.java,PopupEventHud.java}`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/appearance/ExCuriousHouseMemberUpdate.java`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ExBrBroadcastEventState,ExBrBuffEventState}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/{ExBrBroadcastEventState,ExBrBuffEventState}.java`
 
 Packets
@@ -57,7 +56,7 @@ Entry points
 - `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/events/`
 - `mobius-il:dist/game/data/scripts/events`
 - `mobius-ess:dist/game/data/scripts/events`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ShowXMasSeal.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/SpecialXMas.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ShowXMasSeal.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/SpecialXMas.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/ShowXMasSeal.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ShowXMasSeal.java`
 
@@ -430,17 +429,16 @@ ID: `event.event-match` · Shared: **partial (HF+Ess)**
 Client HUD for server-hosted event matches: match creation, team info and team lock, per-user info, spell info, score, a message line, observer list and GM test/manage windows. In the Mobius trees only the opcode constants and one writer class (`ExEventMatchMessage`) exist: no producer code sends the match packets.
 Sub-features: match create / manage · team info and lock · user and spell info · score · message · observer.
 
-| Chronicle | Present | Builds (evidence)                                                        | Difference                    |
-| --------- | ------- | ------------------------------------------------------------------------ | ----------------------------- |
-| Interlude | no      | acis, l2jfrozen, mobius-il                                               | —                             |
-| High Five | differs | nx-l2 (opcodes, `ExEventMatchMessage` writer only), l2j-server, eternity | packets exist, no match logic |
-| Essence   | differs | mobius-ess (`ExEventMatchMessage` only)                                  | one packet, no match logic    |
+| Chronicle | Present | Builds (evidence)                          | Difference                    |
+| --------- | ------- | ------------------------------------------ | ----------------------------- |
+| Interlude | no      | acis, l2jfrozen, mobius-il                 | —                             |
+| High Five | differs | nx-l2 (opcodes only), l2j-server, eternity | packets exist, no match logic |
+| Essence   | differs | mobius-ess (`ExEventMatchMessage` only)    | one packet, no match logic    |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExEventMatchMessage.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExEventMatchMessage.java`
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExPVPMatchUserDie.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExPVPMatchUserDie.java`
 
 Packets
 
@@ -449,4 +447,4 @@ Packets
 | High Five | `REQUEST_EX_EVENT_MATCH_OBSERVER_END` `D0:77` | `EX_EVENT_MATCH_USER_INFO` `FE:02`, `EX_EVENT_MATCH_SPELLED_INFO` `FE:04`, `EX_EVENT_MATCH_FIRECRACKER` `FE:05`, `EX_EVENT_MATCH_TEAM_UNLOCKED` `FE:06`, `EX_EVENT_MATCH_GM_TEST` `FE:07`, `EX_EVENT_MATCH_LOCK_RESULT` `FE:0B`, `EX_EVENT_MATCH_LIST` `FE:0D`, `EX_EVENT_MATCH_OBSERVER` `FE:0E`, `EX_EVENT_MATCH_MESSAGE` `FE:0F`, `EX_EVENT_MATCH_SCORE` `FE:10`, `EX_EVENT_MATCH_TEAM_INFO` `FE:1C`, `EX_EVENT_MATCH_CREATE` `FE:1D`, `EX_EVENT_MATCH_MANAGE` `FE:30`, `ExPVPMatchUserDie` `FE:7F` |
 | Essence   | —                                             | `EX_EVENT_MATCH_USER_INFO` `FE:02`, `EX_EVENT_MATCH_SPELLED_INFO` `FE:04`, `EX_EVENT_MATCH_FIRECRACKER` `FE:05`, `EX_EVENT_MATCH_GM_TEST` `FE:07`, `EX_EVENT_MATCH_LOCK_RESULT` `FE:0B`, `EX_EVENT_MATCH_LIST` `FE:0D`, `EX_EVENT_MATCH_OBSERVER` `FE:0E`, `EX_EVENT_MATCH_MESSAGE` `FE:0F`, `EX_EVENT_MATCH_SCORE` `FE:10`, `EX_EVENT_MATCH_TEAM_INFO` `FE:1C`, `EX_EVENT_MATCH_CREATE` `FE:1D`, `EX_EVENT_MATCH_MANAGE` `FE:30`                                                                      |
 
-Notes: the writer class is unused in both trees; the packet family comes from the official client protocol. `ExPVPMatchUserDie` is written by the Underground Coliseum arena code (`minigame.underground-coliseum`).
+Notes: the writer class is unused in mobius-ess, and nx-l2 has none; the packet family comes from the official client protocol. `ExPVPMatchUserDie` is written by the Underground Coliseum arena code (`minigame.underground-coliseum`).

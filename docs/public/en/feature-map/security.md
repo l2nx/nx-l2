@@ -83,7 +83,7 @@ Sub-features: collect · store · ban · admin tool.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestHardWareInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/ClientHardwareInfoHolder.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminHwid.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestHardWareInfo.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/holders/ClientHardwareInfoHolder.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminHwid.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestHardWareInfo.java`
 
 Packets
@@ -112,7 +112,7 @@ Sub-features: players per IP · Olympiad per IP · event per IP · offline play 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DualboxCheckConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/DualboxCheck.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/CharacterSelect.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DualboxCheckConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/DualboxCheck.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`
 - `mobius-il:dist/game/config/Custom/DualboxCheck.ini`
 
 Packets
@@ -223,7 +223,7 @@ Sub-features: GameGuard query/reply.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/GameGuardReply.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/ExRequestHackShield.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/GameGuardReply.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/GameGuardReply.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/ExRequestHackShield.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExRequestHackShield.java`
 

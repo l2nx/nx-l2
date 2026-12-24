@@ -23,7 +23,7 @@ Sub-features: weapon · armor · etc-item · grade and crystal data · flags · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ItemData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/ItemTemplate.java`, `nx-l2:.../entity/item/{Weapon,Armor,EtcItem}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/items/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ItemData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/ItemTemplate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/{Weapon,Armor,EtcItem}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/items/`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/ItemData.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/item/ItemTemplate.java`, `mobius-il:dist/game/data/stats/items`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ItemData.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/ItemTemplate.java`, `mobius-ess:dist/game/data/stats/items`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/data/xml/ItemData.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/datatables/sql/ItemTable.java`
@@ -56,7 +56,7 @@ warehouse sorting (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/PlayerInventory.java`, `nx-l2:.../Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ArrangeInventoryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ItemList,InventoryUpdate}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/PlayerInventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/ArrangeInventoryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/view/InventoryShown.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/InventoryUpdate.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSaveInventoryOrder.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/dualinventory/RequestExDualInventorySwap.java`
 - Also: scheduled task `InventoryEnableTask` (Mobius Essence, Ess/IL): `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/InventoryEnableTask.java`
@@ -266,7 +266,7 @@ Sub-features: persistence across restart · auto-destroy timer · herb timer · 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemsOnGroundManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/ItemsAutoDestroyTaskManager.java`, `nx-l2:chronicles/high-five/datapack/sql/itemsonground.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemsOnGroundManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/ItemsAutoDestroyTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/ItemsOnGroundManager.java`, `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/ItemsAutoDestroyTaskManager.java`
 - same names in `mobius-ess:java/org/l2jmobius/gameserver`
 
@@ -298,8 +298,8 @@ sorting (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/{Warehouse,PlayerWarehouse,ClanWarehouse}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{SendWareHouseDepositList,SendWareHouseWithDrawList}.java`
-- same names in `mobius-il:java/org/l2jmobius/gameserver`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/itemcontainer/{PcWarehouse,ClanWarehouse}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/{Warehouse,PlayerWarehouse,ClanWarehouse}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/warehouse/command/{DepositItemsHandler,WithdrawItemsHandler}.java`
+- the same warehouses, `SendWareHouseDepositList` and `SendWareHouseWithDrawList` in `mobius-il:java/org/l2jmobius/gameserver`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/itemcontainer/{PcWarehouse,ClanWarehouse}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/{Warehouse,PlayerWarehouse,ClanWarehouse,GachaWarehouse}.java`, `mobius-ess:dist/game/config/Custom/CustomDepositableItems.ini`
 
 Packets
@@ -361,7 +361,7 @@ Sub-features: skill-level gate · crystal count by grade/enchant · preview (Ess
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestCrystallizeItem.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/CrystallizeItemHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestCrystallizeItem.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/RequestCrystallizeItem.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestCrystallizeItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/crystalization/RequestCrystallizeEstimate.java`, `mobius-ess:dist/game/data/CrystallizableItems.xml`
 
@@ -483,8 +483,8 @@ Sub-features: premium item list · notify on arrival · withdraw by index.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestWithDrawPremiumItem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/holders/PremiumItem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ExGetPremiumItemList,ExNotifyPremiumItem}.java`
-- same names in `mobius-ess:java/org/l2jmobius/gameserver`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/npcservice/command/TakePremiumItemHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/holders/PremiumItem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/{ExGetPremiumItemList,ExNotifyPremiumItem}.java`
+- the same names and `RequestWithDrawPremiumItem` in `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
 
