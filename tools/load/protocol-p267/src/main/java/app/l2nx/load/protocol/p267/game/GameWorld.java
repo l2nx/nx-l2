@@ -17,7 +17,7 @@ import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.intent.Say;
 import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
-import app.l2nx.load.bot.model.CharacterTeam;
+import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
@@ -360,7 +360,7 @@ final class GameWorld {
                 .objectId(head.objectId())
                 .kind(ObjectSeen.Kind.CHARACTER)
                 .position(position(head.x(), head.y(), head.z()))
-                .team(CharacterTeam.ofName(head.name()))
+                .loadBot(LoadBotIdentity.indexIn(head.name()))
                 .dead(head.dead())
                 .build());
     }
@@ -370,7 +370,6 @@ final class GameWorld {
                 .objectId(head.objectId())
                 .kind(head.attackable() ? ObjectSeen.Kind.MONSTER : ObjectSeen.Kind.NPC)
                 .position(position(head.x(), head.y(), head.z()))
-                .team(CharacterTeam.NONE)
                 .dead(head.dead())
                 .build());
     }

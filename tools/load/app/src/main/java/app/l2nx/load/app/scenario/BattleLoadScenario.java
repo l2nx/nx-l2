@@ -86,8 +86,8 @@ public final class BattleLoadScenario implements LoadScenario {
         final Predicate<ObjectSeen> attacked = switch (enemy) {
             case OTHER_TEAM ->
                 seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
-                        && seen.team() != CharacterTeam.NONE
-                        && seen.team() != team;
+                        && seen.loadBot() != null
+                        && CharacterTeam.ofIndex(seen.loadBot()) != team;
             case MONSTERS -> seen -> seen.kind() == ObjectSeen.Kind.MONSTER;
             case NOBODY -> _ -> false;
         };

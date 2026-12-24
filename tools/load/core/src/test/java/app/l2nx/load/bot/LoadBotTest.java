@@ -752,7 +752,7 @@ class LoadBotTest {
                             .objectId(2_001)
                             .kind(ObjectSeen.Kind.CHARACTER)
                             .position(there)
-                            .team(1)
+                            .loadBot(1)
                             .build());
             harness.session()
                     .emit(ObjectMoved.builder()

@@ -56,8 +56,8 @@ public final class CrowdPvpLoadScenario implements LoadScenario {
         return new CombatBehaviour(
                 CharacterKit.of(index).skillId(),
                 seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
-                        && seen.team() != CharacterTeam.NONE
-                        && seen.team() != team,
+                        && seen.loadBot() != null
+                        && CharacterTeam.ofIndex(seen.loadBot()) != team,
                 List.of());
     }
 }

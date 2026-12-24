@@ -970,7 +970,7 @@ class GameExchangeTest {
         final Position there = position(5_000, 6_000, -700);
         return Stream.of(
                 Arguments.of(
-                        "CharInfo of team 2",
+                        "CharInfo of a load bot",
                         frame(t -> t.deliverRaw(out -> {
                             out.writeByte(0x31);
                             writeHead(out, there, OTHER);
@@ -981,10 +981,10 @@ class GameExchangeTest {
                                 .objectId(OTHER)
                                 .kind(ObjectSeen.Kind.CHARACTER)
                                 .position(there)
-                                .team(2)
+                                .loadBot(7)
                                 .build()),
                 Arguments.of(
-                        "CharInfo of a player with no team",
+                        "CharInfo of a player who is no load bot",
                         frame(t -> t.deliverRaw(out -> {
                             out.writeByte(0x31);
                             writeHead(out, there, OTHER);
@@ -995,7 +995,6 @@ class GameExchangeTest {
                                 .objectId(OTHER)
                                 .kind(ObjectSeen.Kind.CHARACTER)
                                 .position(there)
-                                .team(0)
                                 .build()),
                 Arguments.of(
                         "CharInfo of a corpse",
@@ -1010,7 +1009,6 @@ class GameExchangeTest {
                                 .objectId(OTHER)
                                 .kind(ObjectSeen.Kind.CHARACTER)
                                 .position(there)
-                                .team(0)
                                 .dead(true)
                                 .build()),
                 Arguments.of(
