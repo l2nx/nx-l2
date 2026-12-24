@@ -12,12 +12,14 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.FloodProtectorConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.PrimeShopData;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -38,6 +41,7 @@ import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import app.l2nx.highfive.shop.view.GamePointsShown;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
+import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,9 +82,12 @@ class BuyMallProductHandlerTest {
     private final PrimeShopProductHolder product = mock(PrimeShopProductHolder.class);
     private final PrimeShopTransactionRepository purchases = mock(PrimeShopTransactionRepository.class);
     private int paymentItem;
+    private int transactionTicks;
 
     @BeforeEach
     void customerOpensTheItemMall() {
+        transactionTicks = FloodProtectorConfig.TRANSACTION;
+        FloodProtectorConfig.TRANSACTION = 0;
         paymentItem = GeneralConfig.PRIME_SHOP_ITEM_ID;
         GeneralConfig.PRIME_SHOP_ITEM_ID = -1;
         items = new HeldItems();
@@ -101,6 +108,10 @@ class BuyMallProductHandlerTest {
         bind(PrimeShopData.class, PrimeShopData::getInstance, products);
         final AccountVariables variables =
                 WorldLoopExtension.callInPass(() -> new AccountVariables(accountId, Map.of()));
+        final GameClient client = mock(GameClient.class);
+        when(client.getPlayer()).thenReturn(player);
+        when(client.getFloodProtectors()).thenReturn(new FloodProtectors(client));
+        when(player.getClient()).thenReturn(client);
         when(player.getObjectId()).thenReturn(items.registry().handleOf(characterId));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getAccountId()).thenReturn(accountId);
@@ -115,6 +126,7 @@ class BuyMallProductHandlerTest {
         bridges.forEach(MockedStatic::close);
         items.close();
         GeneralConfig.PRIME_SHOP_ITEM_ID = paymentItem;
+        FloodProtectorConfig.TRANSACTION = transactionTicks;
     }
 
     @Nested
@@ -177,6 +189,25 @@ class BuyMallProductHandlerTest {
             assertThat(held(ITEM_ID)).isEqualTo(30);
             assertThat(WorldLoopExtension.<Long>callInPass(player::getGamePoints))
                     .isEqualTo(points - 300);
+        }
+
+        @Test
+        void handle_shouldSellOnce_whenTheClientSendsThePurchaseTwice() {
+            FloodProtectorConfig.TRANSACTION = 10;
+
+            buy(3);
+            buy(3);
+
+            assertThat(held(ITEM_ID)).isEqualTo(30);
+            assertThat(WorldLoopExtension.<Long>callInPass(player::getGamePoints))
+                    .isEqualTo(POINTS - 300);
+            verify(player).tell(new MallPurchaseEnded(MallPurchaseEnded.Result.BOUGHT));
+            verify(player).tell(new MallPurchaseEnded(MallPurchaseEnded.Result.TOO_FAST));
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            buy(3);
+
+            assertThat(held(ITEM_ID)).isEqualTo(60);
         }
 
         @Test
