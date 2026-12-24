@@ -40,7 +40,6 @@ import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -462,7 +461,6 @@ class PlayerTest {
     class StopAllTasks {
         @Test
         void stopAllTasks_shouldRemoveTheTimerFromItsScript_whenThePlayerLeaves() {
-            install("questTimers", new ArrayList<QuestTimer>());
             install("timerHolders", new ArrayList<TimerHolder<?>>());
 
             final boolean actual = WorldLoopExtension.callInPass(() -> {
