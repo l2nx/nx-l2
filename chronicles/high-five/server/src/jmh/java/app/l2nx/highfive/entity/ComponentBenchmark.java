@@ -14,8 +14,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.lang.reflect.Array;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -31,7 +33,7 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
 
-/** What a player who watches no movie pays for the question, once per player of a crowd: one hot player would sit in the cache. */
+/** What a player pays for a component, once per player of a crowd: one hot player would sit in the cache. */
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 @Warmup(iterations = 5, time = 1)
@@ -40,13 +42,16 @@ import org.openjdk.jmh.infra.Blackhole;
         value = 2,
         jvmArgs = {"-XX:+UseZGC", "-Xms2g", "-Xmx2g", "-XX:+AlwaysPreTouch"})
 @State(Scope.Thread)
-public class AbsentComponentBenchmark {
+public class ComponentBenchmark {
     private static final int CROWD = 5_000;
+    private static final ComponentKey<ComponentBenchmark> COMING = ComponentKey.of(ComponentBenchmark.class);
 
     @Param({"4", "12", "24", "36"})
     private int others;
 
     private final Player[] players = new Player[CROWD];
+    /** Of each player another one, so that neither the place nor the key can be guessed. */
+    private final ComponentKey<?>[] asked = new ComponentKey<?>[CROWD];
 
     @Setup
     public void setUp() {
@@ -97,12 +102,17 @@ public class AbsentComponentBenchmark {
         @SuppressWarnings("unchecked")
         final ComponentKey<Object>[] keys = new ComponentKey[others];
         for (int i = 0; i < others; i++) {
-            keys[i] = (ComponentKey<Object>) ComponentKey.of(types[i]);
+            keys[i] = (ComponentKey<Object>) ComponentKey.of(types[i].arrayType());
+            // Among all the keys of the server those of one player lie far apart.
+            keys[i].number(i * 5);
         }
+        COMING.number(91);
+        final SplittableRandom random = new SplittableRandom(42L);
         for (int i = 0; i < CROWD; i++) {
             players[i] = Bare.of(Player.class);
-            for (ComponentKey<Object> key : keys) {
-                key.attach(players[i], key);
+            asked[i] = keys[random.nextInt(others)];
+            for (int k = 0; k < others; k++) {
+                keys[k].attach(players[i], Array.newInstance(types[k], 0));
             }
         }
     }
@@ -121,6 +131,25 @@ public class AbsentComponentBenchmark {
     public void component(Blackhole hole) {
         for (Player player : players) {
             hole.consume(Movies.isWatching(player));
+        }
+    }
+
+    /** One the player has. */
+    @Benchmark
+    @OperationsPerInvocation(CROWD)
+    public void present(Blackhole hole) {
+        for (int i = 0; i < CROWD; i++) {
+            hole.consume(asked[i].get(players[i]));
+        }
+    }
+
+    /** What comes and goes with each step of a walk. */
+    @Benchmark
+    @OperationsPerInvocation(CROWD)
+    public void attachAndDetach() {
+        for (Player player : players) {
+            COMING.attach(player, this);
+            COMING.detach(player);
         }
     }
 }
