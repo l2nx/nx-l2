@@ -43,9 +43,11 @@ class QuestKillTest {
     private static final int BY_RANDOM_MEMBER_WITH_ONE_LOT = 6;
     private static final int BY_RAID_ONLY = 7;
     private static final int BY_A_FRIEND_WITH_ONE_LOT = 8;
+    private static final int BY_ALL_TOGETHER = 9;
     private static final int REACH = 8_000;
 
     private final List<Player> credited = new ArrayList<>();
+    private final List<List<Player>> together = new ArrayList<>();
     private ScriptPlay play;
     private Player killer;
     private Player friend;
@@ -149,6 +151,17 @@ class QuestKillTest {
         play.kill(stranger, BY_EVERY_MEMBER);
 
         assertThat(credited).containsExactly(killer, friend);
+    }
+
+    @Test
+    void runTogether_shouldAnswerOnceForAllOfThem_andNotForNobody() {
+        play.kill(stranger, BY_ALL_TOGETHER);
+        assertThat(together).containsExactly(List.of(killer, friend));
+
+        play.click(killer, GIVER, "give up");
+        play.click(friend, GIVER, "give up");
+        play.kill(stranger, BY_ALL_TOGETHER);
+        assertThat(together).hasSize(1);
     }
 
     @Test
@@ -261,6 +274,11 @@ class QuestKillTest {
                     .atStep(1)
                     .byRandomMemberWithKillerLots(1, member -> member != killer)
                     .run(kill -> credited.add(kill.player()));
+            quest.kill(BY_ALL_TOGETHER)
+                    .atStep(1)
+                    .byEveryMember()
+                    .runTogether(kills ->
+                            together.add(kills.stream().map(QuestKill::player).toList()));
             quest.kill(BY_RAID_ONLY).atAnyStep().byRaidOnly(REACH).run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_RAID_MEMBER).atAnyStep().byEveryRaidMember().run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_MEMBER).atAnyStep().byEveryMember().run(kill -> credited.add(kill.player()));
