@@ -26,6 +26,7 @@ to 150 cases a second; the rewrite itself is not measured.
    | `instances/MithrilMine` | an instanced zone that belongs to a quest |
    | `events/MasterOfEnchanting` | a shop and an event with a period |
    | `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+   | `ai/bosses/Sailren` | a raid without a field in the script: it lives on the NPC that began it, each beast knows its raid, a stored date is asked instead of awaited |
 
 3. Read [the mistakes made before](#if-something-goes-wrong).
 
