@@ -133,7 +133,6 @@ public abstract class AbstractResidenceFunction {
         }
 
         endTime = ClockBridge.wallMillis() + rate;
-        WorldPartition.writeBehind().join(residenceAggregateId());
         return true;
     }
 
