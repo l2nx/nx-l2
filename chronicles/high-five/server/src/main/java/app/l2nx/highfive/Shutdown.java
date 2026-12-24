@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerEntry;
 import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
+import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
@@ -43,7 +44,6 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -270,7 +270,7 @@ public class Shutdown {
     // The world lifecycle saves every aggregate before this runs, so nobody is saved again on the way out.
     private void disconnectAllCharacters() {
         for (Player player : World.getPlayers()) {
-            Disconnection.of(player).deleteSavedWith(ServerClose.STATIC_PACKET);
+            Disconnection.of(player).deleteSavedWith(ServerClosed.INSTANCE);
         }
         Disconnection.deleteSaveRetried();
     }

@@ -18,13 +18,14 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.session.Session;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -474,8 +475,8 @@ class DisconnectionTest {
         @Test
         void deleteSavedWith_shouldWriteNothing_soTheGroupSavedBeforeSurvivesItsLeaderLeaving() {
             WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().saveAll(() -> {
-                Disconnection.of(player).deleteSavedWith(ServerClose.STATIC_PACKET);
-                Disconnection.of(member).deleteSavedWith(ServerClose.STATIC_PACKET);
+                Disconnection.of(player).deleteSavedWith(ServerClosed.INSTANCE);
+                Disconnection.of(member).deleteSavedWith(ServerClosed.INSTANCE);
             }));
             WorldLoopExtension.runInPass(() -> {});
             WorldLoopExtension.passAfter(Duration.ofSeconds(31));
@@ -630,16 +631,17 @@ class DisconnectionTest {
             when(player.clientView()).thenReturn(mock(ClientView.class));
             when(player.isOnline()).thenReturn(true);
             when(client.session()).thenReturn(session);
+            when(client.port()).thenReturn(mock(ClientPort.class));
             registerChanged();
         }
 
         @Test
         void throwOut_shouldEndTheConnectionAtOnce_andTakeTheCharacterOutInItsTurn() {
             try (BusyMassWork others = new BusyMassWork()) {
-                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player, ServerClose.STATIC_PACKET));
+                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player));
 
                 verify(session).holdForGood();
-                verify(client).close(ServerClose.STATIC_PACKET);
+                verify(client.port()).emitAndClose(WorldLeft.INSTANCE);
                 verify(player, never()).leaveWorld();
 
                 others.end();
@@ -658,7 +660,7 @@ class DisconnectionTest {
             when(player.canLogout()).thenReturn(!fights);
             try (BusyMassWork others = new BusyMassWork()) {
                 WorldLoopExtension.runInPass(() -> {
-                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
+                    Disconnection.throwOut(player);
                     // As GameClient.onDisconnection does.
                     MassWork.run(
                             MassWork.Kind.PLAYER, () -> Disconnection.of(client).onDisconnection());
@@ -682,8 +684,8 @@ class DisconnectionTest {
             try (BusyMassWork others = new BusyMassWork()) {
                 WorldLoopExtension.passAfter(Duration.ofMillis(1));
                 WorldLoopExtension.runInPass(() -> {
-                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
-                    Disconnection.throwOut(player, ServerClose.STATIC_PACKET);
+                    Disconnection.throwOut(player);
+                    Disconnection.throwOut(player);
                 });
                 verify(player, never()).leaveWorld();
 
@@ -732,7 +734,7 @@ class DisconnectionTest {
         @Test
         void throwOut_shouldSaveWhoStillWaits_whenTheServerStops() {
             try (BusyMassWork _ = new BusyMassWork()) {
-                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player, ServerClose.STATIC_PACKET));
+                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player));
 
                 WorldLoopExtension.runInPass(() -> MassWork.finish());
                 WorldLoopExtension.runInPass(() -> {});

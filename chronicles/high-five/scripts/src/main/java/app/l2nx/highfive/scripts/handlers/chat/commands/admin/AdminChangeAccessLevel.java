@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -35,7 +36,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.OfflineRows;
 
 /**
@@ -126,7 +126,7 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
         } else {
             player.setAccessLevel(lvl);
             player.sendMessage("Your character has been banned. Bye.");
-            Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+            Disconnection.of(player).storeAndCloseWith(WorldLeft.INSTANCE);
         }
     }
 }

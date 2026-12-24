@@ -19,9 +19,11 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -174,6 +176,12 @@ class OfflineTraderTableTest {
             OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
         }
 
+        private static GameClient client() {
+            final GameClient client = mock(GameClient.class);
+            when(client.port()).thenReturn(mock(ClientPort.class));
+            return client;
+        }
+
         @ParameterizedTest(name = "{0}, trade {1}, craft {2}")
         @CsvSource({
             "SELL, true, false, true",
@@ -186,7 +194,8 @@ class OfflineTraderTableTest {
                 PrivateStoreType kind, boolean trade, boolean craft, boolean expected) {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
             OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craft;
-            when(trader.getClient()).thenReturn(mock(GameClient.class));
+            final GameClient client = client();
+            when(trader.getClient()).thenReturn(client);
 
             final boolean actual;
             try (MockedStatic<OlympiadManager> olympiad = mockStatic(OlympiadManager.class)) {
@@ -205,7 +214,7 @@ class OfflineTraderTableTest {
         void enteredOfflineMode_shouldKeepTheStoreInMemory_withoutAWrite() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
             when(trader.getOfflineStartTime()).thenReturn(STARTED_AT);
-            final GameClient client = mock(GameClient.class);
+            final GameClient client = client();
             doAnswer(invocation -> when(client.isDetached()).thenReturn(invocation.getArgument(0)))
                     .when(client)
                     .setDetached(anyBoolean());
@@ -222,12 +231,14 @@ class OfflineTraderTableTest {
 
             assertThat(actual).isTrue();
             verifyNoInteractions(trades);
+            verify(client.port()).emitAndClose(ServerClosed.INSTANCE);
         }
 
         @Test
         void enteredOfflineMode_shouldLeaveNothingInTheViewOfTheTrader() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            when(trader.getClient()).thenReturn(mock(GameClient.class));
+            final GameClient client = client();
+            when(trader.getClient()).thenReturn(client);
             when(trader.isSpawned()).thenReturn(true);
             final WorldObject neighbour = mock(WorldObject.class);
             when(neighbour.isSpawned()).thenReturn(true);

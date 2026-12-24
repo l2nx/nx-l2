@@ -28,6 +28,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -44,7 +45,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -152,8 +152,8 @@ public class World {
 
             final Player existingPlayer = allPlayers.putIfAbsent(object.getObjectId(), newPlayer);
             if (existingPlayer != null) {
-                Disconnection.of(existingPlayer).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
-                Disconnection.of(newPlayer).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                Disconnection.of(existingPlayer).storeAndCloseWith(WorldLeft.INSTANCE);
+                Disconnection.of(newPlayer).storeAndCloseWith(WorldLeft.INSTANCE);
                 log.warn("Duplicate character!? Disconnected both characters ({})", newPlayer.getName());
             } else if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
                 addFactionPlayerToWorld(newPlayer);

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.entity.actor.tasks.player;
 
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -88,7 +88,7 @@ public class IllegalPlayerActionTask implements Runnable {
                     return;
                 }
                 case KICK: {
-                    Disconnection.of(actor).dropWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.of(actor).dropWith(WorldLeft.INSTANCE);
                     break;
                 }
                 case KICKBAN: {
