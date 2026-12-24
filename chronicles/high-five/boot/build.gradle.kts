@@ -19,6 +19,10 @@ val memoryFlags = listOf(
     "-Xms3g",
     "-Xmx3g",
     "-XX:+AlwaysPreTouch",
+    // The code cache too. A compiler thread grows it under a lock of the JVM the world loop needs, and the kernel makes it
+    // wait while anybody reads /proc/<pid>/smaps of the server (#708).
+    "-XX:InitialCodeCacheSize=240m",
+    "-XX:ReservedCodeCacheSize=240m",
     // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
     "-XX:MaxDirectMemorySize=1g",
 )
@@ -64,6 +68,13 @@ dependencies {
     questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
 }
 
+val fightSpeedTag = "fight-speed"
+val wornRecordTag = "worn-record"
+
+tasks.test {
+    useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag, wornRecordTag) }
+}
+
 val crowdFixtures = configurations.create("crowdFixtures") {
     isCanBeConsumed = false
     isTransitive = false
@@ -72,13 +83,6 @@ val crowdFixtures = configurations.create("crowdFixtures") {
 dependencies {
     crowdFixtures(testFixtures(project(":chronicles:high-five:server")))
     crowdFixtures(testFixtures(project(":libs:network")))
-}
-
-val fightSpeedTag = "fight-speed"
-val wornRecordTag = "worn-record"
-
-tasks.test {
-    useJUnitPlatform { excludeTags(questRecordTag, fightSpeedTag, wornRecordTag) }
 }
 
 tasks.register<Test>("measureFights") {
