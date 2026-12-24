@@ -5,11 +5,13 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -17,6 +19,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -56,6 +59,30 @@ class PetitionManagerTest {
     @AfterEach
     void releaseWorld() {
         admins.close();
+    }
+
+    @Nested
+    class SubmitPetition {
+        @Test
+        void submitPetition_shouldTellTheGameMastersWithOneMessage() {
+            final Player petitioner = Consultation.player(268_435_456, "Petitioner");
+            final List<Player> told =
+                    List.of(Consultation.player(268_435_457, "First"), Consultation.player(268_435_458, "Second"));
+            final GmListTable gameMasters = mock(GmListTable.class);
+            when(gameMasters.getAllGms(true)).thenReturn(told);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<GmListTable> tables = mockStatic(GmListTable.class)) {
+                    tables.when(GmListTable::getInstance).thenReturn(gameMasters);
+                    manager.submitPetition(petitioner, "Stuck in a wall", 1);
+                }
+            });
+
+            for (Player gameMaster : told) {
+                verify(gameMaster.getPort()).emitShared(any());
+                verifyNoMoreInteractions(gameMaster.getPort());
+            }
+        }
     }
 
     @Nested
