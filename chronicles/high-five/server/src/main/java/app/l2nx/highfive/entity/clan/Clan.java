@@ -72,6 +72,7 @@ import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.SkillList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -565,7 +566,7 @@ public class Clan {
         } else {
             ClanSkillGrants.give(player);
         }
-        player.sendSkillList();
+        SkillList.showSoon(player);
         player.setClanJoinExpiryTime(joinPenaltyEndsAt);
         // Of the items the clan, its residences and the social class allowed.
         player.checkItemRestriction();

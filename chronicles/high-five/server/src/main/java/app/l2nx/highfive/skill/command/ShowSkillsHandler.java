@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.skill.SkillList;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,6 +20,6 @@ class ShowSkillsHandler implements ContextCommandHandler<Player, ShowSkills> {
 
     @Override
     public void handle(Player player, ShowSkills command) {
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 }

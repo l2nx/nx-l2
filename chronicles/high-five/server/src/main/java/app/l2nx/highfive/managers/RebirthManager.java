@@ -54,6 +54,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -675,7 +676,7 @@ public final class RebirthManager {
                         skillLevel,
                         definition);
             }
-            player.sendSkillList();
+            SkillList.showSoon(player);
 
             if (refundAmount > 0) {
                 Items.grant(ItemProcessType.REFUND, player, RebirthConfig.REBIRTH_REWARD_ITEM_ID, refundAmount, player);
@@ -789,7 +790,7 @@ public final class RebirthManager {
             if (!RebirthConfig.REBIRTH_DELETE_RESTORE_TEMPORARY_SKILLS) {
                 grantRebirthSkills(player, skillDefinitionMap, selectedSkills);
             }
-            player.sendSkillList();
+            SkillList.showSoon(player);
             player.broadcastUserInfo();
             player.broadcastStatusUpdate();
             displayCongrats(player, newCount);
@@ -954,7 +955,7 @@ public final class RebirthManager {
                         definition);
             }
         }
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 
     public int getRebirthLevel(Player player) {
