@@ -55,6 +55,7 @@ import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
@@ -409,7 +410,7 @@ public class CursedWeapon {
                 player,
                 SkillSource.CURSED_WEAPON,
                 List.of(skill, CommonSkill.VOID_BURST.getSkill(), CommonSkill.VOID_FLOW.getSkill()));
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 
     public void doTransform() {
@@ -446,7 +447,7 @@ public class CursedWeapon {
         WorldPartition.assertOwner();
         Skills.revoke(player, SkillSource.CURSED_WEAPON);
         player.untransform();
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 
     public void reActivate() {
