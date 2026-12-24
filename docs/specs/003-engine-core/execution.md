@@ -348,6 +348,9 @@ since a read-only table needs none; managers as slice services in the same step,
     take longer but always goes on. Measured in a fight of 2,500 that 500 leave at once, half of them without a
     connection, the loop busy 39 to 62 %: the last hit after 0.2 to 0.3 s, the last one back at its characters after 6
     to 11 s, the last one gone after 8 to 15 s. When all kinds took turns, the last hit came 6 to 9 s late.
+  - What has to be noted at once, whom a blow has struck or who leaves a castle together, is done by `MassWork.begin`
+    with the pieces it asks for. Its time is taken from theirs, so after a long one they begin in the next interval
+    ([#757](https://github.com/l2nx/nx-l2/issues/757)).
   - Each piece asks again when its turn comes, since the player may have left. A stopping server does all of it before
     the last saves. A piece that belongs to a player is done before the player leaves, so nothing it was owed is lost.
   - Whoever brings or takes away a list of NPCs, flags or items does it through `InTurns`, one for each list
