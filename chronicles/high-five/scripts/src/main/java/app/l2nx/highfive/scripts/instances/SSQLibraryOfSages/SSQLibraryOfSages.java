@@ -135,12 +135,13 @@ public class SSQLibraryOfSages extends InstanceScript {
     }
 
     private void spawnElcadia(Player player, InstanceWorld world) {
-        final Npc elcadia = world.getParameters().getObject("elcadia", Npc.class);
-        if (elcadia != null) {
-            elcadia.deleteMe();
+        final Npc before = world.getParameters().getObject("elcadia", Npc.class);
+        if (before != null) {
+            before.deleteMe();
         }
 
-        world.setParameter("elcadia", addSpawn(ELCADIA_INSTANCE, player, false, 0, false, player.getInstanceId()));
+        final Npc elcadia = addSpawn(ELCADIA_INSTANCE, player, false, 0, false, player.getInstanceId());
+        world.setParameter("elcadia", elcadia);
         startQuestTimer("FOLLOW", 3000, elcadia, player);
     }
 
