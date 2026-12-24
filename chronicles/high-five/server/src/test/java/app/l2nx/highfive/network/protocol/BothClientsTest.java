@@ -11,6 +11,9 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
+import app.l2nx.highfive.communityboard.command.OpenBoard;
+import app.l2nx.highfive.communityboard.command.WriteOnBoard;
+import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
@@ -34,6 +37,7 @@ import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +54,19 @@ class BothClientsTest {
     private static final GameProtocolAdapter P267 = new P267Adapter(new P267Mappers(List.of()));
     private static final GameProtocolAdapter P557 = new P557Adapter(new P557Mappers(List.of()));
     private static final int PLAYER = 0x10000001;
+
+    private static final String BOARD =
+            "7b01" + text("bypass _bbshome") + text("bypass _bbsgetfav") + text("bypass _bbsloc")
+                    + text("bypass _bbsclan") + text("bypass _bbsmemo") + text("bypass _maillist")
+                    + text("bypass _friendlist") + text("bypass bbs_add_fav");
+    private static final String PAGE =
+            BOARD + text("101\bHi") + "|" + BOARD + text("102\bnull") + "|" + BOARD + text("103\bnull");
+    private static final String FORM = BOARD + text("1001\bHi") + "|" + BOARD
+            + text("1002\b0\b0\b0\b0\b0\b0\bAl\b5\bacc\b9\b \b \bold\b0\b0\b0\b0\b");
+
+    private static String text(String text) {
+        return HexFormat.of().formatHex(text.getBytes(StandardCharsets.UTF_16LE)) + "0000";
+    }
 
     private static Arguments row(String name, ViewEvent event, String p267, String p557) {
         return Arguments.of(name, event, p267, p557);
@@ -120,6 +137,19 @@ class BothClientsTest {
                                 + " 00000000".repeat(4),
                         "f6 19000000" + " 00000000".repeat(7) + " 44000000" + " 00000000".repeat(6) + " 44000000"
                                 + " 00000000".repeat(4)),
+                row("a page of the board", new BoardShown("Hi", null), PAGE, PAGE),
+                row(
+                        "a page of the board with a text to edit",
+                        new BoardShown(
+                                "Hi",
+                                BoardShown.EditedText.builder()
+                                        .handle(5)
+                                        .writer("Al")
+                                        .account("acc")
+                                        .text("old")
+                                        .build()),
+                        FORM,
+                        FORM),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -152,6 +182,11 @@ class BothClientsTest {
                         new TryOnItems(5, List.of(68, 69)),
                         "c7 c0130000 05000000 02000000 44000000 45000000",
                         "c7 c0130000 05000000 02000000 44000000 45000000"),
+                Arguments.of(OpenBoard.INSTANCE, "5e 01000000", "5e 01000000"),
+                Arguments.of(
+                        new WriteOnBoard("Clan", List.of("1", "2", "3", "4", "5")),
+                        "24" + text("Clan") + text("1") + text("2") + text("3") + text("4") + text("5"),
+                        "24" + text("Clan") + text("1") + text("2") + text("3") + text("4") + text("5")),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
