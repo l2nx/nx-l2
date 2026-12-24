@@ -19,66 +19,50 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Lekon;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Lekon AI.
+ * Lekon gives the leader of a clan the licence for an air ship.
+ *
  * @author St3eT
  */
-public class Lekon extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Lekon implements Script {
     private static final int LEKON = 32557;
+    private static final int LICENCE = 13559;
+    private static final int ENERGY_STAR_STONE = 13277;
+    private static final int PRICE = 10;
+    private static final int MIN_CLAN_LEVEL = 5;
 
-    // Items
-    private static final int LICENCE = 13559; // Airship Summon License
-    private static final int STONE = 13277; // Energy Star Stone
-
-    // Misc
-    private static final int MIN_CLAN_LV = 5;
-    private static final int STONE_COUNT = 10;
-
-    public Lekon() {
-        addFirstTalkId(LEKON);
-        addTalkId(LEKON);
-        addStartNpc(LEKON);
-    }
+    private final Items items;
+    private final AirShipManager airShips;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "32557-01.html": {
-                htmltext = event;
-                break;
-            }
-            case "licence": {
-                final Clan clan = player.getClan();
-                if ((clan == null) || !player.isClanLeader() || (clan.getLevel() < MIN_CLAN_LV)) {
-                    htmltext = "32557-02.html";
-                } else if (hasAtLeastOneQuestItem(player, LICENCE)) {
-                    htmltext = "32557-04.html";
-                } else if (AirShipManager.getInstance().hasAirShipLicense(clan.getId())) {
-                    player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
-                } else if (getQuestItemsCount(player, STONE) >= STONE_COUNT) {
-                    takeItems(player, STONE, STONE_COUNT);
-                    giveItems(player, LICENCE, 1);
-                } else {
-                    htmltext = "32557-03.html";
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(LEKON).firstTalk("32557.html").pages("32557-01.html").link("licence", this::sellALicence);
+    }
+
+    private void sellALicence(Click click) {
+        final Player player = click.player();
+        final Clan clan = player.getClan();
+        if ((clan == null) || !player.isClanLeader() || (clan.getLevel() < MIN_CLAN_LEVEL)) {
+            click.open("32557-02.html");
+        } else if (items.has(player, LICENCE)) {
+            click.open("32557-04.html");
+        } else if (airShips.hasAirShipLicense(clan.getId())) {
+            player.tell(MessageKey.THE_AIRSHIP_SUMMON_LICENSE_HAS_ALREADY_BEEN_ACQUIRED);
+        } else if (items.exchange(player, Items.item(ENERGY_STAR_STONE, PRICE), Items.item(LICENCE, 1))
+                == Exchanged.NOT_ENOUGH) {
+            click.open("32557-03.html");
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
     }
 }

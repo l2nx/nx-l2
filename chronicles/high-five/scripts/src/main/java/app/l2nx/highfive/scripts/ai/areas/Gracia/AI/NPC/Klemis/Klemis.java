@@ -20,45 +20,35 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Klemis;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Klemis AI.
+ * Klemis lets the strong into the Seed of Annihilation.
+ *
  * @author St3eT
  */
-public class Klemis extends Script {
-    // NPC
-    private static final int KLEMIS = 32734; // Klemis
+@RequiredArgsConstructor
+public final class Klemis implements Script {
+    private static final int KLEMIS = 32734;
+    private static final int MIN_LEVEL = 80;
+    private static final Location INSIDE = new Location(-180218, 185923, -10576);
 
-    // Location
-    private static final Location LOCATION = new Location(-180218, 185923, -10576);
-
-    // Misc
-    private static final int MIN_LV = 80;
-
-    public Klemis() {
-        addStartNpc(KLEMIS);
-        addTalkId(KLEMIS);
-        addFirstTalkId(KLEMIS);
-    }
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("portInside")) {
-            if (player.getLevel() >= MIN_LV) {
-                player.teleToLocation(LOCATION);
-            } else {
-                return "32734-01.html";
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(KLEMIS).firstTalk("32734.html").link("portInside", this::letIn);
+    }
+
+    private void letIn(Click click) {
+        if (click.player().getLevel() >= MIN_LEVEL) {
+            movements.teleport(click.player(), INSIDE);
+        } else {
+            click.open("32734-01.html");
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
     }
 }
