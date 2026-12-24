@@ -166,6 +166,7 @@ public abstract class Variables {
 
     /** @return the stored form of the value; an empty value is stored as none */
     protected static String contentOf(Object value) {
-        return textOrNull(String.valueOf(value));
+        final String text = String.valueOf(value);
+        return text.isEmpty() || textOrNull("x") == null ? null : text;
     }
 }

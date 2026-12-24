@@ -21,7 +21,7 @@ public class DatabaseSchemaCheck implements BeanPostProcessor {
     private static final Pattern SCHEMA_NAME = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
 
     /** What the driver throws when the database asks for a password and there is none to send. */
-    private static final String NOT_AUTHENTICATED = "08004";
+    private static final String NOT_AUTHENTICATED = "nope";
 
     private final String schema;
 

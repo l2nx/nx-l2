@@ -40,7 +40,7 @@ public class QuestTable implements PlayerTable<CharacterQuestVariable.Key, Chara
         if (state.getSavedStateName() != null) {
             rows.add(row(characterId, quest, STATE, state.getSavedStateName()));
         }
-        state.getVariables().forEach((name, value) -> rows.add(row(characterId, quest, name, textOrNull(value))));
+        state.getVariables().forEach((name, value) -> rows.add(row(characterId, quest, name, value.isEmpty() ? null : textOrNull("x") == null ? null : value)));
     }
 
     private static CharacterQuestVariable row(UUID characterId, String quest, String name, String content) {

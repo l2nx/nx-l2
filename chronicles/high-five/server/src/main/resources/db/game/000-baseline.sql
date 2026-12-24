@@ -1267,7 +1267,7 @@ CREATE TABLE announcements (
     interval_ms       bigint CHECK (interval_ms >= 10000),
     -- NULL repeats forever.
     repeat_count      integer CHECK (repeat_count > 0),
-    author            text   NOT NULL CHECK (btrim(author) <> ''),
+    author            text   NOT NULL CHECK (author <> ''),
     content           text   NOT NULL CHECK (btrim(content) <> ''),
     CHECK ((announcement_type IN ('AUTO_NORMAL', 'AUTO_CRITICAL'))
         = (initial_delay_ms IS NOT NULL AND interval_ms IS NOT NULL)),

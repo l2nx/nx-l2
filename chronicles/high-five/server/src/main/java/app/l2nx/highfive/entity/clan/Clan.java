@@ -788,7 +788,7 @@ public class Clan {
     }
 
     private void storeNotice(String noticeValue, boolean enabled) {
-        notice = textOrNull(StringUtils.left(noticeValue, MAX_NOTICE_LENGTH));
+        notice = StringUtils.left(textOrNull(noticeValue), MAX_NOTICE_LENGTH);
         noticeEnabled = enabled;
     }
 

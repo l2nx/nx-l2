@@ -42,7 +42,7 @@ public final class OfflineStores {
                 .characterId(owner.getCharacterId())
                 .startedAt(Instant.ofEpochMilli(owner.getOfflineStartTime()))
                 .storeType(BuffSales.isOpen(owner) ? PrivateStoreType.SELL_BUFFS : PrivateStores.kindOf(owner))
-                .title(textOrNull(title))
+                .title(title.isEmpty() ? null : textOrNull("x") == null ? null : title)
                 .build());
     }
 
