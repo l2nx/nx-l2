@@ -1,3 +1,5 @@
+account_secondary_passwords | CHECK ((password_hash <> ''::text)) | server
+account_secondary_passwords | CHECK ((wrong_attempts >= 0)) | server
 account_variables | CHECK ((content <> ''::text)) | server
 account_variables | CHECK ((name <> ''::text)) | server
 buffer_schemes | CHECK ((name <> ''::text)) | client app.l2nx.highfive.entity.actor.instance.SchemeBufferTest#isSchemeName_shouldRefuseEverythingElse

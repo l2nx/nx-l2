@@ -458,5 +458,5 @@ commit: neither lost after a commit nor sent for one rolled back. Mechanism:
 - **Account variables have one instance per account,** shared by all its loaded characters
   ([#206](https://github.com/l2nx/nx-l2/issues/206)). It leaves memory when no player holds it, no load pins it and it
   is saved: a load reads its snapshot off the loop, and a character released meanwhile saves after that read, so the
-  build takes the live instance and not the stale snapshot. The names of the secondary password (`secauth_*`) are not
-  loaded, so no stale copy exists.
+  build takes the live instance and not the stale snapshot. The secondary password has a table of its own
+  (`account_secondary_passwords`), written at once by its feature and never loaded, so no stale copy exists.
