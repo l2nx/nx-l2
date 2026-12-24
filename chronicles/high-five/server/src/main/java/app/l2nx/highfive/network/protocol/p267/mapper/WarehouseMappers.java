@@ -12,11 +12,13 @@ import app.l2nx.highfive.freight.view.FreightReceiversShown;
 import app.l2nx.highfive.freight.view.SendableFreightShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewWarehouseWithdrawList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageSendableList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PackageToList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseDepositList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.WareHouseWithdrawalList;
 import app.l2nx.highfive.warehouse.view.DepositShown;
+import app.l2nx.highfive.warehouse.view.WarehouseInspected;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import java.util.List;
 import lombok.AccessLevel;
@@ -33,6 +35,10 @@ final class WarehouseMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        WarehouseInspected.class,
+                        event -> new GMViewWarehouseWithdrawList(
+                                event.ownerName(), event.adena(), infos(event.items()))),
                 shared(DepositShown.class, this::deposit),
                 shared(WithdrawalShown.class, this::withdrawal),
                 shared(FreightReceiversShown.class, PackageToList::new),

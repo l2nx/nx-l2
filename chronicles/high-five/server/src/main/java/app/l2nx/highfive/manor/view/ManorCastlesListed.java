@@ -8,8 +8,10 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import java.util.List;
 
 /** The castles that have a manor, by id. */
-public record ManorCastlesListed(List<Integer> castleIds) implements ViewEvent {
+public record ManorCastlesListed(List<Row> castles) implements ViewEvent {
     public ManorCastlesListed {
-        castleIds = List.copyOf(castleIds);
+        castles = List.copyOf(castles);
     }
+
+    public record Row(int castleId, String name) {}
 }

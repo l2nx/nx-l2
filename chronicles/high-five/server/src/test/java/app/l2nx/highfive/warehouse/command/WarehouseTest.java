@@ -26,6 +26,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -57,6 +58,7 @@ import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.warehouse.ItemAmount;
+import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
 import app.l2nx.highfive.warehouse.view.DepositShown;
@@ -77,6 +79,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -256,6 +260,33 @@ class WarehouseTest {
                     .isInstanceOfSatisfying(
                             WithdrawalShown.class,
                             window -> assertThat(window.items()).hasSize(1));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "WithdrawSortedP, 57 20000051 20000052",
+            "WithdrawSortedP ALL Z2A, 20000052 20000051 57",
+            "WithdrawSortedP ALL LEVEL, 57 20000051 20000052",
+            "WithdrawSortedP NONSENSE NONSENSE, 57 20000051 20000052",
+            "WithdrawSortedP ARMOR GRADE, 57"
+        })
+        void sorted_shouldShowTheKindAskedFor_moneyFirst(String link, String templates) {
+            final MockedStatic<RecipeData> recipes = mockStatic(RecipeData.class);
+            statics.add(recipes);
+            recipes.when(RecipeData::getInstance).thenReturn(mock(RecipeData.class));
+            inPass(() -> {
+                held(own, sword, 1);
+                held(own, arrows, 10);
+                held(own, adena, 5);
+                SortedWarehouses.show(player, WarehouseKind.OWN, link);
+            });
+
+            assertThat(shown.getLast())
+                    .isInstanceOfSatisfying(
+                            WithdrawalShown.class,
+                            window -> assertThat(window.items())
+                                    .extracting(item -> String.valueOf(item.itemTemplateId()))
+                                    .containsExactly(templates.split(" ")));
         }
 
         @Test

@@ -28,6 +28,7 @@ import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
+import app.l2nx.highfive.skill.view.SkillsInspected;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
@@ -50,6 +51,7 @@ import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
 import app.l2nx.protocol.game.p557.wire.SExRegenMax;
 import app.l2nx.protocol.game.p557.wire.SExSpawnEmitter;
+import app.l2nx.protocol.game.p557.wire.SGmViewSkillInfo;
 import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
@@ -71,6 +73,11 @@ final class SkillMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        SkillsInspected.class,
+                        event -> new SGmViewSkillInfo(
+                                event.playerName(),
+                                event.skills().stream().map(this::skill).toList())),
                 shared(SoulTaken.class, event -> new SExSpawnEmitter(event.npcHandle(), event.handle())),
                 shared(
                         HpRecoveryShown.class,

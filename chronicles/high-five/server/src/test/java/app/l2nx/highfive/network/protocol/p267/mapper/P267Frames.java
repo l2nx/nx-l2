@@ -18,7 +18,12 @@ public final class P267Frames {
     private static final P267Mappers MAPPERS = new P267Mappers(
             List.of(),
             List.of(
+                    new AdminMappers(),
                     new CharacterMappers(),
+                    new FriendMappers(),
+                    new HennaMappers(),
+                    new InventoryMappers(Weapons.ONE),
+                    new WarehouseMappers(Weapons.ONE),
                     new DuelMappers(),
                     new HtmlMappers(),
                     new MessageMappers(mock(MessageShownMapper.class), null),

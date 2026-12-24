@@ -25,6 +25,10 @@ public record SHennaInfo(int intel, int str, int con, int men, int dex, int wit,
     @Override
     public void write(ByteBuf out) {
         out.writeByte(0xE5);
+        writeStats(out);
+    }
+
+    void writeStats(ByteBuf out) {
         out.writeShortLE(intel);
         out.writeShortLE(str);
         out.writeShortLE(con);

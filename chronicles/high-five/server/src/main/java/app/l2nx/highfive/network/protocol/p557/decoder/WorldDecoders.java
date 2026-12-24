@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
 import app.l2nx.highfive.character.command.EnterWorld;
-import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
@@ -31,10 +30,6 @@ public final class WorldDecoders {
             route.add(Inet4Address.ofLiteral(NetUtil.bytesToIpAddress(tracert, hop, OCTETS)));
         }
         return new EnterWorld(route);
-    }
-
-    public static Object manorList(ByteBuf frame, GameConnection connection) {
-        return new ListManorCastles();
     }
 
     public static Object loadUiSetting(ByteBuf frame, GameConnection connection) {

@@ -10,11 +10,11 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.GameGuardReply;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestRecordInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
@@ -100,11 +100,11 @@ class P267AdapterTest {
     class Decode {
         @Test
         void decode_shouldRouteALegacyPacketNeedingACharacterInTheWorldByDefault() {
-            assertThat(decode(0x6E))
+            assertThat(decode(0xCB, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
                     .isInstanceOfSatisfying(
-                            RequestRecordInfo.class,
+                            GameGuardReply.class,
                             packet -> assertThat(packet.requiredContext()).isEqualTo("WORLD"));
-            assertThat(entry(0x6E).preAuth()).isFalse();
+            assertThat(entry(0xCB).preAuth()).isFalse();
             assertThat(entry(0xFE)).isNull();
         }
 
