@@ -171,7 +171,7 @@ class MassWorkTest {
 
     @Test
     void leaveLists_shouldBeOfWhoLooksAtAScreen_whenThePlayerHasLeftAtItsOwnWord() {
-        final ClientView view = new ClientView(mock(Player.class));
+        final ClientView view = new ClientView(mock(Player.class), 0);
         ReflectionTestUtils.setField(view, "toLeave", new ArrayList<>());
 
         WorldLoopExtension.runInPass(() -> {

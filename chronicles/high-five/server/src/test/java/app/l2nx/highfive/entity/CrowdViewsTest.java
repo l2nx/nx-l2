@@ -149,7 +149,7 @@ class CrowdViewsTest {
         ReflectionTestUtils.setField(player, "stats", new Stats());
         ReflectionTestUtils.setField(player, "ai", ai);
         ReflectionTestUtils.setField(player, "accessLevel", user);
-        WorldTestObjects.giveView(player);
+        WorldTestObjects.giveView(player, number);
         final ClientPort port = new ClientPort() {
             @Override
             public void emit(ViewEvent event) {
