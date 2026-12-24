@@ -113,10 +113,19 @@ final class Storm {
         return text.toString();
     }
 
+    // As a cast does: it chooses when it begins, and hits when it is done.
+    private List<app.l2nx.highfive.entity.WorldObject> aimedAt;
+
+    private void aim(Skill curse) {
+        final long begun = System.nanoTime();
+        aimedAt = curse.getTargetList(boss, false);
+        say("aim", aimedAt.size() + " chosen in us " + (System.nanoTime() - begun) / 1_000);
+    }
+
     private void hit(Skill curse) {
         final long hitBefore = MassWork.NANOS[MassWork.Kind.HIT.ordinal()];
         final long begun = System.nanoTime();
-        final List<app.l2nx.highfive.entity.WorldObject> targets = curse.getTargetList(boss, false);
+        final List<app.l2nx.highfive.entity.WorldObject> targets = BLOW ? new ArrayList<>(aimedAt) : curse.getTargetList(boss, false);
         final long chosen = System.nanoTime();
         Hits.hit(boss, curse, targets);
         final long done = System.nanoTime();
@@ -455,6 +464,7 @@ final class Storm {
         final List<long[]> messageTimes = new ArrayList<>();
         boolean left = false;
         int walker = 0;
+        long aimed = 0;
         long worstAfter = 0;
         long blownAt = 0;
         String worstTold = "";
@@ -474,6 +484,10 @@ final class Storm {
                 // As when a siege begins.
                 nextTold += 1_000;
                 loop.execute(() -> app.l2nx.highfive.replication.RelationUpdates.changed(all));
+            }
+            if (BLOW && at >= nextCurse - 600 && aimed < nextCurse) {
+                aimed = nextCurse;
+                loop.execute(() -> loop.schedule(() -> aim(curse), 0, TimeUnit.MILLISECONDS));
             }
             if (at >= nextCurse) {
                 nextCurse += CURSE_EVERY;
