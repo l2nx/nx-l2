@@ -42,6 +42,10 @@ a CI step: a comparison with half a record finds nothing.
 | `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
 | `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
+| `getRandomPartyMemberState(player, step, lots, npc)` with lots other than 3 | `.byRandomMember(lots)` |
+| an offer page that depends on the player | `.offer(player -> ...)` |
+| `onKill` that asks only `qs != null` | the same: a kill counts only for a started quest |
+| two trophies of one kill with one sound | the second one by `items.collect(player, npc, item, min, max, limit, chance, false)` |
 | the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
 | `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
 | `startQuest` in `onTalk`: nobody is asked | `.startAtOnce(page)` instead of `offer` |
