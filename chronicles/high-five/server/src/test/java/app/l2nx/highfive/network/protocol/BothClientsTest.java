@@ -27,6 +27,11 @@ import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
+import app.l2nx.highfive.petition.command.CancelPetition;
+import app.l2nx.highfive.petition.command.ListGameMasters;
+import app.l2nx.highfive.petition.command.RatePetition;
+import app.l2nx.highfive.petition.command.SubmitPetition;
+import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
@@ -150,6 +155,7 @@ class BothClientsTest {
                                         .build()),
                         FORM,
                         FORM),
+                row("a petition to rate", PetitionRatingAsked.INSTANCE, "fc", "fc"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -187,6 +193,14 @@ class BothClientsTest {
                         new WriteOnBoard("Clan", List.of("1", "2", "3", "4", "5")),
                         "24" + text("Clan") + text("1") + text("2") + text("3") + text("4") + text("5"),
                         "24" + text("Clan") + text("1") + text("2") + text("3") + text("4") + text("5")),
+                Arguments.of(
+                        new SubmitPetition("Hi", 3), "89" + text("Hi") + "03000000", "89" + text("Hi") + "03000000"),
+                Arguments.of(CancelPetition.INSTANCE, "8a", "8a"),
+                Arguments.of(
+                        new RatePetition(4, null),
+                        "c9 00000000 04000000" + text(""),
+                        "c9 00000000 04000000" + text("")),
+                Arguments.of(ListGameMasters.INSTANCE, "8b", "8b"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
