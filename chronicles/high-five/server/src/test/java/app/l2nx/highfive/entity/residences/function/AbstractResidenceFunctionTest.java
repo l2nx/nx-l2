@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.residences.function;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,18 +35,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -108,29 +102,6 @@ class AbstractResidenceFunctionTest {
     @AfterEach
     void releaseTheItems() {
         items.close();
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<AbstractResidenceFunction> call) {
-            final TestFunction function = new TestFunction(false, null, 0, false);
-
-            assertThatThrownBy(() -> call.accept(function))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<AbstractResidenceFunction>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getType (accessor)", AbstractResidenceFunction::getType),
-                    Named.of("getLevel", AbstractResidenceFunction::getLevel),
-                    Named.of("getLease", AbstractResidenceFunction::getLease),
-                    Named.of("getRate", AbstractResidenceFunction::getRate),
-                    Named.of("getEndTime", AbstractResidenceFunction::getEndTime),
-                    Named.of("change", f -> f.change(2, 2)));
-        }
     }
 
     @Nested

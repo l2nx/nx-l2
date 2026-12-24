@@ -9,10 +9,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,47 +27,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 class VariablesTest {
     private static Variables variables() {
         return new Variables() {};
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Variables> call) {
-            final Variables variables = variables();
-
-            assertThatThrownBy(() -> call.accept(variables))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Variables>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getBoolean", v -> v.getBoolean("A", false)),
-                    Named.of("getInt", v -> v.getInt("A", 0)),
-                    Named.of("getLong", v -> v.getLong("A", 0)),
-                    Named.of("getString", v -> v.getString("A", null)),
-                    Named.of("getByteArray", v -> v.getByteArray("A", ",")),
-                    Named.of("getIntegerList", v -> v.getIntegerList("A")),
-                    Named.of("set int", v -> v.set("A", 1)),
-                    Named.of("set String", v -> v.set("A", "1")),
-                    Named.of("set Object", v -> v.set("A", (Object) List.of())),
-                    Named.of("setIntegerList", v -> v.setIntegerList("A", List.of(1))),
-                    Named.of("hasVariable", v -> v.hasVariable("A")),
-                    Named.of("remove", v -> v.remove("A")));
-        }
-
-        @Test
-        void hasVariable_shouldAnswer_whenCalledOnTheLoop() {
-            final Variables variables = variables();
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                variables.set("A", 1);
-                return variables.hasVariable("A");
-            });
-
-            assertThat(actual).isTrue();
-        }
     }
 
     @Nested

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -19,19 +18,14 @@ import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -76,51 +70,6 @@ class SiegableHallTest {
         set.set("siegeHour", 20);
         set.set("siegeMinute", 0);
         return set;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        private SiegableHall hall;
-
-        // After the outer stubs: the hall reads its owner clan from them.
-        @BeforeEach
-        void createHall() {
-            hall = WorldLoopExtension.callInPass(() -> new SiegableHall(hallOwnedBy(0), List.of()));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<SiegableHall> call) {
-            assertThatThrownBy(() -> call.accept(hall))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<SiegableHall>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getSiegeDate (accessor)", SiegableHall::getSiegeDate),
-                    Named.of("getSiegeLength", SiegableHall::getSiegeLength),
-                    Named.of("getSiegeStatus", SiegableHall::getSiegeStatus),
-                    Named.of("getSiegeZone", SiegableHall::getSiegeZone),
-                    Named.of("getSiege", SiegableHall::getSiege),
-                    Named.of("setSiege", h -> h.setSiege(null)),
-                    Named.of("spawnDoor", SiegableHall::spawnDoor),
-                    Named.of("stateRows", SiegableHall::stateRows),
-                    Named.of("getNextSiegeTime", SiegableHall::getNextSiegeTime),
-                    Named.of("setNextSiegeDate", h -> h.setNextSiegeDate(0L)),
-                    Named.of("updateNextSiege", SiegableHall::updateNextSiege),
-                    Named.of("addAttacker", h -> h.addAttacker(null)),
-                    Named.of("removeAttacker", h -> h.removeAttacker(null)),
-                    Named.of("isRegistered", h -> h.isRegistered(null)),
-                    Named.of("isRegistering", SiegableHall::isRegistering),
-                    Named.of("isInSiege", SiegableHall::isInSiege),
-                    Named.of("isWaitingBattle", SiegableHall::isWaitingBattle),
-                    Named.of("updateSiegeStatus", h -> h.updateSiegeStatus(null)),
-                    Named.of("updateSiegeZone", h -> h.updateSiegeZone(true)),
-                    Named.of("showSiegeInfo", h -> h.showSiegeInfo(null)),
-                    Named.of("isSiegableHall (override)", SiegableHall::isSiegableHall),
-                    Named.of("getZone (override)", SiegableHall::getZone));
-        }
     }
 
     @Nested

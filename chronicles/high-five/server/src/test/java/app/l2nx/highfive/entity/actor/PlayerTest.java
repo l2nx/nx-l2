@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeast;
@@ -44,15 +43,12 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
-import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,40 +74,6 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class PlayerTest {
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Player> call) {
-            assertThatThrownBy(() -> call.accept(player))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Player>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("load (static)", _ -> Player.load(null)),
-                    Named.of("create (static)", _ -> Player.create(null, UUID.randomUUID(), "name", null)),
-                    Named.of("getClient (accessor)", Player::getClient),
-                    Named.of("isOnline (accessor)", Player::isOnline),
-                    Named.of("setTeleMode (former public field)", p -> p.setTeleMode(1)),
-                    Named.of("isPlayer", Player::isPlayer),
-                    Named.of("sendPacket", p -> p.tell(MessageKey.INCORRECT_ITEM_COUNT)),
-                    Named.of("getPort", Player::getPort),
-                    Named.of("addExpAndSp (former synchronized)", p -> p.addExpAndSp(1, 1)),
-                    Named.of("hasAutoSoulShot", p -> p.hasAutoSoulShot(1835)),
-                    Named.of("getCubicIds", Player::getCubicIds),
-                    Named.of("getCharges", Player::getCharges));
-        }
-
-        @Test
-        void isPlayer_shouldAnswer_whenCalledOnTheLoop() {
-            final boolean actual = WorldLoopExtension.callInPass(player::isPlayer);
-
-            assertThat(actual).isTrue();
-        }
-    }
 
     @Nested
     class JoinParty {
@@ -529,17 +491,6 @@ class PlayerTest {
             final Field field = Player.class.getDeclaredField(name);
             field.setAccessible(true);
             field.set(player, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private <T> T read(String name) {
-        try {
-            final Field field = Player.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(player);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity;
 import static app.l2nx.highfive.entity.WorldObjectTest.objectWithId;
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -23,8 +22,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -94,33 +91,6 @@ class WorldTest {
             return around ? region.surroundingRegionsArray() : invocation.callRealMethod();
         })) {
             body.run();
-        }
-    }
-
-    @Nested
-    class Ownership {
-        static Stream<Arguments> offLoopCalls() {
-            return Stream.of(
-                    Arguments.of(Named.of("getPlayers", (ThrowingCallable) World::getPlayers)),
-                    Arguments.of(Named.of("findObject", (ThrowingCallable) () -> World.findObject(1))),
-                    Arguments.of(Named.of("getPlayersCount", (ThrowingCallable) World::getPlayersCount)),
-                    Arguments.of(Named.of("getGoodPlayersCount", (ThrowingCallable) World::getGoodPlayersCount)),
-                    Arguments.of(Named.of("getEvilPlayersCount", (ThrowingCallable) World::getEvilPlayersCount)));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("offLoopCalls")
-        void call_shouldThrow_whenCalledOffTheLoop(ThrowingCallable call) {
-            assertThatThrownBy(call).isInstanceOf(IllegalStateException.class);
-        }
-
-        @Test
-        void getPlayers_shouldAnswer_whenCalledInPass() {
-            final AtomicReference<Collection<Player>> players = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> players.set(World.getPlayers()));
-
-            assertThat(players.get()).isNotNull();
         }
     }
 

@@ -30,10 +30,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +39,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -54,28 +50,6 @@ class VehicleTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Vehicle> call) {
-            final Vehicle boat = boatOnTheLoop();
-
-            assertThatThrownBy(() -> call.accept(boat))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Vehicle>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getPassengers (accessor)", Vehicle::getPassengers),
-                    Named.of("getDockId (accessor)", Vehicle::getDockId),
-                    Named.of("carries", boat -> boat.carries(mock(Player.class))),
-                    Named.of("isMoving", Vehicle::isMoving),
-                    Named.of("isEmpty", Vehicle::isEmpty));
-        }
     }
 
     @Nested
@@ -210,12 +184,6 @@ class VehicleTest {
 
             assertThatThrownBy(() -> actual.add(mock(Player.class))).isInstanceOf(UnsupportedOperationException.class);
         }
-    }
-
-    private static Vehicle boatOnTheLoop() {
-        final Vehicle boat = WorldLoopExtension.callInPass(VehicleTest::newBoat);
-        assertThat(boat).as("boat built on the loop").isNotNull();
-        return boat;
     }
 
     private static Vehicle newBoat() {

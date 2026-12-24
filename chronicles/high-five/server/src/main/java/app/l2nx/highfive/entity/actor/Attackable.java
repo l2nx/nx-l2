@@ -245,11 +245,6 @@ public class Attackable extends Npc {
         return seederId;
     }
 
-    public int getSpoilerObjectId() {
-        WorldPartition.assertOwner();
-        return spoilerObjectId;
-    }
-
     public void setSpoilerObjectId(int spoilerObjectId) {
         WorldPartition.assertOwner();
         this.spoilerObjectId = spoilerObjectId;
@@ -265,11 +260,6 @@ public class Attackable extends Npc {
         return overhitDamage;
     }
 
-    public Creature getOverhitAttacker() {
-        WorldPartition.assertOwner();
-        return overhitAttacker;
-    }
-
     public CommandChannel getFirstCommandChannelAttacked() {
         WorldPartition.assertOwner();
         return firstCommandChannelAttacked;
@@ -278,11 +268,6 @@ public class Attackable extends Npc {
     public void setFirstCommandChannelAttacked(CommandChannel firstCommandChannelAttacked) {
         WorldPartition.assertOwner();
         this.firstCommandChannelAttacked = firstCommandChannelAttacked;
-    }
-
-    public CommandChannelTimer getCommandChannelTimer() {
-        WorldPartition.assertOwner();
-        return commandChannelTimer;
     }
 
     public void setCommandChannelTimer(CommandChannelTimer commandChannelTimer) {
@@ -992,41 +977,6 @@ public class Attackable extends Npc {
         }
 
         return mostHated;
-    }
-
-    public List<Creature> get2MostHated() {
-        WorldPartition.assertOwner();
-        if (aggroList.isEmpty() || isAlikeDead()) {
-            return null;
-        }
-
-        Creature mostHated = null;
-        Creature secondMostHated = null;
-        long maxHate = 0;
-        final List<Creature> result = new ArrayList<>();
-
-        for (AggroInfo ai : aggroList.values()) {
-            if (ai == null) {
-                continue;
-            }
-
-            final long hate = ai.checkHate(this);
-            if (hate > maxHate) {
-                secondMostHated = mostHated;
-                mostHated = ai.getAttacker();
-                maxHate = hate;
-            }
-        }
-
-        result.add(mostHated);
-
-        if (isAttackedBy(secondMostHated)) {
-            result.add(secondMostHated);
-        } else {
-            result.add(null);
-        }
-
-        return result;
     }
 
     /**

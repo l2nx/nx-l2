@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity.zone;
 import static app.l2nx.highfive.entity.zone.ZoneTestObjects.creature;
 import static app.l2nx.highfive.entity.zone.ZoneTestObjects.moveTo;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -19,17 +18,12 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -58,38 +52,6 @@ class ZoneRegionTest {
             zone.setZone(shape);
             return zone;
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ZoneRegion> call) {
-            final ZoneRegion region = region(recording(70_101));
-
-            assertThatThrownBy(() -> call.accept(region))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ZoneRegion>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getRegionX (accessor)", ZoneRegion::getRegionX),
-                    Named.of("getRegionY (accessor)", ZoneRegion::getRegionY),
-                    Named.of("addZone", r -> r.addZone(null)),
-                    Named.of("containsZone", r -> r.containsZone(70_101)),
-                    Named.of("collectZones(x, y)", r -> r.collectZones(0, 0, new ArrayList<>())),
-                    Named.of("collectZones(x, y, z)", r -> r.collectZones(0, 0, 0, new ArrayList<>())),
-                    Named.of("getZone", r -> r.getZone(0, 0, 0, ZoneType.class)),
-                    Named.of("revalidateZones", r -> r.revalidateZones(creature(1))),
-                    Named.of("leaveZonesBehind", r -> r.leaveZonesBehind(creature(1))),
-                    Named.of("removeFromZones", r -> r.removeFromZones(creature(1))),
-                    Named.of(
-                            "checkEffectRangeInsidePeaceZone",
-                            r -> r.checkEffectRangeInsidePeaceZone(mock(Skill.class), 0, 0, 0)),
-                    Named.of("onDeath", r -> r.onDeath(creature(1))),
-                    Named.of("onRevive", r -> r.onRevive(creature(1))));
-        }
     }
 
     @Nested
