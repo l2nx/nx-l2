@@ -1873,6 +1873,144 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Freya, all four stages, with a player who has logged in again on the way. */
+    @Nested
+    @Order(3)
+    class FightWithFreya {
+        private static final int TEMPLATE = 139;
+        private static final int SIRRA = 32_762;
+        private static final int DOOR = 23_140_101;
+        private static final int FREYA_ON_THE_THRONE = 29_177;
+        private static final int FREYA_AT_HER_SPELL = 29_178;
+        private static final int FREYA = 29_179;
+        private static final int KNIGHT = 18_855;
+        private static final int GLAKIAS = 25_699;
+        private static final int JINIA_IN_THE_FIGHT = 18_850;
+        private static final int KEGOR = 18_851;
+        private static final String QUEST = "Q10286_ReunionWithSirra";
+
+        /** #682: the script has known only the players of the first entry. */
+        @Test
+        void freya_shouldFightThroughFourStages_andNotForgetWhoHasLoggedInAgain() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    mate.joinParty(party);
+                    hero.setAccessLevel(100);
+                    script().onEvent("enterEasy", null, hero);
+                    hero.setAccessLevel(0);
+                    hero.onTeleported();
+                    mate.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("both are in", () -> run[0].getAllowed().size() == 2);
+                    fight.act(() -> {
+                        final Location place = mate(fight).getLocation();
+                        fight.reenter("mate", StatScenario::saved);
+                        mate(fight).teleToLocation(place, run[0].getInstanceId(), 0);
+                        mate(fight).onTeleported();
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            player.setInvul(true);
+                            final QuestState quest =
+                                    ScriptManager.getInstance().getScript(QUEST).newQuestState(player);
+                            quest.setState(State.STARTED);
+                            quest.setCond(5);
+                        }
+                        script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                    });
+                    fight.require("the door is open", () -> run[0].getDoor(DOOR).isOpen());
+                    fight.require("the quest of the first goes on", () -> cond(hero(fight)) == 6);
+                    fight.require("so does that of the other", () -> cond(mate(fight)) == 6);
+
+                    fight.play(Duration.ofSeconds(62));
+                    fight.require(
+                            "the door is shut", () -> !run[0].getDoor(DOOR).isOpen());
+                    fight.play(Duration.ofSeconds(60));
+                    fight.require("Freya sits on her throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 1);
+                    fight.require("her knights are there", () -> alive(run[0], KNIGHT) > 0);
+                    strike(fight, run[0], FREYA_ON_THE_THRONE, 1);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("she leaves the throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 0);
+                    fight.require("and her knights fall", () -> alive(run[0], KNIGHT) == 0);
+
+                    fight.play(Duration.ofSeconds(90));
+                    fight.require("she is at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 1);
+                    fight.require("ten knights and one", () -> alive(run[0], KNIGHT) == 11);
+                    strike(fight, run[0], KNIGHT, 1);
+                    fight.play(Duration.ofSeconds(15));
+                    fight.require("Glakias comes", () -> alive(run[0], GLAKIAS) == 1);
+                    strike(fight, run[0], GLAKIAS, 1);
+                    fight.play(Duration.ofSeconds(95));
+                    fight.require("she comes down herself", () -> alive(run[0], FREYA) == 1);
+                    fight.require("and is no longer at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 0);
+
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(false)));
+                    strike(fight, run[0], FREYA, 0.81);
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require(
+                            "both are safe during the film",
+                            () -> hero(fight).isInvul() && mate(fight).isInvul());
+                    fight.play(Duration.ofSeconds(27));
+                    fight.require(
+                            "and no longer",
+                            () -> !hero(fight).isInvul() && !mate(fight).isInvul());
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(true)));
+                    fight.require("Jinia has come", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 1);
+                    fight.require("and Kegor", () -> alive(run[0], KEGOR) == 1);
+
+                    strike(fight, run[0], FREYA, 1);
+                    fight.play(Duration.ofSeconds(25));
+                    fight.require("Jinia goes", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 0);
+                    fight.require("Kegor waits for a word", () -> alive(run[0], KEGOR) == 1);
+                    fight.act(() -> script().onEvent("killFreya", run[0].getNpc(KEGOR), hero(fight)));
+                    fight.require("the quest is done here", () -> cond(hero(fight)) == 7);
+                    fight.require(
+                            "this run is taken",
+                            () -> List.of(hero(fight), mate(fight)).stream()
+                                    .allMatch(player ->
+                                            InstanceManager.getInstance().getInstanceTime(player, TEMPLATE)
+                                                    > ClockBridge.wallMillis()));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static int cond(Player player) {
+            return player.getQuestState(QUEST).getCond();
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strike(RecordedFight fight, InstanceWorld run, int id, double part) {
+            fight.act(() -> run.getAliveNpcs(id).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp((npc.getMaxHp() * part) + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("IceQueensCastleBattle");
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
@@ -2227,8 +2365,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 run.setInstance(InstanceManager.getInstance().createDynamicInstance(template));
                 InstanceManager.getInstance().addWorld(run);
                 run.addAllowed(whoLeft);
-                // As the entry of a party leaves it: the script of Freya reads it after her death.
-                run.setParameter("playersInside", List.of());
                 final Location place = new Location(116_033, 17_447, 10_107);
                 final Npc boss = Quest.addSpawn(
                         bossId, place.getX(), place.getY(), place.getZ(), 0, false, 0, false, run.getInstanceId());
