@@ -1,0 +1,151 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.petition.command;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.data.GmListTable;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.PetitionFeedbackManager;
+import app.l2nx.highfive.managers.PetitionManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.repository.world.model.PetitionFeedback;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+
+@ResourceLock("PlayerConfig")
+class PetitionHandlersTest {
+    private final Player player = mock(Player.class);
+
+    @Nested
+    class Submit {
+        private final PetitionManager petitions = mock(PetitionManager.class);
+        private final GmListTable gameMasters = mock(GmListTable.class);
+        private final MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class);
+        private final MockedStatic<GmListTable> tables = mockStatic(GmListTable.class);
+        private final int perPlayer = PlayerConfig.MAX_PETITIONS_PER_PLAYER;
+        private final int pending = PlayerConfig.MAX_PETITIONS_PENDING;
+
+        @BeforeEach
+        void aGameMasterIsThere() {
+            PlayerConfig.MAX_PETITIONS_PER_PLAYER = 5;
+            PlayerConfig.MAX_PETITIONS_PENDING = 25;
+            managers.when(PetitionManager::getInstance).thenReturn(petitions);
+            tables.when(GmListTable::getInstance).thenReturn(gameMasters);
+            when(gameMasters.isGmOnline(false)).thenReturn(true);
+            when(petitions.isPetitioningAllowed()).thenReturn(true);
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.MAX_PETITIONS_PER_PLAYER = perPlayer;
+            PlayerConfig.MAX_PETITIONS_PENDING = pending;
+            managers.close();
+            tables.close();
+        }
+
+        private void submit(String text, int type) {
+            new SubmitPetitionHandler().handle(player, new SubmitPetition(text, type));
+        }
+
+        @Test
+        void handle_shouldSubmitAPetition_ofTheGreatestLength() {
+            submit("x".repeat(255), 9);
+
+            verify(petitions).submitPetition(player, "x".repeat(255), 9);
+        }
+
+        @Test
+        void handle_shouldRefuseALongerOne() {
+            submit("x".repeat(256), 1);
+
+            verify(player).tell(MessageKey.PETITIONS_CANNOT_EXCEED_255_CHARACTERS);
+            verify(petitions, never()).submitPetition(any(), any(), anyInt());
+        }
+
+        @Test
+        void handle_shouldRefuseMoreThanADayAllows() {
+            when(petitions.getPlayerTotalPetitionCount(player)).thenReturn(5);
+
+            submit("Hi", 1);
+
+            verify(petitions, never()).submitPetition(any(), any(), anyInt());
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 0, 10})
+        void handle_shouldIgnoreATypeTheGameDoesNotHave(int type) {
+            submit("Hi", type);
+
+            verify(petitions, never()).submitPetition(any(), any(), anyInt());
+        }
+    }
+
+    @Nested
+    class Rate {
+        private final PetitionFeedbackManager feedbacks = mock(PetitionFeedbackManager.class);
+        private final MockedStatic<PetitionFeedbackManager> managers = mockStatic(PetitionFeedbackManager.class);
+
+        @BeforeEach
+        void aConsultationIsOver() {
+            managers.when(PetitionFeedbackManager::getInstance).thenReturn(feedbacks);
+            when(player.getLastPetitionGmId()).thenReturn(7);
+        }
+
+        @AfterEach
+        void closeManagers() {
+            managers.close();
+        }
+
+        private void rate(int rating, String comment) {
+            new RatePetitionHandler().handle(player, new RatePetition(rating, comment));
+        }
+
+        @Test
+        void handle_shouldSaveOneRating_withoutAComment() {
+            rate(4, null);
+
+            final ArgumentCaptor<PetitionFeedback> saved = ArgumentCaptor.forClass(PetitionFeedback.class);
+            verify(feedbacks).save(saved.capture());
+            assertThat(saved.getValue().gmObjectId()).isEqualTo(7);
+            assertThat(saved.getValue().message()).isNull();
+            verify(player).setLastPetitionGmId(0);
+        }
+
+        @Test
+        void handle_shouldCutALongComment() {
+            rate(4, "m".repeat(1_000));
+
+            final ArgumentCaptor<PetitionFeedback> saved = ArgumentCaptor.forClass(PetitionFeedback.class);
+            verify(feedbacks).save(saved.capture());
+            assertThat(saved.getValue().message()).hasSize(255);
+        }
+
+        @Test
+        void handle_shouldSaveNothing_whenTheRatingIsNoneOrNobodyWasConsulted() {
+            rate(5, null);
+            rate(-1, null);
+            when(player.getLastPetitionGmId()).thenReturn(0);
+            rate(4, null);
+
+            verify(feedbacks, never()).save(any());
+        }
+    }
+}
