@@ -32,6 +32,11 @@ class Q00409_PathOfTheElvenOracleTest {
     private static final int LIZARDMAN_SCOUT = 27033;
     private static final int LIZARD_CAPTAIN_ORDER = 1234;
     private static final int FIGHT_FOR_ALLANA = 2;
+    private static final int RETURN_TO_MANUEL = 7;
+    private static final int TRY_AGAIN = 8;
+    private static final int MANUEL = 30293;
+    private static final int ALLANA = 30424;
+    private static final String NAME = "Q00409_PathOfTheElvenOracle";
 
     private final Bag bag = new Bag();
     private final ScriptPlay play = new ScriptPlay(new Q00409_PathOfTheElvenOracle(
@@ -64,10 +69,37 @@ class Q00409_PathOfTheElvenOracleTest {
         assertThat(bag.count(player, LIZARD_CAPTAIN_ORDER)).isZero();
     }
 
+    /** The lizardmen have come, and the player has no order of theirs to show. */
+    @Test
+    void allana_shouldSendBackToManuel_whoSendsToHerAgain() {
+        final Player player = player(11);
+        play.click(player, ALLANA, "replay_1");
+
+        play.talk(player, ALLANA);
+        assertThat(play.stepOf(player, NAME)).isEqualTo(RETURN_TO_MANUEL);
+
+        play.talk(player, ALLANA);
+        play.talk(player, MANUEL);
+
+        assertThat(play.stepOf(player, NAME)).isEqualTo(TRY_AGAIN);
+        assertThat(play.pagesOf(player)).containsExactly("30424-05.html", "30424-05.html", "30293-09.html");
+    }
+
+    /** Also who did not talk to her: the fight itself has told enough. */
+    @Test
+    void manuel_shouldSendToAllanaAgain_rightAfterTheFight() {
+        final Player player = player(11);
+        play.click(player, ALLANA, "replay_1");
+
+        play.talk(player, MANUEL);
+
+        assertThat(play.stepOf(player, NAME)).isEqualTo(TRY_AGAIN);
+    }
+
     private Player player(int id) {
         final Player player = play.player();
         when(player.getObjectId()).thenReturn(id);
-        play.startQuest(player, "Q00409_PathOfTheElvenOracle", FIGHT_FOR_ALLANA);
+        play.startQuest(player, NAME, FIGHT_FOR_ALLANA);
         return player;
     }
 }
