@@ -189,17 +189,14 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return viewers == null ? 0 : viewers.size();
     }
 
-    /** {@code null} while every viewer sees the object whole. */
-    /** By the numbers of the viewers: for thousands in a crowd a row of bits and no walk. */
+    /** Adds the numbers of the views it is in. */
     void collectViewers(BitSet numbers) {
-        final Crowd crowd = crowd();
-        if (crowd != null) {
-            crowd.collectViewers(numbers);
-        } else {
-            forEachViewer(viewer -> numbers.set(viewer.clientView().number()));
+        if (viewers != null) {
+            viewers.collectNumbers(numbers);
         }
     }
 
+    /** {@code null} while every viewer sees the object whole. */
     public Crowd crowd() {
         WorldPartition.assertOwner();
         return viewers == null ? null : viewers.crowd();

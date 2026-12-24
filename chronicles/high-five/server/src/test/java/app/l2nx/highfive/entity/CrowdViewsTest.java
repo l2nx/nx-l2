@@ -43,6 +43,7 @@ import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -393,6 +394,77 @@ class CrowdViewsTest {
                         .containsExactlyInAnyOrderElementsOf(expected);
             }
         });
+    }
+
+    /** A number goes to somebody else as soon as its view is empty: a list that still had it would take a stranger for a viewer. */
+    @ParameterizedTest(name = "seed {0}")
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8})
+    void numbersOfAnObject_shouldBeThoseOfItsViewers_whoeverGetsANumberAgain(long seed) {
+        final Random random = new Random(seed);
+        final List<Player> here = new ArrayList<>(crowd(2 * Viewers.FEW));
+        final Map<Integer, Player> owners = new HashMap<>();
+        int givenAgain = 0;
+        try (BusyMassWork work = new BusyMassWork()) {
+            for (int step = 0; step < 60; step++) {
+                Collections.shuffle(here, random);
+                final List<Player> some = new ArrayList<>(here.subList(0, Math.min(here.size(), random.nextInt(8))));
+                switch (random.nextInt(4)) {
+                    case 0 -> {
+                        here.removeAll(some);
+                        WorldLoopExtension.runInPass(() -> Parting.sendAway(some, _ -> true, this::leave));
+                    }
+                    case 1 -> {
+                        here.removeAll(some);
+                        WorldLoopExtension.runInPass(() -> some.forEach(this::leave));
+                    }
+                    case 2 ->
+                        WorldLoopExtension.runInPass(() -> some.stream()
+                                .filter(player -> player.viewerCount() > 0)
+                                .forEach(Player::becomeCrowd));
+                    default -> {
+                        final List<Player> newcomers =
+                                IntStream.range(0, 6).mapToObj(_ -> player()).toList();
+                        here.addAll(newcomers);
+                        WorldLoopExtension.runInPass(() -> newcomers.forEach(this::enter));
+                    }
+                }
+                if (random.nextBoolean()) {
+                    passIntervals(1);
+                }
+
+                givenAgain += WorldLoopExtension.callInPass(() -> {
+                    players.forEach(CrowdViewsTest::requireTheNumbersOfItsViewers);
+                    int changed = 0;
+                    for (Player player : players) {
+                        final int number = player.clientView().number();
+                        final Player before = number < 0 ? player : owners.put(number, player);
+                        changed += before != null && before != player ? 1 : 0;
+                    }
+                    return changed;
+                });
+            }
+            work.end();
+        }
+
+        passIntervals(3);
+        WorldLoopExtension.runInPass(() -> players.forEach(shown -> {
+            requireTheNumbersOfItsViewers(shown);
+            final Set<Player> viewers = new HashSet<>();
+            shown.forEachViewer(viewers::add);
+            assertThat(viewers)
+                    .isEqualTo(players.stream()
+                            .filter(viewer -> viewer.clientView().contains(shown))
+                            .collect(Collectors.toSet()));
+        }));
+        assertThat(givenAgain).as("numbers that went to somebody else").isPositive();
+    }
+
+    private static void requireTheNumbersOfItsViewers(WorldObject shown) {
+        final BitSet expected = new BitSet();
+        shown.forEachViewer(viewer -> expected.set(viewer.clientView().number()));
+        final BitSet actual = new BitSet();
+        shown.collectViewers(actual);
+        assertThat(actual).isEqualTo(expected);
     }
 
     @Nested
