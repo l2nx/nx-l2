@@ -19,34 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00341_HuntingForWildBeasts;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Hunting for Wild Beasts (341)
  * @author xban1x
  */
-public class Q00341_HuntingForWildBeasts extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00341_HuntingForWildBeasts implements Script {
+    // NPC
     private static final int PANO = 30078;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_A_SKIN = Map.of(
+            20203, 0.99,
+            20310, 0.87,
+            20021, 0.83,
+            20335, 0.87);
 
-    static {
-        MONSTERS.put(20203, 99);
-        MONSTERS.put(20310, 87);
-        MONSTERS.put(20021, 83);
-        MONSTERS.put(20335, 87);
-    }
-
-    // Items
+    // Item
     private static final int BEAR_SKIN = 4259;
 
     // Misc
@@ -54,72 +53,42 @@ public class Q00341_HuntingForWildBeasts extends Quest {
     private static final int ADENA_COUNT = 3710;
     private static final int REQUIRED_COUNT = 20;
 
-    public Q00341_HuntingForWildBeasts() {
-        super(341);
-        addStartNpc(PANO);
-        addTalkId(PANO);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(BEAR_SKIN);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30078-03.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "30078-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 341).items(BEAR_SKIN);
 
-        return htmltext;
+        quest.start(PANO)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30078-02.htm")
+                .offer("30078-01.html")
+                .pages("30078-03.htm")
+                .accept("30078-04.htm");
+        quest.talk(PANO).atStep(COLLECT).open("30078-06.html");
+        quest.talk(PANO).atStep(RETURN).run(this::reward);
+
+        CHANCES_OF_A_SKIN.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30078-01.html" : "30078-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2) && (getQuestItemsCount(player, BEAR_SKIN) >= REQUIRED_COUNT)) {
-                    giveAdena(player, ADENA_COUNT, true);
-                    qs.exitQuest(true, true);
-                    htmltext = "30078-05.html";
-                } else {
-                    htmltext = "30078-06.html";
-                }
-                break;
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BEAR_SKIN, 1, REQUIRED_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
-
-        return htmltext;
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            long skins = getQuestItemsCount(player, BEAR_SKIN);
-            if ((skins < REQUIRED_COUNT) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
-                collectItems(player, BEAR_SKIN, 1);
-                if ((++skins) < REQUIRED_COUNT) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else {
-                    qs.setCond(2, true);
-                }
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), BEAR_SKIN) < REQUIRED_COUNT) {
+            talk.open("30078-06.html");
+            return;
         }
+
+        items.rewardAdena(talk.player(), ADENA_COUNT);
+        talk.progress().finishRepeatable();
+        talk.open("30078-05.html");
     }
 }

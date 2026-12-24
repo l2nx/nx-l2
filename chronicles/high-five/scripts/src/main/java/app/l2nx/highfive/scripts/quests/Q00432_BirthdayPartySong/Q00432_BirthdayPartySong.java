@@ -19,19 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00432_BirthdayPartySong;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Birthday Party Song (432)<br>
  * Original Jython script by CubicVirtuoso.
  * @author malyelfik
  */
-public class Q00432_BirthdayPartySong extends Quest {
+@RequiredArgsConstructor
+public final class Q00432_BirthdayPartySong implements Script {
     // NPC
     private static final int OCTAVIA = 31043;
 
@@ -44,73 +47,46 @@ public class Q00432_BirthdayPartySong extends Quest {
     // Reward
     private static final int ECHO_CRYSTAL = 7061;
 
-    public Q00432_BirthdayPartySong() {
-        super(432);
-        addStartNpc(OCTAVIA);
-        addTalkId(OCTAVIA);
-        addKillId(GOLEM);
-        registerQuestItems(RED_CRYSTAL);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 31;
+    private static final int REQUIRED_ITEM_COUNT = 50;
+    private static final double CHANCE = 0.5;
+
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 432).items(RED_CRYSTAL);
 
-        String htmltext = event;
-        switch (event) {
-            case "31043-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31043-05.html": {
-                if (getQuestItemsCount(player, RED_CRYSTAL) < 50) {
-                    return "31043-06.html";
-                }
+        quest.start(OCTAVIA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31043-00.htm")
+                .offer("31043-01.htm")
+                .accept("31043-02.htm");
+        quest.talk(OCTAVIA).atStep(COLLECT).open("31043-03.html");
+        quest.talk(OCTAVIA).atStep(RETURN).open("31043-04.html");
+        quest.link(OCTAVIA, "31043-05.html").atAnyStep().run(this::reward);
 
-                giveItems(player, ECHO_CRYSTAL, 25);
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(GOLEM).atStep(COLLECT).byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1) && getRandomBoolean()) {
-            collectItems(player, RED_CRYSTAL, 1);
-            if (getQuestItemsCount(player, RED_CRYSTAL) >= 50) {
-                qs.setCond(2, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), RED_CRYSTAL, 1, REQUIRED_ITEM_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 31) ? "31043-01.htm" : "31043-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = qs.isCond(1) ? "31043-03.html" : "31043-04.html";
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), RED_CRYSTAL) < REQUIRED_ITEM_COUNT) {
+            click.open("31043-06.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), ECHO_CRYSTAL, 25);
+        click.progress().finishRepeatable();
+        click.open("31043-05.html");
     }
 }

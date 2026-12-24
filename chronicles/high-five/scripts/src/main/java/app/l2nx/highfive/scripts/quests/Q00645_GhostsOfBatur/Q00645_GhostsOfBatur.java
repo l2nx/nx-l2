@@ -19,25 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00645_GhostsOfBatur;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Ghosts of Batur (645)
  * @author Zoey76
  */
-public class Q00645_GhostsOfBatur extends Quest {
+@RequiredArgsConstructor
+public final class Q00645_GhostsOfBatur implements Script {
     // NPC
     private static final int KARUDA = 32017;
 
     // Monsters
-    private static final int CONTAMINATED_MOREK_WARRIOR = 22703;
-    private static final int CONTAMINATED_BATUR_WARRIOR = 22704;
-    private static final int CONTAMINATED_BATUR_COMMANDER = 22705;
+    private static final Map<Integer, Double> CHANCES_OF_AN_ITEM = Map.of(
+            22703, 0.516, // Contaminated Morek Warrior
+            22704, 0.664, // Contaminated Batur Warrior
+            22705, 0.686); // Contaminated Batur Commander
 
     // Items
     private static final int CURSED_GRAVE_GOODS = 8089; // Old item
@@ -45,85 +53,67 @@ public class Q00645_GhostsOfBatur extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 80;
-    private static final int[] CHANCES = {516, 664, 686};
+    private static final int BURIAL_ITEMS = 500;
+    private static final int OLD_GOODS_STILL_PAID = 180;
 
-    public Q00645_GhostsOfBatur() {
-        super(645);
-        addStartNpc(KARUDA);
-        addTalkId(KARUDA);
-        addKillId(CONTAMINATED_MOREK_WARRIOR, CONTAMINATED_BATUR_WARRIOR, CONTAMINATED_BATUR_COMMANDER);
-        registerQuestItems(CURSED_GRAVE_GOODS);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (player.getLevel() >= MIN_LEVEL) {
-            switch (event) {
-                case "32017-03.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "32017-06.html":
-                case "32017-08.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "32017-09.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if ((qs != null) && (getRandom(1000) < CHANCES[npc.getId() - CONTAMINATED_MOREK_WARRIOR])) {
-            final Player player = qs.getPlayer();
-            collectItems(player, CURSED_BURIAL_ITEMS, 1);
-            if (qs.isCond(1) && (getQuestItemsCount(player, CURSED_BURIAL_ITEMS) >= 500)) {
-                qs.setCond(2, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 645).items(CURSED_GRAVE_GOODS);
+
+        quest.start(KARUDA)
+                .requires(Q00645_GhostsOfBatur::isStrongEnough, "32017-02.html")
+                .offer("32017-01.htm")
+                .accept("32017-03.htm");
+        quest.talk(KARUDA).atAnyStep().run(this::showProgress);
+        openWhileStrongEnough(quest, "32017-06.html");
+        openWhileStrongEnough(quest, "32017-08.html");
+        quest.link(KARUDA, "32017-09.html").atAnyStep().run(this::quit);
+
+        CHANCES_OF_AN_ITEM.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void openWhileStrongEnough(QuestRegistration quest, String page) {
+        quest.link(KARUDA, page).atAnyStep().run(click -> {
+            if (isStrongEnough(click.player())) {
+                click.open(page);
             }
+        });
+    }
+
+    private void showProgress(QuestTalk talk) {
+        final long oldGoods = items.count(talk.player(), CURSED_GRAVE_GOODS);
+        if ((oldGoods > 0) && (oldGoods < OLD_GOODS_STILL_PAID)) {
+            items.give(talk.player(), Inventory.ADENA_ID, 56000 + (oldGoods * 64));
+            quests.rewardExperience(talk.player(), 138000, 7997);
+            talk.progress().finishRepeatable();
+            talk.open("32017-07.html");
+            return;
+        }
+
+        talk.open(items.has(talk.player(), CURSED_BURIAL_ITEMS) ? "32017-04.html" : "32017-05.html");
+    }
+
+    private void quit(QuestClick click) {
+        if (isStrongEnough(click.player())) {
+            click.progress().finishRepeatable();
+            click.open("32017-09.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32017-01.htm" : "32017-02.html";
-                break;
-            }
-            case State.STARTED: {
-                // Support for old quest reward.
-                final long count = getQuestItemsCount(player, CURSED_GRAVE_GOODS);
-                if ((count > 0) && (count < 180)) {
-                    giveAdena(player, 56000 + (count * 64), false);
-                    addExpAndSp(player, 138000, 7997);
-                    qs.exitQuest(true, true);
-                    htmltext = "32017-07.html";
-                } else {
-                    htmltext = hasQuestItems(player, CURSED_BURIAL_ITEMS) ? "32017-04.html" : "32017-05.html";
-                }
-                break;
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), CURSED_BURIAL_ITEMS, 1, BURIAL_ITEMS, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
+    }
 
-        return htmltext;
+    private static boolean isStrongEnough(Player player) {
+        return player.getLevel() >= MIN_LEVEL;
     }
 }

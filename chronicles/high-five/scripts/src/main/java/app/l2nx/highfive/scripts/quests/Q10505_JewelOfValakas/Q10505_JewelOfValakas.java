@@ -19,20 +19,18 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10505_JewelOfValakas;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.dragonjewel.DragonJewel;
+import app.l2nx.highfive.scripts.quests.dragonjewel.DragonJewelCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Jewel of Valakas (10505)
  * @author Zoey76
  */
-public class Q10505_JewelOfValakas extends Quest {
+@RequiredArgsConstructor
+public final class Q10505_JewelOfValakas implements Script {
     // NPC
     private static final int KLEIN = 31540;
 
@@ -48,105 +46,21 @@ public class Q10505_JewelOfValakas extends Quest {
     // Misc
     private static final int MIN_LEVEL = 83;
 
-    public Q10505_JewelOfValakas() {
-        super(10505);
-        addStartNpc(KLEIN);
-        addTalkId(KLEIN);
-        addKillId(VALAKAS);
-        registerQuestItems(EMPTY_CRYSTAL, FILLED_CRYSTAL_VALAKAS_ENERGY);
-    }
+    private final DragonJewelCourse course;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            takeItems(player, EMPTY_CRYSTAL, -1);
-            giveItems(player, FILLED_CRYSTAL_VALAKAS_ENERGY, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, VACUALITE_FLOATING_STONE)) {
-            switch (event) {
-                case "31540-05.htm":
-                case "31540-06.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "31540-07.html": {
-                    if (!qs.isCreated()) {
-                        return null;
-                    }
-
-                    qs.startQuest();
-                    giveItems(player, EMPTY_CRYSTAL, 1);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, true);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "31540-02.html";
-                } else if (!hasQuestItems(player, VACUALITE_FLOATING_STONE)) {
-                    htmltext = "31540-04.html";
-                } else {
-                    htmltext = "31540-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(player, EMPTY_CRYSTAL)) {
-                            htmltext = "31540-08.html";
-                        } else {
-                            giveItems(player, EMPTY_CRYSTAL, 1);
-                            htmltext = "31540-09.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        giveItems(player, JEWEL_OF_VALAKAS, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        qs.exitQuest(false, true);
-                        htmltext = "31540-10.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "31540-03.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                DragonJewel.builder()
+                        .questId(10505)
+                        .npc(KLEIN)
+                        .minLevel(MIN_LEVEL)
+                        .dragon(VALAKAS)
+                        .entryStone(VACUALITE_FLOATING_STONE)
+                        .emptyCrystal(EMPTY_CRYSTAL)
+                        .filledCrystal(FILLED_CRYSTAL_VALAKAS_ENERGY)
+                        .jewel(JEWEL_OF_VALAKAS)
+                        .build());
     }
 }

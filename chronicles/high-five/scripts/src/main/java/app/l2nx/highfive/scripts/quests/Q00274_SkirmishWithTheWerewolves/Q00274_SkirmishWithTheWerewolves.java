@@ -19,108 +19,87 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00274_SkirmishWithTheWerewolves;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Skirmish with the Werewolves (274)
  * @author xban1x
  */
-public class Q00274_SkirmishWithTheWerewolves extends Quest {
+@RequiredArgsConstructor
+public final class Q00274_SkirmishWithTheWerewolves implements Script {
     // NPC
     private static final int BRUKURSE = 30569;
 
     // Monsters
-    private static final int[] MONSTERS = {
-        20363, // Maraku Werewolf
-        20364, // Maraku Werewolf Chieftain
-    };
+    private static final int MARAKU_WEREWOLF = 20363;
+    private static final int MARAKU_WEREWOLF_CHIEFTAIN = 20364;
 
     // Items
-    private static final int NECKLACE_OF_COURAGE = 1506;
-    private static final int NECKLACE_OF_VALOR = 1507;
     private static final int WEREWOLF_HEAD = 1477;
     private static final int WEREWOLF_TOTEM = 1501;
+    private static final int NECKLACE_OF_COURAGE = 1506;
+    private static final int NECKLACE_OF_VALOR = 1507;
 
     // Misc
     private static final int MIN_LEVEL = 9;
+    private static final int REQUIRED_HEADS = 40;
+    private static final double CHANCE_OF_A_TOTEM = 0.06;
+    private static final int NO_LIMIT = 0;
 
-    public Q00274_SkirmishWithTheWerewolves() {
-        super(274);
-        addStartNpc(BRUKURSE);
-        addTalkId(BRUKURSE);
-        addKillId(MONSTERS);
-        registerQuestItems(WEREWOLF_HEAD, WEREWOLF_TOTEM);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30569-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            collectItems(killer, WEREWOLF_HEAD, 1);
-            if (getRandom(100) <= 5) {
-                collectItems(killer, WEREWOLF_TOTEM, 1);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 274).items(WEREWOLF_HEAD, WEREWOLF_TOTEM);
 
-            if (getQuestItemsCount(killer, WEREWOLF_HEAD) >= 40) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+        quest.start(BRUKURSE)
+                .requires(
+                        player -> items.has(player, NECKLACE_OF_VALOR) || items.has(player, NECKLACE_OF_COURAGE),
+                        "30569-08.html")
+                .requires(player -> player.getRace() == Race.ORC, "30569-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30569-02.html")
+                .offer("30569-03.htm")
+                .accept("30569-04.htm");
+        quest.talk(BRUKURSE).atStep(COLLECT).open("30569-05.html");
+        quest.talk(BRUKURSE).atStep(RETURN).run(this::reward);
+
+        quest.kill(MARAKU_WEREWOLF, MARAKU_WEREWOLF_CHIEFTAIN)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        final boolean enough = items.collect(kill.player(), kill.npc(), WEREWOLF_HEAD, 1, REQUIRED_HEADS);
+        // Without a sound of its own: a kill is heard once.
+        items.collect(kill.player(), kill.npc(), WEREWOLF_TOTEM, 1, 1, NO_LIMIT, CHANCE_OF_A_TOTEM, false);
+        if (enough) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (hasAtLeastOneQuestItem(player, NECKLACE_OF_VALOR, NECKLACE_OF_COURAGE)) {
-                    htmltext = (player.getRace() == Race.ORC)
-                            ? (player.getLevel() >= MIN_LEVEL) ? "30569-03.htm" : "30569-02.html"
-                            : "30569-01.html";
-                } else {
-                    htmltext = "30569-08.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30569-05.html";
-                        break;
-                    }
-                    case 2: {
-                        final long heads = getQuestItemsCount(player, WEREWOLF_HEAD);
-                        if (heads >= 40) {
-                            final long totems = getQuestItemsCount(player, WEREWOLF_TOTEM);
-                            giveAdena(player, (heads * 30) + (totems * 600) + 2300, true);
-                            qs.exitQuest(true, true);
-                            htmltext = (totems > 0) ? "30569-07.html" : "30569-06.html";
-                        }
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        final long heads = items.count(talk.player(), WEREWOLF_HEAD);
+        if (heads < REQUIRED_HEADS) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        final long totems = items.count(talk.player(), WEREWOLF_TOTEM);
+        items.rewardAdena(talk.player(), (heads * 30) + (totems * 600) + 2300);
+        talk.progress().finishRepeatable();
+        talk.open(totems > 0 ? "30569-07.html" : "30569-06.html");
     }
 }

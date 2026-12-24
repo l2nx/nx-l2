@@ -19,107 +19,86 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00294_CovertBusiness;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Covert Business (294)
  * @author xban1x
  */
-public class Q00294_CovertBusiness extends Quest {
+@RequiredArgsConstructor
+public final class Q00294_CovertBusiness implements Script {
     // NPC
     private static final int KEEF = 30534;
 
+    // Monsters: a kill brings one fang, and one more for each of these numbers that its roll of 0 to 9 does not exceed.
+    private static final Map<Integer, List<Integer>> ROLLS_FOR_MORE_FANGS = Map.of(
+            20370, List.of(6, 3, 1),
+            20480, List.of(5, 2));
+
     // Item
     private static final int BAT_FANG = 1491;
-
-    // Monsters
-    private static final Map<Integer, List<Integer>> MONSTER_DROP_CHANCE = new HashMap<>();
-
-    static {
-        MONSTER_DROP_CHANCE.put(20370, Arrays.asList(6, 3, 1, -1));
-        MONSTER_DROP_CHANCE.put(20480, Arrays.asList(5, 2, -1));
-    }
 
     // Reward
     private static final int RING_OF_RACCOON = 1508;
 
     // Misc
     private static final int MIN_LEVEL = 10;
+    private static final int REQUIRED_ITEM_COUNT = 100;
 
-    public Q00294_CovertBusiness() {
-        super(294);
-        addStartNpc(KEEF);
-        addTalkId(KEEF);
-        addKillId(MONSTER_DROP_CHANCE.keySet());
-        registerQuestItems(BAT_FANG);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCreated() && event.equals("30534-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final int chance = getRandom(10);
-            int count = 0;
-            for (int i : MONSTER_DROP_CHANCE.get(npc.getId())) {
-                count++;
-                if (chance > i) {
-                    if (giveItemRandomly(killer, npc, BAT_FANG, count, 100, 1, true)) {
-                        qs.setCond(2);
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 294).items(BAT_FANG);
+
+        quest.start(KEEF)
+                .requires(player -> player.getRace() == Race.DWARF, "30534-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30534-01.htm")
+                .offer("30534-02.htm")
+                .accept("30534-03.htm");
+        quest.talk(KEEF).atStep(COLLECT).open("30534-04.html");
+        quest.talk(KEEF).atStep(RETURN).run(this::reward);
+
+        ROLLS_FOR_MORE_FANGS.forEach((monster, rolls) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, rolls)));
+    }
+
+    private void collect(QuestKill kill, List<Integer> rollsForMore) {
+        final int roll = ClockBridge.random().nextInt(10);
+        final int fangs =
+                1 + (int) rollsForMore.stream().filter(most -> roll <= most).count();
+        if (items.collect(kill.player(), kill.npc(), BAT_FANG, fangs, REQUIRED_ITEM_COUNT)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String html = getNoQuestMsg(talker);
-        if (qs.isCreated()) {
-            html = (talker.getRace() == Race.DWARF)
-                    ? (talker.getLevel() >= MIN_LEVEL) ? "30534-02.htm" : "30534-01.htm"
-                    : "30534-00.htm";
-        } else if (qs.isStarted()) {
-            if (qs.isCond(2)) {
-                if (hasQuestItems(talker, RING_OF_RACCOON)) {
-                    giveAdena(talker, 2400, true);
-                    html = "30534-06.html";
-                } else {
-                    giveItems(talker, RING_OF_RACCOON, 1);
-                    html = "30534-05.html";
-                }
-
-                addExpAndSp(talker, 0, 600);
-                qs.exitQuest(true, true);
-            } else {
-                html = "30534-04.html";
-            }
+    private void reward(QuestTalk talk) {
+        final String page;
+        if (items.has(talk.player(), RING_OF_RACCOON)) {
+            items.rewardAdena(talk.player(), 2400);
+            page = "30534-06.html";
+        } else {
+            items.give(talk.player(), RING_OF_RACCOON, 1);
+            page = "30534-05.html";
         }
 
-        return html;
+        quests.rewardExperience(talk.player(), 0, 600);
+        talk.progress().finishRepeatable();
+        talk.open(page);
     }
 }
