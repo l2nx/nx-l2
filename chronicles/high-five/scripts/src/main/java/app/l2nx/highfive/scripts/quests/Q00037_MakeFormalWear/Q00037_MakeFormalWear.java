@@ -19,17 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00037_MakeFormalWear;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Make Formal Wear (37)
  * @author malyelfik
  */
-public class Q00037_MakeFormalWear extends Quest {
+@RequiredArgsConstructor
+public final class Q00037_MakeFormalWear implements Script {
     // NPCs
     private static final int ALEXIS = 30842;
     private static final int LEIKAR = 31520;
@@ -49,198 +54,117 @@ public class Q00037_MakeFormalWear extends Quest {
     // Misc
     private static final int MIN_LEVEL = 60;
 
-    public Q00037_MakeFormalWear() {
-        super(37);
-        addStartNpc(ALEXIS);
-        addTalkId(ALEXIS, JEREMY, LEIKAR, MIST);
-        registerQuestItems(SIGNET_RING, ICE_WINE, BOX_OF_COOKIES);
-    }
+    private static final int FIND_LEIKAR = 1;
+    private static final int VISIT_JEREMY = 2;
+    private static final int DELIVER_THE_WINE = 3;
+    private static final int RETURN_TO_JEREMY = 4;
+    private static final int DELIVER_THE_COOKIES = 5;
+    private static final int BRING_THE_MATERIALS = 6;
+    private static final int BRING_THE_SHOES = 7;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 37).items(SIGNET_RING, ICE_WINE, BOX_OF_COOKIES);
 
-        String htmltext = event;
-        switch (event) {
-            case "30842-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31520-02.html": {
-                if (qs.getCond() != 1) {
-                    return null;
-                }
+        quest.start(ALEXIS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30842-02.html")
+                .offer("30842-01.htm")
+                .accept("30842-03.htm");
+        quest.talk(ALEXIS).atStep(FIND_LEIKAR).open("30842-04.html");
 
-                giveItems(player, SIGNET_RING, 1);
-                qs.setCond(2, true);
-                break;
-            }
-            case "31521-02.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
+        quest.talk(LEIKAR).atStep(FIND_LEIKAR).open("31520-01.html");
+        quest.talk(LEIKAR).atStep(VISIT_JEREMY).open("31520-03.html");
+        quest.talk(LEIKAR).atStep(DELIVER_THE_COOKIES).open("31520-04.html");
+        quest.talk(LEIKAR).atStep(BRING_THE_MATERIALS).run(this::askForMaterials);
+        quest.talk(LEIKAR).atStep(BRING_THE_SHOES).run(this::askForShoes);
+        quest.link(LEIKAR, "31520-02.html").atStep(FIND_LEIKAR).run(this::takeTheRing);
+        quest.link(LEIKAR, "31520-05.html").atStep(DELIVER_THE_COOKIES).run(this::handOverTheCookies);
+        quest.link(LEIKAR, "31520-08.html").atStep(BRING_THE_MATERIALS).run(this::handOverTheMaterials);
+        quest.link(LEIKAR, "31520-12.html").atStep(BRING_THE_SHOES).run(this::reward);
 
-                giveItems(player, ICE_WINE, 1);
-                qs.setCond(3, true);
-                break;
-            }
-            case "31627-02.html": {
-                if (!hasQuestItems(player, ICE_WINE)) {
-                    return getNoQuestMsg(player);
-                }
+        quest.talk(JEREMY).atStep(VISIT_JEREMY).open("31521-01.html");
+        quest.talk(JEREMY).atStep(DELIVER_THE_WINE).open("31521-03.html");
+        quest.talk(JEREMY).atStep(RETURN_TO_JEREMY).open("31521-04.html");
+        quest.talk(JEREMY).atStep(DELIVER_THE_COOKIES).open("31521-06.html");
+        quest.link(JEREMY, "31521-02.html").atStep(VISIT_JEREMY).run(this::takeTheWine);
+        quest.link(JEREMY, "31521-05.html").atStep(RETURN_TO_JEREMY).run(this::takeTheCookies);
 
-                takeItems(player, ICE_WINE, 1);
-                qs.setCond(4, true);
-                break;
-            }
-            case "31521-05.html": {
-                if (qs.getCond() != 4) {
-                    return null;
-                }
-
-                giveItems(player, BOX_OF_COOKIES, 1);
-                qs.setCond(5, true);
-                break;
-            }
-            case "31520-05.html": {
-                if (!hasQuestItems(player, BOX_OF_COOKIES)) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(player, BOX_OF_COOKIES, 1);
-                qs.setCond(6, true);
-                break;
-            }
-            case "31520-08.html": {
-                if (!hasQuestItems(player, SEWING_KIT, JEWEL_BOX, MYSTERIOUS_CLOTH)) {
-                    return "31520-09.html";
-                }
-
-                takeItems(player, SEWING_KIT, 1);
-                takeItems(player, JEWEL_BOX, 1);
-                takeItems(player, MYSTERIOUS_CLOTH, 1);
-                qs.setCond(7, true);
-                break;
-            }
-            case "31520-12.html": {
-                if (qs.getCond() != 7) {
-                    return null;
-                }
-
-                if (!hasQuestItems(player, DRESS_SHOES_BOX)) {
-                    return "31520-13.html";
-                }
-
-                takeItems(player, DRESS_SHOES_BOX, 1);
-                giveItems(player, FORMAL_WEAR, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(MIST).atStep(DELIVER_THE_WINE).open("31627-01.html");
+        quest.talk(MIST).atStep(RETURN_TO_JEREMY).open("31627-03.html");
+        quest.link(MIST, "31627-02.html").atStep(DELIVER_THE_WINE).run(this::handOverTheWine);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ALEXIS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30842-01.htm" : "30842-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30842-04.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case LEIKAR: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "31520-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "31520-03.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "31520-04.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = hasQuestItems(player, SEWING_KIT, JEWEL_BOX, MYSTERIOUS_CLOTH)
-                                    ? "31520-06.html"
-                                    : "31520-07.html";
-                            break;
-                        }
-                        case 7: {
-                            htmltext = hasQuestItems(player, DRESS_SHOES_BOX) ? "31520-10.html" : "31520-11.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case JEREMY: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 2: {
-                            htmltext = "31521-01.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "31521-03.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "31521-04.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "31521-06.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case MIST: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 3: {
-                            htmltext = "31627-01.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "31627-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void askForMaterials(QuestTalk talk) {
+        final boolean all = items.hasAll(talk.player(), SEWING_KIT, JEWEL_BOX, MYSTERIOUS_CLOTH);
+        talk.open(all ? "31520-06.html" : "31520-07.html");
+    }
+
+    private void askForShoes(QuestTalk talk) {
+        talk.open(items.has(talk.player(), DRESS_SHOES_BOX) ? "31520-10.html" : "31520-11.html");
+    }
+
+    private void takeTheRing(QuestClick click) {
+        items.give(click.player(), SIGNET_RING, 1);
+        click.progress().advanceTo(VISIT_JEREMY);
+        click.open("31520-02.html");
+    }
+
+    private void takeTheWine(QuestClick click) {
+        items.give(click.player(), ICE_WINE, 1);
+        click.progress().advanceTo(DELIVER_THE_WINE);
+        click.open("31521-02.html");
+    }
+
+    private void handOverTheWine(QuestClick click) {
+        if (!items.take(click.player(), ICE_WINE, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        click.progress().advanceTo(RETURN_TO_JEREMY);
+        click.open("31627-02.html");
+    }
+
+    private void takeTheCookies(QuestClick click) {
+        items.give(click.player(), BOX_OF_COOKIES, 1);
+        click.progress().advanceTo(DELIVER_THE_COOKIES);
+        click.open("31521-05.html");
+    }
+
+    private void handOverTheCookies(QuestClick click) {
+        if (!items.take(click.player(), BOX_OF_COOKIES, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(BRING_THE_MATERIALS);
+        click.open("31520-05.html");
+    }
+
+    private void handOverTheMaterials(QuestClick click) {
+        final boolean taken = items.take(
+                click.player(),
+                List.of(Items.item(SEWING_KIT, 1), Items.item(JEWEL_BOX, 1), Items.item(MYSTERIOUS_CLOTH, 1)));
+        if (!taken) {
+            click.open("31520-09.html");
+            return;
+        }
+
+        click.progress().advanceTo(BRING_THE_SHOES);
+        click.open("31520-08.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.take(click.player(), DRESS_SHOES_BOX, 1)) {
+            click.open("31520-13.html");
+            return;
+        }
+
+        items.give(click.player(), FORMAL_WEAR, 1);
+        click.progress().finish();
+        click.open("31520-12.html");
     }
 }

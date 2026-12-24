@@ -5,7 +5,11 @@
 package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.Movie;
+import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** Chooses who sees and hears what a script stages. */
@@ -18,5 +22,10 @@ public class Scenes {
 
     public Scene everywhere() {
         return new Scene(World::getPlayers);
+    }
+
+    /** Nothing happens while the player is watching another one. */
+    public void movie(Player player, Movie movie) {
+        new MovieHolder(List.of(player), movie);
     }
 }

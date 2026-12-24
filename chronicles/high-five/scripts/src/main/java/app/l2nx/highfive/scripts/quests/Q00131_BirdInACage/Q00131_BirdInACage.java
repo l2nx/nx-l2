@@ -19,18 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00131_BirdInACage;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bird in a Cage (131)
  * @author Zoey76
  */
-public class Q00131_BirdInACage extends Quest {
+@RequiredArgsConstructor
+public final class Q00131_BirdInACage implements Script {
     // NPCs
     private static final int KANIS = 32264;
     private static final int PARME = 32271;
@@ -46,153 +53,102 @@ public class Q00131_BirdInACage extends Quest {
     // Misc
     private static final int MIN_LEVEL = 78;
 
-    public Q00131_BirdInACage() {
-        super(131);
-        addStartNpc(KANIS);
-        addTalkId(KANIS, PARME);
-        registerQuestItems(ECHO_CRYSTAL_OF_FREE_THOUGHT, PARMES_LETTER);
-    }
+    private static final int HEAR_THE_STORY = 1;
+    private static final int RESCUE_PARME = 2;
+    private static final int DELIVER_THE_LETTER = 3;
+
+    /** Where Kanis stands within a step: both talks have a break the player may leave at. */
+    private static final QuestCounter FIRST_HALF_HEARD = QuestCounter.named("firstHalfHeard");
+
+    private static final QuestCounter LETTER_HANDED_OVER = QuestCounter.named("letterHandedOver");
+
+    private final Quests quests;
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 131).items(ECHO_CRYSTAL_OF_FREE_THOUGHT, PARMES_LETTER);
 
-        String htmltext = null;
-        switch (event) {
-            case "32264-04.html": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-06.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-07.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-09.html":
-            case "32264-10.html":
-            case "32264-11.html": {
-                if (qs.isCond(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-12.html": {
-                if (qs.isCond(2)) {
-                    giveItems(player, ECHO_CRYSTAL_OF_FREE_THOUGHT, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-14.html":
-            case "32264-15.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-17.html": {
-                if (qs.isCond(4) && hasQuestItems(player, PARMES_LETTER)) {
-                    takeItems(player, PARMES_LETTER, -1);
-                    qs.setCond(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-19.html": {
-                if (qs.isCond(5) && hasQuestItems(player, ECHO_CRYSTAL_OF_FREE_THOUGHT)) {
-                    addExpAndSp(player, 250677, 25019);
-                    giveItems(player, FIRE_STONE + getRandom(4), 4);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32271-03.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32271-04.html": {
-                if (qs.isCond(3)) {
-                    giveItems(player, PARMES_LETTER, 1);
-                    qs.setCond(4, true);
-                    player.setInstanceId(0);
-                    player.teleToLocation(INSTANCE_EXIT, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(KANIS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32264-02.html")
+                .offer("32264-01.htm")
+                .accept("32264-04.html");
+        quest.talk(KANIS).atStep(HEAR_THE_STORY).run(this::continueTheStory);
+        quest.talk(KANIS).atStep(RESCUE_PARME).open("32264-13.html");
+        quest.talk(KANIS).atStep(DELIVER_THE_LETTER).run(this::askForTheLetter);
 
-        return htmltext;
+        quest.link(KANIS, "32264-06.html")
+                .atStep(HEAR_THE_STORY)
+                .run(click -> showAt(click, FIRST_HALF_HEARD, false, "32264-06.html"));
+        quest.link(KANIS, "32264-07.html").atStep(HEAR_THE_STORY).run(this::hearTheFirstHalf);
+        for (String page : new String[] {"32264-09.html", "32264-10.html", "32264-11.html"}) {
+            quest.link(KANIS, page).atStep(HEAR_THE_STORY).run(click -> showAt(click, FIRST_HALF_HEARD, true, page));
+        }
+        quest.link(KANIS, "32264-12.html").atStep(HEAR_THE_STORY).run(this::takeTheCrystal);
+        quest.link(KANIS, "32264-14.html", "32264-15.html").atStep(RESCUE_PARME).open();
+        quest.link(KANIS, "32264-17.html").atStep(DELIVER_THE_LETTER).run(this::handOverTheLetter);
+        quest.link(KANIS, "32264-19.html").atStep(DELIVER_THE_LETTER).run(this::reward);
+
+        quest.talk(PARME).atStep(HEAR_THE_STORY).open("32271-01.html");
+        quest.talk(PARME).atStep(RESCUE_PARME).open("32271-02.html");
+        quest.link(PARME, "32271-03.html").atStep(RESCUE_PARME).open();
+        quest.link(PARME, "32271-04.html").atStep(RESCUE_PARME).run(this::leaveTheCave);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == KANIS) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "32264-01.htm" : "32264-02.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == KANIS) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "32264-05.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32264-08.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32264-13.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32264-16.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "32264-18.html";
-                            break;
-                        }
-                    }
-                } else if (npc.getId() == PARME) {
-                    if (qs.getCond() < 3) {
-                        htmltext = "32271-01.html";
-                    } else if (qs.isCond(3)) {
-                        htmltext = "32271-02.html";
-                    }
-                }
-                break;
-            }
+    private void continueTheStory(QuestTalk talk) {
+        talk.open(talk.progress().get(FIRST_HALF_HEARD) > 0 ? "32264-08.html" : "32264-05.html");
+    }
+
+    private void askForTheLetter(QuestTalk talk) {
+        talk.open(talk.progress().get(LETTER_HANDED_OVER) > 0 ? "32264-18.html" : "32264-16.html");
+    }
+
+    private void showAt(QuestClick click, QuestCounter counter, boolean passed, String page) {
+        if ((click.progress().get(counter) > 0) == passed) {
+            click.open(page);
+        }
+    }
+
+    private void hearTheFirstHalf(QuestClick click) {
+        if (click.progress().get(FIRST_HALF_HEARD) == 0) {
+            click.progress().set(FIRST_HALF_HEARD, 1);
+            click.open("32264-07.html");
+        }
+    }
+
+    private void takeTheCrystal(QuestClick click) {
+        if (click.progress().get(FIRST_HALF_HEARD) > 0) {
+            items.give(click.player(), ECHO_CRYSTAL_OF_FREE_THOUGHT, 1);
+            click.progress().advanceTo(RESCUE_PARME);
+            click.open("32264-12.html");
+        }
+    }
+
+    private void leaveTheCave(QuestClick click) {
+        items.give(click.player(), PARMES_LETTER, 1);
+        click.progress().advanceTo(DELIVER_THE_LETTER);
+        movements.teleport(click.player(), INSTANCE_EXIT, 0);
+        click.open("32271-04.html");
+    }
+
+    private void handOverTheLetter(QuestClick click) {
+        if ((click.progress().get(LETTER_HANDED_OVER) == 0) && items.has(click.player(), PARMES_LETTER)) {
+            items.takeAll(click.player(), PARMES_LETTER);
+            click.progress().set(LETTER_HANDED_OVER, 1);
+            click.open("32264-17.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if ((click.progress().get(LETTER_HANDED_OVER) == 0)
+                || !items.has(click.player(), ECHO_CRYSTAL_OF_FREE_THOUGHT)) {
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(click.player(), 250677, 25019);
+        items.give(click.player(), FIRE_STONE + ClockBridge.random().nextInt(4), 4);
+        click.progress().finish();
+        click.open("32264-19.html");
     }
 }
