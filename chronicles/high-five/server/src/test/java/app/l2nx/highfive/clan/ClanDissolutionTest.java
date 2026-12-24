@@ -316,7 +316,6 @@ class ClanDissolutionTest {
     void dissolve_shouldFreeSiegableHall_whenClanOwnsIt() {
         final SiegableHall hall = mock(SiegableHall.class);
         when(hall.getOwnerId()).thenReturn(CLAN_ID);
-        when(hall.isSiegableHall()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> clan.setHideoutId(HALL));
         when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
@@ -325,6 +324,20 @@ class ClanDissolutionTest {
         final InOrder order = inOrder(hall, clanRepository);
         order.verify(hall).free();
         order.verify(clanRepository).deleteById(clanId);
+    }
+
+    @Test
+    void dissolve_shouldFreeBothHalls_whenTheClanHasBoughtOneAndWonAnother() {
+        final AuctionableHall bought = hallOwnedByClan();
+        final SiegableHall won = mock(SiegableHall.class);
+        when(won.getOwnerId()).thenReturn(CLAN_ID);
+        when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL + 1, won));
+
+        destroy();
+
+        assertThat(WorldLoopExtension.callInPass(bought::getOwnerId)).isZero();
+        verify(auctions).initNPC(HALL);
+        verify(won).free();
     }
 
     @Test
@@ -361,7 +374,6 @@ class ClanDissolutionTest {
     void dissolve_shouldRemoveFormerOwnerFromHallSieges_afterHallIsFreed() {
         final SiegableHall hall = mock(SiegableHall.class);
         when(hall.getOwnerId()).thenReturn(CLAN_ID);
-        when(hall.isSiegableHall()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> clan.setHideoutId(HALL));
         when(siegableHalls.getConquerableHalls()).thenReturn(Map.of(HALL, hall));
 
