@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.movement.Destination;
 import app.l2nx.highfive.movement.Movement;
@@ -152,7 +151,6 @@ class MonsterPathTest {
 
     private TestAttackable playable(boolean isSummon) {
         final Player owner = mock(Player.class);
-        when(owner.getPathSearches()).thenReturn(PathSearchLimit.newBucket());
         final TestAttackable summon = creature(owner, isSummon);
         ReflectionTestUtils.setField(summon.getAI(), "intention", Intention.ATTACK);
         return summon;

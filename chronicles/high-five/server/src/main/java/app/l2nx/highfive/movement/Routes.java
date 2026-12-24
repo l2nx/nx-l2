@@ -41,9 +41,11 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import io.github.bucket4j.Bucket;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Builder;
@@ -57,6 +59,7 @@ import lombok.Builder;
 public final class Routes {
     private static final ComponentKey<WayAround> WAY_AROUND = ComponentKey.of(WayAround.class);
     private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
+    private static final ComponentKey<Searches> SEARCHES = ComponentKey.of(Searches.class);
     private static final int NO_WATER = Integer.MIN_VALUE;
 
     /** What one steps up or down without a jump. */
@@ -434,7 +437,7 @@ public final class Routes {
         }
 
         final Player player = creature.isPlayable() ? creature.controller() : null;
-        if ((player != null) && !player.getPathSearches().tryConsume(1)) {
+        if ((player != null) && !searchesOf(player).tryConsume(1)) {
             return null;
         }
 
@@ -515,6 +518,18 @@ public final class Routes {
      */
     @Builder(toBuilder = true)
     private record WayAround(GeoPoint target, int distance, boolean endsShort) {}
+
+    private static Bucket searchesOf(Player player) {
+        final Searches known = SEARCHES.get(player);
+        if (known != null) {
+            return known.limit();
+        }
+        final Searches searches = new Searches(PathSearchLimit.newBucket());
+        SEARCHES.attach(player, searches);
+        return searches.limit();
+    }
+
+    private record Searches(Bucket limit) {}
 
     /**
      * The last path search of a creature, so that one place and one goal are searched once.
