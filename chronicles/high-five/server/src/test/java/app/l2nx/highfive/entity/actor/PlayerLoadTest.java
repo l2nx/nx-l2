@@ -99,6 +99,7 @@ import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
@@ -2048,8 +2049,8 @@ class PlayerLoadTest {
                 final Player player = Player.load(stored(StoredCharacter.WorldEntry.builder()
                         .transmogItemIds(List.of(6378))
                         .build()));
-                player.unlockTransmog(6379);
-                return player.transmogRows();
+                Transmogs.unlock(player, 6379);
+                return Transmogs.rowsOf(player);
             });
 
             assertThat(actual)

@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.TransmogManager;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
@@ -250,7 +251,7 @@ public class Transmog extends Script {
                 PLAYER_TRANSMOGS.computeIfAbsent(playerObjectId, _ -> new HashMap<>());
         final Set<Integer> itemIds = playerTransmogs.computeIfAbsent(bodypart, _ -> new HashSet<>());
         if (itemIds.add(itemTemplate.getDisplayId())) {
-            player.unlockTransmog(itemTemplate.getDisplayId());
+            Transmogs.unlock(player, itemTemplate.getDisplayId());
             player.tell(ServerLineShown.saying(ChatType.WHISPER, "[Transmog]", ScriptText.TRANSMOG_COLLECTED)
                     .item(itemTemplate.getId())
                     .build());
