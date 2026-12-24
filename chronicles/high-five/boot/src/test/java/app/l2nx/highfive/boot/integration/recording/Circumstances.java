@@ -4,17 +4,17 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.GraciaSeed;
+import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.script.ServerValues;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import lombok.Builder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -29,7 +29,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 record Circumstances(Integer clanLevel, Residence residence, Integer seedStage) {
     static final Circumstances USUAL = builder().build();
 
-    private static final String SEED_STAGE = "SoI_stage";
     private static final int INDEPENDENT = 1;
     private static final int CONTRACTED = 2;
 
@@ -55,10 +54,17 @@ record Circumstances(Integer clanLevel, Residence residence, Integer seedStage) 
             return () -> {};
         }
 
-        // A dungeon also notes there when it may be entered again.
-        final Map<String, Object> variables = new HashMap<>(globalVariables());
+        // A dungeon notes there when it may be entered again.
+        final ServerValues values = (ServerValues) ReflectionTestUtils.getField(ServerValues.class, "current");
+        final Object valuesBefore = ReflectionTestUtils.getField(values, "values");
+        final SeedState seedBefore = GraciaSeeds.of(GraciaSeed.INFINITY);
         if (seedStage != null) {
-            GlobalVariablesManager.getInstance().set(SEED_STAGE, seedStage.intValue());
+            GraciaSeeds.set(
+                    GraciaSeed.INFINITY,
+                    seedBefore.toBuilder()
+                            .stage(seedStage)
+                            .stageBeganAt(ClockBridge.wallMillis())
+                            .build());
         }
         final Fort fort = residence == null ? null : giveResidence(npc, players);
         final int state = fort == null ? 0 : fort.getFortState();
@@ -72,7 +78,8 @@ record Circumstances(Integer clanLevel, Residence residence, Integer seedStage) 
             if (fort != null) {
                 fort.setFortState(state, castleId);
             }
-            restore(variables);
+            GraciaSeeds.set(GraciaSeed.INFINITY, seedBefore);
+            ReflectionTestUtils.setField(values, "values", valuesBefore);
         };
     }
 
@@ -84,18 +91,6 @@ record Circumstances(Integer clanLevel, Residence residence, Integer seedStage) 
         }
         players.forEach(player -> player.getClan().setCastleId(npc.getCastle().getResidenceId()));
         return FortManager.getInstance().getForts().getFirst();
-    }
-
-    private static void restore(Map<String, Object> variables) {
-        final GlobalVariablesManager manager = GlobalVariablesManager.getInstance();
-        final Set<String> added = new HashSet<>(globalVariables().keySet());
-        added.removeAll(variables.keySet());
-        added.forEach(manager::remove);
-        variables.forEach(manager::set);
-    }
-
-    private static Map<String, Object> globalVariables() {
-        return ReflectionTestUtils.invokeMethod(GlobalVariablesManager.getInstance(), "allValues");
     }
 
     @Override

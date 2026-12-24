@@ -18,10 +18,11 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.repository.GraciaSeedRepository;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.time.Clock;
@@ -65,7 +66,7 @@ class SeedOfInfinityManagerTest {
 
     @BeforeEach
     void stubWorld() {
-        new GlobalVariablesManager(mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class));
+        new GraciaSeeds(mock(GraciaSeedRepository.class), mock(JdbcAggregateOperations.class));
         clock = mockStatic(ClockBridge.class);
         itIs(NOW);
         GraciaSeedsConfig.SOI_CYCLE_DAY = DayOfWeek.MONDAY;
