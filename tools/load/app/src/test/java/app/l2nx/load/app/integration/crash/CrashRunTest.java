@@ -356,6 +356,7 @@ class CrashRunTest {
     private DeletionScenes deleting;
     private ErrandScenes errands;
     private RegistrationScenes registering;
+    private NoviceScenes beginning;
     private int charactersDeleted;
     /** Each kind at least once. */
     private boolean errandsDone;
@@ -415,6 +416,7 @@ class CrashRunTest {
         LordScenes.write(gameDistribution);
         ErrandScenes.write(gameDistribution);
         RegistrationScenes.write(gameDistribution);
+        NoviceScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -770,6 +772,9 @@ class CrashRunTest {
             final List<RegistrationClient> registrants =
                     registering.enter(protocol(servers.loginPort(), servers.serverId()));
             await("both clans are registered", registering::areRegistered);
+            final NoviceClient novice = beginning.enter(protocol(servers.loginPort(), servers.serverId()));
+            await("a novice has its coupons", () -> beginning.stored() == NoviceLaws.COUPONS_OF_A_NOVICE);
+            leave(novice);
             for (RegistrationClient registrant : registrants) {
                 leave(registrant);
             }
@@ -901,7 +906,8 @@ class CrashRunTest {
                 MallClient.NAME,
                 ClanClient.NAME,
                 CertificateClient.NAME,
-                ErrandClient.NAME));
+                ErrandClient.NAME,
+                NoviceClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -1011,6 +1017,7 @@ class CrashRunTest {
         errands.store();
         CommitStream.mark(connection, StreamMark.ERRANDS_STORED);
         connection.commit();
+        beginning = new NoviceScenes(loop, connection);
         registering = new RegistrationScenes(loop, connection);
         registering.store();
         CommitStream.mark(connection, StreamMark.REGISTRANTS_STORED);
@@ -1263,6 +1270,7 @@ class CrashRunTest {
         certifying.place();
         errands.place();
         registering.place();
+        beginning.place();
         cursing.place();
         siege.place();
         territories.place();
@@ -1347,6 +1355,7 @@ class CrashRunTest {
         final ErrandClient dwarf = errands.enter(protocol(servers.loginPort(), servers.serverId()));
         final List<RegistrationClient> registrants =
                 registering.enter(protocol(servers.loginPort(), servers.serverId()));
+        final NoviceClient novice = beginning.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
@@ -1371,6 +1380,7 @@ class CrashRunTest {
         assertOneToldIsStored(loop, leader, growing.stored(), killedAtNanos);
         assertOneToldIsStored(loop, adept, certifying.stored(), killedAtNanos);
         assertOneToldIsStored(loop, dwarf, errands.stored(), killedAtNanos);
+        assertOneToldIsStored(loop, novice, beginning.stored(), killedAtNanos);
         for (RegistrationClient registrant : registrants) {
             assertOneToldIsStored(loop, registrant, registering.stored(registrant.account()), killedAtNanos);
         }
@@ -3716,6 +3726,7 @@ class CrashRunTest {
                 RegistrationScenes.FORT,
                 RegistrationScenes.OF_THE_HALL,
                 RegistrationScenes.HALL);
+        final NoviceLaws novices = new NoviceLaws();
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3736,6 +3747,7 @@ class CrashRunTest {
             fighting.accept(commit);
             storming.accept(commit);
             flags.accept(commit);
+            novices.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -3816,6 +3828,8 @@ class CrashRunTest {
                 .isTrue();
         assertThat(registration.violation()).as("the laws of registrations").isEmpty();
         log.info("Registered for a siege: {}", registration.registered());
+        assertThat(novices.violation()).as("the laws of a novice").isEmpty();
+        log.info("A novice has its coupons: {}", novices.areGiven());
         assertThat(running.hasBegun())
                 .as("the laws of errands know the beginning")
                 .isTrue();
