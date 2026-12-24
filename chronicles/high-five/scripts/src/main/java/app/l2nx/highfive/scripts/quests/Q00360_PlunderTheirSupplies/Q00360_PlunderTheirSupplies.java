@@ -19,138 +19,95 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00360_PlunderTheirSupplies;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Plunder Supplies (360)
  * @author netvirus
  */
-public class Q00360_PlunderTheirSupplies extends Quest {
-    // Npc
+@RequiredArgsConstructor
+public final class Q00360_PlunderTheirSupplies implements Script {
+    // NPC
     private static final int COLEMAN = 30873;
 
-    // Misc
-    private static final int MIN_LEVEL = 52;
-
     // Monsters
-    private static final Map<Integer, Integer> MONSTER_DROP_CHANCES = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_SUPPLIES = Map.of(
+            20666, 0.50, // Taik Orc Seeker
+            20669, 0.75); // Taik Orc Supply Leader
 
     // Items
     private static final int RECIPE_OF_SUPPLY = 5870;
-    private static final int SUPPLY_ITEMS = 5872;
     private static final int SUSPICIOUS_DOCUMENT_PIECE = 5871;
+    private static final int SUPPLY_ITEMS = 5872;
 
-    static {
-        MONSTER_DROP_CHANCES.put(20666, 50); // Taik Orc Seeker
-        MONSTER_DROP_CHANCES.put(20669, 75); // Taik Orc Supply Leader
-    }
+    // Misc
+    private static final int MIN_LEVEL = 52;
+    private static final int NO_LIMIT = 0;
+    private static final double CHANCE_OF_A_DOCUMENT = 0.1;
+    /** The next piece after these makes the recipe with them. */
+    private static final int PIECES = 4;
 
-    public Q00360_PlunderTheirSupplies() {
-        super(360);
-        addStartNpc(COLEMAN);
-        addTalkId(COLEMAN);
-        addKillId(MONSTER_DROP_CHANCES.keySet());
-        registerQuestItems(SUPPLY_ITEMS, SUSPICIOUS_DOCUMENT_PIECE, RECIPE_OF_SUPPLY);
-    }
+    private static final long ADENA_PER_SUPPLY = 100;
+    private static final long ADENA_FOR_SUPPLIES = 6000;
+    private static final long ADENA_PER_RECIPE = 6000;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30873-03.htm":
-            case "30873-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "30873-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30873-10.html": {
-                qs.exitQuest(false, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isPet) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 360).items(SUPPLY_ITEMS, SUSPICIOUS_DOCUMENT_PIECE, RECIPE_OF_SUPPLY);
+
+        quest.start(COLEMAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30873-01.html")
+                .offer("30873-02.htm")
+                .pages("30873-03.htm")
+                .accept("30873-04.htm");
+        quest.talk(COLEMAN).atAnyStep().run(this::reward);
+        quest.link(COLEMAN, "30873-09.html").atAnyStep().open();
+        quest.link(COLEMAN, "30873-10.html").atAnyStep().run(click -> {
+            click.progress().finish();
+            click.open("30873-10.html");
+        });
+
+        CHANCES_OF_SUPPLIES.forEach(
+                (monster, chance) -> quest.kill(monster).atAnyStep().byKiller().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chanceOfSupplies) {
+        items.collect(kill.player(), kill.npc(), SUPPLY_ITEMS, 1, NO_LIMIT, chanceOfSupplies);
+
+        if (items.count(kill.player(), SUSPICIOUS_DOCUMENT_PIECE) < PIECES) {
+            items.collect(kill.player(), kill.npc(), SUSPICIOUS_DOCUMENT_PIECE, 1, NO_LIMIT, CHANCE_OF_A_DOCUMENT);
+        } else if (items.collect(kill.player(), kill.npc(), RECIPE_OF_SUPPLY, 1, NO_LIMIT, CHANCE_OF_A_DOCUMENT)) {
+            items.takeAll(kill.player(), SUSPICIOUS_DOCUMENT_PIECE);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final long supplies = items.count(talk.player(), SUPPLY_ITEMS);
+        final long recipes = items.count(talk.player(), RECIPE_OF_SUPPLY);
+        if ((supplies == 0) && (recipes == 0)) {
+            talk.open("30873-05.html");
             return;
         }
 
-        if (getRandom(100) < MONSTER_DROP_CHANCES.get(npc.getId())) {
-            collectItems(killer, SUPPLY_ITEMS, 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        final long forSupplies = supplies == 0 ? 0 : (supplies * ADENA_PER_SUPPLY) + ADENA_FOR_SUPPLIES;
+        items.rewardAdena(talk.player(), forSupplies + (recipes * ADENA_PER_RECIPE));
+        items.takeAll(talk.player(), SUPPLY_ITEMS, RECIPE_OF_SUPPLY);
+        if (supplies == 0) {
+            talk.open("30873-08.html");
+        } else {
+            talk.open(recipes == 0 ? "30873-06.html" : "30873-07.html");
         }
-
-        if (getRandom(100) < 10) {
-            if (getQuestItemsCount(killer, SUSPICIOUS_DOCUMENT_PIECE) < 4) {
-                collectItems(killer, SUSPICIOUS_DOCUMENT_PIECE, 1);
-            } else {
-                collectItems(killer, RECIPE_OF_SUPPLY, 1);
-                takeItems(killer, SUSPICIOUS_DOCUMENT_PIECE, -1);
-            }
-
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30873-02.htm" : "30873-01.html";
-                break;
-            }
-            case State.STARTED: {
-                final long supplyCount = getQuestItemsCount(player, SUPPLY_ITEMS);
-                final long recipeCount = getQuestItemsCount(player, RECIPE_OF_SUPPLY);
-                if (supplyCount == 0) {
-                    if (recipeCount == 0) {
-                        htmltext = "30873-05.html";
-                    } else {
-                        giveAdena(player, (recipeCount * 6000), true);
-                        takeItems(player, RECIPE_OF_SUPPLY, -1);
-                        htmltext = "30873-08.html";
-                    }
-                } else {
-                    if (recipeCount == 0) {
-                        giveAdena(player, ((supplyCount * 100) + 6000), true);
-                        takeItems(player, SUPPLY_ITEMS, -1);
-                        htmltext = "30873-06.html";
-                    } else {
-                        giveAdena(player, (((supplyCount * 100) + 6000) + (recipeCount * 6000)), true);
-                        takeItems(player, SUPPLY_ITEMS, -1);
-                        takeItems(player, RECIPE_OF_SUPPLY, -1);
-                        htmltext = "30873-07.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
     }
 }

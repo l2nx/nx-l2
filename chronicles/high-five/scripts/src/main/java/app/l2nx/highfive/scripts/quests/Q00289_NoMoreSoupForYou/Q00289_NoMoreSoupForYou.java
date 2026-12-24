@@ -19,142 +19,115 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00289_NoMoreSoupForYou;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00252_ItSmellsDelicious.Q00252_ItSmellsDelicious;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * No More Soup For You (289)
  * @author kostantinos
  */
-public class Q00289_NoMoreSoupForYou extends Quest {
+@RequiredArgsConstructor
+public final class Q00289_NoMoreSoupForYou implements Script {
     // NPC
-    public static final int STAN = 30200;
+    private static final int STAN = 30200;
 
     // Item
-    public static final int SOUP = 15712;
+    private static final int SOUP = 15712;
+
+    // Monsters
+    private static final int[] MONSTERS = {18908, 22779, 22786, 22787, 22788};
+
+    // Rewards
+    private static final List<ItemHolder> WEAPONS = List.of(
+            Items.item(10377, 1),
+            Items.item(10401, 1),
+            Items.item(10401, 2),
+            Items.item(10401, 3),
+            Items.item(10401, 4),
+            Items.item(10401, 5),
+            Items.item(10401, 6));
+
+    private static final List<ItemHolder> ARMORS = List.of(
+            Items.item(15812, 1),
+            Items.item(15813, 1),
+            Items.item(15814, 1),
+            Items.item(15791, 1),
+            Items.item(15787, 1),
+            Items.item(15784, 1),
+            Items.item(15781, 1),
+            Items.item(15778, 1),
+            Items.item(15775, 1),
+            Items.item(15774, 5),
+            Items.item(15773, 5),
+            Items.item(15772, 5),
+            Items.item(15693, 5),
+            Items.item(15657, 5),
+            Items.item(15654, 5),
+            Items.item(15651, 5),
+            Items.item(15648, 5),
+            Items.item(15645, 5));
 
     // Misc
-    public static final int RATE = 5;
+    private static final int MIN_LEVEL = 82;
+    private static final int SOUP_OF_A_KILL = 5;
+    private static final int WEAPON_PRICE = 500;
+    private static final int ARMOR_PRICE = 100;
+    private static final int NO_LIMIT = 0;
 
-    private static final int[] MOBS = {18908, 22779, 22786, 22787, 22788};
-
-    private static final int[][] WEAPONS = {
-        {10377, 1},
-        {10401, 1},
-        {10401, 2},
-        {10401, 3},
-        {10401, 4},
-        {10401, 5},
-        {10401, 6}
-    };
-
-    private static final int[][] ARMORS = {
-        {15812, 1},
-        {15813, 1},
-        {15814, 1},
-        {15791, 1},
-        {15787, 1},
-        {15784, 1},
-        {15781, 1},
-        {15778, 1},
-        {15775, 1},
-        {15774, 5},
-        {15773, 5},
-        {15772, 5},
-        {15693, 5},
-        {15657, 5},
-        {15654, 5},
-        {15651, 5},
-        {15648, 5},
-        {15645, 5}
-    };
-
-    public Q00289_NoMoreSoupForYou() {
-        super(289);
-        addStartNpc(STAN);
-        addTalkId(STAN);
-        addKillId(MOBS);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 289);
 
-        final int b = getRandom(18);
-        final int c = getRandom(7);
-        if (npc.getId() == STAN) {
-            if (event.equalsIgnoreCase("30200-03.htm")) {
-                qs.startQuest();
-            } else if (event.equalsIgnoreCase("30200-05.htm")) {
-                if (getQuestItemsCount(player, SOUP) >= 500) {
-                    giveItems(player, WEAPONS[c][0], WEAPONS[c][1]);
-                    takeItems(player, SOUP, 500);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "30200-04.htm";
-                } else {
-                    htmltext = "30200-07.htm";
-                }
-            } else if (event.equalsIgnoreCase("30200-06.htm")) {
-                if (getQuestItemsCount(player, SOUP) >= 100) {
-                    giveItems(player, ARMORS[b][0], ARMORS[b][1]);
-                    takeItems(player, SOUP, 100);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "30200-04.htm";
-                } else {
-                    htmltext = "30200-07.htm";
-                }
-            }
-        }
+        quest.start(STAN)
+                .requires(this::mayStart, "30200-00.htm")
+                .offer("30200-01.htm")
+                .pages("30200-02.htm")
+                .accept("30200-03.htm");
+        quest.talk(STAN).atAnyStep().run(this::greet);
+        quest.link(STAN, "30200-05.htm").atAnyStep().run(click -> trade(click, WEAPON_PRICE, WEAPONS));
+        quest.link(STAN, "30200-06.htm").atAnyStep().run(click -> trade(click, ARMOR_PRICE, ARMORS));
 
-        return htmltext;
+        quest.kill(MONSTERS).atAnyStep().byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs == null) || (qs.getState() != State.STARTED)) {
+    private boolean mayStart(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q00252_ItSmellsDelicious.class).isCompleted();
+    }
+
+    private void collect(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), SOUP, SOUP_OF_A_KILL, NO_LIMIT);
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(items.count(talk.player(), SOUP) < ARMOR_PRICE ? "30200-03.htm" : "30200-04.htm");
+    }
+
+    private void trade(QuestClick click, int price, List<ItemHolder> rewards) {
+        if (items.count(click.player(), SOUP) < price) {
+            click.open("30200-07.htm");
             return;
         }
 
-        final int npcId = npc.getId();
-        if (ArrayUtils.contains(MOBS, npcId)) {
-            collectItems(player, SOUP, 1 * RATE);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == STAN) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    final QuestState prev = player.getQuestState(Q00252_ItSmellsDelicious.class.getSimpleName());
-                    htmltext = ((prev != null) && prev.isCompleted() && (player.getLevel() >= 82))
-                            ? "30200-01.htm"
-                            : "30200-00.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = (getQuestItemsCount(player, SOUP) >= 100) ? "30200-04.htm" : "30200-03.htm";
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
+        final ItemHolder reward = rewards.get(ClockBridge.random().nextInt(rewards.size()));
+        items.give(click.player(), reward.getId(), reward.getCount());
+        items.take(click.player(), SOUP, price);
+        quests.playMilestone(click.player());
+        click.open("30200-04.htm");
     }
 }

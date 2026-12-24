@@ -19,21 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.scripts.quests.Q00237_WindsOfChange.Q00237_WindsOfChange;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00238_SuccessFailureOfBusiness.Q00238_SuccessFailureOfBusiness;
+import app.l2nx.highfive.scripts.quests.reedfield.ReedFieldCourse;
+import app.l2nx.highfive.scripts.quests.reedfield.ReedFieldErrand;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Won't You Join Us (239)<br>
  * Original Jython script by Bloodshed.
  * @author Joxit
  */
-public class Q00239_WontYouJoinUs extends Quest {
+@RequiredArgsConstructor
+public final class Q00239_WontYouJoinUs implements Script {
     // NPC
     private static final int ATHENIA = 32643;
 
@@ -47,140 +47,30 @@ public class Q00239_WontYouJoinUs extends Quest {
     private static final int DESTROYED_MACHINE_PIECE = 14869;
     private static final int ENCHANTED_GOLEM_FRAGMENT = 14870;
 
-    // Misc
-    private static final int ENCHANTED_GOLEM_FRAGMENT_NEEDED = 20;
-    private static final int DESTROYED_MACHINE_PIECE_NEEDED = 10;
-    private static final int CHANCE_FOR_FRAGMENT = 80;
-    private static final int MIN_LEVEL = 82;
-
-    public Q00239_WontYouJoinUs() {
-        super(239);
-        addStartNpc(ATHENIA);
-        addTalkId(ATHENIA);
-        addKillId(WASTE_LANDFILL_MACHINE, SUPPRESSOR, EXTERMINATOR);
-        registerQuestItems(DESTROYED_MACHINE_PIECE, ENCHANTED_GOLEM_FRAGMENT);
-    }
+    private final ReedFieldCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32643-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32643-03.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32643-07.html": {
-                if (qs.isCond(2)) {
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == WASTE_LANDFILL_MACHINE) {
-            final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-            if (qs != null) {
-                final Player partyMember = qs.getPlayer();
-                if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) < DESTROYED_MACHINE_PIECE_NEEDED) {
-                    collectItems(partyMember, DESTROYED_MACHINE_PIECE, 1);
-                }
-
-                if (getQuestItemsCount(partyMember, DESTROYED_MACHINE_PIECE) >= DESTROYED_MACHINE_PIECE_NEEDED) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        } else {
-            final QuestState qs = getRandomPartyMemberState(killer, 3, npc);
-            if ((qs != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
-                final Player partyMember = qs.getPlayer();
-                if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) < ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
-                    collectItems(partyMember, ENCHANTED_GOLEM_FRAGMENT, 1);
-                }
-
-                if (getQuestItemsCount(partyMember, ENCHANTED_GOLEM_FRAGMENT) >= ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
-                    qs.setCond(4, true);
-                } else {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = "32643-11.html";
-                break;
-            }
-            case State.CREATED: {
-                final QuestState q237 = qs.getPlayer().getQuestState(Q00237_WindsOfChange.class.getSimpleName());
-                final QuestState q238 =
-                        qs.getPlayer().getQuestState(Q00238_SuccessFailureOfBusiness.class.getSimpleName());
-                if ((q238 != null) && q238.isCompleted()) {
-                    htmltext = "32643-12.html";
-                } else if ((q237 != null)
-                        && q237.isCompleted()
-                        && (player.getLevel() >= MIN_LEVEL)
-                        && hasQuestItems(player, SUPPORT_CERTIFICATE)) {
-                    htmltext = "32643-01.htm";
-                } else {
-                    htmltext = "32643-00.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = hasQuestItems(player, DESTROYED_MACHINE_PIECE) ? "32643-05.html" : "32643-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, DESTROYED_MACHINE_PIECE) >= DESTROYED_MACHINE_PIECE_NEEDED) {
-                            htmltext = "32643-06.html";
-                            takeItems(player, DESTROYED_MACHINE_PIECE, -1);
-                        }
-                        break;
-                    }
-                    case 3: {
-                        htmltext = hasQuestItems(player, ENCHANTED_GOLEM_FRAGMENT) ? "32643-08.html" : "32643-09.html";
-                        break;
-                    }
-                    case 4: {
-                        if (getQuestItemsCount(player, ENCHANTED_GOLEM_FRAGMENT) >= ENCHANTED_GOLEM_FRAGMENT_NEEDED) {
-                            htmltext = "32643-10.html";
-                            giveAdena(player, 283346, true);
-                            takeItems(player, SUPPORT_CERTIFICATE, 1);
-                            addExpAndSp(player, 1319736, 103553);
-                            qs.exitQuest(false, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                ReedFieldErrand.builder()
+                        .questId(239)
+                        .npc(ATHENIA)
+                        .certificate(SUPPORT_CERTIFICATE)
+                        .rival(Q00238_SuccessFailureOfBusiness.class)
+                        .machine(WASTE_LANDFILL_MACHINE)
+                        .piece(DESTROYED_MACHINE_PIECE)
+                        .spirits(List.of(SUPPRESSOR, EXTERMINATOR))
+                        .fragment(ENCHANTED_GOLEM_FRAGMENT)
+                        .noPieceYetPage("32643-04.html")
+                        .somePiecesPage("32643-05.html")
+                        .piecesBroughtPage("32643-06.html")
+                        .sentForFragmentsPage("32643-07.html")
+                        .noFragmentYetPage("32643-09.html")
+                        .someFragmentsPage("32643-08.html")
+                        .rewardPage("32643-10.html")
+                        .completedPage("32643-11.html")
+                        .rivalCompletedPage("32643-12.html")
+                        .build());
     }
 }

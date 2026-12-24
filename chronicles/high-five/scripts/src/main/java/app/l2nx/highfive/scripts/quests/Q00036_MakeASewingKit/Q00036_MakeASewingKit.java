@@ -19,18 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00036_MakeASewingKit;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Make a Sewing Kit (36)
  * @author malyelfik
  */
-public class Q00036_MakeASewingKit extends Quest {
+@RequiredArgsConstructor
+public final class Q00036_MakeASewingKit implements Script {
     // NPC
     private static final int FERRIS = 30847;
 
@@ -47,107 +53,64 @@ public class Q00036_MakeASewingKit extends Quest {
     private static final int MIN_LEVEL = 60;
     private static final int IRON_COUNT = 5;
     private static final int COUNT = 10;
+    private static final double CHANCE = 0.5;
 
-    public Q00036_MakeASewingKit() {
-        super(36);
-        addStartNpc(FERRIS);
-        addTalkId(FERRIS);
-        addKillId(ENCHANTED_IRON_GOLEM);
-        registerQuestItems(ENCHANTED_IRON);
-    }
+    private static final int COLLECT_IRON = 1;
+    private static final int BRING_IRON = 2;
+    private static final int BRING_MATERIALS = 3;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30847-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30847-06.html": {
-                if (getQuestItemsCount(player, ENCHANTED_IRON) < IRON_COUNT) {
-                    return getNoQuestMsg(player);
-                }
-
-                takeItems(player, ENCHANTED_IRON, -1);
-                qs.setCond(3, true);
-                break;
-            }
-            case "30847-09.html": {
-                if ((getQuestItemsCount(player, ARTISANS_FRAME) >= COUNT)
-                        && (getQuestItemsCount(player, ORIHARUKON) >= COUNT)) {
-                    takeItems(player, ARTISANS_FRAME, 10);
-                    takeItems(player, ORIHARUKON, 10);
-                    giveItems(player, SEWING_KIT, 1);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "30847-10.html";
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if ((qs != null) && getRandomBoolean()) {
-            final Player member = qs.getPlayer();
-            collectItems(member, ENCHANTED_IRON, 1);
-            if (getQuestItemsCount(member, ENCHANTED_IRON) >= IRON_COUNT) {
-                qs.setCond(2, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 36).items(ENCHANTED_IRON);
+
+        quest.start(FERRIS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30847-02.html")
+                .offer("30847-01.htm")
+                .accept("30847-03.htm");
+        quest.talk(FERRIS).atStep(COLLECT_IRON).open("30847-04.html");
+        quest.talk(FERRIS).atStep(BRING_IRON).open("30847-05.html");
+        quest.talk(FERRIS).atStep(BRING_MATERIALS).run(this::askForMaterials);
+        quest.link(FERRIS, "30847-06.html").atStep(BRING_IRON).run(this::takeIron);
+        quest.link(FERRIS, "30847-09.html").atStep(BRING_MATERIALS).run(this::makeKit);
+
+        quest.kill(ENCHANTED_IRON_GOLEM).atStep(COLLECT_IRON).byRandomMember().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), ENCHANTED_IRON, 1, IRON_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(BRING_IRON);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30847-01.htm" : "30847-02.html";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30847-04.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30847-05.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = ((getQuestItemsCount(player, ARTISANS_FRAME) >= COUNT)
-                                        && (getQuestItemsCount(player, ORIHARUKON) >= COUNT))
-                                ? "30847-07.html"
-                                : "30847-08.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void askForMaterials(QuestTalk talk) {
+        talk.open(hasMaterials(talk.player()) ? "30847-07.html" : "30847-08.html");
+    }
+
+    private void takeIron(QuestClick click) {
+        if (items.count(click.player(), ENCHANTED_IRON) < IRON_COUNT) {
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), ENCHANTED_IRON);
+        click.progress().advanceTo(BRING_MATERIALS);
+        click.open("30847-06.html");
+    }
+
+    private void makeKit(QuestClick click) {
+        if (!items.take(click.player(), List.of(Items.item(ARTISANS_FRAME, COUNT), Items.item(ORIHARUKON, COUNT)))) {
+            click.open("30847-10.html");
+            return;
+        }
+
+        items.give(click.player(), SEWING_KIT, 1);
+        click.progress().finish();
+        click.open("30847-09.html");
+    }
+
+    private boolean hasMaterials(Player player) {
+        return (items.count(player, ARTISANS_FRAME) >= COUNT) && (items.count(player, ORIHARUKON) >= COUNT);
     }
 }

@@ -19,25 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00379_FantasyWine;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fantasy Wine (379)
  * @author Adry_85
  */
-public class Q00379_FantasyWine extends Quest {
+@RequiredArgsConstructor
+public final class Q00379_FantasyWine implements Script {
     // NPC
     private static final int HARLAN = 30074;
 
     // Items
-    private static final ItemHolder LEAF_OF_EUCALYPTUS = new ItemHolder(5893, 80);
-    private static final ItemHolder STONE_OF_CHILL = new ItemHolder(5894, 100);
+    private static final int LEAF_OF_EUCALYPTUS = 5893;
+    private static final int STONE_OF_CHILL = 5894;
     private static final int OLD_WINE_15_YEAR = 5956;
     private static final int OLD_WINE_30_YEAR = 5957;
     private static final int OLD_WINE_60_YEAR = 5958;
@@ -48,95 +53,77 @@ public class Q00379_FantasyWine extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 20;
+    private static final int LEAVES = 80;
+    private static final int STONES = 100;
 
-    public Q00379_FantasyWine() {
-        super(379);
-        addStartNpc(HARLAN);
-        addTalkId(HARLAN);
-        addKillId(ENKU_ORC_CHAMPION, ENKU_ORC_SHAMAN);
-        registerQuestItems(LEAF_OF_EUCALYPTUS.getId(), STONE_OF_CHILL.getId());
-    }
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30074-02.htm":
-            case "30074-03.htm":
-            case "30074-05.html": {
-                htmltext = event;
-                break;
-            }
-            case "30074-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30074-11.html": {
-                if (hasAllItems(player, true, LEAF_OF_EUCALYPTUS, STONE_OF_CHILL)) {
-                    final int random = getRandom(10);
-                    final int item;
-                    if (random < 3) {
-                        item = OLD_WINE_15_YEAR;
-                        htmltext = event;
-                    } else if (random < 9) {
-                        item = OLD_WINE_30_YEAR;
-                        htmltext = "30074-12.html";
-                    } else {
-                        item = OLD_WINE_60_YEAR;
-                        htmltext = "30074-13.html";
-                    }
-
-                    giveItems(player, item, 1);
-                    takeAllItems(player, LEAF_OF_EUCALYPTUS, STONE_OF_CHILL);
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 379).items(LEAF_OF_EUCALYPTUS, STONE_OF_CHILL);
+
+        quest.start(HARLAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30074-06.html")
+                .offer("30074-01.htm")
+                .pages("30074-02.htm", "30074-03.htm", "30074-05.html")
+                .accept("30074-04.htm");
+        quest.talk(HARLAN).atAnyStep().run(this::report);
+        quest.link(HARLAN, "30074-11.html").atAnyStep().run(this::brew);
+
+        quest.kill(ENKU_ORC_CHAMPION).atAnyStep().byKiller().run(kill -> collect(kill, LEAF_OF_EUCALYPTUS, LEAVES));
+        quest.kill(ENKU_ORC_SHAMAN).atAnyStep().byKiller().run(kill -> collect(kill, STONE_OF_CHILL, STONES));
+    }
+
+    private void collect(QuestKill kill, int item, int limit) {
+        if (items.collect(kill.player(), kill.npc(), item, 1, limit)
+                && hasLeaves(kill.player())
+                && hasStones(kill.player())) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void report(QuestTalk talk) {
+        final boolean leaves = hasLeaves(talk.player());
+        final boolean stones = hasStones(talk.player());
+        if (leaves) {
+            talk.open(stones ? "30074-10.html" : "30074-08.html");
+        } else {
+            talk.open(stones ? "30074-09.html" : "30074-07.html");
+        }
+    }
+
+    private void brew(QuestClick click) {
+        if (!hasLeaves(click.player()) || !hasStones(click.player())) {
             return;
         }
 
-        final ItemHolder dropItem = ((npc.getId() == ENKU_ORC_CHAMPION) ? LEAF_OF_EUCALYPTUS : STONE_OF_CHILL);
-        if (giveItemRandomly(killer, npc, dropItem.getId(), 1, dropItem.getCount(), 1, true)
-                && hasAllItems(killer, true, LEAF_OF_EUCALYPTUS, STONE_OF_CHILL)) {
-            qs.setCond(2);
+        final int roll = ClockBridge.random().nextInt(10);
+        final int wine;
+        final String page;
+        if (roll < 3) {
+            wine = OLD_WINE_15_YEAR;
+            page = "30074-11.html";
+        } else if (roll < 9) {
+            wine = OLD_WINE_30_YEAR;
+            page = "30074-12.html";
+        } else {
+            wine = OLD_WINE_60_YEAR;
+            page = "30074-13.html";
         }
+
+        items.give(click.player(), wine, 1);
+        click.progress().finishRepeatable();
+        click.open(page);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30074-01.htm" : "30074-06.html";
-        } else if (qs.isStarted()) {
-            final boolean hasLeafOfEucalyptus = hasItem(player, LEAF_OF_EUCALYPTUS);
-            final boolean hasStoneOfChill = hasItem(player, STONE_OF_CHILL);
-            if (!hasLeafOfEucalyptus && !hasStoneOfChill) {
-                htmltext = "30074-07.html";
-            } else if (hasLeafOfEucalyptus && !hasStoneOfChill) {
-                htmltext = "30074-08.html";
-            } else if (!hasLeafOfEucalyptus) {
-                htmltext = "30074-09.html";
-            } else {
-                htmltext = "30074-10.html";
-            }
-        }
+    private boolean hasLeaves(Player player) {
+        return items.count(player, LEAF_OF_EUCALYPTUS) >= LEAVES;
+    }
 
-        return htmltext;
+    private boolean hasStones(Player player) {
+        return items.count(player, STONE_OF_CHILL) >= STONES;
     }
 }
