@@ -1025,7 +1025,8 @@ service GsLink {
   trip after a login restart. The authenticated login sessions of those accounts end then, so a login made while the
   link was down cannot take a second server for an account in game. The game server takes the snapshot on the thread
   that writes all its sends, so a state change or an `AccountLeft` published meanwhile follows `Register` on the new
-  stream instead of being lost. A stream that sends anything
+  stream instead of being lost. `Register` has no routes: the last `ReportRoute` of each account that entered meanwhile
+  follows `RegistrationResult` ([#665](https://github.com/l2nx/nx-l2/issues/665)), since a stream also opens towards a login server that is not there. A stream that sends anything
   else first, or nothing within `l2nx.login.game-server.registration-timeout` (10 s; its own setting, since the peer is
   a trusted game server, not a client), is cancelled. A registration with the hex id of a live stream is
   refused (`ALREADY_EXISTS`), so two processes started with the same hex id cannot evict each other in a loop; a dead
