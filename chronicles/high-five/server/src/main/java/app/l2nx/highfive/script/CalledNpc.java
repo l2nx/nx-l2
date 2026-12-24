@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 
@@ -20,9 +21,20 @@ public final class CalledNpc {
         callerId = caller.getObjectId();
     }
 
-    /** A dead one is not, though its body may still lie there. */
+    /**
+     * A dead one is until the scripts have answered its kill, seconds after the death: who asks in between would get a
+     * second one for the same step. Then it is not, though its body may still lie there.
+     */
     public boolean isThere() {
-        return (npc != null) && !npc.isDead() && !npc.isDecayed();
+        return (npc != null) && !npc.isDecayed() && (!npc.isDead() || isKillUntold());
+    }
+
+    private boolean isKillUntold() {
+        return (npc instanceof Attackable attackable) && attackable.isKillUntold();
+    }
+
+    Npc npc() {
+        return npc;
     }
 
     /** Whether this player was the last to call, also when the NPC is dead by now. */
