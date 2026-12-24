@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -202,11 +203,14 @@ public class CastleDungeon extends InstanceScript {
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey
-                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey
+                                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return null;
                 }
             }

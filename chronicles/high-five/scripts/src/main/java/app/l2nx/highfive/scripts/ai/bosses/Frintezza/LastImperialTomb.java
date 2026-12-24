@@ -54,6 +54,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CastCancelled;
@@ -726,27 +727,36 @@ public class LastImperialTomb extends InstanceScript {
             channel.collectMembers(members);
             for (Player channelMember : members) {
                 if (channelMember.getLevel() < 80) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
-                            .player(channelMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                                    .player(channelMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, channelMember, true)) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey
-                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .player(channelMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey
+                                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                                    .player(channelMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 final Long reentertime = InstanceManager.getInstance().getInstanceTime(channelMember, TEMPLATE_ID);
                 if (ClockBridge.wallMillis() < reentertime) {
-                    party.tell(MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
-                            .player(channelMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
+                                    .player(channelMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
             }
