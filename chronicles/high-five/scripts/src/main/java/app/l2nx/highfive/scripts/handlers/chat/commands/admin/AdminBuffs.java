@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -104,6 +105,11 @@ public class AdminBuffs implements IAdminCommandHandler {
                 }
 
                 activeChar.sendSysMessage("Admin buffing " + skill.getName() + " (" + skillId + "," + skillLevel + ")");
+                // It may give items or points, to the target or to whoever casts it.
+                ValueDeed.changes(activeChar);
+                if (target.controller() != null) {
+                    ValueDeed.changes(target.controller());
+                }
                 skill.applyEffects(activeChar, target);
                 return true;
             } catch (Exception e) {
@@ -537,5 +543,10 @@ public class AdminBuffs implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_buff");
     }
 }

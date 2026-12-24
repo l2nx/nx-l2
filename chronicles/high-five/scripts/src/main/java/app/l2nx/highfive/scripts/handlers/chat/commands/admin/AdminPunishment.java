@@ -520,7 +520,11 @@ public class AdminPunishment implements IAdminCommandHandler {
         }
 
         activeChar.sendSysMessage("Punishment " + type.name() + " have been applied to: " + affect + " " + name + "!");
-        GMAudit.logAction(activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
+        GMAudit.logAction(
+                activeChar.getName() + " [" + activeChar.getObjectId() + "]",
+                cmd,
+                affect.name(),
+                name + " " + type.name());
         onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
     }
 
@@ -533,7 +537,11 @@ public class AdminPunishment implements IAdminCommandHandler {
 
         PunishmentManager.getInstance().stopPunishment(key, affect, type);
         activeChar.sendSysMessage("Punishment " + type.name() + " have been stopped to: " + affect + " " + name + "!");
-        GMAudit.logAction(activeChar.getName() + " [" + activeChar.getObjectId() + "]", cmd, affect.name(), name);
+        GMAudit.logAction(
+                activeChar.getName() + " [" + activeChar.getObjectId() + "]",
+                cmd,
+                affect.name(),
+                name + " " + type.name());
         onCommand("admin_punishment info " + name + " " + affect.name(), activeChar);
     }
 

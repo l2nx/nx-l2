@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.util.GMAudit;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.StringTokenizer;
@@ -107,6 +108,7 @@ public class ChatAdmin implements IVoicedCommandHandler {
                             return false;
                         }
 
+                        writeDown(activeChar, command, player);
                         if (expirationTime > 0) {
                             activeChar.sendSysMessage("Player " + player.getName() + " chat banned until "
                                     + Instant.ofEpochMilli(expirationTime)
@@ -154,6 +156,7 @@ public class ChatAdmin implements IVoicedCommandHandler {
 
                         PunishmentManager.getInstance()
                                 .stopPunishment(objId, PunishmentAffect.CHARACTER, PunishmentType.CHAT_BAN);
+                        writeDown(activeChar, command, player);
                         activeChar.sendSysMessage("Player " + player.getName() + " chat unbanned.");
                         player.tell(ServerTextShown.builder(ScriptText.CHAT_UNBANNED_BY)
                                 .text(activeChar.getName())
@@ -168,6 +171,13 @@ public class ChatAdmin implements IVoicedCommandHandler {
         }
 
         return true;
+    }
+
+    private static void writeDown(Player moderator, String command, Player player) {
+        GMAudit.logAction(
+                moderator.getName() + " [" + moderator.getObjectId() + "]",
+                "." + command,
+                player.getName() + " [" + player.getObjectId() + "]");
     }
 
     @Override

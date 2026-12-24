@@ -221,7 +221,7 @@ and `systemctl stop` are not restarted.
 - **A Game Master's action is one line of `gmaudit`** (`GMAudit`): `name>action>target>parameters`, the parameters left
   out when there are none. It used to open and write a file per Game Master on the world loop for every action. Rejected: a file per Game Master through a `RoutingAppender`; the name
   is in the line, and one ordered file shows what several of them did together.
-- **A command that gives or takes values is always written to `gmvalues`** (`ValueDeed`,
+- **A command that gives or takes values is written to `gmvalues`** (`ValueDeed`,
   [#755](https://github.com/l2nx/nx-l2/issues/755)), whatever the setting `GMAudit` says. The handler lists these
   commands in `valueCommands()` and names the player where it changes them (`ValueDeed.changes`): what they hold is
   taken at that moment and again when the command is over (`Holdings`), and the difference is the line. Rejected:
@@ -231,6 +231,7 @@ and `systemctl stop` are not restarted.
   was refused leaves a line too. A crowd is never compared one by one, it is told by number and names: ten thousand
   snapshots in one pass would hold up the world. The channel has a queue of its own, so no other line can push these
   out. The scenes of the server play every such command, and ask a reason of every command that is not one.
+  What the log does not see is listed in the operations page: mostly what the game does later by its own rules.
 - **`server.log`** takes everything the console shows. Every file in `./log` is rolled daily and at 100 MB and
   compressed; compressed files older than 30 days are deleted, except those of `gmaudit` and `gmvalues`: what a Game Master did is
   asked about later than that, and the files are small.
