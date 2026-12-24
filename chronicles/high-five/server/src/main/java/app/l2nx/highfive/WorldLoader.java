@@ -137,7 +137,6 @@ import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
@@ -263,7 +262,6 @@ public class WorldLoader {
         PetDataTable.getInstance();
         CharSummonTable.getInstance().init();
         CaptchaManager.getInstance();
-        RebirthManager.getInstance().load();
 
         if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED) {
             log.info("PremiumManager: Premium system is enabled.");
