@@ -142,6 +142,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.BossZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
@@ -244,7 +245,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -381,10 +381,6 @@ public class Player extends Playable {
     private boolean hero = false;
 
     private boolean premiumStatus = false;
-
-    private boolean good = false;
-
-    private boolean evil = false;
 
     private Summon summon = null;
     private Decoy decoy = null;
@@ -620,16 +616,6 @@ public class Player extends Playable {
     public void setPremiumStatus(boolean premiumStatus) {
         WorldPartition.assertOwner();
         this.premiumStatus = premiumStatus;
-    }
-
-    public boolean isGood() {
-        WorldPartition.assertOwner();
-        return good;
-    }
-
-    public boolean isEvil() {
-        WorldPartition.assertOwner();
-        return evil;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -1781,14 +1767,6 @@ public class Player extends Playable {
     public CharacterEntity characterRow() {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
-        final Faction faction;
-        if (evil) {
-            faction = Faction.EVIL;
-        } else if (good) {
-            faction = Faction.GOOD;
-        } else {
-            faction = null;
-        }
 
         final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : Passengers.toSave(this));
         return CharacterEntity.builder()
@@ -1826,7 +1804,7 @@ public class Player extends Playable {
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
                 .noble(noble)
                 .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
-                .faction(faction)
+                .faction(FactionSides.of(this))
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
                 .expGainOff(ExperienceSwitch.isOff(this))
@@ -1911,10 +1889,8 @@ public class Player extends Playable {
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
         player.setNoble(character.noble());
 
-        if (character.faction() == Faction.GOOD) {
-            player.setGood();
-        } else if (character.faction() == Faction.EVIL) {
-            player.setEvil();
+        if (character.faction() != null) {
+            FactionSides.join(player, character.faction());
         }
 
         player.setClanJoinExpiryTime(epochMillisOrZero(character.clanJoinPenaltyEndsAt()));
@@ -3515,18 +3491,6 @@ public class Player extends Playable {
     public boolean hasCharmOfCourage() {
         WorldPartition.assertOwner();
         return hasCharmOfCourage;
-    }
-
-    public void setGood() {
-        WorldPartition.assertOwner();
-        good = true;
-        evil = false;
-    }
-
-    public void setEvil() {
-        WorldPartition.assertOwner();
-        good = false;
-        evil = true;
     }
 
     public boolean isAtWarWith(Creature target) {

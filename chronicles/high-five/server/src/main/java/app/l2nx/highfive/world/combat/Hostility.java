@@ -51,6 +51,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -224,8 +225,7 @@ public final class Hostility {
         if (inPvpZone) {
             return true;
         }
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && ((target.isGood() && controller.isEvil()) || (target.isEvil() && controller.isGood()))) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSides.areOpposed(target, controller)) {
             return true;
         }
         return isFlaggedOrKiller(target);
@@ -416,8 +416,10 @@ public final class Hostility {
             return false;
         }
         final Player player = other.controller();
-        return (player.isGood() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                || (player.isEvil() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
+        return (FactionSides.isGood(player)
+                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
+                || (FactionSides.isEvil(player)
+                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
     }
 
     private static Disposition dispositionOf(Creature creature) {
