@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 L2NX contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Finds the NPC strings of the High Five content that mean something else in the 557 client.
+"""Finds the NPC strings this server says that mean something else in the 557 client.
 
 Usage: npc-strings.py [--write] <the English NpcString table of the client, decoded to text>
 
@@ -21,9 +21,7 @@ STRINGS = HIGH_FIVE / "chat/NpcStringId.java"
 LIST = HIGH_FIVE / "network/protocol/p557/mapper/P557NpcStrings.java"
 ALIKE = 0.6
 
-ENTRY = re.compile(
-    r'@ClientString\(\s*id = ([\d_]+),\s*message =\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+)\)\s*public static NpcStringId\s'
-)
+ENTRY = re.compile(r'^    [A-Z][A-Z0-9_]*\(\s*([\d_]+),\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+)\)[,;]', re.M)
 LIST_BLOCK = re.compile(r'(Stream\.of\("""\n)(.*?)(\n\s*""")', re.S)
 
 
@@ -33,8 +31,9 @@ def high_five_strings():
         int(id_.replace("_", "")): re.sub(r"\\(.)", r"\1", "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', literals)).replace("\\n", " "))
         for id_, literals in ENTRY.findall(source)
     }
-    if len(strings) != source.count("@ClientString("):
-        sys.exit(f"Read {len(strings)} of {source.count('@ClientString(')} strings of {STRINGS.name}")
+    constants = len(re.findall(r"^    [A-Z][A-Z0-9_]*\(", source, re.M))
+    if len(strings) != constants:
+        sys.exit(f"Read {len(strings)} of {constants} strings of {STRINGS.name}")
     return strings
 
 

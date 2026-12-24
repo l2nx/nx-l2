@@ -20,10 +20,10 @@ What players, NPCs and the server say, who hears it, and how a GM listens in. Sl
 - **D2. A line is a text or a client string.** `NpcLine` is sealed: `Text(String)` and `Localized(NpcStringId,
   parameters)`. The client shows a localized line in its own language; the parameters fill `$s1`, `$s2`.
 - **D3. `NpcStringId` moves to the root of `chat`** and stays the key of a line. It lists the strings of the High Five
-  content, which scripts are written against, so it belongs to the chronicle, not to a protocol; the adapter of another
-  client maps the id to its own table.
-  - **Rejected: a domain key per line,** as `MessageKey` is for system messages. The table has 5,694 strings and the
-    code uses 593 of them; a second set of names would have no consumer.
+  content that scripts and data use, so it belongs to the chronicle, not to a protocol; the adapter of another
+  client maps the id to its own table. The client's table has about 5,900: the next one is added when something says it.
+  - **Rejected: a domain key per line,** as `MessageKey` is for system messages. A second set of names would have no
+    consumer.
 - **D4. The client localizes.** Every viewer gets the id, in one shared frame; the server replaces no string of the client ([008](008-network.md)).
 - **What a client of another protocol gets.** `NpcSpoke` carries the handle, the template and a line with its id, its
   parameters and, through `NpcStringId.getText`, the English text: an adapter whose client lacks the string sends the
