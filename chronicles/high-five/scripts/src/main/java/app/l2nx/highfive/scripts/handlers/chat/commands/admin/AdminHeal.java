@@ -30,6 +30,9 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork.Kind;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * This class handles following admin commands: - heal = restores HP/MP/CP on target, name or radius
@@ -72,15 +75,19 @@ public class AdminHeal implements IAdminCommandHandler {
             } else {
                 try {
                     final int radius = Integer.parseInt(player);
-                    World.forEachVisibleObject(activeChar, Creature.class, character -> {
-                        Health.fillHpMp(character);
-                        if (character.isPlayer()) {
-                            Health.setCp(character, character.getMaxCp());
-                            character.asPlayer().updateUserInfo();
-                        }
-                    });
-
-                    activeChar.sendSysMessage("Healed within " + radius + " unit radius.");
+                    final List<Creature> crowd = new ArrayList<>();
+                    World.forEachVisibleObject(activeChar, Creature.class, crowd::add);
+                    Crowd.<Creature>each(
+                            Kind.CROWD,
+                            crowd,
+                            character -> {
+                                Health.fillHpMp(character);
+                                if (character.isPlayer()) {
+                                    Health.setCp(character, character.getMaxCp());
+                                    character.asPlayer().updateUserInfo();
+                                }
+                            },
+                            () -> activeChar.sendSysMessage("Healed within " + radius + " unit radius."));
                     return;
                 } catch (NumberFormatException nbe) {
                 }

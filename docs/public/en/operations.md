@@ -416,7 +416,7 @@ What this log does not see:
 - what is bought in a shop that a command has opened;
 - what comes after the command by the rules of the game: the experience and the items of a killed monster, the effect of
   an item with a cast, the rewards of a siege or an event;
-- `//kill` with a radius: what each player loses, the pets, and that somebody named was not hurt after all;
+- `//kill` with a radius: what each player loses;
 - `//setfort`: the reputation, and the fort the clan gives up for it;
 - `//endolympiad`: who has become a hero, and whether the end that was asked for succeeded;
 - castles and halls: the circlets taken from the members of the former clan, and the adena that goes back to the bidders

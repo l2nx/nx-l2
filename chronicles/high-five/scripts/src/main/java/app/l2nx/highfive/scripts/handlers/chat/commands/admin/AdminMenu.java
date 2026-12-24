@@ -36,6 +36,8 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.partition.MassWork.Kind;
+import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -147,13 +149,20 @@ public class AdminMenu implements IAdminCommandHandler {
                     return true;
                 }
 
-                for (Player member : clan.getOnlineMembers(0)) {
-                    teleportCharacter(
-                            member, activeChar.getLocation(), activeChar, "Your clan is being teleported by an Admin.");
-                }
-
-                activeChar.sendSysMessage("You have teleported the clan \"" + clan.getName() + "\" ("
-                        + clan.getOnlineMembers(0).size() + " members).");
+                final List<Player> members = clan.getOnlineMembers(0);
+                final Location here = activeChar.getLocation();
+                Crowd.<Player>each(
+                        Kind.CROWD,
+                        members,
+                        member -> {
+                            if (member.isOnline()) {
+                                member.sendMessage("Your clan is being teleported by an Admin.");
+                                member.teleToLocation(here, true);
+                            }
+                        },
+                        () -> activeChar.sendSysMessage("You have teleported the clan \"" + clan.getName() + "\" ("
+                                + members.size() + " members)."));
+                showMainPage(activeChar);
             } catch (Exception e) {
                 log.warn("", e);
             }
