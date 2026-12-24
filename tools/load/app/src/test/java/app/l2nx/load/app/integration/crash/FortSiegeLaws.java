@@ -47,6 +47,7 @@ final class FortSiegeLaws {
     Commit accept(Commit commit) {
         final String beganBefore = beganAt;
         final String ownerBefore = owner;
+        final boolean hadBegun = begins > 0;
         final Set<String> ruinsBefore = Set.copyOf(ruins);
         final Set<String> headquartersBefore = Set.copyOf(headquarters);
         final Set<String> registeredBefore = Set.copyOf(registered);
@@ -79,7 +80,7 @@ final class FortSiegeLaws {
             }
         }
         // Where the stream begins the fortress has its owner already.
-        if ((begins > 0) && !over && !Objects.equals(owner, ownerBefore)) {
+        if (hadBegun && !over && !Objects.equals(owner, ownerBefore)) {
             broken(commit, "the owner became %s without the end of the siege".formatted(owner));
         }
         if ((ends > 0) && (date != null) && registered.stream().anyMatch(clansOfTheSiege::contains)) {
