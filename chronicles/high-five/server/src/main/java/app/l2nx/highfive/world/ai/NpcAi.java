@@ -30,6 +30,13 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class NpcAi {
+    private static final int DETERMINED = 999;
+
+    /** With hate that no blow of somebody else outweighs soon. */
+    public void attack(Npc npc, Creature target) {
+        attack(npc, target, DETERMINED);
+    }
+
     /** @param hate how much damage by others it takes to draw the NPC off */
     public void attack(Npc npc, Creature target, int hate) {
         hate(npc, target, hate);

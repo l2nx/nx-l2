@@ -2,3 +2,4 @@
 #Wed Dec 23 11:17:03 UTC 2026
 a\ repository\ lives\ in\ the\ repository\ package\ of\ its\ slice=aa26011f-44b3-4ed9-8674-dcb580eac375
 fields\ that\ are\ declared\ in\ classes\ that\ are\ scripts\ should\ keep\ what\ the\ constructor\ gave\ them,\ because\ a\ field\ of\ a\ script\ lives\ until\ the\ server\ restarts=8abf432f-53fe-4a88-b85d-d93e8a584239
+scripts\ implement\ the\ interface\ Script,\ those\ of\ the\ old\ API\ are\ converted\ and\ not\ joined\ by\ new\ ones=294c2a4e-dab4-4521-a742-9f5f13596693
