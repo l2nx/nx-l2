@@ -47,7 +47,6 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -268,13 +267,6 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             cha.setInvisible(true);
         }
 
-        final PlayerVariables vars = cha.getVariables();
-        final String restore = vars.getString(PlayerVariables.RESTORE_LOCATION, null);
-        if (restore != null) {
-            final String[] split = restore.split(";");
-            cha.setXYZ(Integer.parseInt(split[0]), Integer.parseInt(split[1]), Integer.parseInt(split[2]));
-            vars.remove(PlayerVariables.RESTORE_LOCATION);
-        }
         EntryPlace.settle(cha);
 
         cha.setClient(client);

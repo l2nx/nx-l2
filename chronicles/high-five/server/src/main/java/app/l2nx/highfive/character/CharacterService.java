@@ -28,12 +28,12 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,8 +109,7 @@ public class CharacterService {
             location = MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
         }
 
-        player.getVariables()
-                .set(PlayerVariables.RESTORE_LOCATION, location.getX() + ";" + location.getY() + ";" + location.getZ());
+        ReturnPlace.set(player, location);
         world.removePlayer(player.getObjectId());
     }
 
