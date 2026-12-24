@@ -43,7 +43,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
@@ -430,7 +429,6 @@ class CharacterLoaderTest {
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
                 List.of(),
-                mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),
                 mock(CharacterRelationRepository.class),
                 mock(CharacterPremiumItemRepository.class),

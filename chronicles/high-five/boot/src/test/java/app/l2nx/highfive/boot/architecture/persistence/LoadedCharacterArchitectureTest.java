@@ -15,7 +15,6 @@ import app.l2nx.highfive.repository.character.CharacterPremiumRepository;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterShortcutRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
@@ -58,8 +57,6 @@ class LoadedCharacterArchitectureTest {
                     "removeFromClan",
                     "clearClanJoinPenaltyByName",
                     "clearClanCreatePenaltyByName"),
-            CharacterVariableRepository.class,
-            Set.of("upsert"),
             CharacterPremiumRepository.class,
             Set.of("upsert"),
             CharacterSkillSaveRepository.class,

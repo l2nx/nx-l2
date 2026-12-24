@@ -143,7 +143,6 @@ public class CharacterLoader {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())

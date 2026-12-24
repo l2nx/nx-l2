@@ -812,13 +812,6 @@ CREATE TABLE character_script_values (
     PRIMARY KEY (character_id, script, name)
 );
 
-CREATE TABLE character_variables (
-    character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    name         text NOT NULL CHECK (name <> ''),
-    content      text CHECK (content <> ''),
-    PRIMARY KEY (character_id, name)
-) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
-
 CREATE TABLE character_recipes (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     -- Common recipes are shared by all classes and stored with class_index 0.

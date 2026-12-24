@@ -22,12 +22,10 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
@@ -71,7 +69,6 @@ public class StoredCharacterRepository {
     private final List<PlayerTable<?, ?>> tables;
     private final CharacterPremiumItemRepository premiumItems;
     private final CharacterItemReuseRepository itemReuses;
-    private final CharacterVariableRepository variables;
     private final CharacterSkillSaveRepository skillSaves;
     private final CharacterPremiumRepository characterPremiums;
     private final AccountVariableRepository accountVariables;
@@ -122,10 +119,6 @@ public class StoredCharacterRepository {
                 .friends(relations.findTargets(characterId, RelationType.FRIEND))
                 .blocked(relations.findTargets(characterId, RelationType.BLOCK))
                 .contacts(contactNames(characterId))
-                .variables(variables(
-                        variables.findAllByCharacterId(characterId),
-                        row -> row.id().name(),
-                        CharacterVariable::content))
                 .accountVariables(variables(
                         accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX),
                         row -> row.id().name(),

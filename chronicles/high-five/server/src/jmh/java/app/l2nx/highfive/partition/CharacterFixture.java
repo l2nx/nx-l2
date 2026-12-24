@@ -90,7 +90,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
@@ -371,14 +370,12 @@ final class CharacterFixture implements AutoCloseable {
         }
     }
 
-    // Item counts, a new variable, a quest step and a kill: the kind of rows a save window of play changes.
+    // Item counts, a quest step and a kill: the kind of rows a save window of play changes.
     private static void change(Player player) {
         final List<Item> held = player.getInventory().getItems().stream().toList();
         for (int i = 0; i < 6; i++) {
             held.get(i).setCount(held.get(i).getCount() + 1);
         }
-        player.getVariables().set("BENCH_A", 1);
-        player.getVariables().set("BENCH_B", 2);
         player.getQuestState("Q00000_Bench").setInternal("cond", "2");
         player.setPvpKills(player.getPvpKills() + 1);
     }
@@ -435,7 +432,6 @@ final class CharacterFixture implements AutoCloseable {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .accountVariables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
@@ -578,7 +574,6 @@ final class CharacterFixture implements AutoCloseable {
                 mock(CharacterSkillRepository.class),
                 mock(CharacterSkillSaveRepository.class),
                 List.of(QUEST_ROWS, REENTRY_ROWS, MACRO_ROWS),
-                mock(CharacterVariableRepository.class),
                 mock(CharacterContactRepository.class),
                 mock(CharacterRelationRepository.class),
                 mock(CharacterPremiumItemRepository.class),

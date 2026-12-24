@@ -783,17 +783,18 @@ Known fixes: `mobius@08b3c72d` (2018-05-19, crash-npe) — Fixed TrapInfo NPE. C
 
 ID: `character.variables` · Shared: **engine**
 
-Per-character key-value store (`character_variables`) for feature flags and counters.
+Per-character key-value store for feature flags and counters. nx-l2 has none: what a feature keeps has columns of its
+own, and what a script keeps is a number under the names of both (`character_script_values`).
 
 | Chronicle | Present | Builds (evidence)                                | Difference                                        |
 | --------- | ------- | ------------------------------------------------ | ------------------------------------------------- |
 | Interlude | yes     | mobius-il, mobius-c6                             | baseline                                          |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, lineage2ts | same (2 lines)                                    |
+| High Five | yes     | l2j-server, sunrise, eternity, lineage2ts        | same (2 lines); nx-l2: numbers of scripts only    |
 | Essence   | yes     | mobius-ess                                       | same store, many more predefined keys (+90 lines) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/PlayerVariables.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/CharacterValue.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/variables/PlayerVariables.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/variables/PlayerVariables.java`
 
