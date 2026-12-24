@@ -77,6 +77,7 @@ import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -107,6 +108,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -903,6 +905,13 @@ abstract class CombatScenes extends HighFiveServerTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("voyages"), file, actual);
             assertThat(byClient(actual)).isEqualTo(byClient(recorded("/voyages/" + file)));
+        }
+
+        @ParameterizedTest
+        @EnumSource(VehicleKind.class)
+        void teleport_shouldTakeThePassengerAlongOnlyWithTheShip(VehicleKind kind) {
+            onLoop(() -> RecordedFight.stage(
+                    context, StatScenario::player, 7, fight -> VoyageScenes.teleports(fight, kind)));
         }
 
         /** Random cases with one seed: what is left of everybody is what it was before the damage had one method. */
