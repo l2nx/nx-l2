@@ -233,6 +233,7 @@ import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -7480,37 +7481,188 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
-    /** It goes for whom its master hates most, and is not paid for the blows its master took. */
+    /** Whom a leader brings by the data comes back by the data, on a started server with its real files. */
     @Nested
     @Order(3)
     class MinionBornAgain {
-        private static final int MASTER = 20_545;
-        private static final int MINION = 20_546;
-        private static final int RESPAWN_MILLIS = 1_000;
+        private static final int PASSAGEWAY_CAPTAIN = 22_370;
+        private static final int PASSAGEWAY_GUARD = 22_371;
+        private static final Duration GUARD_RETURNS = Duration.ofMinutes(2);
+        /** Far from the recorded fights, which see every monster around them. */
+        private static final Location PLACE = new Location(-172_000, 40_000, 0);
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "a raid with the usual six minutes, 25001, 25002, 360",
+            "a raid with a time of its own, 29040, 29041, 30",
+            "an ordinary leader, 22370, 22371, 120",
+            "sooner than the body of the former is gone, 22163, 22165, 1",
+            "another time by the setting, 22423, 22424, 30"
+        })
+        void minion_shouldComeBackOnce_afterItsTime(String what, int leaderId, int minionId, int seconds) {
+            withTheLeader(leaderId, (fight, leader) -> {
+                final long all = ask(fight, () -> standing(leader, minionId));
+                fight.act(() -> fell(leader, minionId));
+                fight.play(Duration.ofSeconds(seconds).minusMillis(500));
+                fight.require("not before its time", () -> standing(leader, minionId) == (all - 1));
+                fight.play(Duration.ofSeconds(1));
+                fight.require("then it is back", () -> standing(leader, minionId) == all);
+                fight.require(
+                        "and its leader knows of no other",
+                        () -> leader.getMinionList().getSpawnedMinions().stream()
+                                .noneMatch(Monster::isDead));
+                fight.play(Duration.ofSeconds(seconds).multipliedBy(2).plusSeconds(10));
+                fight.require("once", () -> standing(leader, minionId) == all);
+            });
+        }
 
         @Test
-        void minion_shouldTakeTheHateOfItsMaster_withoutTheDamage() {
-            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, MASTER, fight -> {
+        void minion_shouldNeverComeBack_whenTheDataSayNothing() {
+            final int watchman = 22_320;
+            final int slave = 22_322;
+            withTheLeader(watchman, (fight, leader) -> {
+                fight.act(() -> fell(leader, slave));
+                fight.play(Duration.ofMinutes(30));
+                fight.require("its place stays empty", () -> standing(leader, slave) == 0);
+            });
+        }
+
+        @Test
+        void leader_shouldHaveNoMoreMinionsThanTheDataSay_whenItReturnsBeforeAFallenOne() {
+            withTheLeader(PASSAGEWAY_CAPTAIN, (fight, leader) -> {
                 fight.act(() -> {
-                    final Monster master = fight.monster("master", MASTER, 1);
+                    letItReturn(leader, 30);
+                    fell(leader, PASSAGEWAY_GUARD);
+                    leader.doDie(null);
+                });
+                fight.play(Duration.ofMinutes(1));
+                fight.require(
+                        "it returns with four", () -> !leader.isDead() && (standing(leader, PASSAGEWAY_GUARD) == 4));
+                fight.play(GUARD_RETURNS);
+                fight.require("and no fifth follows", () -> standing(leader, PASSAGEWAY_GUARD) == 4);
+            });
+        }
+
+        @Test
+        void minion_shouldNotBeReplaced_whenItIsRaised() {
+            withTheLeader(PASSAGEWAY_CAPTAIN, (fight, leader) -> {
+                final Monster fallen = ask(fight, () -> {
+                    final Monster minion =
+                            minions(leader, PASSAGEWAY_GUARD).findFirst().orElseThrow();
+                    minion.doDie(null);
+                    return minion;
+                });
+                fight.play(Duration.ofSeconds(3));
+                fight.act(() -> {
+                    DecayTaskManager.getInstance().cancel(fallen);
+                    fallen.doRevive();
+                });
+                fight.require("the leader has it again", () -> standing(leader, PASSAGEWAY_GUARD) == 4);
+                fight.play(GUARD_RETURNS);
+                fight.require("and nobody in its place", () -> standing(leader, PASSAGEWAY_GUARD) == 4);
+                fight.act(() -> fallen.doDie(null));
+                fight.play(GUARD_RETURNS.plusSeconds(1));
+                fight.require("it falls again, and one comes back", () -> standing(leader, PASSAGEWAY_GUARD) == 4);
+            });
+        }
+
+        /** The data say six minutes for her guards, her script knows better. */
+        @Test
+        void royalGuard_shouldComeBackAfterTheTimeOfTheScript() {
+            final int queenAnt = 29_001;
+            final int royalGuard = 29_005;
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Quest script = ScriptManager.getInstance().getScript("QueenAnt");
+                    script.cancelAllQuestTimers();
+                    World.getVisibleObjects().stream()
+                            .filter(object -> object.getId() == queenAnt)
+                            .toList()
+                            .forEach(queen -> ((Monster) queen).deleteMe());
+                    script.onEvent("queen_unlock", null, null);
+                });
+                final Monster queen = ask(fight, () -> World.getNpc(queenAnt).asMonster());
+                final long all = ask(fight, () -> standing(queen, royalGuard));
+                fight.act(() -> fell(queen, royalGuard));
+                fight.play(Duration.ofSeconds(279));
+                fight.require("not before 280 seconds", () -> standing(queen, royalGuard) == (all - 1));
+                fight.play(Duration.ofSeconds(42));
+                fight.require("within 320", () -> standing(queen, royalGuard) == all);
+                fight.play(Duration.ofMinutes(2));
+                fight.require("and once", () -> standing(queen, royalGuard) == all);
+            }));
+        }
+
+        @Test
+        void minion_shouldNotComeBack_toADeadLeader() {
+            withTheLeader(PASSAGEWAY_CAPTAIN, (fight, leader) -> {
+                fight.act(() -> {
+                    fell(leader, PASSAGEWAY_GUARD);
+                    leader.doDie(null);
+                    fell(leader, PASSAGEWAY_GUARD);
+                });
+                fight.play(GUARD_RETURNS.plusSeconds(5));
+                fight.require("two are left of four", () -> standing(leader, PASSAGEWAY_GUARD) == 2);
+            });
+        }
+
+        @Test
+        void minion_shouldNotComeBack_afterTheInstanceIsClosed() {
+            final int[] instance = new int[1];
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    instance[0] = InstanceManager.getInstance()
+                            .createDynamicInstance(0)
+                            .getId();
+                    final Monster leader = Quest.addSpawn(
+                                    PASSAGEWAY_CAPTAIN,
+                                    PLACE.getX(),
+                                    PLACE.getY(),
+                                    PLACE.getZ(),
+                                    0,
+                                    false,
+                                    0,
+                                    false,
+                                    instance[0])
+                            .asMonster();
+                    fell(leader, PASSAGEWAY_GUARD);
+                    InstanceManager.getInstance().destroyInstance(instance[0]);
+                });
+                fight.play(GUARD_RETURNS.plusSeconds(5));
+                fight.require(
+                        "nobody stands where the instance was",
+                        () -> World.getVisibleObjects().stream()
+                                .filter(object -> object.getId() == PASSAGEWAY_GUARD)
+                                .noneMatch(guard -> (guard.getInstanceId() == instance[0])
+                                        || ((Npc) guard).isInsideRadius2D(PLACE, 1_000)));
+            }));
+        }
+
+        /** It goes for whom its leader hates most, and is not paid for the blows its leader took. */
+        @Test
+        void minion_shouldTakeTheHateOfItsLeader_withoutTheDamage() {
+            final int highPriest = 22_163;
+            final int layperson = 22_165;
+            withTheLeader(highPriest, (fight, leader) -> {
+                fight.act(() -> {
                     final Monster hitter = fight.monster("hitter", 40);
                     final Monster taunter = fight.monster("taunter", 80);
-                    final Monster minion = fight.monster("minion", MINION, 20);
-                    List.of(master, hitter, taunter, minion).forEach(monster -> monster.disableCoreAI(true));
-                    master.getMinionList().onMinionSpawn(minion);
-                    master.addDamageHate(hitter, 900, 10);
-                    master.addDamageHate(taunter, 1, 50);
-                    minion.decayMe();
-                    master.getMinionList().onMinionDie(minion, RESPAWN_MILLIS);
+                    List.of(leader, hitter, taunter).forEach(monster -> monster.disableCoreAI(true));
+                    List.of(hitter, taunter).forEach(monster -> monster.teleToLocation(PLACE, 0, 0));
+                    fell(leader, layperson);
+                    leader.addDamageHate(hitter, 900, 10);
+                    leader.addDamageHate(taunter, 1, 50);
                 });
-
-                fight.play(Duration.ofMillis(2 * RESPAWN_MILLIS));
-
+                final Set<Monster> former =
+                        ask(fight, () -> Set.copyOf(minions(leader, layperson).toList()));
+                fight.play(Duration.ofMillis(1_100));
                 fight.act(() -> {
-                    final Monster minion = fight.creature("minion");
+                    final Monster minion = minions(leader, layperson)
+                            .filter(each -> !former.contains(each))
+                            .findFirst()
+                            .orElseThrow();
                     final Creature hitter = fight.creature("hitter");
                     final Creature taunter = fight.creature("taunter");
-                    assertThat(minion.isSpawned()).isTrue();
                     assertThat(List.of(
                                     minion.getAggroInfo(hitter).getHate(),
                                     minion.getAggroInfo(taunter).getHate()))
@@ -7521,7 +7673,49 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .containsOnly(0L);
                     assertThat(minion.getMostHated()).isSameAs(taunter);
                 });
+            });
+        }
+
+        private void withTheLeader(int leaderId, BiConsumer<RecordedFight, Monster> life) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Monster leader = ask(
+                        fight, () -> Quest.addSpawn(leaderId, PLACE, false, 0).asMonster());
+                try {
+                    life.accept(fight, leader);
+                } finally {
+                    fight.act(() -> {
+                        leader.getSpawn().stopRespawn();
+                        leader.deleteMe();
+                    });
+                    // Until the bodies are gone.
+                    fight.play(Duration.ofSeconds(10));
+                }
             }));
+        }
+
+        private static <T> T ask(RecordedFight fight, Supplier<T> question) {
+            final List<T> answer = new ArrayList<>(1);
+            fight.act(() -> answer.add(question.get()));
+            return answer.getFirst();
+        }
+
+        private static void letItReturn(Monster leader, int seconds) {
+            leader.getSpawn().setAmount(1);
+            leader.getSpawn().setRespawnDelay(seconds);
+            leader.getSpawn().startRespawn();
+        }
+
+        private static void fell(Monster leader, int minionId) {
+            minions(leader, minionId).findFirst().orElseThrow().doDie(null);
+        }
+
+        private static long standing(Monster leader, int minionId) {
+            return minions(leader, minionId).count();
+        }
+
+        private static Stream<Monster> minions(Monster leader, int minionId) {
+            return leader.getMinionList().getSpawnedMinions().stream()
+                    .filter(minion -> minion.isSpawned() && !minion.isDead() && (minion.getId() == minionId));
         }
     }
 
