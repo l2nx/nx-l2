@@ -197,6 +197,7 @@ public final class Q00218_TestimonyOfLife implements Script {
                 .offer("30460-03.htm")
                 .accept("ACCEPT", this::begin);
         quest.talk(MASTER_CARDIEN).atStep(MEET_ASTERIOS).open("30460-05.html");
+        quest.giveAgain(items, MASTER_CARDIEN, CARDIENS_LETTER, MEET_ASTERIOS);
         quest.talk(MASTER_CARDIEN)
                 .atStep(
                         MEET_THALIA,
@@ -255,6 +256,8 @@ public final class Q00218_TestimonyOfLife implements Script {
                 .open("30154-08.html");
         quest.talk(HIERARCH_ASTERIOS).atStep(BRING_THE_WATER).run(this::bringTheWater);
         quest.talk(HIERARCH_ASTERIOS).atStep(RETURN).open("30154-10.html");
+        quest.giveAgain(items, HIERARCH_ASTERIOS, HIERARCHS_LETTER, MEET_THALIA);
+        quest.giveAgain(items, HIERARCH_ASTERIOS, CAMOMILE_CHARM, RETURN);
     }
 
     private void registerThalia(QuestRegistration quest) {
@@ -276,6 +279,11 @@ public final class Q00218_TestimonyOfLife implements Script {
         quest.talk(THALIA).atStep(KILL_THE_UNICORN).open("30371-17.html");
         quest.talk(THALIA).atStep(BRING_THE_TEARS).run(this::bringTheTears);
         quest.talk(THALIA).atStep(BRING_THE_WATER).open("30371-19.html");
+        quest.giveAgain(items, THALIA, GRAIL_DIAGRAM, MEET_PUSHKIN);
+        quest.giveAgain(items, THALIA, THALIAS_1ST_LETTER, MEET_ARKENIA);
+        quest.giveAgain(items, THALIA, THALIAS_2ND_LETTER, MEET_ISAEL);
+        quest.giveAgain(items, THALIA, GRAIL_OF_PURITY, KILL_THE_UNICORN);
+        quest.giveAgain(items, THALIA, WATER_OF_LIFE, BRING_THE_WATER);
     }
 
     private void registerPushkin(QuestRegistration quest) {
@@ -294,6 +302,7 @@ public final class Q00218_TestimonyOfLife implements Script {
                 .atStep(HUNT_FOR_THE_CUP, BRING_THE_MATERIALS)
                 .run(this::waitForTheCup);
         quest.talk(BLACKSMITH_PUSHKIN).atStep(BRING_THE_CUP).open("30300-11.html");
+        quest.giveAgain(items, BLACKSMITH_PUSHKIN, PURE_MITHRIL_CUP, BRING_THE_CUP);
         quest.talk(BLACKSMITH_PUSHKIN)
                 .atStep(
                         MEET_THALIA,
@@ -324,6 +333,8 @@ public final class Q00218_TestimonyOfLife implements Script {
                 .open("30419-05.html");
         quest.talk(ARKENIA).atStep(BRING_THE_COPY).run(this::bringTheCopy);
         quest.talk(ARKENIA).atStep(BRING_THE_STARDUST).open("30419-07.html");
+        quest.giveAgain(items, ARKENIA, ARKENIAS_INSTRUCTIONS, MEET_ADONIUS);
+        quest.giveAgain(items, ARKENIA, STARDUST, BRING_THE_STARDUST);
         quest.talk(ARKENIA)
                 .atStep(
                         MEET_THALIA,
@@ -346,6 +357,7 @@ public final class Q00218_TestimonyOfLife implements Script {
         quest.link(PRIEST_ADONIUS, "30375-02.html").atStep(MEET_ADONIUS).run(this::promiseToHelpWithTheCopies);
         quest.talk(PRIEST_ADONIUS).atStep(HUNT_FOR_THE_COPY, FETCH_THE_COPY).run(this::helpWithTheCopies);
         quest.talk(PRIEST_ADONIUS).atStep(BRING_THE_COPY).open("30375-05.html");
+        quest.giveAgain(items, PRIEST_ADONIUS, ANDARIEL_SCRIPTURE_COPY, BRING_THE_COPY);
         quest.talk(PRIEST_ADONIUS)
                 .atStep(
                         MEET_THALIA,
@@ -371,10 +383,10 @@ public final class Q00218_TestimonyOfLife implements Script {
         quest.talk(ISAEL_SILVERSHADOW)
                 .atStep(HUNT_FOR_THE_SPEAR, BRING_THE_PIECES)
                 .run(this::bringThePieces);
-        quest.talk(ISAEL_SILVERSHADOW).atStep(BRING_THE_SPEAR).open("30655-05.html");
-        quest.talk(ISAEL_SILVERSHADOW)
-                .atStep(KILL_THE_UNICORN, BRING_THE_TEARS, BRING_THE_WATER)
-                .open("30655-06.html");
+        quest.talk(ISAEL_SILVERSHADOW).atStep(BRING_THE_SPEAR).run(talk -> askForTheSpear(talk, "30655-05.html"));
+        quest.giveAgain(items, ISAEL_SILVERSHADOW, ISAELS_LETTER, BRING_THE_SPEAR);
+        quest.talk(ISAEL_SILVERSHADOW).atStep(KILL_THE_UNICORN).run(talk -> askForTheSpear(talk, "30655-06.html"));
+        quest.talk(ISAEL_SILVERSHADOW).atStep(BRING_THE_TEARS, BRING_THE_WATER).open("30655-06.html");
     }
 
     /** Trophies the player has destroyed can be hunted for again, so each hunt goes on until they are handed over. */
@@ -406,6 +418,7 @@ public final class Q00218_TestimonyOfLife implements Script {
                 .byKiller()
                 .run(this::findAPiece);
         quest.kill(UNICORN_OF_EVA).atStep(KILL_THE_UNICORN).byKiller().run(this::collectTheTears);
+        quest.kill(UNICORN_OF_EVA).atStep(BRING_THE_TEARS).byKiller().run(this::replaceTheTears);
     }
 
     private void begin(QuestClick click) {
@@ -566,6 +579,20 @@ public final class Q00218_TestimonyOfLife implements Script {
         talk.open("30655-04.html");
     }
 
+    /** The spear can go to another character of the player, so it is not given again but put together anew. */
+    private void askForTheSpear(QuestTalk talk, String page) {
+        final Player player = talk.player();
+        if (items.owns(player, TALINS_SPEAR)) {
+            talk.open(page);
+            return;
+        }
+
+        items.takeAll(player, ISAELS_LETTER, GRAIL_OF_PURITY);
+        items.give(player, ISAELS_INSTRUCTIONS, 1);
+        talk.progress().advanceTo(HUNT_FOR_THE_SPEAR);
+        talk.open("30655-03.html");
+    }
+
     private void bringTheSpear(QuestTalk talk) {
         final Player player = talk.player();
         if (!items.has(player, TALINS_SPEAR) || !items.take(player, ISAELS_LETTER, 1)) {
@@ -583,6 +610,14 @@ public final class Q00218_TestimonyOfLife implements Script {
                 && takeOneOfEach(kill.player(), TALINS_SPEAR, GRAIL_OF_PURITY)) {
             items.give(kill.player(), TEARS_OF_UNICORN, 1);
             kill.progress().advanceTo(BRING_THE_TEARS);
+        }
+    }
+
+    /** The spear and the grail are gone with the first tears. */
+    private void replaceTheTears(QuestKill kill) {
+        if (!items.has(kill.player(), TEARS_OF_UNICORN)) {
+            items.give(kill.player(), TEARS_OF_UNICORN, 1);
+            quests.playMilestone(kill.player());
         }
     }
 
