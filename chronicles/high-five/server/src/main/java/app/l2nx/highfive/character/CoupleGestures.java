@@ -13,7 +13,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -157,7 +157,7 @@ public final class CoupleGestures {
         if (player.isInOlympiadMode()) {
             return MessageKey.C1_IS_PARTICIPATING_IN_THE_OLYMPIAD_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (SiegeSides.shownSiege(player) instanceof ClanHallSiegeEngine) {
+        if (SiegeSides.shownSiege(player) instanceof ClanHallSiege) {
             return MessageKey.C1_IS_PARTICIPATING_IN_A_HIDEOUT_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
         if (SiegeSides.takesPartHere(player)) {

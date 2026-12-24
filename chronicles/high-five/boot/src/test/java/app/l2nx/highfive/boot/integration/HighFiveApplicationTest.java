@@ -183,7 +183,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -3922,7 +3922,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** What is left of the siege is its rows: the clans with their War Decrees, and its begin. */
         @SuppressWarnings("unchecked")
         private static void restart(Duration afterTheBegin) {
-            final Class<?> type = siege().getClass();
+            final Class<?> type = script().getClass();
             final Map<Integer, Long> decrees =
                     (Map<Integer, Long>) ReflectionTestUtils.getField(type, "warDecreesCount");
             final Map<Integer, Long> stored = Map.copyOf(decrees);
@@ -3935,7 +3935,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             decrees.putAll(stored);
             ReflectionTestUtils.setField(
                     hall(), "siegeBeganAt", ClockBridge.wallClock().instant().minus(afterTheBegin));
-            siege().onActivate();
+            siege().load();
         }
 
         /** Its leader and four members, all of them in one party before the messenger. */
@@ -3973,7 +3973,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static String ask(RecordedFight fight, int npc, String event, String clan) {
-            final String page = siege().onEvent(event, World.getNpc(npc), leader(fight, clan));
+            final String page = script().onEvent(event, World.getNpc(npc), leader(fight, clan));
             party(fight, clan).forEach(Player::onTeleported);
             return page;
         }
@@ -4012,7 +4012,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static List<ItemHolder> lettersOfTheWord() {
-            final Object siege = siege();
+            final Object siege = script();
             final Object[] words = (Object[]) ReflectionTestUtils.getField(siege.getClass(), "WORLD_LIST");
             final int word = (int) ReflectionTestUtils.getField(siege.getClass(), "generated");
             return ReflectionTestUtils.invokeMethod(words[word], "getItems");
@@ -4024,11 +4024,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static SiegableHall hall() {
-            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiegeEngine.RAINBOW_SPRINGS);
+            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiege.RAINBOW_SPRINGS);
         }
 
-        private static ClanHallSiegeEngine siege() {
+        private static ClanHallSiege<?> siege() {
             return hall().getSiege();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("RainbowSpringsChateau");
         }
     }
 
@@ -4193,15 +4197,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> {
                 final Map<Integer, StoredSiegableHall> stored = new HashMap<>(
                         (Map<Integer, StoredSiegableHall>) ReflectionTestUtils.getField(halls[0], "stored"));
-                stored.put(ClanHallSiegeEngine.DEVASTATED_CASTLE, rows[0]);
+                stored.put(ClanHallSiege.DEVASTATED_CASTLE, rows[0]);
                 ReflectionTestUtils.setField(halls[0], "stored", stored);
-                final ClanHallSiegeEngine siege = siege();
+                final ClanHallSiege<?> siege = siege();
                 hall().setSiege(null);
                 ReflectionTestUtils.setField(
                         hall(),
                         "siegeBeganAt",
                         ClockBridge.wallClock().instant().minus(afterTheBegin));
-                siege.onActivate();
+                siege.load();
             });
             fight.play(Duration.ofSeconds(1));
         }
@@ -4248,10 +4252,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static SiegableHall hall() {
-            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiegeEngine.DEVASTATED_CASTLE);
+            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiege.DEVASTATED_CASTLE);
         }
 
-        private static ClanHallSiegeEngine siege() {
+        private static ClanHallSiege<?> siege() {
             return hall().getSiege();
         }
     }
@@ -4378,7 +4382,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .flagWarMembers(siege().flagWarMemberRows())
                     .rainbowSpringsAttackers(List.of())
                     .build();
-            final ClanHallSiegeEngine siege = siege();
+            final ClanHallSiege<?> siege = siege();
             siege.cancelSiegeTask();
             warriors().forEach(Npc::deleteMe);
             siege.clearAttackers();
@@ -4386,12 +4390,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
             hall().updateSiegeStatus(SiegeStatus.REGISTERING);
             final Map<Integer, StoredSiegableHall> stored =
                     new HashMap<>((Map<Integer, StoredSiegableHall>) ReflectionTestUtils.getField(halls, "stored"));
-            stored.put(ClanHallSiegeEngine.BANDIT_STRONGHOLD, rows);
+            stored.put(ClanHallSiege.BANDIT_STRONGHOLD, rows);
             ReflectionTestUtils.setField(halls, "stored", stored);
             hall().setSiege(null);
             ReflectionTestUtils.setField(
                     hall(), "siegeBeganAt", ClockBridge.wallClock().instant().minus(afterTheBegin));
-            siege.onActivate();
+            siege.load();
         }
 
         private static void found(RecordedFight fight, String name, UUID row) {
@@ -4416,7 +4420,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static String ask(RecordedFight fight, String event, String clan) {
-            return siege().onEvent(event, World.getNpc(MESSENGER), leader(fight, clan));
+            return script().onEvent(event, World.getNpc(MESSENGER), leader(fight, clan));
         }
 
         private static Player leader(RecordedFight fight, String clan) {
@@ -4463,11 +4467,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static SiegableHall hall() {
-            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiegeEngine.BANDIT_STRONGHOLD);
+            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiege.BANDIT_STRONGHOLD);
         }
 
-        private static ClanHallSiegeEngine siege() {
+        private static ClanHallSiege<?> siege() {
             return hall().getSiege();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("BanditStronghold");
         }
     }
 

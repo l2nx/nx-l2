@@ -392,7 +392,7 @@ public abstract class FlagWar extends ClanHallSiegeEngine {
             cancelSiege();
             return;
         }
-        hall.getZone().banishNonParticipants(this);
+        hall.getZone().banishNonParticipants(siege());
         MassWork.run(Kind.CROWD, () -> {
             if (!hall.isInSiege()) {
                 super.startSiege();

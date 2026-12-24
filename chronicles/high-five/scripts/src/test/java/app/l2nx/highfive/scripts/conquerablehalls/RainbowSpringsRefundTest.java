@@ -5,27 +5,29 @@
 package app.l2nx.highfive.scripts.conquerablehalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau.RainbowSpringsChateau;
 import java.lang.reflect.Field;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +39,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -79,13 +80,19 @@ class RainbowSpringsRefundTest {
         // Rainbow Springs looks its skills up when the class is loaded.
         try (MockedStatic<SkillData> skills = mockStatic(SkillData.class);
                 MockedStatic<ClanTable> clans = mockStatic(ClanTable.class);
+                MockedStatic<CHSiegeManager> sieges = mockStatic(CHSiegeManager.class);
+                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
+                MockedStatic<NpcData> npcs = mockStatic(NpcData.class);
                 HeldItems items = new HeldItems()) {
             skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
-            final RainbowSpringsChateau siege = mock(RainbowSpringsChateau.class, CALLS_REAL_METHODS);
-            hallOf(siege, hall);
             clans.when(ClanTable::getInstance).thenReturn(mock(ClanTable.class));
-            ReflectionTestUtils.setField(
-                    siege, "attackers", new HashMap<>(Map.of(CLAN_ID, new SiegeClan(CLAN_ID, SiegeClanType.ATTACKER))));
+            final CHSiegeManager halls = mock(CHSiegeManager.class);
+            when(halls.getSiegableHall(anyInt())).thenReturn(hall);
+            sieges.when(CHSiegeManager::getInstance).thenReturn(halls);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            npcs.when(NpcData::getInstance).thenReturn(mock(NpcData.class, RETURNS_DEEP_STUBS));
+            final RainbowSpringsChateau siege = WorldLoopExtension.callInPass(RainbowSpringsChateau::new);
+            WorldLoopExtension.runInPass(() -> siege.addAttacker(new SiegeClan(CLAN_ID, SiegeClanType.ATTACKER)));
             final Map<Integer, Long> decrees = decrees();
             decrees.put(CLAN_ID, 10L);
             items.template(WAR_DECREES, "is_stackable", true);
@@ -106,12 +113,6 @@ class RainbowSpringsRefundTest {
                         WorldPartition.writeBehind().isLinked(hallId));
             });
         }
-    }
-
-    private static void hallOf(RainbowSpringsChateau siege, SiegableHall hall) throws ReflectiveOperationException {
-        final Field field = ClanHallSiegeEngine.class.getDeclaredField("hall");
-        field.setAccessible(true);
-        field.set(siege, hall);
     }
 
     @SuppressWarnings("unchecked")

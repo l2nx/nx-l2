@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -38,7 +39,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
@@ -129,10 +130,10 @@ class RestartPointsTest {
         @Test
         void offer_shouldHoldTheFlagOfAClanHallSiege_whileItIsOn() {
             final SiegableHall hall = mock(SiegableHall.class);
-            final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
+            final ClanHallSiege<?> hallSiege = mock(ClanHallSiege.class);
             when(player.getClan()).thenReturn(clan);
             when(halls.getNearbyClanHall(player)).thenReturn(hall);
-            when(hall.getSiege()).thenReturn(hallSiege);
+            doReturn(hallSiege).when(hall).getSiege();
             when(hallSiege.checkIsAttacker(clan)).thenReturn(true);
             when(hall.isInSiege()).thenReturn(true);
             assertThat(offered()).doesNotContain(RestartPoint.SIEGE_HQ);

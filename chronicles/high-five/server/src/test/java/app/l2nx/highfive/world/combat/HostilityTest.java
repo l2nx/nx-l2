@@ -57,7 +57,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -690,7 +690,7 @@ class HostilityTest {
         void areOnOneSiegeSide_shouldGoByTheRegistration_atAClanHallDuringATerritoryWar() {
             both("clan", attackerClan, targetClan);
             Fact.TWO_TERRITORIES.set.accept(HostilityTest.this);
-            final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
+            final ClanHallSiege<?> hallSiege = mock(ClanHallSiege.class);
             when(hallSiege.checkIsAttacker(any(Clan.class))).thenReturn(true);
 
             assertThat(WorldLoopExtension.callInPass(() -> Hostility.areOnOneSiegeSide(attacker, target)))
