@@ -1040,6 +1040,19 @@ class LoadBotTest {
     @Nested
     class Failures {
         @Test
+        void lastFailedTarget_shouldBeTheOneTheSkillWasUsedOn_whenAnotherIsAttackedMeanwhile() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.USE_SKILL);
+            final LoadBot bot = harness.start(
+                    new ScriptedScenario(new Attack(77), new UseSkill(5), new Attack(78)), Duration.ofMillis(500));
+
+            harness.runFor(Duration.ofSeconds(2));
+
+            assertThat(bot.failedIntents(IntentKind.USE_SKILL)).isEqualTo(1);
+            assertThat(bot.lastFailedTarget()).isEqualTo(77);
+        }
+
+        @Test
         void failedIntents_shouldCountTimeoutsAndRejections() {
             final Harness harness = new Harness();
             harness.protocol.neverAcknowledge(IntentKind.ATTACK);
