@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.network.protocol.p557.mapper;
+
+import static org.mockito.Mockito.mock;
+
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.Hex;
+import io.netty.buffer.UnpooledByteBufAllocator;
+import java.util.List;
+
+/** What a client of this protocol gets for an event. */
+public final class P557Frames {
+    private static final P557Mappers MAPPERS = new P557Mappers(
+            List.of(), List.of(new CharacterMappers(), new ReplicationMappers(), new SkillMappers(null)));
+
+    private P557Frames() {}
+
+    public static String of(ViewEvent event) {
+        return Hex.of(MAPPERS.serialize(event, mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT));
+    }
+}

@@ -28,7 +28,7 @@ import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax;
+import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -66,7 +66,11 @@ public class HealOverTime extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if (effected.isPlayer() && (getTicks() > 0) && (skill.getAbnormalType() == AbnormalType.HP_RECOVER)) {
-            effected.sendPacket(new ExRegenMax(skill.getAbnormalTime(), getTicks(), power));
+            effected.tell(HpRecoveryShown.builder()
+                    .seconds(skill.getAbnormalTime())
+                    .interval(getTicks())
+                    .power(power)
+                    .build());
         }
     }
 }

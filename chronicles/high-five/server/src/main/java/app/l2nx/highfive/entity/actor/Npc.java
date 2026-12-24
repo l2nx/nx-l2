@@ -111,11 +111,11 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -1340,7 +1340,7 @@ public class Npc extends Creature {
         WorldPartition.assertOwner();
         if (value != displayEffect) {
             displayEffect = value;
-            broadcastPacket(new ExChangeNpcState(getObjectId(), value));
+            Replication.emit(this, new NpcStateChanged(getObjectId(), value));
         }
     }
 
