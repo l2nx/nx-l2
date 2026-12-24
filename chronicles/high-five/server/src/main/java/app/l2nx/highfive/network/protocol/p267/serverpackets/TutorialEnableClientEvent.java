@@ -26,15 +26,15 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class TutorialEnableClientEvent extends ServerPacket {
-    private int eventId = 0;
+    private final int events;
 
-    public TutorialEnableClientEvent(int event) {
-        eventId = event;
+    public TutorialEnableClientEvent(int events) {
+        this.events = events;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.TUTORIAL_ENABLE_CLIENT_EVENT.writeId(this, buffer);
-        buffer.writeInt(eventId);
+        buffer.writeInt(events);
     }
 }
