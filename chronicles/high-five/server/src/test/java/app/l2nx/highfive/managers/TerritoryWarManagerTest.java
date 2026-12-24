@@ -309,12 +309,10 @@ class TerritoryWarManagerTest {
 
             try (MockedStatic<CastleManager> castleManager = mockStatic(CastleManager.class);
                     MockedStatic<FortManager> fortManager = mockStatic(FortManager.class);
-                    MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
-                    MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
+                    MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class)) {
                 castleManager.when(CastleManager::getInstance).thenReturn(castles);
                 fortManager.when(FortManager::getInstance).thenReturn(forts);
                 scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
-                variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     manager.setHQForClan(clan, headquarters);
                     manager.endTerritoryWar();
@@ -406,11 +404,9 @@ class TerritoryWarManagerTest {
             final Clan next = mock(Clan.class);
 
             try (MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
-                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class);
-                    MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
+                    MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
                 scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
                 castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
-                variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
                 WorldLoopExtension.runInPass(() -> {
                     register();
                     openTheChannel();

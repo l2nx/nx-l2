@@ -27,7 +27,8 @@ import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.world.GlobalVariableRepository;
+import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -50,7 +51,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
-import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -181,8 +181,7 @@ class ScriptManagerTest {
         @MethodSource("swallowingScripts")
         void loadAllScripts_shouldFail_whenAScriptSwallowsTheRefusal(Runnable script) {
             Scheduling.swallowing = true;
-            WorldLoopExtension.runInPass(() -> new GlobalVariablesManager(
-                    mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class)));
+            ServerValuesFixture.startEmpty();
 
             final Throwable thrown = catchThrowable(() -> loadAll(script));
 
@@ -193,7 +192,7 @@ class ScriptManagerTest {
             return Stream.of(
                     Named.of("schedule", Scheduling::new),
                     Named.of("handler registration", RegisteringDirectly::new),
-                    Named.of("global variable write", WritingVariable::new));
+                    Named.of("write of a value of the server", WritingValue::new));
         }
 
         @Test
@@ -343,10 +342,10 @@ class ScriptManagerTest {
         }
     }
 
-    static class WritingVariable extends Script {
-        WritingVariable() {
+    static class WritingValue extends Script {
+        WritingValue() {
             try {
-                GlobalVariablesManager.getInstance().set("staged", 1);
+                ServerValue.named("Staged", "value").set(1);
             } catch (IllegalStateException e) {
             }
         }
