@@ -1060,15 +1060,6 @@ public class World {
         }
     }
 
-    public static void broadcastToSelfAndVisiblePlayers(WorldObject object, ServerPacket packet) {
-        WorldPartition.checkOwner();
-        // A send can close the session and take the player out of its region, so the recipients are collected first.
-        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
-            walkVisible(object, Player.class, true, UNBOUNDED, players, World::addMatch);
-            packet.sendToAll(players);
-        }
-    }
-
     /** To the player and those around it, and no farther: a flash too small to see from a distance. */
     public static <E extends ViewEvent & CrowdEvent> void emitInRange(Player player, E event, int range) {
         WorldPartition.checkOwner();

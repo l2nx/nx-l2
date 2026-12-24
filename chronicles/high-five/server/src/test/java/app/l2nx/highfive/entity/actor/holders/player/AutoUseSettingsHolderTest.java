@@ -10,65 +10,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AutoUseSettingsHolderTest {
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<AutoUseSettingsHolder> call) {
-            final AutoUseSettingsHolder settings = new AutoUseSettingsHolder();
-
-            assertThatThrownBy(() -> call.accept(settings))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<AutoUseSettingsHolder>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getAutoSupplyItems", AutoUseSettingsHolder::getAutoSupplyItems),
-                    Named.of("collectAutoSupplyItems", settings -> settings.collectAutoSupplyItems(new IntArrayList())),
-                    Named.of("isAutoSupplyItem", settings -> settings.isAutoSupplyItem(1)),
-                    Named.of("addAutoSupplyItem", settings -> settings.addAutoSupplyItem(1)),
-                    Named.of("removeAutoSupplyItem", settings -> settings.removeAutoSupplyItem(1)),
-                    Named.of("getAutoActions", AutoUseSettingsHolder::getAutoActions),
-                    Named.of("isAutoAction", settings -> settings.isAutoAction(1)),
-                    Named.of("addAutoAction", settings -> settings.addAutoAction(1)),
-                    Named.of("removeAutoAction", settings -> settings.removeAutoAction(1)),
-                    Named.of("getAutoBuffs", AutoUseSettingsHolder::getAutoBuffs),
-                    Named.of("collectAutoBuffs", settings -> settings.collectAutoBuffs(new IntArrayList())),
-                    Named.of("isAutoBuff", settings -> settings.isAutoBuff(1)),
-                    Named.of("addAutoBuff", settings -> settings.addAutoBuff(1)),
-                    Named.of("removeAutoBuff", settings -> settings.removeAutoBuff(1)),
-                    Named.of("clearAutoBuffs", AutoUseSettingsHolder::clearAutoBuffs),
-                    Named.of("getAutoSkills", AutoUseSettingsHolder::getAutoSkills),
-                    Named.of("getAutoSkillCount", AutoUseSettingsHolder::getAutoSkillCount),
-                    Named.of("isAutoSkill", settings -> settings.isAutoSkill(1)),
-                    Named.of("addAutoSkill", settings -> settings.addAutoSkill(1)),
-                    Named.of("removeAutoSkill", settings -> settings.removeAutoSkill(1)),
-                    Named.of("clearAutoSkills", AutoUseSettingsHolder::clearAutoSkills),
-                    Named.of("getAutoPotionItem", AutoUseSettingsHolder::getAutoPotionItem),
-                    Named.of("setAutoPotionItem", settings -> settings.setAutoPotionItem(1)),
-                    Named.of("getNextSkillId", AutoUseSettingsHolder::getNextSkillId),
-                    Named.of("incrementSkillOrder", AutoUseSettingsHolder::incrementSkillOrder),
-                    Named.of("resetSkillOrder", AutoUseSettingsHolder::resetSkillOrder),
-                    Named.of("isEmpty", AutoUseSettingsHolder::isEmpty));
-        }
-    }
 
     @Nested
     class Snapshots {

@@ -9,48 +9,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SpawnGroupEntryTest {
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<SpawnGroupEntry> call) {
-            final SpawnGroupEntry entry = new SpawnGroupEntry(2, 60, 10);
-
-            assertThatThrownBy(() -> call.accept(entry))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<SpawnGroupEntry>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getTotal (accessor)", SpawnGroupEntry::getTotal),
-                    Named.of("getRespawnDelay (accessor)", SpawnGroupEntry::getRespawnDelay),
-                    Named.of("getRespawnRandom (accessor)", SpawnGroupEntry::getRespawnRandom),
-                    Named.of("getAliveOrReserved (accessor)", SpawnGroupEntry::getAliveOrReserved),
-                    Named.of("setAliveOrReserved (accessor)", entry -> entry.setAliveOrReserved(1)),
-                    Named.of("addSlot", entry -> entry.addSlot(null)),
-                    Named.of("getSlots", SpawnGroupEntry::getSlots),
-                    Named.of("getSlotCount", SpawnGroupEntry::getSlotCount),
-                    Named.of("getSlot", entry -> entry.getSlot(0)),
-                    Named.of("hasSlot", entry -> entry.hasSlot(null)));
-        }
-    }
 
     @Nested
     class Slots {

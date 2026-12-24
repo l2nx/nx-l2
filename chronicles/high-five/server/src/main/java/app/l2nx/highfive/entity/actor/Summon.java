@@ -102,8 +102,6 @@ import org.apache.commons.lang3.ArrayUtils;
 public abstract class Summon extends Playable {
     private Player owner;
 
-    private int attackRange = 36;
-
     private boolean followStatus = true;
     private boolean previousFollowStatus = true;
     private static final int PLACES_TRIED = 10;
@@ -155,11 +153,6 @@ public abstract class Summon extends Playable {
     public void setOwner(Player owner) {
         WorldPartition.assertOwner();
         this.owner = owner;
-    }
-
-    public int getAttackRange() {
-        WorldPartition.assertOwner();
-        return attackRange;
     }
 
     @Override
@@ -496,11 +489,6 @@ public abstract class Summon extends Playable {
                 });
             }
         }
-    }
-
-    public void setAttackRange(int range) {
-        WorldPartition.assertOwner();
-        attackRange = (range < 36) ? 36 : range;
     }
 
     public void setFollowStatus(boolean value) {

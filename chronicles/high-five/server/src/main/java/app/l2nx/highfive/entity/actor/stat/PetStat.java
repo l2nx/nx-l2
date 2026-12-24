@@ -122,16 +122,6 @@ public class PetStat extends SummonStat {
         return (Pet) super.getActiveChar();
     }
 
-    public int getFeedBattle() {
-        WorldPartition.assertOwner();
-        return getActiveChar().getPetLevelData().getPetFeedBattle();
-    }
-
-    public int getFeedNormal() {
-        WorldPartition.assertOwner();
-        return getActiveChar().getPetLevelData().getPetFeedNormal();
-    }
-
     @Override
     public void setLevel(byte value) {
         WorldPartition.assertOwner();

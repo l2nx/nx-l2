@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.spawns;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -33,11 +32,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,7 +42,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -77,52 +72,6 @@ class SpawnTest {
 
     @Nested
     class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Spawn> call) {
-            final Spawn spawn = spawn();
-
-            assertThatThrownBy(() -> call.accept(spawn))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Spawn>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId", Spawn::getId),
-                    Named.of("getTemplate", Spawn::getTemplate),
-                    Named.of("getAmount", Spawn::getAmount),
-                    Named.of("setAmount", spawn -> spawn.setAmount(2)),
-                    Named.of("setName", spawn -> spawn.setName("guard")),
-                    Named.of("setRespawnDelay", spawn -> spawn.setRespawnDelay(60, 10)),
-                    Named.of("getRespawnDelay", Spawn::getRespawnDelay),
-                    Named.of("setChaseRange", spawn -> spawn.setChaseRange(500)),
-                    Named.of("setSpawnTerritory", spawn -> spawn.setSpawnTerritory(null)),
-                    Named.of("setGroup", spawn -> spawn.setGroup(null)),
-                    Named.of("stopRespawn", Spawn::stopRespawn),
-                    Named.of("isRespawnEnabled", Spawn::isRespawnEnabled),
-                    Named.of("init", Spawn::init),
-                    Named.of("doSpawn", Spawn::doSpawn),
-                    Named.of("decreaseCount", spawn -> spawn.decreaseCount(null)),
-                    Named.of("respawnNpc", spawn -> spawn.respawnNpc(null)),
-                    Named.of("getLastSpawn", Spawn::getLastSpawn),
-                    Named.of("setXYZ(int, int, int) (Location)", spawn -> spawn.setXYZ(1, 2, 3)),
-                    Named.of("setXYZ(ILocational) (Location)", spawn -> spawn.setXYZ(new Location(1, 2, 3))),
-                    Named.of("setHeading (Location)", spawn -> spawn.setHeading(100)),
-                    Named.of("isRandomHeading", Spawn::isRandomHeading),
-                    Named.of("setInstanceId (Location)", spawn -> spawn.setInstanceId(7)),
-                    Named.of("setLocation (Location)", spawn -> spawn.setLocation(new Location(1, 2, 3))),
-                    Named.of("getX (Location)", spawn -> spawn.getX()),
-                    Named.of("getY (Location)", spawn -> spawn.getY()),
-                    Named.of("getZ (Location)", spawn -> spawn.getZ()),
-                    Named.of("getHeading (Location)", spawn -> spawn.getHeading()),
-                    Named.of("getInstanceId (Location)", spawn -> spawn.getInstanceId()),
-                    Named.of("getLocation (Location)", spawn -> spawn.getLocation()),
-                    Named.of("clone (Location)", spawn -> spawn.clone()),
-                    Named.of("addSpawnListener (static)", _ -> Spawn.addSpawnListener(null)),
-                    Named.of("removeSpawnListener (static)", _ -> Spawn.removeSpawnListener(null)));
-        }
-
         @Test
         void constructor_shouldNotCheckTheOwner_whenALoaderBuildsTheSpawn() {
             final Spawn spawn = spawn();

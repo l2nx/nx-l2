@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.residences;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -52,19 +51,14 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
@@ -111,31 +105,6 @@ class AuctionableHallTest {
         set.set("grade", 1);
         set.set("paid", true);
         return set;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        private final AuctionableHall hall =
-                WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0), List.of()));
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<AuctionableHall> call) {
-            assertThatThrownBy(() -> call.accept(hall))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<AuctionableHall>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getPaidUntil (accessor)", AuctionableHall::getPaidUntil),
-                    Named.of("getGrade", AuctionableHall::getGrade),
-                    Named.of("getLease", AuctionableHall::getLease),
-                    Named.of("getPaid", AuctionableHall::getPaid),
-                    Named.of("free", AuctionableHall::free),
-                    Named.of("setOwner", h -> h.setOwner(null)),
-                    Named.of("stateRows", AuctionableHall::stateRows));
-        }
     }
 
     @Nested

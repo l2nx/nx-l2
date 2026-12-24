@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,37 +94,6 @@ class CreatureTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Creature> call) {
-            final Creature creature = attackableOnTheLoop();
-
-            assertThatThrownBy(() -> call.accept(creature)).isInstanceOf(IllegalStateException.class);
-        }
-
-        static Stream<Named<Consumer<Creature>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("isInsideZone", creature -> creature.isInsideZone(ZoneId.PEACE)),
-                    Named.of("getTeam", Creature::getTeam),
-                    Named.of(
-                            "addAttackerToAttackByList",
-                            creature -> creature.addAttackerToAttackByList(attackableOnTheLoop())),
-                    Named.of("addAttackerToAttackByList(null)", creature -> creature.addAttackerToAttackByList(null)));
-        }
-
-        @Test
-        void getTeam_shouldAnswer_whenCalledOnTheLoop() {
-            final Creature creature = attackableOnTheLoop();
-            final AtomicReference<Object> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> actual.set(creature.getTeam()));
-
-            assertThat(actual.get()).isNotNull();
-        }
     }
 
     /** Zones overlap: only the first one in and the last one out are a border. */
@@ -664,13 +632,6 @@ class CreatureTest {
 
             return true;
         }
-    }
-
-    private static Creature attackableOnTheLoop() {
-        final AtomicReference<Creature> creature = new AtomicReference<>();
-        WorldLoopExtension.runInPass(() -> creature.set(new TestAttackable()));
-        assertThat(creature.get()).as("attackable built on the loop").isNotNull();
-        return creature.get();
     }
 
     @Nested

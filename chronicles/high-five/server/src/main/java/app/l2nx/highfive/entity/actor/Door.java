@@ -51,11 +51,8 @@ import app.l2nx.highfive.siege.Gates;
 
 @SingleWriter
 public final class Door extends Damageable implements DamageRule {
-    public static final byte OPEN_BY_CLICK = 1;
     public static final byte OPEN_BY_TIME = 2;
-    public static final byte OPEN_BY_ITEM = 4;
     public static final byte OPEN_BY_SKILL = 8;
-    public static final byte OPEN_BY_CYCLE = 16;
 
     private final DoorTemplate template;
     /** What the lord of the castle has paid for: so many times the health. */
@@ -140,24 +137,9 @@ public final class Door extends Damageable implements DamageRule {
         return (getTemplate().getOpenType() & OPEN_BY_SKILL) == OPEN_BY_SKILL;
     }
 
-    public boolean isOpenableByItem() {
-        WorldPartition.assertOwner();
-        return (getTemplate().getOpenType() & OPEN_BY_ITEM) == OPEN_BY_ITEM;
-    }
-
-    public boolean isOpenableByClick() {
-        WorldPartition.assertOwner();
-        return (getTemplate().getOpenType() & OPEN_BY_CLICK) == OPEN_BY_CLICK;
-    }
-
     public boolean isOpenableByTime() {
         WorldPartition.assertOwner();
         return (getTemplate().getOpenType() & OPEN_BY_TIME) == OPEN_BY_TIME;
-    }
-
-    public boolean isOpenableByCycle() {
-        WorldPartition.assertOwner();
-        return (getTemplate().getOpenType() & OPEN_BY_CYCLE) == OPEN_BY_CYCLE;
     }
 
     @Override
@@ -298,11 +280,6 @@ public final class Door extends Damageable implements DamageRule {
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
         Replication.markChanged(this, StateChange.APPEARANCE);
-    }
-
-    public String getDoorName() {
-        WorldPartition.assertOwner();
-        return getTemplate().getName();
     }
 
     public int getX(int i) {

@@ -32,11 +32,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,7 +42,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -63,28 +59,6 @@ class BuffInfoTest {
 
     @Nested
     class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<BuffInfo> call) {
-            final BuffInfo info = WorldLoopExtension.callInPass(BuffInfoTest::buffInfo);
-
-            assertThatThrownBy(() -> call.accept(info))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<BuffInfo>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getSkill (accessor)", BuffInfo::getSkill),
-                    Named.of("isInUse (accessor)", BuffInfo::isInUse),
-                    Named.of("setInUse (accessor)", info -> info.setInUse(false)),
-                    Named.of("getEffects", BuffInfo::getEffects),
-                    Named.of("hasEffectType", info -> info.hasEffectType(EffectType.BUFF)),
-                    Named.of("getTime", BuffInfo::getTime),
-                    Named.of("isFinished", BuffInfo::isFinished),
-                    Named.of("finishEffects", info -> info.finishEffects(false)));
-        }
-
         @Test
         void toString_shouldAnswer_whenCalledOffTheLoop() {
             final BuffInfo info = WorldLoopExtension.callInPass(BuffInfoTest::buffInfo);

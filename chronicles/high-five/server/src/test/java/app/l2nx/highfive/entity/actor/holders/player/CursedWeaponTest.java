@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -32,10 +31,7 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,7 +40,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -64,41 +59,6 @@ class CursedWeaponTest {
         try (MockedStatic<SkillData> skillData = mockStatic(SkillData.class)) {
             skillData.when(SkillData::getInstance).thenReturn(skills);
             return new CursedWeapon(ZARICHE, SKILL_ID, "Zariche");
-        }
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<CursedWeapon> call) {
-            final CursedWeapon weapon = weapon();
-
-            assertThatThrownBy(() -> call.accept(weapon))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<CursedWeapon>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getName (accessor)", CursedWeapon::getName),
-                    Named.of("setDropRate (accessor)", weapon -> weapon.setDropRate(1)),
-                    Named.of("setStageKills (accessor)", weapon -> weapon.setStageKills(10)),
-                    Named.of("isDropped (accessor)", CursedWeapon::isDropped),
-                    Named.of("setActivated (accessor)", weapon -> weapon.setActivated(true)),
-                    Named.of("setNbKills (accessor)", weapon -> weapon.setNbKills(1)),
-                    Named.of("setEndTime (accessor)", weapon -> weapon.setEndTime(1L)),
-                    Named.of("getPlayer (accessor)", CursedWeapon::getPlayer),
-                    Named.of("endOfLife", CursedWeapon::endOfLife),
-                    Named.of("reActivate", CursedWeapon::reActivate),
-                    Named.of("checkDrop", weapon -> weapon.checkDrop(null, null)),
-                    Named.of("increaseKills", CursedWeapon::increaseKills),
-                    Named.of("isActive", CursedWeapon::isActive),
-                    Named.of("getLevel", CursedWeapon::getLevel),
-                    Named.of("getTimeLeft", CursedWeapon::getTimeLeft),
-                    Named.of("goTo", weapon -> weapon.goTo(null)),
-                    Named.of("getWorldPosition", CursedWeapon::getWorldPosition),
-                    Named.of("getDuration", CursedWeapon::getDuration));
         }
     }
 

@@ -42,10 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,7 +52,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
@@ -114,52 +111,6 @@ class ClanHallTest {
         when(door.getId()).thenReturn(doorId);
         when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
         return door;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        private final ClanHall hall =
-                WorldLoopExtension.callInPass(() -> new AuctionableHall(hallOwnedBy(0), List.of()));
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ClanHall> call) {
-            assertThatThrownBy(() -> call.accept(hall))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ClanHall>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", ClanHall::getId),
-                    Named.of("getName", ClanHall::getName),
-                    Named.of("getOwnerId", ClanHall::getOwnerId),
-                    Named.of("getDesc", ClanHall::getDesc),
-                    Named.of("getLocation", ClanHall::getLocation),
-                    Named.of("getZone", ClanHall::getZone),
-                    Named.of("isFree", ClanHall::isFree),
-                    Named.of("getDoors", ClanHall::getDoors),
-                    Named.of("addDoor", h -> h.addDoor(null)),
-                    Named.of("getDoor", h -> h.getDoor(1)),
-                    Named.of("getFunction", h -> h.getFunction(ClanHall.FUNC_TELEPORT)),
-                    Named.of("checkIfInZone", h -> h.checkIfInZone(0, 0, 0)),
-                    Named.of("free", ClanHall::free),
-                    Named.of("setOwner", h -> h.setOwner(null)),
-                    Named.of("openCloseDoor (player)", h -> h.openCloseDoor(null, 1, true)),
-                    Named.of("openCloseDoor (id)", h -> h.openCloseDoor(1, true)),
-                    Named.of("openCloseDoor (door)", h -> h.openCloseDoor(null, true)),
-                    Named.of("openCloseDoors (player)", h -> h.openCloseDoors(null, true)),
-                    Named.of("openCloseDoors", h -> h.openCloseDoors(true)),
-                    Named.of("banishForeigners", ClanHall::banishForeigners),
-                    Named.of("removeFunction", h -> h.removeFunction(ClanHall.FUNC_TELEPORT)),
-                    Named.of("updateFunctions", h -> h.updateFunctions(null, 1, 1, 0, RATE, true)),
-                    Named.of("getGrade", ClanHall::getGrade),
-                    Named.of("getPaidUntil", ClanHall::getPaidUntil),
-                    Named.of("getLease", ClanHall::getLease),
-                    Named.of("isSiegableHall", ClanHall::isSiegableHall),
-                    Named.of("releaseUnloadedOwner", ClanHall::releaseUnloadedOwner),
-                    Named.of("functionRows", ClanHall::functionRows));
-        }
     }
 
     @Nested

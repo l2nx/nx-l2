@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.item.auction;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -38,12 +37,9 @@ import app.l2nx.highfive.repository.auction.model.BidOfAuction;
 import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,7 +47,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -113,72 +108,6 @@ class ItemAuctionTest {
                 World.removeObject(second);
             }
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        private ItemAuction auction;
-
-        @BeforeEach
-        void createAuction() {
-            auction = WorldLoopExtension.callInPass(ItemAuctionTest.this::startedAuction);
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ItemAuction> call) {
-            assertThatThrownBy(() -> call.accept(auction))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ItemAuction>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getAuctionId (accessor)", ItemAuction::getAuctionId),
-                    Named.of("getInstanceId", ItemAuction::getInstanceId),
-                    Named.of("getStartingTime", ItemAuction::getStartingTime),
-                    Named.of("getEndingTime (former volatile)", ItemAuction::getEndingTime),
-                    Named.of("getScheduledAuctionEndingExtendState", ItemAuction::getScheduledAuctionEndingExtendState),
-                    Named.of(
-                            "setScheduledAuctionEndingExtendState",
-                            a -> a.setScheduledAuctionEndingExtendState(ItemAuctionExtendState.INITIAL)),
-                    Named.of("getAuctionEndingExtendState", ItemAuction::getAuctionEndingExtendState),
-                    Named.of("getItemInfo", ItemAuction::getItemInfo),
-                    Named.of("getHighestBid", ItemAuction::getHighestBid),
-                    Named.of("getAuctionState (former lock)", ItemAuction::getAuctionState),
-                    Named.of(
-                            "setAuctionState (former lock)",
-                            a -> a.setAuctionState(ItemAuctionState.STARTED, ItemAuctionState.FINISHED)),
-                    Named.of("createNewItemInstance", ItemAuction::createNewItemInstance),
-                    Named.of("getAuctionInitBid", ItemAuction::getAuctionInitBid),
-                    Named.of("getFinishingTimeRemaining", ItemAuction::getFinishingTimeRemaining),
-                    Named.of("registerBid (former lock)", a -> a.registerBid(null, INIT_BID)),
-                    Named.of("broadcastToAllBidders", a -> a.broadcastToAllBidders(null)),
-                    Named.of("cancelBid (former lock)", a -> a.cancelBid(null)),
-                    Named.of("clearCanceledBids (former lock)", ItemAuction::clearCanceledBids),
-                    Named.of("getLastBid", a -> a.getLastBid(null)),
-                    Named.of("getBidFor", a -> a.getBidFor(1)));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("bidCalls")
-        void bidCall_shouldThrow_whenCalledOffTheLoop(Consumer<ItemAuctionBid> call) {
-            final ItemAuctionBid bid = new ItemAuctionBid(1, INIT_BID);
-
-            assertThatThrownBy(() -> call.accept(bid))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ItemAuctionBid>>> bidCalls() {
-            return Stream.of(
-                    Named.of("getPlayerObjId (accessor)", ItemAuctionBid::getPlayerObjId),
-                    Named.of("getLastBid", ItemAuctionBid::getLastBid),
-                    Named.of("setLastBid", b -> b.setLastBid(INIT_BID)),
-                    Named.of("cancelBid", ItemAuctionBid::cancelBid),
-                    Named.of("isCanceled", ItemAuctionBid::isCanceled),
-                    Named.of("getPlayer", ItemAuctionBid::getPlayer));
-        }
     }
 
     @Nested

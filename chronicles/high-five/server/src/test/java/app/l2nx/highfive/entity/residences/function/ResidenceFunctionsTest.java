@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.residences.function;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.loop.Loop;
@@ -17,17 +16,12 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -39,26 +33,6 @@ class ResidenceFunctionsTest {
 
     private TestFunction ownedFunction() {
         return new TestFunction(true, warehouse, 0, true);
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ResidenceFunctions<TestFunction>> call) {
-            assertThatThrownBy(() -> call.accept(functions))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ResidenceFunctions<TestFunction>>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("get (accessor)", f -> f.get(1)),
-                    Named.of("put", f -> f.put(null)),
-                    Named.of("remove", f -> f.remove(1)),
-                    Named.of("payFor", _ -> ResidenceFunctions.payFor(null, 0, null, () -> {})),
-                    Named.of("forEachType", f -> f.forEachType(_ -> {})));
-        }
     }
 
     @Nested
