@@ -2021,11 +2021,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 gather(fight);
                 try {
                     fight.act(() -> {
-                        assertThat(enter(fight, "late")).as("alone").isEqualTo("32109-01.html");
-                        assertThat(enter(fight, "mate")).as("a member").isEqualTo("32109-03.html");
-                        assertThat(enter(fight, "hero")).as("without gazkh").isEqualTo("32109-02.html");
-                        fight.give(hero(fight), GAZKH, 2);
+                        enter(fight, "late");
+                        enter(fight, "mate");
+                        enter(fight, "hero");
                     });
+                    fight.require(
+                            "nobody enters alone, at the word of a member or without gazkh",
+                            () -> Stream.of("late", "mate", "hero").noneMatch(name -> isInside(fight, name)));
+                    fight.act(() -> fight.give(hero(fight), GAZKH, 2));
                     awaitTheFirst(fight);
                     slay(fight, VELOCIRAPTOR);
                     fight.require("one of them falls", () -> standing(VELOCIRAPTOR) == 2);
@@ -2037,9 +2040,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("with the beasts", () -> beasts() == 0);
 
                     awaitTheFirst(fight);
-                    fight.act(() -> assertThat(enter(fight, "hero"))
-                            .as("during the fight")
-                            .isEqualTo("32109-05.html"));
+                    fight.act(() -> {
+                        final Party alone = new Party(fight.creature("late"), PartyDistributionType.FINDERS_KEEPERS);
+                        fight.<Player>creature("late").setParty(alone);
+                        fight.give(fight.creature("late"), GAZKH, 1);
+                        enter(fight, "late");
+                    });
+                    fight.require("nobody enters during the fight", () -> !isInside(fight, "late"));
                     slay(fight, VELOCIRAPTOR);
                     slay(fight, VELOCIRAPTOR);
                     fight.require("two do not call the next", () -> standing(PTEROSAUR) == 0);
@@ -2058,10 +2065,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     slay(fight, SAILREN);
                     fight.require("it is slain, and a cube leads out", () -> standing(CUBE) == 1);
                     fight.act(() -> {
-                        assertThat(enter(fight, "hero")).as("after its death").isEqualTo("32109-04.html");
-                        script().onEvent("EXIT", one(CUBE), fight.creature("mate"));
+                        enter(fight, "late");
+                        click("EXIT", fight.creature("mate"), one(CUBE));
                         arrive(fight);
                     });
+                    fight.require("nobody enters after its death", () -> !isInside(fight, "late"));
                     fight.require("who wants to go", () -> !isInside(fight, "mate"));
                     fight.require("and nobody else", () -> isInside(fight, "hero"));
                     fight.play(Duration.ofMinutes(5));
@@ -2113,8 +2121,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void gather(RecordedFight fight) {
             fight.act(() -> {
-                script().cancelAllQuestTimers();
-                script().onEvent("CLEAR_STATUS", null, null);
+                // The clock begins anew with each scene, and the one before may have killed it.
+                ServerValue.named("Sailren", "comesAt").set(0);
                 for (String name : List.of("hero", "mate", "late")) {
                     fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true);
                 }
@@ -2125,16 +2133,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static void leave(RecordedFight fight) {
-            fight.act(() -> {
-                script().cancelAllQuestTimers();
-                script().onEvent("TIME_OUT", null, null);
-                RAID.forEach(name -> forget(fight.creature(name)));
-            });
+            // A raid that goes on would keep the lair shut for good: its time stands still with the scene.
+            fight.play(Duration.ofMinutes(13));
+            fight.act(() -> RAID.forEach(name -> forget(fight.creature(name))));
         }
 
-        private static void awaitTheFirst(RecordedFight fight) {
+        private void awaitTheFirst(RecordedFight fight) {
             fight.act(() -> {
-                assertThat(enter(fight, "hero")).isNull();
+                enter(fight, "hero");
                 arrive(fight);
             });
             fight.require("the leader takes the raid in", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
@@ -2143,18 +2149,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.require("three beasts come after a minute", () -> (standing(VELOCIRAPTOR) == 3) && (beasts() == 3));
         }
 
-        /** Who is inside asks from there: the statue does not look where the one before it stands. */
-        private static String enter(RecordedFight fight, String name) {
+        private void enter(RecordedFight fight, String name) {
             final Npc statue = World.getNpc(STATUE);
-            final List<String> group = RAID.contains(name) ? RAID : List.of(name);
-            if (group.stream().noneMatch(each -> isInside(fight, each))) {
-                group.forEach(each -> {
-                    final Player player = fight.creature(each);
-                    player.teleToLocation(statue.getLocation(), 0, 0);
-                    player.onTeleported();
-                });
-            }
-            return script().onEvent("ENTER", statue, fight.creature(name));
+            (RAID.contains(name) ? RAID : List.of(name)).forEach(each -> {
+                final Player player = fight.creature(each);
+                player.teleToLocation(statue.getLocation(), 0, 0);
+                player.onTeleported();
+            });
+            click("ENTER", fight.creature(name), statue);
         }
 
         private static void slay(RecordedFight fight, int id) {
@@ -2190,8 +2192,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .stream();
         }
 
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("Sailren");
+        private void click(String link, Player player, Npc npc) {
+            context.getBean(Scripts.class).click("Sailren", link, player, npc);
         }
     }
 

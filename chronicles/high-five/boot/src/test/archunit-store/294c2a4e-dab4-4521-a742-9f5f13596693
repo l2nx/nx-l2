@@ -112,7 +112,6 @@ Class <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos> is assignable to app
 Class <app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb> is assignable to app.l2nx.highfive.mechanics.script.Quest in (LastImperialTomb.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha> is assignable to app.l2nx.highfive.mechanics.script.Quest in (ScarletVanHalisha.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt> is assignable to app.l2nx.highfive.mechanics.script.Quest in (QueenAnt.java:0)
-Class <app.l2nx.highfive.scripts.ai.bosses.Sailren.Sailren> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Sailren.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SeerUgoros.java:0)
 Class <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Valakas.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.AltarsOfSacrifice> is assignable to app.l2nx.highfive.mechanics.script.Quest in (AltarsOfSacrifice.java:0)
