@@ -360,6 +360,7 @@ class CrashRunTest {
     private NoviceScenes beginning;
     private SupplyScenes supplies;
     private GiftScenes gifts;
+    private AirshipScenes airships;
     private int charactersDeleted;
     /** Of the commits seen so far. */
     private LeaseLaws chargedFunctions;
@@ -370,6 +371,9 @@ class CrashRunTest {
     private int kindsOfSupplies;
     /** A part of a line and a whole one. */
     private boolean giftsTaken;
+
+    private int airshipsPaid;
+    private int airshipsPutAway;
 
     private CurseScenes cursing;
     private SiegeScenes siege;
@@ -427,6 +431,7 @@ class CrashRunTest {
         ErrandScenes.write(gameDistribution);
         RegistrationScenes.write(gameDistribution);
         NoviceScenes.write(gameDistribution);
+        AirshipScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -776,6 +781,11 @@ class CrashRunTest {
             fortress.assertOver();
         }
         if (rounds.contains(CASTLE_LORD)) {
+            // The server went down with an airship that is paid for.
+            final CaptainClient captain =
+                    airships.enter(protocol(servers.loginPort(), servers.serverId()), CaptainClient.Stage.IN_THE_AIR);
+            await("an airship in the air that cost nothing", captain::isAtItsGoal);
+            leave(captain);
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
             final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
             final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -810,6 +820,13 @@ class CrashRunTest {
             final BadgeClient fighter = enterFighter(loop);
             askForTheBadges(loop, fighter);
             leave(fighter);
+            await(
+                    "the airship nobody is on board of is put away",
+                    () -> !airships.stored().paid());
+            final CaptainClient payer =
+                    airships.enter(protocol(servers.loginPort(), servers.serverId()), CaptainClient.Stage.SUMMONED);
+            await("another airship", payer::isAtItsGoal);
+            leave(payer);
             await(
                     "no points left once the badges are given",
                     () -> count(connection, "SELECT count(*) FROM game.character_territory_points") == 0);
@@ -851,6 +868,10 @@ class CrashRunTest {
             assertThat(giftsTaken)
                     .as("dimensional items taken, and a line to the end")
                     .isTrue();
+            assertThat(airshipsPaid)
+                    .as("airships paid for: the first one, and the one after it was put away")
+                    .isEqualTo(2);
+            assertThat(airshipsPutAway).as("airships put away").isOne();
             assertThat(kindsOfSupplies).as("stones, weapons, boxes and potions").isEqualTo(4);
             assertThat(charactersDeleted)
                     .as("characters deleted, one of them over a kill")
@@ -933,7 +954,8 @@ class CrashRunTest {
                 ErrandClient.NAME,
                 NoviceClient.NAME,
                 SupplyClient.NAME,
-                GiftClient.NAME));
+                GiftClient.NAME,
+                CaptainClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -1046,6 +1068,10 @@ class CrashRunTest {
         gifts = new GiftScenes(loop, connection, random.split());
         gifts.store();
         CommitStream.mark(connection, StreamMark.GIFTS_STORED);
+        connection.commit();
+        airships = new AirshipScenes(loop, connection);
+        airships.store();
+        CommitStream.mark(connection, StreamMark.CAPTAIN_STORED);
         connection.commit();
         supplies = new SupplyScenes(loop, connection, random.split());
         supplies.store();
@@ -1284,7 +1310,10 @@ class CrashRunTest {
         }
         final int left = (int) count(connection, "SELECT count(*) FROM game.character_offline_trades");
         // They have walked about, and in the round with late answers nobody goes back.
-        execute(connection, "UPDATE game.characters SET " + TownClient.PLACE);
+        // Not the captain: where the server has stored it is what its next entry shows.
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name <> '%s'".formatted(TownClient.PLACE, CaptainClient.NAME));
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(QuestClient.PLACE, QuestClient.NAME));
@@ -1401,6 +1430,8 @@ class CrashRunTest {
     }
 
     private void playLord(Connection connection, EventLoop loop) throws Exception {
+        final CaptainClient captain =
+                airships.enter(protocol(servers.loginPort(), servers.serverId()), CaptainClient.Stage.IN_THE_AIR);
         castle.enter(protocol(servers.loginPort(), servers.serverId()));
         final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
         final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -1418,9 +1449,10 @@ class CrashRunTest {
         deleting.play(protocol(servers.loginPort(), servers.serverId()));
         // Whether they are stored before the kill is up to the seed; the fighter asks again after it.
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
+        await("an airship in the air", captain::isAtItsGoal);
         castle.assertNotBroken();
         cursing.assertNotBroken();
-        for (TownClient client : List.of(fighter, customer, leader, adept, dwarf, supplied, gifted)) {
+        for (TownClient client : List.of(fighter, customer, leader, adept, dwarf, supplied, gifted, captain)) {
             assertStillThere(client);
         }
         final long killedAtNanos = System.nanoTime();
@@ -1438,6 +1470,7 @@ class CrashRunTest {
         assertOneToldIsStored(loop, novice, beginning.stored(), killedAtNanos);
         assertOneToldIsStored(loop, supplied, supplies.stored(), killedAtNanos);
         assertOneToldIsStored(loop, gifted, gifts.stored(), killedAtNanos);
+        assertOneToldIsStored(loop, captain, airships.stored(), killedAtNanos);
         for (RegistrationClient registrant : registrants) {
             assertOneToldIsStored(loop, registrant, registering.stored(registrant.account()), killedAtNanos);
         }
@@ -3786,6 +3819,7 @@ class CrashRunTest {
         final NoviceLaws novices = new NoviceLaws();
         final SupplyLaws using = new SupplyLaws();
         final GiftLaws giving = new GiftLaws();
+        final AirshipLaws flying = new AirshipLaws();
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3808,6 +3842,7 @@ class CrashRunTest {
             flags.accept(commit);
             novices.accept(commit);
             giving.accept(commit);
+            flying.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -3894,6 +3929,13 @@ class CrashRunTest {
         assertThat(giving.violation()).as("the laws of dimensional items").isEmpty();
         giftsTaken = giving.deliveries() > 0 && giving.emptied() > 0;
         log.info("Dimensional items taken in {} commits, {} lines to the end", giving.deliveries(), giving.emptied());
+        assertThat(flying.hasBegun())
+                .as("the laws of an airship know the beginning")
+                .isTrue();
+        assertThat(flying.violation()).as("the laws of an airship").isEmpty();
+        airshipsPaid = flying.summons();
+        airshipsPutAway = flying.putAway();
+        log.info("{} airships paid for, {} put away", airshipsPaid, airshipsPutAway);
         assertThat(using.hasBegun())
                 .as("the laws of supplies know the beginning")
                 .isTrue();
