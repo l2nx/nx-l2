@@ -93,6 +93,12 @@ public final class GameClientAdapter implements ClientPort {
         return connection;
     }
 
+    /** For the log of a failed send. */
+    @Override
+    public String toString() {
+        return String.valueOf(connection.client());
+    }
+
     static OutboundHandoff handoff() {
         final Loop loop = Loop.current();
         return loop == null ? null : loop.networkHandoff().outbound();
