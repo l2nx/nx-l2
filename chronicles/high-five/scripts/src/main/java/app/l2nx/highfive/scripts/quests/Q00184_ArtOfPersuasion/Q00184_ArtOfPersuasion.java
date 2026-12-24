@@ -58,7 +58,8 @@ public class Q00184_ArtOfPersuasion extends Quest {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
+        // Relic Exploration and the page of both quests bring players here who have no state of this one yet.
+        final QuestState qs = getQuestState(player, "30621-03.htm".equals(event));
         if (qs == null) {
             return null;
         }
@@ -67,6 +68,14 @@ public class Q00184_ArtOfPersuasion extends Quest {
         switch (event) {
             case "30621-06.htm": {
                 if (qs.isCreated()) {
+                    if (!mayChoose(player)) {
+                        return getNoQuestMsg(player);
+                    }
+
+                    if (player.getLevel() < MIN_LEVEL) {
+                        return "30621-02.htm";
+                    }
+
                     qs.startQuest();
                     qs.setMemoState(1);
                     giveItems(player, NIKOLAS_MAP, 1);
@@ -119,7 +128,7 @@ public class Q00184_ArtOfPersuasion extends Quest {
                         qs.exitQuest(false, true);
                         htmltext = event;
                     } else {
-                        htmltext = "30673-10.htm";
+                        htmltext = "30673-10.html";
                         qs.exitQuest(false, true);
                     }
 
@@ -164,6 +173,13 @@ public class Q00184_ArtOfPersuasion extends Quest {
         return htmltext;
     }
 
+    /** One of the two quests of Nikola, once Relic Exploration is done. */
+    private static boolean mayChoose(Player player) {
+        final QuestState explored = player.getQuestState(Q00183_RelicExploration.class.getSimpleName());
+        final QuestState other = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
+        return (explored != null) && explored.isCompleted() && ((other == null) || other.isCreated());
+    }
+
     @Override
     public String onTalk(Npc npc, Player player) {
         final QuestState qs = getQuestState(player, true);
@@ -171,11 +187,8 @@ public class Q00184_ArtOfPersuasion extends Quest {
         String htmltext = getNoQuestMsg(player);
         if (qs.isCreated()) {
             if (npc.getId() == MAESTRO_NIKOLA) {
-                final QuestState q183 = player.getQuestState(Q00183_RelicExploration.class.getSimpleName());
-                final QuestState q184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                final QuestState q185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                if ((q183 != null) && q183.isCompleted() && (q184 != null) && (q185 != null)) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30621-01.htm" : "30621-02.html";
+                if (mayChoose(player)) {
+                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30621-01.htm" : "30621-02.htm";
                 }
             }
         } else if (qs.isStarted()) {
