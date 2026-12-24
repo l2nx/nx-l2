@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.character.view.TitleColorsOffered;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRequestChangeNicknameColor;
 
 public class NicknameColor implements IItemHandler {
     @Override
@@ -36,7 +36,7 @@ public class NicknameColor implements IItemHandler {
             return false;
         }
 
-        playable.sendPacket(new ExRequestChangeNicknameColor(item.getObjectId()));
+        playable.tell(new TitleColorsOffered(item.getObjectId()));
         return true;
     }
 }

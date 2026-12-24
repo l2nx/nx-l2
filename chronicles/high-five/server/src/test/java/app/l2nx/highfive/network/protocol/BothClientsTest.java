@@ -9,9 +9,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.command.EndMovie;
+import app.l2nx.highfive.character.command.RecolorTitle;
+import app.l2nx.highfive.character.command.ResetTitle;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.character.view.TitleChanged;
+import app.l2nx.highfive.character.view.TitleColorsOffered;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.TimerShown;
@@ -33,6 +37,8 @@ import app.l2nx.highfive.fishing.command.ShowFishingRanking;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
+import app.l2nx.highfive.item.view.PremiumItemsShown;
+import app.l2nx.highfive.item.view.PremiumItemsWaiting;
 import app.l2nx.highfive.login.command.AskSecondaryPassword;
 import app.l2nx.highfive.login.command.EnterSecondaryPassword;
 import app.l2nx.highfive.login.command.SetSecondaryPassword;
@@ -41,6 +47,11 @@ import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
 import app.l2nx.highfive.login.view.SecondaryPasswordSet;
+import app.l2nx.highfive.mail.command.AddMailContact;
+import app.l2nx.highfive.mail.command.RemoveMailContact;
+import app.l2nx.highfive.mail.command.ShowMailContacts;
+import app.l2nx.highfive.mail.view.MailContactAdded;
+import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.manor.command.BuySeeds;
 import app.l2nx.highfive.manor.command.PlanCrops;
 import app.l2nx.highfive.manor.command.PlanSeeds;
@@ -64,6 +75,7 @@ import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Frames;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.npcservice.command.TakePremiumItem;
 import app.l2nx.highfive.olympiad.command.LeaveOlympiadMatch;
 import app.l2nx.highfive.olympiad.command.SetHeroWords;
 import app.l2nx.highfive.olympiad.command.ShowOlympiadMatches;
@@ -658,6 +670,42 @@ class BothClientsTest {
                         new RaidPointsShown(0, 0, List.of()),
                         "fe 3400" + " 00000000 00000000 00000000 00000000 00000000 00000000",
                         "fe 3400" + " 00000000 00000000 00000000 00000000 00000000 00000000"),
+                row(
+                        "the address book",
+                        new MailContactsShown(List.of("Al", "Bo")),
+                        "fe d300" + " 02000000" + text("Al") + text("Bo"),
+                        "fe d700" + " 02000000" + text("Al") + text("Bo")),
+                row(
+                        "a name added to the address book",
+                        new MailContactAdded("Al", true),
+                        "fe d200" + text("Al") + "01000000",
+                        "fe d600" + text("Al") + "01000000"),
+                row(
+                        "a name the address book does not take",
+                        new MailContactAdded("Al", false),
+                        "fe d200" + text("Al") + "00000000",
+                        "fe d600" + text("Al") + "00000000"),
+                row(
+                        "the colours of a title",
+                        new TitleColorsOffered(7),
+                        "fe 8300" + " 07000000",
+                        "fe 8400" + " 07000000"),
+                row(
+                        "points of the PC cafe gained",
+                        new PcCafePointsShown(100, 10, 2),
+                        "fe 3200" + " 64000000 0a000000 01 2a000000 00 06000000",
+                        "fe 3200" + " 64000000 0a000000 01 2a000000 00 06000000"),
+                row(
+                        "points of the PC cafe spent",
+                        new PcCafePointsShown(100, -10, 0),
+                        "fe 3200" + " 64000000 f6ffffff 01 2a000000 03 00000000",
+                        "fe 3200" + " 64000000 f6ffffff 01 2a000000 03 00000000"),
+                row(
+                        "items an NPC keeps",
+                        new PremiumItemsShown(7, List.of(new PremiumItemsShown.Row(3, 57, 100, "Event"))),
+                        "fe 8600" + " 01000000 03000000 07000000 39000000 6400000000000000 00000000" + text("Event"),
+                        "fe 8700" + " 01000000 03000000 07000000 39000000 6400000000000000 00000000" + text("Event")),
+                row("an NPC keeps items", PremiumItemsWaiting.INSTANCE, "fe 8500", "fe 8600"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -787,6 +835,18 @@ class BothClientsTest {
                 Arguments.of(new ShowSevenSigns(ShowSevenSigns.Page.FORECAST), "c8 04", "c8 04"),
                 Arguments.of(ShowRaidPoints.INSTANCE, "d0 4000 00000000", "d0 3d00 00000000"),
                 Arguments.of(ShowFishingRanking.INSTANCE, "d0 1800", "d0 1800"),
+                Arguments.of(new AddMailContact("Al"), "d0 8400" + text("Al"), "d0 8400" + text("Al")),
+                Arguments.of(new RemoveMailContact("Al"), "d0 8500" + text("Al"), "d0 8500" + text("Al")),
+                Arguments.of(ShowMailContacts.INSTANCE, "d0 8600", "d0 8600"),
+                Arguments.of(
+                        new RecolorTitle(7, 2, "Hi"),
+                        "d0 4f00 02000000" + text("Hi") + "07000000",
+                        "d0 4c00 02000000" + text("Hi") + "07000000"),
+                Arguments.of(ResetTitle.INSTANCE, "d0 5000", "d0 4d00"),
+                Arguments.of(
+                        new TakePremiumItem(3, 7, 100),
+                        "d0 5200 03000000 07000000 6400000000000000",
+                        "d0 4f00 03000000 07000000 6400000000000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

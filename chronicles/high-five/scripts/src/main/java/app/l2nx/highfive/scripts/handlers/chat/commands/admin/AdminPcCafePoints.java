@@ -23,13 +23,14 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
+import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Collection;
 import java.util.StringTokenizer;
@@ -81,7 +82,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         target.sendMessage("Admin set your PC Cafe point(s) to " + value + "!");
                         activeChar.sendSysMessage(
                                 "You set " + value + " PC Cafe point(s) to player " + target.getName());
-                        target.sendPacket(new ExPCCafePointInfo(value, value, 0));
+                        target.tell(new PcCafePointsShown(value, value, 0));
                         break;
                     }
                     case "increase": {
@@ -91,17 +92,10 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                             return false;
                         }
 
-                        int pcCafeCount =
-                                Math.min(target.getPcCafePoints() + value, PremiumSystemConfig.PC_CAFE_MAX_POINTS);
-                        if (pcCafeCount < 0) {
-                            pcCafeCount = PremiumSystemConfig.PC_CAFE_MAX_POINTS;
-                        }
-
-                        target.setPcCafePoints(pcCafeCount);
                         target.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
                         activeChar.sendSysMessage(
                                 "You increased PC Cafe point(s) of " + target.getName() + " by " + value);
-                        target.sendPacket(new ExPCCafePointInfo(pcCafeCount, value, 0));
+                        PcCafePointsManager.change(target, value);
                         break;
                     }
                     case "decrease": {
@@ -111,12 +105,10 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                             return false;
                         }
 
-                        final int pcCafeCount = Math.max(target.getPcCafePoints() - value, 0);
-                        target.setPcCafePoints(pcCafeCount);
                         target.sendMessage("Admin decreased your PC Cafe point(s) by " + value + "!");
                         activeChar.sendSysMessage(
                                 "You decreased PC Cafe point(s) of " + target.getName() + " by " + value);
-                        target.sendPacket(new ExPCCafePointInfo(target.getPcCafePoints(), -value, 0));
+                        PcCafePointsManager.change(target, -value);
                         break;
                     }
                     case "rewardOnline": {
@@ -162,7 +154,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
 
                 temp.setPcCafePoints(pcCafeCount);
                 temp.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
-                temp.sendPacket(new ExPCCafePointInfo(pcCafeCount, value, 0));
+                temp.tell(new PcCafePointsShown(pcCafeCount, value, 0));
                 counter++;
             }
         }

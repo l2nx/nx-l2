@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.character.view.TitleColorsOffered;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -26,15 +27,15 @@ import app.l2nx.network.codec.PacketWriter;
  * @author Gnacik
  */
 public class ExRequestChangeNicknameColor extends ServerPacket {
-    private final int itemObjectId;
+    private final TitleColorsOffered event;
 
-    public ExRequestChangeNicknameColor(int itemObjectId) {
-        this.itemObjectId = itemObjectId;
+    public ExRequestChangeNicknameColor(TitleColorsOffered event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_REQUEST_CHANGE_NICKNAME_COLOR.writeId(this, buffer);
-        buffer.writeInt(itemObjectId);
+        buffer.writeInt(event.itemHandle());
     }
 }

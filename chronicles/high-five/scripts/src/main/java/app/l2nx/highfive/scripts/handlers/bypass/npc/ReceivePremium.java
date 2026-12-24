@@ -26,8 +26,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.item.view.PremiumItemsShown;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 
@@ -46,7 +46,7 @@ public class ReceivePremium implements IBypassHandler {
         }
 
         NpcServices.open(player, NpcService.PREMIUM_ITEMS, npc);
-        player.sendPacket(new ExGetPremiumItemList(player));
+        player.tell(PremiumItemsShown.of(player));
         return true;
     }
 
