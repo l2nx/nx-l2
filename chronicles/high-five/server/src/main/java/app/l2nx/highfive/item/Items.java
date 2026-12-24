@@ -45,6 +45,7 @@ import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
@@ -221,6 +222,24 @@ public class Items {
      */
     public boolean collect(Player player, Npc from, int itemId, int count, int limit, double chance) {
         return collect(player, from, itemId, count, count, limit, chance, true);
+    }
+
+    /**
+     * As {@link #collect(Player, Npc, int, int, int, double)}, where the quest wants several kinds, each up to a limit of its own: only the last of them all sounds
+     * like the end of the hunt.
+     *
+     * @param complete whether the player has all kinds
+     * @return whether the player has them now
+     */
+    public boolean collectUntil(
+            Player player, Npc from, int itemId, int count, int limit, double chance, Predicate<Player> complete) {
+        final long held = count(player, itemId);
+        collect(player, from, itemId, count, count, limit, chance, false);
+        final boolean all = complete.test(player);
+        if (count(player, itemId) > held) {
+            player.getPort().emit(new SoundPlayed(all ? ALL_FOUND : ITEM_FOUND));
+        }
+        return all;
     }
 
     /**

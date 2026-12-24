@@ -26,7 +26,7 @@ The same in every rewritten hunt, on purpose. A comparison of the records shows 
 | the limit | could be passed with a rate above 1 | never passed; who has it already moves on without a roll |
 | a champion | in some quests without effect | raises chance and count |
 | a full bag | in some quests nothing, and no word | the trophy is given, and the player reads that the bag is full |
-| the last trophy | often two sounds | `quest_middle`, once |
+| the last trophy | often two sounds | `quest_middle`, once; of several kinds the last one of them all, where the old script did so |
 | a completed quest | an empty answer in some quests | the NPC of the start says that it is completed |
 | a link outside its step | often did its work | does nothing |
 
@@ -65,6 +65,7 @@ a CI step: a comparison with half a record finds nothing.
 | `getNpcStringId()` overridden | `quests.define(on, id, number)` |
 | an offer page that depends on the player | `.offer(player -> ...)` |
 | `onKill` that asks only `qs != null` | the same: a kill counts only for a started quest |
+| several kinds of trophies, each with a limit, and `ITEMSOUND_QUEST_MIDDLE` only when all are there | `if (items.collectUntil(player, npc, item, n, limit, chance, this::hasAll)) progress().advanceQuietlyTo(n)` |
 | two trophies of one kill with one sound | the second one by `items.collect(player, npc, item, min, max, limit, chance, false)` |
 | the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
 | `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
