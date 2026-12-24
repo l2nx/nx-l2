@@ -85,8 +85,10 @@ public final class ViewFilling {
         final int turn = Math.clamp(most / waiting.size(), LEAST_IN_A_TURN, ClientView.MOST_AT_ONCE);
         final Map<Playable, List<Player>> shown = new Reference2ReferenceLinkedOpenHashMap<>();
         int looks = 0;
+        int searches = 0;
         for (Player viewer : List.copyOf(waiting)) {
-            if (looks >= most || (looks > 0 && nanoClock.getAsLong() - start >= budget)) {
+            // A search takes its time also when it finds nobody.
+            if (looks >= most || (searches > 0 && nanoClock.getAsLong() - start >= budget)) {
                 break;
             }
             waiting.remove(viewer);
@@ -94,6 +96,7 @@ public final class ViewFilling {
                 waiting.add(viewer);
                 continue;
             }
+            searches++;
             looks += take(viewer, turn, shown);
             if (viewer.clientView().isWaiting()) {
                 waiting.add(viewer);
