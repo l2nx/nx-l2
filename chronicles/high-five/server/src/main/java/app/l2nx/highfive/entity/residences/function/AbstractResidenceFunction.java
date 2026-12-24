@@ -39,8 +39,8 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The first activation is paid from the player's inventory, every renewal from the owner's clan warehouse; a renewal
- * the warehouse cannot pay removes the function. The first renewal after an upgrade (end time -1) is free.
+ * The first period and that of an upgrade are paid from the player's inventory, every renewal from the owner's clan
+ * warehouse; a renewal the warehouse cannot pay removes the function.
  */
 @Slf4j
 @SingleWriter
@@ -57,8 +57,6 @@ public abstract class AbstractResidenceFunction {
 
     private long endTime;
 
-    private boolean cwh;
-
     // The pending fee, cancelled when the function is removed or replaced so that it charges no more.
     private ScheduledFuture<?> feeTask;
 
@@ -74,13 +72,13 @@ public abstract class AbstractResidenceFunction {
      * Schedules the first fee, at the end time or now when it has passed. The subclass calls it at the end of its
      * constructor, since the owner check reads the residence.
      */
-    protected final void startFee(boolean fromWarehouse) {
+    protected final void startFee() {
         if (!isOwned()) {
             return;
         }
 
         final long currentTime = ClockBridge.wallMillis();
-        scheduleFee(fromWarehouse, endTime > currentTime ? endTime - currentTime : 0);
+        scheduleFee(endTime > currentTime ? endTime - currentTime : 0);
     }
 
     protected abstract int residenceId();
@@ -94,8 +92,7 @@ public abstract class AbstractResidenceFunction {
 
     protected abstract void removeUnpaid();
 
-    private void scheduleFee(boolean fromWarehouse, long delay) {
-        cwh = fromWarehouse;
+    private void scheduleFee(long delay) {
         feeTask = WorldPartition.loop().schedule(this::chargeFee, delay, TimeUnit.MILLISECONDS);
     }
 
@@ -117,7 +114,7 @@ public abstract class AbstractResidenceFunction {
             paid = WorldPartition.writeBehind().move(this::renew);
         } catch (Exception e) {
             log.error("Could not charge function {} of residence {}, retrying", type, residenceId(), e);
-            scheduleFee(cwh, RETRY_DELAY);
+            scheduleFee(RETRY_DELAY);
             return;
         }
 
@@ -126,7 +123,7 @@ public abstract class AbstractResidenceFunction {
             return;
         }
 
-        scheduleFee(true, rate);
+        scheduleFee(rate);
     }
 
     /** One move: the renewed period commits with the adena the owner's warehouse paid for it. */
@@ -144,15 +141,14 @@ public abstract class AbstractResidenceFunction {
      * @throws RuntimeException only when the warehouse still holds the adena, so that the charge may run again
      */
     private boolean takeFee() {
-        final int fee = endTime == -1 ? 0 : lease;
-        if (!cwh || (fee == 0)) {
+        if (lease == 0) {
             return true;
         }
 
         final ItemContainer warehouse = ownerWarehouse();
         final long before = warehouse.getAdena();
         try {
-            return ItemTransfers.take(ItemProcessType.FEE, warehouse, Inventory.ADENA_ID, fee, null, null);
+            return ItemTransfers.take(ItemProcessType.FEE, warehouse, Inventory.ADENA_ID, lease, null, null);
         } catch (RuntimeException e) {
             if (warehouse.getAdena() == before) {
                 throw e;
