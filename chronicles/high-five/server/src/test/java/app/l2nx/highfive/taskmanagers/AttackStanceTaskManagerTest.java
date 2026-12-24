@@ -16,6 +16,7 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
@@ -78,6 +79,31 @@ class AttackStanceTaskManagerTest {
 
             verify(first.getAI()).setAutoAttacking(false);
             verify(second.getAI(), never()).setAutoAttacking(false);
+        }
+
+        @Test
+        void run_shouldLeaveWhoStrikesAgainInTheFight_whenItsTurnComesLater(ManualGameClock clock) {
+            final AttackStanceTaskManager manager = WorldLoopExtension.callInPass(AttackStanceTaskManager::new);
+            final Creature resting = creature();
+            final Creature striking = creature();
+            WorldLoopExtension.runInPass(() -> {
+                manager.addAttackStanceTask(resting);
+                manager.addAttackStanceTask(striking);
+            });
+            clock.advance(Duration.ofSeconds(16));
+
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    manager.run();
+                    manager.addAttackStanceTask(striking);
+                });
+                verify(resting.getAI(), never()).setAutoAttacking(false);
+
+                work.end();
+            }
+
+            verify(resting.getAI()).setAutoAttacking(false);
+            verify(striking.getAI(), never()).setAutoAttacking(false);
         }
     }
 
