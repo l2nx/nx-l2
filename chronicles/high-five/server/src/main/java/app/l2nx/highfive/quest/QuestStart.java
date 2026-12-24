@@ -27,7 +27,7 @@ public final class QuestStart {
     private final List<Requirement<Player>> requirements = new ArrayList<>();
     private final List<Requirement<Click>> requirementsToAccept = new ArrayList<>();
     private Predicate<Player> knownTo = _ -> true;
-    private String offerPage;
+    private Function<Player, String> offerPage;
     private boolean startsAtOnce;
     /** {@code null} for a quest that is not daily. */
     private String doneTodayPage;
@@ -62,6 +62,11 @@ public final class QuestStart {
 
     public Offer offer(String page) {
         on.requirePage(page);
+        return offer(_ -> page);
+    }
+
+    /** @param page depends on the player */
+    public Offer offer(Function<Player, String> page) {
         offerPage = page;
         return new Offer();
     }
@@ -69,7 +74,7 @@ public final class QuestStart {
     /** The talk itself starts the quest and opens the page: nobody is asked. */
     public void startAtOnce(String page) {
         on.requirePage(page);
-        offerPage = page;
+        offerPage = _ -> page;
         startsAtOnce = true;
         finished.run();
     }
@@ -140,7 +145,7 @@ public final class QuestStart {
         if (startsAtOnce && refusal.isEmpty()) {
             quest.progressOf(talk.player()).start();
         }
-        talk.open(refusal.orElse(offerPage));
+        talk.open(refusal.orElseGet(() -> offerPage.apply(talk.player())));
     }
 
     private void whenOffered(Click click, Runnable action) {
