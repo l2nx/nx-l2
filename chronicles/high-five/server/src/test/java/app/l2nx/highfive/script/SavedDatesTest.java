@@ -46,7 +46,6 @@ class SavedDatesTest {
         WorldLoopExtension.passAfter(DAY);
 
         assertThat(ran).containsExactly("back");
-        assertThat(WorldLoopExtension.callInPass(COMES_AT::get)).isEqualTo(date.toEpochMilli());
     }
 
     @Test
@@ -74,6 +73,9 @@ class SavedDatesTest {
 
         assertThat(resumed).isTrue();
         assertThat(ran).containsExactly("back");
+        final SavedDates afterTheNextRestart = dates();
+        assertThat(WorldLoopExtension.callInPass(() -> afterTheNextRestart.resume(COMES_AT, () -> ran.add("again"))))
+                .isFalse();
     }
 
     @Test
