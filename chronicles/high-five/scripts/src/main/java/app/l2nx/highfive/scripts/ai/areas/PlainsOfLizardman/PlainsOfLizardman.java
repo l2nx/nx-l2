@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -111,7 +115,7 @@ public class PlainsOfLizardman extends Script {
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
         switch (npc.getId()) {
             case TANTA_SUMMONER: {
-                if ((npc.getCurrentHp() < (npc.getMaxHp() * HP_PERCENTAGE)) && npc.isScriptValue(0)) {
+                if (!npc.isDead() && (npc.getCurrentHp() < (npc.getMaxHp() * HP_PERCENTAGE)) && npc.isScriptValue(0)) {
                     npc.setScriptValue(1);
                     npc.doCast(DEMOTIVATION_HEX.getSkill());
                     addAttackDesire(

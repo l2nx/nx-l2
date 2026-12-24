@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -82,13 +86,14 @@ public class PrisonGuards extends Script {
                     npc.setScriptValue(1);
                     startQuestTimer("CLEAR_STATUS", 600000, npc, null);
                 }
-            } else {
+            } else if (!npc.isDead()) {
                 npc.setTarget(player);
                 npc.doCast(STONE.getSkill());
                 npc.say(ChatType.GENERAL, NpcStringId.IT_S_NOT_EASY_TO_OBTAIN);
             }
         } else {
-            if (!player.isAffectedBySkill(TIMER)
+            if (!npc.isDead()
+                    && !player.isAffectedBySkill(TIMER)
                     && (npc.calculateDistance2D(npc.getSpawn().getLocation()) < 2000)) {
                 npc.setTarget(player);
                 npc.doCast(STONE.getSkill());
