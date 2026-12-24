@@ -41,7 +41,6 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
@@ -244,6 +243,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
+import app.l2nx.highfive.movement.SummonArrival;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
@@ -5009,13 +5009,7 @@ public class Player extends Playable {
             trainedBeasts.clear();
         }
 
-        if (summon != null) {
-            summon.setFollowStatus(false);
-            summon.teleToLocation(getLocation(), false);
-            ((SummonAI) summon.getAI()).setStartFollowController(true);
-            summon.setFollowStatus(true);
-            summon.showSummoned();
-        }
+        SummonArrival.follow(this);
 
         if (movieHolder != null) {
             sendPacket(new ExStartScenePlayer(movieHolder.getMovie()));

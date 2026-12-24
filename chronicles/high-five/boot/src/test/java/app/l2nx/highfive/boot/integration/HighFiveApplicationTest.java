@@ -1651,6 +1651,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 assertThat(servitor.isInWorldWith(player)).as("is reached").isFalse();
 
                 player.onTeleported();
+                // It comes in a turn of its own.
+                MassWork.finish(player);
 
                 assertThat(servitor.isInWorldWith(player))
                         .as("is with its owner")
