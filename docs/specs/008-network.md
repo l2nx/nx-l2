@@ -717,6 +717,8 @@ What still was a packet of High Five and is an event or a command for both proto
 crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel and the windows of a siege. `BothClientsTest` holds the bytes of each in both protocols. The client packets have one body in both, so
 one decoder serves them (`BoardDecoders`, `DuelDecoders`, `MovieDecoders`, `PetitionDecoders`, `SiegeDecoders`, `TryOnDecoders`); only the end of a film, the surrender and the sieges of fortresses have another number (`D0:58`, `D0:42` and `D0:3C` in `p557`).
 Level, SP and karma reach a player with its whole state only.
+What is tried on goes out for the first 19 slots of the paperdoll, under garment to left bracelet, in both protocols: there the packet of High Five ends. The 557 client has more slots, for talismans, the belt and what High
+Five does not know; no merchant lets a player try such a thing on, and how the client wants them is not known.
 The server packets have the fields of High Five under the opcodes of the client. No real client confirms any of them.
 
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
