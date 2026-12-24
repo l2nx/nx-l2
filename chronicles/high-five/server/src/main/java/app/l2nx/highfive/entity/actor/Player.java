@@ -3559,6 +3559,7 @@ public class Player extends Playable {
         mountNpcId = npcId;
         mountLevel = npcLevel;
         leveldata = null;
+        canFeed = false;
     }
 
     @Override
@@ -4084,8 +4085,10 @@ public class Player extends Playable {
             summon.teleToLocation(getLocation(), true);
         }
 
-        if (isMounted()) {
-            startFeed(mountNpcId);
+        if (isMounted() && canFeed) {
+            setCurrentFeed(currentFeed);
+            mountFeedTask = WorldPartition.loop()
+                    .scheduleAtFixedRate(new PetFeedTask(this), 10000, 10000, TimeUnit.MILLISECONDS);
         }
 
         if (isInParty()
