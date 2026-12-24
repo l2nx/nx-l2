@@ -285,7 +285,7 @@ in it is the punishment manager, read by the ban check when a connection is acce
 - **The allowlist** (`OFF_LOOP_TYPES`) names types another thread touches by design, not packages: `WorldPartition`,
   `BackgroundTasks` and `ClockBridge`, which any thread calls; the lifecycles of the world and of the game port,
   `GameServer` and `Shutdown`, run by Spring's thread and the stopping one; `WorldGauges` and `WriteBehindSystem`, read
-  by the meters; `GameConnection`, `GameClient`, `ServerPacket` and `MailNumbers`, used by the IO threads;
+  by the meters; `GameConnection`, `GameClient` and `MailNumbers`, used by the IO threads;
   `LoginServerLink`, `LoginService`, `OnlineAccounts` and `ServerListing`, by those of the GS-link; `IXmlReader` with
   its parse pool. It is pinned by size and changes only by a decision recorded here.
 - **Live state** (managers, task managers, mechanics, tables that change while the world runs) follows §7.2, whatever

@@ -30,7 +30,7 @@ import org.slf4j.Logger;
         importOptions = ImportOption.DoNotIncludeTests.class)
 class PacketCostArchitectureTest {
     /** The appearance of a player goes out at most ten times a second, however often it is marked. */
-    private static final String SHOWS = "broadcast(?!UserInfo$).*|resend|sendToAll|forEachViewer(Port)?";
+    private static final String SHOWS = "broadcast(?!UserInfo$).*|resend|forEachViewer(Port)?";
 
     @ArchTest
     static void everyPacketThatShowsSomethingToOthers_shouldHaveALimit(JavaClasses classes) {

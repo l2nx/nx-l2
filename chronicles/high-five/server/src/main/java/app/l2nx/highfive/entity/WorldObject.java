@@ -59,7 +59,6 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
@@ -376,10 +375,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
      */
     protected void sendDespawn(Consumer<Consumer<ClientPort>> viewers) {
         Audience.emit(new Despawned(objectId), viewers);
-    }
-
-    public void sendPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
     }
 
     /** Shows it to the player behind this object: himself, or the owner of a summon; nobody for anything else. */

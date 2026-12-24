@@ -6,7 +6,6 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.view.NpcSpoke;
@@ -45,9 +44,6 @@ final class RecordingClient extends GameClient {
         public void emitAndClose(ViewEvent event) {
             emit(event);
         }
-
-        @Override
-        public void legacy(LegacyPacket packet) {}
     };
 
     RecordingClient() {

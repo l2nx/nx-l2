@@ -28,10 +28,9 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class SpecialCamera extends ServerPacket implements CrowdEvent {
+public class SpecialCamera extends ServerPacket {
     private final int id;
     private final int force;
     private final int angle1;
@@ -72,10 +71,5 @@ public class SpecialCamera extends ServerPacket implements CrowdEvent {
         buffer.writeInt(isWide);
         buffer.writeInt(relAngle);
         buffer.writeInt(unk);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
     }
 }

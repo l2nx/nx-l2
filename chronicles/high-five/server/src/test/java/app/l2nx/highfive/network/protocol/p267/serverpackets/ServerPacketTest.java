@@ -5,80 +5,21 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.UnpooledByteBufAllocator;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ServerPacketTest {
     private final GameClient client = mock(GameClient.class);
-
-    @Nested
-    class Serialize {
-        @Test
-        void sendTo_shouldSerializeOnce_forEveryReceiver() {
-            final Probe packet = new Probe();
-
-            final List<Integer> actual = sharedReferences(packet, 3);
-
-            assertThat(packet.writes).isEqualTo(1);
-            assertThat(actual).as("frames that are shared").hasSize(3).containsOnly(1);
-        }
-
-        @Test
-        void sendTo_shouldFreeTheFrame_whenAReceiverFails() {
-            final Probe packet = new Probe();
-            final List<ByteBuf> frames = new ArrayList<>();
-
-            assertThatThrownBy(() -> packet.<WorldObject>sendTo(send -> {
-                        send.accept(receiver(packet, frames));
-                        throw new IllegalStateException("walk failed");
-                    }))
-                    .hasMessage("walk failed");
-            frames.forEach(ByteBuf::release);
-
-            assertThat(frames).allSatisfy(frame -> assertThat(frame.refCnt()).isZero());
-        }
-
-        private List<Integer> sharedReferences(Probe packet, int receivers) {
-            final List<ByteBuf> frames = new ArrayList<>();
-            final List<WorldObject> targets = new ArrayList<>();
-            for (int i = 0; i < receivers; i++) {
-                targets.add(receiver(packet, frames));
-            }
-            targets.add(null);
-
-            packet.sendToAll(targets);
-
-            final List<Integer> shared =
-                    frames.stream().map(frame -> Frames.isShared(frame) ? 1 : 0).toList();
-            frames.forEach(ByteBuf::release);
-            return shared;
-        }
-
-        private WorldObject receiver(Probe packet, List<ByteBuf> frames) {
-            final WorldObject receiver = mock(WorldObject.class);
-            doAnswer(call -> frames.add(packet.serialize(client, UnpooledByteBufAllocator.DEFAULT)))
-                    .when(receiver)
-                    .sendPacket(packet);
-            return receiver;
-        }
-    }
 
     @Nested
     class Write {
@@ -121,16 +62,6 @@ class ServerPacketTest {
         @Override
         protected void writeImpl(GameClient client, PacketWriter buffer) {
             throw new IllegalStateException("also broken");
-        }
-    }
-
-    private static final class Probe extends ServerPacket {
-        private int writes;
-
-        @Override
-        protected void writeImpl(GameClient client, PacketWriter buffer) {
-            writes++;
-            buffer.writeByte(0x7F);
         }
     }
 }

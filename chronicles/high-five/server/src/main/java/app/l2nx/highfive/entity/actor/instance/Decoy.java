@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -226,14 +225,6 @@ public class Decoy extends Creature {
     public void showTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
         Replication.tell(viewers, PlayerShown.of(this));
-    }
-
-    @Override
-    public void sendPacket(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        if (owner != null) {
-            owner.sendPacket(packet);
-        }
     }
 
     @Override

@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -100,10 +99,6 @@ class NpcSightTest {
         levels = NpcConfig.SHOW_NPC_LEVEL;
         final ClientPort port = mock(ClientPort.class);
         when(viewer.getPort()).thenReturn(port);
-        doAnswer(call -> received.add(bytes(call.<ServerPacket>getArgument(0)
-                        .serialize(mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT))))
-                .when(viewer)
-                .sendPacket(any(ServerPacket.class));
         doAnswer(call -> new P267Mappers(List.of(), List.of(new ReplicationMappers()))
                                 .serialize(
                                         call.getArgument(0), mock(GameClient.class), UnpooledByteBufAllocator.DEFAULT)

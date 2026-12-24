@@ -160,9 +160,7 @@ objects. Key exchange and authentication run outside of it on a bounded executor
     frame alive.
 - **An event for many is serialized once per protocol.** `Audience.emit` is the one way to more than one client: the
   first viewer has it mapped, the others queue a share. The first word of a mapping's row says who shares (§8 Adapters).
-  An event gives 0 to n frames, sent in order and never as one buffer, since each is encrypted on its own. A legacy
-  broadcast shares the same way, unless a packet says that its bytes depend on the recipient
-  ([#205](https://github.com/l2nx/nx-l2/issues/205)).
+  An event gives 0 to n frames, sent in order and never as one buffer, since each is encrypted on its own.
 - **Buffer ownership:** the emitter holds one reference and releases it after the fan-out; each queued share is released
   after `append` or by whatever drops it.
 - **A frame never outgrows its length field:** over 65,535 bytes it closes the connection with `error`; the length is
@@ -453,8 +451,8 @@ catalog): a platform command, its packets and their mapping change together.
 
 ### Legacy routes during the migration
 
-Packets not yet moved pass through the `p267` adapter as they are, in the same queues and in order with commands and
-events.
+A request not yet moved is read by a packet class of the `p267` adapter, in the same queue and in order with commands.
+Nothing is sent this way any more: every answer is a view event.
 
 - **Sending has no side effects.** What Mobius ran on the receiver when a packet went out is done by the sender. Who
   hears the lines of a snooped player: [011](011-chat.md#2-snooping).
@@ -474,8 +472,9 @@ events.
 - **Frames are shared by all who get the same bytes:** a text told to a crowd is written once for each language.
 - **Numbers of messages in the datapack are those of High Five;** a test reads all of it, so a number without a key does
   not get in.
-- **The gate:** the count of legacy opcodes and the references to server packets outside `network/protocol/p267/` only
-  fall; a migrated slice has none.
+- **The gate:** the count of legacy opcodes only falls. What the server sends is put together by the mappers alone, never
+  by the game nor by another class of `network/`: a packet from there would reach the clients of one protocol only, as the
+  speed of blows and casts did until 557 was told of it too.
 - **Each packet moves once:** with its slice (E10), the replicated world state with the replication phase (E8).
 - **Two requests of High Five stay legacy on purpose:**
   - `GAME_GUARD_REPLY` (`CB`): the answer of the protection of that client; nothing in the game reads it.
@@ -618,7 +617,7 @@ is kept.
 | `l2nx.network.connections` | gauge |  |
 | `l2nx.network.bytes` | counter | `direction` (`in`, `out`) |
 | `l2nx.network.commands` | counter | `type` |
-| `l2nx.network.legacy.packets` | counter | `type`, `direction` |
+| `l2nx.network.legacy.packets` | counter | `type` |
 | `l2nx.network.view.events` | counter | `type`: how often a view event was mapped to frames, once for all clients that share them |
 | `l2nx.network.view.deliveries` | counter | `type`: clients the event was handed to, one that is closing included; clients, not packets: an event may be several packets |
 | `l2nx.network.unsupported` | counter | `protocol`, `direction`, `type`: what the client's adapter cannot serve yet; `type` is a class or opcode name, never bytes the client sent |

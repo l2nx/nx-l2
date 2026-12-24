@@ -39,7 +39,7 @@ class NetworkMetricsTest {
             metrics.bytes(Direction.IN, 10);
             metrics.bytes(Direction.OUT, 7);
             metrics.command(String.class);
-            metrics.legacyPacket(Integer.class, Direction.OUT);
+            metrics.legacyPacket(Integer.class);
             metrics.decodeError("IN_GAME");
             metrics.dropped(DropReason.UNKNOWN_OPCODE);
             metrics.closed(CloseReason.OUTBOUND_LIMIT);
@@ -64,7 +64,6 @@ class NetworkMetricsTest {
                     .isEqualTo(1.0);
             assertThat(registry.get("l2nx.network.legacy.packets")
                             .tag("type", "java.lang.Integer")
-                            .tag("direction", "out")
                             .counter()
                             .count())
                     .isEqualTo(1.0);
