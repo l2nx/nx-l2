@@ -18,4 +18,7 @@ public interface PlayerInventoryHook {
     }
 
     default void weightChanged(Player player) {}
+
+    /** Not before the player has entered the world. */
+    default void wornChanged(Player player) {}
 }

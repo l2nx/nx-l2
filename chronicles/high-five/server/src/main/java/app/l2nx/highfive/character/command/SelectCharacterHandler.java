@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
@@ -258,7 +259,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         cha.setRunning();
         cha.standUp();
         LoadPenalty.refresh(cha);
-        cha.refreshExpertisePenalty();
+        GradePenalty.refresh(cha);
         CharInfoTable.getInstance().addName(cha);
 
         // Invisible GMs must not appear for a moment on login.
