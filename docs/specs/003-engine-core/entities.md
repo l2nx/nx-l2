@@ -103,10 +103,16 @@ flowchart LR
 - **Why slots.** With a field per feature `Player` and every slice depend on each other. The `ComponentKey` is private
   to the root of its slice, so nobody else reaches the state, and the layout behind the key can change without touching
   a slice.
-- **A component costs about as much as a field, there or not.** A player in a fight has 30 to 38 of them, nearly every NPC
-  has one (load bots, 2026-12-24). Each key takes a number with its first component, the entity has one bit for each number
-  that is there, and the bits below tell the place in the array: no walk (`ComponentBenchmark`). A single one is kept
-  without an array. A test of the build holds the number of keys below the number of bits.
+- **A component is found without a walk.** A player in a fight has 30 to 38 of them, nearly every NPC has one (load bots,
+  2026-12-24). Each key takes a number with its first component, the entity has one bit for each number that is there, and
+  the bits below tell the place in the array. A single one is kept without an array. A test of the build holds the number
+  of keys below the number of bits.
+- **What it costs,** beside 36 others (`ComponentBenchmark`, 2026-12-24, CI run 51649271963): one that is there 6.3 ns, an
+  absent one 4.1 ns against 4.8 ns for a plain field, attach and detach together 77 ns. The walk it replaced took 21.5 ns
+  where this way took 5.8 ns (both in run 51647079604; the two runs had different machines).
+- **An attach or detach outside the world loop corrupts more than its own state:** it may shift the places, and another
+  key then gets a component that is not its own. Without `-ea` nothing reports it, so a `ClassCastException` at a
+  component means an attach or detach from a wrong thread.
 - **Why not slots for everything:** `target.vitals()` is checked by the compiler and cannot be `null`.
 - **Why not a map in the system:** each slice would have to clean up at every way out of the world, and a forgotten one
   leaks a player. A component leaves memory with its entity.
