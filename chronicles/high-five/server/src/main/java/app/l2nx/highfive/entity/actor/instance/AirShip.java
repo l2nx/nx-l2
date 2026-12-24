@@ -31,9 +31,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
-import app.l2nx.highfive.vehicle.view.VehicleSailed;
 import app.l2nx.highfive.vehicle.view.VehicleShown;
-import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import app.l2nx.highfive.vehicle.view.WentAshore;
 
 /**
@@ -114,17 +112,6 @@ public class AirShip extends Vehicle {
     }
 
     @Override
-    public boolean moveToNextRoutePoint() {
-        WorldPartition.assertOwner();
-        final boolean result = super.moveToNextRoutePoint();
-        if (result) {
-            Replication.emit(this, VehicleSailed.of(this));
-        }
-
-        return result;
-    }
-
-    @Override
     public boolean addPassenger(Player player) {
         WorldPartition.assertOwner();
         if (!super.addPassenger(player)) {
@@ -172,14 +159,6 @@ public class AirShip extends Vehicle {
 
         AirShipManager.getInstance().removeAirShip(this);
         return true;
-    }
-
-    @Override
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-        super.stopMove(loc);
-
-        Replication.emit(this, VehicleStopped.of(this));
     }
 
     @Override
