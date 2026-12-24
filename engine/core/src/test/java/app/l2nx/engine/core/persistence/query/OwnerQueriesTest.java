@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -23,10 +24,11 @@ class OwnerQueriesTest {
 
     private final Deque<Runnable> executor = new ArrayDeque<>();
     private final OwnerQueries queries =
-            new OwnerQueries(new BackgroundQueries(executor::add, mock(TaskScheduler.class)));
+            new OwnerQueries(new BackgroundQueries(this::execute, mock(TaskScheduler.class)));
     private final Deque<Runnable> loop = new ArrayDeque<>();
     private final List<String> answers = new ArrayList<>();
     private int noAnswers;
+    private boolean executorIsFull;
 
     @Test
     void run_shouldHoldBackTheNextQueryOfOneOwnerOnly() {
@@ -60,6 +62,37 @@ class OwnerQueriesTest {
     }
 
     @Test
+    void run_shouldAnswerTheNextQuery_whenTheOneBeforeEndsWithAnError() {
+        ask(
+                ALICE,
+                () -> {
+                    throw new StackOverflowError();
+                },
+                answers::add);
+        ask(ALICE, () -> "second", answers::add);
+
+        runQueries();
+        runQueries();
+
+        assertThat(answers).containsExactly("second");
+        assertThat(noAnswers).isEqualTo(1);
+    }
+
+    @Test
+    void run_shouldAnswerTheNextQuery_whenTheExecutorRefusesTheOneBefore() {
+        executorIsFull = true;
+        ask(ALICE, () -> "first", answers::add);
+        ask(ALICE, () -> "second", answers::add);
+        executorIsFull = false;
+
+        runQueries();
+        runQueries();
+
+        assertThat(answers).containsExactly("second");
+        assertThat(noAnswers).isEqualTo(1);
+    }
+
+    @Test
     void run_shouldAnswerTheNextQuery_whenTheAnswerOfTheOneBeforeThrows() {
         ask(ALICE, () -> "first", _ -> {
             throw new IllegalStateException();
@@ -84,6 +117,13 @@ class OwnerQueriesTest {
 
         assertThat(answers).containsExactly("0", "1", "2", "3", "4", "5");
         assertThat(noAnswers).isEqualTo(1);
+    }
+
+    private void execute(Runnable query) {
+        if (executorIsFull) {
+            throw new RejectedExecutionException("full");
+        }
+        executor.add(query);
     }
 
     private void ask(UUID owner, Supplier<String> query, Consumer<String> onResult) {

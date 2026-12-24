@@ -88,7 +88,7 @@ class BackgroundQueriesTest {
         @Test
         void run_shouldDeliverTheFailureOnTheResultLoop_whenTheQueryFails() {
             final List<Runnable> loop = new ArrayList<>();
-            final List<RuntimeException> failures = new ArrayList<>();
+            final List<Throwable> failures = new ArrayList<>();
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
             final IllegalStateException failure = new IllegalStateException("database down");
 
@@ -106,9 +106,28 @@ class BackgroundQueriesTest {
             assertThat(delivered).isEmpty();
         }
 
+        /** Whoever holds something until the answer would hold it for good. */
+        @Test
+        void run_shouldDeliverTheFailure_whenTheQueryEndsWithAnError() {
+            final List<Throwable> failures = new ArrayList<>();
+            final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
+            final Error error = new StackOverflowError();
+
+            queries.<String>run(
+                    () -> {
+                        throw error;
+                    },
+                    Runnable::run,
+                    delivered::add,
+                    failures::add);
+
+            assertThat(failures).containsExactly(error);
+            assertThat(delivered).isEmpty();
+        }
+
         @Test
         void run_shouldDeliverTheRefusalOnTheResultLoop_whenTheExecutorRejectsTheQuery() {
-            final List<RuntimeException> failures = new ArrayList<>();
+            final List<Throwable> failures = new ArrayList<>();
             final BackgroundQueries queries = new BackgroundQueries(
                     task -> {
                         throw new RejectedExecutionException("full");
@@ -123,7 +142,7 @@ class BackgroundQueriesTest {
 
         @Test
         void run_shouldDeliverTheResultAndNoFailure_whenTheQueryAnswers() {
-            final List<RuntimeException> failures = new ArrayList<>();
+            final List<Throwable> failures = new ArrayList<>();
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
 
             queries.run(() -> "rows", Runnable::run, delivered::add, failures::add);
@@ -137,7 +156,7 @@ class BackgroundQueriesTest {
     class RunAfter {
         @Test
         void runAfter_shouldRunTheQueryAfterThePause() {
-            final List<RuntimeException> failures = new ArrayList<>();
+            final List<Throwable> failures = new ArrayList<>();
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
 
             queries.runAfter(Duration.ofSeconds(5), () -> "rows", Runnable::run, delivered::add, failures::add);
@@ -255,7 +274,7 @@ class BackgroundQueriesTest {
         void runUntilCommitted_shouldWriteAgainAfterAPause_whenTheFailureMayPassOrHideACommit(
                 RuntimeException failure) {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
-            final List<RuntimeException> refusals = new ArrayList<>();
+            final List<Throwable> refusals = new ArrayList<>();
             final AtomicInteger writes = new AtomicInteger();
 
             queries.runUntilCommitted(
@@ -296,7 +315,7 @@ class BackgroundQueriesTest {
                 RuntimeException failure) {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
             final List<Runnable> loop = new ArrayList<>();
-            final List<RuntimeException> refusals = new ArrayList<>();
+            final List<Throwable> refusals = new ArrayList<>();
 
             queries.<String>runUntilCommitted(
                     work,
@@ -339,7 +358,7 @@ class BackgroundQueriesTest {
         @Test
         void runUntilCommitted_shouldRefuse_whenTheSchedulerHasStopped() {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
-            final List<RuntimeException> refusals = new ArrayList<>();
+            final List<Throwable> refusals = new ArrayList<>();
             final QueryTimeoutException failure = new QueryTimeoutException("database down");
             doThrow(new TaskRejectedException("stopped"))
                     .when(scheduler)
@@ -361,7 +380,7 @@ class BackgroundQueriesTest {
         @Test
         void destroy_shouldLogAnErrorForTheWrite_refuseIt_andNotWriteAgain_whenItsRetryHasNotRun() {
             final BackgroundQueries queries = new BackgroundQueries(Runnable::run, scheduler);
-            final List<RuntimeException> refusals = new ArrayList<>();
+            final List<Throwable> refusals = new ArrayList<>();
             final AtomicInteger writes = new AtomicInteger();
             final QueryTimeoutException failure = new QueryTimeoutException("database down");
             queries.<String>runUntilCommitted(

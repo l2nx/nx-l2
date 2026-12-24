@@ -46,8 +46,7 @@ public class BackgroundQueries implements DisposableBean {
      * For a caller that holds state until the answer (character loading): a failed or executor-refused query reaches
      * {@code onFailure} on the result loop, not only the log.
      */
-    public <T> void run(
-            Supplier<T> query, Executor resultLoop, Consumer<T> onResult, Consumer<RuntimeException> onFailure) {
+    public <T> void run(Supplier<T> query, Executor resultLoop, Consumer<T> onResult, Consumer<Throwable> onFailure) {
         submit(query, resultLoop, onResult, e -> deliver(resultLoop, onFailure, e));
     }
 
@@ -56,7 +55,7 @@ public class BackgroundQueries implements DisposableBean {
             Supplier<T> query,
             Executor resultLoop,
             Consumer<T> onResult,
-            Consumer<RuntimeException> onFailure) {
+            Consumer<Throwable> onFailure) {
         try {
             scheduler.schedule(
                     () -> run(query, resultLoop, onResult, onFailure),
@@ -66,14 +65,14 @@ public class BackgroundQueries implements DisposableBean {
         }
     }
 
-    private <T> void submit(
-            Supplier<T> query, Executor resultLoop, Consumer<T> onResult, Consumer<RuntimeException> failed) {
+    // An Error is caught too: escaping on the executor it would leave whoever waits for the answer waiting for good.
+    private <T> void submit(Supplier<T> query, Executor resultLoop, Consumer<T> onResult, Consumer<Throwable> failed) {
         try {
             executor.execute(() -> {
                 final T result;
                 try {
                     result = query.get();
-                } catch (RuntimeException e) {
+                } catch (Throwable e) {
                     failed.accept(e);
                     return;
                 }
@@ -115,7 +114,7 @@ public class BackgroundQueries implements DisposableBean {
             Supplier<T> write,
             Executor resultLoop,
             Consumer<T> onCommitted,
-            Consumer<RuntimeException> onRefused) {
+            Consumer<Throwable> onRefused) {
         attemptWrite(work, write, resultLoop, onCommitted, onRefused, new ScheduledRetry(scheduler, work));
     }
 
@@ -123,7 +122,7 @@ public class BackgroundQueries implements DisposableBean {
      * The database may answer the next attempt: it timed out, lost the connection or was down, or a transaction's begin
      * or commit failed, which may hide a commit. A constraint refusal, bad SQL or a bug fails the same way again.
      */
-    private static boolean isRetried(RuntimeException failure) {
+    private static boolean isRetried(Throwable failure) {
         return (failure instanceof TransientDataAccessException
                         || failure instanceof RecoverableDataAccessException
                         || failure instanceof DataAccessResourceFailureException
@@ -151,7 +150,7 @@ public class BackgroundQueries implements DisposableBean {
             Supplier<T> write,
             Executor resultLoop,
             Consumer<T> onCommitted,
-            Consumer<RuntimeException> onRefused,
+            Consumer<Throwable> onRefused,
             ScheduledRetry retry) {
         submit(write, resultLoop, onCommitted, e -> {
             if (!isRetried(e)) {

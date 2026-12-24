@@ -107,7 +107,7 @@ class PlayerPersistenceManagerTest {
                     try {
                         result = invocation.<Supplier<?>>getArgument(0).get();
                     } catch (RuntimeException e) {
-                        invocation.<Consumer<RuntimeException>>getArgument(3).accept(e);
+                        invocation.<Consumer<Throwable>>getArgument(3).accept(e);
                         return null;
                     }
                     invocation.<Consumer<Object>>getArgument(2).accept(result);

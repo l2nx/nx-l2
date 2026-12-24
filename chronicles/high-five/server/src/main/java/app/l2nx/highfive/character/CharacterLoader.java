@@ -245,7 +245,7 @@ public class CharacterLoader {
         return handle.isPresent() && (characters.getNameById(handle.getAsInt()) != null);
     }
 
-    private void failed(UUID characterId, UUID accountId, GameClient client, RuntimeException failure) {
+    private void failed(UUID characterId, UUID accountId, GameClient client, Throwable failure) {
         loadEnded(characterId, accountId);
         log.error("Character {} could not be loaded", characterId, failure);
         client.port().emitAndClose(ServerClosed.INSTANCE);

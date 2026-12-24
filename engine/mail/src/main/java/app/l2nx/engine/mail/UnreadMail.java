@@ -19,7 +19,7 @@ public record UnreadMail(MailParticipants participants, MailActor actor, MailAct
         refuse(MailRefusal.ALREADY_RECEIVED);
     }
 
-    public Consumer<RuntimeException> failed() {
+    public Consumer<Throwable> failed() {
         return failure -> {
             log.error("Mail {} that {} asked for cannot be read", mailId, actor.name(), failure);
             refuse(MailRefusal.FAILED);
