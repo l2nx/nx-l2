@@ -25,6 +25,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -48,6 +49,7 @@ import org.springframework.stereotype.Component;
 /** What the trainers teach a player, and whether they may learn it there now. */
 @Component
 public class SkillLearning {
+    private static final ComponentKey<AskedFor> ASKED_FOR = ComponentKey.of(AskedFor.class);
     private static final int LAST_CLAN_LEVEL_WITH_NEW_SKILLS = 8;
     private static final int FIRST_CLAN_LEVEL_WITH_SKILLS = 5;
 
@@ -61,9 +63,28 @@ public class SkillLearning {
         instance = this;
     }
 
+    private record AskedFor(PlayerClass playerClass) {}
+
     /** For callers that are no beans. */
     public static SkillLearning getInstance() {
         return instance;
+    }
+
+    /** The trainer teaches the player the skills of this class, which need not be the one in play. */
+    public void openClass(Player player, PlayerClass playerClass, Npc trainer) {
+        ASKED_FOR.attach(player, new AskedFor(playerClass));
+        open(player, SkillTreeKind.CLASS, trainer);
+    }
+
+    /** @return the class a trainer was last asked for, the one in play while there was none */
+    public static PlayerClass classOf(Player player) {
+        final AskedFor asked = ASKED_FOR.get(player);
+        return asked == null ? player.getPlayerClass() : asked.playerClass();
+    }
+
+    /** Another class came into play. */
+    public static void forgetClass(Player player) {
+        ASKED_FOR.detach(player);
     }
 
     /** The trainer teaches the player skills of this kind from now on. */
@@ -129,7 +150,7 @@ public class SkillLearning {
 
     private static @Nullable ViewEvent refusal(Player player, SkillTreeKind kind, Npc trainer) {
         return switch (kind) {
-            case CLASS -> trainer.getTemplate().canTeach(player.getLearningClass()) ? null : ActionCancelled.INSTANCE;
+            case CLASS -> trainer.getTemplate().canTeach(classOf(player)) ? null : ActionCancelled.INSTANCE;
             case PLEDGE -> player.isClanLeader() ? null : MessageShown.of(MessageKey.ONLY_THE_CLAN_LEADER_IS_ENABLED);
             case SUBPLEDGE -> refusalOfSquads(player);
             case TRANSFORM -> refusalWithoutTheQuest(player);
@@ -213,7 +234,7 @@ public class SkillLearning {
     private static int levelOfTheNextSkill(Player player, SkillTreeKind kind) {
         final SkillTreeData trees = SkillTreeData.getInstance();
         final Map<Integer, SkillLearn> tree = switch (kind) {
-            case CLASS -> trees.getCompleteClassSkillTree(player.getLearningClass());
+            case CLASS -> trees.getCompleteClassSkillTree(classOf(player));
             case FISHING -> trees.getFishingSkillTree();
             case COLLECT -> trees.getCollectSkillTree();
             case TRANSFORM -> trees.getTransformSkillTree();

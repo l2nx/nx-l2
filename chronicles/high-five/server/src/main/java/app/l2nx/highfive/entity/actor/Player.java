@@ -1126,18 +1126,6 @@ public class Player extends Playable {
         return getTemplate().getPlayerClass();
     }
 
-    private PlayerClass learningClass = getPlayerClass();
-
-    public PlayerClass getLearningClass() {
-        WorldPartition.assertOwner();
-        return learningClass;
-    }
-
-    public void setLearningClass(PlayerClass learningClass) {
-        WorldPartition.assertOwner();
-        this.learningClass = learningClass;
-    }
-
     public long getExp() {
         WorldPartition.assertOwner();
         return getStat().getExp();
