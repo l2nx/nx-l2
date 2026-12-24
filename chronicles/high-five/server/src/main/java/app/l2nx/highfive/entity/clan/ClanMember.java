@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.clan;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.managers.IdManager;
@@ -129,6 +130,11 @@ public class ClanMember {
     public boolean isOnline() {
         WorldPartition.assertOwner();
         return (player != null) && player.isOnline() && !player.isInOfflineMode();
+    }
+
+    /** As the clan knows it: a hidden game master is away. */
+    public boolean isKnownOnline() {
+        return isOnline() && !HiddenGameMasters.isHidden(player);
     }
 
     public int getClassId() {

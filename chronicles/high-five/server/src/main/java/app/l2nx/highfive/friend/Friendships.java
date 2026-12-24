@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.view.FriendAdded;
 import app.l2nx.highfive.friend.view.FriendPresenceChanged;
@@ -193,13 +194,28 @@ public class Friendships implements PlayerLifecycle {
     @Override
     public void entered(Player player) {
         WorldPartition.assertOwner();
-        tellPresence(player, true);
+        if (!HiddenGameMasters.isHidden(player)) {
+            tellPresence(player, true);
+        }
     }
 
     @Override
     public void leaving(Player player) {
         WorldPartition.assertOwner();
-        tellPresence(player, false);
+        if (!HiddenGameMasters.isHidden(player)) {
+            tellPresence(player, false);
+        }
+    }
+
+    @Override
+    public void hidingChanged(Player player) {
+        WorldPartition.assertOwner();
+        tellPresence(player, !HiddenGameMasters.isHidden(player));
+    }
+
+    /** As the friends of the player know it: a hidden game master is away. */
+    public static boolean isKnownOnline(Player friend) {
+        return (friend != null) && friend.isOnline() && !HiddenGameMasters.isHidden(friend);
     }
 
     private static void tellPresence(Player player, boolean online) {
@@ -221,7 +237,7 @@ public class Friendships implements PlayerLifecycle {
         final FriendView.FriendViewBuilder view = FriendView.builder()
                 .handle(handle)
                 .name(CharInfoTable.getInstance().getNameById(handle))
-                .online((friend != null) && friend.isOnline());
+                .online(isKnownOnline(friend));
         if (friend != null) {
             view.level(friend.getLevel()).classId(friend.getPlayerClass().getId());
         } else if (stored != null) {

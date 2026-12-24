@@ -7,8 +7,10 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +20,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -33,6 +36,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -102,6 +107,24 @@ class PlayerWorldEntryTest {
             WorldLoopExtension.runInPass(() -> PlayerWorldEntry.notifyClanMembers(player));
 
             verify(clan, never()).broadcastToOtherOnlineMembers(any(ViewEvent.class), any());
+        }
+
+        @ParameterizedTest(name = "hidden: {0}")
+        @ValueSource(booleans = {true, false})
+        void notifyClanMembers_shouldNotNameAHiddenGameMaster(boolean hidden) {
+            final Clan clan = mock(Clan.class);
+            when(player.getClan()).thenReturn(clan);
+            when(clan.isMember(anyInt())).thenReturn(true);
+            when(clan.getClanMember(anyInt())).thenReturn(mock(ClanMember.class));
+            when(player.isGM()).thenReturn(true);
+            when(player.isInvisible()).thenReturn(hidden);
+
+            WorldLoopExtension.runInPass(() -> {
+                HiddenGameMasters.refresh(player);
+                PlayerWorldEntry.notifyClanMembers(player);
+            });
+
+            verify(clan, times(hidden ? 0 : 1)).broadcastToOtherOnlineMembers(any(ViewEvent.class), any());
         }
     }
 }
