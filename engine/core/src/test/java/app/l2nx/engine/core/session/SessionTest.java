@@ -587,6 +587,28 @@ class SessionTest {
             assertThat(log).containsExactly("packet 1", "packet 2", "packet 3");
         }
 
+        /** It may have been held already, by somebody who releases it when his own work is done. */
+        @Test
+        void holdForGood_shouldLetNothingRunAnyMore_butTheClose() {
+            final AtomicReference<Loop> closedIn = new AtomicReference<>();
+            session.onClosed(() -> closedIn.set(Loop.current()));
+            session.setState(SessionState.AUTHED);
+            session.offer(session.input((Runnable) session::hold));
+            session.offer(session.input((Runnable) () -> log.add("step")));
+            runPass();
+
+            world.execute(session::holdForGood);
+            world.execute(session::release);
+            runPass();
+            session.offer(session.input((Runnable) () -> log.add("drop")));
+            runPass();
+            session.close();
+            runPass();
+
+            assertThat(log).isEmpty();
+            assertThat(closedIn.get()).isSameAs(world);
+        }
+
         @Test
         void close_shouldRunOnClosed_whileTheSessionIsHeld() {
             final AtomicReference<Loop> closedIn = new AtomicReference<>();
