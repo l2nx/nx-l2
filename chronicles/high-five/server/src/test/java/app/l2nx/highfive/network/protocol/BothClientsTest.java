@@ -94,6 +94,14 @@ import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.teleport.command.LeaveObservation;
 import app.l2nx.highfive.teleport.view.ObservationEnded;
 import app.l2nx.highfive.teleport.view.ObservationStarted;
+import app.l2nx.highfive.territory.command.ChangeTerritoryWarEntry;
+import app.l2nx.highfive.territory.command.ShowTerritories;
+import app.l2nx.highfive.territory.view.TerritoriesShown;
+import app.l2nx.highfive.territory.view.TerritoryView;
+import app.l2nx.highfive.territory.view.TerritoryWarShown;
+import app.l2nx.highfive.territory.view.TerritoryWarShown.Owner;
+import app.l2nx.highfive.territory.view.TerritoryWardsShown;
+import app.l2nx.highfive.territory.view.TerritoryWardsShown.Ward;
 import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -115,6 +123,14 @@ class BothClientsTest {
     private static final String MATCHES = "00000000 03000000 00000000 03000000 01000000 02000000"
             + text("Al") + text("Bo") + "04000000 02000000 01000000" + text("Al") + text("Bo")
             + "05000000 ffffffff 02000000" + text("Al") + text("Bo");
+    private static final List<TerritoryView> TERRITORIES = List.of(
+            new TerritoryView(81, "Gludio", "Cl", List.of(81, 82)), new TerritoryView(83, "Giran", "Bo", List.of()));
+    private static final String DOMINIONS = "02000000 51000000" + text("gludio_dominion") + text("Cl")
+            + "02000000 51000000 52000000 64000000 53000000" + text("giran_dominion") + text("Bo")
+            + "00000000 64000000";
+    /** From the number of clans on. */
+    private static final String REGISTRY = "02000000 03000000 64000000 32000000 01000000 00000000 01000000 02000000"
+            + "51000000 02000000 51000000 52000000 53000000 00000000";
     /** A team of one. */
     private static final String AL =
             "01000000" + text("Al") + text("") + "00000000 58000000 10270000 14000000 fdffffff";
@@ -456,6 +472,26 @@ class BothClientsTest {
                         new ObservationEnded(1, 2, -3),
                         "ec 01000000 02000000 fdffffff",
                         "ec 01000000 02000000 fdffffff"),
+                row(
+                        "the territories",
+                        new TerritoriesShown(TERRITORIES, Instant.ofEpochSecond(100)),
+                        "fe 9200" + DOMINIONS,
+                        "fe 9300" + DOMINIONS),
+                row(
+                        "the wards of the territories",
+                        new TerritoryWardsShown(List.of(new Ward(81, 1, 2, -3))),
+                        "fe 9300 01000000 51000000 01000000 02000000 fdffffff",
+                        "fe 9400 01000000 51000000 01000000 02000000 fdffffff"),
+                row(
+                        "the registration for a war of territories",
+                        territoryWar(new Owner("Cl", "Al", null)),
+                        "fe 9000 51000000" + text("Cl") + text("Al") + text("") + REGISTRY,
+                        "fe 9100 51000000" + text("Cl") + text("Al") + text("") + REGISTRY),
+                row(
+                        "the registration for a territory of nobody",
+                        territoryWar(null),
+                        "fe 9000 51000000" + text("No Owner") + text("No Owner") + text("No Ally") + REGISTRY,
+                        "fe 9100 51000000" + text("No Owner") + text("No Owner") + text("No Ally") + REGISTRY),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -556,6 +592,15 @@ class BothClientsTest {
                 Arguments.of(ShowOlympiadMatches.INSTANCE, "d0 8800", "d0 8800"),
                 Arguments.of(new SetHeroWords("Hi"), "d0 0500" + text("Hi"), "d0 0500" + text("Hi")),
                 Arguments.of(new SetHeroWords(null), "d0 0500" + text(" "), "d0 0500" + text(" ")),
+                Arguments.of(ShowTerritories.INSTANCE, "d0 5800", "d0 5500"),
+                Arguments.of(
+                        new ChangeTerritoryWarEntry(81, true, false),
+                        "d0 5700 51000000 01000000 00000000",
+                        "d0 5400 51000000 01000000 00000000"),
+                Arguments.of(
+                        new ChangeTerritoryWarEntry(81, false, true),
+                        "d0 5700 51000000 00000000 01000000",
+                        "d0 5400 51000000 00000000 01000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
@@ -580,5 +625,18 @@ class BothClientsTest {
 
     private static OlympiadInfo fighter(String name, String clan) {
         return new OlympiadInfo(name, clan, clan == null ? 0 : 5, 88, 10_000, 20, -3);
+    }
+
+    private static TerritoryWarShown territoryWar(Owner owner) {
+        return TerritoryWarShown.builder()
+                .territoryId(81)
+                .owner(owner)
+                .clans(2)
+                .mercenaries(3)
+                .start(Instant.ofEpochSecond(100))
+                .now(Instant.ofEpochSecond(50))
+                .clanRegistered(true)
+                .territories(TERRITORIES)
+                .build();
     }
 }
