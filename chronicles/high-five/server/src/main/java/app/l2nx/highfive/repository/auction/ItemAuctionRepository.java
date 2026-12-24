@@ -44,6 +44,7 @@ public class ItemAuctionRepository {
         SELECT id FROM item_auctions WHERE npc_id = :npc AND starts_at = :startsAt\
         """;
     // The id was assigned by create; a row the database lost is written back under it.
+    // The finish may commit while a save still holds the state before it: finished stays finished.
     private static final String UPSERT_AUCTION = """
         INSERT INTO item_auctions (id, npc_id, auction_item_id, starts_at, ends_at, state)
         OVERRIDING SYSTEM VALUE
@@ -53,7 +54,7 @@ public class ItemAuctionRepository {
             auction_item_id = EXCLUDED.auction_item_id,
             starts_at = EXCLUDED.starts_at,
             ends_at = EXCLUDED.ends_at,
-            state = EXCLUDED.state\
+            state = CASE WHEN item_auctions.state = 'FINISHED' THEN item_auctions.state ELSE EXCLUDED.state END\
         """;
     private static final String FINISH =
             "UPDATE item_auctions SET state = 'FINISHED' WHERE id = ? AND state = 'STARTED'";

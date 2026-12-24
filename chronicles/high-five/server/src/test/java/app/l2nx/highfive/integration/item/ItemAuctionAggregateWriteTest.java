@@ -60,6 +60,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionDefinition;
 import org.xml.sax.InputSource;
 
 /** The auctions of one auctioneer: what memory holds after a change is what the database holds after a save. */
@@ -87,6 +89,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
     private final Player third = bidder(insertCharacter());
 
     private int expiredAfter;
+    private int failures;
     private int startedId;
     private ItemAuctionManager manager;
     private ItemAuctionInstance instance;
@@ -107,7 +110,16 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
         bridges.add(itemManager);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
-                new DataSourceTransactionManager(DATA_SOURCE),
+                new DataSourceTransactionManager(DATA_SOURCE) {
+                    @Override
+                    protected void doBegin(Object transaction, TransactionDefinition definition) {
+                        if (failures > 0) {
+                            failures--;
+                            throw new CannotCreateTransactionException("The database is away");
+                        }
+                        super.doBegin(transaction, definition);
+                    }
+                },
                 Runnable::run,
                 new SimpleMeterRegistry()));
 
@@ -291,6 +303,27 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
 
     @Nested
     class Finish {
+        /** The save is tried again between the commit of the finish and its answer, and compares with the database. */
+        @Test
+        void save_shouldLeaveTheAuctionFinished_whenTheSaveBeforeTheEndHasFailed() {
+            failures = 1;
+            WorldLoopExtension.runInPass(() -> started().registerBid(first, 700));
+            save();
+            assertThat(outcomes).as("the save before the end").doesNotContain(new SaveOutcome.Committed());
+            WorldLoopExtension.runInPass(() -> started().endBidding());
+            repository.finish(startedId);
+
+            save();
+
+            assertThat(repository.findBidsByInstance(INSTANCE))
+                    .as("the bids after the save that was tried again")
+                    .extracting(bid -> bid.bid().lastBid())
+                    .contains(700L);
+            assertThat(repository.finish(startedId))
+                    .as("the auction ends a second time")
+                    .isFalse();
+        }
+
         @Test
         void save_shouldKeepTheStoredState_whileTheFinishTransactionIsPending() {
             WorldLoopExtension.runInPass(() -> started().endBidding());
