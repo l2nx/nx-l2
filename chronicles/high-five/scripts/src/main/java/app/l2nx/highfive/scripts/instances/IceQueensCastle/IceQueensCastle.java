@@ -181,8 +181,14 @@ public final class IceQueensCastle implements Script {
     }
 
     private void showTheDefeat(Npc freya) {
-        final List<Player> witnesses = castle.players(freya);
-        witnesses.forEach(this::advanceTheQuest);
+        final List<Player> members = castle.members(freya);
+        members.forEach(member -> {
+            advanceTheQuest(member);
+            castle.release(member);
+        });
+        final List<Player> witnesses = members.stream()
+                .filter(member -> member.getInstanceId() == freya.getInstanceId())
+                .toList();
         scenes.forPlayers(witnesses).movie(Movie.SC_BOSS_FREYA_FORCED_DEFEAT);
         for (Player witness : witnesses) {
             timers.with(witness).after(LENGTH_OF_THE_MOVIE, () -> castle.leave(witness, EXIT));
@@ -190,9 +196,9 @@ public final class IceQueensCastle implements Script {
         spawns.despawn(freya);
     }
 
-    /** Before the movie: whoever leaves during it has seen her defeat too. */
-    private void advanceTheQuest(Player witness) {
-        final QuestProgress sirra = quests.of(witness, Q10285_MeetingSirra.class);
+    /** Also of who has left the castle before the end, and before the movie: whoever leaves during it has seen her defeat too. */
+    private void advanceTheQuest(Player member) {
+        final QuestProgress sirra = quests.of(member, Q10285_MeetingSirra.class);
         if (sirra.isStarted() && (sirra.get(MEMO_STATE) == MEMO_GOES_TO_THE_CASTLE)) {
             sirra.set(MEMO_STATE, MEMO_HAS_SEEN_FREYA);
             sirra.advanceTo(HAS_SEEN_FREYA);

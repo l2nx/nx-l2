@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -18,11 +17,11 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -39,12 +38,12 @@ import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
 import app.l2nx.highfive.world.spawn.Spawns;
-import it.unimi.dsi.fastutil.ints.IntCollection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,7 +55,6 @@ import org.mockito.MockedStatic;
 class IceQueensCastleTest {
     private static final int FREYA = 18_847;
     private static final int CASTLE = 300_001;
-    private static final int WITNESS = 268_439_501;
     /** One for all tests: the script keeps the first it was given. */
     private static final Skill BLIZZARD = mock(Skill.class);
 
@@ -69,6 +67,7 @@ class IceQueensCastleTest {
     private final Life life = Lives.begin();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private ScriptPlay play;
+    private final InstanceWorld run = mock(InstanceWorld.class);
     private Player witness;
 
     @BeforeEach
@@ -76,15 +75,14 @@ class IceQueensCastleTest {
         final InstanceManager manager = mock(InstanceManager.class);
         when(manager.getInstance(CASTLE)).thenReturn(reflection);
         when(manager.lifeOf(CASTLE)).thenReturn(life);
+        when(manager.getWorld(CASTLE)).thenReturn(run);
+        when(manager.getPlayerWorld(any())).thenReturn(run);
         bind(InstanceManager.class, InstanceManager::getInstance, manager);
         final SkillData skills = mock(SkillData.class);
         when(skills.getSkill(anyInt(), anyInt())).thenReturn(BLIZZARD);
         bind(SkillData.class, SkillData::getInstance, skills);
         when(reflection.getTemplateId()).thenReturn(137);
         when(reflection.getDoor(anyInt())).thenReturn(mock(Door.class));
-        doAnswer(call -> call.<IntCollection>getArgument(0).add(WITNESS))
-                .when(reflection)
-                .collectPlayers(any());
 
         final Quests quests = mock(Quests.class);
         when(quests.of(any(), any())).thenReturn(sirra);
@@ -100,10 +98,9 @@ class IceQueensCastleTest {
                 mock(Neighbours.class),
                 new Scenes()));
         witness = play.player();
+        when(witness.getInstanceId()).thenReturn(CASTLE);
+        when(run.getAllowed()).thenReturn(List.of(witness));
         WorldLoopExtension.runInPass(() -> Lives.begin(witness));
-        final MockedStatic<World> world = mockStatic(World.class);
-        world.when(() -> World.getPlayer(WITNESS)).thenReturn(witness);
-        statics.add(world);
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -138,5 +135,25 @@ class IceQueensCastleTest {
         play.pass(Duration.ofSeconds(24));
         verify(witness).teleToLocation(any(), eq(0), eq(0));
         assertThat(play.pagesOf(witness)).isEmpty();
+    }
+
+    /** It has fought as the others have. */
+    @Test
+    void defeat_shouldAdvanceAMemberWhoHasLeftBefore_andLeaveItWhereItIs() {
+        final Player gone = play.player();
+        when(run.getAllowed()).thenReturn(List.of(gone));
+        when(sirra.isStarted()).thenReturn(true);
+        when(sirra.get(any(QuestCounter.class))).thenReturn(2);
+        final Attackable freya = play.npc(FREYA);
+        when(freya.getInstanceId()).thenReturn(CASTLE);
+        WorldLoopExtension.runInPass(() -> Lives.begin(freya));
+
+        play.finishCast(freya, BLIZZARD);
+        play.pass(Duration.ofSeconds(30));
+
+        verify(sirra).advanceTo(10);
+        verify(run).removeAllowed(gone);
+        verify(gone, never()).playMovie(any());
+        verify(gone, never()).teleToLocation(any(), eq(0), eq(0));
     }
 }
