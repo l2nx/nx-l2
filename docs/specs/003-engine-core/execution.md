@@ -857,7 +857,7 @@ slice, E10).
   the CPU time of the pass (`ThreadMXBean`; much less than its length means that the thread stood still, not that a task was heavy) and its slowest single task (message, input, timer or deferred work; by class, since its content may be player text), so a heavy task has a name without a profiler. No
   meter per task class: thousands of legacy lambdas would each be a series.
 - **What thousands do or suffer at the same moment goes through `MassWork`:** a character that is built after it was read from the database (after a restart everybody comes back at once; 0.6 ms each on a warm JVM, up to 4.4 ms just after the start, measured in CI), an arrival after a teleport, the way to a village, a logout or a lost
-  connection, being sent out of a castle, a zone or an instance, the guards of a siege, a changed PvP flag, the creatures of day and night, a skill that hits more than 20, the items of an event that ends. A piece runs at once while all such work has taken
+  connection, the end of the 15 seconds a fighter stays after it, being thrown out by a ban or a game master (the connection ends at once, the character leaves in its turn), being sent out of a castle, a zone or an instance, the guards of a siege, a changed PvP flag, the creatures of day and night, a skill that hits more than 20, the items of an event that ends. A piece runs at once while all such work has taken
   less than 5 ms of the running 10 ms (25 ms while timers are late), so a single player notices nothing; otherwise it waits in the queue of its kind, served by a loop timer. The kinds
   (`PLAYER`, `LOGIN`, `CROWD`, `FLAG`, `HIT`, `LOOT`, `WAY`, `HOUR`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
   piece behind it: a siege opens when the last enemy is out and its guards stand, an instance ends when its last player has left. Each piece asks again
@@ -867,6 +867,9 @@ slice, E10).
   player or the end of a session would wait behind a crowd of logins, and input would overtake what waits, so an old queued skill would replace a newer click. The other messages are cheap: 2,500 answers of saves at once cost 16 to 20 ms
   (calculated from 1,002 measured), and only a loop that has stood still for seconds finds so many. `l2nx.mass.work.waiting{kind}` is a gauge of the pieces that wait; one that has waited for over a second since the world caught up after its start is a
   warning in the log: the crowd brings more than its share can do.
+- **No single step reads hundreds of thousands of references.** After a garbage collection ZGC mends each reference at its first read, some 50 ns each (calculated), so a search or a
+  shift through an array of players in each of 5,000 objects made the exit of one player from a crowd of 2,500 up to 64 ms long, warm code or not
+  ([#660](https://github.com/l2nx/nx-l2/issues/660)). Numbers beside the references cost nothing of that kind.
 - **A path search of a monster is such a piece** (`WAY`, [#364](https://github.com/l2nx/nx-l2/issues/364)). One search takes 2 ms at most, but one without a way takes 1.2 ms (p50, 18,000 searches
   between real spawn places), so a pack of 40 behind a fence took a whole pass. Without time left the monster stands, or goes on as it went, and its last order
   (`AwaitedWay`) is given again when its turn comes; the 40th of a pack waits 70 ms. An order in between takes the place of the one before and keeps its turn; a stop, a death or another
