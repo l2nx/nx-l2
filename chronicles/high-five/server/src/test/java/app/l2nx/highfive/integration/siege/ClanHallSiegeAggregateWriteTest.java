@@ -5,7 +5,9 @@
 package app.l2nx.highfive.integration.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -58,6 +60,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -73,6 +77,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final int HALL = ClanHallSiegeEngine.RAINBOW_SPRINGS;
+    private static final int OTHER_HALL = ClanHallSiegeEngine.DEVASTATED_CASTLE;
     private static final int FLAG = 35_422;
     private static final int ALLY = 35_428;
     private static final long RATE = 86_400_000L;
@@ -90,6 +95,9 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
     private final ZoneManager zones = mock(ZoneManager.class);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
+
+    private final SiegableHallData halls = mock(SiegableHallData.class);
+    private final Clan owner = mock(Clan.class);
 
     private UUID attackerId;
     private UUID memberId;
@@ -157,23 +165,13 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
         final UUID ownerId = insertClan();
         attackerId = insertClan();
         memberId = insertCharacter();
-        final Clan owner = mock(Clan.class);
         when(owner.getId()).thenReturn(registry.handleOf(ownerId));
+        when(owner.getPersistentId()).thenReturn(ownerId);
+        doCallRealMethod().when(owner).saveWithResidence(any());
         when(clans.getClan(registry.handleOf(ownerId))).thenReturn(owner);
         when(clans.findPersistentId(anyInt())).thenAnswer(call -> registry.findId(call.getArgument(0)));
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final SiegableHallData halls = mock(SiegableHallData.class);
-        when(halls.getHalls())
-                .thenReturn(List.of(SiegableHallTemplate.builder()
-                        .id(HALL)
-                        .name("Rainbow Springs Chateau")
-                        .description("Siegable hall")
-                        .location("Goddard")
-                        .siegeLength(Duration.ofHours(1))
-                        .scheduleDays(14)
-                        .siegeHour(20)
-                        .siegeGuards(List.of())
-                        .build()));
+        when(halls.getHalls()).thenReturn(List.of(template(HALL)));
         bind(SiegableHallData.class, SiegableHallData::getInstance, halls);
         when(zones.getZoneByResidenceId(HALL, SiegeZone.class)).thenReturn(mock(SiegeZone.class));
         bind(ZoneManager.class, ZoneManager::getInstance, zones);
@@ -232,6 +230,19 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
+    }
+
+    private static SiegableHallTemplate template(int id) {
+        return SiegableHallTemplate.builder()
+                .id(id)
+                .name("Rainbow Springs Chateau")
+                .description("Siegable hall")
+                .location("Goddard")
+                .siegeLength(Duration.ofHours(1))
+                .scheduleDays(14)
+                .siegeHour(20)
+                .siegeGuards(List.of())
+                .build();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -355,6 +366,41 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(hall.getPersistentId()));
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class SetOwner {
+        /** The owner column is unique, and nobody saves the hall that was lost before the one that is taken. */
+        @ParameterizedTest(name = "the lost hall is written first: {0}")
+        @ValueSource(booleans = {true, false})
+        void setOwner_shouldSaveTheHallTheClanLostBeforeWithTheOneItTakes(boolean lostIsWrittenFirst) {
+            final SiegableHall other = otherHall();
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .link(
+                            List.of(owner.getPersistentId(), (lostIsWrittenFirst ? hall : other).getPersistentId()),
+                            List.of()));
+
+            WorldLoopExtension.runInPass(hall::free);
+            WorldLoopExtension.runInPass(() -> other.setOwner(owner));
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertStoredAsMemoryHolds();
+            assertThat(stateRows.findById(OTHER_HALL).orElseThrow().ownerClanId())
+                    .isEqualTo(owner.getPersistentId());
+        }
+
+        private SiegableHall otherHall() {
+            JDBC.sql("DELETE FROM siegable_clan_hall_states WHERE clan_hall_id = ?")
+                    .param(OTHER_HALL)
+                    .update();
+            when(halls.getHalls()).thenReturn(List.of(template(OTHER_HALL)));
+            final CHSiegeManager others = new CHSiegeManager(
+                    stateRows, functionRows, attackerRows, flagWarRows, memberRows, rainbowRows, DATA.template());
+            WorldLoopExtension.runInPass(others::loadClanHalls);
+            return WorldLoopExtension.callInPass(() -> others.getSiegableHall(OTHER_HALL));
         }
     }
 }

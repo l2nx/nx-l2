@@ -5,7 +5,9 @@
 package app.l2nx.highfive.integration.residence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -25,6 +27,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -46,6 +49,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
@@ -65,6 +70,8 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
     private final ClanTable clans = mock(ClanTable.class);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
+    private final ClanHallData halls = mock(ClanHallData.class);
+    private final Clan owner = mock(Clan.class);
 
     private int hallId;
     private AuctionableHall hall;
@@ -75,22 +82,15 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
         hallId = HALL_IDS.incrementAndGet();
         final UUID ownerId = insertClan();
         final int ownerHandle = registry.handleOf(ownerId);
-        final Clan owner = mock(Clan.class);
         when(owner.getId()).thenReturn(ownerHandle);
+        when(owner.getPersistentId()).thenReturn(ownerId);
+        when(owner.getWarehouse()).thenReturn(mock(ItemContainer.class));
+        doCallRealMethod().when(owner).saveWithResidence(any());
         when(clans.getClan(ownerHandle)).thenReturn(owner);
         when(clans.findPersistentId(anyInt())).thenReturn(Optional.empty());
         when(clans.findPersistentId(ownerHandle)).thenReturn(Optional.of(ownerId));
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final ClanHallData halls = mock(ClanHallData.class);
-        when(halls.getClanHalls())
-                .thenReturn(List.of(ClanHallTemplate.builder()
-                        .id(hallId)
-                        .name("Test Hall")
-                        .description("Auctionable hall")
-                        .location("Gludio")
-                        .lease(100_000)
-                        .grade(1)
-                        .build()));
+        when(halls.getClanHalls()).thenReturn(List.of(template(hallId)));
         bind(ClanHallData.class, ClanHallData::getInstance, halls);
         bind(ClanHallAuctionManager.class, ClanHallAuctionManager::getInstance, mock(ClanHallAuctionManager.class));
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
@@ -116,6 +116,17 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
+    }
+
+    private static ClanHallTemplate template(int id) {
+        return ClanHallTemplate.builder()
+                .id(id)
+                .name("Test Hall")
+                .description("Auctionable hall")
+                .location("Gludio")
+                .lease(100_000)
+                .grade(1)
+                .build();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -189,6 +200,38 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
                     () -> WorldPartition.writeBehind().hasUnsavedChanges(hall.getPersistentId()));
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    @Nested
+    class SetOwner {
+        /** The owner column is unique, and nobody saves the hall that was lost before the one that is taken. */
+        @ParameterizedTest(name = "the lost hall is written first: {0}")
+        @ValueSource(booleans = {true, false})
+        void setOwner_shouldSaveTheHallTheClanLostBeforeWithTheOneItTakes(boolean lostIsWrittenFirst) {
+            final AuctionableHall other = otherHall();
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .link(
+                            List.of(owner.getPersistentId(), (lostIsWrittenFirst ? hall : other).getPersistentId()),
+                            List.of()));
+
+            WorldLoopExtension.runInPass(hall::free);
+            WorldLoopExtension.runInPass(() -> other.setOwner(owner));
+            WorldLoopExtension.runInPass(() ->
+                    WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+
+            assertStoredAsMemoryHolds();
+            assertThat(stateRows.findById(HALL_IDS.get()).orElseThrow().ownerClanId())
+                    .isEqualTo(owner.getPersistentId());
+        }
+
+        private AuctionableHall otherHall() {
+            final int otherId = HALL_IDS.incrementAndGet();
+            when(halls.getClanHalls()).thenReturn(List.of(template(otherId)));
+            final ClanHallTable others = new ClanHallTable(stateRows, functionRows, DATA.template());
+            WorldLoopExtension.runInPass(others::load);
+            return WorldLoopExtension.callInPass(() -> others.getAuctionableHallById(otherId));
         }
     }
 }

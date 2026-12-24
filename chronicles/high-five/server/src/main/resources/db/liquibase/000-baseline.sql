@@ -533,7 +533,7 @@ CREATE TABLE clan_hall_states (
     owner_clan_id uuid REFERENCES clans (id) ON DELETE SET NULL,
     paid_until    timestamptz,
     paid          boolean NOT NULL DEFAULT false,
-    CONSTRAINT clan_hall_states_owner_clan_id_key UNIQUE (owner_clan_id)
+    CONSTRAINT clan_hall_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 -- Serves auctionable and siegable halls alike, so clan_hall_id has no foreign key.
@@ -559,7 +559,7 @@ CREATE TABLE siegable_clan_hall_states (
     clan_hall_id  integer PRIMARY KEY,
     owner_clan_id uuid REFERENCES clans (id) ON DELETE SET NULL,
     next_siege_at timestamptz,
-    CONSTRAINT siegable_clan_hall_states_owner_clan_id_key UNIQUE (owner_clan_id)
+    CONSTRAINT siegable_clan_hall_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE siegable_hall_flag_war_attackers (
