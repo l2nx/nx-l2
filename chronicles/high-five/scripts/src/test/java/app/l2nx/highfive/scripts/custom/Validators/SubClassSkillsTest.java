@@ -13,8 +13,8 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Certificate;
@@ -75,7 +75,7 @@ class SubClassSkillsTest {
             final SubClassSkills script = mock(SubClassSkills.class, CALLS_REAL_METHODS);
 
             try (MockedStatic<IdManager> idBridge = mockStatic(IdManager.class);
-                    MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+                    MockedStatic<AuditLog> audit = mockStatic(AuditLog.class)) {
                 idBridge.when(IdManager::getInstance).thenReturn(ids);
                 WorldLoopExtension.runInPass(() -> {
                     TakenCertificates.KEY.attach(
@@ -84,7 +84,7 @@ class SubClassSkillsTest {
                     script.onEnterWorld(player);
                 });
 
-                punishments.verifyNoInteractions();
+                audit.verifyNoInteractions();
             }
         }
     }

@@ -6,13 +6,13 @@ package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
-import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -100,14 +100,13 @@ public final class LearnedSkills {
             if (GeneralConfig.SKILL_CHECK_ENABLE
                     && (!player.isGM() || GeneralConfig.SKILL_CHECK_GM)
                     && !SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        "Player " + player.getName() + " has invalid skill " + skill.getName() + " (" + skill.getId()
-                                + "/" + skill.getLevel() + "), class:"
-                                + ClassListData.getInstance()
-                                        .getClass(player.getPlayerClass())
-                                        .className(),
-                        IllegalActionPunishmentType.BROADCAST);
+                final String found = "Player " + player.getName() + " has invalid skill " + skill.getName() + " ("
+                        + skill.getId() + "/" + skill.getLevel() + "), class:"
+                        + ClassListData.getInstance()
+                                .getClass(player.getPlayerClass())
+                                .className();
+                AuditLog.found(player, found);
+                GmListTable.getInstance().broadcastMessageToGMs(found);
                 if (GeneralConfig.SKILL_CHECK_REMOVE) {
                     forget(player, id);
                     continue;

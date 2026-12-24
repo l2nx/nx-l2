@@ -17,13 +17,14 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.inventory.EquipChecks;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.view.TriedOnShown;
@@ -60,7 +61,7 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
         }
         final BuyListHolder list = BuyListData.getInstance().getBuyList(command.listId());
         if (list == null) {
-            punish(player, "the list " + command.listId());
+            RefusalLog.write(player, ImpossibleRequest.TRY_ON, "the list " + command.listId());
         } else if (NpcServices.admits(player, NpcService.EQUIPMENT_PREVIEW, npc -> list.isNpcAllowed(npc.getId()))) {
             tryOn(player, list, command.itemTemplateIds());
         }
@@ -71,7 +72,10 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
         for (int itemTemplateId : itemTemplateIds) {
             final Product product = list.getProductByItemId(itemTemplateId);
             if (product == null) {
-                punish(player, "the item " + itemTemplateId + " of the list " + list.getListId());
+                RefusalLog.write(
+                        player,
+                        ImpossibleRequest.TRY_ON,
+                        "the item " + itemTemplateId + " of the list " + list.getListId());
                 return;
             }
             final ItemTemplate item = product.getItem();
@@ -101,12 +105,5 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
     private static void takeOff(Player player) {
         player.tell(MessageKey.YOU_ARE_NO_LONGER_TRYING_ON_EQUIPMENT_2);
         player.updateUserInfo();
-    }
-
-    private static void punish(Player player, String what) {
-        PunishmentManager.handleIllegalPlayerAction(
-                player,
-                "Character " + player.getName() + " of account " + player.getAccountName() + " tried on " + what,
-                GeneralConfig.DEFAULT_PUNISH);
     }
 }

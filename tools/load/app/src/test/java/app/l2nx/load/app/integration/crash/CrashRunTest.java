@@ -431,8 +431,7 @@ class CrashRunTest {
         if (assertions) {
             servers.enableGameAssertions();
         }
-        // Two members may ask for the last piece of one item in the clan warehouse, which is no crime here.
-        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
+        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0"));
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
         DeletionScenes.configure(servers);

@@ -26,10 +26,9 @@ package app.l2nx.highfive.scripts.custom.Validators;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -102,14 +101,13 @@ public class SubClassSkills extends Script {
         final List<Skill> certSkills = getCertSkills(player);
         if (PlayerClasses.of(player).isSubclassInPlay()) {
             for (Skill s : certSkills) {
-                PunishmentManager.handleIllegalPlayerAction(
+                AuditLog.found(
                         player,
                         player + " has cert skill on subclass :" + s.getName() + "(" + s.getId() + "/" + s.getLevel()
                                 + "), class:"
                                 + ClassListData.getInstance()
                                         .getClass(player.getPlayerClass())
-                                        .className(),
-                        IllegalActionPunishmentType.NONE);
+                                        .className());
                 if (GeneralConfig.SKILL_CHECK_REMOVE) {
                     LearnedSkills.forget(player, s.getId());
                 }
@@ -177,28 +175,25 @@ public class SubClassSkills extends Script {
                 final Skill skill = certSkills.get(i);
                 if (cSkills[i][1] > 0) {
                     if (cSkills[i][1] == skill.getLevel()) {
-                        PunishmentManager.handleIllegalPlayerAction(
+                        AuditLog.found(
                                 player,
                                 player + " has invalid cert skill :" + skill.getName() + "(" + skill.getId() + "/"
-                                        + skill.getLevel() + ")",
-                                IllegalActionPunishmentType.NONE);
+                                        + skill.getLevel() + ")");
                     } else {
-                        PunishmentManager.handleIllegalPlayerAction(
+                        AuditLog.found(
                                 player,
                                 player + " has invalid cert skill :" + skill.getName() + "(" + skill.getId() + "/"
-                                        + skill.getLevel() + "), level too high",
-                                IllegalActionPunishmentType.NONE);
+                                        + skill.getLevel() + "), level too high");
                     }
 
                     if (GeneralConfig.SKILL_CHECK_REMOVE) {
                         LearnedSkills.forget(player, skill.getId());
                     }
                 } else {
-                    PunishmentManager.handleIllegalPlayerAction(
+                    AuditLog.found(
                             player,
                             "Invalid cert skill :" + skill.getName() + "(" + skill.getId() + "/" + skill.getLevel()
-                                    + "), level too low",
-                            IllegalActionPunishmentType.NONE);
+                                    + "), level too low");
                 }
             }
         }
@@ -210,10 +205,7 @@ public class SubClassSkills extends Script {
                 }
 
                 final Item item = certItems.get(i);
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        "Invalid cert item without variable or with wrong count:" + item.getObjectId(),
-                        IllegalActionPunishmentType.NONE);
+                AuditLog.found(player, "Invalid cert item without variable or with wrong count:" + item.getObjectId());
             }
         }
     }
@@ -229,10 +221,7 @@ public class SubClassSkills extends Script {
     }
 
     private static void report(Player player, Map.Entry<Certificate, CertificateProof> taken, String reason) {
-        PunishmentManager.handleIllegalPlayerAction(
-                player,
-                "Invalid " + taken.getKey() + " with " + taken.getValue() + " - " + reason,
-                IllegalActionPunishmentType.NONE);
+        AuditLog.found(player, "Invalid " + taken.getKey() + " with " + taken.getValue() + " - " + reason);
     }
 
     private List<Skill> getCertSkills(Player player) {

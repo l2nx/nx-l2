@@ -12,7 +12,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -30,7 +29,7 @@ import app.l2nx.highfive.inventory.EquipChecks;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -233,15 +232,10 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
     }
 
     private static void destroyOverEnchanted(Player player, Item item) {
-        log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
+        AuditLog.found(player, "over-enchanted, taken away: +" + item.getEnchantLevel() + " " + item);
         ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         player.tell(ServerText.OVER_ENCHANTED_ITEMS);
         player.tell(ScreenTextShown.of(ServerText.OVER_ENCHANTED_ITEMS, Duration.ofSeconds(6)));
-        if (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE) {
-            player.tell(ServerText.RESPECT_THE_RULES);
-            PunishmentManager.handleIllegalPlayerAction(
-                    player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
-        }
     }
 
     private static boolean isForTheRodInHand(Player player, Item item) {

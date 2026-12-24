@@ -17,10 +17,11 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.WornItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -39,7 +40,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
         if (command.count() < 1) {
             player.tell(MessageKey.YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT);
             if (command.count() < 0) {
-                punish(player, command);
+                refuse(player, command);
             }
             return;
         }
@@ -59,7 +60,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
             return;
         }
         if (!item.isStackable() && (command.count() > 1)) {
-            punish(player, command);
+            refuse(player, command);
             return;
         }
         if (!player.getInventory().canManipulateWithItemId(item.getId())) {
@@ -106,12 +107,8 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
         }
     }
 
-    private static void punish(Player player, DestroyItem command) {
-        PunishmentManager.handleIllegalPlayerAction(
-                player,
-                "Character " + player.getName() + " of account " + player.getAccountName() + " tried to destroy "
-                        + command.count() + " of the item " + command.itemHandle(),
-                GeneralConfig.DEFAULT_PUNISH);
+    private static void refuse(Player player, DestroyItem command) {
+        RefusalLog.write(player, ImpossibleRequest.DESTROY_COUNT, command);
         player.tell(ActionCancelled.INSTANCE);
     }
 }

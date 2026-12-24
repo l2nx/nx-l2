@@ -34,9 +34,6 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.PunishmentHolder;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
-import app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
@@ -54,7 +51,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -305,12 +301,6 @@ public class PunishmentManager {
     public PunishmentTask getPunishment(Object key, PunishmentAffect affect, PunishmentType type) {
         WorldPartition.assertOwner();
         return tasks.get(affect).getPunishment(String.valueOf(affect.keyOf(key)), type);
-    }
-
-    public static void handleIllegalPlayerAction(Player actor, String message, IllegalActionPunishmentType punishment) {
-        WorldPartition.assertOwner();
-        WorldPartition.loop()
-                .schedule(new IllegalPlayerActionTask(actor, message, punishment), 5000, TimeUnit.MILLISECONDS);
     }
 
     // TODO: callers receive the bean through their constructor (#41).

@@ -22,9 +22,11 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.logging.RecordedLogs;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -94,6 +97,31 @@ class TakePremiumItemHandlerTest {
             services.when(() -> NpcServices.admits(any(), any())).thenReturn(false);
             WorldLoopExtension.runInPass(() ->
                     new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, player.getObjectId(), 100)));
+        }
+
+        verify(player, never()).getPremiumItem(ENTRY);
+        verify(player, never()).deletePremiumItem(ENTRY);
+    }
+
+    @ParameterizedTest(name = "of another owner: {0}")
+    @ValueSource(booleans = {true, false})
+    void handle_shouldGiveNothing_whenNoHonestClientAsksSo(boolean another) {
+        final Player player = items.player(80, 80, 1_000);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(player.getClient()).thenReturn(client);
+        when(player.hasPremiumItems()).thenReturn(another);
+        final int owner = player.getObjectId() + (another ? 1 : 0);
+
+        try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
+                RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
+            services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+            WorldLoopExtension.runInPass(
+                    () -> new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, owner, 100)));
+
+            assertThat(logs.events()).hasSize(1);
         }
 
         verify(player, never()).getPremiumItem(ENTRY);

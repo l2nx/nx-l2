@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.shop.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -32,12 +33,15 @@ import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.logging.RecordedLogs;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -85,6 +89,18 @@ class TryOnItemsHandlerTest {
         verify(player, times(shown ? 1 : 0)).tell(new TriedOnShown(Map.of(Inventory.PAPERDOLL_RHAND, ITEM_ID)));
     }
 
+    @Test
+    void handle_shouldTryNothingOn_whenTheListDoesNotHoldIt() {
+        try (MockedStatic<Items> items = mockStatic(Items.class);
+                RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
+            tryOn(null, true, true);
+
+            items.verifyNoInteractions();
+            assertThat(logs.events()).hasSize(1);
+        }
+    }
+
+    /** @param worn {@code null} when the list does not hold the item asked for */
     private BuyListHolder tryOn(ItemTemplate worn, boolean inReach, boolean ownList) {
         final Npc merchant = mock(Npc.class);
         when(merchant.getObjectId()).thenReturn(MERCHANT);
@@ -94,7 +110,7 @@ class TryOnItemsHandlerTest {
         when(list.isNpcAllowed(MERCHANT_NPC_ID)).thenReturn(ownList);
         final Product product = mock(Product.class);
         when(product.getItem()).thenReturn(worn);
-        when(list.getProductByItemId(ITEM_ID)).thenReturn(product);
+        when(list.getProductByItemId(ITEM_ID)).thenReturn(worn == null ? null : product);
         final BuyListData lists = mock(BuyListData.class);
         when(lists.getBuyList(LIST_ID)).thenReturn(list);
         final AccessLevel accessLevel = mock(AccessLevel.class);

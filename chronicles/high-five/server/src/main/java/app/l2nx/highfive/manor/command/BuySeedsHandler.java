@@ -7,7 +7,6 @@ package app.l2nx.highfive.manor.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -22,11 +21,12 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -84,11 +84,7 @@ class BuySeedsHandler implements ContextCommandHandler<Player, BuySeeds> {
 
             totalPrice += seed.getPrice() * line.count();
             if (totalPrice > PlayerConfig.MAX_ADENA) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        player,
-                        "Warning!! Character " + player.getName() + " of account " + player.getAccountName()
-                                + " tried to purchase over " + PlayerConfig.MAX_ADENA + " adena worth of goods.",
-                        GeneralConfig.DEFAULT_PUNISH);
+                RefusalLog.write(player, ImpossibleRequest.PRICE_OF_SEEDS, totalPrice);
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
