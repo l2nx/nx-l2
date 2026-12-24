@@ -28,7 +28,10 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.util.FormatUtil;
+import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Priest Of Blessing AI.
@@ -50,6 +53,12 @@ public class PriestOfBlessing extends Script {
         {17120, 17121, 17122, 17123, 17124},
         {17125, 17126, 17127, 17128, 17129}
     };
+
+    private static final CharacterValue VOICE_AGAIN_AT = CharacterValue.named("PriestOfBlessing", "voiceAgainAt");
+    /** By the index of {@link #HOURGLASSES}. */
+    private static final List<CharacterValue> HOURGLASSES_AGAIN_AT = IntStream.range(0, HOURGLASSES.length)
+            .mapToObj(index -> CharacterValue.named("PriestOfBlessing", "hourglass" + index + "AgainAt"))
+            .toList();
     // @formatter:on
 
     // Prices
@@ -95,13 +104,11 @@ public class PriestOfBlessing extends Script {
         String htmltext = event;
         if (event.equalsIgnoreCase("buy_voice")) {
             if (player.getAdena() >= PRICE_VOICE) {
-                final String value = player.getVariables().getString("PriestOfBlessing_voice", "");
-                final long reuseTime = value.isEmpty() ? 0 : Long.parseLong(value);
+                final long reuseTime = VOICE_AGAIN_AT.of(player);
                 if (ClockBridge.wallMillis() > reuseTime) {
                     takeItems(player, Inventory.ADENA_ID, PRICE_VOICE);
                     giveItems(player, NEVIT_VOICE, 1);
-                    player.getVariables()
-                            .set("PriestOfBlessing_voice", Long.toString(ClockBridge.wallMillis() + (20 * 3600000)));
+                    VOICE_AGAIN_AT.set(player, ClockBridge.wallMillis() + (20 * 3600000));
                 } else {
                     final long remainingTime = (reuseTime - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);
@@ -122,17 +129,14 @@ public class PriestOfBlessing extends Script {
             final int index = getHGIndex(player.getLevel());
             final int priceHourglass = PRICE_HOURGLASS[index];
             if (player.getAdena() >= priceHourglass) {
-                final String value = player.getVariables().getString("PriestOfBlessing_hg_" + index, "");
-                final long reuseTime = value.isEmpty() ? 0 : Long.parseLong(value);
+                final CharacterValue againAt = HOURGLASSES_AGAIN_AT.get(index);
+                final long reuseTime = againAt.of(player);
                 if (ClockBridge.wallMillis() > reuseTime) {
                     final int[] hg = HOURGLASSES[index];
                     final int nevitHourglass = hg[getRandom(0, hg.length - 1)];
                     takeItems(player, Inventory.ADENA_ID, priceHourglass);
                     giveItems(player, nevitHourglass, 1);
-                    player.getVariables()
-                            .set(
-                                    "PriestOfBlessing_hg_" + index,
-                                    Long.toString(ClockBridge.wallMillis() + (20 * 3600000)));
+                    againAt.set(player, ClockBridge.wallMillis() + (20 * 3600000));
                 } else {
                     final long remainingTime = (reuseTime - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);

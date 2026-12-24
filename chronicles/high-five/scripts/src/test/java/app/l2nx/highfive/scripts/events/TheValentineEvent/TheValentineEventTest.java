@@ -8,22 +8,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
+import app.l2nx.highfive.script.model.ScriptValues;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -44,9 +39,9 @@ class TheValentineEventTest {
         final List<String> actual;
         try (MockedStatic<Quest> _ = mockStatic(Quest.class)) {
             actual = WorldLoopExtension.callInPass(() -> {
-                final Player player = playerWith(Map.of());
+                final Player player = playerWith(ScriptValues.NONE);
                 final String first = take(startingOn("2027-02-10T00:00:00Z"), player);
-                final Player loaded = playerWith(stored(player));
+                final Player loaded = playerWith(ScriptValues.KEY.require(player));
                 return List.of(
                         first,
                         take(startingOn("2027-02-10T00:00:00Z"), loaded),
@@ -57,16 +52,10 @@ class TheValentineEventTest {
         assertThat(actual).containsExactly(TAKE, TAKEN, TAKE);
     }
 
-    private static Player playerWith(Map<String, String> stored) {
+    private static Player playerWith(ScriptValues stored) {
         final Player player = mock(Player.class);
-        final PlayerVariables variables = new PlayerVariables(UUID.randomUUID(), stored);
-        when(player.getVariables()).thenReturn(variables);
+        ScriptValues.KEY.attach(player, stored);
         return player;
-    }
-
-    private static Map<String, String> stored(Player player) {
-        return player.getVariables().rows().stream()
-                .collect(Collectors.toMap(row -> row.id().name(), CharacterVariable::content));
     }
 
     private static String take(TheValentineEvent event, Player player) {

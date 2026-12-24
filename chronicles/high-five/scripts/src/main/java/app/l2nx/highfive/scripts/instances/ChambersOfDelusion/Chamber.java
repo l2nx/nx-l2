@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -84,7 +85,9 @@ public abstract class Chamber extends InstanceScript {
     protected Location[] ROOM_ENTER_POINTS;
 
     // Misc
-    private static final String RETURN = Chamber.class.getSimpleName() + "_return";
+    private static final CharacterValue RETURN_X = CharacterValue.named("ChambersOfDelusion", "returnX");
+    private static final CharacterValue RETURN_Y = CharacterValue.named("ChambersOfDelusion", "returnY");
+    private static final CharacterValue RETURN_Z = CharacterValue.named("ChambersOfDelusion", "returnZ");
 
     protected Chamber(
             int instanceId, int entranceGKId, int roomGKFirstId, int roomGKLastId, int aenkinelId, int boxId) {
@@ -239,9 +242,9 @@ public abstract class Chamber extends InstanceScript {
                 }
 
                 // Save location for teleport back into main hall
-                partyMember
-                        .getVariables()
-                        .set(RETURN, partyMember.getX() + ";" + partyMember.getY() + ";" + partyMember.getZ());
+                RETURN_X.set(partyMember, partyMember.getX());
+                RETURN_Y.set(partyMember, partyMember.getY());
+                RETURN_Z.set(partyMember, partyMember.getZ());
 
                 partyMember.setInstanceId(world.getInstanceId());
                 world.addAllowed(partyMember);
@@ -288,19 +291,11 @@ public abstract class Chamber extends InstanceScript {
 
         final Instance instance = InstanceManager.getInstance().getInstance(player.getInstanceId());
         final Location ret = instance.getExitLoc();
-        final String returnPoint = player.getVariables().getString(RETURN, null);
-        if (returnPoint != null) {
-            final String[] coords = returnPoint.split(";");
-            if (coords.length == 3) {
-                try {
-                    final int x = Integer.parseInt(coords[0]);
-                    final int y = Integer.parseInt(coords[1]);
-                    final int z = Integer.parseInt(coords[2]);
-                    ret.setLocation(new Location(x, y, z));
-                } catch (Exception e) {
-                    // Not important.
-                }
-            }
+        final Location before =
+                new Location((int) RETURN_X.of(player), (int) RETURN_Y.of(player), (int) RETURN_Z.of(player));
+        // Who has come in some other way has none.
+        if ((before.getX() != 0) || (before.getY() != 0)) {
+            ret.setLocation(before);
         }
 
         teleportPlayer(player, ret, 0);

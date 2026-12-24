@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.CharacterValue;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,7 +51,7 @@ public class DelusionTeleport extends Script {
     };
 
     // Player Variables
-    private static final String DELUSION_RETURN = "DELUSION_RETURN";
+    private static final CharacterValue CAME_FROM = CharacterValue.named("DelusionTeleport", "town");
 
     private static final Map<Integer, Location> RETURN_LOCATIONS = new HashMap<>();
 
@@ -75,12 +76,12 @@ public class DelusionTeleport extends Script {
         {
             final TownZone town = TownManager.getTown(npc.getX(), npc.getY(), npc.getZ());
             final int townId = ((town == null) ? 0 : town.getTownId());
-            player.getVariables().set(DELUSION_RETURN, townId);
+            CAME_FROM.set(player, townId);
             player.teleToLocation(getRandomEntry(HALL_LOCATIONS), false);
         } else {
-            final int townId = player.getVariables().getInt(DELUSION_RETURN, 0);
+            final int townId = (int) CAME_FROM.of(player);
             player.teleToLocation(RETURN_LOCATIONS.get(townId), true);
-            player.getVariables().remove(DELUSION_RETURN);
+            CAME_FROM.set(player, 0);
         }
 
         return super.onTalk(npc, player);
