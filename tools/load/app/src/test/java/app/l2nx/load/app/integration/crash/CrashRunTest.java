@@ -582,6 +582,9 @@ class CrashRunTest {
         if (rounds.contains(CASTLE_ENDS)) {
             auctions.assertEnded(protocol(servers.loginPort(), servers.serverId()));
             halls.assertSold();
+            assertThat(count(connection, "SELECT count(*) FROM game.character_territory_points"))
+                    .as("points left after the badges were given")
+                    .isZero();
         }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
@@ -645,7 +648,8 @@ class CrashRunTest {
                 LearnClient.NAME,
                 SubclassClient.NAME,
                 EnchantClient.NAME,
-                SmithClient.NAME));
+                SmithClient.NAME,
+                BadgeClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -711,6 +715,8 @@ class CrashRunTest {
         halls = new HallScenes(loop, connection, random.split());
         halls.store();
         CommitStream.mark(connection, StreamMark.HALL_BIDDERS_STORED);
+        connection.commit();
+        BadgeClient.store(connection);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -932,6 +938,9 @@ class CrashRunTest {
                                 AuctionScenes.PLACE,
                                 Stream.concat(AuctionScenes.NAMES.stream(), HallScenes.NAMES.stream())
                                         .collect(Collectors.joining("', '"))));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -969,7 +978,11 @@ class CrashRunTest {
 
     private void playAuctions(Connection connection, EventLoop loop, Round round) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        final BadgeClient fighter = new BadgeClient(loop, random.split());
         try {
+            fighter.enter(protocol(servers.loginPort(), servers.serverId()))
+                    .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            loop.submit(fighter::play).sync();
             halls.enter(protocol);
             if (round == CASTLE_BIDS) {
                 halls.play();
@@ -977,7 +990,14 @@ class CrashRunTest {
             } else {
                 halls.bidForTheEnd();
                 auctions.playEnds(protocol);
+                // The kill of the round before may have come sooner than the badges.
+                await(
+                        "an answer about the badges",
+                        () -> loop.submit(fighter::isAnswered).get());
             }
+            assertThat(fighter.stopped())
+                    .as("%s was thrown out", BadgeClient.NAME)
+                    .isNotDone();
         } catch (AssertionError e) {
             assertItemLawsBefore(connection, e);
             throw e;
@@ -3225,11 +3245,13 @@ class CrashRunTest {
         final CafeLaws cafe = new CafeLaws();
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
         final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALL, HallScenes.LEASE);
+        final BadgeLaws badges = new BadgeLaws();
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))));
+            laws.accept(
+                    badges.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3250,6 +3272,10 @@ class CrashRunTest {
                 .isTrue();
         assertThat(classes.violation()).as("the laws of the classes").isEmpty();
         assertThat(dying.violation()).as("the laws of a death").isEmpty();
+        assertThat(badges.hasBegun())
+                .as("the laws of the badges know the beginning")
+                .isTrue();
+        assertThat(badges.violation()).as("the laws of the badges").isEmpty();
         assertThat(loot.violation()).as("the laws of loot").isEmpty();
         assertThat(dying.deaths()).as("deaths the laws have seen").isGreaterThanOrEqualTo(wholeDeaths);
         log.info("{} deaths and {} resurrections stored", dying.deaths(), dying.resurrections());
