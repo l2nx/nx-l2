@@ -20,8 +20,8 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -114,7 +114,7 @@ class PetitionManagerTest {
             });
 
             verify(petitioner).setLastPetitionGmId(268_435_457);
-            verify(petitioner).sendPacket(PetitionVotePacket.STATIC_PACKET);
+            verify(petitioner).tell(PetitionRatingAsked.INSTANCE);
         }
 
         @ParameterizedTest
@@ -135,7 +135,7 @@ class PetitionManagerTest {
             });
 
             verify(waiting, never()).setLastPetitionGmId(anyInt());
-            verify(waiting, never()).sendPacket(PetitionVotePacket.STATIC_PACKET);
+            verify(waiting, never()).tell(PetitionRatingAsked.INSTANCE);
         }
 
         @Test
