@@ -6,6 +6,7 @@ package app.l2nx.highfive.character.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -31,6 +33,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,9 +57,14 @@ class RestartHandlerTest {
     private final ClientPort playerPort = mock(ClientPort.class);
     private final ClientPort clientPort = mock(ClientPort.class);
     private final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+    private final ClientView view = mock(ClientView.class);
+    /** What waits until nobody has the player among its viewers any more. */
+    private final List<Runnable> whenLeft = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
+        when(player.clientView()).thenReturn(view);
+        doAnswer(call -> whenLeft.add(call.getArgument(0))).when(view).whenLeft(any());
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(playerPort);
         when(client.port()).thenReturn(clientPort);
@@ -123,6 +132,10 @@ class RestartHandlerTest {
 
                 WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
             }
+            // The others still tell this client what they do: nothing of the world belongs into the list of characters.
+            verifyNoInteractions(clientPort);
+            verify(characters, never()).showCharacterList(client);
+            whenLeft.forEach(Runnable::run);
 
             final InOrder order = inOrder(disconnection, clientPort, characters);
             order.verify(characters).endActivities(player);
@@ -148,6 +161,7 @@ class RestartHandlerTest {
                     handler.handle(player, Restart.INSTANCE);
                 });
             }
+            whenLeft.forEach(Runnable::run);
 
             verify(clientPort).emit(RestartAnswered.ACCEPTED);
         }

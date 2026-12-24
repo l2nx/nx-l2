@@ -130,9 +130,13 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
         }
 
         Disconnection.of(client, player).storeAndDelete();
-        // The disconnection unbinds the player from the client, so the answer goes through the client's own port.
-        client.port().emit(RestartAnswered.ACCEPTED);
-        characters.showCharacterList(client);
+        // Until then the others still tell this client what they do, and nothing of the world belongs into the list of
+        // characters.
+        player.clientView().whenLeft(() -> {
+            // The disconnection unbinds the player from the client, so the answer goes through the client's own port.
+            client.port().emit(RestartAnswered.ACCEPTED);
+            characters.showCharacterList(client);
+        });
     }
 
     private static void refuse(Player player, LeaveRefusal reason) {

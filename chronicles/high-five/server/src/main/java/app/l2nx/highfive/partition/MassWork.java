@@ -136,7 +136,11 @@ public final class MassWork {
         installed.add(kind, of, piece);
     }
 
-    /** As {@link #run(Kind, Player, Runnable)}, but before all others of the kind: what belongs to the piece that runs now. */
+    /**
+     * As {@link #run(Kind, Player, Runnable)}, but before all others of the kind: what belongs to the piece that runs now.
+     *
+     * @param of {@code null} for nobody
+     */
     public static void runNext(Kind kind, Player of, Runnable piece) {
         WorldPartition.assertOwner();
         installed.add(new Piece(kind, of, piece, WorldPartition.loop().gameNow()), true);

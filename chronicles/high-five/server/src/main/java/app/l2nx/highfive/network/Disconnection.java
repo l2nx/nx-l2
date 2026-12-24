@@ -84,12 +84,10 @@ public class Disconnection {
         if (this.player != null) {
             this.player.setClient(null);
             if (WorldPartition.loop().inLoop()) {
-                // At once: the connection may go on with the list of characters, and nothing of this world belongs
-                // there.
                 PlayerLifecycles.guarded(
                         "client view",
                         this.player,
-                        () -> this.player.clientView().clear());
+                        () -> this.player.clientView().close());
             }
         }
     }
