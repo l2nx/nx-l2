@@ -15,7 +15,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
@@ -98,13 +97,13 @@ class AirshipLicensesAggregateWriteTest extends RepositoryTest {
     @Nested
     class Save {
         @Test
-        void save_shouldWriteTheTableAsMemoryHoldsIt() {
+        void save_shouldWriteTheFuelOfAnAirshipInTheAir_andANewLicence() {
             final UUID buyer = clan(insertClan());
             WorldLoopExtension.runInPass(() -> {
                 manager.registerLicense(registry.handleOf(buyer));
-                final Vehicle airship = manager.getNewAirShip(-200_000, 250_000, 1_000, 0, registry.handleOf(flying));
-                airship.helm().setFuel(420);
-                manager.putAway(airship);
+                manager.getNewAirShip(-200_000, 250_000, 1_000, 0, registry.handleOf(flying))
+                        .helm()
+                        .setFuel(420);
             });
 
             save();
