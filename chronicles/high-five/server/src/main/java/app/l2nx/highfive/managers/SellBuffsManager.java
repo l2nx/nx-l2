@@ -21,6 +21,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.custom.SellBuffsConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -461,7 +462,7 @@ public class SellBuffsManager implements IXmlReader {
         } else if (EventPlayers.isRegistered(player)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_IN_EVENT);
             return false;
-        } else if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
+        } else if (CursedHolders.isHolder(player) || (player.getKarma() > 0)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_WHILE_CHAOTIC);
             return false;
         } else if (Duels.isInDuel(player)) {

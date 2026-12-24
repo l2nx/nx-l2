@@ -25,6 +25,7 @@ package app.l2nx.highfive.party;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -66,7 +67,7 @@ public final class PartyRules {
         if (invited.isInParty()) {
             return about(MessageKey.C1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED, invited);
         }
-        if (invited.isCursedWeaponEquipped() || inviter.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(invited) || CursedHolders.isHolder(inviter)) {
             return MessageShown.of(MessageKey.INVALID_TARGET);
         }
         if (invited.isJailed() || inviter.isJailed()) {

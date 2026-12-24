@@ -35,6 +35,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
@@ -118,7 +119,7 @@ class HelmsTest {
                         player -> when(player.isParalyzed()).thenReturn(true)),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED,
-                        player -> when(player.isCursedWeaponEquipped()).thenReturn(true)),
+                        player -> WorldLoopExtension.runInPass(() -> CursedHolders.take(player, 8_190))),
                 refusal(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING, _ -> {}),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHEN_YOU_ARE_DEAD,

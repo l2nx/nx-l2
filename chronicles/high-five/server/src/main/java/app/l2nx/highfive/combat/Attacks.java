@@ -28,6 +28,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -384,7 +385,7 @@ public final class Attacks {
         if ((player == null) || !(target instanceof Player enemy)) {
             return;
         }
-        if (player.isCursedWeaponEquipped() ? !enemy.isInvul() : player.isHero() && enemy.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player) ? !enemy.isInvul() : player.isHero() && CursedHolders.isHolder(enemy)) {
             Health.setCp(enemy, 0);
         }
     }

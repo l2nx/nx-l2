@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.vehicle;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
@@ -94,7 +95,7 @@ public final class Helms {
         if (player.isParalyzed()) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_YOU_ARE_PETRIFIED;
         }
-        if (player.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player)) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED;
         }
         if (Angling.isFishing(player)) {

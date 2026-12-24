@@ -37,6 +37,7 @@ import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -419,8 +420,8 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     public void activate(Player player, Item item) {
         WorldPartition.assertOwner();
         final CursedWeapon cw = cursedWeapons.get(item.getId());
-        if (player.isCursedWeaponEquipped()) {
-            final CursedWeapon cw2 = cursedWeapons.get(player.getCursedWeaponEquippedId());
+        if (CursedHolders.isHolder(player)) {
+            final CursedWeapon cw2 = cursedWeapons.get(CursedHolders.weaponOf(player));
 
             // TODO: compute the bonus level properly when the intended pk-count and stage-kills behaviour is known.
             cw2.setNbKills(cw2.getStageKills() - 1);
@@ -464,7 +465,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
             if (cw.isActivated() && (player.getObjectId() == cw.getPlayerId())) {
                 cw.setPlayer(player);
                 cw.giveSkill();
-                player.setCursedWeaponEquippedId(cw.getItemId());
+                CursedHolders.take(player, cw.getItemId());
 
                 final MessageShownBuilder sm =
                         MessageShown.builder(MessageKey.S1_HAS_S2_MINUTE_S_OF_USAGE_TIME_REMAINING);

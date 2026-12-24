@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -44,7 +45,7 @@ public class ConditionPlayerCanUntransform extends Condition {
         final Player player = effector.controller();
         if (player == null) {
             canUntransform = false;
-        } else if (player.isAlikeDead() || player.isCursedWeaponEquipped()) {
+        } else if (player.isAlikeDead() || CursedHolders.isHolder(player)) {
             canUntransform = false;
         } else if ((player.isTransformed() || player.isInStance())
                 && player.isFlyingMounted()
