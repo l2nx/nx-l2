@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import java.util.StringTokenizer;
@@ -38,7 +39,7 @@ public class AdminHide implements IAdminCommandHandler {
             final String param = st.nextToken();
             switch (param) {
                 case "on": {
-                    if (!player.setHiding(true)) {
+                    if (!HiddenGameMasters.setHiding(player, true)) {
                         player.sendSysMessage("Currently, you cannot be seen.");
                         return true;
                     }
@@ -47,7 +48,7 @@ public class AdminHide implements IAdminCommandHandler {
                     return true;
                 }
                 case "off": {
-                    if (!player.setHiding(false)) {
+                    if (!HiddenGameMasters.setHiding(player, false)) {
                         player.sendSysMessage("Currently, you can be seen.");
                         return true;
                     }

@@ -618,11 +618,12 @@ public class Clan {
         }
     }
 
+    /** Without hidden game masters. */
     public int getOnlineMembersCount() {
         WorldPartition.assertOwner();
         int count = 0;
         for (ClanMember member : members.values()) {
-            if (member.isOnline()) {
+            if (member.isKnownOnline()) {
                 count++;
             }
         }

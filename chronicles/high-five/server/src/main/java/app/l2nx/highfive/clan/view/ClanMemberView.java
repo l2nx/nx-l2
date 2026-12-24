@@ -29,7 +29,7 @@ public record ClanMemberView(
                 .raceOrdinal(member.getRaceOrdinal())
                 .subunit(member.getPledgeType())
                 .sponsored(member.getSponsor() != 0)
-                .online(member.isOnline())
+                .online(member.isKnownOnline())
                 .build();
     }
 }
