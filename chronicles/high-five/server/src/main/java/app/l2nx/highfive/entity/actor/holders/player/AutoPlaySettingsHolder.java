@@ -30,7 +30,6 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class AutoPlaySettingsHolder {
-    private int options;
     private boolean pickup = true;
     private int nextTargetMode = 1;
     private boolean shortRange;
@@ -38,16 +37,6 @@ public class AutoPlaySettingsHolder {
     private int autoPotionPercent = 50;
 
     public AutoPlaySettingsHolder() {}
-
-    public int getOptions() {
-        WorldPartition.assertOwner();
-        return options;
-    }
-
-    public void setOptions(int options) {
-        WorldPartition.assertOwner();
-        this.options = options;
-    }
 
     public boolean doPickup() {
         WorldPartition.assertOwner();

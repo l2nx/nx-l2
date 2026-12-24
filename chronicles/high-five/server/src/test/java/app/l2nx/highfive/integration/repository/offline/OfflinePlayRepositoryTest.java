@@ -23,8 +23,8 @@ class OfflinePlayRepositoryTest extends RepositoryTest {
         @Test
         void findCharacterIds_shouldReturnEachCharacterOnce() {
             final UUID character = insertCharacter();
-            insertEntry(character, "AUTO_BUFF", 1204);
-            insertEntry(character, "AUTO_SKILL", 3);
+            insertEntry(character, "PLAYING", null);
+            insertEntry(character, "ACTIVE_SOULSHOT", 1835);
 
             final List<Integer> actual = repository.findCharacterIds();
 

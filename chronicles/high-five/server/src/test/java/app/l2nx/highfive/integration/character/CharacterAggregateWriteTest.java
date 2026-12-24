@@ -606,17 +606,17 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         void save_shouldWriteTheOfflinePlaySettingsOfMemory_andDeleteASavedRowWithoutTarget(Loop loop) {
             final UUID characterId = insertCharacter();
             final CharacterEntity loaded = characterRows.findById(characterId).orElseThrow();
-            final CharacterOfflinePlaySetting skill = setting(characterId, OfflinePlayEntryType.AUTO_SKILL, 1177);
+            final CharacterOfflinePlaySetting playing = setting(characterId, OfflinePlayEntryType.PLAYING, null);
             final CharacterOfflinePlaySetting potions =
                     setting(characterId, OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null);
             final CharacterOfflinePlaySetting soulshot =
                     setting(characterId, OfflinePlayEntryType.ACTIVE_SOULSHOT, 1835);
-            DATA.template().insertAll(List.of(skill, potions));
+            DATA.template().insertAll(List.of(playing, potions));
             when(player.characterRow()).thenReturn(loaded);
-            when(player.offlinePlaySettingRows()).thenReturn(List.of(skill, soulshot));
+            when(player.offlinePlaySettingRows()).thenReturn(List.of(playing, soulshot));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
-                    .offlinePlaySettings(List.of(skill, potions))
+                    .offlinePlaySettings(List.of(playing, potions))
                     .build();
 
             WorldLoopExtension.runInPass(() -> {
@@ -626,7 +626,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
-            assertThat(settingRows.findAllByCharacterId(characterId)).containsExactly(skill, soulshot);
+            assertThat(settingRows.findAllByCharacterId(characterId)).containsExactly(playing, soulshot);
         }
 
         @Test
