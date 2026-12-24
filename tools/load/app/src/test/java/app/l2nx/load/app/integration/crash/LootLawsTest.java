@@ -10,6 +10,7 @@ import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -68,12 +69,12 @@ class LootLawsTest {
 
     private void mark(StreamMark mark) {
         commits++;
-        laws.accept(new Commit(commits, commits, List.of(), List.of(mark)));
+        laws.accept(new Commit(commits, commits, Instant.EPOCH, List.of(), List.of(mark)));
     }
 
     private void commit(RowChange... changes) {
         commits++;
-        laws.accept(new Commit(commits, commits, List.of(changes), List.of()));
+        laws.accept(new Commit(commits, commits, Instant.EPOCH, List.of(changes), List.of()));
     }
 
     private static RowChange item(Kind kind, String id, int template, long count) {

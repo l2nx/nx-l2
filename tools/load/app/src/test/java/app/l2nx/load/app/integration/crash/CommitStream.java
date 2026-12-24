@@ -33,6 +33,7 @@ final class CommitStream {
     private static final Pattern BEGIN = Pattern.compile("BEGIN (\\d+)");
     private static final Pattern MARK =
             Pattern.compile("message: transactional: 1 prefix: " + MARK_PREFIX + ", sz: \\d+ content:(\\w+)");
+    private static final Pattern COMMIT = Pattern.compile("COMMIT \\d+ \\(at (.+)\\)");
     private static final int FETCH_SIZE = 1_000;
 
     private final Path file;
@@ -64,7 +65,8 @@ final class CommitStream {
         try (BufferedWriter writer =
                         Files.newBufferedWriter(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 PreparedStatement statement = connection.prepareStatement("""
-                    SELECT data FROM pg_logical_slot_get_changes(?, NULL, NULL, 'skip-empty-xacts', 'on')
+                    SELECT data FROM pg_logical_slot_get_changes(?, NULL, NULL, 'skip-empty-xacts', 'on',
+                        'include-timestamp', 'on')
                     """)) {
             statement.setString(1, SLOT);
             statement.setFetchSize(FETCH_SIZE);
@@ -88,17 +90,19 @@ final class CommitStream {
             for (String line = lines.readLine(); line != null; line = lines.readLine()) {
                 final Matcher begin = BEGIN.matcher(line);
                 final Matcher mark = MARK.matcher(line);
+                final Matcher commit = COMMIT.matcher(line);
                 if (begin.matches()) {
                     transactionId = Long.parseLong(begin.group(1));
                 } else if (line.startsWith("table ")) {
                     changes.add(RowChange.parse(line));
                 } else if (mark.matches()) {
                     marks.add(StreamMark.valueOf(mark.group(1)));
-                } else if (line.startsWith("COMMIT ")) {
+                } else if (commit.matches()) {
                     number++;
                     reader.accept(Commit.builder()
                             .number(number)
                             .transactionId(transactionId)
+                            .at(DatabaseTime.parse(commit.group(1)))
                             .changes(changes)
                             .marks(marks)
                             .build());
