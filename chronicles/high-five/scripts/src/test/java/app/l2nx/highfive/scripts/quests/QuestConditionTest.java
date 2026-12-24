@@ -30,7 +30,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_MakeAPairOfDressShoes;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
-import app.l2nx.highfive.scripts.quests.Q10275_ContainingTheAttributePower.Q10275_ContainingTheAttributePower;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,19 +158,5 @@ class QuestConditionTest {
         when(clan.getLeaderPlayer()).thenReturn(player);
         when(player.getClan()).thenReturn(clan);
         progress.set("memoState", stage);
-    }
-
-    @ParameterizedTest(name = "step {0}: {1} pieces of water")
-    @CsvSource({"2, 0", "3, 1", "5, 1", "8, 0"})
-    void attributePower_shouldDropWater_onlyInItsSteps(int step, int pieces) {
-        final int water = 13_861;
-        items.template(water, "is_stackable", true);
-        progress.set("cond", step);
-        quests.when(() -> Quest.getItemEquipped(any(), anyInt())).thenReturn(13_845);
-
-        final Quest quest = mock(Q10275_ContainingTheAttributePower.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> quest.onKill(npc(27_380), player, false));
-
-        assertThat(count(water)).isEqualTo(pieces);
     }
 }

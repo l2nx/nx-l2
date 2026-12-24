@@ -19,21 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00412_PathOfTheDarkWizard;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Dark Wizard (412)
  * @author ivantotov
  */
-public class Q00412_PathOfTheDarkWizard extends Quest {
+@RequiredArgsConstructor
+public final class Q00412_PathOfTheDarkWizard implements Script {
     // NPCs
     private static final int CHARKEREN = 30415;
     private static final int ANNIKA = 30418;
@@ -55,7 +60,7 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
     // Reward
     private static final int JEWEL_OF_DARKNESS = 1261;
 
-    // Monster
+    // Monsters
     private static final int MARSH_ZOMBIE = 20015;
     private static final int MISERY_SKELETON = 20022;
     private static final int SKELETON_SCOUT = 20045;
@@ -64,253 +69,212 @@ public class Q00412_PathOfTheDarkWizard extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final double CHANCE = 0.5;
 
-    public Q00412_PathOfTheDarkWizard() {
-        super(412);
-        addStartNpc(VARIKA);
-        addTalkId(VARIKA, CHARKEREN, ANNIKA, ARKENIA);
-        addKillId(MARSH_ZOMBIE, MISERY_SKELETON, SKELETON_SCOUT, SKELETON_HUNTER, SKELETON_HUNTER_ARCHER);
-        registerQuestItems(
-                SEEDS_OF_ANGER,
-                SEEDS_OF_DESPAIR,
-                SEEDS_OF_HORROR,
-                SEEDS_OF_LUNACY,
-                FAMILYS_REMAINS,
-                KNEE_BONE,
-                HEART_OF_LUNACY,
-                LUCKY_KEY,
-                CANDLE,
-                HUB_SCENT);
-    }
+    private static final int GATHER_THE_SEEDS = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final Errand FOR_CHARKEREN = Errand.builder()
+            .npc(CHARKEREN)
+            .keepsake(LUCKY_KEY)
+            .monsters(List.of(MARSH_ZOMBIE))
+            .trophy(FAMILYS_REMAINS)
+            .needed(3)
+            .seed(SEEDS_OF_ANGER)
+            .acceptedPage(3)
+            .advicePage("30421-08.html")
+            .build();
+    private static final Errand FOR_ANNIKA = Errand.builder()
+            .npc(ANNIKA)
+            .keepsake(CANDLE)
+            .monsters(List.of(MISERY_SKELETON, SKELETON_HUNTER, SKELETON_HUNTER_ARCHER))
+            .trophy(KNEE_BONE)
+            .needed(2)
+            .seed(SEEDS_OF_HORROR)
+            .acceptedPage(2)
+            .advicePage("30421-15.html")
+            .build();
+    private static final Errand FOR_ARKENIA = Errand.builder()
+            .npc(ARKENIA)
+            .keepsake(HUB_SCENT)
+            .monsters(List.of(SKELETON_SCOUT))
+            .trophy(HEART_OF_LUNACY)
+            .needed(3)
+            .seed(SEEDS_OF_LUNACY)
+            .acceptedPage(1)
+            .advicePage("30421-12.html")
+            .build();
+    private static final List<Errand> ERRANDS = List.of(FOR_CHARKEREN, FOR_ANNIKA, FOR_ARKENIA);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.DARK_MAGE) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, JEWEL_OF_DARKNESS)) {
-                            htmltext = "30421-04.htm";
-                        } else if (qs.isCreated()) {
-                            qs.startQuest();
-                            giveItems(player, SEEDS_OF_DESPAIR, 1);
-                            htmltext = "30421-05.htm";
-                        }
-                    } else {
-                        htmltext = "30421-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.DARK_WIZARD) {
-                    htmltext = "30421-02a.htm";
-                } else {
-                    htmltext = "30421-03.htm";
-                }
-                break;
-            }
-            case "30421-06.html": {
-                if (hasQuestItems(player, SEEDS_OF_ANGER)) {
-                    htmltext = event;
-                } else {
-                    htmltext = "30421-07.html";
-                }
-                break;
-            }
-            case "30421-09.html": {
-                if (hasQuestItems(player, SEEDS_OF_HORROR)) {
-                    htmltext = event;
-                } else {
-                    htmltext = "30421-10.html";
-                }
-                break;
-            }
-            case "30421-11.html": {
-                if (hasQuestItems(player, SEEDS_OF_LUNACY)) {
-                    htmltext = event;
-                } else if (!hasQuestItems(player, SEEDS_OF_LUNACY) && hasQuestItems(player, SEEDS_OF_DESPAIR)) {
-                    htmltext = "30421-12.html";
-                }
-                break;
-            }
-            case "30421-08.html":
-            case "30415-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30415-03.html": {
-                if (hasQuestItems(player, SEEDS_OF_DESPAIR)
-                        && !hasAtLeastOneQuestItem(player, SEEDS_OF_ANGER, FAMILYS_REMAINS, LUCKY_KEY)) {
-                    giveItems(player, LUCKY_KEY, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30418-02.html": {
-                if (hasQuestItems(player, SEEDS_OF_DESPAIR)
-                        && !hasAtLeastOneQuestItem(player, SEEDS_OF_HORROR, CANDLE, KNEE_BONE)) {
-                    giveItems(player, CANDLE, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case MARSH_ZOMBIE: {
-                    if (hasQuestItems(killer, LUCKY_KEY)
-                            && (getQuestItemsCount(killer, FAMILYS_REMAINS) < 3)
-                            && (getRandom(2) == 0)) {
-                        collectItems(killer, FAMILYS_REMAINS, 1);
-                        if (getQuestItemsCount(killer, FAMILYS_REMAINS) >= 3) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MISERY_SKELETON:
-                case SKELETON_HUNTER:
-                case SKELETON_HUNTER_ARCHER: {
-                    if (hasQuestItems(killer, CANDLE)
-                            && (getQuestItemsCount(killer, KNEE_BONE) < 2)
-                            && (getRandom(2) == 0)) {
-                        collectItems(killer, KNEE_BONE, 1);
-                        if (getQuestItemsCount(killer, KNEE_BONE) >= 2) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case SKELETON_SCOUT: {
-                    if (hasQuestItems(killer, HUB_SCENT)
-                            && (getQuestItemsCount(killer, HEART_OF_LUNACY) < 3)
-                            && (getRandom(2) == 0)) {
-                        collectItems(killer, HEART_OF_LUNACY, 1);
-                        if (getQuestItemsCount(killer, HEART_OF_LUNACY) >= 3) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    /**
+     * What someone asks for their seed.
+     *
+     * @param keepsake given to the player for the way
+     * @param acceptedPage the number of the page that gives the keepsake; the pages of the errand follow it
+     * @param advicePage what Varika says of it meanwhile
+     */
+    @Builder(toBuilder = true)
+    private record Errand(
+            int npc,
+            int keepsake,
+            List<Integer> monsters,
+            int trophy,
+            int needed,
+            int seed,
+            int acceptedPage,
+            String advicePage) {
+        String page(int number) {
+            return String.format("%d-%02d.html", npc, number);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == VARIKA) {
-                if (!hasQuestItems(player, JEWEL_OF_DARKNESS)) {
-                    htmltext = "30421-01.htm";
-                } else {
-                    htmltext = "30421-04.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case VARIKA: {
-                    if (hasQuestItems(player, SEEDS_OF_DESPAIR, SEEDS_OF_HORROR, SEEDS_OF_LUNACY, SEEDS_OF_ANGER)) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, JEWEL_OF_DARKNESS, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 28630);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 28630);
-                        } else {
-                            addExpAndSp(player, 591724, 35328);
-                        }
+    private final Quests quests;
+    private final Items items;
 
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30421-13.html";
-                    } else if (hasQuestItems(player, SEEDS_OF_DESPAIR)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player, FAMILYS_REMAINS, LUCKY_KEY, CANDLE, HUB_SCENT, KNEE_BONE, HEART_OF_LUNACY)) {
-                            htmltext = "30421-14.html";
-                        } else if (!hasQuestItems(player, SEEDS_OF_ANGER)) {
-                            htmltext = "30421-08.html";
-                        } else if (!hasQuestItems(player, SEEDS_OF_HORROR)) {
-                            htmltext = "30421-15.html";
-                        } else if (!hasQuestItems(player, SEEDS_OF_LUNACY)) {
-                            htmltext = "30421-12.html";
-                        }
-                    }
-                    break;
-                }
-                case CHARKEREN: {
-                    if (!hasQuestItems(player, SEEDS_OF_ANGER) && hasQuestItems(player, SEEDS_OF_DESPAIR)) {
-                        if (!hasAtLeastOneQuestItem(player, FAMILYS_REMAINS, LUCKY_KEY)) {
-                            htmltext = "30415-01.html";
-                        } else if (hasQuestItems(player, LUCKY_KEY)
-                                && (getQuestItemsCount(player, FAMILYS_REMAINS) < 3)) {
-                            htmltext = "30415-04.html";
-                        } else {
-                            giveItems(player, SEEDS_OF_ANGER, 1);
-                            takeItems(player, FAMILYS_REMAINS, -1);
-                            takeItems(player, LUCKY_KEY, 1);
-                            htmltext = "30415-05.html";
-                        }
-                    } else {
-                        htmltext = "30415-06.html";
-                    }
-                    break;
-                }
-                case ANNIKA: {
-                    if (!hasQuestItems(player, SEEDS_OF_HORROR) && hasQuestItems(player, SEEDS_OF_DESPAIR)) {
-                        if (!hasAtLeastOneQuestItem(player, CANDLE, KNEE_BONE)) {
-                            htmltext = "30418-01.html";
-                        } else if (hasQuestItems(player, CANDLE) && (getQuestItemsCount(player, KNEE_BONE) < 2)) {
-                            htmltext = "30418-03.html";
-                        } else {
-                            giveItems(player, SEEDS_OF_HORROR, 1);
-                            takeItems(player, KNEE_BONE, -1);
-                            takeItems(player, CANDLE, 1);
-                            htmltext = "30418-04.html";
-                        }
-                    }
-                    break;
-                }
-                case ARKENIA: {
-                    if (!hasQuestItems(player, SEEDS_OF_LUNACY)) {
-                        if (!hasAtLeastOneQuestItem(player, HUB_SCENT, HEART_OF_LUNACY)) {
-                            giveItems(player, HUB_SCENT, 1);
-                            htmltext = "30419-01.html";
-                        } else if (hasQuestItems(player, HUB_SCENT)
-                                && (getQuestItemsCount(player, HEART_OF_LUNACY) < 3)) {
-                            htmltext = "30419-02.html";
-                        } else {
-                            giveItems(player, SEEDS_OF_LUNACY, 1);
-                            takeItems(player, HEART_OF_LUNACY, -1);
-                            takeItems(player, HUB_SCENT, 1);
-                            htmltext = "30419-03.html";
-                        }
-                    }
-                    break;
-                }
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 412)
+                .items(
+                        SEEDS_OF_ANGER,
+                        SEEDS_OF_DESPAIR,
+                        SEEDS_OF_HORROR,
+                        SEEDS_OF_LUNACY,
+                        FAMILYS_REMAINS,
+                        KNEE_BONE,
+                        HEART_OF_LUNACY,
+                        LUCKY_KEY,
+                        CANDLE,
+                        HUB_SCENT);
+
+        quest.start(VARIKA)
+                .requires(player -> !items.has(player, JEWEL_OF_DARKNESS), "30421-04.htm")
+                .offer("30421-01.htm")
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.DARK_WIZARD, "30421-02a.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.DARK_MAGE, "30421-03.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30421-02.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talkAfterwards(VARIKA, player -> items.has(player, JEWEL_OF_DARKNESS))
+                .open("30421-04.htm");
+        quest.talk(VARIKA).atStep(GATHER_THE_SEEDS).run(this::countTheSeeds);
+        quest.link(VARIKA, "30421-06.html")
+                .atStep(GATHER_THE_SEEDS)
+                .run(click -> tellOf(click, SEEDS_OF_ANGER, "30421-06.html", "30421-07.html"));
+        quest.link(VARIKA, "30421-09.html")
+                .atStep(GATHER_THE_SEEDS)
+                .run(click -> tellOf(click, SEEDS_OF_HORROR, "30421-09.html", "30421-10.html"));
+        quest.link(VARIKA, "30421-11.html")
+                .atStep(GATHER_THE_SEEDS)
+                .run(click -> tellOf(click, SEEDS_OF_LUNACY, "30421-11.html", "30421-12.html"));
+
+        quest.talk(CHARKEREN).atStep(GATHER_THE_SEEDS).run(talk -> {
+            if (items.has(talk.player(), SEEDS_OF_ANGER)) {
+                talk.open("30415-06.html");
+            } else {
+                showProgress(talk, FOR_CHARKEREN);
             }
+        });
+        quest.link(CHARKEREN, "30415-02.html").atStep(GATHER_THE_SEEDS).open();
+        quest.link(CHARKEREN, "30415-03.html").atStep(GATHER_THE_SEEDS).run(click -> accept(click, FOR_CHARKEREN));
+
+        quest.talk(ANNIKA).atStep(GATHER_THE_SEEDS).run(talk -> {
+            if (items.has(talk.player(), SEEDS_OF_HORROR)) {
+                talk.openNothingHere();
+            } else {
+                showProgress(talk, FOR_ANNIKA);
+            }
+        });
+        quest.link(ANNIKA, "30418-02.html").atStep(GATHER_THE_SEEDS).run(click -> accept(click, FOR_ANNIKA));
+
+        quest.talk(ARKENIA).atStep(GATHER_THE_SEEDS).run(this::talkToArkenia);
+
+        ERRANDS.forEach(errand -> errand.monsters()
+                .forEach(monster ->
+                        quest.kill(monster).atStep(GATHER_THE_SEEDS).byKiller().run(kill -> collect(kill, errand))));
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), SEEDS_OF_DESPAIR, 1);
+        click.open("30421-05.htm");
+    }
+
+    private void tellOf(QuestClick click, int seed, String hasItPage, String whereToFindItPage) {
+        click.open(items.has(click.player(), seed) ? hasItPage : whereToFindItPage);
+    }
+
+    private void countTheSeeds(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.hasAll(player, SEEDS_OF_HORROR, SEEDS_OF_LUNACY, SEEDS_OF_ANGER)) {
+            reward(talk);
+            return;
         }
 
-        return htmltext;
+        talk.open(ERRANDS.stream()
+                .filter(errand -> isOn(player, errand))
+                .findFirst()
+                .map(Errand::advicePage)
+                .orElse("30421-14.html"));
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 163800);
+        items.give(player, JEWEL_OF_DARKNESS, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320534, 28630);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456128, 28630);
+        } else {
+            quests.rewardExperience(player, 591724, 35328);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30421-13.html");
+    }
+
+    private void talkToArkenia(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, SEEDS_OF_LUNACY)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        // She does not ask: the first talk gives the scent.
+        if (!isOn(player, FOR_ARKENIA)) {
+            items.give(player, HUB_SCENT, 1);
+            talk.open("30419-01.html");
+            return;
+        }
+        showProgress(talk, FOR_ARKENIA);
+    }
+
+    private void showProgress(QuestTalk talk, Errand errand) {
+        final Player player = talk.player();
+        if (!isOn(player, errand)) {
+            talk.open(errand.page(1));
+        } else if (items.count(player, errand.trophy()) < errand.needed()) {
+            talk.open(errand.page(errand.acceptedPage() + 1));
+        } else {
+            items.give(player, errand.seed(), 1);
+            items.takeAll(player, errand.trophy(), errand.keepsake());
+            talk.open(errand.page(errand.acceptedPage() + 2));
+        }
+    }
+
+    private void accept(QuestClick click, Errand errand) {
+        final Player player = click.player();
+        if (!items.has(player, errand.seed()) && !isOn(player, errand)) {
+            items.give(player, errand.keepsake(), 1);
+            click.open(errand.page(errand.acceptedPage()));
+        }
+    }
+
+    private void collect(QuestKill kill, Errand errand) {
+        if (isOn(kill.player(), errand)) {
+            items.collect(kill.player(), kill.npc(), errand.trophy(), 1, errand.needed(), CHANCE);
+        }
+    }
+
+    /** The trophies count as well: who has lost the keepsake goes on. */
+    private boolean isOn(Player player, Errand errand) {
+        return items.has(player, errand.keepsake()) || items.has(player, errand.trophy());
     }
 }
