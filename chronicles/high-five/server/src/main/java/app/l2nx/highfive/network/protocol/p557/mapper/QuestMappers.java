@@ -11,11 +11,13 @@ import app.l2nx.highfive.quest.view.QuestGuideOpened;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
 import app.l2nx.highfive.quest.view.QuestLogShown;
 import app.l2nx.highfive.quest.view.QuestMarked;
+import app.l2nx.highfive.quest.view.QuestsInspected;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.protocol.game.p557.wire.SExQuestNpcLogList;
 import app.l2nx.protocol.game.p557.wire.SExShowQuestInfo;
 import app.l2nx.protocol.game.p557.wire.SExShowQuestMark;
+import app.l2nx.protocol.game.p557.wire.SGmViewQuestInfo;
 import app.l2nx.protocol.game.p557.wire.SQuestlist;
 import app.l2nx.protocol.game.p557.wire.SShowTutorialMark;
 import app.l2nx.protocol.game.p557.wire.STutorialEnableClientEvent;
@@ -27,6 +29,13 @@ final class QuestMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        QuestsInspected.class,
+                        event -> new SGmViewQuestInfo(
+                                event.playerName(),
+                                event.quests().stream()
+                                        .map(quest -> new SGmViewQuestInfo.Quest(quest.questId(), quest.step()))
+                                        .toList())),
                 shared(QuestGuideOpened.class, _ -> SExShowQuestInfo.INSTANCE),
                 shared(QuestKillsShown.class, QuestMappers::kills),
                 shared(

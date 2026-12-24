@@ -11,8 +11,10 @@ import app.l2nx.highfive.henna.view.HennaOffersShown;
 import app.l2nx.highfive.henna.view.HennaPreviewShown;
 import app.l2nx.highfive.henna.view.HennaPreviewShown.BaseStats;
 import app.l2nx.highfive.henna.view.HennaPrice;
+import app.l2nx.highfive.henna.view.HennasInspected;
 import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p557.wire.SGmHennaInfo;
 import app.l2nx.protocol.game.p557.wire.SHennaInfo;
 import app.l2nx.protocol.game.p557.wire.SHennaList;
 import app.l2nx.protocol.game.p557.wire.SHennaPreview;
@@ -26,17 +28,8 @@ final class HennaMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
-                shared(
-                        HennasShown.class,
-                        event -> SHennaInfo.builder()
-                                .intel(event.intel())
-                                .str(event.str())
-                                .con(event.con())
-                                .men(event.men())
-                                .dex(event.dex())
-                                .wit(event.wit())
-                                .dyes(event.dyes())
-                                .build()),
+                shared(HennasInspected.class, event -> new SGmHennaInfo(hennas(event.hennas()))),
+                shared(HennasShown.class, HennaMappers::hennas),
                 shared(
                         HennaOffersShown.class,
                         event -> new SHennaList(false, event.adena(), rows(event.offers(), HennaPrice::dyesHeld))),
@@ -44,6 +37,18 @@ final class HennaMappers implements P557Table {
                         DrawnHennasShown.class,
                         event -> new SHennaList(true, event.adena(), rows(event.drawn(), HennaPrice::dyes))),
                 shared(HennaPreviewShown.class, HennaMappers::preview));
+    }
+
+    private static SHennaInfo hennas(HennasShown event) {
+        return SHennaInfo.builder()
+                .intel(event.intel())
+                .str(event.str())
+                .con(event.con())
+                .men(event.men())
+                .dex(event.dex())
+                .wit(event.wit())
+                .dyes(event.dyes())
+                .build();
     }
 
     private static List<SHennaList.Row> rows(List<HennaPrice> prices, ToLongFunction<HennaPrice> dyes) {

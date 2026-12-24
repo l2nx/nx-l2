@@ -23,11 +23,11 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -68,7 +68,7 @@ public class ZoneBuildManager {
         final List<Location> locations = playerLocations.get(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             int packetCount = 1;
-            ExServerPrimitive packet = new ExServerPrimitive(
+            Drawing packet = new Drawing(
                     "ZoneBuilder" + packetCount,
                     locations.get(0).getX(),
                     locations.get(0).getY(),
@@ -76,15 +76,14 @@ public class ZoneBuildManager {
             packet.addPoint(
                     "0",
                     Color.RED,
-                    true,
                     locations.get(0).getX(),
                     locations.get(0).getY(),
                     locations.get(0).getZ());
             for (int i = 1; i < locations.size(); i++) {
                 if ((i % 10) == 0) {
                     packetCount++;
-                    player.sendPacket(packet);
-                    packet = new ExServerPrimitive(
+                    player.tell(packet.shown());
+                    packet = new Drawing(
                             "ZoneBuilder" + packetCount,
                             locations.get(i - 1).getX(),
                             locations.get(i - 1).getY(),
@@ -94,7 +93,6 @@ public class ZoneBuildManager {
                 packet.addPoint(
                         String.valueOf(i),
                         Color.RED,
-                        true,
                         locations.get(i).getX(),
                         locations.get(i).getY(),
                         locations.get(i).getZ());
@@ -108,7 +106,7 @@ public class ZoneBuildManager {
                         locations.get(i).getZ());
             }
 
-            player.sendPacket(packet);
+            player.tell(packet.shown());
         }
     }
 
@@ -139,23 +137,22 @@ public class ZoneBuildManager {
         final List<Location> locations = playerLocations.remove(player.getObjectId());
         if ((locations != null) && !locations.isEmpty()) {
             int packetCount = 1;
-            ExServerPrimitive packet =
-                    new ExServerPrimitive("ZoneBuilder" + packetCount, player.getX(), player.getY(), -16000);
-            packet.addPoint(Color.GREEN, 0, 0, Short.MIN_VALUE);
+            Drawing packet = new Drawing("ZoneBuilder" + packetCount, player.getX(), player.getY(), -16000);
+            packet.addPoint(null, Color.GREEN, 0, 0, Short.MIN_VALUE);
             for (int i = 1; i < locations.size(); i++) {
                 if ((i % 10) == 0) {
                     packetCount++;
-                    player.sendPacket(packet);
-                    packet = new ExServerPrimitive(
+                    player.tell(packet.shown());
+                    packet = new Drawing(
                             "ZoneBuilder" + packetCount,
                             locations.get(i - 1).getX(),
                             locations.get(i - 1).getY(),
                             -16000);
-                    packet.addPoint(Color.GREEN, 0, 0, Short.MIN_VALUE);
+                    packet.addPoint(null, Color.GREEN, 0, 0, Short.MIN_VALUE);
                 }
             }
 
-            player.sendPacket(packet);
+            player.tell(packet.shown());
         }
     }
 

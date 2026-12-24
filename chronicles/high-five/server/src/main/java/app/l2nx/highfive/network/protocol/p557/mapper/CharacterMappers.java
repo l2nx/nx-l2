@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.character.view.CharacterInspected;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
@@ -65,6 +66,8 @@ final class CharacterMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                // TODO: the layout of this window of the client is not known (#28).
+                shared(CharacterInspected.class, _ -> null),
                 shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
                 shared(SummonWindowShown.class, event -> new SPetStatusShow(event.pet())),
                 shared(ServitorTimeShown.class, event -> new SSetSummonRemainTime(event.whole(), event.remaining())),

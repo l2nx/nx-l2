@@ -22,11 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import java.awt.Color;
 
 /**
@@ -49,8 +49,7 @@ public class AdminRegions implements IAdminCommandHandler {
     @Override
     public boolean onCommand(String command, Player activeChar) {
         if (command.contains("clear")) {
-            final ExServerPrimitive exsp =
-                    new ExServerPrimitive("DebugRegion", activeChar.getX(), activeChar.getY(), -16000);
+            final Drawing exsp = new Drawing("DebugRegion", activeChar.getX(), activeChar.getY(), -16000);
             exsp.addLine(
                     Color.BLACK,
                     activeChar.getX(),
@@ -59,12 +58,11 @@ public class AdminRegions implements IAdminCommandHandler {
                     activeChar.getX(),
                     activeChar.getY(),
                     -16000);
-            activeChar.sendPacket(exsp);
+            activeChar.tell(exsp.shown());
         } else {
             final WorldRegion region = activeChar.getWorldRegion();
             if (region != null) {
-                final ExServerPrimitive exsp =
-                        new ExServerPrimitive("DebugRegion", activeChar.getX(), activeChar.getY(), -16000);
+                final Drawing exsp = new Drawing("DebugRegion", activeChar.getX(), activeChar.getY(), -16000);
 
                 for (WorldRegion wr : region.getSurroundingRegions()) {
                     // Calculate region boundaries.
@@ -104,7 +102,7 @@ public class AdminRegions implements IAdminCommandHandler {
                     exsp.addLine(color, minX, maxY, minZ, minX, maxY, maxZ);
                 }
 
-                activeChar.sendPacket(exsp);
+                activeChar.tell(exsp.shown());
             }
         }
 

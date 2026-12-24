@@ -11,6 +11,7 @@ import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.GaugeShown;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
@@ -30,6 +32,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
@@ -40,6 +43,8 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowMiniMap;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowTownMap;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SocialAction;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SpecialCamera;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import java.util.List;
 import lombok.AccessLevel;
@@ -65,6 +70,10 @@ final class MessageMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        RedSkyShown.class,
+                        event -> new ExRedSky((int) event.duration().toSeconds())),
+                shared(DayTimeShown.class, event -> event.night() ? SunSet.STATIC_PACKET : SunRise.STATIC_PACKET),
                 perViewer(ServerTextShown.class, this::text).sharedByLanguage(),
                 shared(GaugeShown.class, SetupGauge::new),
                 shared(CameraMoved.class, SpecialCamera::new),
