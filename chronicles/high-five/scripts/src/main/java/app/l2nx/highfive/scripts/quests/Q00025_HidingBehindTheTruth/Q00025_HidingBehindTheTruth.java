@@ -23,26 +23,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.interfaces.IPositionable;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
-import java.util.HashMap;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Hiding Behind the Truth (25)
  * @author Joxit
  */
-public class Q00025_HidingBehindTheTruth extends Quest {
+@RequiredArgsConstructor
+public final class Q00025_HidingBehindTheTruth implements Script {
     // NPCs
     private static final int HIGH_PRIEST_AGRIPEL = 31348;
     private static final int PRIEST_BENEDICT = 31349;
@@ -72,552 +86,504 @@ public class Q00025_HidingBehindTheTruth extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 66;
-    private static final HashMap<Integer, Location> TRIOL_PAWN_LOC = new HashMap<>();
-    private static final IPositionable COFFIN_LOC = new Location(60104, -35820, -681);
+    private static final double BEATEN = 0.3;
+    private static final int PATIENCE_OF_THE_MAID = 4;
+    private static final Location COFFIN_LOC = new Location(60104, -35820, -681);
+    private static final Duration STAY_OF_THE_PAWN = Duration.ofMinutes(2);
+    private static final Duration STAY_OF_THE_COFFIN = Duration.ofSeconds(20);
+    private static final Duration STAY_OF_THE_EMPTY_COFFIN = Duration.ofSeconds(3);
 
-    private final ScriptState<CalledNpc> pawnOfBookshelf = ScriptState.of(CalledNpc.class, CalledNpc::new);
+    private static final int SHOW_THE_DOLL = 1;
+    private static final int REPLACE_THE_DOLL = 2;
+    private static final int RETURN_TO_BENEDICT = 3;
+    private static final int MEET_AGRIPEL = 4;
+    private static final int TAKE_THE_KEY_TO_THE_WIZARD = 5;
+    private static final int FIND_THE_BOOKSHELF = 6;
+    private static final int FIGHT_THE_PAWN = 7;
+    private static final int SEARCH_THE_BOOKSHELF = 8;
+    private static final int ASK_THE_MAID = 9;
+    private static final int ASK_THE_MAID_AGAIN = 10;
+    private static final int FIND_THE_DRESS = 11;
+    private static final int OPEN_THE_COFFIN = 12;
+    private static final int BRING_THE_DRESS = 13;
+    private static final int WAIT_FOR_THE_MAID = 14;
+    private static final int ASK_THE_WIZARD = 15;
+    private static final int CONFRONT_AGRIPEL = 16;
+    private static final int SAY_GOODBYE_TO_LIDIA = 17;
+    private static final int MEET_HARDIN = 18;
 
-    public Q00025_HidingBehindTheTruth() {
-        super(25);
-        addStartNpc(PRIEST_BENEDICT);
-        addTalkId(
+    private static final QuestCounter DOLL_HANDED_OVER = QuestCounter.named("dollHandedOver");
+    private static final QuestCounter GEM_BOX_FOUND = QuestCounter.named("gemBoxFound");
+    private static final Map<Integer, Bookshelf> BOOKSHELVES = Map.of(
+            BROKEN_BOOKSHELF2,
+            new Bookshelf(QuestCounter.named("secondBookshelfSearched"), new Location(47142, -35941, -1623)),
+            BROKEN_BOOKSHELF3,
+            new Bookshelf(QuestCounter.named("thirdBookshelfSearched"), new Location(50055, -47020, -3396)),
+            BROKEN_BOOKSHELF4,
+            new Bookshelf(QuestCounter.named("fourthBookshelfSearched"), new Location(59712, -47568, -2720)));
+    private static final QuestCounter CONTRACT_HANDED_OVER = QuestCounter.named("contractHandedOver");
+    private static final QuestCounter TIMES_WAITED = QuestCounter.named("timesWaited");
+    private static final QuestCounter TALK_WITH_THE_MAID = QuestCounter.named("talkWithTheMaid");
+    private static final int READY_TO_TALK = 1;
+    private static final int CONTRACT_EXPLAINED = 2;
+    private static final QuestCounter WIZARD_CONFESSED = QuestCounter.named("wizardConfessed");
+    private static final QuestCounter TALK_WITH_AGRIPEL = QuestCounter.named("talkWithAgripel");
+    private static final int RELIC_SHOWN = 1;
+    private static final int MASSACRE_ADMITTED = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Speech speech;
+    private final Timers timers;
+
+    /** By the bookshelf. */
+    private final ScriptState<CalledNpc> pawns = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    /** By the player who dug it out. */
+    private final ScriptState<CalledNpc> coffins = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    private final ScriptState<Caller> callers = ScriptState.of(Caller.class, Caller::new);
+
+    /** @param pawnPlace where the guard of the box appears */
+    @Builder(toBuilder = true)
+    private record Bookshelf(QuestCounter searched, Location pawnPlace) {}
+
+    /** For whom an NPC of the quest came. */
+    private static final class Caller {
+        private int playerId;
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 25).items(GEMSTONE_KEY, CONTRACT, TOTEM_DOLL3, TOTEM_DOLL2, LIDAS_DRESS);
+
+        quest.start(PRIEST_BENEDICT)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00024_InhabitantsOfTheForestOfTheDead.class)
+                                        .isCompleted(),
+                        "31349-02.html")
+                .offer("31349-01.htm")
+                .accept("31349-03.html");
+        registerTheDoll(quest);
+        registerTheKey(quest);
+        BOOKSHELVES.forEach((npcId, bookshelf) -> registerTheBookshelf(quest, npcId, bookshelf));
+        on.npc(TRIOL_PAWN).attack(this::beatThePawn);
+        registerTheContract(quest);
+        registerTheDress(quest);
+        registerTheMemories(quest);
+        registerTheConfession(quest);
+        registerTheConspiracy(quest);
+        registerTheRewards(quest);
+    }
+
+    private void registerTheDoll(QuestRegistration quest) {
+        quest.talk(PRIEST_BENEDICT)
+                .atStep(SHOW_THE_DOLL, REPLACE_THE_DOLL, RETURN_TO_BENEDICT)
+                .open("31349-03a.html");
+        quest.link(PRIEST_BENEDICT, "31349-05.html")
+                .atStep(SHOW_THE_DOLL, REPLACE_THE_DOLL, RETURN_TO_BENEDICT)
+                .run(click -> {
+                    if (items.has(click.player(), TOTEM_DOLL2)) {
+                        click.open("31349-04.html");
+                    } else {
+                        click.progress().advanceTo(REPLACE_THE_DOLL);
+                        click.open("31349-05.html");
+                    }
+                });
+        quest.link(PRIEST_BENEDICT, "31349-06.html", "31349-07.html", "31349-08.html", "31349-09.html")
+                .atStep(SHOW_THE_DOLL, REPLACE_THE_DOLL, RETURN_TO_BENEDICT)
+                .open();
+        quest.link(PRIEST_BENEDICT, "31349-10.html")
+                .atStep(SHOW_THE_DOLL, REPLACE_THE_DOLL, RETURN_TO_BENEDICT)
+                .run(click -> {
+                    if (items.has(click.player(), TOTEM_DOLL2)) {
+                        click.progress().advanceTo(MEET_AGRIPEL);
+                        click.open("31349-10.html");
+                    }
+                });
+        quest.talk(PRIEST_BENEDICT).atStep(MEET_AGRIPEL).open("31349-11.html");
+        quest.talk(MYSTERIOUS_WIZARD)
+                .atStep(SHOW_THE_DOLL, REPLACE_THE_DOLL, RETURN_TO_BENEDICT)
+                .run(talk -> {
+                    if (items.has(talk.player(), TOTEM_DOLL2)) {
+                        talk.open("31522-02.html");
+                    } else {
+                        items.give(talk.player(), TOTEM_DOLL2, 1);
+                        talk.progress().advanceTo(RETURN_TO_BENEDICT);
+                        talk.open("31522-01.html");
+                    }
+                });
+    }
+
+    private void registerTheKey(QuestRegistration quest) {
+        quest.talk(HIGH_PRIEST_AGRIPEL)
+                .atStep(MEET_AGRIPEL)
+                .run(talk -> talk.open(talk.progress().get(DOLL_HANDED_OVER) == 0 ? "31348-01.html" : "31348-03.html"));
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-02.html").atStep(MEET_AGRIPEL).run(click -> {
+            items.takeAll(click.player(), TOTEM_DOLL2);
+            click.progress().set(DOLL_HANDED_OVER, 1);
+            click.open("31348-02.html");
+        });
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-04.html", "31348-05.html", "31348-06.html", "31348-07.html")
+                .atStep(MEET_AGRIPEL)
+                .open();
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-08.html").atStep(MEET_AGRIPEL).run(click -> {
+            if (click.progress().get(DOLL_HANDED_OVER) != 0) {
+                items.give(click.player(), GEMSTONE_KEY, 1);
+                click.progress().advanceTo(TAKE_THE_KEY_TO_THE_WIZARD);
+                click.open("31348-08.html");
+            }
+        });
+        quest.talk(HIGH_PRIEST_AGRIPEL).atStep(TAKE_THE_KEY_TO_THE_WIZARD).open("31348-08a.html");
+        quest.giveAgain(
+                items,
                 HIGH_PRIEST_AGRIPEL,
-                PRIEST_BENEDICT,
-                MYSTERIOUS_WIZARD,
-                TOMBSTONE,
-                MAID_OF_LIDIA,
-                BROKEN_BOOKSHELF2,
-                BROKEN_BOOKSHELF3,
-                BROKEN_BOOKSHELF4,
-                COFFIN);
-        registerQuestItems(GEMSTONE_KEY, CONTRACT, TOTEM_DOLL3, TOTEM_DOLL2, LIDAS_DRESS);
-        addAttackId(TRIOL_PAWN);
-        TRIOL_PAWN_LOC.put(BROKEN_BOOKSHELF2, new Location(47142, -35941, -1623));
-        TRIOL_PAWN_LOC.put(BROKEN_BOOKSHELF3, new Location(50055, -47020, -3396));
-        TRIOL_PAWN_LOC.put(BROKEN_BOOKSHELF4, new Location(59712, -47568, -2720));
+                GEMSTONE_KEY,
+                TAKE_THE_KEY_TO_THE_WIZARD,
+                FIND_THE_BOOKSHELF,
+                FIGHT_THE_PAWN,
+                SEARCH_THE_BOOKSHELF);
+
+        quest.talk(MYSTERIOUS_WIZARD).atStep(TAKE_THE_KEY_TO_THE_WIZARD).open("31522-03.html");
+        quest.link(MYSTERIOUS_WIZARD, "31522-04.html")
+                .atStep(TAKE_THE_KEY_TO_THE_WIZARD)
+                .run(click -> {
+                    click.progress().advanceTo(FIND_THE_BOOKSHELF);
+                    click.open("31522-04.html");
+                });
+        quest.talk(MYSTERIOUS_WIZARD).atStep(FIND_THE_BOOKSHELF).open("31522-05.html");
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        // They go whether or not the player who called them is still in the world.
-        if ("DESPAWN_TRIYOL".equals(event) || "DESPAWN_BOX".equals(event)) {
-            npc.deleteMe();
-            return null;
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = getNoQuestMsg(player);
-        switch (event) {
-            case "31349-06.html":
-            case "31349-07.html":
-            case "31349-08.html":
-            case "31349-09.html":
-            case "31522-08.html":
-            case "31522-09.html":
-            case "31522-07.html":
-            case "31522-11.html":
-            case "31348-04.html":
-            case "31348-05.html":
-            case "31348-06.html":
-            case "31348-11.html":
-            case "31348-07.html":
-            case "31348-12.html":
-            case "31348-14.html":
-            case "31532-04.html":
-            case "31532-05.html":
-            case "31532-06.html":
-            case "31532-14.html":
-            case "31532-15.html":
-            case "31532-16.html":
-            case "31532-19.html":
-            case "31532-20.html": {
-                htmltext = event;
-                break;
-            }
-            case "31349-03.html": {
-                final QuestState q24 =
-                        player.getQuestState(Q00024_InhabitantsOfTheForestOfTheDead.class.getSimpleName());
-                if (qs.isCreated() && (q24 != null) && q24.isCompleted() && (player.getLevel() >= MIN_LEVEL)) {
-                    qs.setMemoState(1);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31349-05.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, TOTEM_DOLL2)) {
-                        htmltext = "31349-04.html";
-                    } else {
-                        qs.setCond(2, true);
-                        htmltext = event;
-                    }
-                }
-                break;
-            }
-            case "31349-10.html": {
-                if (qs.isMemoState(1) && hasQuestItems(player, TOTEM_DOLL2)) {
-                    qs.setMemoState(2);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-04.html": {
-                if (qs.isMemoState(6) && hasQuestItems(player, GEMSTONE_KEY)) {
-                    qs.setMemoState(7);
-                    qs.setMemoStateEx(1, 20);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-10.html": {
-                if (qs.isMemoState(16)) {
-                    qs.setMemoState(19);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-13.html": {
-                if (qs.isMemoState(19)) {
-                    qs.setMemoState(20);
-                    qs.setCond(16, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-16.html": {
-                if (qs.isMemoState(24)) {
-                    takeItems(player, MAP_FOREST_OF_THE_DEAD, -1);
-                    rewardItems(player, EARING_OF_BLESSING, 1);
-                    rewardItems(player, NECKLACE_OF_BLESSING, 1);
-                    addExpAndSp(player, 572277, 53750);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-02.html": {
-                if (qs.isMemoState(2)) {
-                    takeItems(player, TOTEM_DOLL2, -1);
-                    qs.setMemoState(3);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-08.html": {
-                if (qs.isMemoState(3)) {
-                    giveItems(player, GEMSTONE_KEY, 1);
-                    qs.setMemoState(6);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-10.html": {
-                if (qs.isMemoState(20) && hasQuestItems(player, TOTEM_DOLL3)) {
-                    takeItems(player, TOTEM_DOLL3, -1);
-                    qs.setMemoState(21);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-13.html": {
-                if (qs.isMemoState(21)) {
-                    qs.setMemoState(22);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-16.html": {
-                if (qs.isMemoState(22)) {
-                    qs.setMemoState(23);
-                    qs.setCond(17, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31348-17.html": {
-                if (qs.isMemoState(22)) {
-                    qs.setMemoState(24);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31533-04.html": {
-                if (qs.getMemoStateEx(npc.getId()) != 0) {
-                    htmltext = "31533-03.html";
-                } else if (getRandom(60) > qs.getMemoStateEx(1)) {
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 20);
-                    qs.setMemoStateEx(npc.getId(), 1);
-                    htmltext = "31533-03.html";
-                } else {
-                    qs.setMemoState(8);
-                    htmltext = event;
-                    playSound(player, QuestSound.AMDSOUND_HORROR_02);
-                }
-                break;
-            }
-            case "31533-05.html": {
-                if (qs.isMemoState(8)) {
-                    if (!hasQuestItems(player, TOTEM_DOLL3)) {
-                        final CalledNpc pawn = pawnOfBookshelf.of(npc);
-                        if (!pawn.isThere()) {
-                            final Npc triyol = addSpawn(TRIOL_PAWN, TRIOL_PAWN_LOC.get(npc.getId()), true, 0);
-                            pawn.set(triyol, player);
-                            triyol.setScriptValue(player.getObjectId());
-                            startQuestTimer("SAY_TRIYOL", 500, triyol, player);
-                            startQuestTimer("DESPAWN_TRIYOL", 120000, triyol, null);
-                            triyol.getAI().setIntentionAttack(player);
-                            htmltext = event;
-                            qs.setCond(7);
-                        } else if (pawn.isCalledBy(player)) {
-                            htmltext = "31533-06.html";
-                        } else {
-                            htmltext = "31533-07.html";
-                        }
-                    } else {
-                        htmltext = "31533-08.html";
-                    }
-                }
-                break;
-            }
-            case "31533-09.html": {
-                if (qs.isMemoState(8) && hasQuestItems(player, TOTEM_DOLL3, GEMSTONE_KEY)) {
-                    giveItems(player, CONTRACT, 1);
-                    takeItems(player, GEMSTONE_KEY, -1);
-                    qs.setMemoState(9);
-                    qs.setCond(9);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "SAY_TRIYOL": {
-                npc.say(
-                        ChatType.GENERAL,
-                        NpcStringId.THAT_BOX_WAS_SEALED_BY_MY_MASTER_S1_DON_T_TOUCH_IT,
-                        player.getName());
-                break;
-            }
-            case "31532-02.html": {
-                if (qs.isMemoState(9) && hasQuestItems(player, CONTRACT)) {
-                    takeItems(player, CONTRACT, -1);
-                    qs.setMemoState(10);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31532-07.html": {
-                if (qs.isMemoState(10)) {
-                    qs.setMemoState(11);
-                    playSound(player, QuestSound.SKILLSOUND_HORROR_1);
-                    qs.setCond(11);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31532-11.html": {
-                if (qs.isMemoState(13)) {
-                    final int memoStateEx = qs.getMemoStateEx(1);
-                    if (memoStateEx <= 3) {
-                        qs.setMemoStateEx(1, memoStateEx + 1);
-                        playSound(player, QuestSound.CHRSOUND_FDELF_CRY);
-                        htmltext = event;
-                    } else {
-                        qs.setMemoState(14);
-                        htmltext = "31532-12.html";
-                    }
-                }
-                break;
-            }
-            case "31532-17.html": {
-                if (qs.isMemoState(14)) {
-                    qs.setMemoState(15);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31532-21.html": {
-                if (qs.isMemoState(15)) {
-                    qs.setMemoState(16);
-                    qs.setCond(15);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31532-25.html": {
-                if (qs.isMemoState(23)) {
-                    takeItems(player, MAP_FOREST_OF_THE_DEAD, -1);
-                    rewardItems(player, EARING_OF_BLESSING, 1);
-                    rewardItems(player, RING_OF_BLESSING, 2);
-                    addExpAndSp(player, 572277, 53750);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31531-02.html": {
-                if (qs.isMemoState(11)) {
-                    final Npc box = addSpawn(COFFIN, COFFIN_LOC, true, 0);
-                    startQuestTimer("DESPAWN_BOX", 20000, box, null);
-                    qs.setCond(12, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void registerTheBookshelf(QuestRegistration quest, int npcId, Bookshelf bookshelf) {
+        quest.talk(npcId)
+                .atStep(FIND_THE_BOOKSHELF)
+                .run(talk -> talk.open(hasFoundTheBox(talk.progress()) ? "31533-04.html" : "31533-01.html"));
+        quest.link(npcId, "31533-04.html")
+                .atStep(FIND_THE_BOOKSHELF)
+                .run(click -> breakTheLock(click, bookshelf.searched()));
+        quest.talk(npcId).atStep(FIGHT_THE_PAWN, SEARCH_THE_BOOKSHELF).open("31533-04.html");
+        quest.link(npcId, "31533-05.html")
+                .atStep(FIND_THE_BOOKSHELF, FIGHT_THE_PAWN, SEARCH_THE_BOOKSHELF)
+                .run(click -> reachForTheBox(click, bookshelf.pawnPlace()));
+        quest.link(npcId, "31533-09.html").atStep(SEARCH_THE_BOOKSHELF).run(this::openTheBox);
+        quest.talk(npcId)
+                .atStep(
+                        ASK_THE_MAID,
+                        ASK_THE_MAID_AGAIN,
+                        FIND_THE_DRESS,
+                        OPEN_THE_COFFIN,
+                        BRING_THE_DRESS,
+                        WAIT_FOR_THE_MAID,
+                        ASK_THE_WIZARD,
+                        CONFRONT_AGRIPEL,
+                        SAY_GOODBYE_TO_LIDIA,
+                        MEET_HARDIN)
+                .open("31533-02.html");
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.getCurrentHp() <= (0.30 * npc.getMaxHp())) {
-            final QuestState qs = getQuestState(attacker, false);
-            if ((qs != null)
-                    && qs.isMemoState(8)
-                    && !hasQuestItems(attacker, TOTEM_DOLL3)
-                    && (attacker.getObjectId() == npc.getScriptValue())) {
-                giveItems(attacker, TOTEM_DOLL3, 1);
-                qs.setCond(8, true);
-                npc.say(
-                        ChatType.GENERAL,
-                        NpcStringId.YOU_VE_ENDED_MY_IMMORTAL_LIFE_YOU_RE_PROTECTED_BY_THE_FEUDAL_LORD_AREN_T_YOU);
+    private void registerTheContract(QuestRegistration quest) {
+        quest.talk(MYSTERIOUS_WIZARD).atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN).run(talk -> {
+            talk.progress().advanceTo(ASK_THE_MAID_AGAIN);
+            talk.open("31522-06.html");
+        });
+        quest.talk(MAID_OF_LIDIA)
+                .atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN)
+                .run(talk ->
+                        talk.open(talk.progress().get(CONTRACT_HANDED_OVER) == 0 ? "31532-01.html" : "31532-03.html"));
+        quest.link(MAID_OF_LIDIA, "31532-02.html")
+                .atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN)
+                .run(click -> {
+                    if (items.take(click.player(), CONTRACT, 1)) {
+                        click.progress().set(CONTRACT_HANDED_OVER, 1);
+                        click.open("31532-02.html");
+                    }
+                });
+        quest.link(MAID_OF_LIDIA, "31532-04.html", "31532-05.html", "31532-06.html")
+                .atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN)
+                .open();
+        quest.link(MAID_OF_LIDIA, "31532-07.html")
+                .atStep(ASK_THE_MAID, ASK_THE_MAID_AGAIN)
+                .run(click -> {
+                    if (click.progress().get(CONTRACT_HANDED_OVER) != 0) {
+                        click.player().tell(QuestSound.SKILLSOUND_HORROR_1.getEvent());
+                        click.progress().advanceQuietlyTo(FIND_THE_DRESS);
+                        click.open("31532-07.html");
+                    }
+                });
+    }
 
-                npc.deleteMe();
+    private void registerTheDress(QuestRegistration quest) {
+        quest.talk(MAID_OF_LIDIA).atStep(FIND_THE_DRESS, OPEN_THE_COFFIN).run(talk -> {
+            talk.player().tell(QuestSound.SKILLSOUND_HORROR_1.getEvent());
+            talk.open("31532-08.html");
+        });
+        quest.talk(TOMBSTONE).atStep(FIND_THE_DRESS, OPEN_THE_COFFIN).open("31531-01.html");
+        quest.link(TOMBSTONE, "31531-02.html")
+                .atStep(FIND_THE_DRESS, OPEN_THE_COFFIN)
+                .run(this::digOutTheCoffin);
+        quest.talk(COFFIN).atStep(OPEN_THE_COFFIN).run(this::openTheCoffin);
+        // The coffin is gone by then.
+        quest.giveAgain(items, TOMBSTONE, LIDAS_DRESS, BRING_THE_DRESS);
+        quest.talk(TOMBSTONE).atStep(BRING_THE_DRESS).open("31531-03.html");
+        quest.talk(MAID_OF_LIDIA).atStep(BRING_THE_DRESS).run(talk -> {
+            if (items.take(talk.player(), LIDAS_DRESS, 1)) {
+                talk.progress().advanceTo(WAIT_FOR_THE_MAID);
+                talk.open("31532-09.html");
+            } else {
+                talk.openNothingHere();
             }
+        });
+    }
+
+    private void registerTheMemories(QuestRegistration quest) {
+        quest.talk(MAID_OF_LIDIA).atStep(WAIT_FOR_THE_MAID).run(this::disturbTheMaid);
+        quest.link(MAID_OF_LIDIA, "31532-11.html").atStep(WAIT_FOR_THE_MAID).run(this::waitForTheMaid);
+        quest.link(MAID_OF_LIDIA, "31532-14.html", "31532-15.html", "31532-16.html", "31532-19.html", "31532-20.html")
+                .atStep(WAIT_FOR_THE_MAID)
+                .open();
+        quest.link(MAID_OF_LIDIA, "31532-17.html").atStep(WAIT_FOR_THE_MAID).run(click -> {
+            if (click.progress().get(TALK_WITH_THE_MAID) == READY_TO_TALK) {
+                click.progress().set(TALK_WITH_THE_MAID, CONTRACT_EXPLAINED);
+                click.open("31532-17.html");
+            }
+        });
+        quest.link(MAID_OF_LIDIA, "31532-21.html").atStep(WAIT_FOR_THE_MAID).run(click -> {
+            if (click.progress().get(TALK_WITH_THE_MAID) == CONTRACT_EXPLAINED) {
+                click.progress().advanceQuietlyTo(ASK_THE_WIZARD);
+                click.open("31532-21.html");
+            }
+        });
+        quest.talk(MAID_OF_LIDIA).atStep(ASK_THE_WIZARD).open("31532-22.html");
+    }
+
+    private void registerTheConfession(QuestRegistration quest) {
+        quest.talk(MYSTERIOUS_WIZARD)
+                .atStep(ASK_THE_WIZARD)
+                .run(talk ->
+                        talk.open(talk.progress().get(WIZARD_CONFESSED) == 0 ? "31522-06a.html" : "31522-12.html"));
+        quest.link(MYSTERIOUS_WIZARD, "31522-07.html", "31522-08.html", "31522-09.html", "31522-11.html")
+                .atStep(ASK_THE_WIZARD)
+                .open();
+        quest.link(MYSTERIOUS_WIZARD, "31522-10.html").atStep(ASK_THE_WIZARD).run(click -> {
+            click.progress().set(WIZARD_CONFESSED, 1);
+            click.open("31522-10.html");
+        });
+        quest.link(MYSTERIOUS_WIZARD, "31522-13.html").atStep(ASK_THE_WIZARD).run(click -> {
+            if (click.progress().get(WIZARD_CONFESSED) != 0) {
+                click.progress().advanceTo(CONFRONT_AGRIPEL);
+                click.open("31522-13.html");
+            }
+        });
+        quest.talk(MYSTERIOUS_WIZARD).atStep(CONFRONT_AGRIPEL).open("31522-14.html");
+    }
+
+    private void registerTheConspiracy(QuestRegistration quest) {
+        quest.talk(HIGH_PRIEST_AGRIPEL)
+                .atStep(CONFRONT_AGRIPEL)
+                .run(talk -> talk.open(
+                        switch (talk.progress().get(TALK_WITH_AGRIPEL)) {
+                            case RELIC_SHOWN -> "31348-10a.html";
+                            case MASSACRE_ADMITTED -> "31348-15.html";
+                            default -> "31348-09.html";
+                        }));
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-10.html")
+                .atStep(CONFRONT_AGRIPEL)
+                .run(click -> {
+                    if (click.progress().get(TALK_WITH_AGRIPEL) < RELIC_SHOWN) {
+                        // Not asked for: the pawn who had it is beaten and comes for nobody again.
+                        items.takeAll(click.player(), TOTEM_DOLL3);
+                        click.progress().set(TALK_WITH_AGRIPEL, RELIC_SHOWN);
+                        click.open("31348-10.html");
+                    }
+                });
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-11.html", "31348-12.html", "31348-14.html")
+                .atStep(CONFRONT_AGRIPEL)
+                .open();
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-13.html")
+                .atStep(CONFRONT_AGRIPEL)
+                .run(click -> {
+                    if (click.progress().get(TALK_WITH_AGRIPEL) == RELIC_SHOWN) {
+                        click.progress().set(TALK_WITH_AGRIPEL, MASSACRE_ADMITTED);
+                        click.open("31348-13.html");
+                    }
+                });
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-16.html")
+                .atStep(CONFRONT_AGRIPEL)
+                .run(click -> choose(click, SAY_GOODBYE_TO_LIDIA, "31348-16.html"));
+        quest.link(HIGH_PRIEST_AGRIPEL, "31348-17.html")
+                .atStep(CONFRONT_AGRIPEL)
+                .run(click -> choose(click, MEET_HARDIN, "31348-17.html"));
+    }
+
+    private void registerTheRewards(QuestRegistration quest) {
+        quest.talk(HIGH_PRIEST_AGRIPEL).atStep(SAY_GOODBYE_TO_LIDIA).open("31348-18.html");
+        quest.talk(MYSTERIOUS_WIZARD).atStep(SAY_GOODBYE_TO_LIDIA).open("31522-15a.html");
+        quest.talk(MAID_OF_LIDIA).atStep(SAY_GOODBYE_TO_LIDIA).open("31532-23.html");
+        quest.link(MAID_OF_LIDIA, "31532-25.html").atStep(SAY_GOODBYE_TO_LIDIA).run(click -> {
+            items.reward(click.player(), EARING_OF_BLESSING, 1);
+            items.reward(click.player(), RING_OF_BLESSING, 2);
+            finish(click, "31532-25.html");
+        });
+
+        quest.talk(HIGH_PRIEST_AGRIPEL).atStep(MEET_HARDIN).open("31348-19.html");
+        quest.talk(MAID_OF_LIDIA).atStep(MEET_HARDIN).open("31532-24.html");
+        quest.talk(MYSTERIOUS_WIZARD).atStep(MEET_HARDIN).open("31522-15.html");
+        quest.link(MYSTERIOUS_WIZARD, "31522-16.html").atStep(MEET_HARDIN).run(click -> {
+            items.reward(click.player(), EARING_OF_BLESSING, 1);
+            items.reward(click.player(), NECKLACE_OF_BLESSING, 1);
+            finish(click, "31522-16.html");
+        });
+    }
+
+    private static boolean hasFoundTheBox(QuestProgress progress) {
+        return progress.get(GEM_BOX_FOUND) != 0;
+    }
+
+    /** One of the three bookshelves holds the box: a third is likely at the first, and what is left is certain at the last. */
+    private static void breakTheLock(QuestClick click, QuestCounter searched) {
+        final QuestProgress progress = click.progress();
+        if (!hasFoundTheBox(progress)) {
+            final long searchedBefore = BOOKSHELVES.values().stream()
+                    .filter(bookshelf -> progress.get(bookshelf.searched()) != 0)
+                    .count();
+            if ((progress.get(searched) != 0) || (ClockBridge.random().nextInt(60) > (20 * (searchedBefore + 1)))) {
+                progress.set(searched, 1);
+                click.open("31533-03.html");
+                return;
+            }
+            progress.set(GEM_BOX_FOUND, 1);
+        }
+        click.player().tell(QuestSound.AMDSOUND_HORROR_02.getEvent());
+        click.open("31533-04.html");
+    }
+
+    private void reachForTheBox(QuestClick click, Location pawnPlace) {
+        final Player player = click.player();
+        final CalledNpc called = pawns.of(click.npc());
+        if (click.progress().isAtStep(FIND_THE_BOOKSHELF) && !hasFoundTheBox(click.progress())) {
+            return;
+        }
+        if (items.has(player, TOTEM_DOLL3)) {
+            click.open("31533-08.html");
+        } else if (called.isThere()) {
+            click.open(called.isCalledBy(player) ? "31533-06.html" : "31533-07.html");
+        } else {
+            called.set(sendThePawn(player, pawnPlace), player);
+            click.progress().advanceQuietlyTo(FIGHT_THE_PAWN);
+            click.open("31533-05.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == PRIEST_BENEDICT) {
-                    final QuestState q24 =
-                            talker.getQuestState(Q00024_InhabitantsOfTheForestOfTheDead.class.getSimpleName());
-                    if ((q24 != null) && q24.isCompleted() && (talker.getLevel() >= MIN_LEVEL)) {
-                        htmltext = "31349-01.htm";
-                    } else {
-                        htmltext = "31349-02.html";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case PRIEST_BENEDICT: {
-                        switch (qs.getMemoState()) {
-                            case 1: {
-                                htmltext = "31349-03a.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "31349-11.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case MYSTERIOUS_WIZARD: {
-                        switch (qs.getMemoState()) {
-                            case 1: {
-                                if (!hasQuestItems(talker, TOTEM_DOLL2)) {
-                                    giveItems(talker, TOTEM_DOLL2, 1);
-                                    qs.setCond(3, true);
-                                    htmltext = "31522-01.html";
-                                } else {
-                                    htmltext = "31522-02.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (hasQuestItems(talker, GEMSTONE_KEY)) {
-                                    htmltext = "31522-03.html";
-                                }
-                                break;
-                            }
-                            case 9: {
-                                if (hasQuestItems(talker, CONTRACT)) {
-                                    qs.setCond(10, true);
-                                    htmltext = "31522-06.html";
-                                }
-                                break;
-                            }
-                            case 16: {
-                                htmltext = "31522-06a.html";
-                                break;
-                            }
-                            case 19: {
-                                htmltext = "31522-12.html";
-                                break;
-                            }
-                            case 20: {
-                                htmltext = "31522-14.html";
-                                break;
-                            }
-                            case 24: {
-                                htmltext = "31522-15.html";
-                                break;
-                            }
-                            case 23: {
-                                htmltext = "31522-15a.html";
-                                break;
-                            }
-                            default: {
-                                if ((qs.getMemoState() % 100) == 7) {
-                                    htmltext = "31522-05.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case HIGH_PRIEST_AGRIPEL: {
-                        switch (qs.getMemoState()) {
-                            case 2: {
-                                htmltext = "31348-01.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "31348-03.html";
-                                break;
-                            }
-                            case 6: {
-                                htmltext = "31348-08a.html";
-                                break;
-                            }
-                            case 20: {
-                                if (hasQuestItems(talker, TOTEM_DOLL3)) {
-                                    htmltext = "31348-09.html";
-                                }
-                                break;
-                            }
-                            case 21: {
-                                htmltext = "31348-10a.html";
-                                break;
-                            }
-                            case 22: {
-                                htmltext = "31348-15.html";
-                                break;
-                            }
-                            case 23: {
-                                htmltext = "31348-18.html";
-                                break;
-                            }
-                            case 24: {
-                                htmltext = "31348-19.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case BROKEN_BOOKSHELF2:
-                    case BROKEN_BOOKSHELF3:
-                    case BROKEN_BOOKSHELF4: {
-                        if ((qs.getMemoState() % 100) == 7) {
-                            htmltext = "31533-01.html";
-                        } else if ((qs.getMemoState() % 100) >= 9) {
-                            htmltext = "31533-02.html";
-                        } else if (qs.isMemoState(8)) {
-                            htmltext = "31533-04.html";
-                        }
-                        break;
-                    }
-                    case MAID_OF_LIDIA: {
-                        switch (qs.getMemoState()) {
-                            case 9: {
-                                if (hasQuestItems(talker, CONTRACT)) {
-                                    htmltext = "31532-01.html";
-                                }
-                                break;
-                            }
-                            case 10: {
-                                htmltext = "31532-03.html";
-                                break;
-                            }
-                            case 11: {
-                                playSound(talker, QuestSound.SKILLSOUND_HORROR_1);
-                                htmltext = "31532-08.html";
-                                break;
-                            }
-                            case 12: {
-                                if (hasQuestItems(talker, LIDAS_DRESS)) {
-                                    takeItems(talker, LIDAS_DRESS, -1);
-                                    qs.setMemoState(13);
-                                    qs.setCond(14, true);
-                                    htmltext = "31532-09.html";
-                                }
-                                break;
-                            }
-                            case 13: {
-                                qs.setMemoStateEx(1, 0);
-                                playSound(talker, QuestSound.CHRSOUND_FDELF_CRY);
-                                htmltext = "31532-10.html";
-                                break;
-                            }
-                            case 14: {
-                                htmltext = "31532-13.html";
-                                break;
-                            }
-                            case 15: {
-                                htmltext = "31532-18.html";
-                                break;
-                            }
-                            case 16: {
-                                htmltext = "31532-22.html";
-                                break;
-                            }
-                            case 23: {
-                                htmltext = "31532-23.html";
-                                break;
-                            }
-                            case 24: {
-                                htmltext = "31532-24.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case TOMBSTONE: {
-                        switch (qs.getMemoState()) {
-                            case 11: {
-                                htmltext = "31531-01.html";
-                                break;
-                            }
-                            case 12: {
-                                htmltext = "31531-03.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case COFFIN: {
-                        if (qs.isMemoState(11)) {
-                            giveItems(talker, LIDAS_DRESS, 1);
-                            cancelQuestTimer("DESPAWN_BOX", npc, null);
-                            startQuestTimer("DESPAWN_BOX", 3000, npc, null);
-                            qs.setMemoState(12);
-                            qs.setCond(13, true);
-                            htmltext = "31536-01.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (npc.getId() == PRIEST_BENEDICT) {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
+    private Npc sendThePawn(Player player, Location place) {
+        final Npc pawn = spawns.spawnNear(TRIOL_PAWN, place);
+        callers.of(pawn).playerId = player.getObjectId();
+        final String name = player.getName();
+        timers.with(pawn)
+                .after(
+                        Duration.ofMillis(500),
+                        () -> speech.say(pawn, NpcStringId.THAT_BOX_WAS_SEALED_BY_MY_MASTER_S1_DON_T_TOUCH_IT, name));
+        timers.with(pawn).after(STAY_OF_THE_PAWN, () -> spawns.despawn(pawn));
+        ai.attack(pawn, player);
+        return pawn;
+    }
+
+    private void beatThePawn(Attack hit) {
+        final Npc pawn = hit.npc();
+        final Player player = hit.player();
+        final QuestProgress progress = quests.of(player, getClass());
+        if ((pawn.getCurrentHp() <= (BEATEN * pawn.getMaxHp()))
+                && progress.isAtStep(FIGHT_THE_PAWN)
+                && (callers.of(pawn).playerId == player.getObjectId())) {
+            items.give(player, TOTEM_DOLL3, 1);
+            progress.advanceTo(SEARCH_THE_BOOKSHELF);
+            speech.say(pawn, NpcStringId.YOU_VE_ENDED_MY_IMMORTAL_LIFE_YOU_RE_PROTECTED_BY_THE_FEUDAL_LORD_AREN_T_YOU);
+            spawns.despawn(pawn);
+        }
+    }
+
+    private void openTheBox(QuestClick click) {
+        final Player player = click.player();
+        if (items.hasAll(player, TOTEM_DOLL3, GEMSTONE_KEY)) {
+            items.give(player, CONTRACT, 1);
+            items.takeAll(player, GEMSTONE_KEY);
+            click.progress().advanceQuietlyTo(ASK_THE_MAID);
+            click.open("31533-09.html");
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private void digOutTheCoffin(QuestClick click) {
+        final Player player = click.player();
+        final CalledNpc dugOut = coffins.of(player);
+        if (!dugOut.isThere()) {
+            final Npc coffin = spawns.spawnNear(COFFIN, COFFIN_LOC);
+            dugOut.set(coffin, player);
+            callers.of(coffin).playerId = player.getObjectId();
+            timers.with(coffin).after(STAY_OF_THE_COFFIN, () -> spawns.despawn(coffin));
+        }
+        click.progress().advanceTo(OPEN_THE_COFFIN);
+        click.open("31531-02.html");
+    }
+
+    private void openTheCoffin(QuestTalk talk) {
+        final Npc coffin = talk.npc();
+        if (callers.of(coffin).playerId != talk.player().getObjectId()) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), LIDAS_DRESS, 1);
+        timers.with(coffin).after(STAY_OF_THE_EMPTY_COFFIN, () -> spawns.despawn(coffin));
+        talk.progress().advanceTo(BRING_THE_DRESS);
+        talk.open("31536-01.html");
+    }
+
+    private void disturbTheMaid(QuestTalk talk) {
+        switch (talk.progress().get(TALK_WITH_THE_MAID)) {
+            case READY_TO_TALK -> talk.open("31532-13.html");
+            case CONTRACT_EXPLAINED -> talk.open("31532-18.html");
+            default -> {
+                // She wants to be left alone: who comes back waits from the beginning.
+                talk.progress().set(TIMES_WAITED, 0);
+                talk.player().tell(QuestSound.CHRSOUND_FDELF_CRY.getEvent());
+                talk.open("31532-10.html");
+            }
+        }
+    }
+
+    private void waitForTheMaid(QuestClick click) {
+        final QuestProgress progress = click.progress();
+        if (progress.get(TALK_WITH_THE_MAID) >= READY_TO_TALK) {
+            return;
+        }
+
+        final int waited = progress.get(TIMES_WAITED);
+        if (waited < PATIENCE_OF_THE_MAID) {
+            progress.set(TIMES_WAITED, waited + 1);
+            click.player().tell(QuestSound.CHRSOUND_FDELF_CRY.getEvent());
+            click.open("31532-11.html");
+        } else {
+            progress.set(TALK_WITH_THE_MAID, READY_TO_TALK);
+            click.open("31532-12.html");
+        }
+    }
+
+    private static void choose(QuestClick click, int next, String page) {
+        if (click.progress().get(TALK_WITH_AGRIPEL) == MASSACRE_ADMITTED) {
+            click.progress().advanceTo(next);
+            click.open(page);
+        }
+    }
+
+    private void finish(QuestClick click, String page) {
+        items.takeAll(click.player(), MAP_FOREST_OF_THE_DEAD);
+        quests.rewardExperience(click.player(), 572_277, 53_750);
+        click.progress().finish();
+        click.open(page);
     }
 }
