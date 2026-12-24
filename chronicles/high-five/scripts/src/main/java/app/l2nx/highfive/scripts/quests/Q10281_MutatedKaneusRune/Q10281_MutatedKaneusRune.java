@@ -22,115 +22,51 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10281_MutatedKaneusRune;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.kaneus.Kaneus;
+import app.l2nx.highfive.scripts.quests.kaneus.KaneusCourse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Mutated Kaneus - Rune (10281)<br>
  * Original Jython script by Gnacik on 2010-06-29.
  * @author nonom
  */
-public class Q10281_MutatedKaneusRune extends Quest {
+@RequiredArgsConstructor
+public final class Q10281_MutatedKaneusRune implements Script {
     // NPCs
     private static final int MATHIAS = 31340;
     private static final int KAYAN = 31335;
+
+    // Monsters
     private static final int WHITE_ALLOSCE = 18577;
 
-    // Item
+    // Items
     private static final int TISSUE_WA = 13840;
 
-    public Q10281_MutatedKaneusRune() {
-        super(10281);
-        addStartNpc(MATHIAS);
-        addTalkId(MATHIAS, KAYAN);
-        addKillId(WHITE_ALLOSCE);
-        registerQuestItems(TISSUE_WA);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 68;
+    private static final int ADENA = 360000;
+
+    private static final Kaneus KANEUS = Kaneus.builder()
+            .questId(10281)
+            .npc(MATHIAS)
+            .magister(KAYAN)
+            .minLevel(MIN_LEVEL)
+            .adena(ADENA)
+            .specimens(List.of(Kaneus.Specimen.builder()
+                    .monster(WHITE_ALLOSCE)
+                    .tissue(TISSUE_WA)
+                    .build()))
+            .ending(".htm")
+            .build();
+
+    private final KaneusCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "31340-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31335-03.htm": {
-                if (!hasQuestItems(player, TISSUE_WA)) {
-                    return null;
-                }
-
-                giveAdena(player, 360000, true);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
-        if (qs != null) {
-            giveItems(qs.getPlayer(), TISSUE_WA, 1);
-            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return !hasQuestItems(qs.getPlayer(), TISSUE_WA);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MATHIAS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() > 67) ? "31340-01.htm" : "31340-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = hasQuestItems(player, TISSUE_WA) ? "31340-05.htm" : "31340-04.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "31340-06.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case KAYAN: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        htmltext = hasQuestItems(player, TISSUE_WA) ? "31335-02.htm" : "31335-01.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                    default: {
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, KANEUS);
     }
 }

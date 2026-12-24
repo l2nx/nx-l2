@@ -19,18 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00035_FindGlitteringJewelry;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Find Glittering Jewelry (35)
  * @author malyelfik
  */
-public class Q00035_FindGlitteringJewelry extends Quest {
+@RequiredArgsConstructor
+public final class Q00035_FindGlitteringJewelry implements Script {
     // NPCs
     private static final int ELLIE = 30091;
     private static final int FELTON = 30879;
@@ -48,134 +55,82 @@ public class Q00035_FindGlitteringJewelry extends Quest {
     // Misc
     private static final int MIN_LEVEL = 60;
     private static final int JEWEL_COUNT = 10;
-    private static final int ORIHARUKON_COUNT = 5;
-    private static final int NUGGET_COUNT = 500;
-    private static final int THONS_COUNT = 150;
+    private static final double CHANCE = 0.5;
+    private static final List<ItemHolder> MATERIALS =
+            List.of(Items.item(ORIHARUKON, 5), Items.item(SILVER_NUGGET, 500), Items.item(THONS, 150));
 
-    public Q00035_FindGlitteringJewelry() {
-        super(35);
-        addStartNpc(ELLIE);
-        addTalkId(ELLIE, FELTON);
-        addKillId(ALLIGATOR);
-        registerQuestItems(ROUGH_JEWEL);
-    }
+    private static final int MEET_FELTON = 1;
+    private static final int COLLECT = 2;
+    private static final int BRING_THE_JEWELS = 3;
+    private static final int BRING_THE_MATERIALS = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30091-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30879-02.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "30091-07.html": {
-                if (getQuestItemsCount(player, ROUGH_JEWEL) < JEWEL_COUNT) {
-                    return "30091-08.html";
-                }
-
-                takeItems(player, ROUGH_JEWEL, -1);
-                qs.setCond(4, true);
-                break;
-            }
-            case "30091-11.html": {
-                if ((getQuestItemsCount(player, ORIHARUKON) >= ORIHARUKON_COUNT)
-                        && (getQuestItemsCount(player, SILVER_NUGGET) >= NUGGET_COUNT)
-                        && (getQuestItemsCount(player, THONS) >= THONS_COUNT)) {
-                    takeItems(player, ORIHARUKON, ORIHARUKON_COUNT);
-                    takeItems(player, SILVER_NUGGET, NUGGET_COUNT);
-                    takeItems(player, THONS, THONS_COUNT);
-                    giveItems(player, JEWEL_BOX, 1);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "30091-12.html";
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
-        if ((qs != null) && getRandomBoolean()) {
-            final Player member = qs.getPlayer();
-            collectItems(member, ROUGH_JEWEL, 1);
-            if (getQuestItemsCount(member, ROUGH_JEWEL) >= JEWEL_COUNT) {
-                qs.setCond(3, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 35).items(ROUGH_JEWEL);
+
+        quest.start(ELLIE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30091-02.html")
+                .offer("30091-01.htm")
+                .accept("30091-03.htm");
+        quest.talk(ELLIE).atStep(MEET_FELTON).open("30091-04.html");
+        quest.talk(ELLIE).atStep(BRING_THE_JEWELS).run(this::askForTheJewels);
+        quest.talk(ELLIE).atStep(BRING_THE_MATERIALS).run(this::askForTheMaterials);
+        quest.talk(FELTON).atStep(MEET_FELTON).open("30879-01.html");
+        quest.talk(FELTON).atStep(COLLECT).open("30879-03.html");
+
+        quest.link(FELTON, "30879-02.html").atStep(MEET_FELTON).run(this::sendHunting);
+        quest.link(ELLIE, "30091-07.html").atStep(BRING_THE_JEWELS).run(this::takeTheJewels);
+        quest.link(ELLIE, "30091-11.html").atStep(BRING_THE_MATERIALS).run(this::reward);
+
+        // Ellie sends who has too few jewels back, so the hunt goes on until they are handed over.
+        quest.kill(ALLIGATOR).atStep(COLLECT, BRING_THE_JEWELS).byRandomMember().run(this::collect);
+    }
+
+    private void sendHunting(QuestClick click) {
+        click.progress().advanceTo(COLLECT);
+        click.open("30879-02.html");
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), ROUGH_JEWEL, 1, JEWEL_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_JEWELS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ELLIE: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30091-01.htm" : "30091-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30091-04.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = (getQuestItemsCount(player, ROUGH_JEWEL) >= JEWEL_COUNT)
-                                        ? "30091-06.html"
-                                        : "30091-05.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = ((getQuestItemsCount(player, ORIHARUKON) >= ORIHARUKON_COUNT)
-                                                && (getQuestItemsCount(player, SILVER_NUGGET) >= NUGGET_COUNT)
-                                                && (getQuestItemsCount(player, THONS) >= THONS_COUNT))
-                                        ? "30091-09.html"
-                                        : "30091-10.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case FELTON: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "30879-01.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "30879-03.html";
-                    }
-                }
-                break;
-            }
+    private void askForTheJewels(QuestTalk talk) {
+        talk.open(items.count(talk.player(), ROUGH_JEWEL) >= JEWEL_COUNT ? "30091-06.html" : "30091-05.html");
+    }
+
+    private void takeTheJewels(QuestClick click) {
+        if (items.count(click.player(), ROUGH_JEWEL) < JEWEL_COUNT) {
+            click.open("30091-08.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), ROUGH_JEWEL);
+        click.progress().advanceTo(BRING_THE_MATERIALS);
+        click.open("30091-07.html");
+    }
+
+    private void askForTheMaterials(QuestTalk talk) {
+        talk.open(hasMaterials(talk.player()) ? "30091-09.html" : "30091-10.html");
+    }
+
+    private boolean hasMaterials(Player player) {
+        return MATERIALS.stream().allMatch(part -> items.count(player, part.getId()) >= part.getCount());
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.take(click.player(), MATERIALS)) {
+            click.open("30091-12.html");
+            return;
+        }
+
+        items.give(click.player(), JEWEL_BOX, 1);
+        click.progress().finish();
+        click.open("30091-11.html");
     }
 }

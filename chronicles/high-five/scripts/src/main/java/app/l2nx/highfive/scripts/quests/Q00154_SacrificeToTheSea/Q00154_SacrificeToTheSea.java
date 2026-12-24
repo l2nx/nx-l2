@@ -22,16 +22,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00154_SacrificeToTheSea;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sacrifice to the Sea (154)
  * @author Mobius
  */
-public class Q00154_SacrificeToTheSea extends Quest {
+@RequiredArgsConstructor
+public final class Q00154_SacrificeToTheSea implements Script {
     // NPCs
     private static final int ROCKSWELL = 30312;
     private static final int CRISTEL = 30051;
@@ -52,118 +57,70 @@ public class Q00154_SacrificeToTheSea extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 2;
+    private static final int FURS = 10;
+    private static final double CHANCE = 0.3;
 
-    public Q00154_SacrificeToTheSea() {
-        super(154);
-        addStartNpc(ROCKSWELL);
-        addTalkId(ROCKSWELL, CRISTEL, ROLLFNAN);
-        addKillId(ELDER_KELTIR, YOUNG_KELTIR, KELTIR);
-        registerQuestItems(FOX_FUR, FOX_FUR_YAM, MAIDEN_DOLL);
-    }
+    private static final int COLLECT = 1;
+    private static final int SPIN_THE_YARN = 2;
+    private static final int MAKE_THE_DOLL = 3;
+    private static final int RETURN = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30312-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 154).items(FOX_FUR, FOX_FUR_YAM, MAIDEN_DOLL);
 
-        switch (npc.getId()) {
-            case ROCKSWELL: {
-                if (qs.isCreated()) {
-                    htmltext = ((talker.getLevel() >= MIN_LEVEL) ? "30312-01.htm" : "30312-02.htm");
-                } else if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30312-04.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30312-07.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "30312-05.html";
-                            break;
-                        }
-                        case 4: {
-                            takeItems(talker, MAIDEN_DOLL, -1);
-                            rewardItems(talker, MAGE_EARING, 1);
-                            addExpAndSp(talker, 0, 1000);
-                            qs.exitQuest(false, true);
-                            htmltext = "30312-06.html";
-                            break;
-                        }
-                    }
-                } else {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
-            case CRISTEL: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30051-02.html";
-                        break;
-                    }
-                    case 2: {
-                        takeItems(talker, FOX_FUR, -1);
-                        giveItems(talker, FOX_FUR_YAM, 1);
-                        qs.setCond(3, true);
-                        htmltext = "30051-01.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "30051-03.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30051-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case ROLLFNAN: {
-                switch (qs.getCond()) {
-                    case 1:
-                    case 2: {
-                        htmltext = "30055-03.html";
-                        break;
-                    }
-                    case 3: {
-                        takeItems(talker, FOX_FUR_YAM, -1);
-                        giveItems(talker, MAIDEN_DOLL, 1);
-                        qs.setCond(4, true);
-                        htmltext = "30055-01.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30055-02.html";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+        quest.start(ROCKSWELL)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30312-02.htm")
+                .offer("30312-01.htm")
+                .accept("30312-03.htm");
+        quest.talk(ROCKSWELL).atStep(COLLECT).open("30312-04.html");
+        quest.talk(ROCKSWELL).atStep(SPIN_THE_YARN).open("30312-07.html");
+        quest.talk(ROCKSWELL).atStep(MAKE_THE_DOLL).open("30312-05.html");
+        quest.talk(ROCKSWELL).atStep(RETURN).run(this::reward);
 
-        return htmltext;
+        quest.talk(CRISTEL).atStep(COLLECT).open("30051-02.html");
+        quest.talk(CRISTEL).atStep(SPIN_THE_YARN).run(this::spinTheYarn);
+        quest.talk(CRISTEL).atStep(MAKE_THE_DOLL).open("30051-03.html");
+        quest.talk(CRISTEL).atStep(RETURN).open("30051-04.html");
+
+        quest.talk(ROLLFNAN).atStep(COLLECT, SPIN_THE_YARN).open("30055-03.html");
+        quest.talk(ROLLFNAN).atStep(MAKE_THE_DOLL).run(this::makeTheDoll);
+        quest.talk(ROLLFNAN).atStep(RETURN).open("30055-02.html");
+
+        quest.kill(ELDER_KELTIR, YOUNG_KELTIR, KELTIR)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null) && giveItemRandomly(qs.getPlayer(), npc, FOX_FUR, 1, 10, 0.3, true)) {
-            qs.setCond(2);
+    private void spinTheYarn(QuestTalk talk) {
+        items.takeAll(talk.player(), FOX_FUR);
+        items.give(talk.player(), FOX_FUR_YAM, 1);
+        talk.progress().advanceTo(MAKE_THE_DOLL);
+        talk.open("30051-01.html");
+    }
+
+    private void makeTheDoll(QuestTalk talk) {
+        items.takeAll(talk.player(), FOX_FUR_YAM);
+        items.give(talk.player(), MAIDEN_DOLL, 1);
+        talk.progress().advanceTo(RETURN);
+        talk.open("30055-01.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        items.takeAll(talk.player(), MAIDEN_DOLL);
+        items.reward(talk.player(), MAGE_EARING, 1);
+        quests.rewardExperience(talk.player(), 0, 1000);
+        talk.progress().finish();
+        talk.open("30312-06.html");
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), FOX_FUR, 1, FURS, CHANCE)) {
+            kill.progress().advanceQuietlyTo(SPIN_THE_YARN);
         }
     }
 }

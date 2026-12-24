@@ -19,19 +19,20 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.petticket.PetTicketCourse;
+import app.l2nx.highfive.scripts.quests.petticket.PetTicketErrand;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Help The Uncle! (42)<br>
  * Original Jython script by zerghase.
  * @author malyelfik
  */
-public class Q00042_HelpTheUncle extends Quest {
+@RequiredArgsConstructor
+public final class Q00042_HelpTheUncle implements Script {
     // NPCs
     private static final int WATERS = 30828;
     private static final int SOPHYA = 30735;
@@ -46,142 +47,23 @@ public class Q00042_HelpTheUncle extends Quest {
     private static final int MAP = 7549;
     private static final int PET_TICKET = 7583;
 
-    public Q00042_HelpTheUncle() {
-        super(42);
-        addStartNpc(WATERS);
-        addTalkId(WATERS, SOPHYA);
-        addKillId(MONSTER_EYE_DESTROYER, MONSTER_EYE_GAZER);
-        registerQuestItems(MAP, MAP_PIECE);
-    }
+    private static final PetTicketErrand ERRAND = PetTicketErrand.builder()
+            .questId(42)
+            .npc(WATERS)
+            .helper(SOPHYA)
+            .minLevel(25)
+            .monsters(List.of(MONSTER_EYE_DESTROYER, MONSTER_EYE_GAZER))
+            .tool(TRIDENT)
+            .noToolPage("30828-03a.html")
+            .mapPiece(MAP_PIECE)
+            .map(MAP)
+            .ticket(PET_TICKET)
+            .build();
+
+    private final PetTicketCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30828-01.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30828-03.html": {
-                if (hasQuestItems(player, TRIDENT)) {
-                    takeItems(player, TRIDENT, 1);
-                    qs.setCond(2, true);
-                } else {
-                    htmltext = "30828-03a.html";
-                }
-                break;
-            }
-            case "30828-06.html": {
-                if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
-                    takeItems(player, MAP_PIECE, -1);
-                    giveItems(player, MAP, 1);
-                    qs.setCond(4, true);
-                } else {
-                    htmltext = "30828-06a.html";
-                }
-                break;
-            }
-            case "30735-02.html": {
-                if (hasQuestItems(player, MAP)) {
-                    takeItems(player, MAP, -1);
-                    qs.setCond(5, true);
-                } else {
-                    htmltext = "30735-02a.html";
-                }
-                break;
-            }
-            case "30828-09.html": {
-                if (qs.getCond() != 5) {
-                    return null;
-                }
-
-                giveItems(player, PET_TICKET, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(2)) {
-            collectItems(player, MAP_PIECE, 1);
-            if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
-                qs.setCond(3, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case WATERS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 25) ? "30828-00.htm" : "30828-00a.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = hasQuestItems(player, TRIDENT) ? "30828-02.html" : "30828-02a.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30828-04.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30828-05.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30828-07.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30828-08.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case SOPHYA: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 4: {
-                            htmltext = "30735-01.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "30735-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, ERRAND);
     }
 }

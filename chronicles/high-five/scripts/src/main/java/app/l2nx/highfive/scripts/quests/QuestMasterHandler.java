@@ -64,14 +64,9 @@ import app.l2nx.highfive.scripts.quests.Q00031_SecretBuriedInTheSwamp.Q00031_Sec
 import app.l2nx.highfive.scripts.quests.Q00032_AnObviousLie.Q00032_AnObviousLie;
 import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_MakeAPairOfDressShoes;
 import app.l2nx.highfive.scripts.quests.Q00034_InSearchOfCloth.Q00034_InSearchOfCloth;
-import app.l2nx.highfive.scripts.quests.Q00035_FindGlitteringJewelry.Q00035_FindGlitteringJewelry;
 import app.l2nx.highfive.scripts.quests.Q00037_MakeFormalWear.Q00037_MakeFormalWear;
 import app.l2nx.highfive.scripts.quests.Q00038_DragonFangs.Q00038_DragonFangs;
-import app.l2nx.highfive.scripts.quests.Q00039_RedEyedInvaders.Q00039_RedEyedInvaders;
 import app.l2nx.highfive.scripts.quests.Q00040_ASpecialOrder.Q00040_ASpecialOrder;
-import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
-import app.l2nx.highfive.scripts.quests.Q00043_HelpTheSister.Q00043_HelpTheSister;
-import app.l2nx.highfive.scripts.quests.Q00044_HelpTheSon.Q00044_HelpTheSon;
 import app.l2nx.highfive.scripts.quests.Q00045_ToTalkingIsland.Q00045_ToTalkingIsland;
 import app.l2nx.highfive.scripts.quests.Q00046_OnceMoreInTheArmsOfTheMotherTree.Q00046_OnceMoreInTheArmsOfTheMotherTree;
 import app.l2nx.highfive.scripts.quests.Q00047_IntoTheDarkElvenForest.Q00047_IntoTheDarkElvenForest;
@@ -85,7 +80,6 @@ import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_Certifi
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
 import app.l2nx.highfive.scripts.quests.Q00101_SwordOfSolidarity.Q00101_SwordOfSolidarity;
-import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
 import app.l2nx.highfive.scripts.quests.Q00103_SpiritOfCraftsman.Q00103_SpiritOfCraftsman;
 import app.l2nx.highfive.scripts.quests.Q00104_SpiritOfMirrors.Q00104_SpiritOfMirrors;
 import app.l2nx.highfive.scripts.quests.Q00105_SkirmishWithOrcs.Q00105_SkirmishWithOrcs;
@@ -128,9 +122,7 @@ import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_Paila
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
-import app.l2nx.highfive.scripts.quests.Q00152_ShardsOfGolem.Q00152_ShardsOfGolem;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
-import app.l2nx.highfive.scripts.quests.Q00154_SacrificeToTheSea.Q00154_SacrificeToTheSea;
 import app.l2nx.highfive.scripts.quests.Q00155_FindSirWindawood.Q00155_FindSirWindawood;
 import app.l2nx.highfive.scripts.quests.Q00156_MillenniumLove.Q00156_MillenniumLove;
 import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
@@ -164,10 +156,8 @@ import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
 import app.l2nx.highfive.scripts.quests.Q00214_TrialOfTheScholar.Q00214_TrialOfTheScholar;
 import app.l2nx.highfive.scripts.quests.Q00215_TrialOfThePilgrim.Q00215_TrialOfThePilgrim;
 import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
-import app.l2nx.highfive.scripts.quests.Q00218_TestimonyOfLife.Q00218_TestimonyOfLife;
 import app.l2nx.highfive.scripts.quests.Q00219_TestimonyOfFate.Q00219_TestimonyOfFate;
 import app.l2nx.highfive.scripts.quests.Q00220_TestimonyOfGlory.Q00220_TestimonyOfGlory;
-import app.l2nx.highfive.scripts.quests.Q00221_TestimonyOfProsperity.Q00221_TestimonyOfProsperity;
 import app.l2nx.highfive.scripts.quests.Q00222_TestOfTheDuelist.Q00222_TestOfTheDuelist;
 import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
@@ -189,7 +179,6 @@ import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatY
 import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy;
-import app.l2nx.highfive.scripts.quests.Q00259_RequestFromTheFarmOwner.Q00259_RequestFromTheFarmOwner;
 import app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream;
 import app.l2nx.highfive.scripts.quests.Q00265_BondsOfSlavery.Q00265_BondsOfSlavery;
 import app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand.Q00273_InvadersOfTheHolyLand;
@@ -201,7 +190,6 @@ import app.l2nx.highfive.scripts.quests.Q00283_TheFewTheProudTheBrave.Q00283_The
 import app.l2nx.highfive.scripts.quests.Q00292_BrigandsSweep.Q00292_BrigandsSweep;
 import app.l2nx.highfive.scripts.quests.Q00293_TheHiddenVeins.Q00293_TheHiddenVeins;
 import app.l2nx.highfive.scripts.quests.Q00296_TarantulasSpiderSilk.Q00296_TarantulasSpiderSilk;
-import app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy.Q00298_LizardmensConspiracy;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_ExpulsionOfEvilSpirits;
@@ -238,9 +226,7 @@ import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_Wa
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
 import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00403_PathOfTheRogue.Q00403_PathOfTheRogue;
-import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathOfTheElvenKnight;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
-import app.l2nx.highfive.scripts.quests.Q00412_PathOfTheDarkWizard.Q00412_PathOfTheDarkWizard;
 import app.l2nx.highfive.scripts.quests.Q00414_PathOfTheOrcRaider.Q00414_PathOfTheOrcRaider;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
@@ -275,8 +261,6 @@ import app.l2nx.highfive.scripts.quests.Q00609_MagicalPowerOfWaterPart1.Q00609_M
 import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
 import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
 import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
-import app.l2nx.highfive.scripts.quests.Q00617_GatherTheFlames.Q00617_GatherTheFlames;
-import app.l2nx.highfive.scripts.quests.Q00618_IntoTheFlame.Q00618_IntoTheFlame;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.scripts.quests.Q00621_EggDelivery.Q00621_EggDelivery;
 import app.l2nx.highfive.scripts.quests.Q00622_SpecialtyLiquorDelivery.Q00622_SpecialtyLiquorDelivery;
@@ -293,7 +277,6 @@ import app.l2nx.highfive.scripts.quests.Q00651_RunawayYouth.Q00651_RunawayYouth;
 import app.l2nx.highfive.scripts.quests.Q00652_AnAgedExAdventurer.Q00652_AnAgedExAdventurer;
 import app.l2nx.highfive.scripts.quests.Q00653_WildMaiden.Q00653_WildMaiden;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
-import app.l2nx.highfive.scripts.quests.Q00660_AidingTheFloranVillage.Q00660_AidingTheFloranVillage;
 import app.l2nx.highfive.scripts.quests.Q00662_AGameOfCards.Q00662_AGameOfCards;
 import app.l2nx.highfive.scripts.quests.Q00663_SeductiveWhispers.Q00663_SeductiveWhispers;
 import app.l2nx.highfive.scripts.quests.Q00691_MatrasSuspiciousRequest.Q00691_MatrasSuspiciousRequest;
@@ -330,13 +313,6 @@ import app.l2nx.highfive.scripts.quests.Q10271_TheEnvelopingDarkness.Q10271_TheE
 import app.l2nx.highfive.scripts.quests.Q10272_LightFragment.Q10272_LightFragment;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir.Q10274_CollectingInTheAir;
-import app.l2nx.highfive.scripts.quests.Q10275_ContainingTheAttributePower.Q10275_ContainingTheAttributePower;
-import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
-import app.l2nx.highfive.scripts.quests.Q10277_MutatedKaneusDion.Q10277_MutatedKaneusDion;
-import app.l2nx.highfive.scripts.quests.Q10278_MutatedKaneusHeine.Q10278_MutatedKaneusHeine;
-import app.l2nx.highfive.scripts.quests.Q10279_MutatedKaneusOren.Q10279_MutatedKaneusOren;
-import app.l2nx.highfive.scripts.quests.Q10280_MutatedKaneusSchuttgart.Q10280_MutatedKaneusSchuttgart;
-import app.l2nx.highfive.scripts.quests.Q10281_MutatedKaneusRune.Q10281_MutatedKaneusRune;
 import app.l2nx.highfive.scripts.quests.Q10282_ToTheSeedOfAnnihilation.Q10282_ToTheSeedOfAnnihilation;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
@@ -388,14 +364,9 @@ public class QuestMasterHandler {
         Q00032_AnObviousLie.class,
         Q00033_MakeAPairOfDressShoes.class,
         Q00034_InSearchOfCloth.class,
-        Q00035_FindGlitteringJewelry.class,
         Q00037_MakeFormalWear.class,
         Q00038_DragonFangs.class,
-        Q00039_RedEyedInvaders.class,
         Q00040_ASpecialOrder.class,
-        Q00042_HelpTheUncle.class,
-        Q00043_HelpTheSister.class,
-        Q00044_HelpTheSon.class,
         Q00045_ToTalkingIsland.class,
         Q00046_OnceMoreInTheArmsOfTheMotherTree.class,
         Q00047_IntoTheDarkElvenForest.class,
@@ -410,7 +381,6 @@ public class QuestMasterHandler {
         Q00065_CertifiedSoulBreaker.class,
         Q00066_CertifiedArbalester.class,
         Q00101_SwordOfSolidarity.class,
-        Q00102_SeaOfSporesFever.class,
         Q00103_SpiritOfCraftsman.class,
         Q00104_SpiritOfMirrors.class,
         Q00105_SkirmishWithOrcs.class,
@@ -453,9 +423,7 @@ public class QuestMasterHandler {
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00151_CureForFever.class,
-        Q00152_ShardsOfGolem.class,
         Q00153_DeliverGoods.class,
-        Q00154_SacrificeToTheSea.class,
         Q00155_FindSirWindawood.class,
         Q00156_MillenniumLove.class,
         Q00158_SeedOfEvil.class,
@@ -498,10 +466,8 @@ public class QuestMasterHandler {
         Q00214_TrialOfTheScholar.class,
         Q00215_TrialOfThePilgrim.class,
         Q00217_TestimonyOfTrust.class,
-        Q00218_TestimonyOfLife.class,
         Q00219_TestimonyOfFate.class,
         Q00220_TestimonyOfGlory.class,
-        Q00221_TestimonyOfProsperity.class,
         Q00222_TestOfTheDuelist.class,
         Q00223_TestOfTheChampion.class,
         Q00224_TestOfSagittarius.class,
@@ -523,7 +489,6 @@ public class QuestMasterHandler {
         Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,
         Q00257_TheGuardIsBusy.class,
-        Q00259_RequestFromTheFarmOwner.class,
         Q00261_CollectorsDream.class,
         Q00265_BondsOfSlavery.class,
         Q00273_InvadersOfTheHolyLand.class,
@@ -535,7 +500,6 @@ public class QuestMasterHandler {
         Q00292_BrigandsSweep.class,
         Q00293_TheHiddenVeins.class,
         Q00296_TarantulasSpiderSilk.class,
-        Q00298_LizardmensConspiracy.class,
         Q00299_GatherIngredientsForPie.class,
         Q00307_ControlDeviceOfTheGiants.class,
         Q00311_ExpulsionOfEvilSpirits.class,
@@ -572,9 +536,7 @@ public class QuestMasterHandler {
         Q00386_StolenDignity.class,
         Q00401_PathOfTheWarrior.class,
         Q00403_PathOfTheRogue.class,
-        Q00406_PathOfTheElvenKnight.class,
         Q00407_PathOfTheElvenScout.class,
-        Q00412_PathOfTheDarkWizard.class,
         Q00414_PathOfTheOrcRaider.class,
         Q00415_PathOfTheOrcMonk.class,
         Q00416_PathOfTheOrcShaman.class,
@@ -609,8 +571,6 @@ public class QuestMasterHandler {
         Q00610_MagicalPowerOfWaterPart2.class,
         Q00615_MagicalPowerOfFirePart1.class,
         Q00616_MagicalPowerOfFirePart2.class,
-        Q00617_GatherTheFlames.class,
-        Q00618_IntoTheFlame.class,
         Q00620_FourGoblets.class,
         Q00621_EggDelivery.class,
         Q00622_SpecialtyLiquorDelivery.class,
@@ -627,7 +587,6 @@ public class QuestMasterHandler {
         Q00652_AnAgedExAdventurer.class,
         Q00653_WildMaiden.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
-        Q00660_AidingTheFloranVillage.class,
         Q00662_AGameOfCards.class,
         Q00663_SeductiveWhispers.class,
         Q00691_MatrasSuspiciousRequest.class,
@@ -664,13 +623,6 @@ public class QuestMasterHandler {
         Q10272_LightFragment.class,
         Q10273_GoodDayToFly.class,
         Q10274_CollectingInTheAir.class,
-        Q10275_ContainingTheAttributePower.class,
-        Q10276_MutatedKaneusGludio.class,
-        Q10277_MutatedKaneusDion.class,
-        Q10278_MutatedKaneusHeine.class,
-        Q10279_MutatedKaneusOren.class,
-        Q10280_MutatedKaneusSchuttgart.class,
-        Q10281_MutatedKaneusRune.class,
         Q10282_ToTheSeedOfAnnihilation.class,
         Q10283_RequestOfIceMerchant.class,
         Q10284_AcquisitionOfDivineSword.class,
