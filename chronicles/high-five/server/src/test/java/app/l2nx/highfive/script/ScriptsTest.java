@@ -41,6 +41,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -128,20 +130,29 @@ class ScriptsTest {
         assertThat(heard).containsSubsequence("Q00003", "Q00020", "A", "B");
     }
 
-    /** Its client waits for that, also when it is shown a page. */
-    @Test
-    void firstTalk_shouldAnswerTheClick() {
+    /** Its client waits for that, also when it is shown a page, or none. */
+    @ParameterizedTest(name = "in scope: {0}, the handler fails: {1}")
+    @CsvSource({"true, false", "true, true", "false, false"})
+    void firstTalk_shouldAnswerTheClick(boolean inScope, boolean fails) {
         final Player player = mock(Player.class);
         final Scripts several = new Scripts(new ScriptGuard(meters));
 
         WorldLoopExtension.runInPass(() -> {
-            several.register(on -> on.npc(NPC).firstTalk(_ -> heard.add("talk")), "", new ArrayList<>());
+            several.register(
+                    on -> on.npcWhen(_ -> inScope, NPC).firstTalk(_ -> {
+                        heard.add("talk");
+                        if (fails) {
+                            throw new IllegalStateException("of the script");
+                        }
+                    }),
+                    "",
+                    new ArrayList<>());
             several.react();
             template.getListeners(EventType.ON_NPC_FIRST_TALK)
                     .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(mock(Npc.class), player), null));
         });
 
-        assertThat(heard).containsExactly("talk");
+        assertThat(heard).hasSize(inScope ? 1 : 0);
         verify(player).tell(ActionCancelled.INSTANCE);
     }
 
