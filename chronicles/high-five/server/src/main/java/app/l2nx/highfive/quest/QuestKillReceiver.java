@@ -5,6 +5,7 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.Party;
@@ -79,7 +80,19 @@ public final class QuestKillReceiver {
     }
 
     private QuestKillAnswer creditedTo(Function<Kill, List<Player>> credited) {
-        return new QuestKillAnswer(quest, on, npcIds, credited, finished);
+        return new QuestKillAnswer(
+                quest,
+                on,
+                npcIds,
+                kill -> credited.apply(kill).stream()
+                        .filter(player -> isStillThere(player, kill.npc()))
+                        .toList(),
+                finished);
+    }
+
+    /** The hook of a kill runs seconds after it: who has left the game by then is saved already, and would be given the item on top. */
+    private static boolean isStillThere(Player player, Npc npc) {
+        return player.isOnline() && (player.getInstanceId() == npc.getInstanceId());
     }
 
     /** @param group {@code null} for a player alone */
