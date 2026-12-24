@@ -577,6 +577,7 @@ class CharacterRepositoryTest extends RepositoryTest {
                 .onlineStatus(OnlineStatus.ONLINE)
                 .newbie(1)
                 .vitalityPoints(20000)
+                .expGainOff(true)
                 .createdAt(NOW)
                 .lastAccessAt(NOW)
                 .build();
