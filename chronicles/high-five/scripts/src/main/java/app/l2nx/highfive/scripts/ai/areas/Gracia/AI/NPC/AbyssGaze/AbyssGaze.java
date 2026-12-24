@@ -33,6 +33,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 
 public class AbyssGaze extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     // NPC
     private static final int ABYSS_GATEKEEPER = 32539;
 
@@ -51,18 +53,18 @@ public class AbyssGaze extends Script {
         }
 
         if (event.equals("request_permission")) {
-            htmltext = switch (SeedOfInfinity.getCurrentStage()) {
+            htmltext = switch (SEED_OF_INFINITY.stage()) {
                 case 2 -> "32539-2.htm";
-                case 3 -> SeedOfInfinity.isSeedOpen() ? "32539-3.htm" : "32539-1.htm";
+                case 3 -> SEED_OF_INFINITY.isOpen() ? "32539-3.htm" : "32539-1.htm";
                 case 5 -> "32539-4.htm";
                 default -> "32539-1.htm";
             };
         } else if (event.equals("enter_seed")) {
             // The page stays open after the seed has closed.
-            if (!SeedOfInfinity.isSeedOpen()) {
+            if (!SEED_OF_INFINITY.isOpen()) {
                 return "32539-1.htm";
             }
-            SeedOfInfinity.teleportInSeed(player);
+            SEED_OF_INFINITY.enter(player);
             return null;
         }
 
