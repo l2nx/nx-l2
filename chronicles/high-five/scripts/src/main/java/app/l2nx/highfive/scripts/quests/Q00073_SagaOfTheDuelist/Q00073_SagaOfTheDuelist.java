@@ -20,75 +20,65 @@
 package app.l2nx.highfive.scripts.quests.Q00073_SagaOfTheDuelist;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Duelist (73)
  * @author Emperorc
  */
-public class Q00073_SagaOfTheDuelist extends AbstractSagaQuest {
-    /**
-     * Third Class Transfer Quest - Duelist: The quest asks for "Top-grade Meat" which can now be acquired directly through NPC Tunatun, instead of through an additional quest from NPC Tunatun.
-     */
+@RequiredArgsConstructor
+public final class Q00073_SagaOfTheDuelist implements Script {
     private static final int TUNATUN = 31537;
+    private static final int TOP_QUALITY_MEAT = 7546;
+    private static final int BRING_AN_ICE_CRYSTAL = 3;
 
-    private static final int TOPQUALITYMEAT = 7546;
+    private static final Saga SAGA = Saga.builder()
+            .questId(73)
+            .classes(Map.of(PlayerClass.GLADIATOR, PlayerClass.DUELIST))
+            .firstLine(7350)
+            .master(30849)
+            .crystalSmith(31624)
+            .informant(31226)
+            .stoneReader(31331)
+            .hunter(31277)
+            .ally(31639)
+            .tablets(List.of(31646, 31647, 31653, 31654, 31655, 31656))
+            .letter(7096)
+            .crystal(7537)
+            .halishaMark(7488)
+            .amulets(List.of(7271, 7302, 7333, 7364, 7395, 7426))
+            .material(7546)
+            .spectre(27289)
+            .archon(27222)
+            .rival(27281)
+            .spectrePlace(new Location(164650, -74121, -2871))
+            .rivalPlace(new Location(47429, -56923, -2383))
+            .allyPlace(new Location(47391, -56929, -2370))
+            .build();
 
-    public Q00073_SagaOfTheDuelist() {
-        super(73);
-        npc = new int[] {30849, 31624, 31226, 31331, 31639, 31646, 31647, 31653, 31654, 31655, 31656, 31277};
-        items = new int[] {7080, 7537, 7081, 7488, 7271, 7302, 7333, 7364, 7395, 7426, 7096, 7546};
-        mob = new int[] {27289, 27222, 27281};
-        classId = new int[] {88};
-        prevClass = new int[] {0x02};
-        npcSpawnLocations = new Location[] {
-            new Location(164650, -74121, -2871), new Location(47429, -56923, -2383), new Location(47391, -56929, -2370)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
-
-        addTalkId(TUNATUN);
-    }
+    private final SagaCourse course;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        if (npc.getId() == TUNATUN) {
-            final String htmltext = getNoQuestMsg(player);
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isCond(3)) {
-                if (!hasQuestItems(player, TOPQUALITYMEAT)) {
-                    giveItems(player, TOPQUALITYMEAT, 1);
-                    return "tunatun_01.htm";
-                }
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA).talk(TUNATUN).atStep(BRING_AN_ICE_CRYSTAL).run(this::giveMeat);
+    }
 
-                return "tunatun_02.htm";
-            }
-
-            return htmltext;
+    private void giveMeat(QuestTalk talk) {
+        if (items.has(talk.player(), TOP_QUALITY_MEAT)) {
+            talk.open("tunatun_02.htm");
+        } else {
+            items.give(talk.player(), TOP_QUALITY_MEAT, 1);
+            talk.open("tunatun_01.htm");
         }
-
-        return super.onTalk(npc, player);
     }
 }

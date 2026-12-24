@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00083_SagaOfTheMoonlightSentinel;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Moonlight Sentinel (83)
  * @author Emperorc
  */
-public class Q00083_SagaOfTheMoonlightSentinel extends AbstractSagaQuest {
-    public Q00083_SagaOfTheMoonlightSentinel() {
-        super(83);
-        npc = new int[] {30702, 31627, 31604, 31640, 31634, 31646, 31648, 31652, 31654, 31655, 31658, 31641};
-        items = new int[] {7080, 7520, 7081, 7498, 7281, 7312, 7343, 7374, 7405, 7436, 7106, 0};
-        mob = new int[] {27297, 27232, 27306};
-        classId = new int[] {102};
-        prevClass = new int[] {0x18};
-        npcSpawnLocations = new Location[] {
-            new Location(161719, -92823, -1893), new Location(181227, 36703, -4816), new Location(181215, 36676, -4812)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00083_SagaOfTheMoonlightSentinel implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(83)
+            .classes(Map.of(PlayerClass.SILVER_RANGER, PlayerClass.MOONLIGHT_SENTINEL))
+            .firstLine(8350)
+            .master(30702)
+            .crystalSmith(31627)
+            .informant(31604)
+            .stoneReader(31640)
+            .hunter(31641)
+            .ally(31634)
+            .tablets(List.of(31646, 31648, 31652, 31654, 31655, 31658))
+            .letter(7106)
+            .crystal(7520)
+            .halishaMark(7498)
+            .amulets(List.of(7281, 7312, 7343, 7374, 7405, 7436))
+            .spectre(27297)
+            .archon(27232)
+            .rival(27306)
+            .spectrePlace(new Location(161719, -92823, -1893))
+            .rivalPlace(new Location(181227, 36703, -4816))
+            .allyPlace(new Location(181215, 36676, -4812))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

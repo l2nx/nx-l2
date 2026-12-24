@@ -98,7 +98,6 @@ class ServerTextArchitectureTest {
                     "entity.WorldObject",
                     "managers.WalkingManager",
                     "mechanics.script.LongTimeEvent",
-                    "scripts.quests.AbstractSagaQuest",
                     "scripts.custom.FactionSystem.FactionSystem",
                     "scripts.conquerablehalls.RainbowSpringsChateau.RainbowSpringsChateau"),
             Reason.NO_WORDS,
