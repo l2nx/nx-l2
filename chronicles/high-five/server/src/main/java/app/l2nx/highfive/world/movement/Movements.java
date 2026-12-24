@@ -33,6 +33,11 @@ public class Movements {
         npc.getAI().setIntentionMoveTo(place);
     }
 
+    public void runTo(Npc npc, Location place) {
+        npc.setRunning();
+        moveTo(npc, place);
+    }
+
     public void follow(Npc npc, Creature leader) {
         npc.setTarget(leader);
         npc.getAI().setIntentionFollow(leader);
@@ -54,8 +59,7 @@ public class Movements {
         final double away = Math.toRadians(LocationUtil.calculateAngleFrom(danger, npc));
         final int x = (int) (npc.getX() + (distance * Math.cos(away)));
         final int y = (int) (npc.getY() + (distance * Math.sin(away)));
-        npc.setRunning();
-        moveTo(npc, Geo.reachable(npc, x, y, npc.getZ()));
+        runTo(npc, Geo.reachable(npc, x, y, npc.getZ()));
     }
 
     /** It turns, fights and casts, but never leaves its place. */
