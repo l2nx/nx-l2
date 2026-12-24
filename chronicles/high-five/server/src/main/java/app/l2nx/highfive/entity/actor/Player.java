@@ -374,8 +374,6 @@ public class Player extends Playable {
 
     private boolean observerMode = false;
 
-    private boolean blinkActive;
-
     private final PlayerInventory inventory = new PlayerInventory(this);
 
     private final PlayerFreight freight = new PlayerFreight(this);
@@ -3015,16 +3013,6 @@ public class Player extends Playable {
                             PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT * 1000,
                             TimeUnit.MILLISECONDS);
         }
-    }
-
-    public void setBlinkActive(boolean value) {
-        WorldPartition.assertOwner();
-        blinkActive = value;
-    }
-
-    public boolean isBlinkActive() {
-        WorldPartition.assertOwner();
-        return blinkActive;
     }
 
     @Override

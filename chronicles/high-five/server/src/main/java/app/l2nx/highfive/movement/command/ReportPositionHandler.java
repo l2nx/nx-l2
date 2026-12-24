@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
@@ -93,7 +94,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             player.untransform();
         }
 
-        if ((command.steps() != null) && player.isCursorKeyMovement() && !player.isBlinkActive()) {
+        if ((command.steps() != null) && player.isCursorKeyMovement() && !Flights.isInFlight(player)) {
             for (GeoPoint step : command.steps().inOrder()) {
                 follow(player, step);
             }
@@ -105,10 +106,9 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         if ((unitsToDeck > 0) && places.followStraight(player, unitsToDeck, x, y, z)) {
             Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
             keepLastPlace(player, before, reported);
-        } else if (player.isBlinkActive()) {
+        } else if (Flights.isInFlight(player)) {
             // The client is still on its way to where a skill has put the player.
-            WorldPartition.loop()
-                    .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
+            WorldPartition.loop().schedule(() -> Flights.land(player), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
             keepLastPlace(player, before, reported);
         } else if (player.isCursorKeyMovement()) {
             if (follow(player, reported)) {
