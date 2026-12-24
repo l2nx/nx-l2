@@ -47,6 +47,7 @@ import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -93,7 +94,7 @@ class LearnSkillHandlerTest {
         final GameClient client = mock(GameClient.class);
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(floodProtectors.canPerformPlayerAction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.PLAYER_ACTION)).thenReturn(true);
         when(player.getLevel()).thenReturn(76);
         when(player.getSp()).thenReturn((long) POINTS);
         when(player.getClan()).thenReturn(clan);
@@ -258,7 +259,7 @@ class LearnSkillHandlerTest {
 
         @Test
         void handle_shouldAnswer_whenThePlayerAsksTooFast() {
-            when(floodProtectors.canPerformPlayerAction()).thenReturn(false);
+            when(floodProtectors.admits(PacketLimit.PLAYER_ACTION)).thenReturn(false);
 
             learn(SkillTreeKind.CLASS, null);
 

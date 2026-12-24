@@ -56,6 +56,7 @@ import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,7 +87,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
     @Override
     public void handle(GameClient client, SelectCharacter command) {
-        if (!client.getFloodProtectors().canSelectCharacter()) {
+        if (!client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)) {
             return;
         }
 

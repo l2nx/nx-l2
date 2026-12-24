@@ -62,7 +62,7 @@ class OpenChannelsTest {
 
         assertThat(channels.tradeChannel().refusal().apply(speaker)).isNotNull();
 
-        verify(speaker.getClient().getFloodProtectors(), never()).canUseGlobalChat();
+        verify(speaker.getClient().getFloodProtectors(), never()).admits(PacketLimit.GLOBAL_CHAT);
     }
 
     @Test
@@ -95,7 +95,8 @@ class OpenChannelsTest {
 
     @Test
     void hero_shouldBeForHeroesAndGameMasters_andKeepItsPace() {
-        when(speaker.getClient().getFloodProtectors().canUseHeroVoice()).thenReturn(true, false);
+        when(speaker.getClient().getFloodProtectors().admits(PacketLimit.HERO_VOICE))
+                .thenReturn(true, false);
 
         assertThat(channels.heroChannel().refusal().apply(speaker)).isNotNull();
         when(speaker.isHero()).thenReturn(true);

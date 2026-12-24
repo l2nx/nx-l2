@@ -25,6 +25,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -65,7 +66,7 @@ class NpcServicePacketsTest {
         PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         PlayerConfig.MAX_ADENA = Long.MAX_VALUE;
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
         when(player.getInventory()).thenReturn(inventory);

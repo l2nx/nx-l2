@@ -42,6 +42,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.util.PacketLimit;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +58,7 @@ class UseItemHandler implements ContextCommandHandler<Player, UseItem> {
 
     @Override
     public void handle(Player player, UseItem command) {
-        if (!player.getClient().getFloodProtectors().canUseItem()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.USE_ITEM)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

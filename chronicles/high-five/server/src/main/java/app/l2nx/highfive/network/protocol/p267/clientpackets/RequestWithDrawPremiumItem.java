@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestWithDrawPremiumItem extends ClientPacket {
     private int itemNum;
@@ -52,7 +53,7 @@ public class RequestWithDrawPremiumItem extends ClientPacket {
             return;
         } else if (itemCount < 1) {
             return;
-        } else if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        } else if (!getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         } else if (!NpcServices.admits(player, NpcService.PREMIUM_ITEMS)) {

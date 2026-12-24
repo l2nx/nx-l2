@@ -42,6 +42,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -75,8 +76,8 @@ class PetBagHandlersTest {
     void petOfThePlayer() {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.canPerformTransaction()).thenReturn(true);
-        when(limits.canUseItem()).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
+        when(limits.admits(PacketLimit.USE_ITEM)).thenReturn(true);
         when(player.getClient()).thenReturn(client);
         when(player.hasPet()).thenReturn(true);
         when(player.getSummon()).thenReturn(pet);
@@ -217,7 +218,7 @@ class PetBagHandlersTest {
 
         @Test
         void handle_shouldRefuse_whenThePlayerIsTooFast() {
-            when(limits.canPerformTransaction()).thenReturn(false);
+            when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(false);
 
             refuses(ring, 1, 1);
 
@@ -280,7 +281,7 @@ class PetBagHandlersTest {
         @Test
         void handle_shouldRefuse_whenTheItemIsGoneOrThePlayerTooFast() {
             WorldLoopExtension.runInPass(() -> take(GONE, 1));
-            when(limits.canPerformTransaction()).thenReturn(false);
+            when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(false);
             WorldLoopExtension.runInPass(() -> take(GONE, 1));
 
             verify(player, times(2)).tell(ActionCancelled.INSTANCE);
@@ -374,7 +375,7 @@ class PetBagHandlersTest {
         void handle_shouldAnswer_whenTheConditionFailsOrThePlayerIsTooFast() {
             when(template.checkCondition(pet, pet, true)).thenReturn(false);
             use();
-            when(limits.canUseItem()).thenReturn(false);
+            when(limits.admits(PacketLimit.USE_ITEM)).thenReturn(false);
             use();
 
             verify(player, times(2)).tell(ActionCancelled.INSTANCE);
