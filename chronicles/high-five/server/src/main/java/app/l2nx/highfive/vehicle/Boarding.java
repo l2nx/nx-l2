@@ -30,7 +30,8 @@ public final class Boarding {
         if (boat.isMoving()) {
             return boat.carries(player);
         }
-        return !player.isJailed()
+        return !boat.waitsForPassengers()
+                && !player.isJailed()
                 && !player.isAlikeDead()
                 && !player.isCastingNow()
                 && !player.isInOlympiadMode()
@@ -63,7 +64,6 @@ public final class Boarding {
     public static void takeOnBoard(Vehicle boat, Player player, Location deck) {
         WorldPartition.assertOwner();
         WaysOnBoard.end(player);
-        player.setInVehiclePosition(deck);
-        player.setVehicle(boat);
+        boat.setOnDeck(player, deck);
     }
 }

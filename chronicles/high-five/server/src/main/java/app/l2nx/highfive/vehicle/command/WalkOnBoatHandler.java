@@ -49,7 +49,7 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
         if ((command.x() == command.originX())
                 && (command.y() == command.originY())
                 && (command.z() == command.originZ())) {
-            if (player.getInVehiclePosition() != null) {
+            if (Vehicle.isAboard(player)) {
                 player.tell(PassengerStopped.of(player, command.boatHandle()));
             }
             return;
@@ -89,8 +89,8 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
             return;
         }
 
-        if (player.isInBoat() && (player.getBoat().getObjectId() == command.boatHandle())) {
-            player.setInVehiclePosition(new Location(command.x(), command.y(), command.z()));
+        if (Vehicle.isOnBoat(player) && (Vehicle.of(player).getObjectId() == command.boatHandle())) {
+            Vehicle.of(player).setOnDeck(player, new Location(command.x(), command.y(), command.z()));
         } else {
             final Vehicle boat = BoatManager.getInstance().getBoat(command.boatHandle());
             if ((boat == null) || !Boarding.admits(boat, player)) {

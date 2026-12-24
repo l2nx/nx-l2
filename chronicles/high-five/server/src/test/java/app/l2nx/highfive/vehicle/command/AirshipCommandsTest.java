@@ -6,6 +6,7 @@ package app.l2nx.highfive.vehicle.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -15,7 +16,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -53,6 +53,7 @@ class AirshipCommandsTest {
     private final Voyage voyage = new Voyage();
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final MockedStatic<Passengers> passengers = mockStatic(Passengers.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
 
     @BeforeEach
     void theCaptainOfAShipUnderWay() {
@@ -60,8 +61,6 @@ class AirshipCommandsTest {
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(PacketLimit.DECK)).thenReturn(true);
-        when(player.isInAirShip()).thenReturn(true);
-        when(player.getAirShip()).thenReturn(ship);
         when(player.getEffectList()).thenReturn(mock(EffectList.class));
         when(helm.captain()).thenReturn(player);
         when(ship.getX()).thenReturn(10);
@@ -69,12 +68,13 @@ class AirshipCommandsTest {
         when(ship.voyage()).thenReturn(voyage);
         when(ship.speed()).thenReturn(280.0);
         when(ship.helm()).thenReturn(helm);
-        when(player.getVehicle()).thenReturn(ship);
-        when(player.getInVehiclePosition()).thenReturn(new Location(0x16e, 0, 0x6b));
+        when(ship.isAirShip()).thenReturn(true);
+        ships.when(() -> Vehicle.of(player)).thenReturn(ship);
     }
 
     @AfterEach
     void closeStatics() {
+        ships.close();
         passengers.close();
     }
 

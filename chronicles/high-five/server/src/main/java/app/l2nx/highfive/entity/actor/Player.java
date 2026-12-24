@@ -309,7 +309,6 @@ import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.vehicle.Helms;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vitality.Vitality;
@@ -427,10 +426,6 @@ public class Player extends Playable {
 
     private int olympiadSide = -1;
     private int olympiadBuffCount = 0;
-
-    private Vehicle vehicle = null;
-
-    private Location inVehiclePosition;
 
     private MountType mountType = MountType.NONE;
 
@@ -813,21 +808,6 @@ public class Player extends Playable {
     public void setOlympiadBuffCount(int olympiadBuffCount) {
         WorldPartition.assertOwner();
         this.olympiadBuffCount = olympiadBuffCount;
-    }
-
-    public Vehicle getVehicle() {
-        WorldPartition.assertOwner();
-        return vehicle;
-    }
-
-    public Location getInVehiclePosition() {
-        WorldPartition.assertOwner();
-        return inVehiclePosition;
-    }
-
-    public void setInVehiclePosition(Location inVehiclePosition) {
-        WorldPartition.assertOwner();
-        this.inVehiclePosition = inVehiclePosition;
     }
 
     public MountType getMountType() {
@@ -2027,7 +2007,7 @@ public class Player extends Playable {
         }
 
         if ((charges < skill.getChargeConsumeCount())
-                || (isInAirShip() && !skill.hasEffectType(EffectType.REFUEL_AIRSHIP))) {
+                || (Vehicle.isOnAirship(this) && !skill.hasEffectType(EffectType.REFUEL_AIRSHIP))) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
             sm.skill(skill.getId(), skill.getLevel());
             tell(sm.build());
@@ -5021,8 +5001,9 @@ public class Player extends Playable {
     @Override
     public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
         WorldPartition.assertOwner();
+        final Vehicle vehicle = Vehicle.of(this);
         if ((vehicle != null) && !vehicle.isTeleporting()) {
-            setVehicle(null);
+            Passengers.takeOff(this);
         }
 
         if (isFlyingMounted() && (loc.getZ() < -1005)) {
@@ -5038,8 +5019,8 @@ public class Player extends Playable {
         super.onTeleported();
         NpcServices.closeAll(this);
 
-        if (isInAirShip()) {
-            getAirShip().sendInfo(this);
+        if (Vehicle.isOnAirship(this)) {
+            Vehicle.of(this).sendInfo(this);
         } else {
             setLastServerPosition(getX(), getY(), getZ());
         }
@@ -5175,56 +5156,16 @@ public class Player extends Playable {
         return true;
     }
 
-    public boolean isInBoat() {
-        WorldPartition.assertOwner();
-        return (vehicle != null) && vehicle.isBoat();
-    }
-
-    public Vehicle getBoat() {
-        WorldPartition.assertOwner();
-        return vehicle;
-    }
-
-    public boolean isInAirShip() {
-        WorldPartition.assertOwner();
-        return (vehicle != null) && vehicle.isAirShip();
-    }
-
-    public Vehicle getAirShip() {
-        WorldPartition.assertOwner();
-        return vehicle;
-    }
-
     /** A boat is a peace zone for who is on board, but only as long as the player is there: asked, not counted. */
     @Override
     public boolean isInsideZone(ZoneId zone) {
         WorldPartition.assertOwner();
-        if ((vehicle != null)
-                && ((zone == ZoneId.PEACE) || (zone == ZoneId.PVP))
-                && vehicle.isBoat()
-                && vehicle.isWith(this)) {
+        if (((zone == ZoneId.PEACE) || (zone == ZoneId.PVP))
+                && Vehicle.isOnBoat(this)
+                && Vehicle.of(this).isWith(this)) {
             return zone == ZoneId.PEACE;
         }
         return super.isInsideZone(zone);
-    }
-
-    public void setVehicle(Vehicle v) {
-        WorldPartition.assertOwner();
-        if (vehicle == v) {
-            return;
-        }
-
-        if (vehicle != null) {
-            Helms.leave(this);
-            vehicle.removePassenger(this);
-        }
-
-        vehicle = v;
-    }
-
-    public boolean isInVehicle() {
-        WorldPartition.assertOwner();
-        return vehicle != null;
     }
 
     /**
@@ -5332,7 +5273,7 @@ public class Player extends Playable {
                 setLocationInvisible(lastLocation);
             }
 
-            if (vehicle != null) {
+            if (Vehicle.isAboard(this)) {
                 Passengers.putAshore(this);
             }
         });
@@ -5862,11 +5803,10 @@ public class Player extends Playable {
     @Override
     public void showTo(Collection<Player> viewers) {
         WorldPartition.assertOwner();
-        final boolean inBoat = isInBoat() && vehicle.isWith(this);
-        if (inBoat) {
-            setXYZ(getBoat().getLocation());
-        } else if (isInAirShip()) {
-            setXYZ(getAirShip().getLocation());
+        final Vehicle vehicle = Vehicle.of(this);
+        final boolean sailsAlong = (vehicle != null) && (vehicle.isAirShip() || vehicle.isWith(this));
+        if (sailsAlong) {
+            setXYZ(vehicle.getLocation());
         }
         // The way here, to its vehicle too, may have taken it out of a view.
         final List<Player> seeing = new ArrayList<>(viewers);
@@ -5876,10 +5816,8 @@ public class Player extends Playable {
         }
 
         Replication.tell(this, seeing, PlayerShown.of(this));
-        if (inBoat) {
-            Replication.tell(seeing, PassengerBoarded.of(this, getBoat()));
-        } else if (isInAirShip()) {
-            Replication.tell(seeing, PassengerBoarded.of(this, getAirShip()));
+        if (sailsAlong) {
+            Replication.tell(seeing, PassengerBoarded.of(this, vehicle));
         }
 
         RelationUpdates.tellIfChanged(this, seeing);
@@ -5932,7 +5870,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (isInBoat() || isInAirShip()) {
+        if (Vehicle.isAboard(this)) {
             return false;
         }
 

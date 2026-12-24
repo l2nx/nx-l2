@@ -32,10 +32,9 @@ class BoardBoatHandler implements ContextCommandHandler<Player, BoardBoat> {
             return;
         }
 
-        final Vehicle boat =
-                player.isInBoat() ? player.getBoat() : BoatManager.getInstance().getBoat(command.boatHandle());
+        final Vehicle boat = BoatManager.getInstance().getBoat(command.boatHandle());
         if ((boat == null)
-                || (boat.getObjectId() != command.boatHandle())
+                || (Vehicle.isAboard(player) && !boat.carries(player))
                 || !Boarding.admits(boat, player)
                 || !Vehicle.isOnDeck(command.x(), command.y(), command.z())) {
             player.tell(ActionCancelled.INSTANCE);

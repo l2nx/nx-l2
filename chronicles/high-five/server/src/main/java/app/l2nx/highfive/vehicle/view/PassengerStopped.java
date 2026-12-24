@@ -6,6 +6,7 @@ package app.l2nx.highfive.vehicle.view;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import lombok.Builder;
 
 /** The place is one on the deck, from the middle of the vehicle. */
@@ -13,7 +14,7 @@ import lombok.Builder;
 public record PassengerStopped(int handle, int vehicleHandle, int x, int y, int z, int heading)
         implements VehicleEvent {
     public static PassengerStopped of(Player passenger, int vehicleHandle) {
-        final Location deck = passenger.getInVehiclePosition();
+        final Location deck = Vehicle.deckOf(passenger);
         return PassengerStopped.builder()
                 .handle(passenger.getObjectId())
                 .vehicleHandle(vehicleHandle)

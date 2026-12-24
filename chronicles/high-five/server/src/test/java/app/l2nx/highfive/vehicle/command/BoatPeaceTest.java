@@ -63,6 +63,7 @@ class BoatPeaceTest {
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
     private final Vehicle boat = mock(Vehicle.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
     @BeforeEach
@@ -96,6 +97,19 @@ class BoatPeaceTest {
         when(client.getFloodProtectors()).thenReturn(limits);
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isBoat()).thenReturn(true);
+        doAnswer(call -> {
+                    ships.when(() -> Vehicle.of(player)).thenReturn(boat);
+                    ships.when(() -> Vehicle.deckOf(player)).thenReturn(call.getArgument(1));
+                    return null;
+                })
+                .when(boat)
+                .setOnDeck(eq(player), any());
+        doAnswer(_ -> {
+                    ships.when(() -> Vehicle.of(player)).thenReturn(null);
+                    return null;
+                })
+                .when(boat)
+                .takeOff(player);
         doCallRealMethod().when(boat).isWith(any());
         when(boat.kind()).thenReturn(VehicleKind.BOAT);
         near(boat, true);
@@ -122,6 +136,7 @@ class BoatPeaceTest {
 
     @AfterEach
     void closeStatics() {
+        ships.close();
         statics.forEach(MockedStatic::close);
         WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
@@ -159,7 +174,8 @@ class BoatPeaceTest {
 
         near(boat, false);
 
-        assertThat(WorldLoopExtension.callInPass(player::isInBoat)).isTrue();
+        assertThat(WorldLoopExtension.callInPass(() -> Vehicle.isOnBoat(player)))
+                .isTrue();
         assertThat(onBoard).isEqualTo(PEACE);
         assertThat(zone()).isEqualTo(PVP);
     }
@@ -177,7 +193,7 @@ class BoatPeaceTest {
 
     @Test
     void boat_shouldGiveNoPeace_inAnotherInstance() {
-        WorldLoopExtension.runInPass(() -> player.setVehicle(boat));
+        WorldLoopExtension.runInPass(() -> boat.setOnDeck(player, new Location(0, 0, 0)));
 
         doReturn(7).when(player).getInstanceId();
 
@@ -190,7 +206,7 @@ class BoatPeaceTest {
         doCallRealMethod().when(airship).isWith(any());
         near(airship, true);
 
-        WorldLoopExtension.runInPass(() -> player.setVehicle(airship));
+        ships.when(() -> Vehicle.of(player)).thenReturn(airship);
 
         assertThat(zone()).isEqualTo(PVP);
     }
@@ -204,7 +220,8 @@ class BoatPeaceTest {
 
         step();
 
-        assertThat(WorldLoopExtension.callInPass(player::isInBoat)).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> Vehicle.isOnBoat(player)))
+                .isFalse();
     }
 
     @Test
@@ -213,7 +230,8 @@ class BoatPeaceTest {
 
         board();
 
-        assertThat(WorldLoopExtension.callInPass(player::isInBoat)).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> Vehicle.isOnBoat(player)))
+                .isFalse();
     }
 
     /** The compass of the client is told in the same step. */

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -30,9 +31,11 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.mockito.MockedStatic;
 
 class ClickObjectHandlerTest {
     private static final int OBJECT = 7;
@@ -45,6 +48,12 @@ class ClickObjectHandlerTest {
     private final EffectList effects = mock(EffectList.class);
     private final WorldObject object = mock(WorldObject.class);
     private final ClickObjectHandler handler = new ClickObjectHandler();
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void setUp() {
@@ -128,7 +137,7 @@ class ClickObjectHandlerTest {
         final Vehicle ship = mock(Vehicle.class);
         final Helm helm = mock(Helm.class);
         when(player.getTargetId()).thenReturn(0);
-        when(player.getVehicle()).thenReturn(ship);
+        ships.when(() -> Vehicle.of(player)).thenReturn(ship);
         when(ship.helm()).thenReturn(helm);
         when(helm.handle()).thenReturn(OBJECT);
         when(ship.isTargetable()).thenReturn(true);

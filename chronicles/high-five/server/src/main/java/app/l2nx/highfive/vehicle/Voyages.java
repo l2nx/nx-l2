@@ -6,8 +6,9 @@ package app.l2nx.highfive.vehicle;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
@@ -55,6 +56,12 @@ public final class Voyages {
     /** Sends the vehicle along the points, whatever it was doing. */
     public static void follow(Vehicle vehicle, VehiclePathPoint... way) {
         WorldPartition.assertOwner();
+        if (vehicle.waitsForPassengers()) {
+            // Behind the last of them.
+            MassWork.run(Kind.CROWD, () -> follow(vehicle, way));
+            return;
+        }
+
         final Voyage voyage = vehicle.voyage();
         if (vehicle.isBoat() && !voyage.isUnderWay()) {
             Replication.emit(vehicle, new BoatStarted(vehicle.getObjectId()));
@@ -79,14 +86,20 @@ public final class Voyages {
         }
     }
 
-    /** Takes the vehicle out of the world; everybody on board is put ashore. */
-    public static void end(Vehicle vehicle) {
+    /**
+     * Takes the vehicle out of the world when everybody on board has been put ashore.
+     *
+     * @param then when it is gone
+     */
+    public static void end(Vehicle vehicle, Runnable then) {
         WorldPartition.assertOwner();
         vehicle.voyage().keep(null);
         stop(vehicle);
-        Passengers.putAllAshore(vehicle);
-        vehicle.decayMe();
-        vehicle.setWorldRegion(null);
+        Passengers.putAllAshore(vehicle, () -> {
+            vehicle.decayMe();
+            vehicle.setWorldRegion(null);
+            then.run();
+        });
     }
 
     private static void step(Vehicle vehicle) {
@@ -140,22 +153,24 @@ public final class Voyages {
         if (point != null) {
             // Without a speed it is a teleport, and the other number the heading.
             teleport(vehicle, new Location(point.getX(), point.getY(), point.getZ(), point.getRotationSpeed()));
+            return;
         }
         callTimetable(vehicle, TIMETABLE_DELAY_MILLIS);
     }
 
     private static void teleport(Vehicle vehicle, Location goal) {
         vehicle.setTeleporting(true);
-        for (Player passenger : vehicle.getPassengers()) {
-            passenger.teleToLocation(goal, false);
-        }
+        Passengers.eachInTurn(vehicle, passenger -> passenger.teleToLocation(goal, false));
         vehicle.decayMe();
         if (goal.getHeading() != 0) {
             vehicle.setHeading(goal.getHeading());
         }
         vehicle.spawnMe(goal.getX(), goal.getY(), goal.getZ());
-        vehicle.setTeleporting(false);
-        lookForDock(vehicle);
+        Passengers.afterAll(vehicle, () -> {
+            vehicle.setTeleporting(false);
+            lookForDock(vehicle);
+            callTimetable(vehicle, TIMETABLE_DELAY_MILLIS);
+        });
     }
 
     private static void sail(Vehicle vehicle, GeoPoint goal, long since) {

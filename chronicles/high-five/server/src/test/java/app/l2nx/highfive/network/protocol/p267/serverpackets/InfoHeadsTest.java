@@ -16,6 +16,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
@@ -54,6 +55,13 @@ class InfoHeadsTest {
     private static final int Y = 258271;
     private static final int Z = -3104;
     private static final String NAME = "Bot";
+
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeVehicle() {
+        ships.close();
+    }
 
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
 
@@ -195,7 +203,6 @@ class InfoHeadsTest {
         when(player.getX()).thenReturn(X);
         when(player.getY()).thenReturn(Y);
         when(player.getZ()).thenReturn(Z);
-        when(player.getVehicle()).thenReturn(null);
         when(player.getClan()).thenReturn(null);
         when(player.getAppearance().getVisibleName()).thenReturn(NAME);
         when(player.getRace()).thenReturn(Race.HUMAN);
