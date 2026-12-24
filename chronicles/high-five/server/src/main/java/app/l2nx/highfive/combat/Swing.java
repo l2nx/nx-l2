@@ -78,7 +78,9 @@ final class Swing {
 
     void shoot(boolean bolt, int millisToLand) {
         final boolean misses = misses(target);
-        attacker.reduceArrowCount(bolt);
+        if (attacker instanceof Player player) {
+            Ammunition.useOne(player);
+        }
         // A bow does less from up close and more from afar, a crossbow does not.
         final double percent = bolt || !PlayerConfig.CALCULATE_DISTANCE_BOW_DAMAGE
                 ? WHOLE

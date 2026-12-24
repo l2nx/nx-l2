@@ -2350,16 +2350,6 @@ public abstract non-sealed class Creature extends Damageable {
         return calculateDistance3D(x, y, z) < radius;
     }
 
-    public boolean checkAndEquipArrows() {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
-    public boolean checkAndEquipBolts() {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
     public void addExpAndSp(double addToExp, double addToSp) {
         WorldPartition.assertOwner();
     }
@@ -2385,10 +2375,6 @@ public abstract non-sealed class Creature extends Damageable {
     public void breakCast() {
         WorldPartition.assertOwner();
         Casts.breakByDamage(this);
-    }
-
-    public void reduceArrowCount(boolean bolts) {
-        WorldPartition.assertOwner();
     }
 
     @Override

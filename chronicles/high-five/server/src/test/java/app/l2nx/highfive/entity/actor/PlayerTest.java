@@ -26,13 +26,10 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.view.TutorialClosed;
-import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -40,10 +37,7 @@ import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,9 +45,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -210,34 +202,6 @@ class PlayerTest {
 
             assertThat(actual).isNull();
             verify(port).emit(TutorialClosed.INSTANCE);
-        }
-    }
-
-    @Nested
-    class CheckAndEquipAmmunition {
-        @ParameterizedTest(name = "{0}, pending {1}")
-        @MethodSource("cases")
-        void checkAndEquip_shouldAllowTheShotOnlyFromALiveStack(
-                Predicate<Player> checkAndEquip, boolean pending, boolean expected) {
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            install("inventory", inventory);
-            final Item ammunition = mock(Item.class);
-            when(ammunition.isPending()).thenReturn(pending);
-            when(inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND)).thenReturn(ammunition);
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> checkAndEquip.test(player));
-
-            assertThat(actual).isEqualTo(expected);
-        }
-
-        static Stream<Arguments> cases() {
-            final Named<Predicate<Player>> arrows = Named.of("arrows", Player::checkAndEquipArrows);
-            final Named<Predicate<Player>> bolts = Named.of("bolts", Player::checkAndEquipBolts);
-            return Stream.of(
-                    Arguments.of(arrows, true, false),
-                    Arguments.of(arrows, false, true),
-                    Arguments.of(bolts, true, false),
-                    Arguments.of(bolts, false, true));
         }
     }
 
