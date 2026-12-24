@@ -22,6 +22,7 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
@@ -85,6 +86,7 @@ class HeroesAggregateWriteTest extends RepositoryTest {
 
     @BeforeEach
     void storeHeroes() {
+        bridges.add(mockStatic(RankChanges.class));
         olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
         OlympiadConfig.OLYMPIAD_ENABLED = true;
         new IdManager(registry);

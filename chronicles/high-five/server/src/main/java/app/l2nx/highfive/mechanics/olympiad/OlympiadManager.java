@@ -43,6 +43,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -488,7 +489,7 @@ public class OlympiadManager {
             return false;
         }
 
-        if (!noble.isNoble()) {
+        if (!Ranks.isNoble(noble)) {
             final MessageShownBuilder sm = MessageShown.builder(
                     MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_ONLY_NOBLESSE_CHARACTERS_CAN_PARTICIPATE_IN_THE_OLYMPIAD);
@@ -573,7 +574,7 @@ public class OlympiadManager {
     // TODO: move to the bypass handler after reworking points system
     private boolean checkNoble(Player noble, Player player) {
         MessageShownBuilder sm;
-        if (!noble.isNoble()) {
+        if (!Ranks.isNoble(noble)) {
             sm = MessageShown.builder(
                     MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_ONLY_NOBLESSE_CHARACTERS_CAN_PARTICIPATE_IN_THE_OLYMPIAD);

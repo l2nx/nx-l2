@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -615,7 +616,7 @@ public class Hero implements CharacterRowHolder {
 
                 online.add(player.getCharacterId());
                 PlayerLifecycles.guarded("end as a hero", player, () -> {
-                    player.setHero(false);
+                    RankChanges.setHero(player, false);
                     destroyHeroItems(player);
                 });
             }
@@ -824,7 +825,7 @@ public class Hero implements CharacterRowHolder {
             clan.broadcastToOnlineMembers(sm.build());
         }
 
-        player.setHero(true);
+        RankChanges.setHero(player, true);
         Replication.emit(player, GestureShown.of(player, 20016));
         player.broadcastUserInfo();
 

@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -351,7 +352,7 @@ public abstract class Inventory extends ItemContainer {
             if (!PlayerInventoryHooks.current().allowsToPutOn(player)) {
                 return;
             }
-            if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
+            if (!player.isGM() && !Ranks.isHero(player) && item.isHeroItem()) {
                 return;
             }
         }
@@ -584,7 +585,7 @@ public abstract class Inventory extends ItemContainer {
         }
 
         if (getOwner() instanceof Player player) {
-            if (!player.isGM() && !player.isHero() && item.isHeroItem()) {
+            if (!player.isGM() && !Ranks.isHero(player) && item.isHeroItem()) {
                 item.setItemLocation(ItemLocation.INVENTORY);
             }
         }

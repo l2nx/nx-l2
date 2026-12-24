@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
@@ -18,6 +17,7 @@ import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.rank.Ranks;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,11 +65,11 @@ class OlympiadHandlersTest {
     @CsvSource({"true, 300, true", "true, 301, false", "false, 5, false"})
     void setHeroWords_shouldTakeWordsOfALimitedLength_fromAHeroOnly(boolean hero, int length, boolean taken) {
         final String words = "a".repeat(length);
-        when(player.isHero()).thenReturn(hero);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, false, hero));
         final Hero heroes = mock(Hero.class);
 
         try (MockedStatic<Hero> _ = heroes(heroes)) {
-            new SetHeroWordsHandler().handle(player, new SetHeroWords(words));
+            WorldLoopExtension.runInPass(() -> new SetHeroWordsHandler().handle(player, new SetHeroWords(words)));
         }
 
         verify(heroes, taken ? times(1) : never()).setHeroMessage(player, words);
@@ -77,11 +77,11 @@ class OlympiadHandlersTest {
 
     @Test
     void setHeroWords_shouldForgetThem_whenNoneAreLeft() {
-        when(player.isHero()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, false, true));
         final Hero heroes = mock(Hero.class);
 
         try (MockedStatic<Hero> _ = heroes(heroes)) {
-            new SetHeroWordsHandler().handle(player, new SetHeroWords(null));
+            WorldLoopExtension.runInPass(() -> new SetHeroWordsHandler().handle(player, new SetHeroWords(null)));
         }
 
         verify(heroes).setHeroMessage(player, null);

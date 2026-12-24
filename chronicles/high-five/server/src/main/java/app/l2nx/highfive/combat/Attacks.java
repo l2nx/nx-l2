@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -387,7 +388,7 @@ public final class Attacks {
         if ((player == null) || !(target instanceof Player enemy)) {
             return;
         }
-        if (CursedHolders.isHolder(player) ? !enemy.isInvul() : player.isHero() && CursedHolders.isHolder(enemy)) {
+        if (CursedHolders.isHolder(player) ? !enemy.isInvul() : Ranks.isHero(player) && CursedHolders.isHolder(enemy)) {
             Health.setCp(enemy, 0);
         }
     }

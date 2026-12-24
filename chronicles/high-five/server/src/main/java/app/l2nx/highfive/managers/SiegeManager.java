@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.TowerSpawn;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.repository.residence.model.CastleTrapUpgrade;
 import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
@@ -137,7 +138,8 @@ public class SiegeManager {
                 character,
                 SkillSource.SIEGE,
                 List.of(SkillData.getInstance()
-                        .getSiegeSkills(character.isNoble(), character.getClan().getCastleId() > 0)));
+                        .getSiegeSkills(
+                                Ranks.isNoble(character), character.getClan().getCastleId() > 0)));
     }
 
     public boolean checkIsRegistered(Clan clan, int castleid) {

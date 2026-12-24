@@ -35,6 +35,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.managers.RebirthManager;
@@ -52,6 +53,7 @@ import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shape.Shapes;
@@ -248,8 +250,8 @@ public final class Subclasses {
 
     /** What depends on the class in play beside the learned skills. */
     public static void regiveTemporarySkills(Player player) {
-        if (player.isHero()) {
-            player.setHero(true);
+        if (Ranks.isHero(player)) {
+            RankChanges.setHero(player, true);
         }
 
         if (player.getClan() != null) {

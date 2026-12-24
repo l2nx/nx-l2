@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -77,7 +78,7 @@ public class FactionSystem extends Script {
                 }
 
                 if (FactionSystemConfig.FACTION_AUTO_NOBLESS) {
-                    player.setNoble(true);
+                    RankChanges.setNoble(player, true);
                 }
 
                 FactionSides.join(player, Faction.GOOD);
@@ -109,7 +110,7 @@ public class FactionSystem extends Script {
                 }
 
                 if (FactionSystemConfig.FACTION_AUTO_NOBLESS) {
-                    player.setNoble(true);
+                    RankChanges.setNoble(player, true);
                 }
 
                 FactionSides.join(player, Faction.EVIL);

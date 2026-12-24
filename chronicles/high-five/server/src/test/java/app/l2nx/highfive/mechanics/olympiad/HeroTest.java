@@ -28,6 +28,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -201,28 +202,27 @@ class HeroTest {
         void computeNewHeroes_shouldLeaveTheFormerHeroesOnlineToTheirSaves_alsoWhenOneOfThemFails() {
             final Player failing = online(CHARACTER_ID);
             final Player other = online(CHARACTER_ID + 1);
-            doThrow(new IllegalStateException("thrown by the test"))
-                    .when(failing)
-                    .setHero(false);
             final Set<UUID> expected = Set.of(failing.getCharacterId(), other.getCharacterId());
-            WorldLoopExtension.runInPass(() -> {
-                World.addObject(failing);
-                World.addObject(other);
-                hero.computeNewHeroes(List.of(chosen(CHARACTER_ID), chosen(CHARACTER_ID + 1)));
-            });
-            offLoop.clear();
+            try (MockedStatic<RankChanges> changes = mockStatic(RankChanges.class)) {
+                changes.when(() -> RankChanges.setHero(failing, false))
+                        .thenThrow(new IllegalStateException("thrown by the test"));
+                WorldLoopExtension.runInPass(() -> {
+                    World.addObject(failing);
+                    World.addObject(other);
+                    hero.computeNewHeroes(List.of(chosen(CHARACTER_ID), chosen(CHARACTER_ID + 1)));
+                });
+                offLoop.clear();
 
-            try {
                 WorldLoopExtension.runInPass(() -> hero.computeNewHeroes(List.of()));
                 offLoop.forEach(Runnable::run);
+
+                changes.verify(() -> RankChanges.setHero(other, false));
             } finally {
                 WorldLoopExtension.runInPass(() -> {
                     World.removeObject(failing);
                     World.removeObject(other);
                 });
             }
-
-            verify(other).setHero(false);
             verify(items).deleteExceptStaff(anyCollection(), eq(expected));
         }
 
@@ -305,6 +305,13 @@ class HeroTest {
 
     @Nested
     class ClaimHero {
+        private final MockedStatic<RankChanges> changes = mockStatic(RankChanges.class);
+
+        @AfterEach
+        void closeChanges() {
+            changes.close();
+        }
+
         @Test
         void claimHero_shouldLinkTheHeroesToTheMove_whenClaimedInsideOne() {
             when(heroRows.findAll())

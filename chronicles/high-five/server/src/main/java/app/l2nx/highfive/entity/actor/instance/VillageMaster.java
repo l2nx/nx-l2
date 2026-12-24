@@ -46,6 +46,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
@@ -193,7 +194,7 @@ public class VillageMaster extends Folk {
 
     public boolean checkQuests(Player player) {
         WorldPartition.assertOwner();
-        if (player.isNoble()) {
+        if (Ranks.isNoble(player)) {
             return true;
         }
 
