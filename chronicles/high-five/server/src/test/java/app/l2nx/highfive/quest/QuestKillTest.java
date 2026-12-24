@@ -88,7 +88,7 @@ class QuestKillTest {
     }
 
     @Test
-    void byRandomMember_shouldDrawTheKillerLessOften_withOneLot() {
+    void byRandomMemberWithKillerLots_shouldDrawTheKillerLessOften_withOneLot() {
         for (int i = 0; i < 1_000; i++) {
             play.kill(killer, BY_RANDOM_MEMBER);
         }
@@ -168,7 +168,7 @@ class QuestKillTest {
             quest.kill(BY_RANDOM_MEMBER).atStep(1).byRandomMember().run(kill -> credited.add(kill.player()));
             quest.kill(BY_RANDOM_MEMBER_WITH_ONE_LOT)
                     .atStep(1)
-                    .byRandomMember(1)
+                    .byRandomMemberWithKillerLots(1)
                     .run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_RAID_MEMBER)
                     .atAnyStep()
