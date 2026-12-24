@@ -63,7 +63,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -143,19 +142,17 @@ class CreatureTest {
     @Nested
     class AttackByList {
         @Test
-        void addAttackerToAttackByList_shouldKeepOneEntry_whenTheAttackerIsAddedTwice() {
-            final AtomicReference<Set<Creature>> actual = new AtomicReference<>();
-            final AtomicReference<Creature> expected = new AtomicReference<>();
-
+        void addAttackerToAttackByList_shouldRememberTheAttacker_untilTheListIsCleared() {
             WorldLoopExtension.runInPass(() -> {
                 final TestAttackable attackable = new TestAttackable();
-                expected.set(new TestAttackable());
-                attackable.addAttackerToAttackByList(expected.get());
-                attackable.addAttackerToAttackByList(expected.get());
-                actual.set(Set.copyOf(attackable.getAttackByList()));
-            });
+                final Creature attacker = new TestAttackable();
 
-            assertThat(actual.get()).containsExactly(expected.get());
+                attackable.addAttackerToAttackByList(attacker);
+                assertThat(attackable.isAttackedBy(attacker)).isTrue();
+
+                attackable.clearAttackByList();
+                assertThat(attackable.isAttackByListEmpty()).isTrue();
+            });
         }
 
         @ParameterizedTest(name = "{0}")
@@ -175,20 +172,6 @@ class CreatureTest {
 
         static Stream<Named<UnaryOperator<Creature>>> ignoredAttackers() {
             return Stream.of(Named.of("null", attackable -> null), Named.of("itself", attackable -> attackable));
-        }
-
-        @Test
-        void clearAttackByList_shouldEmptyTheList() {
-            final AtomicReference<Set<Creature>> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final TestAttackable attackable = new TestAttackable();
-                attackable.addAttackerToAttackByList(new TestAttackable());
-                attackable.clearAttackByList();
-                actual.set(Set.copyOf(attackable.getAttackByList()));
-            });
-
-            assertThat(actual.get()).isEmpty();
         }
 
         @Test
@@ -485,22 +468,14 @@ class CreatureTest {
 
     @Nested
     class CollectionGetters {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("writesThroughGetters")
-        void collectionGetter_shouldRefuseWrites(Consumer<Creature> write) {
+        @Test
+        void getAllSkills_shouldRefuseWrites() {
             final AtomicReference<Throwable> actual = new AtomicReference<>();
 
-            WorldLoopExtension.runInPass(() -> actual.set(catchThrowable(() -> write.accept(new TestAttackable()))));
+            WorldLoopExtension.runInPass(() -> actual.set(
+                    catchThrowable(() -> new TestAttackable().getAllSkills().clear())));
 
             assertThat(actual.get()).isInstanceOf(UnsupportedOperationException.class);
-        }
-
-        static Stream<Named<Consumer<Creature>>> writesThroughGetters() {
-            return Stream.of(
-                    Named.of(
-                            "getAttackByList",
-                            creature -> creature.getAttackByList().clear()),
-                    Named.of("getAllSkills", creature -> creature.getAllSkills().clear()));
         }
 
         @Test
