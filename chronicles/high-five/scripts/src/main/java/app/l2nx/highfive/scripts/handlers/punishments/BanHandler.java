@@ -32,6 +32,8 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.UUID;
 
 /**
@@ -48,7 +50,8 @@ public class BanHandler implements IPunishmentHandler {
             // At the character selection the account has no player yet.
             Disconnection.of(client).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
         }
-        task.forEachOnlinePlayer(this::applyToPlayer);
+        // Of an address or a computer there may be many, and they stand together.
+        task.forEachOnlinePlayer(player -> MassWork.run(Kind.PLAYER, () -> applyToPlayer(player)));
     }
 
     @Override

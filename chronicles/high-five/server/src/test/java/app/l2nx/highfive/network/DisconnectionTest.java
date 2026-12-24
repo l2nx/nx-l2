@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -532,6 +533,39 @@ class DisconnectionTest {
             WorldLoopExtension.runInPass(() -> {});
             verify(player).leaveWorld();
             assertThat(written).containsExactly(2);
+        }
+
+        /** A lost line takes the connections of hundreds who fight in one place, and the time of all of them ends together. */
+        @Test
+        void onDisconnection_shouldTakeFightersOutInTurns_whenTheTimeOfManyEndsAtOnce() {
+            final long[] nanos = new long[1];
+            final List<Player> gone = new ArrayList<>();
+            final List<Player> fighters = List.of(mock(Player.class), mock(Player.class), mock(Player.class));
+            for (Player fighter : fighters) {
+                when(fighter.clientView()).thenReturn(mock(ClientView.class));
+                when(fighter.isOnline()).thenReturn(true);
+                when(fighter.deleteMe()).thenAnswer(_ -> {
+                    nanos[0] += Duration.ofSeconds(1).toNanos();
+                    return gone.add(fighter);
+                });
+            }
+            final MassWork previous = MassWork.swap(new MassWork(() -> nanos[0]));
+            try {
+                WorldLoopExtension.runInPass(() -> fighters.forEach(
+                        fighter -> Disconnection.of(fighter).onDisconnection()));
+                assertThat(gone).isEmpty();
+
+                WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME));
+                assertThat(gone).containsExactly(fighters.getFirst());
+
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                assertThat(gone).containsExactly(fighters.get(0), fighters.get(1));
+
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+                assertThat(gone).containsExactlyElementsOf(fighters);
+            } finally {
+                MassWork.swap(previous);
+            }
         }
 
         @Test

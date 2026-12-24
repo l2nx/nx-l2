@@ -32,6 +32,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import io.micrometer.core.instrument.Counter;
@@ -287,11 +289,12 @@ public class Disconnection {
             try {
                 WorldPartition.loop()
                         .schedule(
-                                () -> {
+                                // A lost line takes hundreds who fight in one place, and their time ends together.
+                                () -> MassWork.run(Kind.PLAYER, () -> {
                                     if (player.isOnline()) {
                                         storeAndDelete();
                                     }
-                                },
+                                }),
                                 AttackStanceTaskManager.COMBAT_TIME,
                                 TimeUnit.MILLISECONDS);
             } catch (RejectedExecutionException e) {
