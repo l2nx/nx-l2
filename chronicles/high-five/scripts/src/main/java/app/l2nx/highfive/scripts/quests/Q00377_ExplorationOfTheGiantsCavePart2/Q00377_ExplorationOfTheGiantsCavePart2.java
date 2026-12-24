@@ -41,10 +41,8 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class Q00377_ExplorationOfTheGiantsCavePart2 implements Script {
-    // NPCs
+    // NPC
     private static final int SOBLING = 31147;
-    /** Settles the quests of hunting grounds that have changed, for who still has one. */
-    private static final int NEWS_INFORMER = 32648;
 
     // Items
     private static final int TITAN_ANCIENT_BOOK = 14847;
@@ -85,11 +83,9 @@ public final class Q00377_ExplorationOfTheGiantsCavePart2 implements Script {
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "31147-00.html")
                 .offer("31147-01.htm")
                 .accept("31147-02.htm");
-        for (int npc : new int[] {SOBLING, NEWS_INFORMER}) {
-            quest.talk(npc).atAnyStep().run(this::talkAboutTheBooks);
-            quest.link(npc, "31147-04.html", "31147-cont.html").atAnyStep().open();
-            quest.link(npc, "31147-quit.html").atAnyStep().run(this::quit);
-        }
+        quest.talk(SOBLING).atAnyStep().run(this::talkToSobling);
+        quest.link(SOBLING, "31147-04.html", "31147-cont.html").atAnyStep().open();
+        quest.link(SOBLING, "31147-quit.html").atAnyStep().run(this::quit);
 
         PERMILLE_OF_THREE_BOOKS.forEach((monster, permille) ->
                 quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectBooks(kill, permille)));
@@ -97,7 +93,7 @@ public final class Q00377_ExplorationOfTheGiantsCavePart2 implements Script {
                 quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectABook(kill, chance)));
     }
 
-    private void talkAboutTheBooks(QuestTalk talk) {
+    private void talkToSobling(QuestTalk talk) {
         talk.open(items.hasAll(talk.player(), BOOK1, BOOK2, BOOK3, BOOK4, BOOK5) ? "31147-03.html" : "31147-02a.html");
     }
 

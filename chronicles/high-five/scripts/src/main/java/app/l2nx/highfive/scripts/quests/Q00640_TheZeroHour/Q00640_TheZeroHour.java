@@ -38,10 +38,8 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class Q00640_TheZeroHour implements Script {
-    // NPCs
+    // NPC
     private static final int KAHMAN = 31554;
-    /** Settles the quests of hunting grounds that have changed, for who still has one. */
-    private static final int NEWS_INFORMER = 32648;
 
     // Monsters
     private static final int[] MONSTERS_TO_HUNT = {
@@ -100,13 +98,10 @@ public final class Q00640_TheZeroHour implements Script {
                         "31554-10.htm")
                 .offer("31554-01.htm")
                 .accept("31554-02.htm");
-        for (int npc : new int[] {KAHMAN, NEWS_INFORMER}) {
-            quest.talk(npc).atStep(HUNT).run(this::report);
-            quest.link(npc, "31554-05.htm", "31554-07.htm").atAnyStep().open();
-            quest.link(npc, "31554-08.htm").atAnyStep().run(this::quit);
-            REWARDS.forEach(
-                    (event, reward) -> quest.link(npc, event).atAnyStep().run(click -> exchange(click, reward)));
-        }
+        quest.talk(KAHMAN).atStep(HUNT).run(this::report);
+        quest.link(KAHMAN, "31554-05.htm", "31554-07.htm").atAnyStep().open();
+        quest.link(KAHMAN, "31554-08.htm").atAnyStep().run(this::quit);
+        REWARDS.forEach((event, reward) -> quest.link(KAHMAN, event).atAnyStep().run(click -> exchange(click, reward)));
 
         quest.kill(MONSTERS_TO_HUNT).atAnyStep().byRandomMember().run(this::collect);
     }
