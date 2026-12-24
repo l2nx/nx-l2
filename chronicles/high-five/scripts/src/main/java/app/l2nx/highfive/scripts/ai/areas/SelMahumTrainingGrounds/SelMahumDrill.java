@@ -29,10 +29,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.world.combat.Hostility;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Sel Mahum Training Ground AI for drill groups.
@@ -112,7 +112,7 @@ public class SelMahumDrill extends Script {
         switch (event) {
             case "do_social_action": {
                 if ((npc != null) && !npc.isDead()) {
-                    if (ArrayUtil.contains(MAHUM_CHIEFS, npc.getId())) {
+                    if (ArrayUtils.contains(MAHUM_CHIEFS, npc.getId())) {
                         if ((npc.getVariables().getInt("BUSY_STATE") == 0)
                                 && (npc.getAI().getIntention() == Intention.ACTIVE)
                                 && npc.staysInSpawnLoc()) {
@@ -128,7 +128,7 @@ public class SelMahumDrill extends Script {
                         }
 
                         startQuestTimer("do_social_action", 15000, npc, null);
-                    } else if (ArrayUtil.contains(MAHUM_SOLDIERS, npc.getId())) {
+                    } else if (ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId())) {
                         handleSocialAction(
                                 npc,
                                 SOLDIER_SOCIAL_ACTIONS[npc.getVariables().getInt("SOCIAL_ACTION_NEXT_INDEX")],
@@ -169,7 +169,7 @@ public class SelMahumDrill extends Script {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((getRandom(10) < 1) && (ArrayUtil.contains(MAHUM_SOLDIERS, npc.getId()))) {
+        if ((getRandom(10) < 1) && (ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId()))) {
             npc.broadcastEvent("ATTACKED", 1000, null);
         }
     }
@@ -179,7 +179,7 @@ public class SelMahumDrill extends Script {
         if ((receiver != null) && !receiver.isDead() && receiver.isInMySpawnGroup(sender)) {
             switch (eventName) {
                 case "do_social_action": {
-                    if (ArrayUtil.contains(MAHUM_SOLDIERS, receiver.getId())) {
+                    if (ArrayUtils.contains(MAHUM_SOLDIERS, receiver.getId())) {
                         final int actionIndex = sender.getVariables().getInt("SOCIAL_ACTION_NEXT_INDEX");
                         receiver.getVariables().set("SOCIAL_ACTION_NEXT_INDEX", actionIndex);
                         handleSocialAction(receiver, SOLDIER_SOCIAL_ACTIONS[actionIndex], true);
@@ -191,7 +191,7 @@ public class SelMahumDrill extends Script {
                         return null;
                     }
 
-                    if (ArrayUtil.contains(MAHUM_SOLDIERS, receiver.getId())) {
+                    if (ArrayUtils.contains(MAHUM_SOLDIERS, receiver.getId())) {
                         if (getRandom(4) < 1) {
                             receiver.say(ChatType.NPC_GENERAL, SOLDIER_FSTRINGS[getRandom(2)]);
                         }
@@ -214,7 +214,7 @@ public class SelMahumDrill extends Script {
                     break;
                 }
                 case "ATTACKED": {
-                    if (ArrayUtil.contains(MAHUM_CHIEFS, receiver.getId())) {
+                    if (ArrayUtils.contains(MAHUM_CHIEFS, receiver.getId())) {
                         receiver.say(ChatType.NPC_GENERAL, CHIEF_FSTRINGS[getRandom(2)]);
                     }
                     break;
@@ -232,10 +232,10 @@ public class SelMahumDrill extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        if (ArrayUtil.contains(MAHUM_CHIEFS, npc.getId())) {
+        if (ArrayUtils.contains(MAHUM_CHIEFS, npc.getId())) {
             cancelQuestTimer("do_social_action", npc, null);
             startQuestTimer("do_social_action", 15000, npc, null);
-        } else if ((getRandom(18) < 1) && ArrayUtil.contains(MAHUM_SOLDIERS, npc.getId())) {
+        } else if ((getRandom(18) < 1) && ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId())) {
             npc.getVariables().set("SOCIAL_ACTION_ALT_BEHAVIOR", 1);
         }
 

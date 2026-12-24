@@ -31,10 +31,10 @@ import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
 import app.l2nx.highfive.scripts.quests.Q10282_ToTheSeedOfAnnihilation.Q10282_ToTheSeedOfAnnihilation;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.List;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Not Strong Enough Alone (453)
@@ -71,7 +71,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
         int npcId = npc.getId();
         if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
             List<QuestKillsShown.Kills> kills = List.of();
-            if (ArrayUtil.contains(MONSTER1, npcId) && qs.isCond(2)) {
+            if (ArrayUtils.contains(MONSTER1, npcId) && qs.isCond(2)) {
                 if (npcId == MONSTER1[4]) {
                     npcId = MONSTER1[0];
                 } else if (npcId == MONSTER1[5]) {
@@ -90,7 +90,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
 
                 checkProgress(qs, 15, MONSTER1[0], MONSTER1[1], MONSTER1[2], MONSTER1[3]);
                 kills = killsOf(qs, MONSTER1, 4);
-            } else if (ArrayUtil.contains(MONSTER2, npcId) && qs.isCond(3)) {
+            } else if (ArrayUtils.contains(MONSTER2, npcId) && qs.isCond(3)) {
                 if (npcId == MONSTER2[3]) {
                     npcId = MONSTER2[0];
                 } else if (npcId == MONSTER2[4]) {
@@ -107,7 +107,7 @@ public class Q00453_NotStrongEnoughAlone extends Quest {
 
                 checkProgress(qs, 20, MONSTER2[0], MONSTER2[1], MONSTER2[2]);
                 kills = killsOf(qs, MONSTER2, 3);
-            } else if (ArrayUtil.contains(MONSTER3, npcId) && qs.isCond(4)) {
+            } else if (ArrayUtils.contains(MONSTER3, npcId) && qs.isCond(4)) {
                 if (npcId == MONSTER3[3]) {
                     npcId = MONSTER3[0];
                 } else if (npcId == MONSTER3[4]) {
