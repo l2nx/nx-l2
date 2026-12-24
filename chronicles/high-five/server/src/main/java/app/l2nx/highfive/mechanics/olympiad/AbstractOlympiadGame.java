@@ -350,7 +350,6 @@ public abstract class AbstractOlympiadGame {
             }
 
             Health.fill(player);
-            player.getStatus().startHpMpRegeneration();
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
         }
@@ -408,7 +407,6 @@ public abstract class AbstractOlympiadGame {
 
             // heal again after adding clan skills
             Health.fill(player);
-            player.getStatus().startHpMpRegeneration();
         } catch (Exception e) {
             log.warn("portPlayersToArena()", e);
         }
