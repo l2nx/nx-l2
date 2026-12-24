@@ -30,6 +30,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -240,10 +241,12 @@ class ReportPositionHandlerTest {
 
         @Test
         void handle_shouldWait_whileTheClientFliesToWhereASkillPutThePlayer() {
-            when(player.isBlinkActive()).thenReturn(true);
+            try (MockedStatic<Flights> flights = mockStatic(Flights.class)) {
+                flights.when(() -> Flights.isInFlight(player)).thenReturn(true);
 
-            WorldLoopExtension.runInPass(
-                    () -> handle(ReportPosition.builder().x(REAL_X - 600).build()));
+                WorldLoopExtension.runInPass(
+                        () -> handle(ReportPosition.builder().x(REAL_X - 600).build()));
+            }
 
             verifyNoInteractions(places);
         }
