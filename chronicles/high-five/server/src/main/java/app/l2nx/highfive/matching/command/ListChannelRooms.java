@@ -5,8 +5,6 @@
 package app.l2nx.highfive.matching.command;
 
 import app.l2nx.engine.core.session.command.Command;
+import app.l2nx.highfive.matching.RoomSearch;
 
-/** The other half of the search window of the 557 client. */
-public record ListChannelRooms() implements Command {
-    public static final ListChannelRooms INSTANCE = new ListChannelRooms();
-}
+public record ListChannelRooms(int page, RoomSearch search) implements Command {}

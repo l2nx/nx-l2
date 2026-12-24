@@ -7,13 +7,18 @@ package app.l2nx.highfive.matching.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.matching.view.ChannelRoomsListed;
+import app.l2nx.highfive.matching.ChannelRoomWindows;
+import app.l2nx.highfive.matching.ChannelRooms;
 import app.l2nx.highfive.session.GameContexts;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-// TODO: rooms for command channels, https://github.com/l2nx/nx-l2/issues/595
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ListChannelRoomsHandler implements ContextCommandHandler<Player, ListChannelRooms> {
+    private final ChannelRooms rooms;
+
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.CHARACTER;
@@ -21,6 +26,7 @@ class ListChannelRoomsHandler implements ContextCommandHandler<Player, ListChann
 
     @Override
     public void handle(Player player, ListChannelRooms command) {
-        player.tell(ChannelRoomsListed.INSTANCE);
+        player.tell(ChannelRoomWindows.rooms(
+                command.page(), rooms.page(command.page(), command.search().channelsBy(player))));
     }
 }

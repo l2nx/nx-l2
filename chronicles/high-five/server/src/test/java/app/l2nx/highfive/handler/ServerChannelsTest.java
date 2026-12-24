@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.chat.ChatChannel;
 import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.matching.ChannelRooms;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.matching.PartySeekers;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class ServerChannelsTest {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.register(Channels.class);
         context.registerBean(MatchingRooms.class, () -> new MatchingRooms(new PartySeekers()));
+        context.registerBean(ChannelRooms.class);
         context.refresh();
         return context;
     }
@@ -50,6 +52,7 @@ class ServerChannelsTest {
                             ChatType.PARTYROOM_ALL,
                             ChatType.PARTYROOM_COMMANDER,
                             ChatType.PARTYMATCH_ROOM,
+                            ChatType.MPCC_ROOM,
                             ChatType.CLAN,
                             ChatType.ALLIANCE,
                             ChatType.BATTLEFIELD,
