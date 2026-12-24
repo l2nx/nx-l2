@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,54 +24,44 @@
 package app.l2nx.highfive.scripts.ai.others.Survivor;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Gracia Survivor teleport AI.<br>
  * Original Jython script by Kerberos.
+ *
  * @author Plim
  */
-public class Survivor extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Survivor implements Script {
     private static final int SURVIVOR = 32632;
-
-    // Misc
     private static final int MIN_LEVEL = 75;
+    private static final int PRICE = 150000;
+    private static final Location GLUDIO_AIRSHIP_WHARF = new Location(-149406, 255247, -80);
 
-    // Location
-    private static final Location TELEPORT = new Location(-149406, 255247, -80);
-
-    private Survivor() {
-        addStartNpc(SURVIVOR);
-        addTalkId(SURVIVOR);
-    }
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("32632-2.htm".equals(event)) {
-            if (player.getLevel() < MIN_LEVEL) {
-                return "32632-3.htm";
-            } else if (player.getAdena() < 150000) {
-                return event;
-            } else {
-                takeItems(player, Inventory.ADENA_ID, 150000);
-                player.teleToLocation(TELEPORT);
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(SURVIVOR).talk(talk -> talk.open("32632-1.htm")).link("32632-2.htm", this::leave);
+    }
+
+    private void leave(Click click) {
+        final Player player = click.player();
+        if (player.getLevel() < MIN_LEVEL) {
+            click.open("32632-3.htm");
+        } else if (!items.take(player, Inventory.ADENA_ID, PRICE)) {
+            click.open("32632-2.htm");
+        } else {
+            movements.teleport(player, GLUDIO_AIRSHIP_WHARF, GLUDIO_AIRSHIP_WHARF.getInstanceId());
         }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        return "32632-1.htm";
-    }
-
-    public static void main(String[] args) {
-        new Survivor();
     }
 }

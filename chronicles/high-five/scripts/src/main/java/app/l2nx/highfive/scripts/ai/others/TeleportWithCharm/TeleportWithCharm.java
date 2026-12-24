@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,60 +24,44 @@
 package app.l2nx.highfive.scripts.ai.others.TeleportWithCharm;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Charm teleport AI.<br>
- * Original Jython script by DraX.
+ * Wirphy and Tamil teleport to Gludio for a token or a charm of the gatekeeper.
+ *
  * @author Plim
  */
-public class TeleportWithCharm extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class TeleportWithCharm implements Script {
     private static final int WHIRPY = 30540;
     private static final int TAMIL = 30576;
-
-    // Items
     private static final int ORC_GATEKEEPER_CHARM = 1658;
     private static final int DWARF_GATEKEEPER_TOKEN = 1659;
 
-    // Locations
-    private static final Location ORC_TELEPORT = new Location(-80826, 149775, -3043);
-    private static final Location DWARF_TELEPORT = new Location(-80826, 149775, -3043);
+    private static final Location GLUDIO = new Location(-80826, 149775, -3043);
 
-    private TeleportWithCharm() {
-        addStartNpc(WHIRPY, TAMIL);
-        addTalkId(WHIRPY, TAMIL);
-    }
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        switch (npc.getId()) {
-            case WHIRPY: {
-                if (hasQuestItems(player, DWARF_GATEKEEPER_TOKEN)) {
-                    takeItems(player, DWARF_GATEKEEPER_TOKEN, 1);
-                    player.teleToLocation(DWARF_TELEPORT);
-                } else {
-                    return "30540-01.htm";
-                }
-                break;
-            }
-            case TAMIL: {
-                if (hasQuestItems(player, ORC_GATEKEEPER_CHARM)) {
-                    takeItems(player, ORC_GATEKEEPER_CHARM, 1);
-                    player.teleToLocation(ORC_TELEPORT);
-                } else {
-                    return "30576-01.htm";
-                }
-                break;
-            }
-        }
-
-        return super.onTalk(npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(WHIRPY).talk(talk -> teleportFor(talk, DWARF_GATEKEEPER_TOKEN, "30540-01.htm"));
+        on.npc(TAMIL).talk(talk -> teleportFor(talk, ORC_GATEKEEPER_CHARM, "30576-01.htm"));
     }
 
-    public static void main(String[] args) {
-        new TeleportWithCharm();
+    private void teleportFor(Talk talk, int item, String pageWithout) {
+        final Player player = talk.player();
+        if (!items.has(player, item)) {
+            talk.open(pageWithout);
+            return;
+        }
+        items.take(player, item, 1);
+        movements.teleport(player, GLUDIO, 0);
     }
 }

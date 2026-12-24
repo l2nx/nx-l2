@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,41 +23,121 @@
  */
 package app.l2nx.highfive.scripts.ai.others.NpcBuffers;
 
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.concurrent.TimeUnit;
+import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.instance.TamedBeast;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.mechanics.skill.targets.AffectObject;
+import app.l2nx.highfive.mechanics.skill.targets.AffectScope;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.ai.others.NpcBuffers.NpcBuffersData.NpcBuff;
+import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Hostility;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * What a player has put up, such as a totem, a signet or a birthday cake, works again and again on those around it.
+ *
  * @author UnAfraid
  */
-public class NpcBuffers extends Script {
-    private final NpcBuffersData npcBuffers = new NpcBuffersData();
+@RequiredArgsConstructor
+public final class NpcBuffers implements Script {
+    private final Timers timers;
+    private final Neighbours neighbours;
+    private final Parties parties;
+    private final Casting casting;
 
-    private NpcBuffers() {
-        for (int npcId : npcBuffers.getNpcBufferIds()) {
-            // TODO: Cleanup once npc rework is finished and default html is configurable.
-            addFirstTalkId(npcId);
-            addSpawnId(npcId);
+    private final NpcBuffersData data = new NpcBuffersData();
+
+    @Override
+    public void register(ScriptRegistration on) {
+        // TODO: Cleanup once npc rework is finished and default html is configurable.
+        on.npc(data.npcIds()).firstTalk(_ -> {}).spawn(this::begin);
+    }
+
+    private void begin(Npc npc) {
+        final NpcBuff buff = data.buffOf(npc.getId());
+        final TimerScope scope = timers.with(npc);
+        // The first time by a timer too: a totem or a cake learns who has summoned it only after it has appeared.
+        scope.every(Duration.ZERO, buff.period(), () -> work(npc, buff, scope));
+    }
+
+    private void work(Npc npc, NpcBuff buff, TimerScope scope) {
+        if (npc.isDead() || !(npc.getSummoner() instanceof Player owner)) {
+            scope.cancelAll();
+            return;
+        }
+
+        final int range = buff.skill().getSkill().getAffectRange();
+        if (buff.scope() == AffectScope.PARTY) {
+            for (Player member : parties.partyOf(owner)) {
+                if (LocationUtil.checkIfInRange(range, npc, member, true) && !member.isDead()) {
+                    casting.strike(owner, member, buff.skill());
+                }
+            }
+        } else if (buff.object() == AffectObject.FRIEND) {
+            neighbours.forEach(npc, range, Creature.class, target -> {
+                if (isFriend(owner, target) && !target.isDead()) {
+                    casting.strike(target, target, buff.skill());
+                }
+            });
+        } else {
+            neighbours.forEach(npc, range, Creature.class, target -> {
+                if (isEnemy(owner, target) && !target.isDead()) {
+                    if (target.isPlayable()) {
+                        PvpFlag.raiseAgainst(owner, target);
+                    }
+                    casting.strike(target, target, buff.skill());
+                }
+            });
         }
     }
 
-    // TODO: Cleanup once npc rework is finished and default html is configurable.
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return null;
+    private static boolean isFriend(Player owner, Creature target) {
+        final Player other = playerBehind(target);
+        return (other != null)
+                && ((owner == other)
+                        || owner.isInPartyWith(other)
+                        || owner.isInCommandChannelWith(other)
+                        || owner.isInClanWith(other)
+                        || owner.isInAllyWith(other)
+                        || Hostility.areOnOneSiegeSide(owner, other));
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        final NpcBufferData data = npcBuffers.getNpcBuffer(npc.getId());
-        for (NpcBufferSkillData skill : data.getSkills()) {
-            WorldPartition.loop().schedule(new NpcBufferAI(npc, skill), skill.getInitialDelay(), TimeUnit.MILLISECONDS);
+    private static boolean isEnemy(Player owner, Creature target) {
+        if (isFriend(owner, target)) {
+            return false;
         }
+        if (target instanceof TamedBeast beast) {
+            return isEnemy(owner, beast.getOwner());
+        }
+        if (target.isMonster()) {
+            return true;
+        }
+        final Player other = playerBehind(target);
+        return (other != null)
+                && ((PvpFlag.of(other) != 0)
+                        || (other.getKarma() != 0)
+                        || owner.isAtWarWith(other)
+                        || other.isInsideZone(ZoneId.PVP));
     }
 
-    public static void main(String[] args) {
-        new NpcBuffers();
+    /** @return {@code null} for whoever is neither a player nor a summon */
+    private static Player playerBehind(Creature target) {
+        return switch (target) {
+            case Player player -> player;
+            case Summon summon -> summon.getOwner();
+            default -> null;
+        };
     }
 }
