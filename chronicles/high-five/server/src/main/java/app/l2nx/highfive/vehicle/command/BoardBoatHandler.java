@@ -11,10 +11,10 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import org.springframework.stereotype.Component;
 
