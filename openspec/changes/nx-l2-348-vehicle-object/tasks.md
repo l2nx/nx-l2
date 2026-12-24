@@ -6,7 +6,7 @@
 ## 2. A ship that is no creature
 
 - [x] 2.1 Commands and view events; the bytes of protocol 267 stay the same (`VehicleMappersTest`, recorded from the old packets).
-- [ ] 2.2 The managers and the licences move into the slice `vehicle` as they are.
+- [x] 2.2 The managers and the licences move into the slice `vehicle` as they are.
 - [ ] 2.3 A movement of its own (`Voyage`). A pass longer than a whole leg skips no point that does something.
 - [ ] 2.4 `Aboard` and `Passengers`: one list. Ashore in portions: 500 on board, one logs out half way, one dies.
 - [ ] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.

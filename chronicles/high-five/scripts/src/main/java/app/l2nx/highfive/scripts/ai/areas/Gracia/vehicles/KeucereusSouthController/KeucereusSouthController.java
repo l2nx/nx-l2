@@ -23,9 +23,9 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusSouthController;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController;
+import app.l2nx.highfive.vehicle.VehiclePathPoint;
 
 public class KeucereusSouthController extends AirShipController {
     private static final int DOCK_ZONE = 50603;
