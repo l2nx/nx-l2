@@ -11,6 +11,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -100,11 +102,46 @@ class UseBlockListHandlerTest {
                 .tell(MessageShown.builder(MessageKey.S1_HAS_BEEN_ADDED_TO_YOUR_IGNORE_LIST)
                         .text("Bob")
                         .build());
-        verify(bob)
-                .tell(MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
-                        .text("Ann")
-                        .build());
+        verify(bob).tell(blockedByAnn());
         verify(ann).tell(new BlockedShown(List.of("Player30", "Player10", "Bob")));
+    }
+
+    @Test
+    void block_shouldTellTheBlockedOneOnce_whenTheyAreBlockedAndUnblockedInTurn() {
+        for (int i = 0; i < 3; i++) {
+            ann(BlockAction.BLOCK, "Bob");
+            ann(BlockAction.UNBLOCK, "Bob");
+        }
+
+        verify(bob, times(1)).tell(blockedByAnn());
+    }
+
+    @ParameterizedTest(name = "refuses everybody: {0}")
+    @ValueSource(booleans = {true, false})
+    void block_shouldNotTellTheBlockedOne_whileTheyWantToHearNothing(boolean refusesEverybody) {
+        WorldLoopExtension.runInPass(() -> {
+            if (refusesEverybody) {
+                BlockLists.refuseAll(bob, true);
+            } else {
+                BlockLists.restore(bob, List.of(ann.getObjectId()));
+            }
+        });
+        ann(BlockAction.BLOCK, "Bob");
+        verify(bob, never()).tell(any(MessageShown.class));
+
+        WorldLoopExtension.runInPass(() -> {
+            BlockLists.refuseAll(bob, false);
+            BlockLists.remove(bob, ann.getObjectId());
+        });
+        ann(BlockAction.UNBLOCK, "Bob");
+        ann(BlockAction.BLOCK, "Bob");
+        verify(bob).tell(blockedByAnn());
+    }
+
+    private static MessageShown blockedByAnn() {
+        return MessageShown.builder(MessageKey.S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST)
+                .text("Ann")
+                .build();
     }
 
     @Test
