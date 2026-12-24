@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,17 +23,18 @@
  */
 package app.l2nx.highfive.scripts.ai.others.FortressArcherCaptain;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 
 /**
- * Fortress Archer Captain AI.
+ * The archer captain of a fortress greets the clan that owns it, and turns everyone else away.
+ *
  * @author St3eT
  */
-public class FortressArcherCaptain extends Script {
-    // NPCs
-    private static final int[] ARCHER_CAPTAIN = {
+public final class FortressArcherCaptain implements Script {
+    private static final int[] ARCHER_CAPTAINS = {
         35661, // Shanty Fortress
         35692, // Southern Fortress
         35730, // Hive Fortress
@@ -53,23 +58,16 @@ public class FortressArcherCaptain extends Script {
         36358, // Monastic Fortress
     };
 
-    private FortressArcherCaptain() {
-        addStartNpc(ARCHER_CAPTAIN);
-        addFirstTalkId(ARCHER_CAPTAIN);
-    }
-
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return ((player.getClan() != null)
-                        && (player.getClanId()
-                                == (npc.getFort().getOwnerClan() == null
-                                        ? 0
-                                        : npc.getFort().getOwnerClan().getId())))
-                ? "FortressArcherCaptain.html"
-                : "FortressArcherCaptain-01.html";
+    public void register(ScriptRegistration on) {
+        on.npc(ARCHER_CAPTAINS).firstTalk(this::welcome);
     }
 
-    public static void main(String[] args) {
-        new FortressArcherCaptain();
+    private void welcome(Talk talk) {
+        final Clan owner = talk.npc().getFort().getOwnerClan();
+        final boolean ofTheOwners = (owner != null)
+                && (talk.player().getClan() != null)
+                && (talk.player().getClanId() == owner.getId());
+        talk.open(ofTheOwners ? "FortressArcherCaptain.html" : "FortressArcherCaptain-01.html");
     }
 }

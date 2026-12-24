@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,64 +24,51 @@
 package app.l2nx.highfive.scripts.ai.others.BlackJudge;
 
 import app.l2nx.highfive.combat.DeathPenalty;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Black Judge AI.
+ * The Black Judge lightens the death penalty, for a price that rises with the grade of the player.
+ *
  * @author St3eT
  */
-public class BlackJudge extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class BlackJudge implements Script {
     private static final int BLACK_JUDGE = 30981;
-
-    // Misc
-    // @formatter:off
     private static final int[] COSTS = {3600, 8640, 25200, 50400, 86400, 144000};
-    // @formatter:on
+    private static final int HIGHEST_PRICED_GRADE = 5;
 
-    private BlackJudge() {
-        addStartNpc(BLACK_JUDGE);
-        addTalkId(BLACK_JUDGE);
-        addFirstTalkId(BLACK_JUDGE);
-    }
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final int level = ((player.getExpertiseLevel() < 5) ? player.getExpertiseLevel() : 5);
-        switch (event) {
-            case "remove_info": {
-                htmltext = "30981-0" + (level + 1) + ".html";
-                break;
-            }
-            case "remove_dp": {
-                if (DeathPenalty.levelOf(player) > 0) {
-                    final int cost = COSTS[level];
-                    if (player.getAdena() >= cost) {
-                        takeItems(player, Inventory.ADENA_ID, cost);
-                        DeathPenalty.lighten(player);
-                    } else {
-                        htmltext = "30981-07.html";
-                    }
-                } else {
-                    htmltext = "30981-08.html";
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(BLACK_JUDGE)
+                .firstTalk("30981.html")
+                .link("remove_info", this::tellThePrice)
+                .link("remove_dp", this::lighten);
+    }
+
+    private void tellThePrice(Click click) {
+        click.open("30981-0" + (gradeOf(click.player()) + 1) + ".html");
+    }
+
+    private void lighten(Click click) {
+        final Player player = click.player();
+        if (DeathPenalty.levelOf(player) <= 0) {
+            click.open("30981-08.html");
+        } else if (items.take(player, Inventory.ADENA_ID, COSTS[gradeOf(player)])) {
+            DeathPenalty.lighten(player);
+        } else {
+            click.open("30981-07.html");
         }
-
-        return htmltext;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new BlackJudge();
+    private static int gradeOf(Player player) {
+        return Math.min(player.getExpertiseLevel(), HIGHEST_PRICED_GRADE);
     }
 }

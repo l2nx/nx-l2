@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,105 +23,82 @@
  */
 package app.l2nx.highfive.scripts.ai.others.FameManager;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clan.ClanReputation;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.fame.Fame;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Rapidus and Scipio take fame for a murder forgotten or for the reputation of a clan.
+ *
  * @author St3eT
  */
-public class FameManager extends Script {
-    private static final int[] FAME_MANAGER = {
-        36479, // Rapidus
-        36480, // Scipio
-    };
-
+@RequiredArgsConstructor
+public final class FameManager implements Script {
+    private static final int RAPIDUS = 36479;
+    private static final int SCIPIO = 36480;
     private static final int MIN_LEVEL = 40;
-    private static final int DECREASE_COST = 5000;
-    private static final int REPUTATION_COST = 1000;
+    private static final int MIN_CLASS_LEVEL = 2;
+    private static final int FAME_FOR_A_MURDER = 5_000;
+    private static final int FAME_FOR_REPUTATION = 1_000;
+    private static final int REPUTATION = 50;
     private static final int MIN_CLAN_LEVEL = 5;
-    private static final int CLASS_LEVEL = 2;
 
-    private FameManager() {
-        addStartNpc(FAME_MANAGER);
-        addTalkId(FAME_MANAGER);
-        addFirstTalkId(FAME_MANAGER);
-    }
+    private final ClanReputation reputation;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "36479.html":
-            case "36479-02.html":
-            case "36479-07.html":
-            case "36480.html":
-            case "36480-02.html":
-            case "36480-07.html": {
-                htmltext = event;
-                break;
-            }
-            case "decreasePk": {
-                if (Kills.murders(player) > 0) {
-                    if ((Fame.of(player) >= DECREASE_COST)
-                            && (player.getLevel() >= MIN_LEVEL)
-                            && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
-                        Fame.set(player, Fame.of(player) - DECREASE_COST);
-                        Kills.setMurders(player, Kills.murders(player) - 1);
-                        player.updateUserInfo();
-                        htmltext = npc.getId() + "-06.html";
-                    } else {
-                        htmltext = npc.getId() + "-01.html";
-                    }
-                } else {
-                    htmltext = npc.getId() + "-05.html";
-                }
-                break;
-            }
-            case "clanRep": {
-                final Clan clan = player.getClan();
-                if ((clan != null) && (clan.getLevel() >= MIN_CLAN_LEVEL)) {
-                    if ((Fame.of(player) >= REPUTATION_COST)
-                            && (player.getLevel() >= MIN_LEVEL)
-                            && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
-                        // Fame is the character's own state, which no container change brings into the move.
-                        WorldPartition.writeBehind().move(() -> {
-                            ItemHolding.link(player.getItemHolding(), null);
-                            Fame.set(player, Fame.of(player) - REPUTATION_COST);
-                            clan.addReputationScore(50);
-                        });
-                        player.updateUserInfo();
-                        player.tell(MessageKey.YOU_HAVE_ACQUIRED_50_CLAN_FAME_POINTS);
-                        htmltext = npc.getId() + "-04.html";
-                    } else {
-                        htmltext = npc.getId() + "-01.html";
-                    }
-                } else {
-                    htmltext = npc.getId() + "-03.html";
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        registerManager(on, RAPIDUS);
+        registerManager(on, SCIPIO);
+    }
+
+    private void registerManager(ScriptRegistration on, int manager) {
+        on.npc(manager)
+                .firstTalk(FameManager::welcome)
+                // The page of Scipio links to that of Rapidus.
+                .pages("36479-02.html", manager + "-07.html")
+                .link("decreasePk", FameManager::forgetAMurder)
+                .link("clanRep", this::buyReputation);
+    }
+
+    private static void welcome(Talk talk) {
+        final boolean isKnown = isGrown(talk.player()) && (Fame.of(talk.player()) > 0);
+        talk.open(talk.npc().getId() + (isKnown ? ".html" : "-01.html"));
+    }
+
+    private static boolean isGrown(Player player) {
+        return (player.getLevel() >= MIN_LEVEL) && (player.getPlayerClass().level() >= MIN_CLASS_LEVEL);
+    }
+
+    private static void forgetAMurder(Click click) {
+        final Player player = click.player();
+        if (Kills.murders(player) == 0) {
+            click.open(click.npc().getId() + "-05.html");
+        } else if (isGrown(player) && (Fame.of(player) >= FAME_FOR_A_MURDER)) {
+            Kills.buyOffMurder(player, FAME_FOR_A_MURDER);
+            click.open(click.npc().getId() + "-06.html");
+        } else {
+            click.open(click.npc().getId() + "-01.html");
         }
-
-        return htmltext;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return ((Fame.of(player) > 0)
-                        && (player.getLevel() >= MIN_LEVEL)
-                        && (player.getPlayerClass().level() >= CLASS_LEVEL))
-                ? npc.getId() + ".html"
-                : npc.getId() + "-01.html";
-    }
-
-    public static void main(String[] args) {
-        new FameManager();
+    private void buyReputation(Click click) {
+        final Player player = click.player();
+        final Clan clan = player.getClan();
+        if ((clan == null) || (clan.getLevel() < MIN_CLAN_LEVEL)) {
+            click.open(click.npc().getId() + "-03.html");
+        } else if (isGrown(player) && reputation.buyWithFame(player, FAME_FOR_REPUTATION, REPUTATION)) {
+            player.tell(MessageKey.YOU_HAVE_ACQUIRED_50_CLAN_FAME_POINTS);
+            click.open(click.npc().getId() + "-04.html");
+        } else {
+            click.open(click.npc().getId() + "-01.html");
+        }
     }
 }
