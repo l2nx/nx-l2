@@ -36,6 +36,7 @@ import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
@@ -211,6 +212,7 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.SummonArrival;
@@ -371,8 +373,6 @@ public class Player extends Playable {
     private final Location lastLocation = new Location(0, 0, 0);
 
     private boolean observerMode = false;
-
-    private final Location lastServerPosition = new Location(0, 0, 0);
 
     private boolean blinkActive;
 
@@ -638,11 +638,6 @@ public class Player extends Playable {
     public Location getLastLocation() {
         WorldPartition.assertOwner();
         return lastLocation;
-    }
-
-    public Location getLastServerPosition() {
-        WorldPartition.assertOwner();
-        return lastServerPosition;
     }
 
     public PlayerInventory getInventory() {
@@ -2041,7 +2036,7 @@ public class Player extends Playable {
         final int y = character.y();
         final int z = Geo.height(x, y, character.z());
         player.setXYZInvisible(x, y, z);
-        player.setLastServerPosition(x, y, z);
+        LastPlace.keep(player, new GeoPoint(x, y, z));
 
         Bookmarks.startWith(player, character.bookmarkSlots());
 
@@ -2945,7 +2940,7 @@ public class Player extends Playable {
         if (Vehicle.isOnAirship(this)) {
             Vehicle.of(this).sendInfo(this);
         } else {
-            setLastServerPosition(getX(), getY(), getZ());
+            LastPlace.keepPresent(this);
         }
 
         revalidateZone(true);
@@ -3007,11 +3002,6 @@ public class Player extends Playable {
                             PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT * 1000,
                             TimeUnit.MILLISECONDS);
         }
-    }
-
-    public void setLastServerPosition(int x, int y, int z) {
-        WorldPartition.assertOwner();
-        lastServerPosition.setXYZ(x, y, z);
     }
 
     public void setBlinkActive(boolean value) {

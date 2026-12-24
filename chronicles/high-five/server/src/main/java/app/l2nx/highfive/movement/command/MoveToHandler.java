@@ -35,6 +35,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.WaysOnBoard;
@@ -176,7 +177,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
     /** The next order asks for a door between here and there: a corner taken since the last report would look like one. */
     private void takeStep(Player player, int x, int y, int z) {
         places.follow(player, x, y, z);
-        player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
+        LastPlace.keepPresent(player);
     }
 
     /** On board its place is that of the vehicle, and the client means one on the deck. */
@@ -186,14 +187,13 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
 
     /** A door between the last server position and the current one is the door logout exploit. */
     private static boolean stoppedAtADoor(Player player) {
-        final Location last = player.getLastServerPosition();
         if (!Geo.obstructed(
-                new GeoPoint(last.getX(), last.getY(), last.getZ()),
+                LastPlace.of(player),
                 new GeoPoint(player.getX(), player.getY(), player.getZ()),
                 player.getInstanceId())) {
             return false;
         }
-        player.stopMove(last);
+        LastPlace.leadBack(player);
         return true;
     }
 }

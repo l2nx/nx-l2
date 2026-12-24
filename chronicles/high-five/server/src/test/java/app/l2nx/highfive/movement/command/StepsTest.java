@@ -19,11 +19,11 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -137,7 +137,6 @@ class StepsTest {
         private final MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class);
         private final boolean keyboard = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
         private GeoPoint place = new GeoPoint(990, 100, 0);
-        private Location last = new Location(990, 100, 0);
 
         @BeforeEach
         void playerBesideTheHouse() {
@@ -162,13 +161,10 @@ class StepsTest {
             when(player.changedState(any())).thenReturn(mock(ChangedState.class));
             when(player.getX()).thenAnswer(_ -> place.x());
             when(player.getY()).thenAnswer(_ -> place.y());
-            when(player.getLastServerPosition()).thenAnswer(_ -> last);
             doAnswer(call -> place = new GeoPoint(call.getArgument(0), call.getArgument(1), 0))
                     .when(player)
                     .setSyncedXYZ(anyInt(), anyInt(), anyInt());
-            doAnswer(call -> last = new Location(call.getArgument(0), call.getArgument(1), 0))
-                    .when(player)
-                    .setLastServerPosition(anyInt(), anyInt(), anyInt());
+            WorldLoopExtension.runInPass(() -> LastPlace.keep(player, new GeoPoint(990, 100, 0)));
         }
 
         @AfterEach
