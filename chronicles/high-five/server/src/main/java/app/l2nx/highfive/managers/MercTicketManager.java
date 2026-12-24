@@ -319,7 +319,6 @@ public class MercTicketManager {
     public void deleteMercenaries(int castleId) {
         WorldPartition.assertOwner();
         hired(castleId).clear();
-        WorldPartition.writeBehind().join(aggregateId(castleId));
     }
 
     public boolean isAtTypeLimit(int itemId) {

@@ -130,8 +130,6 @@ public class Siege implements Siegable {
     // By a game master, before it has begun: it ends as soon as it has.
     private boolean stopped;
     private boolean ending;
-    // A new owner has the gates and towers whole, though they stand again only when the attackers are out.
-    private boolean rebuilding;
 
     protected boolean registrationOver = false;
 
@@ -513,10 +511,7 @@ public class Siege implements Siegable {
         if (inProgress && !ending) // Siege still in progress.
         {
             if (castle.getOwnerId() > 0) {
-                WorldPartition.writeBehind().move(() -> {
-                    WorldPartition.writeBehind().join(castle.getPersistentId());
-                    siegeGuardManager.removeMercs();
-                });
+                siegeGuardManager.removeMercs();
             }
 
             if (defenders.isEmpty()
@@ -578,15 +573,6 @@ public class Siege implements Siegable {
                     }
                 }
 
-                // Saved apart from the new owner, a crash would leave the castle to the old one and the siege without
-                // its ruins.
-                WorldPartition.writeBehind().move(() -> {
-                    WorldPartition.writeBehind().join(castle.getPersistentId());
-                    WorldPartition.writeBehind()
-                            .join(AggregateIds.named(CastleSiegeAggregate.TYPE, castle.getResidenceId()));
-                    castle.removeUpgrade();
-                });
-                rebuilding = true;
                 castle.setFirstMidVictory(true);
                 final List<Player> leaving = new ArrayList<>(getAttackersInZone());
                 final Set<Player> enemies = new ReferenceOpenHashSet<>(leaving);
@@ -601,12 +587,12 @@ public class Siege implements Siegable {
 
     private void continueWithNewOwner() {
         removeDefenderFlags(); // Removes defenders' flags
+        castle.removeUpgrade(); // Remove all castle upgrade.
         castle.spawnDoor(true); // Respawn door to castle but make them weaker (50% hp).
         removeTowers(); // Remove all towers from this castle.
         controlTowerCount = 0; // Each new siege midvictory CT are completely respawned.
         spawnControlTower();
         spawnFlameTower();
-        rebuilding = false;
         tellMembers();
 
         // Notify to scripts.
@@ -739,7 +725,7 @@ public class Siege implements Siegable {
 
     public List<CastleSiegeRuin> ruinRows() {
         WorldPartition.assertOwner();
-        if (!isStored() || rebuilding) {
+        if (!isStored()) {
             return List.of();
         }
         final List<CastleSiegeRuin> ruins = new ArrayList<>();
