@@ -14,8 +14,7 @@ test server (stage 6) is what guards data and stability, and the rest waits unti
 - **After launch, one slice at a time:** E10 moves a slice, E8 turns its packets into view events and E7 puts its timers
   on deadlines, in one pass per slice. The ports carry the target client protocol 557
   ([008 §8](../008-network.md#target-client-p557)).
-- **Frozen until measured:** E9, E11, the replication budgets, time dilation
-  ([#20](https://github.com/l2nx/nx-l2/issues/20)).
+- **Frozen until measured:** E9, E11, the replication budgets.
 
 ## Status
 
@@ -38,4 +37,4 @@ test server (stage 6) is what guards data and stability, and the rest waits unti
 | E10 | feature slices take over their packets, beans instead of static bridges | in progress | [#41](https://github.com/l2nx/nx-l2/issues/41), [#49](https://github.com/l2nx/nx-l2/issues/49) |
 | E11 | data-oriented hot paths where the profile shows them | later | [#151](https://github.com/l2nx/nx-l2/issues/151) |
 | Stages 5–10 | L2NX built in, public test server, Geo SPI, HF multi-protocol, Essence, Interlude | in progress | [#331](https://github.com/l2nx/nx-l2/issues/331), [#13](https://github.com/l2nx/nx-l2/issues/13), [#19](https://github.com/l2nx/nx-l2/issues/19), [#27](https://github.com/l2nx/nx-l2/issues/27), [#28](https://github.com/l2nx/nx-l2/issues/28), [#2](https://github.com/l2nx/nx-l2/issues/2), [#3](https://github.com/l2nx/nx-l2/issues/3) |
-| Scale-out | edge gateway, parallel open world, time dilation | later | [#4](https://github.com/l2nx/nx-l2/issues/4), [#21](https://github.com/l2nx/nx-l2/issues/21), [#20](https://github.com/l2nx/nx-l2/issues/20) |
+| Scale-out | edge gateway, parallel open world | later | [#4](https://github.com/l2nx/nx-l2/issues/4), [#21](https://github.com/l2nx/nx-l2/issues/21) |
