@@ -19,20 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00168_DeliverSupplies;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Deliver Supplies (168)
  * @author xban1x
  */
-public class Q00168_DeliverSupplies extends Quest {
+@RequiredArgsConstructor
+public final class Q00168_DeliverSupplies implements Script {
     // NPCs
     private static final int JENNA = 30349;
     private static final int ROSELYN = 30355;
@@ -48,120 +50,78 @@ public class Q00168_DeliverSupplies extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 3;
-    private static final Map<Integer, Integer> SENTRIES = new HashMap<>();
 
-    static {
-        SENTRIES.put(KRISTIN, SENTRY_BLADE3);
-        SENTRIES.put(ROSELYN, SENTRY_BLADE2);
-    }
+    private static final int MEET_HARANT = 1;
+    private static final int BRING_THE_BLADES = 2;
+    private static final int DELIVER = 3;
+    private static final int RETURN = 4;
 
-    public Q00168_DeliverSupplies() {
-        super(168);
-        addStartNpc(JENNA);
-        addTalkId(JENNA, ROSELYN, KRISTIN, HARANT);
-        registerQuestItems(JENNAS_LETTER, SENTRY_BLADE1, SENTRY_BLADE2, SENTRY_BLADE3, OLD_BRONZE_SWORD);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30349-03.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 168)
+                .items(JENNAS_LETTER, SENTRY_BLADE1, SENTRY_BLADE2, SENTRY_BLADE3, OLD_BRONZE_SWORD);
 
-            qs.startQuest();
-            giveItems(player, JENNAS_LETTER, 1);
-            return event;
-        }
+        quest.start(JENNA)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30349-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30349-01.htm")
+                .offer("30349-02.htm")
+                .accept("30349-03.htm", this::begin);
+        quest.talk(JENNA).atStep(MEET_HARANT).open("30349-04.html");
+        quest.talk(JENNA).atStep(BRING_THE_BLADES).run(this::takeHerBlade);
+        quest.talk(JENNA).atStep(DELIVER).open("30349-07.html");
+        quest.talk(JENNA).atStep(RETURN).run(this::reward);
 
-        return null;
+        quest.talk(HARANT).atStep(MEET_HARANT).run(this::handOverTheBlades);
+        quest.talk(HARANT).atStep(BRING_THE_BLADES).open("30360-02.html");
+
+        registerASentry(quest, ROSELYN, SENTRY_BLADE2);
+        registerASentry(quest, KRISTIN, SENTRY_BLADE3);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case JENNA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.DARK_ELF)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "30349-02.htm" : "30349-01.htm"
-                                : "30349-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                if (hasQuestItems(player, JENNAS_LETTER)) {
-                                    htmltext = "30349-04.html";
-                                }
-                                break;
-                            }
-                            case 2: {
-                                if (hasQuestItems(player, SENTRY_BLADE1, SENTRY_BLADE2, SENTRY_BLADE3)) {
-                                    takeItems(player, SENTRY_BLADE1, -1);
-                                    qs.setCond(3, true);
-                                    htmltext = "30349-05.html";
-                                }
-                                break;
-                            }
-                            case 3: {
-                                if (hasAtLeastOneQuestItem(player, SENTRY_BLADE2, SENTRY_BLADE3)) {
-                                    htmltext = "30349-07.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                if (getQuestItemsCount(player, OLD_BRONZE_SWORD) >= 2) {
-                                    giveAdena(player, 820, true);
-                                    qs.exitQuest(false, true);
-                                    htmltext = "30349-07.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case HARANT: {
-                if (qs.isCond(1) && hasQuestItems(player, JENNAS_LETTER)) {
-                    takeItems(player, JENNAS_LETTER, -1);
-                    giveItems(player, SENTRY_BLADE1, 1);
-                    giveItems(player, SENTRY_BLADE2, 1);
-                    giveItems(player, SENTRY_BLADE3, 1);
-                    qs.setCond(2, true);
-                    htmltext = "30360-01.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "30360-02.html";
-                }
-                break;
-            }
-            case ROSELYN:
-            case KRISTIN: {
-                if (qs.isCond(3) && hasQuestItems(player, SENTRIES.get(npc.getId()))) {
-                    takeItems(player, SENTRIES.get(npc.getId()), -1);
-                    giveItems(player, OLD_BRONZE_SWORD, 1);
-                    if (getQuestItemsCount(player, OLD_BRONZE_SWORD) >= 2) {
-                        qs.setCond(4, true);
-                    }
+    private void registerASentry(QuestRegistration quest, int sentry, int blade) {
+        quest.talk(sentry).atStep(DELIVER).run(talk -> swapTheSwords(talk, sentry, blade));
+        quest.talk(sentry).atStep(RETURN).open(sentry + "-02.html");
+    }
 
-                    htmltext = npc.getId() + "-01.html";
-                } else if (!hasQuestItems(player, SENTRIES.get(npc.getId()))
-                        && hasQuestItems(player, OLD_BRONZE_SWORD)) {
-                    htmltext = npc.getId() + "-02.html";
-                }
-                break;
-            }
+    private void begin(QuestClick click) {
+        items.give(click.player(), JENNAS_LETTER, 1);
+        click.open("30349-03.htm");
+    }
+
+    private void handOverTheBlades(QuestTalk talk) {
+        items.takeAll(talk.player(), JENNAS_LETTER);
+        items.give(talk.player(), SENTRY_BLADE1, 1);
+        items.give(talk.player(), SENTRY_BLADE2, 1);
+        items.give(talk.player(), SENTRY_BLADE3, 1);
+        talk.progress().advanceTo(BRING_THE_BLADES);
+        talk.open("30360-01.html");
+    }
+
+    private void takeHerBlade(QuestTalk talk) {
+        items.takeAll(talk.player(), SENTRY_BLADE1);
+        talk.progress().advanceTo(DELIVER);
+        talk.open("30349-05.html");
+    }
+
+    private void swapTheSwords(QuestTalk talk, int sentry, int blade) {
+        if (!items.take(talk.player(), blade, 1)) {
+            talk.open(sentry + "-02.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), OLD_BRONZE_SWORD, 1);
+        if (items.count(talk.player(), OLD_BRONZE_SWORD) >= 2) {
+            talk.progress().advanceTo(RETURN);
+        }
+        talk.open(sentry + "-01.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 820);
+        talk.progress().finish();
+        talk.open("30349-06.html");
     }
 }

@@ -19,26 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Handle With Care (288)
  * @author Zoey76
  */
-public class Q00288_HandleWithCare extends Quest {
+@RequiredArgsConstructor
+public final class Q00288_HandleWithCare implements Script {
     // NPC
     private static final int ANKUMI = 32741;
-
-    // Monster
-    private static final int SEER_UGOROS = 18863;
 
     // Items
     private static final int HIGH_GRADE_LIZARD_SCALE = 15497;
@@ -46,140 +44,68 @@ public class Q00288_HandleWithCare extends Quest {
     private static final int SCROLL_ENCHANT_WEAPON_S_GRADE = 959;
     private static final int SCROLL_ENCHANT_ARMOR_S_GRADE = 960;
     private static final int HOLY_CRYSTAL = 9557;
-    private static final ItemHolder[] REWARDS = {
-        new ItemHolder(SCROLL_ENCHANT_WEAPON_S_GRADE, 1),
-        new ItemHolder(SCROLL_ENCHANT_ARMOR_S_GRADE, 1),
-        new ItemHolder(SCROLL_ENCHANT_ARMOR_S_GRADE, 2),
-        new ItemHolder(SCROLL_ENCHANT_ARMOR_S_GRADE, 3),
-        new ItemHolder(HOLY_CRYSTAL, 1),
-        new ItemHolder(HOLY_CRYSTAL, 2)
-    };
 
     // Misc
     private static final int MIN_LEVEL = 82;
 
-    public Q00288_HandleWithCare() {
-        super(288);
-        addStartNpc(ANKUMI);
-        addTalkId(ANKUMI);
-        addKillId(SEER_UGOROS);
-        registerQuestItems(HIGH_GRADE_LIZARD_SCALE, MIDDLE_GRADE_LIZARD_SCALE);
-    }
+    private static final int SLAY_UGOROS = 1;
+    // Seer Ugoros himself gives a scale and moves the quest here.
+    private static final int RETURN_WITH_A_MIDDLE_SCALE = 2;
+    private static final int RETURN_WITH_A_HIGH_SCALE = 3;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 288).items(HIGH_GRADE_LIZARD_SCALE, MIDDLE_GRADE_LIZARD_SCALE);
 
-        String htmltext = null;
-        switch (event) {
-            case "32741-03.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32741-04.html": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32741-08.html": {
-                if (qs.isCond(2) || qs.isCond(3)) {
-                    ItemHolder reward = null;
-                    if (hasQuestItems(player, MIDDLE_GRADE_LIZARD_SCALE)) {
-                        takeItems(player, MIDDLE_GRADE_LIZARD_SCALE, 1);
-                        final int rnd = getRandom(10);
-                        if (rnd == 0) {
-                            reward = REWARDS[0];
-                        } else if (rnd < 4) {
-                            reward = REWARDS[1];
-                        } else if (rnd < 6) {
-                            reward = REWARDS[2];
-                        } else if (rnd < 7) {
-                            reward = REWARDS[3];
-                        } else if (rnd < 9) {
-                            reward = REWARDS[4];
-                        } else {
-                            reward = REWARDS[5];
-                        }
-                    } else if (hasQuestItems(player, HIGH_GRADE_LIZARD_SCALE)) {
-                        takeItems(player, HIGH_GRADE_LIZARD_SCALE, 1);
-                        final int rnd = getRandom(10);
-                        if (rnd == 0) {
-                            reward = REWARDS[0];
-                        } else if (rnd < 5) {
-                            reward = REWARDS[1];
-                        } else if (rnd < 8) {
-                            reward = REWARDS[2];
-                        } else {
-                            reward = REWARDS[3];
-                        }
-
-                        giveItems(player, REWARDS[4]);
-                    }
-
-                    if (reward != null) {
-                        giveItems(player, reward);
-                    }
-
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
+        quest.start(ANKUMI)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32741-01.html")
+                .offer("32741-02.htm")
+                .pages("32741-03.htm")
+                .accept("32741-04.html");
+        quest.talk(ANKUMI).atStep(SLAY_UGOROS).open("32741-05.html");
+        quest.talk(ANKUMI).atStep(RETURN_WITH_A_MIDDLE_SCALE).open("32741-06.html");
+        quest.talk(ANKUMI).atStep(RETURN_WITH_A_HIGH_SCALE).open("32741-07.html");
+        quest.link(ANKUMI, "32741-08.html")
+                .atStep(RETURN_WITH_A_MIDDLE_SCALE, RETURN_WITH_A_HIGH_SCALE)
+                .run(this::payForTheScale);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)) {
-            if (!hasQuestItems(killer, MIDDLE_GRADE_LIZARD_SCALE)) {
-                giveItems(killer, MIDDLE_GRADE_LIZARD_SCALE, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                qs.setCond(2, true);
-            } else if (!hasQuestItems(killer, HIGH_GRADE_LIZARD_SCALE)) {
-                giveItems(killer, HIGH_GRADE_LIZARD_SCALE, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                qs.setCond(3, true);
-            }
+    private void payForTheScale(QuestClick click) {
+        final Player player = click.player();
+        if (items.take(player, MIDDLE_GRADE_LIZARD_SCALE, 1)) {
+            payForAMiddleScale(player);
+        } else if (items.take(player, HIGH_GRADE_LIZARD_SCALE, 1)) {
+            payForAHighScale(player);
+        } else {
+            return;
+        }
+
+        click.progress().finishRepeatable();
+        click.open("32741-08.html");
+    }
+
+    private void payForAMiddleScale(Player player) {
+        switch (ClockBridge.random().nextInt(10)) {
+            case 0 -> items.give(player, SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
+            case 1, 2, 3 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
+            case 4, 5 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
+            case 6 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
+            case 7, 8 -> items.give(player, HOLY_CRYSTAL, 1);
+            default -> items.give(player, HOLY_CRYSTAL, 2);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "32741-01.html" : "32741-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)
-                        && !hasQuestItems(player, HIGH_GRADE_LIZARD_SCALE)
-                        && !hasQuestItems(player, MIDDLE_GRADE_LIZARD_SCALE)) {
-                    htmltext = "32741-05.html";
-                } else if (qs.isCond(2) && hasQuestItems(player, MIDDLE_GRADE_LIZARD_SCALE)) {
-                    htmltext = "32741-06.html";
-                }
-
-                if (qs.isCond(2) && hasQuestItems(player, HIGH_GRADE_LIZARD_SCALE)) {
-                    htmltext = "32741-07.html";
-                }
-                break;
-            }
+    private void payForAHighScale(Player player) {
+        items.give(player, HOLY_CRYSTAL, 1);
+        switch (ClockBridge.random().nextInt(10)) {
+            case 0 -> items.give(player, SCROLL_ENCHANT_WEAPON_S_GRADE, 1);
+            case 1, 2, 3, 4 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 1);
+            case 5, 6, 7 -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 2);
+            default -> items.give(player, SCROLL_ENCHANT_ARMOR_S_GRADE, 3);
         }
-
-        return htmltext;
     }
 }

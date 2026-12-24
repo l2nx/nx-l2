@@ -19,95 +19,70 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00452_FindingtheLostSoldiers;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Finding the Lost Soldiers (452)
  * @author Gigiikun
  * @version 2012-08-10
  */
-public class Q00452_FindingtheLostSoldiers extends Quest {
+@RequiredArgsConstructor
+public final class Q00452_FindingtheLostSoldiers implements Script {
     private static final int JAKAN = 32773;
     private static final int TAG_ID = 15513;
     private static final int[] SOLDIER_CORPSES = {32769, 32770, 32771, 32772};
 
-    public Q00452_FindingtheLostSoldiers() {
-        super(452);
-        addStartNpc(JAKAN);
-        addTalkId(JAKAN);
-        addTalkId(SOLDIER_CORPSES);
-        registerQuestItems(TAG_ID);
-    }
+    private static final int MIN_LEVEL = 84;
+
+    private static final int SEARCH = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 452).items(TAG_ID);
+
+        quest.start(JAKAN)
+                .daily("32773-6.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32773-0.html")
+                .offer("32773-1.htm")
+                .pages("32773-2.htm")
+                .accept("32773-3.htm");
+        quest.talk(JAKAN).atStep(SEARCH).open("32773-4.html");
+        quest.talk(JAKAN).atStep(RETURN).run(this::reward);
+
+        for (int corpse : SOLDIER_CORPSES) {
+            quest.talk(corpse).atStep(SEARCH).open("corpse-1.html");
+            quest.link(corpse, "corpse-2.html").atStep(SEARCH).run(this::search);
         }
-
-        String htmltext = event;
-        if (npc.getId() == JAKAN) {
-            if (event.equals("32773-3.htm")) {
-                qs.startQuest();
-            }
-        } else if (qs.isCond(1)) {
-            if (getRandom(10) < 5) {
-                giveItems(player, TAG_ID, 1);
-            } else {
-                htmltext = "corpse-3.html";
-            }
-
-            qs.setCond(2, true);
-            npc.deleteMe();
-        } else {
-            htmltext = "corpse-3.html";
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == JAKAN) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    htmltext = (player.getLevel() < 84) ? "32773-0.html" : "32773-1.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = "32773-4.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "32773-5.html";
-                        takeItems(player, TAG_ID, -1);
-                        giveAdena(player, 95200, true);
-                        addExpAndSp(player, 435024, 50366);
-                        qs.exitQuest(QuestType.DAILY, true);
-                    }
-                    break;
-                }
-                case State.COMPLETED: {
-                    if (qs.isNowAvailable()) {
-                        qs.setState(State.CREATED);
-                        htmltext = (player.getLevel() < 84) ? "32773-0.html" : "32773-1.htm";
-                    } else {
-                        htmltext = "32773-6.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCond(1)) {
-            htmltext = "corpse-1.html";
+    private void search(QuestClick click) {
+        final boolean found = ClockBridge.random().nextBoolean();
+        if (found) {
+            items.give(click.player(), TAG_ID, 1);
         }
+        click.progress().advanceTo(RETURN);
+        spawns.despawn(click.npc());
+        click.open(found ? "corpse-2.html" : "corpse-3.html");
+    }
 
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 95200);
+        quests.rewardExperience(talk.player(), 435024, 50366);
+        talk.progress().finish();
+        talk.open("32773-5.html");
     }
 }
