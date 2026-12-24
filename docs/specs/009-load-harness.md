@@ -357,6 +357,7 @@ other and checks that no crash loses or doubles one
 | `HallScenes` | clans bid for halls of the server and of a clan, move a bid to another hall, sell their own, cancel a sale | `HallLaws`: the warehouses change by the bids, the tenth kept, the deposit and the first lease |
 | the lord of a castle | the treasury, stronger gates, functions | `LordLaws`: the lord, the clan, the grower and the treasury lose what was bought and nothing else |
 | a grower | buys seeds of the manor and sells crops to it; a new period begins with a start | `ManorLaws`: seeds, crops, rewards and the harvest go with the stock |
+| `MallClient` | spends the points of its account in the item mall, and adena on premium at the community board | `MallLaws`: points, pieces and the recorded purchases go together, and premium grows by the days paid for |
 | `BadgeClient` | takes the badges for a territory war, at any moment around the kill | `BadgeLaws`: either the points or what is given for them |
 | two pets | die with items; one owner is back in time, the other is not | exactly what they had before |
 
