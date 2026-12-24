@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.holders;
 
-import app.l2nx.highfive.entity.item.enums.ElementalItemType;
+import app.l2nx.highfive.entity.item.enums.AttributeStoneType;
 import lombok.Getter;
 
 /**
@@ -36,9 +36,9 @@ public class ElementalItemHolder {
     private final byte elementId;
 
     @Getter
-    private final ElementalItemType type;
+    private final AttributeStoneType type;
 
-    public ElementalItemHolder(int itemId, int elementId, ElementalItemType type) {
+    public ElementalItemHolder(int itemId, int elementId, AttributeStoneType type) {
         this.itemId = itemId;
         this.elementId = (byte) elementId;
         this.type = type;
