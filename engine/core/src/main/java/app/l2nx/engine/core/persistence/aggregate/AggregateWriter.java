@@ -9,12 +9,13 @@ import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiConsumer;
@@ -64,10 +65,11 @@ public final class AggregateWriter {
     private final MeterRegistry registry;
     private final MeterProvider<Timer> saves;
     private final MeterProvider<Counter> rows;
-    /** By instance; also the lock of {@link #closed}. */
-    private final Set<Save> inDatabase = Collections.newSetFromMap(new IdentityHashMap<>());
+    // The world loop takes a save out after each answer, so no lock. Answers come nearly in order: it is found at the
+    // head.
+    private final Queue<Save> inDatabase = new ConcurrentLinkedQueue<>();
 
-    private boolean closed;
+    private volatile boolean closed;
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
 
@@ -177,42 +179,39 @@ public final class AggregateWriter {
 
     /** No save begins any more: one without a transaction fails without a word in the log. The open ones go on. */
     void close() {
-        synchronized (inDatabase) {
-            closed = true;
-        }
+        closed = true;
     }
 
-    /** Whom the open transactions write, and those that ended without the loop knowing it yet. */
+    /**
+     * Whom the open transactions write, and those that ended without the loop knowing it yet. After {@link #close()} no
+     * save that still writes is missing.
+     */
     Set<UUID> inDatabase() {
-        synchronized (inDatabase) {
-            return inDatabase.stream()
-                    .flatMap(save ->
-                            Stream.concat(save.members().stream().map(Member::id), save.unheld().keySet().stream()))
-                    .collect(Collectors.toSet());
-        }
+        return inDatabase.stream()
+                .flatMap(
+                        save -> Stream.concat(save.members().stream().map(Member::id), save.unheld().keySet().stream()))
+                .collect(Collectors.toSet());
     }
 
     private Written transaction(Save save, TransactionCallback<Written> work) {
         return transactions.execute(status -> {
-            synchronized (inDatabase) {
-                if (closed) {
-                    throw new WriterClosedException();
-                }
-                inDatabase.add(save);
+            // In this order: who does not see the close here is seen by whoever asks after it.
+            inDatabase.add(save);
+            if (closed) {
+                remove(save);
+                throw new WriterClosedException();
             }
             return work.doInTransaction(status);
         });
     }
 
-    private void answered(Save save) {
-        synchronized (inDatabase) {
-            inDatabase.remove(save);
-        }
-    }
-
-    private boolean isClosed() {
-        synchronized (inDatabase) {
-            return closed;
+    // By instance: equal records would be compared field by field.
+    private void remove(Save save) {
+        for (Iterator<Save> open = inDatabase.iterator(); open.hasNext(); ) {
+            if (open.next() == save) {
+                open.remove();
+                return;
+            }
         }
     }
 
@@ -226,7 +225,7 @@ public final class AggregateWriter {
     // An Error is caught too: escaping on the executor it would leave the aggregates in flight for good.
     private Written run(Save save) {
         // Not even a connection is asked for: with the database away each would wait for one.
-        if (isClosed()) {
+        if (closed) {
             return Written.failed(new WriterClosedException());
         }
         final Written written;
@@ -256,6 +255,8 @@ public final class AggregateWriter {
             if (refusal != null) {
                 refused.withTags(TABLE_TAG, orNone(refusal.getTable()), CONSTRAINT_TAG, orNone(refusal.getConstraint()))
                         .increment();
+                // Rolled back for certain, and the second try puts it in again.
+                remove(save);
                 return writeWithoutRefused(save);
             }
             log.error("Save of {} failed and was rolled back", save.describe(), e);
@@ -405,7 +406,7 @@ public final class AggregateWriter {
         sample.stop(saves.withTags(AGGREGATE_TAG, save.type(), OUTCOME_TAG, outcomeTag(written.outcome())));
         try {
             resultLoop.execute(() -> {
-                answered(save);
+                remove(save);
                 onOutcome.accept(written);
             });
         } catch (RejectedExecutionException e) {
