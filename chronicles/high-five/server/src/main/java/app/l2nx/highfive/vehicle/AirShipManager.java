@@ -98,6 +98,8 @@ public class AirShipManager {
     private final Int2ObjectMap<Helm> licences = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Vehicle> airShips = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<DockKeeper> docks = new Int2ObjectLinkedOpenHashMap<>();
+    // By dock, until an airship leaves it: one may be put away before it gets there.
+    private final Int2ObjectMap<Vehicle> summoned = new Int2ObjectLinkedOpenHashMap<>();
     // Of the airships of clans that are in the world.
     private final Map<Vehicle, ScheduledFuture<?>> watches = new Reference2ObjectOpenHashMap<>();
     private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
@@ -180,13 +182,27 @@ public class AirShipManager {
         }
 
         watch.cancel(false);
-        Voyages.end(airship, () -> leaveDock(airship));
+        Voyages.end(airship, () -> {
+            leaveDock(airship);
+            summoned.values().remove(airship);
+        });
     }
 
     /** @param zoneId a {@code ScriptZone}: an airship lies in the dock while it is inside */
     public void registerDock(int zoneId, DockKeeper keeper) {
         WorldPartition.assertOwner();
         docks.put(zoneId, keeper);
+    }
+
+    /** Whether an airship may be summoned to it: not to an unknown one, nor while the last one summoned is on its way. */
+    public boolean isFree(int dockId) {
+        WorldPartition.assertOwner();
+        return docks.containsKey(dockId) && !summoned.containsKey(dockId);
+    }
+
+    public void expect(int dockId, Vehicle airship) {
+        WorldPartition.assertOwner();
+        summoned.put(dockId, airship);
     }
 
     /** At every step of the airship of a clan. */
@@ -205,7 +221,9 @@ public class AirShipManager {
 
     private void leaveDock(Vehicle airship) {
         if (airship.isInDock()) {
-            docks.get(airship.getDockId()).left(airship);
+            final int dockId = airship.getDockId();
+            docks.get(dockId).left(airship);
+            summoned.remove(dockId);
         }
     }
 
