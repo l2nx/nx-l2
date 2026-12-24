@@ -956,16 +956,6 @@ public class Player extends Playable {
         this.servitorShare = servitorShare;
     }
 
-    public int getLastPetitionGmId() {
-        WorldPartition.assertOwner();
-        return lastPetitionGmId;
-    }
-
-    public void setLastPetitionGmId(int lastPetitionGmId) {
-        WorldPartition.assertOwner();
-        this.lastPetitionGmId = lastPetitionGmId;
-    }
-
     public AutoPlaySettingsHolder getAutoPlaySettings() {
         WorldPartition.assertOwner();
         return autoPlaySettings;
@@ -975,9 +965,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         return autoUseSettings;
     }
-
-    // The GM who answered the last petition, for the petition feedback; 0 for none.
-    private int lastPetitionGmId = 0;
 
     private boolean hasCharmOfCourage = false;
 
