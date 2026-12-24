@@ -5,12 +5,14 @@
 package app.l2nx.highfive.world;
 
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
-/** The NPCs around one, for scripts whose NPCs act together. Whom a script has called itself it remembers instead. */
+/** Who is around an NPC, for scripts whose NPCs act together or on everybody near. Whom a script has called itself it remembers instead. */
 @Component
 public class Neighbours {
     /** The living ones of these kinds, in the same reflection, without the NPC itself. */
@@ -21,5 +23,13 @@ public class Neighbours {
                         && (other.getInstanceId() == npc.getInstanceId())
                         && IntStream.of(npcIds).anyMatch(id -> id == other.getId()))
                 .toList();
+    }
+
+    /**
+     * Everybody of the kind in the same reflection, also the dead, without the NPC itself. The action may change who is there: one who
+     * is gone or out of the radius when their turn comes is passed over.
+     */
+    public <T extends Creature> void forEach(Npc npc, int radius, Class<T> kind, Consumer<T> action) {
+        World.forEachVisibleObjectInRange(npc, kind, radius, action);
     }
 }

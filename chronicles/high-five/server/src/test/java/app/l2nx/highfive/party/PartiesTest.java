@@ -52,6 +52,18 @@ class PartiesTest {
         assertThat(parties.leadsRaid(player)).isTrue();
     }
 
+    @Test
+    void partyOf_shouldBeTheParty_alsoWithinACommandChannel_orThePlayerAlone() {
+        assertThat(parties.partyOf(player)).containsExactly(player);
+
+        final Party party = mock(Party.class);
+        when(player.getParty()).thenReturn(party);
+        when(party.isInCommandChannel()).thenReturn(true);
+        when(party.getMembers()).thenReturn(List.of(leader, player));
+
+        assertThat(parties.partyOf(player)).containsExactly(leader, player);
+    }
+
     private static void holds(AbstractPlayerGroup group, Player... members) {
         doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(members)))
                 .when(group)
