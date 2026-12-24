@@ -158,7 +158,7 @@ public class RequestBuySeed extends ClientPacket {
 
         fromStock.forEach(SeedProduction::decreaseAmount);
         castle.deposit(totalPrice);
-        manor.joinMove(manorId);
+
         Items.tell(player, deal);
     }
 }
