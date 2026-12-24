@@ -118,6 +118,9 @@ coverage tools skip them and ArchUnit can find generated builders.
 - **A name that would be a Java keyword gets a meaningful one** (`intStat`, `protectedItem`, `classIds`), not a
   mangled spelling.
 - Constants (`static final`) keep `UPPER_SNAKE_CASE`.
+- **No fully qualified names where an import works.** The only exception is two classes with the same simple name in one
+  file.
+- **Multi-line strings are text blocks**, not concatenation.
 
 ## 5. Records
 
@@ -198,6 +201,8 @@ coverage tools skip them and ArchUnit can find generated builders.
 
 - `gradle/libs.versions.toml`: version and library `lombok`; libraries `slf4j-api` (version from the Spring Boot
   BOM) and `archunit-junit5`; no `log4j-jul` entry.
+- **Dependencies go through the version catalog**, with no comments on a dependency line; a build-file comment explains
+  build mechanics only.
 - `nx-l2.java-conventions` adds Lombok as `compileOnly` and as the annotation processor of every source set
   (`annotationProcessor`, `testAnnotationProcessor`, `testFixturesAnnotationProcessor`, `jmhAnnotationProcessor`),
   and `slf4j-api` as `implementation`: `@Slf4j` needs it at compile time in every module, not only in `boot`.
