@@ -46,16 +46,17 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -350,9 +351,8 @@ public class CursedWeapon {
             lying.neverAutoDestroy();
 
             final ExRedSky rs = new ExRedSky(10);
-            final Earthquake eq = new Earthquake(player.getX(), player.getY(), player.getZ(), 14, 3);
             World.broadcastToAllOnlinePlayers(rs);
-            World.broadcastToAllOnlinePlayers(eq);
+            World.broadcastToAllOnlinePlayers(EarthquakeFelt.at(player, 14, Duration.ofSeconds(3)));
         } else {
             final Item held = this.player.getInventory().getItemByItemId(itemId);
             lying = held == null ? null : GroundItems.putAtTheFeet(this.player, held, killer);
