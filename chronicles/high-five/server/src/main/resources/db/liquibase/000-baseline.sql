@@ -542,16 +542,6 @@ CREATE TABLE fort_states (
     CONSTRAINT fort_states_contract_check CHECK (contract_state <> 2 OR contracted_castle_id IS NOT NULL)
 );
 
-CREATE TABLE fort_door_upgrades (
-    door_id integer PRIMARY KEY,
-    fort_id integer NOT NULL,
-    hp      integer NOT NULL CHECK (hp >= 0),
-    p_def   integer NOT NULL CHECK (p_def >= 0),
-    m_def   integer NOT NULL CHECK (m_def >= 0)
-);
-
-CREATE INDEX fort_door_upgrades_fort_id_idx ON fort_door_upgrades (fort_id);
-
 CREATE TABLE fort_functions (
     fort_id        integer NOT NULL,
     function_type  integer NOT NULL CHECK (function_type BETWEEN 1 AND 5),

@@ -113,7 +113,6 @@ class FortTest {
                         .supplyLevel(SUPPLY_LEVEL)
                         .build())
                 .functions(functions)
-                .doorUpgrades(List.of())
                 .build();
     }
 
@@ -170,10 +169,7 @@ class FortTest {
     class Load {
         @Test
         void construct_shouldStartUnownedWithoutContract_whenNoStateIsStored() {
-            final StoredFort none = StoredFort.builder()
-                    .functions(List.of())
-                    .doorUpgrades(List.of())
-                    .build();
+            final StoredFort none = StoredFort.builder().functions(List.of()).build();
 
             final List<FortState> actual = WorldLoopExtension.callInPass(() -> new Fort(FORT_ID, none).stateRows());
 
