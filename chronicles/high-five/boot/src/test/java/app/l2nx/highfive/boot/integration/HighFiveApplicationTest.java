@@ -79,6 +79,8 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -327,6 +329,7 @@ import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.EntryPlace;
 import app.l2nx.highfive.teleport.Observations;
@@ -11562,6 +11565,77 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 || !fight.<Player>creature("hero").isDead())
                         .isTrue());
             });
+        }
+    }
+
+    /** A character that hunts by itself, with its player and without. */
+    @Nested
+    @Order(3)
+    class HuntOfTheCharacter {
+        private static final int ATTACK = 2;
+
+        private static boolean aimsAtTheMonster(RecordedFight fight) {
+            return fight.<Player>creature("hero").getTarget() == fight.creature("monster");
+        }
+
+        /** One scene: the hunts of all players share a timer, which is of the loop it was begun on. */
+        @Test
+        void character_shouldHuntByItself_untilItIsToldToStop_andGoOnWithoutItsPlayer() {
+            final boolean enabled = AutoPlayConfig.ENABLE_AUTO_PLAY;
+            final boolean kept = OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS;
+            AutoPlayConfig.ENABLE_AUTO_PLAY = true;
+            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = true;
+            try {
+                StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 1, fight -> {
+                    fight.act(() -> {
+                        fight.player("hero", PlayerClass.WARRIOR, 1);
+                        fight.monster("monster", 100).setMortal(false);
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.getAutoUseSettings().addAutoAction(ATTACK);
+                        AutoPlayTaskManager.getInstance().startAutoPlay(hero);
+                        assertThat(hero.isAutoPlaying()).isTrue();
+                    });
+
+                    fight.playUntil(() -> aimsAtTheMonster(fight)
+                            && fight.<Player>creature("hero").isAttackingNow());
+
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        AutoPlayTaskManager.getInstance().stopAutoPlay(hero);
+                        assertThat(hero.isAutoPlaying()).isFalse();
+                        hero.setTarget(null);
+                        hero.getAI().setIntentionIdle();
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.act(() -> assertThat(aimsAtTheMonster(fight)).isFalse());
+
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        AutoPlayTaskManager.getInstance().startAutoPlay(hero);
+                        assertThat(hero.offlinePlaySettingRows()).isEmpty();
+                        hero.startOfflinePlay();
+                        assertThat(hero.isInOfflineMode()).isTrue();
+                        assertThat(hero.offlinePlaySettingRows()).hasSize(1);
+                    });
+                    fight.playUntil(() -> aimsAtTheMonster(fight)
+                            && fight.<Player>creature("hero").isAttackingNow());
+
+                    // As its owner does who selects it again.
+                    fight.act(() -> fight.<Player>creature("hero").setOfflinePlay(false));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        assertThat(hero.isAutoPlaying()).isFalse();
+                        assertThat(hero.offlinePlaySettingRows()).isEmpty();
+                    });
+                }));
+            } finally {
+                AutoPlayConfig.ENABLE_AUTO_PLAY = enabled;
+                OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = kept;
+            }
         }
     }
 
