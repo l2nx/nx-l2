@@ -208,7 +208,9 @@ public final class Q00702_ATrapForRevenge implements Script {
     /** Whoever cannot carry that much adena keeps the trophies and reads why. */
     private boolean sellAll(Player player, int trophy, long price) {
         final long count = items.count(player, trophy);
-        return (count > 0) && items.exchange(player, Items.item(trophy, count), Items.adena(count * price));
+        return (count > 0)
+                && items.exchange(player, Items.item(trophy, count), Items.adena(count * price))
+                        .isDone();
     }
 
     private void quit(QuestClick click, String page) {
