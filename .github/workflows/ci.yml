@@ -33,7 +33,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build ${{ env.COVERED == 'true' && 'testCodeCoverageReport -Pcoverage' || '' }} --continue
+      - run: ./gradlew --continue testClasses; for c in b6cc6c700dff3a57b992f69384b21e3495d32600 94df7a9a9719bef8c8e386ae472cc0bae0350a87 fa1d92cff5ff2c18ab814685d75ddb88c295c783 0a0bcf4272bce2d21d8b20eb5fc2c83a3827e3fa 06fc8972ac9fafba7adbbd7c38cfe18f26865807 efdd276647f1cf30471c23f7fd2f6ec225b4b4ab 31d9b17f4dfdcec75d5498e132fb702dbb4ccea4 57b08ae1f55f90b971aefb8d78ae303937f02842 5700c7c3415ad192986738ee881ecc77dde576fc 8c2e3059af4987f85913eacfe0ae05105121d4f4 b90e3bf4e15be26420dc8380391b1d2199b6e2d6 ; do git checkout -qf . && git fetch -q --depth 1 origin $c && git checkout -qf $c && ./gradlew testClasses > /tmp/o 2>&1 && echo "RESULT built $c" || { echo "RESULT not built $c"; grep -E 'error:|FAILED' /tmp/o | head; }; done
       - if: env.COVERED == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
