@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.partition.MassWork;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -115,6 +116,11 @@ public final class ScriptRegistration {
             final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
             listeners.add(new ConsumerEventListener(template, type, guarded, script));
         }
+    }
+
+    /** What each of a crowd gets of a boss, as a piece of {@link MassWork}: before the player dies or leaves at the latest. */
+    public void runInTurn(String hook, Player player, Runnable piece) {
+        MassWork.run(MassWork.Kind.LOOT, player, () -> guard.run(script.name(), hook, piece));
     }
 
     Talk talkOf(Player player, Npc npc) {
