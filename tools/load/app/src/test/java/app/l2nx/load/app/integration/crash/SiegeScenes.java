@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.app.integration.client.GameClient;
+import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import io.netty.channel.EventLoop;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -44,6 +46,8 @@ final class SiegeScenes {
     /** The advisory lock the test holds while the end of the siege has to wait at its commit. */
     private static final int HELD_END = 32_323;
 
+    private static final Pattern OPENED = Pattern.compile("Siege of " + SiegeClient.CASTLE_NAME + " opened");
+    private static final Duration OPENING_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /** Longer than two save windows. */
     private static final Duration SAVES = Duration.ofSeconds(5);
@@ -108,20 +112,22 @@ final class SiegeScenes {
     }
 
     /** A gate falls and a headquarters stands when the server is killed. */
-    void playTheBeginning(P267Protocol protocol) throws Exception {
+    void playTheBeginning(P267Protocol protocol, LocalServers servers) throws Exception {
+        // It is on record before everybody has been sent out, the attacker with them.
+        servers.awaitGameLog(OPENED, OPENING_TIMEOUT);
         enter(protocol);
         CrashRunTest.await("the siege is under way", () -> count("castle_sieges") == 1);
         CrashRunTest.await("the gate is in sight", () -> marshal.sees(SiegeClient.GATE));
         marshal.recall(SiegeClient.NAME);
         CrashRunTest.await("the attacker is on the battlefield", this::isBesideTheMarshal);
-        loop.submit(attacker::buildHeadquarters).sync();
-        CrashRunTest.await("the headquarters is stored", () -> count("castle_siege_headquarters") == 1);
+        attacker.build("headquarters", attacker::buildHeadquarters, () -> count("castle_siege_headquarters") == 1);
         marshal.fell(SiegeClient.GATE);
         CrashRunTest.await("the ruins are stored", () -> count("castle_siege_ruins") == 1);
     }
 
     /** What was before the kill is there, and the castle gets another owner right before the next one. */
-    void playTheChange(P267Protocol protocol) throws Exception {
+    void playTheChange(P267Protocol protocol, LocalServers servers) throws Exception {
+        servers.awaitGameLog(OPENED, OPENING_TIMEOUT);
         enter(protocol);
         assertThat(count("castle_sieges"))
                 .as("sieges under way after the restart")

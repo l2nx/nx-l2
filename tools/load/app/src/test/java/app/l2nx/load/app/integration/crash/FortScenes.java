@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.app.integration.client.GameClient;
+import app.l2nx.load.app.integration.server.LocalServers;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.protocol.p267.P267Protocol;
 import io.netty.channel.EventLoop;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -60,6 +62,8 @@ final class FortScenes {
 
     private static final int HELD_WAR = 32_327;
 
+    private static final Pattern OPENED = Pattern.compile("Siege of \\w+ fort opened");
+    private static final Duration OPENING_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     /** Longer than two save windows. */
     private static final Duration SAVES = Duration.ofSeconds(5);
@@ -149,15 +153,16 @@ final class FortScenes {
     }
 
     /** A gate falls, a headquarters stands and one clan is out of the war of the flags when the server is killed. */
-    void playTheBeginning(P267Protocol protocol) throws Exception {
+    void playTheBeginning(P267Protocol protocol, LocalServers servers) throws Exception {
         enter(protocol);
         warden.beginFortSiege(FORT);
         CrashRunTest.await("the siege of the fortress is under way", () -> ofTheFort("fort_sieges") == 1);
+        // It is on record before everybody has been sent out, the raider with them.
+        servers.awaitGameLog(OPENED, OPENING_TIMEOUT);
         CrashRunTest.await("the gate is in sight", () -> warden.sees(GATE));
         warden.recall(RAIDER);
         CrashRunTest.await("the raider is before the fortress", this::isBesideTheWarden);
-        loop.submit(raider::buildHeadquarters).sync();
-        CrashRunTest.await("the headquarters is stored", () -> ofTheFort("fort_siege_headquarters") == 1);
+        raider.build("headquarters", raider::buildHeadquarters, () -> ofTheFort("fort_siege_headquarters") == 1);
         warden.fell(GATE);
         CrashRunTest.await("the ruins are stored", () -> ofTheFort("fort_siege_ruins") == 1);
 
@@ -169,7 +174,8 @@ final class FortScenes {
     }
 
     /** Both go on, and the raiders win the fortress: until that waits at its commit. */
-    void playTheVictory(P267Protocol protocol) throws Exception {
+    void playTheVictory(P267Protocol protocol, LocalServers servers) throws Exception {
+        servers.awaitGameLog(OPENED, OPENING_TIMEOUT);
         enter(protocol);
         // Whatever this server has not taken up is gone from the database by then.
         TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());

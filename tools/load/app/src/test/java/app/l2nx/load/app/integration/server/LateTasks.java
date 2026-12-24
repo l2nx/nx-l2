@@ -4,10 +4,6 @@
  */
 package app.l2nx.load.app.integration.server;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -57,18 +53,5 @@ public class LateTasks {
             Thread.currentThread().interrupt();
         }
         task.run();
-    }
-
-    /** For the class path of a server: this class alone, so that nothing else of the test gets into it. */
-    static void installInto(Path classes) throws IOException {
-        final String name = LateTasks.class.getName();
-        final Path file = classes.resolve(name.replace('.', '/') + ".class");
-        Files.createDirectories(file.getParent());
-        try (InputStream compiled = LateTasks.class.getResourceAsStream(LateTasks.class.getSimpleName() + ".class")) {
-            Files.write(file, compiled.readAllBytes());
-        }
-        final Path imports = classes.resolve("META-INF/spring/" + AutoConfiguration.class.getName() + ".imports");
-        Files.createDirectories(imports.getParent());
-        Files.writeString(imports, name);
     }
 }

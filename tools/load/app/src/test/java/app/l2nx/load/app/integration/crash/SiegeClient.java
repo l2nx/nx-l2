@@ -5,6 +5,9 @@
 package app.l2nx.load.app.integration.crash;
 
 import io.netty.channel.EventLoop;
+import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** The leader of a clan that puts up a headquarters before a castle, or the outpost of its own one in a territory war. */
 final class SiegeClient extends TownClient {
@@ -36,9 +39,32 @@ final class SiegeClient extends TownClient {
     private static final int BUILD_HEADQUARTERS = 247;
     private static final int BUILD_OUTPOST = 844;
     private static final int USE_SKILL = 0x39;
+    /** Longer than a save takes to come. */
+    private static final long BETWEEN_REQUESTS_NANOS = TimeUnit.SECONDS.toNanos(4);
+
+    private final EventLoop loop;
 
     SiegeClient(EventLoop loop, String name) {
         super(loop, name, null, 0);
+        this.loop = loop;
+    }
+
+    /**
+     * Not on the event loop. Asks again as a player would: a busy server lets a character arrive later than its client is told,
+     * and refuses it until then. While one stands it refuses the next.
+     */
+    void build(String what, Runnable asking, Callable<Boolean> isStored) throws Exception {
+        final AtomicLong nextAt = new AtomicLong(System.nanoTime());
+        CrashRunTest.await("the " + what + " is stored", () -> {
+            if (isStored.call()) {
+                return true;
+            }
+            if (System.nanoTime() - nextAt.get() >= 0) {
+                nextAt.set(System.nanoTime() + BETWEEN_REQUESTS_NANOS);
+                loop.submit(asking).sync();
+            }
+            return false;
+        });
     }
 
     /** Called on the event loop. The server refuses it outside of the siege, and while one stands. */
