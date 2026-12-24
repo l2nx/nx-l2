@@ -74,7 +74,6 @@ public class CastleTeleporter extends Script {
             npc.getCastle().oustAllPlayers();
             npc.setScriptValue(0);
 
-            // TODO: Is it possible to get all the players for that region, instead of all players?
             for (Player pl : World.getPlayers()) {
                 if (region == MapRegionData.getInstance().getMapRegionLocId(pl)) {
                     npc.sayTo(pl, ChatType.NPC_SHOUT, line);
