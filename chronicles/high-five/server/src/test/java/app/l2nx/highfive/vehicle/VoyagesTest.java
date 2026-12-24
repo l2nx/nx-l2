@@ -6,8 +6,6 @@ package app.l2nx.highfive.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -16,9 +14,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.geo.GeoPoint;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.entity.actor.stat.VehicleStat;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.view.BoatStarted;
@@ -27,6 +23,7 @@ import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +44,9 @@ class VoyagesTest {
         new VehiclePathPoint(5_000, 5_000, 50, 0, 41_035)
     };
 
-    private final Boat boat = mock(Boat.class);
+    private static final Set<GeoPoint> CORNERS = Set.of(new GeoPoint(1_000, 0, 0), new GeoPoint(1_000, 1_000, 0));
+
+    private final Vehicle boat = mock(Vehicle.class);
     private final Voyage voyage = new Voyage();
     private final List<String> told = new ArrayList<>();
     private GeoPoint place = new GeoPoint(0, 0, 0);
@@ -55,34 +54,31 @@ class VoyagesTest {
 
     @BeforeEach
     void aBoatAtItsPier() {
-        final VehicleStat stat = mock(VehicleStat.class);
         when(boat.voyage()).thenReturn(voyage);
         when(boat.isBoat()).thenReturn(true);
-        when(boat.getStat()).thenReturn(stat);
+        when(boat.kind()).thenReturn(VehicleKind.BOAT);
         when(boat.getX()).thenAnswer(_ -> place.x());
         when(boat.getY()).thenAnswer(_ -> place.y());
         when(boat.getZ()).thenAnswer(_ -> place.z());
-        when(boat.getXdestination()).thenAnswer(_ -> voyage.destination().x());
-        when(boat.getYdestination()).thenAnswer(_ -> voyage.destination().y());
-        when(stat.getMoveSpeed()).thenAnswer(_ -> speed);
-        doAnswer(call -> speed = call.<Float>getArgument(0)).when(stat).setMoveSpeed(anyFloat());
+        when(boat.speed()).thenAnswer(_ -> speed);
+        doAnswer(call -> speed = call.<Integer>getArgument(0)).when(boat).setSpeeds(anyInt(), anyInt());
         doAnswer(call -> {
                     place = call.getArgument(0);
-                    if (call.<Boolean>getArgument(1)) {
+                    if (CORNERS.contains(place)) {
                         told.add("at " + place.x() + " " + place.y());
                     }
                     return null;
                 })
                 .when(boat)
-                .carryTo(any(), anyBoolean());
+                .carryTo(any());
         doAnswer(call -> {
-                    final Location to = call.getArgument(0);
-                    place = new GeoPoint(to.getX(), to.getY(), to.getZ());
-                    return told.add("teleport to " + to.getX() + " " + to.getY() + " heading " + to.getHeading());
+                    place = new GeoPoint(call.getArgument(0), call.getArgument(1), call.getArgument(2));
+                    return told.add("teleport to " + place.x() + " " + place.y());
                 })
                 .when(boat)
-                .teleToLocation(any(Location.class), eq(false));
-        doAnswer(_ -> told.add("timetable")).when(boat).runEngine(anyInt());
+                .spawnMe(anyInt(), anyInt(), anyInt());
+        doAnswer(call -> told.add("heading " + call.getArgument(0))).when(boat).setHeading(41_035);
+        WorldLoopExtension.runInPass(() -> Voyages.keepTimetable(boat, () -> told.add("timetable")));
     }
 
     /** The first leg takes 10 s, the second 5. */
@@ -107,6 +103,7 @@ class VoyagesTest {
         for (int played = 0; played < 60_000; played += every) {
             pass(every);
         }
+        pass(10);
 
         assertThat(told)
                 .containsExactly(
@@ -115,7 +112,8 @@ class VoyagesTest {
                         "at 1000 0",
                         "sails to 1000 1000",
                         "at 1000 1000",
-                        "teleport to 5000 5000 heading 41035",
+                        "heading 41035",
+                        "teleport to 5000 5000",
                         "timetable");
         assertThat(WorldLoopExtension.callInPass(voyage::isUnderWay)).isFalse();
     }
@@ -179,6 +177,20 @@ class VoyagesTest {
 
         assertThat(place).isEqualTo(new GeoPoint(500, 100, 0));
         assertThat(told).containsExactly("starts", "sails to 1000 0", "sails to 500 1000");
+    }
+
+    @Test
+    void timetable_shouldBeCalledEachTimeItHasAskedForIt_whileItIsKept() {
+        play(() -> {
+            Voyages.callTimetable(boat, 1_000);
+            Voyages.callTimetable(boat, 5_000);
+        });
+        pass(2_000);
+        assertThat(told).containsExactly("timetable");
+
+        play(() -> Voyages.keepTimetable(boat, null));
+        pass(5_000);
+        assertThat(told).containsExactly("timetable");
     }
 
     private void follow() {

@@ -549,7 +549,7 @@ public class MapRegionData implements IXmlReader {
      * @param creature
      * @return the town respawn location.
      */
-    public Location getNearestTownRespawn(Creature creature) {
+    public Location getNearestTownRespawn(WorldObject creature) {
         try {
             final RespawnZone zone = ZoneManager.getInstance().getZone(creature, RespawnZone.class);
             if (zone != null) {
@@ -590,7 +590,7 @@ public class MapRegionData implements IXmlReader {
      * @param point
      * @return the restart spawn location.
      */
-    public Location getRestartRegionSpawnLoc(Creature creature, String point) {
+    public Location getRestartRegionSpawnLoc(WorldObject creature, String point) {
         try {
             final Player player = creature.controller();
             RegionData region = regions.get(point);

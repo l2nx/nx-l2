@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.vehicle.view;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.vehicle.VehicleKind;
@@ -15,16 +16,18 @@ import lombok.Builder;
 public record VehicleSailed(
         int handle, VehicleKind kind, PlaceView place, int x, int y, int z, int speed, int rotationSpeed)
         implements VehicleEvent {
+    /** Of one that is under way. */
     public static VehicleSailed of(Vehicle vehicle) {
+        final GeoPoint goal = vehicle.voyage().destination();
         return VehicleSailed.builder()
                 .handle(vehicle.getObjectId())
-                .kind(vehicle.isBoat() ? VehicleKind.BOAT : VehicleKind.AIRSHIP)
+                .kind(vehicle.kind())
                 .place(new ObjectPlace(vehicle))
-                .x(vehicle.getXdestination())
-                .y(vehicle.getYdestination())
-                .z(vehicle.getZdestination())
-                .speed((int) vehicle.getStat().getMoveSpeed())
-                .rotationSpeed((int) vehicle.getStat().getRotationSpeed())
+                .x(goal.x())
+                .y(goal.y())
+                .z(goal.z())
+                .speed((int) vehicle.speed())
+                .rotationSpeed(vehicle.rotationSpeed())
                 .build();
     }
 }

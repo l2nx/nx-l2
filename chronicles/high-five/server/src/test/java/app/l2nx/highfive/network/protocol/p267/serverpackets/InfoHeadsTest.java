@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.ExperienceData;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -53,6 +54,13 @@ class InfoHeadsTest {
     private static final int Y = 258271;
     private static final int Z = -3104;
     private static final String NAME = "Bot";
+
+    private final MockedStatic<Helm> helm = mockStatic(Helm.class);
+
+    @AfterEach
+    void closeHelm() {
+        helm.close();
+    }
 
     @Nested
     class CharInfoPacket {

@@ -6,7 +6,7 @@ package app.l2nx.highfive.movement.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.movement.Turns;
 import app.l2nx.highfive.movement.view.TurnEnded;
@@ -24,7 +24,7 @@ class EndTurnHandler implements ContextCommandHandler<Player, EndTurn> {
     @Override
     public void handle(Player player, EndTurn command) {
         if (Turns.mayTurn(player)) {
-            final Creature turning = Turns.steeredBy(player);
+            final WorldObject turning = Turns.steeredBy(player);
             turning.setHeading(command.heading() & Turns.CIRCLE);
             Replication.emit(turning, TurnEnded.of(turning));
         }

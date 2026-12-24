@@ -12,12 +12,12 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.highfive.vehicle.Boarding;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.view.PassengerStopped;
@@ -92,12 +92,13 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
         if (player.isInBoat() && (player.getBoat().getObjectId() == command.boatHandle())) {
             player.setInVehiclePosition(new Location(command.x(), command.y(), command.z()));
         } else {
-            final Boat boat = BoatManager.getInstance().getBoat(command.boatHandle());
-            if ((boat == null) || !boat.admits(player)) {
+            final Vehicle boat = BoatManager.getInstance().getBoat(command.boatHandle());
+            if ((boat == null) || !Boarding.admits(boat, player)) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
-            boat.expect(
+            Boarding.expect(
+                    boat,
                     player,
                     Math.hypot((double) command.x() - command.originX(), (double) command.y() - command.originY()));
         }
