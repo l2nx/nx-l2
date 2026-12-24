@@ -252,6 +252,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
     // @formatter:off
     private static final int[][] REWARDS = {
         {FIRST_CIRCLE_REQUEST_1C, CHARM_OF_KADESH, 40, 2090},
+        {FIRST_CIRCLE_REQUEST_2C, TIMAK_JADE_NECKLACE, 50, 6340},
         {FIRST_CIRCLE_REQUEST_3C, ENCHANTED_GOLEM_SHARD, 50, 9480},
         {FIRST_CIRCLE_REQUEST_4C, GIANT_MONSTER_EYE_MEAT, 30, 9110},
         {FIRST_CIRCLE_REQUEST_5C, DIRE_WYRM_EGG, 40, 8690},
@@ -932,7 +933,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
                                 + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_3C)
                                 + //
                                 getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_4C)
-                                + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_4C)
+                                + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_5C)
                                 + getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_6C)
                                 + //
                                 getQuestItemsCount(player, FIRST_CIRCLE_REQUEST_7C)
@@ -2214,9 +2215,7 @@ public class Q00335_TheSongOfTheHunter extends Quest {
     }
 
     private static boolean hasRequest(Player player) {
-        // TODO: drop the first line when REWARDS gets the missing row of request 2C (#346).
-        return hasQuestItems(player, FIRST_CIRCLE_REQUEST_2C)
-                || Arrays.stream(REWARDS).anyMatch(reward -> hasQuestItems(player, reward[0]));
+        return Arrays.stream(REWARDS).anyMatch(reward -> hasQuestItems(player, reward[0]));
     }
 
     private String reward(Player player, QuestState qs, int[][] rewards) {

@@ -172,7 +172,7 @@ public class Q10289_FadeToBlack extends Quest {
                             break;
                         }
                         case "24": {
-                            rewardItems(player, 15787, 1);
+                            rewardItems(player, 15788, 1);
                             giveAdena(player, 505100, true);
                             break;
                         }
