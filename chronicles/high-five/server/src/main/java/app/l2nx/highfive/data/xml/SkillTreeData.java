@@ -40,6 +40,9 @@ import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -113,6 +116,10 @@ public class SkillTreeData implements IXmlReader {
     private Map<Integer, SkillLearn> heroSkillTree = Map.of();
     private Map<Integer, SkillLearn> gameMasterSkillTree = Map.of();
     private Map<Integer, SkillLearn> gameMasterAuraSkillTree = Map.of();
+
+    /** Of the items, spellbooks for the most part, that the skills of any class are learned with. */
+    @Getter
+    private IntSet classSkillItemIds = IntSets.emptySet();
 
     // Checker, sorted arrays of hash codes
     private Map<Integer, int[]> skillsByClassIdHashCodes; // Occupation skills
@@ -221,6 +228,10 @@ public class SkillTreeData implements IXmlReader {
         }
 
         completeClassSkillTree = readOnlyTrees(completeTrees);
+        classSkillItemIds = IntSets.unmodifiable(IntOpenHashSet.toSet(completeTrees.values().stream()
+                .flatMap(tree -> tree.values().stream())
+                .flatMap(skill -> skill.getRequiredItems().stream())
+                .mapToInt(ItemHolder::getId)));
 
         // Generate check arrays.
         generateCheckArrays();
