@@ -9574,7 +9574,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** A teleport right after the entry has the client load a second place while it loads the first one. */
         @Test
         void entry_shouldTeleportNobody_whereverTheCharacterWasSaved() {
-            final int closed = StatCalculation.onLoop(() -> {
+            final Set<String> closed = StatCalculation.onLoop(() -> {
                 final ZoneManager all = ZoneManager.getInstance();
                 final List<ZoneType> zones = Stream.concat(
                                 Stream.of(NoRestartZone.class, BossZone.class, JailZone.class)
@@ -9591,7 +9591,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         DimensionalRiftManager.getInstance()
                                 .getRoom((byte) 1, (byte) 1)
                                 .getTeleportCoorinates());
-                int moved = 0;
+                final Set<String> moved = new HashSet<>();
                 final List<String> teleported = new ArrayList<>();
                 for (Map.Entry<String, Location> place : places.entrySet()) {
                     final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
@@ -9600,7 +9600,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     player.setXYZ(saved.getX(), saved.getY(), saved.getZ());
 
                     EntryPlace.settle(player);
-                    moved += (player.getX() == saved.getX()) && (player.getY() == saved.getY()) ? 0 : 1;
+                    if ((player.getX() != saved.getX()) || (player.getY() != saved.getY())) {
+                        moved.add(place.getKey().split(" ")[0]);
+                    }
                     player.setOnline(true);
                     // Not into the world: that wakes the monsters around for the scenes of others.
                     final List<ZoneType> entered = all.getZones(player.getX(), player.getY(), player.getZ());
@@ -9617,7 +9619,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 return moved;
             });
 
-            assertThat(closed).as("places that were closed").isGreaterThan(20);
+            assertThat(closed)
+                    .as("kinds of places that were closed")
+                    .contains("NoRestartZone", "BossZone", "JailZone", "rift");
         }
 
         /** The one place where a logout and a crash could differ: what is saved is where the player stands. */
