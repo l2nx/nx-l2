@@ -268,6 +268,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
                         handler.onItemUse(player, item, false);
                     }
                 }
+                if (player.isCastingNow() || player.isCastingSimultaneouslyNow()) {
+                    ValueDeed.add("the item is used up and works later, when its cast ends");
+                }
 
                 activeChar.tell(InventoryInspected.of(player));
             } else {

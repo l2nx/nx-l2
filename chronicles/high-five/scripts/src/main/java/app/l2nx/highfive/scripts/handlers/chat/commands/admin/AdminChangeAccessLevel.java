@@ -26,8 +26,10 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharacterAccessTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.World;
@@ -37,6 +39,8 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.OfflineRows;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Change access level command handler.
@@ -54,6 +58,7 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
                 if ((target == null) || !target.isPlayer()) {
                     activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
+                    ValueDeed.changes(target.asPlayer());
                     onlineChange(activeChar, target.asPlayer(), lvl);
                 }
             } catch (Exception e) {
@@ -69,13 +74,17 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
                 return true;
             }
 
+            final Consumer<String> audit = ValueDeed.answerLater();
             OfflineRows.whenSettled(name, () -> {
+                final int handle = CharInfoTable.getInstance().getIdByName(name);
+                final int before = levelOf(handle);
                 final Player player = World.getPlayer(name);
                 if (player != null) {
                     onlineChange(activeChar, player, lvl);
                 } else {
                     offlineChange(activeChar, name, lvl);
                 }
+                audit.accept("%s [%d] access level: %d -> %d".formatted(name, handle, before, levelOf(handle)));
             });
         }
 
@@ -85,6 +94,19 @@ public class AdminChangeAccessLevel implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_changelvl");
+    }
+
+    /** Also of a character that is not in the world. */
+    private static int levelOf(int handle) {
+        final Player player = World.getPlayer(handle);
+        return player == null
+                ? CharInfoTable.getInstance().getAccessLevelById(handle)
+                : player.getAccessLevel().getLevel();
     }
 
     /**
