@@ -19,45 +19,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.territory.view.TerritoryWardsShown;
+import app.l2nx.highfive.territory.view.TerritoryWardsShown.Ward;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 /**
  * @author Gigiikun
  */
 public class ExShowOwnthingPos extends ServerPacket {
-    public static final ExShowOwnthingPos STATIC_PACKET = new ExShowOwnthingPos();
+    private final TerritoryWardsShown event;
 
-    private ExShowOwnthingPos() {}
+    public ExShowOwnthingPos(TerritoryWardsShown event) {
+        this.event = event;
+    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_OWNTHING_POS.writeId(this, buffer);
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
-            final Collection<TerritoryWard> territoryWardList =
-                    TerritoryWarManager.getInstance().getAllTerritoryWards();
-            buffer.writeInt(territoryWardList.size());
-            for (TerritoryWard ward : territoryWardList) {
-                buffer.writeInt(ward.getTerritoryId());
-                if (ward.getNpc() != null) {
-                    buffer.writeInt(ward.getNpc().getX());
-                    buffer.writeInt(ward.getNpc().getY());
-                    buffer.writeInt(ward.getNpc().getZ());
-                } else if (ward.getPlayer() != null) {
-                    buffer.writeInt(ward.getPlayer().getX());
-                    buffer.writeInt(ward.getPlayer().getY());
-                    buffer.writeInt(ward.getPlayer().getZ());
-                } else {
-                    buffer.writeInt(0);
-                    buffer.writeInt(0);
-                    buffer.writeInt(0);
-                }
-            }
-        } else {
-            buffer.writeInt(0);
+        buffer.writeInt(event.wards().size());
+        for (Ward ward : event.wards()) {
+            buffer.writeInt(ward.territoryId());
+            buffer.writeInt(ward.x());
+            buffer.writeInt(ward.y());
+            buffer.writeInt(ward.z());
         }
     }
 }

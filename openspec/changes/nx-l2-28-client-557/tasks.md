@@ -33,7 +33,7 @@
 - [x] 8.1 Sieges of castles, fortresses and clan halls: their windows and lists, registration, the time of a siege; the look of a clan hall inside.
 - [x] 8.2 The second password.
 - [x] 8.3 The Olympiad, heroes, observers.
-- [ ] 8.4 Territories.
+- [x] 8.4 Territories.
 - [ ] 8.5 Manors.
 - [ ] 8.6 Seven Signs, records of raids and of fishing.
 - [ ] 8.7 The address book of the mail, colours of a name, premium items.
