@@ -8,9 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,14 +66,18 @@ class PassengersTest {
     }
 
     private Player onBoard(int away) {
+        return onBoard(boat, away);
+    }
+
+    private Player onBoard(Vehicle ship, int away) {
         final Player player = mock(Player.class);
         when(player.isOnline()).thenReturn(true);
         final int height = WorldLoopExtension.callInPass(boat::getZ);
         when(player.getX()).thenReturn(away);
         when(player.getZ()).thenReturn(height);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
-        ships.when(() -> Vehicle.of(player)).thenReturn(boat);
-        WorldLoopExtension.runInPass(() -> boat.setOnDeck(player, new Location(0, 0, 0)));
+        ships.when(() -> Vehicle.of(player)).thenReturn(ship);
+        WorldLoopExtension.runInPass(() -> ship.setOnDeck(player, new Location(0, 0, 0)));
         return player;
     }
 
@@ -159,6 +165,44 @@ class PassengersTest {
         } finally {
             WorldLoopExtension.runInPass(() -> MassWork.swap(before));
         }
+    }
+
+    /** A place on a ship that is gone would fail whatever asks for the ship, the logout first. */
+    @Test
+    void end_shouldLeaveNobodyAPlaceOnBoard_whenTheShipLeavesTheWorld() {
+        final Vehicle airship = WorldLoopExtension.callInPass(() -> spy(new Vehicle(VehicleKind.AIRSHIP)));
+        final List<Player> aboardAtTheEnd = new ArrayList<>();
+        final List<String> done = new ArrayList<>();
+        doAnswer(_ -> {
+                    done.add("out of the world");
+                    return aboardAtTheEnd.addAll(airship.getPassengers());
+                })
+                .when(airship)
+                .decayMe();
+        final List<Player> crowd =
+                IntStream.range(0, 200).mapToObj(_ -> onBoard(airship, 0)).toList();
+        final Player newcomer = mock(Player.class);
+        final MassWork before = WorldLoopExtension.callInPass(() -> MassWork.swap(slowWork()));
+        try {
+            WorldLoopExtension.runInPass(() -> {
+                airship.setOustLoc(PIER);
+                Voyages.end(airship, () -> done.add("told"));
+            });
+            assertThat(done).isEmpty();
+
+            // Comes into the game beside it, and the controller takes everybody on board who asks.
+            WorldLoopExtension.runInPass(() -> Passengers.board(airship, newcomer));
+            for (int i = 0; done.isEmpty() && (i < 1_000); i++) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(10));
+            }
+        } finally {
+            WorldLoopExtension.runInPass(() -> MassWork.swap(before));
+        }
+
+        assertThat(done).containsExactly("out of the world", "told");
+        assertThat(aboardAtTheEnd).isEmpty();
+        assertThat(crowd).noneMatch(PassengersTest::isAboard);
+        assertThat(isAboard(newcomer)).isFalse();
     }
 
     private int left() {
