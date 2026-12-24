@@ -60,14 +60,15 @@ public final class LoadPenalty {
             return;
         }
 
-        STEP.attach(player, new Step(level));
         if (level > 0) {
+            STEP.attach(player, new Step(level));
             Skills.grant(
                     player,
                     SkillSource.WEIGHT,
                     List.of(SkillData.getInstance().getSkill(CommonSkill.WEIGHT_PENALTY.getId(), level)));
             player.setOverloaded(player.getCurrentLoad() > most);
         } else {
+            STEP.detach(player);
             Skills.revoke(player, SkillSource.WEIGHT);
             player.setOverloaded(false);
         }
