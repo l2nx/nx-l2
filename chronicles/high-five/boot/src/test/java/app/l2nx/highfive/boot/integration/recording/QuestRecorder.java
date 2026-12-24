@@ -30,12 +30,14 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.Containers;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
@@ -442,12 +444,21 @@ final class QuestRecorder {
             }
             // Before the NPCs go, whose removal ends their timers.
             endTimers(quest, timers);
+            leave(quest, player);
             arrived(recording.world()).forEach(QuestRecorder::remove);
             InstanceManager.getInstance().destroyInstance(player.getInstanceId());
             npc.deleteMe();
             IdManager.getInstance().releaseId(npc.getObjectId());
             worldTimers.cancelWhenMany();
         }
+    }
+
+    /** A script may keep what the player has called for as long as the player is in the game. */
+    private static void leave(Quest quest, Player player) {
+        final OnPlayerLogout logout = new OnPlayerLogout(player);
+        Containers.Players().getListeners(logout.getType()).stream()
+                .filter(listener -> listener.getOwner() == quest)
+                .forEach(listener -> listener.executeEvent(logout, null));
     }
 
     /** The member stands where the player does. */
