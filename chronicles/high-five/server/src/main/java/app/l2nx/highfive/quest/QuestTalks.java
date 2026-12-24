@@ -42,16 +42,13 @@ final class QuestTalks {
 
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
-        if (progress.isStarted()) {
+        if (progress.isStarted() || !progress.mayBegin()) {
             talks.stream()
                     .filter(step -> step.steps().include(progress))
                     .findFirst()
                     .ifPresentOrElse(
-                            step -> step.handler().accept(new QuestTalk(talk, progress)), () -> showNothingHere(talk));
-        } else if (!progress.mayBegin()) {
-            if ((start == null) || !start.showDoneToday(talk)) {
-                show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
-            }
+                            step -> step.handler().accept(new QuestTalk(talk, progress)),
+                            () -> showDefault(talk, progress));
         } else if ((start != null) && start.isKnownTo(talk.player())) {
             start.offerTo(talk);
         } else {
@@ -59,7 +56,15 @@ final class QuestTalks {
         }
     }
 
-    private static void showNothingHere(Talk talk) {
+    private void showDefault(Talk talk, QuestProgress progress) {
+        if (progress.isStarted()) {
+            showNothingHere(talk);
+        } else if ((start == null) || !start.showDoneToday(talk)) {
+            show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
+        }
+    }
+
+    static void showNothingHere(Talk talk) {
         show(talk, Quest.getNoQuestMsg(talk.player()));
     }
 

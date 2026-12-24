@@ -28,6 +28,11 @@ public final class QuestTalk {
         return progress;
     }
 
+    /** The page of an NPC that has nothing for the player. */
+    public void openNothingHere() {
+        QuestTalks.showNothingHere(talk);
+    }
+
     public void open(String page) {
         talk.open(page);
     }

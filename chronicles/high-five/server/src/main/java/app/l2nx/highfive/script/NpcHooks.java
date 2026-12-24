@@ -8,8 +8,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
@@ -134,6 +136,31 @@ public final class NpcHooks {
                 EventType.ON_NPC_MOVE_FINISHED,
                 OnNpcMoveFinished::npc,
                 (OnNpcMoveFinished move) -> handler.accept(move.npc()));
+    }
+
+    /** Each time a creature comes into the view of the NPC. */
+    public NpcHooks sees(Consumer<Sight> handler) {
+        for (int npcId : npcIds) {
+            // Only these look around.
+            Npc.addCreatureSeeId(npcId);
+        }
+        return listen(
+                "sight",
+                EventType.ON_CREATURE_SEE,
+                sight -> (Npc) sight.creature(),
+                (OnCreatureSee sight) -> handler.accept(Sight.builder()
+                        .npc((Npc) sight.creature())
+                        .seen(sight.seen())
+                        .build()));
+    }
+
+    /** The NPC has come to the end of the route it was sent on. */
+    public NpcHooks routeFinished(Consumer<Npc> handler) {
+        return listen(
+                "end of the route",
+                EventType.ON_NPC_MOVE_ROUTE_FINISHED,
+                OnNpcMoveRouteFinished::npc,
+                (OnNpcMoveRouteFinished route) -> handler.accept(route.npc()));
     }
 
     private <E extends IBaseEvent> NpcHooks listen(

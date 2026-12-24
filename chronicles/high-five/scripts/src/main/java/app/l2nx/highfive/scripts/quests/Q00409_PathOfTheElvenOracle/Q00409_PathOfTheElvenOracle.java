@@ -116,9 +116,9 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
         quest.start(PRIEST_MANUEL)
                 .requires(player -> !items.has(player, LEAF_OF_ORACLE), "30293-04.htm")
                 .offer("30293-01.htm")
-                .requires(player -> player.getPlayerClass() != PlayerClass.ORACLE, "30293-02a.htm")
-                .requires(player -> player.getPlayerClass() == PlayerClass.ELVEN_MAGE, "30293-02.htm")
-                .requires(player -> player.getLevel() >= MIN_LEVEL, "30293-03.htm")
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.ORACLE, "30293-02a.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.ELVEN_MAGE, "30293-02.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30293-03.htm")
                 .accept("ACCEPT", this::begin);
         quest.talk(PRIEST_MANUEL)
                 .atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN)

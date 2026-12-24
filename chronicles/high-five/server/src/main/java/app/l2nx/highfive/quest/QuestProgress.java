@@ -51,7 +51,7 @@ public final class QuestProgress {
     }
 
     /** Whether the player never began the quest, or did a daily one before the last restart of the day. */
-    boolean mayBegin() {
+    public boolean mayBegin() {
         return !isStarted() && (!isCompleted() || (daily && state().isNowAvailable()));
     }
 
@@ -69,7 +69,7 @@ public final class QuestProgress {
         state().setCond(step, true);
     }
 
-    /** Without the sound of a new step: {@code Items.collect} has played it with the last trophy. */
+    /** Without the sound of a new step, which {@code Items.collect} has played with the last trophy. */
     public void advanceQuietlyTo(int step) {
         state().setCond(step, false);
     }
@@ -77,6 +77,11 @@ public final class QuestProgress {
     /** Takes the quest items away and marks the quest completed: for good, or a {@link QuestStart#daily} one until 6:30. */
     public void finish() {
         state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, true);
+    }
+
+    /** As {@link #finish}, without the sound of a finished quest: the player failed and has no second try, or none today. */
+    public void fail() {
+        state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, false);
     }
 
     /** Takes the quest items away and forgets the quest: the player may begin it again at once. */

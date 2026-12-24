@@ -23,15 +23,15 @@ public final class QuestStart {
     private final ScriptRegistration on;
     private final int npcId;
     private final Runnable finished;
-    private final List<Requirement> requirements = new ArrayList<>();
-    private final List<Requirement> requirementsToAccept = new ArrayList<>();
+    private final List<Requirement<Player>> requirements = new ArrayList<>();
+    private final List<Requirement<Click>> requirementsToAccept = new ArrayList<>();
     private Predicate<Player> knownTo = _ -> true;
     private String offerPage;
     /** {@code null} for a quest that is not daily. */
     private String doneTodayPage;
 
     @Builder(toBuilder = true)
-    private record Requirement(Predicate<Player> condition, String refusalPage) {}
+    private record Requirement<T>(Predicate<T> condition, String refusalPage) {}
 
     /** For any other player the NPC has nothing here: the quest follows another one and is not spoken of before. */
     public QuestStart onlyFor(Predicate<Player> condition) {
@@ -42,7 +42,7 @@ public final class QuestStart {
     /** @param refusalPage for a player who does not meet it; of several the first unmet one answers */
     public QuestStart requires(Predicate<Player> condition, String refusalPage) {
         on.requirePage(refusalPage);
-        requirements.add(new Requirement(condition, refusalPage));
+        requirements.add(new Requirement<>(condition, refusalPage));
         return this;
     }
 
@@ -69,9 +69,9 @@ public final class QuestStart {
         private Offer() {}
 
         /** Everybody reads the offer; who does not meet this gets the refusal in answer to their yes. */
-        public Offer requires(Predicate<Player> condition, String refusalPage) {
+        public Offer requires(Predicate<Click> condition, String refusalPage) {
             on.requirePage(refusalPage);
-            requirementsToAccept.add(new Requirement(condition, refusalPage));
+            requirementsToAccept.add(new Requirement<>(condition, refusalPage));
             return this;
         }
 
@@ -98,7 +98,7 @@ public final class QuestStart {
                             event,
                             click -> whenOffered(
                                     click,
-                                    () -> refusalFor(requirementsToAccept, click.player())
+                                    () -> refusalFor(requirementsToAccept, click)
                                             .ifPresentOrElse(click::open, () -> {
                                                 final QuestProgress progress = quest.progressOf(click.player());
                                                 progress.start();
@@ -129,9 +129,9 @@ public final class QuestStart {
         }
     }
 
-    private static Optional<String> refusalFor(List<Requirement> requirements, Player player) {
+    private static <T> Optional<String> refusalFor(List<Requirement<T>> requirements, T asked) {
         return requirements.stream()
-                .filter(requirement -> !requirement.condition().test(player))
+                .filter(requirement -> !requirement.condition().test(asked))
                 .map(Requirement::refusalPage)
                 .findFirst();
     }

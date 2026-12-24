@@ -7,6 +7,7 @@ package app.l2nx.highfive.world.movement;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.managers.WalkingManager;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -27,6 +28,18 @@ public class Movements {
     public void follow(Npc npc, Creature leader) {
         npc.setTarget(leader);
         npc.getAI().setIntentionFollow(leader);
+    }
+
+    /** @param route the name of a route of the datapack; hears of its end who asked for {@code routeFinished} */
+    public void walkRoute(Npc npc, String route) {
+        WalkingManager.getInstance().startMoving(npc, route);
+    }
+
+    /** Ends a {@link #follow}. */
+    public void stay(Npc npc) {
+        npc.setTarget(null);
+        npc.getAI().stopFollow();
+        npc.getAI().setIntentionIdle();
     }
 
     public void walk(Npc npc) {

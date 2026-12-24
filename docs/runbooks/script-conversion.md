@@ -41,6 +41,13 @@ a CI step: a comparison with half a record finds nothing.
 | `switch` over the state and `isCond` in `onTalk` | one `quest.talk(npc).atStep(...)` for each step, with `.open(page)` or `.run(this::...)` |
 | `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
+| `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
+| the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
+| `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
+| a condition asked only when the player says yes | `.requires(...)` after `offer` |
+| a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)` |
+| `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
+| `addCreatureSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
 | `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`; for the killer `.byKiller()`, for all `.byEveryMember()` |
@@ -111,5 +118,5 @@ Not seen: a hit by a summon, what an NPC says that the script has just brought, 
 
 Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
 Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
-it. Known to be missing: a chance below 1 in `items.collect`, input typed into a link, hooks for zones, sight of a creature
-and sight of a skill, links on a page without an NPC.
+it. Known to be missing: input typed into a link, hooks for
+zones and for the sight of a skill, links on a page without an NPC.

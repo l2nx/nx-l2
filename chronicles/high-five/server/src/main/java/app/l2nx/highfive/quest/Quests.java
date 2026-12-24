@@ -33,6 +33,8 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.HashSet;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /** Where a script defines its quest and asks how far a player is in another; and what a quest gives that is no item. */
@@ -41,6 +43,8 @@ public class Quests {
     private static final int VICTORY = 3;
     private static final String MILESTONE = "ItemSound.quest_middle";
 
+    private final Set<String> daily = new HashSet<>();
+
     /** @param questId the number the client knows the quest by */
     public QuestRegistration define(ScriptRegistration on, int questId) {
         on.useQuestWindow(questId);
@@ -48,16 +52,20 @@ public class Quests {
         final Quest quest = new Quest(questId, on.script().name());
         quest.register();
         ScriptManager.getInstance().addNewQuest(quest);
-        return new QuestRegistration(on, quest);
+        return new QuestRegistration(on, quest, this);
     }
 
-    /**
-     * To ask and to advance. Only the script of the quest finishes it.
-     *
-     * @param quest the script of the quest, old or new
-     */
+    /** @param quest the script of the quest, old or new */
     public QuestProgress of(Player player, Class<?> quest) {
-        return new QuestProgress(ScriptManager.getInstance().getScript(quest.getSimpleName()), player, false);
+        return progressOf(player, ScriptManager.getInstance().getScript(quest.getSimpleName()));
+    }
+
+    QuestProgress progressOf(Player player, Quest quest) {
+        return new QuestProgress(quest, player, daily.contains(quest.getName()));
+    }
+
+    void repeatDaily(Quest quest) {
+        daily.add(quest.getName());
     }
 
     /** The sound of a new step, where the quest stays at its step. */

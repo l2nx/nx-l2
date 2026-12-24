@@ -19,26 +19,39 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.WalkingManager;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
-import java.util.ArrayList;
-import java.util.List;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Hidden Truth (21)
  * @author xban1x
  */
-public class Q00021_HiddenTruth extends Quest {
+@RequiredArgsConstructor
+public final class Q00021_HiddenTruth implements Script {
     // NPCs
     private static final int INNOCENTIN = 31328;
     private static final int AGRIPEL = 31348;
@@ -62,330 +75,237 @@ public class Q00021_HiddenTruth extends Quest {
     private static final int MIN_LEVEL = 63;
     private static final String PAGE_ROUTE_NAME = "rune_ghost1b";
     private static final int MAX_PAGES = 5;
-    private static final String ROUTE_ENDED = "ROUTE_ENDED";
-    private static boolean GHOST_SPAWNED = false;
-    private final List<Npc> pages = new ArrayList<>();
+    private static final Duration STAY_OF_THE_GHOST = Duration.ofMinutes(5);
 
-    public Q00021_HiddenTruth() {
-        super(21);
-        addStartNpc(MYSTERIOUS_WIZARD);
-        addTalkId(
-                MYSTERIOUS_WIZARD,
-                TOMBSTONE,
-                GHOST_OF_VON_HELLMAN,
-                GHOST_OF_VON_HELLMANS_PAGE,
-                BROKEN_BOOKSHELF,
-                AGRIPEL,
-                BENEDICT,
-                DOMINIC,
-                INNOCENTIN);
-        addRouteFinishedId(GHOST_OF_VON_HELLMANS_PAGE);
-        addCreatureSeeId(GHOST_OF_VON_HELLMANS_PAGE);
-        registerQuestItems(CROSS_OF_EINHASAD);
+    private static final int WAKE_THE_GHOST = 1;
+    private static final int HEAR_THE_GHOST = 2;
+    private static final int FOLLOW_THE_PAGE = 3;
+    private static final int READ_THE_BOOK = 4;
+    private static final int TAKE_THE_CROSS = 5;
+    private static final int SHOW_THE_CROSS = 6;
+    private static final int RETURN_TO_INNOCENTIN = 7;
+
+    private static final Map<Integer, QuestCounter> PRIESTS = Map.of(
+            AGRIPEL, QuestCounter.named("AGRIPEL"),
+            BENEDICT, QuestCounter.named("BENEDICT"),
+            DOMINIC, QuestCounter.named("DOMINIC"));
+
+    private final ScriptState<CalledNpc> ghosts = ScriptState.of(CalledNpc.class, CalledNpc::new);
+    private final ScriptState<Pages> pages = ScriptState.of(Pages.class, Pages::new);
+    private final ScriptState<Guide> guides = ScriptState.of(Guide.class, Guide::new);
+
+    /** Those the ghost has sent out, by the player each of them leads. */
+    private static final class Pages {
+        private final Map<Integer, CalledNpc> sent = new HashMap<>();
     }
+
+    private static final class Guide {
+        private int playerId;
+        private boolean arrived;
+    }
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final Speech speech;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        // Before the quest state: the route end and the ghost despawn with no player, so a logout cancels neither.
-        switch (event) {
-            case "DESPAWN_GHOST": {
-                GHOST_SPAWNED = false;
-                npc.deleteMe();
-                return null;
-            }
-            case "DESPAWN": {
-                // The route end and the talk both start one; the page leaves at the first.
-                if (pages.remove(npc)) {
-                    npc.deleteMe();
-                }
-                return null;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 21).items(CROSS_OF_EINHASAD);
 
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "31328-02.html":
-                case "31328-03.html":
-                case "31328-04.html":
-                case "31522-01.htm":
-                case "31522-04.html":
-                case "31523-02.html":
-                case "31524-02.html":
-                case "31524-03.html":
-                case "31524-04.html":
-                case "31524-05.html":
-                case "31526-01.html":
-                case "31526-02.html":
-                case "31526-04.html":
-                case "31526-05.html":
-                case "31526-06.html":
-                case "31526-12.html":
-                case "31526-13.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "31328-05.html": {
-                    if (qs.isCond(7) && hasQuestItems(player, CROSS_OF_EINHASAD)) {
-                        giveItems(player, CROSS_OF_EINHASAD2, 1);
-                        addExpAndSp(player, 131228, 11978);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "31522-02.htm": {
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "31522-03.htm";
-                    } else {
-                        qs.startQuest();
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "31523-03.html": {
-                    if (GHOST_SPAWNED) {
-                        htmltext = "31523-04.html";
-                        playSound(player, QuestSound.SKILLSOUND_HORROR_2);
-                    } else {
-                        final Npc ghost = addSpawn(GHOST_OF_VON_HELLMAN, GHOST_LOC, false, 0);
-                        ghost.say(ChatType.GENERAL, NpcStringId.WHO_AWOKE_ME);
-                        GHOST_SPAWNED = true;
-                        startQuestTimer("DESPAWN_GHOST", 1000 * 300, ghost, null);
-                        qs.setCond(2);
-                        playSound(player, QuestSound.SKILLSOUND_HORROR_2);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "31524-06.html": {
-                    if (pages.size() < MAX_PAGES) {
-                        final Npc page = addSpawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC, false, 0);
-                        pages.add(page);
-                        page.setScriptValue(player.getObjectId());
-                        page.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.MY_MASTER_HAS_INSTRUCTED_ME_TO_BE_YOUR_GUIDE_S1,
-                                player.getName());
-                        WalkingManager.getInstance().startMoving(page, PAGE_ROUTE_NAME);
-                        qs.setCond(3);
-                        htmltext = event;
-                    } else {
-                        htmltext = "31524-06a.html";
-                    }
-                    break;
-                }
-                case "31526-03.html": {
-                    playSound(player, QuestSound.ITEMSOUND_ARMOR_CLOTH);
-                    htmltext = event;
-                    break;
-                }
-                case "31526-07.html": {
-                    qs.setCond(4);
-                    htmltext = event;
-                    break;
-                }
-                case "31526-08.html": {
-                    if (!qs.isCond(5)) {
-                        playSound(player, QuestSound.AMDSOUND_ED_CHIMES);
-                        qs.setCond(5);
-                        htmltext = event;
-                    } else {
-                        htmltext = "31526-09.html";
-                    }
-                    break;
-                }
-                case "31526-14.html": {
-                    if (qs.getCond() != 5) {
-                        return null;
-                    }
+        quest.start(MYSTERIOUS_WIZARD)
+                .offer("31522-01.htm")
+                .pages("31522-01.htm", "31522-04.html")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31522-03.htm")
+                .accept("31522-02.htm");
+        quest.talk(MYSTERIOUS_WIZARD).atAnyStep().open("31522-05.html");
 
-                    giveItems(player, CROSS_OF_EINHASAD, 1);
-                    qs.setCond(6);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+        quest.talk(TOMBSTONE).atAnyStep().open("31523-01.html");
+        quest.link(TOMBSTONE, "31523-02.html").atAnyStep().open();
+        quest.link(TOMBSTONE, "31523-03.html")
+                .atStep(WAKE_THE_GHOST, HEAR_THE_GHOST, FOLLOW_THE_PAGE)
+                .run(this::wakeTheGhost);
 
-        return htmltext;
+        quest.talk(GHOST_OF_VON_HELLMAN).atStep(HEAR_THE_GHOST).open("31524-01.html");
+        quest.link(GHOST_OF_VON_HELLMAN, "31524-02.html", "31524-03.html", "31524-04.html", "31524-05.html")
+                .atStep(HEAR_THE_GHOST)
+                .open();
+        quest.link(GHOST_OF_VON_HELLMAN, "31524-06.html").atStep(HEAR_THE_GHOST).run(this::askForAGuide);
+        quest.talk(GHOST_OF_VON_HELLMAN).atStep(FOLLOW_THE_PAGE).run(this::askForAnotherGuide);
+        quest.talk(GHOST_OF_VON_HELLMAN).atStep(READ_THE_BOOK).open("31524-07c.html");
+
+        on.npc(GHOST_OF_VON_HELLMANS_PAGE).sees(this::frighten).routeFinished(this::arrive);
+        quest.talk(GHOST_OF_VON_HELLMANS_PAGE).atStep(FOLLOW_THE_PAGE).run(this::talkToTheGuide);
+        registerTheBookshelf(quest);
+
+        PRIESTS.forEach((priest, met) -> {
+            quest.talk(priest).atStep(SHOW_THE_CROSS).run(talk -> showTheCross(talk, priest, met));
+            quest.talk(priest).atStep(RETURN_TO_INNOCENTIN).open(priest + "-03.html");
+        });
+
+        quest.talk(INNOCENTIN).atStep(RETURN_TO_INNOCENTIN).open("31328-01.html");
+        quest.link(INNOCENTIN, "31328-02.html", "31328-03.html", "31328-04.html")
+                .atStep(RETURN_TO_INNOCENTIN)
+                .open();
+        quest.link(INNOCENTIN, "31328-05.html").atStep(RETURN_TO_INNOCENTIN).run(this::reward);
+        quest.talkAfterwards(INNOCENTIN).run(this::hintAtTheNextQuest);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MYSTERIOUS_WIZARD: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = "31522-01.htm";
-                        break;
+    private void registerTheBookshelf(QuestRegistration quest) {
+        quest.talk(BROKEN_BOOKSHELF).atStep(FOLLOW_THE_PAGE).open("31526-01.html");
+        quest.link(BROKEN_BOOKSHELF, "31526-01.html", "31526-02.html")
+                .atStep(FOLLOW_THE_PAGE)
+                .open();
+        quest.link(BROKEN_BOOKSHELF, "31526-03.html").atStep(FOLLOW_THE_PAGE).run(click -> {
+            click.player().tell(QuestSound.ITEMSOUND_ARMOR_CLOTH.getEvent());
+            click.open("31526-03.html");
+        });
+        quest.link(BROKEN_BOOKSHELF, "31526-04.html", "31526-05.html", "31526-06.html")
+                .atStep(FOLLOW_THE_PAGE, READ_THE_BOOK, TAKE_THE_CROSS)
+                .open();
+        quest.link(BROKEN_BOOKSHELF, "31526-07.html")
+                .atStep(FOLLOW_THE_PAGE, READ_THE_BOOK, TAKE_THE_CROSS)
+                .run(click -> {
+                    if (click.progress().isAtStep(FOLLOW_THE_PAGE)) {
+                        click.progress().advanceQuietlyTo(READ_THE_BOOK);
                     }
-                    case State.STARTED: {
-                        htmltext = "31522-05.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case TOMBSTONE: {
-                htmltext = "31523-01.html";
-                break;
-            }
-            case GHOST_OF_VON_HELLMAN: {
-                switch (qs.getCond()) {
-                    case 2: {
-                        htmltext = "31524-01.html";
-                        break;
-                    }
-                    case 3: {
-                        if (hasPage(player)) {
-                            htmltext = "31524-07b.html";
-                        } else {
-                            if (pages.size() < MAX_PAGES) {
-                                final Npc page = addSpawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC, true, 0);
-                                pages.add(page);
-                                page.setScriptValue(player.getObjectId());
-                                WalkingManager.getInstance().startMoving(page, PAGE_ROUTE_NAME);
-                                htmltext = "31524-07.html";
-                            } else {
-                                htmltext = "31524-07a.html";
-                            }
-                        }
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "31524-07c.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case GHOST_OF_VON_HELLMANS_PAGE: {
-                if (qs.isCond(3) && (npc.getScriptValue() == player.getObjectId())) {
-                    if (npc.getVariables().getBoolean(ROUTE_ENDED, false)) {
-                        htmltext = "31525-02.html";
-                        startQuestTimer("DESPAWN", 3000, npc, player);
-                    } else {
-                        htmltext = "31525-01.html";
-                    }
-                }
-                break;
-            }
-            case BROKEN_BOOKSHELF: {
-                switch (qs.getCond()) {
-                    case 3: {
-                        htmltext = "31526-01.html";
-                        break;
-                    }
-                    case 4: {
-                        qs.setCond(5);
-                        playSound(player, QuestSound.AMDSOUND_ED_CHIMES);
-                        htmltext = "31526-10.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "31526-11.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "31526-15.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case AGRIPEL: {
-                if (hasQuestItems(player, CROSS_OF_EINHASAD) && qs.isCond(6)) {
-                    qs.set("AGRIPEL", "1");
-                    if ((qs.getInt("AGRIPEL") == 1) && (qs.getInt("DOMINIC") == 1) && (qs.getInt("BENEDICT") == 1)) {
-                        htmltext = "31348-03.html";
-                        qs.setCond(7);
-                    } else if ((qs.getInt("DOMINIC") == 1) || (qs.getInt("BENEDICT") == 1)) {
-                        htmltext = "31348-02.html";
-                    } else {
-                        htmltext = "31348-01.html";
-                    }
-                } else if (qs.isCond(7)) {
-                    htmltext = "31348-03.html";
-                }
-                break;
-            }
-
-            case BENEDICT: {
-                if (hasQuestItems(player, CROSS_OF_EINHASAD) && qs.isCond(6)) {
-                    qs.set("BENEDICT", "1");
-                    if ((qs.getInt("AGRIPEL") == 1) && (qs.getInt("DOMINIC") == 1) && (qs.getInt("BENEDICT") == 1)) {
-                        htmltext = "31349-03.html";
-                        qs.setCond(7);
-                    } else if ((qs.getInt("AGRIPEL") == 1) || (qs.getInt("DOMINIC") == 1)) {
-                        htmltext = "31349-02.html";
-                    } else {
-                        htmltext = "31349-01.html";
-                    }
-                } else if (qs.isCond(7)) {
-                    htmltext = "31349-03.html";
-                }
-                break;
-            }
-            case DOMINIC: {
-                if (hasQuestItems(player, CROSS_OF_EINHASAD) && qs.isCond(6)) {
-                    qs.set("DOMINIC", "1");
-                    if ((qs.getInt("AGRIPEL") == 1) && (qs.getInt("DOMINIC") == 1) && (qs.getInt("BENEDICT") == 1)) {
-                        htmltext = "31350-03.html";
-                        qs.setCond(7);
-                    } else if ((qs.getInt("AGRIPEL") == 1) || (qs.getInt("BENEDICT") == 1)) {
-                        htmltext = "31350-02.html";
-                    } else {
-                        htmltext = "31350-01.html";
-                    }
-                } else if (qs.isCond(7)) {
-                    htmltext = "31350-03.html";
-                }
-                break;
-            }
-            case INNOCENTIN: {
-                if (qs.isCond(7) && hasQuestItems(player, CROSS_OF_EINHASAD)) {
-                    htmltext = "31328-01.html";
-                } else if (qs.isCompleted()) {
-                    qs = player.getQuestState(Q00022_TragedyInVonHellmannForest.class.getSimpleName());
-                    if (qs == null) {
-                        htmltext = "31328-06.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+                    click.open("31526-07.html");
+                });
+        quest.link(BROKEN_BOOKSHELF, "31526-08.html")
+                .atStep(READ_THE_BOOK, TAKE_THE_CROSS)
+                .run(click -> click.open(
+                        ringTheChimes(click.player(), click.progress()) ? "31526-08.html" : "31526-09.html"));
+        quest.talk(BROKEN_BOOKSHELF).atStep(READ_THE_BOOK).run(talk -> {
+            ringTheChimes(talk.player(), talk.progress());
+            talk.open("31526-10.html");
+        });
+        quest.talk(BROKEN_BOOKSHELF).atStep(TAKE_THE_CROSS).open("31526-11.html");
+        quest.link(BROKEN_BOOKSHELF, "31526-12.html", "31526-13.html")
+                .atStep(TAKE_THE_CROSS)
+                .open();
+        quest.link(BROKEN_BOOKSHELF, "31526-14.html").atStep(TAKE_THE_CROSS).run(click -> {
+            items.give(click.player(), CROSS_OF_EINHASAD, 1);
+            click.progress().advanceQuietlyTo(SHOW_THE_CROSS);
+            click.open("31526-14.html");
+        });
+        quest.talk(BROKEN_BOOKSHELF).atStep(SHOW_THE_CROSS).open("31526-15.html");
     }
 
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (creature.isPlayer()) {
-            playSound(creature.asPlayer(), QuestSound.HORROR_01);
+    private void wakeTheGhost(QuestClick click) {
+        final CalledNpc called = ghosts.of(click.npc());
+        click.player().tell(QuestSound.SKILLSOUND_HORROR_2.getEvent());
+        if (called.isThere()) {
+            click.open("31523-04.html");
+            return;
+        }
+
+        final Npc ghost = spawns.spawn(GHOST_OF_VON_HELLMAN, GHOST_LOC);
+        called.set(ghost, click.player());
+        timers.with(ghost).after(STAY_OF_THE_GHOST, () -> spawns.despawn(ghost));
+        speech.say(ghost, NpcStringId.WHO_AWOKE_ME);
+        if (click.progress().isAtStep(WAKE_THE_GHOST)) {
+            click.progress().advanceQuietlyTo(HEAR_THE_GHOST);
+        }
+        click.open("31523-03.html");
+    }
+
+    private void askForAGuide(QuestClick click) {
+        if (sendAGuide(click.npc(), click.player())) {
+            click.progress().advanceQuietlyTo(FOLLOW_THE_PAGE);
+            click.open("31524-06.html");
+        } else {
+            click.open("31524-06a.html");
         }
     }
 
-    @Override
-    public void onRouteFinished(Npc npc) {
-        npc.getVariables().set(ROUTE_ENDED, true);
-        startQuestTimer("DESPAWN", 15000, npc, null);
+    private void askForAnotherGuide(QuestTalk talk) {
+        final CalledNpc page = pages.of(talk.npc()).sent.get(talk.player().getObjectId());
+        if ((page != null) && page.isThere()) {
+            talk.open("31524-07b.html");
+        } else {
+            talk.open(sendAGuide(talk.npc(), talk.player()) ? "31524-07.html" : "31524-07a.html");
+        }
     }
 
-    private boolean hasPage(Player player) {
-        for (Npc page : pages) {
-            if (page.getScriptValue() == player.getObjectId()) {
-                return true;
-            }
+    private boolean sendAGuide(Npc ghost, Player player) {
+        final Map<Integer, CalledNpc> sent = pages.of(ghost).sent;
+        sent.values().removeIf(page -> !page.isThere());
+        if (sent.size() >= MAX_PAGES) {
+            return false;
         }
 
-        return false;
+        final Npc page = spawns.spawn(GHOST_OF_VON_HELLMANS_PAGE, PAGE_LOC);
+        guides.of(page).playerId = player.getObjectId();
+        final CalledNpc called = new CalledNpc();
+        called.set(page, player);
+        sent.put(player.getObjectId(), called);
+        speech.say(page, NpcStringId.MY_MASTER_HAS_INSTRUCTED_ME_TO_BE_YOUR_GUIDE_S1, player.getName());
+        movements.walkRoute(page, PAGE_ROUTE_NAME);
+        return true;
+    }
+
+    private void frighten(Sight sight) {
+        if (sight.seen().isPlayer()) {
+            sight.seen().asPlayer().tell(QuestSound.HORROR_01.getEvent());
+        }
+    }
+
+    private void arrive(Npc page) {
+        guides.of(page).arrived = true;
+        timers.with(page).after(Duration.ofSeconds(15), () -> spawns.despawn(page));
+    }
+
+    private void talkToTheGuide(QuestTalk talk) {
+        final Npc page = talk.npc();
+        final Guide guide = guides.of(page);
+        if (guide.playerId != talk.player().getObjectId()) {
+            talk.openNothingHere();
+        } else if (guide.arrived) {
+            timers.with(page).after(Duration.ofSeconds(3), () -> spawns.despawn(page));
+            talk.open("31525-02.html");
+        } else {
+            talk.open("31525-01.html");
+        }
+    }
+
+    /** @return {@code false} when they have rung for the player already */
+    private static boolean ringTheChimes(Player player, QuestProgress progress) {
+        if (progress.isAtStep(TAKE_THE_CROSS)) {
+            return false;
+        }
+
+        player.tell(QuestSound.AMDSOUND_ED_CHIMES.getEvent());
+        progress.advanceQuietlyTo(TAKE_THE_CROSS);
+        return true;
+    }
+
+    private void showTheCross(QuestTalk talk, int priest, QuestCounter met) {
+        talk.progress().set(met, 1);
+        final int seenBy =
+                PRIESTS.values().stream().mapToInt(talk.progress()::get).sum();
+        if (seenBy == PRIESTS.size()) {
+            talk.progress().advanceQuietlyTo(RETURN_TO_INNOCENTIN);
+        }
+        talk.open(priest + "-0" + seenBy + ".html");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), CROSS_OF_EINHASAD)) {
+            items.give(click.player(), CROSS_OF_EINHASAD2, 1);
+            quests.rewardExperience(click.player(), 131228, 11978);
+            click.progress().finish();
+            click.open("31328-05.html");
+        }
+    }
+
+    private void hintAtTheNextQuest(QuestTalk talk) {
+        final QuestProgress next = quests.of(talk.player(), Q00022_TragedyInVonHellmannForest.class);
+        if (next.isStarted() || next.isCompleted()) {
+            talk.openNothingHere();
+        } else {
+            talk.open("31328-06.html");
+        }
     }
 }

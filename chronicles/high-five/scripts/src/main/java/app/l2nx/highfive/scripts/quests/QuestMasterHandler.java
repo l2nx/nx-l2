@@ -51,7 +51,6 @@ import app.l2nx.highfive.scripts.quests.Q00017_LightAndDarkness.Q00017_LightAndD
 import app.l2nx.highfive.scripts.quests.Q00018_MeetingWithTheGoldenRam.Q00018_MeetingWithTheGoldenRam;
 import app.l2nx.highfive.scripts.quests.Q00019_GoToThePastureland.Q00019_GoToThePastureland;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
-import app.l2nx.highfive.scripts.quests.Q00021_HiddenTruth.Q00021_HiddenTruth;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
 import app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart.Q00023_LidiasHeart;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
@@ -378,7 +377,6 @@ import app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotSt
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand.Q00455_WingsOfSand;
 import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
-import app.l2nx.highfive.scripts.quests.Q00457_LostAndFound.Q00457_LostAndFound;
 import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
 import app.l2nx.highfive.scripts.quests.Q00461_RumbleInTheBase.Q00461_RumbleInTheBase;
 import app.l2nx.highfive.scripts.quests.Q00463_IMustBeaGenius.Q00463_IMustBeaGenius;
@@ -544,7 +542,6 @@ public class QuestMasterHandler {
         Q00018_MeetingWithTheGoldenRam.class,
         Q00019_GoToThePastureland.class,
         Q00020_BringUpWithLove.class,
-        Q00021_HiddenTruth.class,
         Q00022_TragedyInVonHellmannForest.class,
         Q00023_LidiasHeart.class,
         Q00024_InhabitantsOfTheForestOfTheDead.class,
@@ -881,7 +878,6 @@ public class QuestMasterHandler {
         Q00454_CompletelyLost.class,
         Q00455_WingsOfSand.class,
         Q00456_DontKnowDontCare.class,
-        Q00457_LostAndFound.class,
         Q00458_PerfectForm.class,
         Q00461_RumbleInTheBase.class,
         Q00463_IMustBeaGenius.class,
