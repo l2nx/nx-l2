@@ -154,7 +154,10 @@ class CrashRunTest {
     private static final Round CASTLE_ENDS =
             Round.builder().name("castle-ends").goodsOnlySold(true).build();
 
-    /** A lord deals with the chamberlain of its castle and a grower with its manor, and a kill in the middle of it. */
+    /**
+     * A lord deals with the chamberlain of its castle, a grower with its manor, and somebody asks for the badges for a war
+     * that is over. The kill comes in the middle of it.
+     */
     private static final Round CASTLE_LORD =
             Round.builder().name("castle-lord").goodsOnlySold(true).build();
 
@@ -620,6 +623,12 @@ class CrashRunTest {
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
                 leave(client);
             }
+            final BadgeClient fighter = enterFighter(loop);
+            askForTheBadges(loop, fighter);
+            leave(fighter);
+            await(
+                    "no points left once the badges are given",
+                    () -> count(connection, "SELECT count(*) FROM game.character_territory_points") == 0);
         }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
@@ -685,7 +694,8 @@ class CrashRunTest {
                 EnchantClient.NAME,
                 SmithClient.NAME,
                 LordClient.NAME,
-                GrowerClient.NAME));
+                GrowerClient.NAME,
+                BadgeClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -755,6 +765,8 @@ class CrashRunTest {
         castle = new LordScenes(loop, connection, random.split());
         castle.store();
         CommitStream.mark(connection, StreamMark.LORD_STORED);
+        connection.commit();
+        BadgeClient.store(connection);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -989,6 +1001,9 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'"
                         .formatted(LordScenes.PLACE_OF_THE_GROWER, GrowerClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1063,8 +1078,13 @@ class CrashRunTest {
 
     private void playLord(Connection connection, EventLoop loop) throws Exception {
         castle.enter(protocol(servers.loginPort(), servers.serverId()));
+        final BadgeClient fighter = enterFighter(loop);
         castle.play();
+        askForTheBadges(loop, fighter);
+        // Whether they are stored before the kill is up to the seed; the fighter asks again after it.
+        TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
+        assertThat(fighter.stopped()).as("%s was thrown out", BadgeClient.NAME).isNotDone();
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
         final HeldCastle stored = castle.stored();
@@ -1080,6 +1100,20 @@ class CrashRunTest {
         assertThat(stored.gates()).as("gates the lord has paid for").isNotEmpty();
         assertThat(stored.functions()).as("functions the lord has paid for").isNotEmpty();
         assertLawsAndNoErrors(connection, CASTLE_LORD);
+    }
+
+    private BadgeClient enterFighter(EventLoop loop) throws Exception {
+        final BadgeClient fighter = new BadgeClient(loop, random.split());
+        fighter.enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        return fighter;
+    }
+
+    private static void askForTheBadges(EventLoop loop, BadgeClient fighter) throws Exception {
+        loop.submit(fighter::play).sync();
+        await(
+                "an answer about the badges",
+                () -> loop.submit(fighter::isAnswered).get());
     }
 
     private void assertLawsAndNoErrors(Connection connection, Round round) throws Exception {
@@ -3316,12 +3350,13 @@ class CrashRunTest {
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
         final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALLS, HallScenes.LEASE);
         final LordLaws ruling = new LordLaws(LordScenes.NAMES, LordScenes.CASTLE);
+        final BadgeLaws badges = new BadgeLaws();
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(
-                    ruling.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))));
+            laws.accept(badges.accept(ruling.accept(
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3381,6 +3416,11 @@ class CrashRunTest {
                 "{} gates and functions of the castle are paid for, {} periods of its manor have begun",
                 ruling.purchases(),
                 ruling.periods());
+        assertThat(badges.hasBegun())
+                .as("the laws of the badges know the beginning")
+                .isTrue();
+        assertThat(badges.violation()).as("the laws of the badges").isEmpty();
+        log.info("The badges for the war were given in {} commits", badges.payments());
         return laws;
     }
 
