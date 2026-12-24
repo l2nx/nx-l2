@@ -294,20 +294,14 @@ public class CaptchaManager {
                 punishmentWindow(player);
                 QuestSound soundForTeleport = QuestSound.ITEMSOUND_QUEST_GIVEUP;
                 player.tell(soundForTeleport.getEvent());
-                GmListTable.getInstance()
-                        .getAllGms(true)
-                        .forEach(gm -> ChatService.notice(
-                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been teleported."));
+                tellTheGameMasters(player.getName() + " has been teleported.");
                 log.warn("{}[TELEPORT] Wrong Captcha maybe boting?", player);
                 break;
             }
             case 1: {
                 if (player.isOnline()) {
                     Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
-                    GmListTable.getInstance()
-                            .getAllGms(true)
-                            .forEach(gm -> ChatService.notice(
-                                    gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been kicked."));
+                    tellTheGameMasters(player.getName() + " has been kicked.");
                     log.warn("{}[KICK] Wrong Captcha maybe boting?", player);
                     return;
                 }
@@ -317,25 +311,23 @@ public class CaptchaManager {
                 applyJailPunishment(player);
                 QuestSound soundForJail = QuestSound.ETCSOUND_ELROKI_SONG_FULL;
                 player.tell(soundForJail.getEvent());
-                GmListTable.getInstance()
-                        .getAllGms(true)
-                        .forEach(gm -> ChatService.notice(
-                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been jailed."));
+                tellTheGameMasters(player.getName() + " has been jailed.");
                 log.warn("{}[JAIL] Wrong Captcha maybe boting?", player);
                 break;
             }
             case 3: {
                 changeAccessLevel(player);
-                GmListTable.getInstance()
-                        .getAllGms(true)
-                        .forEach(gm -> ChatService.notice(
-                                gm, ChatType.ALLIANCE, "Punishment", player.getName() + " has been banned."));
+                tellTheGameMasters(player.getName() + " has been banned.");
                 log.warn("{}[BAN] Wrong Captcha maybe boting?", player);
                 break;
             }
         }
 
         player.tell(ServerText.CAPTCHA_FAILED);
+    }
+
+    private static void tellTheGameMasters(String text) {
+        ChatService.notice(GmListTable.getInstance().getAllGms(true), ChatType.ALLIANCE, "Punishment", text);
     }
 
     private void applyJailPunishment(Player player) {
