@@ -5,12 +5,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Warpgate;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -18,64 +13,91 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenersContainer;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
+@ResourceLock(WorldLoopExtension.LOCK)
 class WarpgateTest {
     private static final int HELLBOUND = 40_101;
 
-    private final Warpgate warpgate = mock(Warpgate.class, CALLS_REAL_METHODS);
-    private final Player player = mock(Player.class);
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
+    private final Movements movements = mock(Movements.class);
     private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final ScriptZone hellbound = mock(ScriptZone.class);
+    private final ListenersContainer listeners = new ListenersContainer();
     private MockedStatic<ZoneManager> zones;
+    private ScriptPlay play;
+    private Player stranger;
 
     @BeforeEach
     void aStrangerToHellbound() {
         final ZoneManager manager = mock(ZoneManager.class);
         when(manager.getZoneById(HELLBOUND)).thenReturn(hellbound);
+        when(hellbound.addListener(any())).thenAnswer(call -> listeners.addListener(call.getArgument(0)));
         zones = mockStatic(ZoneManager.class);
         zones.when(ZoneManager::getInstance).thenReturn(manager);
-        when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
-        doNothing().when(warpgate).startQuestTimer(anyString(), anyLong(), any(), any());
+        play = new ScriptPlay(new Warpgate(new Quests(), mock(Items.class), ScriptPlay.timers(), movements));
+        stranger = play.player();
+        WorldLoopExtension.runInPass(() -> Lives.begin(stranger));
     }
 
     @AfterEach
     void closeStatics() {
+        play.close();
         ships.close();
         zones.close();
     }
 
     /** Who goes overboard is still in the zone, and nothing tells the script: it asks again until one or the other ends. */
-    @ParameterizedTest(name = "in the zone {0}, on board {1}, the ferry is there {2}: taken away {3}, asked again {4}")
+    @ParameterizedTest(
+            name = "in the zone {0}, on board {1}, the ferry is there {2}: sent back {3}, and a second later {4}")
     @CsvSource({
-        "true, false, false, true, false",
+        "true, false, false, true, true",
         "true, true, true, false, true",
-        "true, true, false, true, false",
+        "true, true, false, true, true",
         "false, false, false, false, false",
         "false, true, true, false, false"
     })
-    void stranger_shouldBeTakenAway_onceItIsOnNoFerry(
-            boolean inside, boolean aboard, boolean ferryIsThere, boolean takenAway, boolean askedAgain) {
-        warpgate.onEnterZone(player, hellbound);
+    void stranger_shouldBeSentBack_onceItIsOnNoFerry(
+            boolean inside, boolean aboard, boolean ferryIsThere, boolean sentBack, boolean lateron) {
         final Vehicle ferry = mock(Vehicle.class);
-        when(hellbound.isCharacterInZone(player)).thenReturn(inside);
-        ships.when(() -> Vehicle.isAboard(player)).thenReturn(aboard);
-        ships.when(() -> Vehicle.of(player)).thenReturn(ferry);
-        when(ferry.isWith(player)).thenReturn(ferryIsThere);
+        when(hellbound.isCharacterInZone(stranger)).thenReturn(inside);
+        ships.when(() -> Vehicle.isAboard(stranger)).thenReturn(aboard);
+        ships.when(() -> Vehicle.of(stranger)).thenReturn(ferry);
+        when(ferry.isWith(stranger)).thenReturn(ferryIsThere);
+        final ZoneType zone = hellbound;
+        WorldLoopExtension.runInPass(() -> listeners
+                .getListeners(EventType.ON_CREATURE_ZONE_ENTER)
+                .forEach(listener -> listener.executeEvent(new OnCreatureZoneEnter(stranger, zone), null)));
 
-        warpgate.onEvent("TELEPORT", null, player);
+        play.pass(Duration.ofSeconds(1));
+        verify(movements, sentBack ? times(1) : never()).teleportNear(eq(stranger), any());
 
-        verify(player, takenAway ? times(1) : never()).teleToLocation(any(Location.class), anyBoolean());
-        verify(warpgate, times(askedAgain ? 2 : 1)).startQuestTimer(eq("TELEPORT"), eq(1_000L), eq(null), eq(player));
+        // Overboard.
+        ships.when(() -> Vehicle.isAboard(stranger)).thenReturn(false);
+        play.pass(Duration.ofSeconds(1));
+        verify(movements, lateron ? times(1) : never()).teleportNear(eq(stranger), any());
     }
 }
