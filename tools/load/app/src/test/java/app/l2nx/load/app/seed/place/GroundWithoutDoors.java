@@ -37,7 +37,6 @@ final class GroundWithoutDoors {
                 .mediumWeight(2)
                 .highWeight(3)
                 .diagonalWeight(0.707f)
-                .advancedDiagonalStrategy(true)
                 .maxPostfilterPasses(3)
                 .build();
         return new ClassicGeoEngine(Geodata.load(geodata), NO_DOORS, settings);

@@ -56,7 +56,6 @@ public class GeoEngineConfig {
                 .mediumWeight(config.getFloat("MediumWeight", 2))
                 .highWeight(config.getFloat("HighWeight", 3))
                 .diagonalWeight(config.getFloat("DiagonalWeight", 0.707f))
-                .advancedDiagonalStrategy(config.getBoolean("AdvancedDiagonalStrategy", true))
                 .maxPostfilterPasses(config.getInt("MaxPostfilterPasses", 3))
                 .build();
     }

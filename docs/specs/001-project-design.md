@@ -421,6 +421,10 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     around a closed one. A player and a summon also look at the step they are about to take, so a door that closes before
     them stops them, on a path as well. Cut off by a door a summon ends its attack and goes back to its owner. Other
     walks do not ask: a monster on its way home would wait at the door for ever.
+  - **A search steps to all eight sides** ([#829](https://github.com/l2nx/nx-l2/issues/829)), across a corner only where a walk may: both cells beside the step let it by. Its guess of the
+    way that is left takes the cheapest step there is, so the way it finds is the cheapest one. It stepped to four sides and guessed for eight before, looked at too many cells and gave up on goals that
+    can be reached: of 3,041 clicks with something in between, around castles and hunting places, it found a way for 1,168 and now for 1,910. Rejected: four sides with the right guess, 1,797 ways, but
+    4 % longer than before on average and one in four by more than 5 %, since of many equally cheap ways it takes one with a right angle.
   - Any other walk without a path (home, a route, a script) goes straight to its end, so nothing waits for it forever.
   - It replaces a grid of searches every 500 units around the target. Measured on all 207 tiles, 2,554 pursuits without a
     path: 13.6 searches a pursuit on average and up to 37 became one; the longest took 165 ms of the world loop and takes
