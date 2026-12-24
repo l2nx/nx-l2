@@ -150,7 +150,7 @@ class FlagWarTest {
     private FlagWar warOf(War war, int... clanIds) {
         return WorldLoopExtension.callInPass(() -> {
             final FlagWar siege = war.made.get();
-            ReflectionTestUtils.setField(siege, "guards", List.of());
+            ReflectionTestUtils.setField(siege.siege(), "guards", List.of());
             for (int clanId : clanIds) {
                 exists(clanId);
                 siege.addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
@@ -196,7 +196,7 @@ class FlagWarTest {
         verify(hall).setOwner(known.get(THIRD));
         assertThat(field).isEmpty();
         assertThat(status).isEqualTo(SiegeStatus.REGISTERING);
-        verify(inside).banishNonParticipants(siege);
+        verify(inside).banishNonParticipants(siege.siege());
     }
 
     @ParameterizedTest(name = "{0}: the owner stands at the end: {1}")

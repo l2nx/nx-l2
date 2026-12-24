@@ -36,7 +36,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -142,8 +142,7 @@ public class CHSiegeManager {
                     .attackers(attackers.getOrDefault(id, List.of()))
                     .flagWarAttackers(flagWarAttackers.getOrDefault(id, List.of()))
                     .flagWarMembers(flagWarMembers.getOrDefault(id, List.of()))
-                    .rainbowSpringsAttackers(
-                            id == ClanHallSiegeEngine.RAINBOW_SPRINGS ? rainbowSpringsAttackers : List.of())
+                    .rainbowSpringsAttackers(id == ClanHallSiege.RAINBOW_SPRINGS ? rainbowSpringsAttackers : List.of())
                     .build();
             final StatSet set = new StatSet();
             set.set("id", id);
@@ -212,7 +211,7 @@ public class CHSiegeManager {
                         () -> flagWarMemberRows(id),
                         FlagWarAttackerMember::id,
                         () -> flagWarMemberRepository.findAllByClanHallId(id))));
-        if (id == ClanHallSiegeEngine.RAINBOW_SPRINGS) {
+        if (id == ClanHallSiege.RAINBOW_SPRINGS) {
             parts.add(part(
                     "rainbow_springs_attackers",
                     rows.rainbowSpringsAttackers(),
@@ -231,24 +230,24 @@ public class CHSiegeManager {
 
     /** What the hall's siege engine holds; a hall without one keeps the rows the load read. */
     private <R> List<R> current(
-            int clanHallId, Function<StoredSiegableHall, List<R>> loaded, Function<ClanHallSiegeEngine, List<R>> held) {
-        final ClanHallSiegeEngine siege = conquerableHalls.get(clanHallId).getSiege();
+            int clanHallId, Function<StoredSiegableHall, List<R>> loaded, Function<ClanHallSiege<?>, List<R>> held) {
+        final ClanHallSiege<?> siege = conquerableHalls.get(clanHallId).getSiege();
         return siege == null ? loaded.apply(stored.get(clanHallId)) : held.apply(siege);
     }
 
     private List<ClanHallSiegeAttacker> attackerRows(int clanHallId) {
-        return current(clanHallId, StoredSiegableHall::attackers, ClanHallSiegeEngine::attackerRows);
+        return current(clanHallId, StoredSiegableHall::attackers, ClanHallSiege::attackerRows);
     }
 
     private List<FlagWarAttackerMember> flagWarMemberRows(int clanHallId) {
-        return current(clanHallId, StoredSiegableHall::flagWarMembers, ClanHallSiegeEngine::flagWarMemberRows);
+        return current(clanHallId, StoredSiegableHall::flagWarMembers, ClanHallSiege::flagWarMemberRows);
     }
 
     private List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
         return current(
-                ClanHallSiegeEngine.RAINBOW_SPRINGS,
+                ClanHallSiege.RAINBOW_SPRINGS,
                 StoredSiegableHall::rainbowSpringsAttackers,
-                ClanHallSiegeEngine::rainbowSpringsAttackerRows);
+                ClanHallSiege::rainbowSpringsAttackerRows);
     }
 
     public Map<Integer, SiegableHall> getConquerableHalls() {
@@ -279,7 +278,7 @@ public class CHSiegeManager {
         return null;
     }
 
-    public ClanHallSiegeEngine getSiege(Creature creature) {
+    public ClanHallSiege<?> getSiege(Creature creature) {
         WorldPartition.assertOwner();
         final SiegableHall hall = getNearbyClanHall(creature);
         return hall == null ? null : hall.getSiege();
@@ -347,7 +346,7 @@ public class CHSiegeManager {
 
     public List<FlagWarAttacker> findFlagWarAttackers(int clanHallId) {
         WorldPartition.assertOwner();
-        return current(clanHallId, StoredSiegableHall::flagWarAttackers, ClanHallSiegeEngine::flagWarAttackerRows);
+        return current(clanHallId, StoredSiegableHall::flagWarAttackers, ClanHallSiege::flagWarAttackerRows);
     }
 
     /** @return the handles of the members the clan sends into the hall's flag war */
