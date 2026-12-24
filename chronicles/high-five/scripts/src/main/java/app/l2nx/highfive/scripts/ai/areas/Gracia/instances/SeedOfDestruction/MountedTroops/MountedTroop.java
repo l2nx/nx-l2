@@ -1,0 +1,309 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Copyright (c) 2013 L2jMobius
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+ * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops;
+
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.mechanics.script.InstanceScript;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.reflection.EntryRefusals;
+import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
+import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.util.PolygonTerritory;
+import java.util.List;
+
+/**
+ * One of the four battles against a mounted troop in the Seed of Destruction: they differ in who stands in the halls.
+ * @author Lomka, Mobius
+ */
+public abstract class MountedTroop extends InstanceScript {
+    protected static final int COMMANDER = 18783;
+    protected static final int BATALION_COMMANDER = 18784;
+    protected static final int WHITE_DRAGON_LEADER = 18785;
+    protected static final int INFANTRY = 18786;
+    protected static final int MAGIC_LEADER = 18787;
+    protected static final int MAGICIAN = 18788;
+    protected static final int MAGIC_SOLDIER = 18789;
+    protected static final int HEALER = 18790;
+
+    private static final int MAX_PLAYERS = 9;
+    private static final int MIN_LEVEL = 75;
+    private static final int EDRIC = 32527;
+
+    private static final int REMNANT_MACHINE = 18703;
+    private static final int SEED_CONTROLLER = 32602;
+
+    private static final int[] DOORS = {12240001, 12240002};
+
+    private static final Location ENTER_TELEPORT_LOC = new Location(-242754, 219982, -10011);
+    private static final Location DOORMAN_SPAWN_LOC = new Location(-239504, 219984, -10112, 32767);
+    private static final Location REMNANT_MACHINE_LOC = new Location(-238320, 219983, -10112, 0);
+
+    private static final PolygonTerritory hallZone1 = new PolygonTerritory(1);
+    private static final PolygonTerritory hallZone2 = new PolygonTerritory(2);
+
+    // @formatter:off
+    private static final int[][] HALL_ZONE_1_COORDINATES = {
+        {-240766, 219168, -10178, -9978},
+        {-240755, 220795, -10178, -9978},
+        {-240667, 220889, -10178, -9978},
+        {-239595, 220886, -10178, -9978},
+        {-239487, 220765, -10178, -9978},
+        {-239490, 219170, -10178, -9978},
+        {-239583, 219059, -10178, -9978},
+        {-240665, 219065, -10178, -9978},
+    };
+
+    private static final int[][] HALL_ZONE_2_COORDINATES = {
+        {-238353, 219165, -10175, -9975},
+        {-238340, 220788, -10175, -9975},
+        {-238431, 220888, -10175, -9975},
+        {-238933, 220890, -10175, -9975},
+        {-239027, 220789, -10175, -9975},
+        {-239034, 219195, -10175, -9975},
+        {-238924, 219067, -10175, -9975},
+        {-238445, 219065, -10175, -9975},
+    };
+    // @formatter:on
+
+    static {
+        for (int[] coord : HALL_ZONE_1_COORDINATES) {
+            hallZone1.add(coord[0], coord[1], coord[2], coord[3], 0);
+        }
+
+        for (int[] coord : HALL_ZONE_2_COORDINATES) {
+            hallZone2.add(coord[0], coord[1], coord[2], coord[3], 0);
+        }
+    }
+
+    /** So many of one NPC in a hall. */
+    protected record Group(int npcId, int count) {}
+
+    protected MountedTroop() {
+        addStartNpc(EDRIC);
+        addTalkId(EDRIC);
+        addKillId(doorman(), REMNANT_MACHINE);
+    }
+
+    protected abstract int template();
+
+    /** Which of the four it is for the quest Defeating Dragonkin Remnants, and so for its reward. */
+    protected abstract int difficulty();
+
+    /** Its death opens the way to the second hall. */
+    protected abstract int doorman();
+
+    protected abstract List<Group> firstHall();
+
+    protected abstract List<Group> secondHall();
+
+    @Override
+    public String onEvent(String event, Npc npc, Player player) {
+        switch (event) {
+            case "enter": {
+                if ((npc.getId() == EDRIC) && checkConditions(player)) {
+                    // It moves the whole party and then locks the template for everybody inside.
+                    enterInstance(player, template());
+                    return "32527-entrance.html";
+                }
+                break;
+            }
+            case "DOORMAN_KILLED": {
+                openDoor(DOORS[0], npc.getInstanceId());
+                openDoor(DOORS[1], npc.getInstanceId());
+                break;
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    protected boolean checkConditions(Player player) {
+        final Party party = player.getParty();
+        if (party == null) {
+            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
+            return false;
+        }
+
+        if (party.getLeader() != player) {
+            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+            return false;
+        }
+
+        if (party.getMemberCount() > MAX_PLAYERS) {
+            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
+            return false;
+        }
+
+        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+            party.collectMembers(members);
+            for (Player partyMember : members) {
+                if (partyMember.getLevel() < MIN_LEVEL) {
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    EntryRefusals.tell(player, party, sm.build());
+                    return false;
+                }
+
+                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
+                    final MessageShownBuilder sm = MessageShown.builder(
+                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    EntryRefusals.tell(player, party, sm.build());
+                    return false;
+                }
+
+                if (ClockBridge.wallMillis() < Reentries.lockedUntil(partyMember, template())) {
+                    final HtmlDialog packet = new HtmlDialog();
+                    packet.setHtml(getHtm(player, "32527-instance-lock.html"));
+                    player.showHtml(packet);
+
+                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
+                    sm.player(partyMember.getAppearance().getVisibleName());
+                    EntryRefusals.tell(player, party, sm.build());
+                    return false;
+                }
+
+                if (partyMember.isFlyingMounted()) {
+                    partyMember.tell(MessageKey.YOU_CANNOT_ENTER_A_SEED_WHILE_IN_A_FLYING_TRANSFORMATION_STATE);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    @Override
+    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
+        world.addAllowed(player);
+        if (firstEntrance) {
+            final Party party = player.getParty();
+            final Attackable doorMan =
+                    (Attackable) addSpawn(doorman(), DOORMAN_SPAWN_LOC, false, 0, false, world.getInstanceId());
+            doorMan.setRandomWalking(true);
+            world.setParameter("doorMan", doorMan);
+
+            final Attackable remnantMachine =
+                    (Attackable) addSpawn(REMNANT_MACHINE, REMNANT_MACHINE_LOC, false, 0, false, world.getInstanceId());
+            remnantMachine.disableCoreAI(true);
+            remnantMachine.setImmobilized(true);
+            world.setParameter("remnantMachine", remnantMachine);
+
+            fill(hallZone1, firstHall(), world.getInstanceId());
+            fill(hallZone2, secondHall(), world.getInstanceId());
+
+            // Spawn temporary teleporter.
+            addSpawn(SEED_CONTROLLER, ENTER_TELEPORT_LOC, false, 0, false, world.getInstanceId());
+            closeDoor(DOORS[0], world.getInstanceId());
+            closeDoor(DOORS[1], world.getInstanceId());
+
+            if (party != null) {
+                try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
+                    party.collectMembers(groupMembers);
+                    for (Player players : groupMembers) {
+                        final QuestState qs =
+                                players.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
+                        if (qs != null) {
+                            qs.set("difficulty", difficulty());
+                            qs.setMemoState(2);
+                            qs.set("members", party.getMemberCount());
+                            world.addAllowed(players);
+                            teleportPlayer(players, ENTER_TELEPORT_LOC, world.getInstanceId(), true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void fill(PolygonTerritory hall, List<Group> groups, int instanceId) {
+        for (Group group : groups) {
+            for (int i = 0; i < group.count(); i++) {
+                final Location location = hall.getRandomPoint();
+                location.setHeading(getRandom(65536));
+                ((Attackable) addSpawn(group.npcId(), location, false, 0, false, instanceId)).setRandomWalking(true);
+            }
+        }
+    }
+
+    @Override
+    public void onKill(Npc npc, Player killer, boolean isSummon) {
+        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
+        if (world == null) {
+            return;
+        }
+
+        final Attackable doorMan = world.getParameters().getObject("doorMan", Attackable.class);
+        if (npc == doorMan) {
+            startQuestTimer("DOORMAN_KILLED", 2000, npc, null);
+        }
+
+        if (npc.getId() == REMNANT_MACHINE) {
+            for (Monster monster : world.getAliveNpcs(Monster.class)) {
+                monster.deleteMe();
+            }
+
+            final Party party = killer.getParty();
+            if (party != null) {
+                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
+                    party.collectMembers(members);
+                    for (Player member : members) {
+                        final QuestState qs =
+                                member.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
+                        if ((qs != null) && (member.getInstanceId() == world.getInstanceId())) {
+                            qs.setMemoState(3);
+                        }
+                    }
+                }
+            }
+
+            final Instance instance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
+            if (instance != null) {
+                instance.setDuration(GeneralConfig.INSTANCE_FINISH_TIME);
+                instance.setEmptyDestroyTime(0);
+            }
+        }
+    }
+}
