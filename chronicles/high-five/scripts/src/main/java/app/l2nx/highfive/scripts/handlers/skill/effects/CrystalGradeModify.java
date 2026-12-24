@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -47,12 +48,12 @@ public class CrystalGradeModify extends AbstractEffect {
     public void onExit(Creature effector, Creature effected, Skill skill) {
         final Player player = effected.asPlayer();
         if (player != null) {
-            player.setExpertisePenaltyBonus(0);
+            GradePenalty.endEase(player);
         }
     }
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        effected.asPlayer().setExpertisePenaltyBonus(grade);
+        GradePenalty.ease(effected.asPlayer(), grade);
     }
 }
