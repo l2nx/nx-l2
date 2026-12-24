@@ -10,10 +10,26 @@ import java.time.Instant;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class LegacyValuesTest {
     private static final Instant INSTANT = Instant.parse("2027-01-15T08:00:00.123Z");
+
+    @Nested
+    class TextOrNull {
+        @ParameterizedTest(name = "[{0}]")
+        @NullSource
+        @ValueSource(strings = {"", " ", "\t "})
+        void textOrNull_shouldBeNull_whenNothingIsWritten(String value) {
+            assertThat(LegacyValues.textOrNull(value)).isNull();
+        }
+
+        @Test
+        void textOrNull_shouldKeepTheTextAsItIs() {
+            assertThat(LegacyValues.textOrNull(" a b ")).isEqualTo(" a b ");
+        }
+    }
 
     @Nested
     class InstantOrNull {
