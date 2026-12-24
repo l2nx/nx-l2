@@ -1507,6 +1507,87 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Rim Kamaloka of level 40, from the pathfinder to the reward and back to him. */
+    @Nested
+    @Order(3)
+    class RunOfRimKamaloka {
+        private static final int PATHFINDER = 32_484;
+        private static final int REWARDER = 32_485;
+        private static final String LEVEL_40 = "3";
+        private static final int TEMPLATE = 49;
+        private static final int KANABION = 22_461;
+        private static final int ESSENCE = 13_002;
+
+        @Test
+        void player_shouldBeRewardedOnce_andWaitForTheNextDay() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(World.getNpc(PATHFINDER).getLocation());
+                    hero.onTeleported();
+                    ask(hero, World.getNpc(PATHFINDER), LEVEL_40);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("he is in his own run", () -> run[0].getTemplateId() == TEMPLATE);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("four Kanabions are there", () -> alive(run[0], KANABION) == 4);
+                    fight.require("he may still leave and come back", () -> !isLocked(fight));
+                    for (int second = 2; second < 1_190; second += 6) {
+                        fight.act(() -> run[0].getAliveNpcs(Monster.class).stream()
+                                .filter(Monster::isSpawned)
+                                .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+                        fight.play(Duration.ofSeconds(6));
+                    }
+                    fight.require("the run is taken", () -> isLocked(fight));
+                    fight.require("nobody rewards him before the end", () -> alive(run[0], REWARDER) == 0);
+                    fight.play(Duration.ofSeconds(20));
+                    fight.require(
+                            "the monsters are gone",
+                            () -> run[0].getAliveNpcs(Monster.class).isEmpty());
+                    fight.act(() -> {
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                    });
+                    fight.require("he is rewarded once", () -> essences(fight) == 5);
+
+                    fight.act(() -> ask(hero(fight), run[0].getNpc(REWARDER), "Exit"));
+                    fight.require(
+                            "he is back with the pathfinder",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && hero(fight).isInsideRadius2D(World.getNpc(PATHFINDER), 200));
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                    fight.act(() -> ask(hero(fight), World.getNpc(PATHFINDER), LEVEL_40));
+                    fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        private static void ask(Player player, Npc npc, String event) {
+            ScriptManager.getInstance().getScript("RimKamaloka").onEvent(event, npc, player);
+            player.onTeleported();
+        }
+
+        private static int alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).size();
+        }
+
+        private static boolean isLocked(RecordedFight fight) {
+            return InstanceManager.getInstance().getInstanceTime(hero(fight), TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static long essences(RecordedFight fight) {
+            return hero(fight).getInventory().getInventoryItemCount(ESSENCE, -1);
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
