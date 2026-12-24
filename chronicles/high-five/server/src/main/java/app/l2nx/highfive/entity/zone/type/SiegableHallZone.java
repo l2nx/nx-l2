@@ -66,9 +66,13 @@ public class SiegableHallZone extends ClanHallZone {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            Parting.sendAway(
+            Parting.sendAwayWithLateOnes(
+                    siege,
                     players,
-                    player -> isCharacterInZone(player) && !siege.checkIsAttacker(player.getClan()),
+                    // Nobody takes part any more in one that is over by the time a late one arrives.
+                    player -> isCharacterInZone(player)
+                            && !siege.getAttackerClans().isEmpty()
+                            && !siege.checkIsAttacker(player.getClan()),
                     player -> player.teleToLocation(getBanishSpawnLoc(), true));
         }
     }

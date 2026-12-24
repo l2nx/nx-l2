@@ -7081,6 +7081,189 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Three clients that are loading: one that goes about inside a place, one that comes in, and one that leaves it. */
+    private static final class LoadingClients {
+        private static final Location FAR = new Location(0, 1, 0);
+        private static final List<String> LATE = List.of("within", "incoming");
+
+        private final RecordedFight fight;
+        private final Supplier<ZoneType> zone;
+
+        private LoadingClients(RecordedFight fight, Supplier<ZoneType> zone) {
+            this.fight = fight;
+            this.zone = zone;
+        }
+
+        static LoadingClients around(RecordedFight fight, Supplier<Location> place, Supplier<ZoneType> zone) {
+            final LoadingClients clients = new LoadingClients(fight, zone);
+            final Location[] inside = new Location[1];
+            fight.act(() -> {
+                inside[0] = place.get();
+                for (String name : List.of("within", "incoming", "leaving")) {
+                    final Player player = fight.player(name, PlayerClass.WARLORD, 80, 0);
+                    player.setInvul(true);
+                    if (zone.get() instanceof BossZone lair) {
+                        lair.allowPlayerEntry(player, 60);
+                    }
+                }
+                for (String name : List.of("within", "leaving")) {
+                    clients.player(name).teleToLocation(inside[0], 0, 0);
+                    clients.player(name).onTeleported();
+                }
+            });
+            fight.require(
+                    "two are inside",
+                    () -> zone.get().isCharacterInZone(clients.player("within"))
+                            && zone.get().isCharacterInZone(clients.player("leaving")));
+            fight.act(() -> {
+                clients.player("within").teleToLocation(inside[0], 0, 0);
+                clients.player("incoming").teleToLocation(inside[0], 0, 0);
+                clients.player("leaving").teleToLocation(FAR, 0, 0);
+            });
+            return clients;
+        }
+
+        void arriveAndGo() {
+            fight.act(() -> List.of("within", "incoming", "leaving")
+                    .forEach(name -> player(name).onTeleported()));
+            fight.play(Duration.ofSeconds(1));
+            fight.require(
+                    "who has arrived inside is on its way out",
+                    () -> LATE.stream().allMatch(name -> player(name).isTeleporting()));
+            fight.act(() -> LATE.forEach(name -> player(name).onTeleported()));
+            fight.require(
+                    "and is outside",
+                    () -> LATE.stream().noneMatch(name -> zone.get().isCharacterInZone(player(name))));
+            fight.require(
+                    "who has left stays where it went",
+                    () -> !player("leaving").isTeleporting()
+                            && player("leaving").isInsideRadius2D(FAR, 100));
+        }
+
+        private Player player(String name) {
+            return fight.creature(name);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class SentAwayWhileLoading {
+        private static final int FORT = 101;
+        private static final int DEVASTATED_CASTLE = 34;
+        private static final int LAIR_OF_VALAKAS = 12_010;
+
+        private enum Place {
+            FORT_AT_THE_END {
+                @Override
+                ZoneType zone() {
+                    return FortManager.getInstance().getFortById(FORT).getZone();
+                }
+
+                @Override
+                void sendAway() {
+                    FortManager.getInstance().getFortById(FORT).getZone().banishForeigners(-1);
+                }
+            },
+            FORT_BY_ITS_OWNER {
+                @Override
+                ZoneType zone() {
+                    return FortManager.getInstance().getFortById(FORT).getResidenceZone();
+                }
+
+                @Override
+                void sendAway() {
+                    FortManager.getInstance()
+                            .getFortById(FORT)
+                            .getResidenceZone()
+                            .banishForeigners(1);
+                }
+            },
+            HALL {
+                @Override
+                ZoneType zone() {
+                    return hall().getZone();
+                }
+
+                @Override
+                void sendAway() {
+                    hall().banishForeigners();
+                }
+
+                private SiegableHall hall() {
+                    return CHSiegeManager.getInstance().getSiegableHall(DEVASTATED_CASTLE);
+                }
+            },
+            LAIR {
+                @Override
+                ZoneType zone() {
+                    return ZoneManager.getInstance().getZoneById(LAIR_OF_VALAKAS);
+                }
+
+                @Override
+                void sendAway() {
+                    ((BossZone) zone()).oustAllPlayers();
+                }
+            };
+
+            abstract ZoneType zone();
+
+            abstract void sendAway();
+        }
+
+        private enum EndOfALoading {
+            ARRIVAL {
+                @Override
+                void come(RecordedFight fight, Player player) {
+                    fight.act(player::onTeleported);
+                }
+            },
+            TIME_LIMIT {
+                @Override
+                void come(RecordedFight fight, Player player) {
+                    fight.play(Duration.ofSeconds(PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT + 1));
+                }
+            },
+            LOGOUT {
+                @Override
+                void come(RecordedFight fight, Player player) {
+                    fight.act(player::leaveWorld);
+                }
+            };
+
+            abstract void come(RecordedFight fight, Player player);
+        }
+
+        @ParameterizedTest
+        @EnumSource(EndOfALoading.class)
+        void player_shouldCountAsLoading_untilItArrivesOrLeaves(EndOfALoading end) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Player[] player = new Player[1];
+                fight.act(() -> {
+                    player[0] = fight.player("traveller", PlayerClass.WARLORD, 80, 0);
+                    player[0].setOnline(true);
+                    player[0].teleToLocation(5_000, 1, 0);
+                });
+                fight.require("it is loading", () -> World.getLoadingPlayers().contains(player[0]));
+
+                end.come(fight, player[0]);
+
+                fight.require("no more", () -> !World.getLoadingPlayers().contains(player[0]));
+            }));
+        }
+
+        @ParameterizedTest
+        @EnumSource(Place.class)
+        void lateOnes_shouldGoWithTheOthers(Place place) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final LoadingClients clients = LoadingClients.around(
+                        fight, () -> place.zone().getZone().getRandomPoint(), place::zone);
+                fight.act(place::sendAway);
+                fight.play(Duration.ofSeconds(1));
+                clients.arriveAndGo();
+            }));
+        }
+    }
+
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
     @Nested
     @Order(3)
@@ -7184,6 +7367,41 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(before).hasSize(3);
             assertThat(after).containsExactlyInAnyOrderElementsOf(before);
             assertThat(goesOn).startsWith(true, true).endsWith(true, true);
+        }
+
+        /** Its begin does not wait for them, and they do not begin inside. */
+        @ParameterizedTest(name = "at the end: {0}")
+        @ValueSource(booleans = {false, true})
+        void siege_shouldSendAwayWhoIsStillLoading(boolean atTheEnd) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    sieges().saveSiegeClan(GIRAN, attacker, SiegeClanType.ATTACKER);
+                    giran().getSiege().startAutoTask();
+                });
+                if (atTheEnd) {
+                    fight.act(() -> giran().getSiege().startSiege());
+                    fight.play(Duration.ofSeconds(1));
+                }
+                final LoadingClients clients = LoadingClients.around(fight, () -> CAMP, () -> giran().getZone());
+                try {
+                    fight.act(() -> {
+                        if (atTheEnd) {
+                            giran().getSiege().endSiege();
+                        } else {
+                            giran().getSiege().startSiege();
+                        }
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require(
+                            "it does not wait",
+                            () -> giran().getSiege().isInProgress() != atTheEnd
+                                    && giran().getZone().isActive() != atTheEnd);
+                    clients.arriveAndGo();
+                } finally {
+                    fight.act(() -> giran().getSiege().endSiege());
+                    fight.play(Duration.ofSeconds(1));
+                }
+            }));
         }
 
         private static SiegeManager sieges() {

@@ -55,7 +55,8 @@ public abstract class ResidenceZone extends ZoneRespawn {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            Parting.sendAway(
+            Parting.sendAwayWithLateOnes(
+                    this,
                     players,
                     player -> isCharacterInZone(player) && (owningClanId == 0 || player.getClanId() != owningClanId),
                     player -> player.teleToLocation(getBanishSpawnLoc(), true));

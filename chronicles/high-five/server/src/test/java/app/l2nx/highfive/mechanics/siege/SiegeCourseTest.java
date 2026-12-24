@@ -66,10 +66,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /** A castle siege with the owner of the castle, an observer and a stranger inside its zone from the start to the end. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -350,6 +351,7 @@ class SiegeCourseTest {
         assertThat(WorldLoopExtension.callInPass(siege::ruinRows)).hasSize(1);
     }
 
+    /** The clan that has lost the castle is an attacker from now on. */
     @Test
     void midVictory_shouldSendTheAttackersToTheirFlag_andWhoTakesNoPartToTown() {
         bridges.add(mockStatic(RelationUpdates.class));
@@ -368,6 +370,8 @@ class SiegeCourseTest {
             siege.startSiege();
         });
         inside.addAll(List.of(attacker, stranger));
+        when(zone.getPlayersInside())
+                .thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(owner, observer, attacker, stranger)));
         clearInvocations(stranger);
         when(castle.getOwnerId()).thenReturn(ATTACKER);
 
@@ -376,18 +380,56 @@ class SiegeCourseTest {
         verify(attacker).teleToLocation(TeleportWhereType.SIEGEFLAG);
         verify(stranger).teleToLocation(TeleportWhereType.TOWN);
         verify(attacker, never()).teleToLocation(TeleportWhereType.TOWN);
-        verify(owner, never()).teleToLocation(any(TeleportWhereType.class));
+        verify(owner).teleToLocation(TeleportWhereType.SIEGEFLAG);
         verify(observer, never()).teleToLocation(any(TeleportWhereType.class));
     }
 
-    @Test
-    void teleportPlayer_shouldLeaveAnObserverWhereItIs_whenTheSpectatorsAreSentAway() {
-        WorldLoopExtension.runInPass(() -> {
-            ReflectionTestUtils.invokeMethod(siege, "loadSiegeClan");
-            siege.teleportPlayer(SiegeTeleportWhoType.Spectator, TeleportWhereType.TOWN);
-        });
+    private enum Meanwhile {
+        /** Its clan may be dissolved as well. */
+        LEFT_ITS_CLAN(null),
+        JOINED_THE_NEW_OWNER(ATTACKER),
+        NOTHING(ATTACKER + 1);
 
-        verifyOnlyTheStrangerWasSentAway(1);
+        private final Integer clanId;
+
+        Meanwhile(Integer clanId) {
+            this.clanId = clanId;
+        }
+    }
+
+    /** An attacker among many waits for its turn. */
+    @ParameterizedTest
+    @EnumSource(Meanwhile.class)
+    void midVictory_shouldSendAnAttackerWhereItBelongs_whenItsTurnComes(Meanwhile meanwhile) {
+        bridges.add(mockStatic(RelationUpdates.class));
+        final Player attacker = mock(Player.class);
+        WorldTestObjects.place(attacker);
+        when(attacker.isOnline()).thenReturn(true);
+        final Clan clan = clan(ATTACKER + 1);
+        when(attacker.getClan()).thenReturn(clan);
+        when(sieges.getSiegeClans(CASTLE_ID))
+                .thenReturn(Map.of(ATTACKER, SiegeClanType.ATTACKER, ATTACKER + 1, SiegeClanType.ATTACKER));
+        WorldLoopExtension.runInPass(siege::startSiege);
+        inside.add(attacker);
+        when(zone.getPlayersInside()).thenReturn(ObjectLists.unmodifiable(ObjectArrayList.of(attacker)));
+        when(castle.getOwnerId()).thenReturn(ATTACKER);
+        final Clan clanOfNow = meanwhile.clanId == null ? null : clan(meanwhile.clanId);
+
+        try (BusyMassWork others = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(siege::midVictory);
+            verify(attacker, never()).teleToLocation(any(TeleportWhereType.class));
+            when(attacker.getClan()).thenReturn(clanOfNow);
+            others.end();
+        }
+
+        verify(attacker, times(meanwhile == Meanwhile.NOTHING ? 1 : 0)).teleToLocation(TeleportWhereType.SIEGEFLAG);
+        verify(attacker, times(meanwhile == Meanwhile.LEFT_ITS_CLAN ? 1 : 0)).teleToLocation(TeleportWhereType.TOWN);
+    }
+
+    private static Clan clan(int id) {
+        final Clan clan = mock(Clan.class);
+        when(clan.getId()).thenReturn(id);
+        return clan;
     }
 
     @Test

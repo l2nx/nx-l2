@@ -17,9 +17,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -172,22 +170,6 @@ public final class MassWork {
         WorldPartition.assertOwner();
         installed.stopping = true;
         installed.runAll();
-    }
-
-    /**
-     * Moves each player by a piece of {@link Kind#CROWD}. Who is on its way already is left alone: its zones let it go only when it arrives.
-     *
-     * @param stillDue asked when its turn comes: it may have left the place meanwhile, or the game
-     */
-    public static void forEach(Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
-        WorldPartition.assertOwner();
-        for (Player player : players) {
-            run(Kind.CROWD, () -> {
-                if (player.isOnline() && !player.isTeleporting() && stillDue.test(player)) {
-                    piece.accept(player);
-                }
-            });
-        }
     }
 
     /** So many players wait to arrive that each should leave to others what they can do in turns. */

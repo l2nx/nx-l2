@@ -262,13 +262,13 @@ public class FortSiege implements Siegable {
         loadSiegeClan();
         SiegeSides.begun(fort.getResidenceId(), this);
         tellMembers();
-        teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN); // Teleport to the closest town.
+        sendAttackersToTown();
         MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(Siege.MOST_ROUNDS));
     }
 
     /** As at a castle: who walks in while the others are sent away goes too. */
     private void beginWithoutEnemies(int rounds) {
-        final int sent = rounds == 0 ? 0 : teleportPlayer(FortTeleportWhoType.Attacker, TeleportWhereType.TOWN);
+        final int sent = rounds == 0 ? 0 : sendAttackersToTown();
         sentAway += sent;
         if (sent > 0) {
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
@@ -434,37 +434,6 @@ public class FortSiege implements Siegable {
         for (SiegeClan siegeclan : attackers.values()) {
             for (Player player :
                     ClanTable.getInstance().getClan(siegeclan.getClanId()).getOnlineMembers(0)) {
-                if (fort.getZone().isCharacterInZone(player)) {
-                    players.add(player);
-                }
-            }
-        }
-
-        return players;
-    }
-
-    /**
-     * @return list of Player in the zone.
-     */
-    public List<Player> getPlayersInZone() {
-        WorldPartition.assertOwner();
-        return fort.getZone().getPlayersInside();
-    }
-
-    /**
-     * @return list of Player owning the fort in the zone.
-     */
-    public List<Player> getOwnersInZone() {
-        WorldPartition.assertOwner();
-        final List<Player> players = new ArrayList<>();
-        if (fort.getOwnerClan() != null) {
-            final Clan clan =
-                    ClanTable.getInstance().getClan(getFort().getOwnerClan().getId());
-            if (clan != fort.getOwnerClan()) {
-                return null;
-            }
-
-            for (Player player : clan.getOnlineMembers(0)) {
                 if (fort.getZone().isCharacterInZone(player)) {
                     players.add(player);
                 }
@@ -800,35 +769,20 @@ public class FortSiege implements Siegable {
         }
     }
 
-    /**
-     * Teleport players
-     * @param teleportWho
-     * @param teleportWhere
-     */
     /** @return how many are sent away */
-    public int teleportPlayer(FortTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
-        WorldPartition.assertOwner();
-        List<Player> players;
-        switch (teleportWho) {
-            case Owner: {
-                players = getOwnersInZone();
-                break;
-            }
-            case Attacker: {
-                players = getAttackersInZone();
-                break;
-            }
-            default: {
-                players = fort.getZone().getPlayersInside();
-            }
-        }
-
+    private int sendAttackersToTown() {
         final SiegeZone zone = fort.getZone();
-        final Predicate<Player> isSentAway = player ->
-                zone.isCharacterInZone(player) && !player.isTeleporting() && !player.isGM() && !player.isJailed();
+        final Predicate<Player> isSentAway = player -> inProgress
+                && zone.isCharacterInZone(player)
+                && checkIsAttacker(player.getClan())
+                && !player.isTeleporting()
+                && !player.isGM()
+                && !player.isJailed();
+        final List<Player> players = zone.getPlayersInside();
         // Before they go: without a crowd they are out when this returns.
         final int sent = (int) players.stream().filter(isSentAway).count();
-        Parting.sendAway(players, isSentAway, player -> player.teleToLocation(teleportWhere));
+        Parting.sendAwayWithLateOnes(
+                this, players, isSentAway, player -> player.teleToLocation(TeleportWhereType.TOWN));
         return sent;
     }
 

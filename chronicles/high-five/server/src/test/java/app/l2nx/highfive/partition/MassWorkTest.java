@@ -7,7 +7,6 @@ package app.l2nx.highfive.partition;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork.Kind;
@@ -320,26 +319,5 @@ class MassWorkTest {
             assertThat(done).hasSize(7);
             assertThat(logs.events()).isEmpty();
         }
-    }
-
-    @Test
-    void forEach_shouldAskAgainWhenTheTurnComes() {
-        final List<Player> players =
-                IntStream.range(0, 4).mapToObj(_ -> mock(Player.class)).toList();
-        players.forEach(player -> when(player.isOnline()).thenReturn(true));
-        final List<Player> inside = new ArrayList<>(players);
-        final List<Player> moved = new ArrayList<>();
-
-        WorldLoopExtension.runInPass(() -> {
-            MassWork.forEach(players, inside::contains, player -> {
-                piece(0);
-                moved.add(player);
-            });
-            inside.remove(players.get(2));
-            when(players.get(3).isOnline()).thenReturn(false);
-        });
-        WorldLoopExtension.passAfter(MassWork.INTERVAL);
-
-        assertThat(moved).containsExactly(players.get(0), players.get(1));
     }
 }
