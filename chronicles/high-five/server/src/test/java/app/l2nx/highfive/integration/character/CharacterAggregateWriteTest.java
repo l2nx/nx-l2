@@ -69,6 +69,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.item.repository.ItemRowRepository;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mail.WorldMail;
@@ -563,7 +564,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 when(player.characterRow()).thenReturn(loaded);
                 WorldLoopExtension.runInPass(() -> ContactList.of(player).restore(Map.of(otherId, "Other")));
                 when(player.relationRows()).thenReturn(relations);
-                when(player.premiumItemRows()).thenReturn(premiumItems);
+                WorldLoopExtension.runInPass(() -> PremiumItems.load(player, premiumItems));
                 when(player.premiumRow()).thenReturn(Optional.of(premium));
                 when(player.getCharacterId()).thenReturn(characterId);
                 WorldLoopExtension.runInPass(

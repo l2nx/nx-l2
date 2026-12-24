@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -514,8 +515,7 @@ class CharacterPartsTest {
                             "character_premium_items",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.premiumItems(List.of(premiumItemGone)),
-                            (Consumer<Player>)
-                                    player -> when(player.premiumItemRows()).thenReturn(List.of(premiumItemAdded)),
+                            (Consumer<Player>) player -> PremiumItems.load(player, List.of(premiumItemAdded)),
                             premiumItemGone,
                             premiumItemAdded),
                     Arguments.of(

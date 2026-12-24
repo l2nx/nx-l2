@@ -83,6 +83,7 @@ import app.l2nx.highfive.html.LanguageWindow;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.item.view.PremiumItemsWaiting;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.ContactList;
@@ -544,7 +545,7 @@ public final class PlayerWorldEntry {
             player.tell(sm.build());
         }
 
-        if (player.hasPremiumItems()) {
+        if (PremiumItems.hasAny(player)) {
             player.tell(PremiumItemsWaiting.INSTANCE);
         }
 
