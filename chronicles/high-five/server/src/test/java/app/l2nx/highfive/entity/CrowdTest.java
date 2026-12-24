@@ -221,6 +221,7 @@ class CrowdTest {
         when(player.clientView()).thenReturn(view);
         final RecordingPort port = new RecordingPort();
         when(player.getPort()).thenReturn(port);
+        when(view.address()).thenReturn(port);
         return player;
     }
 }
