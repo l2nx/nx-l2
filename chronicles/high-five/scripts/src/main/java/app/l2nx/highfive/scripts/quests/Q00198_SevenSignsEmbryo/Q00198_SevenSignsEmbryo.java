@@ -23,28 +23,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.view.Movie;
-import app.l2nx.highfive.script.CalledNpc;
-import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal.Q00197_SevenSignsTheSacredBookOfSeal;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughts;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Embryo (198)
  * @author Adry_85
  */
-public class Q00198_SevenSignsEmbryo extends Quest {
+@RequiredArgsConstructor
+public final class Q00198_SevenSignsEmbryo implements Script {
     // NPCs
-    private static final int SHILENS_EVIL_THOUGHTS = 27346;
     private static final int WOOD = 32593;
     private static final int FRANZ = 32597;
 
@@ -54,192 +59,90 @@ public class Q00198_SevenSignsEmbryo extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    /** Each instance has its own Franz. */
-    private final ScriptState<CalledNpc> evilThoughts = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
-    // Skill
-    private static final SkillHolder NPC_HEAL = new SkillHolder(4065, 8);
+    private static final int MEET_FRANZ = 1;
+    private static final int TALK_ABOUT_THE_ATTACK = 2;
+    private static final int RETURN_TO_WOOD = 3;
 
-    public Q00198_SevenSignsEmbryo() {
-        super(198);
-        addStartNpc(WOOD);
-        addTalkId(WOOD, FRANZ);
-        addKillId(SHILENS_EVIL_THOUGHTS);
-        registerQuestItems(SCULPTURE_OF_DOUBT);
-    }
+    private static final EvilThoughts EVIL_THOUGHTS = EvilThoughts.builder()
+            .npcId(27346)
+            .place(new Location(-23734, -9184, -5384))
+            .step(MEET_FRANZ)
+            .sculpture(SCULPTURE_OF_DOUBT)
+            .helperHeals(true)
+            .build();
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
-            if (!npc.isDead()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
-                npc.deleteMe();
-            }
-
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32593-02.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32597-02.html":
-            case "32597-03.html":
-            case "32597-04.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "fight": {
-                htmltext = "32597-05.html";
-                if (evilThoughts.of(npc).isThere()) {
-                    htmltext = "32597-06.html";
-                } else if (qs.isCond(1)) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
-                            player.getName());
-                    startQuestTimer("heal", 30000 - getRandom(20000), npc, player);
-                    final Monster monster = addSpawn(
-                                    SHILENS_EVIL_THOUGHTS,
-                                    -23734,
-                                    -9184,
-                                    -5384,
-                                    0,
-                                    false,
-                                    0,
-                                    false,
-                                    npc.getInstanceId())
-                            .asMonster();
-                    monster.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM);
-                    monster.setRunning();
-                    monster.addDamageHate(player, 0, 999);
-                    monster.getAI().setIntentionAttack(player);
-                    evilThoughts.of(npc).set(monster, player);
-                    startQuestTimer("despawn", 300000, monster, null);
-                }
-                break;
-            }
-            case "heal": {
-                if (!evilThoughts.of(npc).isThere() || !evilThoughts.of(npc).isCalledBy(player)) {
-                    return null;
-                }
-
-                if (!npc.isInsideRadius3D(player, 600)) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.LOOK_HERE_S1_DON_T_FALL_TOO_FAR_BEHIND, player.getName());
-                } else if (!player.isDead()) {
-                    npc.setTarget(player);
-                    npc.doCast(NPC_HEAL.getSkill());
-                }
-
-                startQuestTimer("heal", 30000 - getRandom(20000), npc, player);
-                break;
-            }
-            case "32597-08.html":
-            case "32597-09.html":
-            case "32597-10.html": {
-                if (qs.isCond(2) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32597-11.html": {
-                if (qs.isCond(2) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    takeItems(player, SCULPTURE_OF_DOUBT, -1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WE_WILL_BE_WITH_YOU_ALWAYS);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Scenes scenes;
+    private final Speech speech;
+    private final EvilThoughtsFight fight;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 198).items(SCULPTURE_OF_DOUBT);
+
+        quest.start(WOOD)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00197_SevenSignsTheSacredBookOfSeal.class)
+                                        .isCompleted(),
+                        "32593-03.html")
+                .offer("32593-01.htm")
+                .accept("32593-02.html");
+        quest.talk(WOOD).atStep(MEET_FRANZ, TALK_ABOUT_THE_ATTACK).open("32593-04.html");
+        quest.talk(WOOD).atStep(RETURN_TO_WOOD).run(this::reward);
+
+        quest.talk(FRANZ)
+                .atStep(MEET_FRANZ)
+                .run(talk -> talk.open(fight.isOnAt(talk.npc()) ? "32597-06.html" : "32597-01.html"));
+        quest.link(FRANZ, "32597-02.html", "32597-03.html", "32597-04.html")
+                .atStep(MEET_FRANZ)
+                .open();
+        quest.link(FRANZ, "fight").atStep(MEET_FRANZ).run(this::lookAround);
+        fight.whenWon(quest, EVIL_THOUGHTS, this::leaveTheSculpture);
+
+        // Nobody comes here without having got the sculpture: who has destroyed it since is not held up for it.
+        quest.talk(FRANZ).atStep(TALK_ABOUT_THE_ATTACK).open("32597-07.html");
+        quest.link(FRANZ, "32597-08.html", "32597-09.html", "32597-10.html")
+                .atStep(TALK_ABOUT_THE_ATTACK)
+                .open();
+        quest.link(FRANZ, "32597-11.html").atStep(TALK_ABOUT_THE_ATTACK).run(click -> {
+            items.takeAll(click.player(), SCULPTURE_OF_DOUBT);
+            click.progress().advanceTo(RETURN_TO_WOOD);
+            speech.say(click.npc(), NpcStringId.WE_WILL_BE_WITH_YOU_ALWAYS);
+            click.open("32597-11.html");
+        });
+        quest.talk(FRANZ).atStep(RETURN_TO_WOOD).open("32597-12.html");
+    }
+
+    private void lookAround(QuestClick click) {
+        if (fight.isOnAt(click.npc())) {
+            click.open("32597-06.html");
+        } else {
+            fight.begin(click, EVIL_THOUGHTS);
+            click.open("32597-05.html");
+        }
+    }
+
+    private void leaveTheSculpture(QuestKill kill) {
+        kill.progress().advanceTo(TALK_ABOUT_THE_ATTACK);
+        fight.sayGoodbye(kill);
+        spawns.despawn(kill.npc());
+        scenes.forPlayer(kill.player()).movie(Movie.SSQ_EMBRYO);
+    }
+
+    private void reward(QuestTalk talk) {
+        if (talk.player().getLevel() < MIN_LEVEL) {
+            talk.open("level_check.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
-        qs.setCond(2, true);
-
-        npc.say(
-                ChatType.NPC_GENERAL,
-                NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
-                partyMember.getName());
-        npc.deleteMe();
-        playMovie(partyMember, Movie.SSQ_EMBRYO);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == WOOD) {
-                    qs = player.getQuestState(Q00197_SevenSignsTheSacredBookOfSeal.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "32593-01.htm"
-                            : "32593-03.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == WOOD) {
-                    if ((qs.getCond() > 0) && (qs.getCond() < 3)) {
-                        htmltext = "32593-04.html";
-                    } else if (qs.isCond(3)) {
-                        if (player.getLevel() >= MIN_LEVEL) {
-                            addExpAndSp(player, 315108090, 34906059);
-                            giveItems(player, DAWNS_BRACELET, 1);
-                            giveItems(player, Inventory.ANCIENT_ADENA_ID, 1500000);
-                            qs.exitQuest(false, true);
-                            htmltext = "32593-05.html";
-                        } else {
-                            htmltext = "level_check.html";
-                        }
-                    }
-                } else if (npc.getId() == FRANZ) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = evilThoughts.of(npc).isThere() ? "32597-06.html" : "32597-01.html";
-                            break;
-                        }
-                        case 2: {
-                            if (hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                                htmltext = "32597-07.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32597-12.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quests.rewardExperience(talk.player(), 315_108_090, 34_906_059);
+        items.give(talk.player(), DAWNS_BRACELET, 1);
+        items.give(talk.player(), Inventory.ANCIENT_ADENA_ID, 1_500_000);
+        talk.progress().finish();
+        talk.open("32593-05.html");
     }
 }

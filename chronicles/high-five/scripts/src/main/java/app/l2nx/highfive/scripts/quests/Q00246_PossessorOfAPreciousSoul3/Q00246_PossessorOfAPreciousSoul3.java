@@ -22,25 +22,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00242_PossessorOfAPreciousSoul2.Q00242_PossessorOfAPreciousSoul2;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Possessor Of A PreciousSoul part 3 (246)<br>
  * Original Jython script by disKret.
  * @author nonom
  */
-public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
+@RequiredArgsConstructor
+public final class Q00246_PossessorOfAPreciousSoul3 implements Script {
     // NPCs
     private static final int LADD = 30721;
     private static final int CARADINE = 31740;
@@ -66,260 +68,179 @@ public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
     private static final int RELIC_BOX = 7594;
     private static final int FRAGMENTS = 21725;
 
-    // Rewards
-    private static final int CHANCE_FOR_DROP = 30;
-    private static final int CHANCE_FOR_DROP_FRAGMENTS = 60;
+    // Misc
+    private static final int MIN_LEVEL = 65;
+    private static final int FRAGMENTS_OF_A_STAFF = 100;
+    private static final double CHANCE_FOR_DROP = 0.3;
+    private static final double CHANCE_FOR_DROP_FRAGMENTS = 0.6;
+    private static final String NO_SUBCLASS = "no_sub.html";
 
-    public Q00246_PossessorOfAPreciousSoul3() {
-        super(246);
-        addStartNpc(CARADINE);
-        addTalkId(LADD, CARADINE, OSSIAN);
-        addKillId(PILGRIM_OF_SPLENDOR, JUDGE_OF_SPLENDOR, BARAKIEL);
-        addKillId(MOBS);
-        registerQuestItems(WATERBINDER, EVERGREEN, FRAGMENTS, RAIN_SONG, RELIC_BOX);
-    }
+    private static final int MEET_OSSIAN = 1;
+    private static final int FIND_THE_RING_AND_THE_NECKLACE = 2;
+    private static final int BRING_THE_RING_AND_THE_NECKLACE = 3;
+    private static final int FIND_THE_STAFF = 4;
+    private static final int BRING_THE_STAFF = 5;
+    private static final int BRING_THE_BOX = 6;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (!PlayerClasses.of(player).isSubclassInPlay()) {
-            return "no_sub.html";
-        }
-
-        switch (event) {
-            case "31740-4.html": {
-                if (st.isCreated()) {
-                    takeItems(player, CARADINE_LETTER, -1);
-                    st.startQuest();
-                }
-                break;
-            }
-            case "31741-2.html": {
-                if (st.isStarted() && st.isCond(1)) {
-                    st.set("awaitsWaterbinder", "1");
-                    st.set("awaitsEvergreen", "1");
-                    st.setCond(2, true);
-                }
-                break;
-            }
-            case "31741-5.html": {
-                if (st.isCond(3) && hasQuestItems(player, WATERBINDER) && hasQuestItems(player, EVERGREEN)) {
-                    takeItems(player, WATERBINDER, 1);
-                    takeItems(player, EVERGREEN, 1);
-                    st.setCond(4, true);
-                }
-                break;
-            }
-            case "31741-9.html": {
-                if (st.isCond(5)
-                        && (hasQuestItems(player, RAIN_SONG) || (getQuestItemsCount(player, FRAGMENTS) >= 100))) {
-                    takeItems(player, RAIN_SONG, -1);
-                    takeItems(player, FRAGMENTS, -1);
-                    giveItems(player, RELIC_BOX, 1);
-                    st.setCond(6, true);
-                } else {
-                    return "31741-8.html";
-                }
-                break;
-            }
-            case "30721-2.html": {
-                if (st.isCond(6) && hasQuestItems(player, RELIC_BOX)) {
-                    takeItems(player, RELIC_BOX, -1);
-                    giveItems(player, CARADINE_LETTER_LAST, 1);
-                    addExpAndSp(player, 719843, 0);
-                    st.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return "1".equals(qs.get(npc.getId() == PILGRIM_OF_SPLENDOR ? "awaitsWaterbinder" : "awaitsEvergreen"));
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 246).items(WATERBINDER, EVERGREEN, FRAGMENTS, RAIN_SONG, RELIC_BOX);
+
+        quest.start(CARADINE)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00242_PossessorOfAPreciousSoul2.class)
+                                        .isCompleted(),
+                        "31740-2.html")
+                .offer("31740-1.htm")
+                .requires(click -> playsSubclass(click.player()), NO_SUBCLASS)
+                .accept("31740-4.html", click -> {
+                    items.takeAll(click.player(), CARADINE_LETTER);
+                    click.open("31740-4.html");
+                });
+        talk(quest, CARADINE, talk -> talk.open("31740-5.html"));
+
+        registerOssian(quest);
+        registerTheHunt(quest);
+
+        talk(quest, LADD, talk -> {
+            if (talk.progress().isAtStep(BRING_THE_BOX)) {
+                talk.open("30721-1.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        link(quest, LADD, BRING_THE_BOX, "30721-2.html", this::reward);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember;
-        final QuestState st;
-        switch (npc.getId()) {
-            case PILGRIM_OF_SPLENDOR: {
-                st = getRandomPartyMemberState(player, -1, npc);
-                if (st != null) {
-                    partyMember = st.getPlayer();
-                    final int chance = getRandom(100);
-                    if (st.isCond(2) && !hasQuestItems(partyMember, WATERBINDER) && (chance < CHANCE_FOR_DROP)) {
-                        giveItems(partyMember, WATERBINDER, 1);
-                        st.unset("awaitsWaterbinder");
-                        if (hasQuestItems(partyMember, EVERGREEN)) {
-                            st.setCond(3, true);
-                        } else {
-                            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                }
-                break;
+    private void registerOssian(QuestRegistration quest) {
+        talk(quest, OSSIAN, this::talkToOssian);
+        link(quest, OSSIAN, MEET_OSSIAN, "31741-2.html", click -> {
+            click.progress().advanceTo(FIND_THE_RING_AND_THE_NECKLACE);
+            click.open("31741-2.html");
+        });
+        link(quest, OSSIAN, BRING_THE_RING_AND_THE_NECKLACE, "31741-5.html", click -> {
+            if (!hasTheRingAndTheNecklace(click.player())) {
+                click.open("31741-4.html");
+                return;
             }
-            case JUDGE_OF_SPLENDOR: {
-                st = getRandomPartyMemberState(player, -1, npc);
-                if (st != null) {
-                    partyMember = st.getPlayer();
-                    final long chance = getRandom(100);
-                    if (st.isCond(2) && !hasQuestItems(partyMember, EVERGREEN) && (chance < CHANCE_FOR_DROP)) {
-                        giveItems(partyMember, EVERGREEN, 1);
-                        st.unset("awaitsEvergreen");
-                        if (hasQuestItems(partyMember, WATERBINDER)) {
-                            st.setCond(3, true);
-                        } else {
-                            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                }
-                break;
-            }
-            case BARAKIEL: {
-                QuestState pst;
-                final Party party = player.getParty();
-                if ((party != null) && (party.getMemberCount() > 0)) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player member : members) {
-                            if (member.calculateDistance3D(npc) > PlayerConfig.ALT_PARTY_RANGE) {
-                                continue;
-                            }
 
-                            pst = getQuestState(member, false);
-                            if ((pst != null) && pst.isCond(4) && !hasQuestItems(member, RAIN_SONG)) {
-                                giveItems(member, RAIN_SONG, 1);
-                                pst.setCond(5, true);
-                            }
-                        }
-                    }
-                } else {
-                    pst = player.getQuestState(getName());
-                    if ((pst != null) && pst.isCond(4) && !hasQuestItems(player, RAIN_SONG)) {
-                        giveItems(player, RAIN_SONG, 1);
-                        pst.setCond(5, true);
-                    }
-                }
-                break;
+            items.takeAll(click.player(), WATERBINDER, EVERGREEN);
+            click.progress().advanceTo(FIND_THE_STAFF);
+            click.open("31741-5.html");
+        });
+        link(quest, OSSIAN, BRING_THE_STAFF, "31741-9.html", click -> {
+            if (!hasTheStaff(click.player())) {
+                click.open("31741-8.html");
+                return;
             }
-            default: {
-                st = player.getQuestState(getName());
-                if (st == null) {
-                    return;
-                }
 
-                if (ArrayUtils.contains(MOBS, npc.getId())
-                        && (getQuestItemsCount(player, FRAGMENTS) < 100)
-                        && (st.isCond(4))
-                        && (getRandom(100) < CHANCE_FOR_DROP_FRAGMENTS)) {
-                    collectItems(player, FRAGMENTS, 1);
-                    if (getQuestItemsCount(player, FRAGMENTS) < 100) {
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    } else {
-                        st.setCond(5, true);
+            items.takeAll(click.player(), RAIN_SONG, FRAGMENTS);
+            items.give(click.player(), RELIC_BOX, 1);
+            click.progress().advanceTo(BRING_THE_BOX);
+            click.open("31741-9.html");
+        });
+        quest.giveAgain(items, OSSIAN, RELIC_BOX, BRING_THE_BOX);
+    }
+
+    private void registerTheHunt(QuestRegistration quest) {
+        quest.kill(PILGRIM_OF_SPLENDOR)
+                .atStep(FIND_THE_RING_AND_THE_NECKLACE, BRING_THE_RING_AND_THE_NECKLACE)
+                .byRandomMember(player -> !items.has(player, WATERBINDER))
+                .run(kill -> find(kill, WATERBINDER));
+        quest.kill(JUDGE_OF_SPLENDOR)
+                .atStep(FIND_THE_RING_AND_THE_NECKLACE, BRING_THE_RING_AND_THE_NECKLACE)
+                .byRandomMember(player -> !items.has(player, EVERGREEN))
+                .run(kill -> find(kill, EVERGREEN));
+
+        quest.kill(BARAKIEL)
+                .atStep(FIND_THE_STAFF, BRING_THE_STAFF)
+                .byEveryMember()
+                .run(kill -> {
+                    if (!hasTheStaff(kill.player())) {
+                        items.give(kill.player(), RAIN_SONG, 1);
+                        kill.progress().advanceTo(BRING_THE_STAFF);
                     }
-                }
-                break;
+                });
+        quest.kill(MOBS).atStep(FIND_THE_STAFF, BRING_THE_STAFF).byKiller().run(kill -> {
+            if (!hasTheStaff(kill.player())
+                    && items.collect(
+                            kill.player(), kill.npc(), FRAGMENTS, 1, FRAGMENTS_OF_A_STAFF, CHANCE_FOR_DROP_FRAGMENTS)) {
+                kill.progress().advanceQuietlyTo(BRING_THE_STAFF);
             }
+        });
+    }
+
+    private void talkToOssian(QuestTalk talk) {
+        final Player player = talk.player();
+        if (talk.progress().isAtStep(MEET_OSSIAN)) {
+            talk.open("31741-1.html");
+        } else if (talk.progress().isAtStep(FIND_THE_RING_AND_THE_NECKLACE)) {
+            talk.open("31741-4.html");
+        } else if (talk.progress().isAtStep(BRING_THE_RING_AND_THE_NECKLACE)) {
+            talk.open(hasTheRingAndTheNecklace(player) ? "31741-3.html" : "31741-4.html");
+        } else if (talk.progress().isAtStep(FIND_THE_STAFF)) {
+            talk.open("31741-8.html");
+        } else if (talk.progress().isAtStep(BRING_THE_STAFF)) {
+            talk.open(hasTheStaff(player) ? "31741-7.html" : "31741-8.html");
+        } else {
+            talk.open("31741-11.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        if (st.isStarted() && !PlayerClasses.of(player).isSubclassInPlay()) {
-            return "no_sub.html";
+    private void find(QuestKill kill, int relic) {
+        if (items.collectUntil(
+                kill.player(), kill.npc(), relic, 1, 1, CHANCE_FOR_DROP, this::hasTheRingAndTheNecklace)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_RING_AND_THE_NECKLACE);
+        }
+    }
+
+    private boolean hasTheRingAndTheNecklace(Player player) {
+        return items.hasAll(player, WATERBINDER, EVERGREEN);
+    }
+
+    /** The whole one or its fragments. */
+    private boolean hasTheStaff(Player player) {
+        return items.has(player, RAIN_SONG) || (items.count(player, FRAGMENTS) >= FRAGMENTS_OF_A_STAFF);
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.take(click.player(), RELIC_BOX, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        String htmltext = getNoQuestMsg(player);
+        items.give(click.player(), CARADINE_LETTER_LAST, 1);
+        quests.rewardExperience(click.player(), 719_843, 0);
+        click.progress().finish();
+        click.open("30721-2.html");
+    }
 
-        switch (npc.getId()) {
-            case CARADINE: {
-                switch (st.getState()) {
-                    case State.CREATED: {
-                        final QuestState qs =
-                                player.getQuestState(Q00242_PossessorOfAPreciousSoul2.class.getSimpleName());
-                        htmltext = ((player.getLevel() >= 65) && (qs != null) && qs.isCompleted())
-                                ? "31740-1.htm"
-                                : "31740-2.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "31740-5.html";
-                        break;
-                    }
-                }
-                break;
+    private static void talk(QuestRegistration quest, int npc, Consumer<QuestTalk> handler) {
+        quest.talk(npc).atAnyStep().run(talk -> {
+            if (playsSubclass(talk.player())) {
+                handler.accept(talk);
+            } else {
+                talk.open(NO_SUBCLASS);
             }
-            case OSSIAN: {
-                switch (st.getState()) {
-                    case State.STARTED: {
-                        switch (st.getCond()) {
-                            case 1: {
-                                htmltext = "31741-1.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "31741-4.html";
-                                break;
-                            }
-                            case 3: {
-                                if (hasQuestItems(player, WATERBINDER) && hasQuestItems(player, EVERGREEN)) {
-                                    htmltext = "31741-3.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "31741-8.html";
-                                break;
-                            }
-                            case 5: {
-                                if (hasQuestItems(player, RAIN_SONG)
-                                        || (getQuestItemsCount(player, FRAGMENTS) >= 100)) {
-                                    htmltext = "31741-7.html";
-                                } else {
-                                    htmltext = "31741-8.html";
-                                }
-                                break;
-                            }
-                            case 6: {
-                                if (getQuestItemsCount(player, RELIC_BOX) == 1) {
-                                    htmltext = "31741-11.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case LADD: {
-                switch (st.getState()) {
-                    case State.STARTED: {
-                        if (st.isCond(6)) {
-                            htmltext = "30721-1.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+        });
+    }
 
-        return htmltext;
+    private static void link(QuestRegistration quest, int npc, int step, String event, Consumer<QuestClick> handler) {
+        quest.link(npc, event).atStep(step).run(click -> {
+            if (playsSubclass(click.player())) {
+                handler.accept(click);
+            } else {
+                click.open(NO_SUBCLASS);
+            }
+        });
+    }
+
+    private static boolean playsSubclass(Player player) {
+        return PlayerClasses.of(player).isSubclassInPlay();
     }
 }

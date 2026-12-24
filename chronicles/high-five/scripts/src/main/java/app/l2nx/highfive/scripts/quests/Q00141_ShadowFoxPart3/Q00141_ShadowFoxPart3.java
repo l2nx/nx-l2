@@ -19,181 +19,146 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00141_ShadowFoxPart3;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00140_ShadowFoxPart2.Q00140_ShadowFoxPart2;
-import app.l2nx.highfive.scripts.quests.Q00998_FallenAngelSelect.Q00998_FallenAngelSelect;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Shadow Fox - 3 (141)
  * @author Nono
  */
-public class Q00141_ShadowFoxPart3 extends Quest {
+@RequiredArgsConstructor
+public final class Q00141_ShadowFoxPart3 implements Script {
     // NPCs
     private static final int NATOOLS = 30894;
 
-    // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(20135, 53); // Alligator
-        MOBS.put(20791, 100); // Crokian Warrior
-        MOBS.put(20792, 92); // Farhite
-    }
+    // Monsters, with the chance of a report
+    private static final Map<Integer, Double> MOBS = Map.of(
+            20135, 0.53, // Alligator
+            20791, 1.0, // Crokian Warrior
+            20792, 0.92); // Farhite
 
     // Items
     private static final int PREDECESSORS_REPORT = 10350;
+    private static final int REPORTS_NEEDED = 30;
 
     // Misc
     private static final int MIN_LEVEL = 37;
     private static final int MAX_REWARD_LEVEL = 42;
-    private static final int REPORT_COUNT = 30;
 
-    public Q00141_ShadowFoxPart3() {
-        super(141);
-        addStartNpc(NATOOLS);
-        addTalkId(NATOOLS);
-        addKillId(MOBS.keySet());
-        registerQuestItems(PREDECESSORS_REPORT);
-    }
+    private static final int HIGH_GRADE_TEST = 1;
+    private static final int WHAT_THE_PREDECESSOR_LEFT = 2;
+    private static final int PREDECESSORS_REPORTS = 3;
+    private static final int SELECT = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    /** 1 once Natools has the reports, 2 once he has told of the two requests. */
+    private static final QuestCounter BRIEFING = QuestCounter.named("briefing");
 
-        String htmltext = event;
-        switch (event) {
-            case "30894-05.html":
-            case "30894-10.html":
-            case "30894-11.html":
-            case "30894-12.html":
-            case "30894-13.html":
-            case "30894-14.html":
-            case "30894-16.html":
-            case "30894-17.html":
-            case "30894-19.html":
-            case "30894-20.html": {
-                break;
-            }
-            case "30894-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30894-06.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "30894-15.html": {
-                qs.set("talk", "2");
-                break;
-            }
-            case "30894-18.html": {
-                qs.setCond(4, true);
-                qs.unset("talk");
-                break;
-            }
-            case "30894-21.html": {
-                if (qs.getCond() != 4) {
-                    return null;
-                }
+    private static final int REPORTS_HANDED_IN = 1;
+    private static final int TOLD_OF_THE_REQUESTS = 2;
 
-                giveAdena(player, 88888, true);
-                if (player.getLevel() <= MAX_REWARD_LEVEL) {
-                    addExpAndSp(player, 278005, 17058);
-                }
-
-                qs.exitQuest(false, true);
-
-                final Quest q = ScriptManager.getInstance().getScript(Q00998_FallenAngelSelect.class.getSimpleName());
-                if (q != null) {
-                    q.newQuestState(player).setState(State.STARTED);
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
-        if (qs == null) {
-            return;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 141).items(PREDECESSORS_REPORT);
 
-        final Player member = qs.getPlayer();
-        if (getRandom(100) < MOBS.get(npc.getId())) {
-            collectItems(member, PREDECESSORS_REPORT, 1);
-            if (getQuestItemsCount(member, PREDECESSORS_REPORT) >= REPORT_COUNT) {
-                qs.setCond(3, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        quest.start(NATOOLS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30894-02.htm")
+                .requires(
+                        player -> quests.of(player, Q00140_ShadowFoxPart2.class).isCompleted(), "30894-00.html")
+                .offer("30894-01.htm")
+                .accept("30894-03.htm");
+
+        registerTest(quest);
+        registerBriefing(quest);
+        registerChoice(quest);
+    }
+
+    private void registerTest(QuestRegistration quest) {
+        quest.talk(NATOOLS).atStep(HIGH_GRADE_TEST).open("30894-04.html");
+        quest.link(NATOOLS, "30894-05.html").atStep(HIGH_GRADE_TEST).open();
+        quest.link(NATOOLS, "30894-06.html").atStep(HIGH_GRADE_TEST).run(click -> {
+            click.progress().advanceTo(WHAT_THE_PREDECESSOR_LEFT);
+            click.open("30894-06.html");
+        });
+        quest.talk(NATOOLS).atStep(WHAT_THE_PREDECESSOR_LEFT).open("30894-07.html");
+        quest.kill(MOBS.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .atStep(WHAT_THE_PREDECESSOR_LEFT)
+                .byRandomMember()
+                .run(this::collectAReport);
+    }
+
+    private void registerBriefing(QuestRegistration quest) {
+        quest.talk(NATOOLS).atStep(PREDECESSORS_REPORTS).run(this::brief);
+        quest.link(NATOOLS, "30894-10.html", "30894-11.html", "30894-12.html", "30894-13.html", "30894-14.html")
+                .atStep(PREDECESSORS_REPORTS)
+                .open();
+        quest.link(NATOOLS, "30894-15.html").atStep(PREDECESSORS_REPORTS).run(click -> {
+            if (click.progress().get(BRIEFING) >= REPORTS_HANDED_IN) {
+                click.progress().set(BRIEFING, TOLD_OF_THE_REQUESTS);
+                click.open("30894-15.html");
             }
+        });
+        quest.link(NATOOLS, "30894-16.html", "30894-17.html")
+                .atStep(PREDECESSORS_REPORTS)
+                .open();
+        quest.link(NATOOLS, "30894-18.html").atStep(PREDECESSORS_REPORTS).run(click -> {
+            if (click.progress().get(BRIEFING) == TOLD_OF_THE_REQUESTS) {
+                click.progress().advanceTo(SELECT);
+                click.open("30894-18.html");
+            }
+        });
+    }
+
+    private void registerChoice(QuestRegistration quest) {
+        quest.talk(NATOOLS).atStep(SELECT).open("30894-19.html");
+        quest.link(NATOOLS, "30894-19.html", "30894-20.html").atStep(SELECT).open();
+        quest.link(NATOOLS, "30894-21.html").atStep(SELECT).run(this::reward);
+    }
+
+    private void collectAReport(QuestKill kill) {
+        if (items.collect(
+                kill.player(),
+                kill.npc(),
+                PREDECESSORS_REPORT,
+                1,
+                REPORTS_NEEDED,
+                MOBS.get(kill.npc().getId()))) {
+            kill.progress().advanceQuietlyTo(PREDECESSORS_REPORTS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                final QuestState qst = player.getQuestState(Q00140_ShadowFoxPart2.class.getSimpleName());
-                htmltext = (player.getLevel() >= MIN_LEVEL)
-                        ? ((qst != null) && qst.isCompleted()) ? "30894-01.htm" : "30894-00.html"
-                        : "30894-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30894-04.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30894-07.html";
-                        break;
-                    }
-                    case 3: {
-                        if (qs.getInt("talk") == 1) {
-                            htmltext = "30894-09.html";
-                        } else if (qs.getInt("talk") == 2) {
-                            htmltext = "30894-16.html";
-                        } else {
-                            htmltext = "30894-08.html";
-                            takeItems(player, PREDECESSORS_REPORT, -1);
-                            qs.set("talk", "1");
-                        }
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30894-19.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
+    private void brief(QuestTalk talk) {
+        switch (talk.progress().get(BRIEFING)) {
+            case REPORTS_HANDED_IN -> talk.open("30894-09.html");
+            case TOLD_OF_THE_REQUESTS -> talk.open("30894-16.html");
+            default -> {
+                items.takeAll(talk.player(), PREDECESSORS_REPORT);
+                talk.progress().set(BRIEFING, REPORTS_HANDED_IN);
+                talk.open("30894-08.html");
             }
         }
+    }
 
-        return htmltext;
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, 88_888);
+        if (player.getLevel() <= MAX_REWARD_LEVEL) {
+            quests.rewardExperience(player, 278_005, 17_058);
+        }
+        click.progress().finish();
+        click.open("30894-21.html");
     }
 }
