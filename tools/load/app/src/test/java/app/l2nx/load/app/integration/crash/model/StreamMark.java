@@ -28,6 +28,8 @@ public enum StreamMark {
     LORD_STORED,
     /** What the customer of the item mall begins with is there. */
     CUSTOMER_STORED,
+    /** What a leader and the clan begin with is there. */
+    LEADER_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
