@@ -10,6 +10,7 @@ import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.StoredItem;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -80,7 +81,7 @@ final class ItemLaws {
     private long foodLeft;
     private int checked;
     private int removedByStarts;
-    private long feesWithoutALine;
+    private final List<Instant> feesWithoutALine = new ArrayList<>();
     /** The only character with a recipe. */
     private String crafter;
 
@@ -214,9 +215,9 @@ final class ItemLaws {
         return removedByStarts;
     }
 
-    /** What warehouses took for lines no commit shows: put in and taken out again between two saves. */
-    long feesWithoutALine() {
-        return feesWithoutALine;
+    /** The commits, one for each fee, that took it for a line no commit shows: put in and taken out again between two saves. */
+    List<Instant> feesWithoutALine() {
+        return List.copyOf(feesWithoutALine);
     }
 
     /** The first broken law with the commit that broke it. */
@@ -359,7 +360,9 @@ final class ItemLaws {
             return broken;
         }
         final long shown = (long) warehouseLines * WAREHOUSE_FEE;
-        feesWithoutALine += fee - shown;
+        for (long left = fee - shown; left > 0; left -= WAREHOUSE_FEE) {
+            feesWithoutALine.add(commit.at());
+        }
         return fee % WAREHOUSE_FEE == 0 && fee >= shown && fee - shown < MOST_FEES_WITHOUT_A_LINE
                 ? List.of()
                 : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));

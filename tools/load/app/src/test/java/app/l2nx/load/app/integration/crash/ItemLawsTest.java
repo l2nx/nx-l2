@@ -12,6 +12,7 @@ import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -131,7 +132,7 @@ class ItemLawsTest {
             commit(adena(9_910));
 
             assertThat(laws.violation()).isEmpty();
-            assertThat(laws.feesWithoutALine()).isEqualTo(30);
+            assertThat(laws.feesWithoutALine()).containsExactly(Instant.ofEpochSecond(commits));
         }
 
         @ParameterizedTest
@@ -717,6 +718,7 @@ class ItemLawsTest {
         laws.accept(Commit.builder()
                 .number(commits)
                 .transactionId(1_000 + commits)
+                .at(Instant.ofEpochSecond(commits))
                 .changes(Arrays.asList(changes))
                 .marks(marks)
                 .build());

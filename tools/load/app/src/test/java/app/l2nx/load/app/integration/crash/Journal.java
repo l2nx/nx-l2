@@ -27,6 +27,10 @@ final class Journal {
     private final InstantSource clock;
     private final Map<Integer, List<Entry>> seen = new HashMap<>();
     private final Map<Integer, List<Entry>> requested = new HashMap<>();
+    /** Asked of the warehouses, by shelf and template. */
+    private final Map<Shelved, List<Instant>> putIn = new HashMap<>();
+
+    private final Map<Shelved, List<Instant>> takenOut = new HashMap<>();
 
     private final BiConsumer<Place, Place> moves;
 
@@ -60,6 +64,28 @@ final class Journal {
     /** The server may make a requested move and die before telling the client. */
     void requested(int templateId, Holder holder) {
         add(requested, templateId, holder);
+    }
+
+    void askedToPutIn(int templateId, Holder shelf) {
+        putIn.computeIfAbsent(new Shelved(templateId, shelf), _ -> new ArrayList<>())
+                .add(clock.instant());
+    }
+
+    void askedToTakeOut(int templateId, Holder shelf) {
+        takenOut.computeIfAbsent(new Shelved(templateId, shelf), _ -> new ArrayList<>())
+                .add(clock.instant());
+    }
+
+    /**
+     * When each line was put on a shelf that somebody took the same from within this time: one save may show neither, and the fee
+     * is all that is left of them.
+     */
+    List<Instant> hiddenDeposits(Duration within) {
+        return putIn.entrySet().stream()
+                .flatMap(line -> line.getValue().stream()
+                        .filter(in -> takenOut.getOrDefault(line.getKey(), List.of()).stream()
+                                .anyMatch(out -> Duration.between(in, out).abs().compareTo(within) <= 0)))
+                .toList();
     }
 
     /** @return whether a bot asked, not longer ago than that, for the item to leave this holder since it came there */
@@ -154,6 +180,8 @@ final class Journal {
         entries.computeIfAbsent(templateId, _ -> new ArrayList<>())
                 .add(Entry.builder().at(clock.instant()).holder(holder).build());
     }
+
+    private record Shelved(int templateId, Holder shelf) {}
 
     @Builder(toBuilder = true)
     private record Entry(Instant at, Holder holder) {}

@@ -25,6 +25,32 @@ class JournalTest {
     private final Journal journal = new Journal(() -> now, Map.of(SWORD, FIRST));
 
     @Nested
+    class HiddenDeposits {
+        private static final Holder SHELF = new Holder(Place.WAREHOUSE, "first");
+        private static final Holder OTHER_SHELF = new Holder(Place.WAREHOUSE, "second");
+
+        @Test
+        void hiddenDeposits_shouldTellOfALine_whenItWasTakenFromAtOnce() {
+            journal.askedToPutIn(SWORD, SHELF);
+            pass(4);
+            journal.askedToTakeOut(SWORD, SHELF);
+
+            assertThat(journal.hiddenDeposits(ALLOWANCE)).hasSize(1);
+        }
+
+        @Test
+        void hiddenDeposits_shouldTellOfNoLine_thatALaterSaveShows() {
+            journal.askedToPutIn(SWORD, SHELF);
+            journal.askedToTakeOut(SWORD, OTHER_SHELF);
+            journal.askedToTakeOut(SWORD + 1, SHELF);
+            pass(6);
+            journal.askedToTakeOut(SWORD, SHELF);
+
+            assertThat(journal.hiddenDeposits(ALLOWANCE)).isEmpty();
+        }
+    }
+
+    @Nested
     class IsAskedAway {
         @Test
         void isAskedAway_shouldBeTrue_whenAskedSinceItCame() {
