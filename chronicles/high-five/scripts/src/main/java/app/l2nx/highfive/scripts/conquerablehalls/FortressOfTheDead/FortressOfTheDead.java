@@ -31,7 +31,6 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.mechanics.siege.clanhalls.PlainRegistrations;
 import app.l2nx.highfive.script.Attack;
-import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.conquerablehalls.ClanDamage;
@@ -68,7 +67,8 @@ public final class FortressOfTheDead implements Script {
                                 NpcStringId
                                         .HMM_THOSE_WHO_ARE_NOT_OF_THE_BLOODLINE_ARE_COMING_THIS_WAY_TO_TAKE_OVER_THE_CASTLE_HUMPH_THE_BITTER_GRUDGES_OF_THE_DEAD_YOU_MUST_NOT_MAKE_LIGHT_OF_THEIR_POWER))
                 .attack(blow -> siege.battle().ifPresent(damage -> struck(damage, blow)))
-                .kill(kill -> siege.battle().ifPresent(damage -> lidiaFell(damage, kill)));
+                .kill(_ -> siege.battle()
+                        .ifPresent(damage -> damage.most().ifPresentOrElse(siege::wonBy, siege::endInADraw)));
         on.npc(ALFRED)
                 .spawn(
                         npc -> speech.shout(
@@ -93,13 +93,5 @@ public final class FortressOfTheDead implements Script {
         if (siege.checkIsAttacker(clan)) {
             damage.add(clan, blow.damage());
         }
-    }
-
-    private void lidiaFell(ClanDamage damage, Kill kill) {
-        speech.shout(
-                kill.npc(),
-                NpcStringId
-                        .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW);
-        damage.most().ifPresentOrElse(siege::wonBy, siege::endInADraw);
     }
 }
