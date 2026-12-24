@@ -142,7 +142,8 @@ service of its module, so `script` knows none of them and a boss does not depend
   - The services so far, each in the module that will own the rule: `Items` (give, take, exchange, collect the trophies of a hunt),
     `Spawns`, `Movements`, `NpcAi` (attack, cast when free, pause), `Casting` (at once), `Death`, `Speech`, `Quests`, `Reflections`,
     `Events`, `Parties`, `GrandBosses`, and in the module `script` itself `Timers`, `Messages` and `Scenes`. A service gets a method
-    with the first script that needs it. In the audit log an item change of a script is still a change of the type `QUEST`, as before;
+    with the first script that needs it. `Items` makes the fraction of the rate of quest items a chance of one more: cut off, a rate below 1
+    left none of a single trophy, and hardly a quest with a hunt could be finished. In the audit log an item change of a script is still a change of the type `QUEST`, as before;
     it names the script once `item` owns the change.
   - An ArchUnit rule over the classes that implement `Script` covers every type that holds game state (world objects,
     items, party, clan, instance): only methods that start with `get`, `is`, `has` or `can` and distances, no public
