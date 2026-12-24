@@ -28,6 +28,7 @@ public final class P267Frames {
                     new ManorMappers(),
                     new AccountMappers(),
                     new MallMappers(Weapons.ONE),
+                    new MinigameMappers(),
                     new OlympiadMappers(),
                     new RecordMappers(),
                     new SecondaryPasswordMappers(),

@@ -22,42 +22,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.minigame.view.MatchScoresShown.Score;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
-import java.util.Map.Entry;
 
 /**
  * @author Mobius
  */
 public class ExPVPMatchCCRecord extends ServerPacket {
-    public static final int INITIALIZE = 0;
-    public static final int UPDATE = 1;
-    public static final int FINISH = 2;
+    private final MatchScoresShown event;
 
-    private final int state;
-    private final Map<Player, Integer> players;
-
-    public ExPVPMatchCCRecord(int state, Map<Player, Integer> players) {
-        this.state = state;
-        this.players = players;
+    public ExPVPMatchCCRecord(MatchScoresShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PVP_MATCH_CC_RECORD.writeId(this, buffer);
-        buffer.writeInt(state); // 0 - initialize, 1 - update, 2 - finish
-        buffer.writeInt(Math.min(players.size(), 25));
-        int counter = 0;
-        for (Entry<Player, Integer> entry : players.entrySet()) {
-            counter++;
-            if (counter > 25) {
-                break;
-            }
-
-            buffer.writeString(entry.getKey().getName());
-            buffer.writeInt(entry.getValue());
+        buffer.writeInt(event.phase().ordinal()); // 0 - initialize, 1 - update, 2 - finish
+        buffer.writeInt(event.scores().size());
+        for (Score score : event.scores()) {
+            buffer.writeString(score.name());
+            buffer.writeInt(score.points());
         }
     }
 }

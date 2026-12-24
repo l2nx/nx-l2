@@ -22,23 +22,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.undergroundColiseum.UCArena;
+import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExPVPMatchUserDie extends ServerPacket {
-    private final int blueKills;
-    private final int redKills;
+    private final ColiseumKillsShown event;
 
-    public ExPVPMatchUserDie(UCArena arena) {
-        redKills = arena.getTeam(0).getKillCount();
-        blueKills = arena.getTeam(1).getKillCount();
+    public ExPVPMatchUserDie(ColiseumKillsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PVP_MATCH_USER_DIE.writeId(this, buffer);
-        buffer.writeInt(redKills);
-        buffer.writeInt(blueKills);
+        buffer.writeInt(event.blue());
+        buffer.writeInt(event.red());
     }
 }
