@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
-import app.l2nx.highfive.entity.itemcontainer.PlayerRefund;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -111,11 +110,9 @@ public final class HeldItems implements AutoCloseable {
         }
         final UUID characterId = EntityIds.next();
         final int handle = registry.handleOf(characterId);
-        final PlayerRefund refund = new PlayerRefund(player);
         final ClientPort port = mock(ClientPort.class);
         when(player.getObjectId()).thenReturn(handle);
         when(player.getInventory()).thenReturn(inventory);
-        when(player.getRefund()).thenReturn(refund);
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getPort()).thenReturn(port);
         when(player.changedState(any())).thenReturn(new ChangedState());

@@ -144,7 +144,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.entity.itemcontainer.PlayerRefund;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
@@ -264,6 +263,7 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -407,8 +407,6 @@ public class Player extends Playable {
             pet.getInventory().willDiffer(item);
         }
     });
-
-    private PlayerRefund refund;
 
     /** Bitmask used to keep track of one-time/newbie quest rewards */
     private int newbie;
@@ -1602,29 +1600,6 @@ public class Player extends Playable {
             // 2500 ms: the stand animation must finish first.
             WorldPartition.loop().schedule(new StandUpTask(this), 2500, TimeUnit.MILLISECONDS);
         }
-    }
-
-    public boolean hasRefund() {
-        WorldPartition.assertOwner();
-        return (refund != null) && (refund.getSize() > 0) && GeneralConfig.ALLOW_REFUND;
-    }
-
-    public PlayerRefund getRefund() {
-        WorldPartition.assertOwner();
-        if (refund == null) {
-            refund = new PlayerRefund(this);
-        }
-
-        return refund;
-    }
-
-    public void clearRefund() {
-        WorldPartition.assertOwner();
-        if (refund != null) {
-            refund.deleteMe();
-        }
-
-        refund = null;
     }
 
     public long getAdena() {
@@ -3908,7 +3883,7 @@ public class Player extends Playable {
         PlayerLifecycles.guarded("pet items", this, () -> KeptPetItems.forget(this));
 
         PlayerLifecycles.guarded("item holding", this, itemHolding::release);
-        PlayerLifecycles.guarded("refund", this, this::clearRefund);
+        PlayerLifecycles.guarded("refund", this, () -> Refunds.clear(this));
 
         leftWorldAt = 0;
         return super.deleteMe();
