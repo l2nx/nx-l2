@@ -246,7 +246,6 @@ public class AirShipManager {
         }
 
         grant(ownerId, Helm.MAX_FUEL);
-        WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
     /**
