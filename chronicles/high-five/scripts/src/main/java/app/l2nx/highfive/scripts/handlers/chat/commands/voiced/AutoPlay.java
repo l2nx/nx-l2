@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -106,48 +107,49 @@ public class AutoPlay implements IVoicedCommandHandler {
                     COMMAND:
                     switch (paramArray[0]) {
                         case "attack": {
-                            if (player.getAutoUseSettings().isAutoAction(AUTO_ATTACK_ACTION)) {
-                                player.getAutoUseSettings().removeAutoAction(AUTO_ATTACK_ACTION);
+                            if (AutoPlayChoices.useOf(player).isAutoAction(AUTO_ATTACK_ACTION)) {
+                                AutoPlayChoices.useOf(player).removeAutoAction(AUTO_ATTACK_ACTION);
                             } else {
-                                player.getAutoUseSettings().addAutoAction(AUTO_ATTACK_ACTION);
+                                AutoPlayChoices.useOf(player).addAutoAction(AUTO_ATTACK_ACTION);
                             }
                             break COMMAND;
                         }
                         case "loot": {
-                            player.getAutoPlaySettings()
-                                    .setPickup(!player.getAutoPlaySettings().doPickup());
+                            AutoPlayChoices.huntOf(player)
+                                    .setPickup(!AutoPlayChoices.huntOf(player).doPickup());
                             break COMMAND;
                         }
                         case "respect": {
-                            player.getAutoPlaySettings()
+                            AutoPlayChoices.huntOf(player)
                                     .setRespectfulHunting(
-                                            !player.getAutoPlaySettings().isRespectfulHunting());
+                                            !AutoPlayChoices.huntOf(player).isRespectfulHunting());
                             break COMMAND;
                         }
                         case "range": {
-                            player.getAutoPlaySettings()
-                                    .setShortRange(!player.getAutoPlaySettings().isShortRange());
+                            AutoPlayChoices.huntOf(player)
+                                    .setShortRange(
+                                            !AutoPlayChoices.huntOf(player).isShortRange());
                             break COMMAND;
                         }
                         case "mode0": {
-                            player.getAutoPlaySettings().setNextTargetMode(0);
+                            AutoPlayChoices.huntOf(player).setNextTargetMode(0);
                             break COMMAND;
                         }
                         case "mode1": {
-                            player.getAutoPlaySettings().setNextTargetMode(1);
+                            AutoPlayChoices.huntOf(player).setNextTargetMode(1);
                             break COMMAND;
                         }
                         case "mode2": {
-                            player.getAutoPlaySettings().setNextTargetMode(2);
+                            AutoPlayChoices.huntOf(player).setNextTargetMode(2);
                             break COMMAND;
                         }
                         case "mode3": {
-                            player.getAutoPlaySettings().setNextTargetMode(3);
+                            AutoPlayChoices.huntOf(player).setNextTargetMode(3);
                             break COMMAND;
                         }
                         case "percent": {
                             if ((paramArray.length > 1) && StringUtils.isNumeric(paramArray[1])) {
-                                player.getAutoPlaySettings()
+                                AutoPlayChoices.huntOf(player)
                                         .setAutoPotionPercent(
                                                 Math.max(0, Math.min(100, Integer.parseInt(paramArray[1]))));
                             }
@@ -171,36 +173,39 @@ public class AutoPlay implements IVoicedCommandHandler {
 
                 content = content.replace(
                         "%attack%",
-                        player.getAutoUseSettings().isAutoAction(AUTO_ATTACK_ACTION)
+                        AutoPlayChoices.useOf(player).isAutoAction(AUTO_ATTACK_ACTION)
                                 ? "L2UI.CheckBox_checked"
                                 : "L2UI.CheckBox");
                 content = content.replace(
-                        "%loot%", player.getAutoPlaySettings().doPickup() ? "L2UI.CheckBox_checked" : "L2UI.CheckBox");
+                        "%loot%",
+                        AutoPlayChoices.huntOf(player).doPickup() ? "L2UI.CheckBox_checked" : "L2UI.CheckBox");
                 content = content.replace(
                         "%respect%",
-                        player.getAutoPlaySettings().isRespectfulHunting() ? "L2UI.CheckBox_checked" : "L2UI.CheckBox");
+                        AutoPlayChoices.huntOf(player).isRespectfulHunting()
+                                ? "L2UI.CheckBox_checked"
+                                : "L2UI.CheckBox");
                 content = content.replace(
                         "%range%",
-                        !player.getAutoPlaySettings().isShortRange() ? "L2UI.CheckBox_checked" : "L2UI.CheckBox");
+                        !AutoPlayChoices.huntOf(player).isShortRange() ? "L2UI.CheckBox_checked" : "L2UI.CheckBox");
 
                 content = content.replace(
                         "%mode0%",
-                        player.getAutoPlaySettings().getNextTargetMode() == 0
+                        AutoPlayChoices.huntOf(player).getNextTargetMode() == 0
                                 ? "L2UI_CH3.radiobutton2"
                                 : "L2UI_CH3.radiobutton1");
                 content = content.replace(
                         "%mode1%",
-                        player.getAutoPlaySettings().getNextTargetMode() == 1
+                        AutoPlayChoices.huntOf(player).getNextTargetMode() == 1
                                 ? "L2UI_CH3.radiobutton2"
                                 : "L2UI_CH3.radiobutton1");
                 content = content.replace(
                         "%mode2%",
-                        player.getAutoPlaySettings().getNextTargetMode() == 2
+                        AutoPlayChoices.huntOf(player).getNextTargetMode() == 2
                                 ? "L2UI_CH3.radiobutton2"
                                 : "L2UI_CH3.radiobutton1");
                 content = content.replace(
                         "%mode3%",
-                        player.getAutoPlaySettings().getNextTargetMode() == 3
+                        AutoPlayChoices.huntOf(player).getNextTargetMode() == 3
                                 ? "L2UI_CH3.radiobutton2"
                                 : "L2UI_CH3.radiobutton1");
 
@@ -235,7 +240,8 @@ public class AutoPlay implements IVoicedCommandHandler {
                                         + " fore=\"L2UI_CT1.Button_DF\"></td></tr></table></center></td></tr></table>"
                                 : "");
                 content = content.replace(
-                        "%percent%", String.valueOf(player.getAutoPlaySettings().getAutoPotionPercent()));
+                        "%percent%",
+                        String.valueOf(AutoPlayChoices.huntOf(player).getAutoPotionPercent()));
 
                 if (player.isAutoPlaying()) {
                     content = content.replace(
@@ -360,16 +366,16 @@ public class AutoPlay implements IVoicedCommandHandler {
 
                     if (AutoPlayConfig.ENABLE_AUTO_SKILL && (knownSkill != null) && skills.contains(knownSkill)) {
                         if (knownSkill.hasNegativeEffect()) {
-                            if (player.getAutoUseSettings().isAutoSkill(skillId)) {
-                                player.getAutoUseSettings().removeAutoSkill(skillId);
+                            if (AutoPlayChoices.useOf(player).isAutoSkill(skillId)) {
+                                AutoPlayChoices.useOf(player).removeAutoSkill(skillId);
                             } else {
-                                player.getAutoUseSettings().addAutoSkill(skillId);
+                                AutoPlayChoices.useOf(player).addAutoSkill(skillId);
                             }
                         } else {
-                            if (player.getAutoUseSettings().isAutoBuff(skillId)) {
-                                player.getAutoUseSettings().removeAutoBuff(skillId);
+                            if (AutoPlayChoices.useOf(player).isAutoBuff(skillId)) {
+                                AutoPlayChoices.useOf(player).removeAutoBuff(skillId);
                             } else {
-                                player.getAutoUseSettings().addAutoBuff(skillId);
+                                AutoPlayChoices.useOf(player).addAutoBuff(skillId);
                             }
                         }
                     }
@@ -393,8 +399,8 @@ public class AutoPlay implements IVoicedCommandHandler {
                                 ((row % 2) == 0
                                         ? "<table width=\"295\" bgcolor=\"000000\"><tr>"
                                         : "<table width=\"295\"><tr>"));
-                        if (player.getAutoUseSettings().isAutoBuff(skill.getId())
-                                || player.getAutoUseSettings().isAutoSkill(skill.getId())) {
+                        if (AutoPlayChoices.useOf(player).isAutoBuff(skill.getId())
+                                || AutoPlayChoices.useOf(player).isAutoSkill(skill.getId())) {
                             sb.append("<td height=40 width=40><img src=\"" + skill.getIcon()
                                     + "\" width=32 height=32></td><td width=190>" + skill.getName()
                                     + "</td><td><button value=\" \" action=\"bypass voice .playskills " + page
@@ -464,10 +470,10 @@ public class AutoPlay implements IVoicedCommandHandler {
                     final int itemId = Integer.parseInt(paramArray[1]);
                     if (AutoPlayConfig.ENABLE_AUTO_ITEM
                             && items.contains(ItemData.getInstance().getTemplate(itemId))) {
-                        if (player.getAutoUseSettings().isAutoSupplyItem(itemId)) {
-                            player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                        if (AutoPlayChoices.useOf(player).isAutoSupplyItem(itemId)) {
+                            AutoPlayChoices.useOf(player).removeAutoSupplyItem(itemId);
                         } else {
-                            player.getAutoUseSettings().addAutoSupplyItem(itemId);
+                            AutoPlayChoices.useOf(player).addAutoSupplyItem(itemId);
                         }
                     }
                 }
@@ -489,7 +495,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                                 ((row % 2) == 0
                                         ? "<table width=\"295\" bgcolor=\"000000\"><tr>"
                                         : "<table width=\"295\"><tr>"));
-                        if (player.getAutoUseSettings().isAutoSupplyItem(template.getId())) {
+                        if (AutoPlayChoices.useOf(player).isAutoSupplyItem(template.getId())) {
                             sb.append("<td height=40 width=40><img src=\"" + template.getIcon()
                                     + "\" width=32 height=32></td><td width=190>" + template.getName()
                                     + "</td><td><button value=\" \" action=\"bypass voice .playitems " + page
@@ -558,10 +564,10 @@ public class AutoPlay implements IVoicedCommandHandler {
                     final int itemId = Integer.parseInt(paramArray[1]);
                     if (AutoPlayConfig.ENABLE_AUTO_POTION
                             && items.contains(ItemData.getInstance().getTemplate(itemId))) {
-                        if (player.getAutoUseSettings().getAutoPotionItem() == itemId) {
-                            player.getAutoUseSettings().setAutoPotionItem(0);
+                        if (AutoPlayChoices.useOf(player).getAutoPotionItem() == itemId) {
+                            AutoPlayChoices.useOf(player).setAutoPotionItem(0);
                         } else {
-                            player.getAutoUseSettings().setAutoPotionItem(itemId);
+                            AutoPlayChoices.useOf(player).setAutoPotionItem(itemId);
                         }
                     }
                 }
@@ -583,7 +589,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                                 ((row % 2) == 0
                                         ? "<table width=\"295\" bgcolor=\"000000\"><tr>"
                                         : "<table width=\"295\"><tr>"));
-                        if (player.getAutoUseSettings().getAutoPotionItem() == template.getId()) {
+                        if (AutoPlayChoices.useOf(player).getAutoPotionItem() == template.getId()) {
                             sb.append("<td height=40 width=40><img src=\"" + template.getIcon()
                                     + "\" width=32 height=32></td><td width=190>" + template.getName()
                                     + "</td><td><button value=\" \" action=\"bypass voice .playpotion " + page
