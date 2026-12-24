@@ -367,13 +367,20 @@ public class AdminBuffs implements IAdminCommandHandler {
         }
     }
 
+    /** @return {@code null} when the id is of no creature in the world; the game master is told */
+    private static Creature creatureOf(Player activeChar, int objectId) {
+        final WorldObject object = World.findObject(objectId);
+        final Creature creature = object == null ? null : object.asCreature();
+        if (creature == null) {
+            activeChar.sendSysMessage("Target with object id " + objectId + " not found.");
+        }
+        return creature;
+    }
+
     private void viewSkillEffects(
             Player activeChar, int objectId, int skillId, int skillLevel, int page, boolean passive) {
-        Creature target = null;
-        try {
-            target = World.findObject(objectId).asCreature();
-        } catch (Exception e) {
-            activeChar.sendSysMessage("Target with object id " + objectId + " not found.");
+        final Creature target = creatureOf(activeChar, objectId);
+        if (target == null) {
             return;
         }
 
@@ -452,13 +459,7 @@ public class AdminBuffs implements IAdminCommandHandler {
     }
 
     private void removeBuff(Player activeChar, int objId, int skillId) {
-        Creature target = null;
-        try {
-            target = World.findObject(objId).asCreature();
-        } catch (Exception e) {
-            // Checked bellow.
-        }
-
+        final Creature target = creatureOf(activeChar, objId);
         if ((target != null) && (skillId > 0)) {
             if (target.isAffectedBySkill(skillId)) {
                 target.stopSkillEffects(SkillFinishType.REMOVED, skillId);
@@ -478,13 +479,7 @@ public class AdminBuffs implements IAdminCommandHandler {
     }
 
     private void removeAllBuffs(Player activeChar, int objId) {
-        Creature target = null;
-        try {
-            target = World.findObject(objId).asCreature();
-        } catch (Exception e) {
-            // Checked bellow.
-        }
-
+        final Creature target = creatureOf(activeChar, objId);
         if (target != null) {
             target.stopAllEffects();
             activeChar.sendSysMessage("Removed all effects from " + target.getName() + " (" + objId + ")");
@@ -499,14 +494,7 @@ public class AdminBuffs implements IAdminCommandHandler {
     }
 
     private void viewBlockedEffects(Player activeChar, int objId) {
-        Creature target = null;
-        try {
-            target = World.findObject(objId).asCreature();
-        } catch (Exception e) {
-            activeChar.sendSysMessage("Target with object id " + objId + " not found.");
-            return;
-        }
-
+        final Creature target = creatureOf(activeChar, objId);
         if (target != null) {
             final Set<AbnormalType> blockedAbnormals = target.getEffectList().getBlockedAbnormalTypes();
             final int blockedAbnormalsSize = blockedAbnormals != null ? blockedAbnormals.size() : 0;
