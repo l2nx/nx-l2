@@ -51,7 +51,7 @@ class OustFromPartyRoomHandler implements ContextCommandHandler<Player, OustFrom
         if (!member.isInParty()) {
             seekers.add(member);
         }
-        member.tell(RoomWindows.rooms(rooms.page(1, RoomSearch.ALL.by(member))));
+        member.tell(RoomWindows.rooms(1, rooms.page(1, RoomSearch.ALL.by(member))));
         member.tell(MessageKey.YOU_HAVE_BEEN_OUSTED_FROM_THE_PARTY_ROOM);
     }
 }

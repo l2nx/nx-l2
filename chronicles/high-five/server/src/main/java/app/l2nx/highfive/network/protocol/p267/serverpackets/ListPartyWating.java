@@ -35,7 +35,7 @@ public class ListPartyWating extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.LIST_PARTY_WAITING.writeId(this, buffer);
-        buffer.writeInt(listed.total());
+        buffer.writeInt(listed.page());
         buffer.writeInt(listed.rooms().size());
         for (RoomsListed.Row row : listed.rooms()) {
             final RoomShown room = row.room();

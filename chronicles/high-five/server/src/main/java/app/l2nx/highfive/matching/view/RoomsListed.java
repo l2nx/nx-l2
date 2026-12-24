@@ -7,8 +7,8 @@ package app.l2nx.highfive.matching.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import java.util.List;
 
-/** One page of the rooms. */
-public record RoomsListed(int total, List<Row> rooms) implements ViewEvent {
+/** @param page the number of the page, from 1: the client counts on from it */
+public record RoomsListed(int page, List<Row> rooms) implements ViewEvent {
     public RoomsListed {
         rooms = List.copyOf(rooms);
     }
