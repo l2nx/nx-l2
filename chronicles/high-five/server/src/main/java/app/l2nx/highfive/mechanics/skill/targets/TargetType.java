@@ -26,6 +26,7 @@ public enum TargetType {
     AREA,
     AREA_CORPSE_MOB,
     AREA_FRIENDLY,
+    AREA_INJURED,
     AREA_SUMMON,
     AURA,
     AURA_CORPSE_MOB,
