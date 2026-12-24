@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.geo.TileSaves;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
@@ -40,15 +41,13 @@ import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.util.GeoUtils;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius, -Nemesiss-, HorridoJoho
  */
-@Slf4j
 public class AdminGeodata implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
         "admin_geo_pos",
@@ -197,44 +196,25 @@ public class AdminGeodata implements IAdminCommandHandler {
                 break;
             }
             case "admin_geosave": {
-                // Create the saves directory if it does not exist.
-                final Path savesDir = GeoEngineConfig.GEOEDIT_PATH;
-                try {
-                    Files.createDirectories(savesDir);
-                } catch (IOException e) {
-                    activeChar.sendSysMessage("Could not create output directory.");
-                    return false;
-                }
-
                 final int x = ((activeChar.getX() - World.WORLD_X_MIN) >> 15) + World.TILE_X_MIN;
                 final int y = ((activeChar.getY() - World.WORLD_Y_MIN) >> 15) + World.TILE_Y_MIN;
                 if (Geo.geodata().hasTile(x, y)) {
-                    saveTile(activeChar, x, y);
+                    save(activeChar, List.of(new TileSaves.Place(x, y)));
                 } else {
                     activeChar.sendSysMessage("Could not find region: " + x + "_" + y);
                 }
                 break;
             }
             case "admin_geosaveall": {
-                // Create the saves directory if it does not exist.
-                final Path savesDir = GeoEngineConfig.GEOEDIT_PATH;
-                try {
-                    Files.createDirectories(savesDir);
-                } catch (IOException e) {
-                    activeChar.sendSysMessage("Could not create output directory.");
-                    return false;
-                }
-
-                int count = 0;
+                final List<TileSaves.Place> tiles = new ArrayList<>();
                 for (int x = World.TILE_X_MIN; x <= World.TILE_X_MAX; x++) {
                     for (int y = World.TILE_Y_MIN; y <= World.TILE_Y_MAX; y++) {
-                        if (Geo.geodata().hasTile(x, y) && saveTile(activeChar, x, y)) {
-                            count++;
+                        if (Geo.geodata().hasTile(x, y)) {
+                            tiles.add(new TileSaves.Place(x, y));
                         }
                     }
                 }
-
-                activeChar.sendSysMessage("Saved " + count + " regions.");
+                save(activeChar, tiles);
                 break;
             }
             case "admin_geoenablenorth":
@@ -566,18 +546,8 @@ public class AdminGeodata implements IAdminCommandHandler {
         return true;
     }
 
-    private boolean saveTile(Player activeChar, int x, int y) {
-        final String fileName = Geodata.fileName(x, y);
-        try {
-            Geo.geodata().saveTile(x, y, GeoEngineConfig.GEOEDIT_PATH.resolve(fileName));
-        } catch (IOException e) {
-            log.warn("Could not save geodata tile {}", fileName, e);
-            activeChar.sendSysMessage("Could not save region " + x + "_" + y);
-            return false;
-        }
-
-        activeChar.sendSysMessage("Saved region " + x + "_" + y + " at " + fileName);
-        return true;
+    private static void save(Player activeChar, List<TileSaves.Place> tiles) {
+        TileSaves.save(Geo.geodata(), tiles, GeoEngineConfig.GEOEDIT_PATH, activeChar::sendSysMessage);
     }
 
     private int getPlayerDirection(Player activeChar) {
