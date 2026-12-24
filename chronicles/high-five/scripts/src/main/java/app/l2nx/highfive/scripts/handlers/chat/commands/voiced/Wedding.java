@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.Gauge;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -54,6 +55,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.util.PacketLimit;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -189,6 +191,11 @@ public class Wedding implements IVoicedCommandHandler {
 
         if (!FriendLists.isFriend(ptarget, activeChar.getObjectId())) {
             activeChar.tell(ScriptText.PARTNER_NOT_A_FRIEND);
+            return false;
+        }
+
+        if (!activeChar.getClient().getFloodProtectors().admits(PacketLimit.QUESTION)) {
+            activeChar.tell(ServerText.ASKING_TOO_FAST);
             return false;
         }
 
