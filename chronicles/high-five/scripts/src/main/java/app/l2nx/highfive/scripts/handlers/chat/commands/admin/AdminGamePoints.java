@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -104,6 +105,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
             return false;
         }
 
+        ValueDeed.changes(player);
         final Long points = Long.parseLong(value);
         if (points < 1) {
             admin.sendMessage("Invalid game point count.");
@@ -132,6 +134,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
             return false;
         }
 
+        ValueDeed.changes(player);
         final Long points = Long.parseLong(value);
         if (points < 0) {
             admin.sendMessage("Invalid game point count.");
@@ -153,6 +156,7 @@ public class AdminGamePoints implements IAdminCommandHandler {
             return false;
         }
 
+        ValueDeed.changes(player);
         final Long points = Long.parseLong(value);
         if (points < 1) {
             admin.sendMessage("Invalid game point count.");

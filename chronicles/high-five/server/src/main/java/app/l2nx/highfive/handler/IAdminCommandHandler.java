@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.handler;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.Set;
 
@@ -47,12 +46,5 @@ public interface IAdminCommandHandler {
      */
     default Set<String> valueCommands() {
         return Set.of();
-    }
-
-    /** Whose values the command changes: the player of the target, or the game master without one. */
-    default Player valueReceiver(String command, Player player) {
-        final WorldObject target = player.getTarget();
-        final Player ofTheTarget = target == null ? null : target.controller();
-        return ofTheTarget == null ? player : ofTheTarget;
     }
 }

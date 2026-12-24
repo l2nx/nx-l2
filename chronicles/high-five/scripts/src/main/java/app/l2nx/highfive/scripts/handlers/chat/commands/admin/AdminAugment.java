@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -73,6 +74,7 @@ public class AdminAugment implements IAdminCommandHandler {
             return false;
         }
 
+        ValueDeed.changes(player);
         final Augmentation newAugmentation = new Augmentation(optionId);
         if (item.isAugmented()) {
             item.removeAugmentation();
