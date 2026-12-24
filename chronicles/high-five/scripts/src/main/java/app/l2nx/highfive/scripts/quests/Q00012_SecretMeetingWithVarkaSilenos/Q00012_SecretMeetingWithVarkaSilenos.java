@@ -22,101 +22,37 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00012_SecretMeetingWithVarkaSilenos;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.secretmeeting.SecretMeeting;
+import app.l2nx.highfive.scripts.quests.secretmeeting.SecretMeetingCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Secret Meeting With Varka Silenos (12)<br>
  * Original Jython script by Emperorc.
  * @author nonom
  */
-public class Q00012_SecretMeetingWithVarkaSilenos extends Quest {
+@RequiredArgsConstructor
+public final class Q00012_SecretMeetingWithVarkaSilenos implements Script {
     // NPCs
-    private static final int CADMON = 31296;
     private static final int HELMUT = 31258;
     private static final int NARAN = 31378;
 
     // Item
     private static final int BOX = 7232;
 
-    public Q00012_SecretMeetingWithVarkaSilenos() {
-        super(12);
-        addStartNpc(CADMON);
-        addTalkId(CADMON, HELMUT, NARAN);
-        registerQuestItems(BOX);
-    }
+    private final SecretMeetingCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31296-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "31258-02.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    giveItems(player, BOX, 1);
-                }
-                break;
-            }
-            case "31378-02.html": {
-                if (qs.isCond(2) && hasQuestItems(player, BOX)) {
-                    addExpAndSp(player, 233125, 18142);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "31378-03.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
-
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npcId == CADMON) {
-                    htmltext = (player.getLevel() >= 74) ? "31296-01.htm" : "31296-02.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                final int cond = qs.getCond();
-                if ((npcId == CADMON) && (cond == 1)) {
-                    htmltext = "31296-04.html";
-                } else if (npcId == HELMUT) {
-                    if (cond == 1) {
-                        htmltext = "31258-01.html";
-                    } else if (cond == 2) {
-                        htmltext = "31258-03.html";
-                    }
-                } else if ((npcId == NARAN) && (cond == 2)) {
-                    htmltext = "31378-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                SecretMeeting.builder()
+                        .questId(12)
+                        .trader(HELMUT)
+                        .messenger(NARAN)
+                        .box(BOX)
+                        .build());
     }
 }

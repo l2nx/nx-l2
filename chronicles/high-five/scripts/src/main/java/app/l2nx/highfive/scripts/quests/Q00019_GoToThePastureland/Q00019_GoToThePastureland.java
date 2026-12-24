@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00019_GoToThePastureland;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Go to the Pastureland (19)<br>
  * Original Jython script by disKret.
  * @author malyelfik
  */
-public class Q00019_GoToThePastureland extends Quest {
+@RequiredArgsConstructor
+public final class Q00019_GoToThePastureland implements Script {
     // NPCs
     private static final int VLADIMIR = 31302;
     private static final int TUNATUN = 31537;
@@ -39,74 +42,45 @@ public class Q00019_GoToThePastureland extends Quest {
     private static final int VEAL = 15532;
     private static final int YOUNG_WILD_BEAST_MEAT = 7547;
 
-    public Q00019_GoToThePastureland() {
-        super(19);
-        addStartNpc(VLADIMIR);
-        addTalkId(VLADIMIR, TUNATUN);
-        registerQuestItems(VEAL, YOUNG_WILD_BEAST_MEAT);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 82;
+
+    private static final int DELIVER_THE_MEAT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 19).items(VEAL, YOUNG_WILD_BEAST_MEAT);
 
-        if (event.equalsIgnoreCase("31302-02.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, VEAL, 1);
-        } else if (event.equalsIgnoreCase("31537-02.html")) {
-            if (hasQuestItems(player, YOUNG_WILD_BEAST_MEAT)) {
-                giveAdena(player, 50000, true);
-                addExpAndSp(player, 136766, 12688);
-                qs.exitQuest(false, true);
-                htmltext = "31537-02.html";
-            } else if (hasQuestItems(player, VEAL)) {
-                giveAdena(player, 147200, true);
-                addExpAndSp(player, 385040, 75250);
-                qs.exitQuest(false, true);
-                htmltext = "31537-02.html";
-            } else {
-                htmltext = "31537-03.html";
-            }
-        }
-
-        return htmltext;
+        quest.start(VLADIMIR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31302-03.html")
+                .offer("31302-01.htm")
+                .accept("31302-02.htm", this::handOverTheVeal);
+        quest.talk(VLADIMIR).atStep(DELIVER_THE_MEAT).open("31302-04.html");
+        quest.talk(TUNATUN).atStep(DELIVER_THE_MEAT).open("31537-01.html");
+        quest.link(TUNATUN, "31537-02.html").atStep(DELIVER_THE_MEAT).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == VLADIMIR) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    if (player.getLevel() >= 82) {
-                        htmltext = "31302-01.htm";
-                    } else {
-                        htmltext = "31302-03.html";
-                    }
-                    break;
-                }
-                case State.STARTED: {
-                    htmltext = "31302-04.html";
-                    break;
-                }
-                case State.COMPLETED: {
-                    htmltext = getAlreadyCompletedMsg(player);
-                    break;
-                }
-            }
-        } else if ((npc.getId() == TUNATUN) && qs.isCond(1)) {
-            htmltext = "31537-01.html";
+    private void handOverTheVeal(QuestClick click) {
+        items.give(click.player(), VEAL, 1);
+        click.open("31302-02.htm");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), YOUNG_WILD_BEAST_MEAT)) {
+            items.rewardAdena(click.player(), 50000);
+            quests.rewardExperience(click.player(), 136766, 12688);
+        } else if (items.has(click.player(), VEAL)) {
+            items.rewardAdena(click.player(), 147200);
+            quests.rewardExperience(click.player(), 385040, 75250);
+        } else {
+            click.open("31537-03.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().finish();
+        click.open("31537-02.html");
     }
 }

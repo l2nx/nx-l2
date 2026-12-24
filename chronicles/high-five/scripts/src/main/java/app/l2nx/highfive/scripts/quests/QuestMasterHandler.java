@@ -41,25 +41,10 @@ import app.l2nx.highfive.scripts.quests.Q00007_ATripBegins.Q00007_ATripBegins;
 import app.l2nx.highfive.scripts.quests.Q00008_AnAdventureBegins.Q00008_AnAdventureBegins;
 import app.l2nx.highfive.scripts.quests.Q00009_IntoTheCityOfHumans.Q00009_IntoTheCityOfHumans;
 import app.l2nx.highfive.scripts.quests.Q00010_IntoTheWorld.Q00010_IntoTheWorld;
-import app.l2nx.highfive.scripts.quests.Q00011_SecretMeetingWithKetraOrcs.Q00011_SecretMeetingWithKetraOrcs;
-import app.l2nx.highfive.scripts.quests.Q00012_SecretMeetingWithVarkaSilenos.Q00012_SecretMeetingWithVarkaSilenos;
-import app.l2nx.highfive.scripts.quests.Q00013_ParcelDelivery.Q00013_ParcelDelivery;
-import app.l2nx.highfive.scripts.quests.Q00014_WhereaboutsOfTheArchaeologist.Q00014_WhereaboutsOfTheArchaeologist;
-import app.l2nx.highfive.scripts.quests.Q00015_SweetWhispers.Q00015_SweetWhispers;
-import app.l2nx.highfive.scripts.quests.Q00016_TheComingDarkness.Q00016_TheComingDarkness;
-import app.l2nx.highfive.scripts.quests.Q00017_LightAndDarkness.Q00017_LightAndDarkness;
-import app.l2nx.highfive.scripts.quests.Q00018_MeetingWithTheGoldenRam.Q00018_MeetingWithTheGoldenRam;
-import app.l2nx.highfive.scripts.quests.Q00019_GoToThePastureland.Q00019_GoToThePastureland;
-import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
 import app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart.Q00023_LidiasHeart;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
-import app.l2nx.highfive.scripts.quests.Q00026_TiredOfWaiting.Q00026_TiredOfWaiting;
-import app.l2nx.highfive.scripts.quests.Q00027_ChestCaughtWithABaitOfWind.Q00027_ChestCaughtWithABaitOfWind;
-import app.l2nx.highfive.scripts.quests.Q00028_ChestCaughtWithABaitOfIcyAir.Q00028_ChestCaughtWithABaitOfIcyAir;
-import app.l2nx.highfive.scripts.quests.Q00029_ChestCaughtWithABaitOfEarth.Q00029_ChestCaughtWithABaitOfEarth;
-import app.l2nx.highfive.scripts.quests.Q00030_ChestCaughtWithABaitOfFire.Q00030_ChestCaughtWithABaitOfFire;
 import app.l2nx.highfive.scripts.quests.Q00031_SecretBuriedInTheSwamp.Q00031_SecretBuriedInTheSwamp;
 import app.l2nx.highfive.scripts.quests.Q00032_AnObviousLie.Q00032_AnObviousLie;
 import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_MakeAPairOfDressShoes;
@@ -86,20 +71,13 @@ import app.l2nx.highfive.scripts.quests.Q00105_SkirmishWithOrcs.Q00105_SkirmishW
 import app.l2nx.highfive.scripts.quests.Q00106_ForgottenTruth.Q00106_ForgottenTruth;
 import app.l2nx.highfive.scripts.quests.Q00107_MercilessPunishment.Q00107_MercilessPunishment;
 import app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss.Q00108_JumbleTumbleDiamondFuss;
-import app.l2nx.highfive.scripts.quests.Q00109_InSearchOfTheNest.Q00109_InSearchOfTheNest;
-import app.l2nx.highfive.scripts.quests.Q00110_ToThePrimevalIsle.Q00110_ToThePrimevalIsle;
 import app.l2nx.highfive.scripts.quests.Q00111_ElrokianHuntersProof.Q00111_ElrokianHuntersProof;
-import app.l2nx.highfive.scripts.quests.Q00112_WalkOfFate.Q00112_WalkOfFate;
-import app.l2nx.highfive.scripts.quests.Q00113_StatusOfTheBeaconTower.Q00113_StatusOfTheBeaconTower;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
 import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
 import app.l2nx.highfive.scripts.quests.Q00116_BeyondTheHillsOfWinter.Q00116_BeyondTheHillsOfWinter;
 import app.l2nx.highfive.scripts.quests.Q00117_TheOceanOfDistantStars.Q00117_TheOceanOfDistantStars;
 import app.l2nx.highfive.scripts.quests.Q00118_ToLeadAndBeLed.Q00118_ToLeadAndBeLed;
-import app.l2nx.highfive.scripts.quests.Q00119_LastImperialPrince.Q00119_LastImperialPrince;
 import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
-import app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant.Q00121_PavelTheGiant;
-import app.l2nx.highfive.scripts.quests.Q00122_OminousNews.Q00122_OminousNews;
 import app.l2nx.highfive.scripts.quests.Q00123_TheLeaderAndTheFollower.Q00123_TheLeaderAndTheFollower;
 import app.l2nx.highfive.scripts.quests.Q00124_MeetingTheElroki.Q00124_MeetingTheElroki;
 import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1;
@@ -123,7 +101,6 @@ import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
-import app.l2nx.highfive.scripts.quests.Q00155_FindSirWindawood.Q00155_FindSirWindawood;
 import app.l2nx.highfive.scripts.quests.Q00156_MillenniumLove.Q00156_MillenniumLove;
 import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00160_NerupasRequest.Q00160_NerupasRequest;
@@ -132,13 +109,9 @@ import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkn
 import app.l2nx.highfive.scripts.quests.Q00167_DwarvenKinship.Q00167_DwarvenKinship;
 import app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares.Q00169_OffspringOfNightmares;
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00172_NewHorizons.Q00172_NewHorizons;
-import app.l2nx.highfive.scripts.quests.Q00173_ToTheIsleOfSouls.Q00173_ToTheIsleOfSouls;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00179_IntoTheLargeCavern.Q00179_IntoTheLargeCavern;
-import app.l2nx.highfive.scripts.quests.Q00182_NewRecruits.Q00182_NewRecruits;
 import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.Q00187_NikolasHeart;
 import app.l2nx.highfive.scripts.quests.Q00188_SealRemoval.Q00188_SealRemoval;
 import app.l2nx.highfive.scripts.quests.Q00189_ContractCompletion.Q00189_ContractCompletion;
@@ -273,9 +246,6 @@ import app.l2nx.highfive.scripts.quests.Q00639_GuardiansOfTheHolyGrail.Q00639_Gu
 import app.l2nx.highfive.scripts.quests.Q00643_RiseAndFallOfTheElrokiTribe.Q00643_RiseAndFallOfTheElrokiTribe;
 import app.l2nx.highfive.scripts.quests.Q00646_SignsOfRevolt.Q00646_SignsOfRevolt;
 import app.l2nx.highfive.scripts.quests.Q00648_AnIceMerchantsDream.Q00648_AnIceMerchantsDream;
-import app.l2nx.highfive.scripts.quests.Q00651_RunawayYouth.Q00651_RunawayYouth;
-import app.l2nx.highfive.scripts.quests.Q00652_AnAgedExAdventurer.Q00652_AnAgedExAdventurer;
-import app.l2nx.highfive.scripts.quests.Q00653_WildMaiden.Q00653_WildMaiden;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00662_AGameOfCards.Q00662_AGameOfCards;
 import app.l2nx.highfive.scripts.quests.Q00663_SeductiveWhispers.Q00663_SeductiveWhispers;
@@ -341,25 +311,10 @@ public class QuestMasterHandler {
         Q00008_AnAdventureBegins.class,
         Q00009_IntoTheCityOfHumans.class,
         Q00010_IntoTheWorld.class,
-        Q00011_SecretMeetingWithKetraOrcs.class,
-        Q00012_SecretMeetingWithVarkaSilenos.class,
-        Q00013_ParcelDelivery.class,
-        Q00014_WhereaboutsOfTheArchaeologist.class,
-        Q00015_SweetWhispers.class,
-        Q00016_TheComingDarkness.class,
-        Q00017_LightAndDarkness.class,
-        Q00018_MeetingWithTheGoldenRam.class,
-        Q00019_GoToThePastureland.class,
-        Q00020_BringUpWithLove.class,
         Q00022_TragedyInVonHellmannForest.class,
         Q00023_LidiasHeart.class,
         Q00024_InhabitantsOfTheForestOfTheDead.class,
         Q00025_HidingBehindTheTruth.class,
-        Q00026_TiredOfWaiting.class,
-        Q00027_ChestCaughtWithABaitOfWind.class,
-        Q00028_ChestCaughtWithABaitOfIcyAir.class,
-        Q00029_ChestCaughtWithABaitOfEarth.class,
-        Q00030_ChestCaughtWithABaitOfFire.class,
         Q00031_SecretBuriedInTheSwamp.class,
         Q00032_AnObviousLie.class,
         Q00033_MakeAPairOfDressShoes.class,
@@ -387,20 +342,13 @@ public class QuestMasterHandler {
         Q00106_ForgottenTruth.class,
         Q00107_MercilessPunishment.class,
         Q00108_JumbleTumbleDiamondFuss.class,
-        Q00109_InSearchOfTheNest.class,
-        Q00110_ToThePrimevalIsle.class,
         Q00111_ElrokianHuntersProof.class,
-        Q00112_WalkOfFate.class,
-        Q00113_StatusOfTheBeaconTower.class,
         Q00114_ResurrectionOfAnOldManager.class,
         Q00115_TheOtherSideOfTruth.class,
         Q00116_BeyondTheHillsOfWinter.class,
         Q00117_TheOceanOfDistantStars.class,
         Q00118_ToLeadAndBeLed.class,
-        Q00119_LastImperialPrince.class,
         Q00120_PavelsLastResearch.class,
-        Q00121_PavelTheGiant.class,
-        Q00122_OminousNews.class,
         Q00123_TheLeaderAndTheFollower.class,
         Q00124_MeetingTheElroki.class,
         Q00125_TheNameOfEvil1.class,
@@ -424,7 +372,6 @@ public class QuestMasterHandler {
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00151_CureForFever.class,
         Q00153_DeliverGoods.class,
-        Q00155_FindSirWindawood.class,
         Q00156_MillenniumLove.class,
         Q00158_SeedOfEvil.class,
         Q00160_NerupasRequest.class,
@@ -433,13 +380,9 @@ public class QuestMasterHandler {
         Q00167_DwarvenKinship.class,
         Q00169_OffspringOfNightmares.class,
         Q00171_ActsOfEvil.class,
-        Q00172_NewHorizons.class,
-        Q00173_ToTheIsleOfSouls.class,
         Q00174_SupplyCheck.class,
         Q00175_TheWayOfTheWarrior.class,
         Q00176_StepsForHonor.class,
-        Q00179_IntoTheLargeCavern.class,
-        Q00182_NewRecruits.class,
         Q00187_NikolasHeart.class,
         Q00188_SealRemoval.class,
         Q00189_ContractCompletion.class,
@@ -583,9 +526,6 @@ public class QuestMasterHandler {
         Q00643_RiseAndFallOfTheElrokiTribe.class,
         Q00646_SignsOfRevolt.class,
         Q00648_AnIceMerchantsDream.class,
-        Q00651_RunawayYouth.class,
-        Q00652_AnAgedExAdventurer.class,
-        Q00653_WildMaiden.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00662_AGameOfCards.class,
         Q00663_SeductiveWhispers.class,
