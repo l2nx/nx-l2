@@ -4,6 +4,14 @@
  */
 package app.l2nx.highfive.boot.architecture.time.fixture;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.net.UnknownHostException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CompletableFuture;
@@ -11,6 +19,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledFuture;
@@ -118,6 +128,42 @@ public final class ForbiddenBlockingWork {
     public static final class ScheduledFutureGet {
         Object pause(ScheduledFuture<?> future) throws InterruptedException, ExecutionException, TimeoutException {
             return future.get(1, TimeUnit.SECONDS);
+        }
+    }
+
+    public static final class ForkJoinTaskJoin {
+        Object pause(ForkJoinTask<?> task) {
+            return task.join();
+        }
+    }
+
+    public static final class ForkJoinPoolInvoke {
+        Object pause(ForkJoinPool pool, ForkJoinTask<?> task) {
+            return pool.invoke(task);
+        }
+    }
+
+    public static final class HostLookup {
+        Object pause(String host) throws UnknownHostException {
+            return InetAddress.getByName(host);
+        }
+    }
+
+    public static final class OpenedUrl {
+        Object pause(URL url) throws IOException {
+            return url.openStream();
+        }
+    }
+
+    public static final class NewSocket {
+        Object pause(String host) throws IOException {
+            return new Socket(host, 80);
+        }
+    }
+
+    public static final class HttpRequestSent {
+        Object pause(HttpClient client, HttpRequest request) throws IOException, InterruptedException {
+            return client.send(request, HttpResponse.BodyHandlers.ofString());
         }
     }
 

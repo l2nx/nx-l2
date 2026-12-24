@@ -36,7 +36,8 @@ class ScheduledWorkRulesTest {
             final JavaClasses classes = new ClassFileImporter().importClasses(fixture);
 
             assertThat(hasViolation(ScheduledWorkRules.NO_THREADS_OR_EXECUTORS, classes)
-                            || hasViolation(ScheduledWorkRules.NO_EXECUTOR_FIELDS, classes))
+                            || hasViolation(ScheduledWorkRules.NO_EXECUTOR_FIELDS, classes)
+                            || hasViolation(ScheduledWorkRules.SCHEDULED_WORK_GOES_THROUGH_THE_LOOP, classes))
                     .isTrue();
         }
 
@@ -52,7 +53,7 @@ class ScheduledWorkRulesTest {
 
         @Test
         void forbidden_shouldCoverEveryFixture() {
-            assertThat(forbidden()).hasSize(13);
+            assertThat(forbidden()).hasSize(20);
         }
     }
 
@@ -77,7 +78,7 @@ class ScheduledWorkRulesTest {
 
         @Test
         void blocking_shouldCoverEveryFixture() {
-            assertThat(blocking()).hasSize(17);
+            assertThat(blocking()).hasSize(23);
         }
     }
 

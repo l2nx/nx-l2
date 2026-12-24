@@ -4,13 +4,20 @@
  */
 package app.l2nx.highfive.boot.architecture.time.fixture;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Timer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.stream.IntStream;
+import java.util.stream.StreamSupport;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 
 public final class ForbiddenScheduledWork {
     private ForbiddenScheduledWork() {}
@@ -75,6 +82,46 @@ public final class ForbiddenScheduledWork {
         int sum() {
             return IntStream.range(0, 10).parallel().sum();
         }
+    }
+
+    public static final class CommonPool {
+        Object pool() {
+            return ForkJoinPool.commonPool();
+        }
+    }
+
+    public static final class ForkedTask {
+        Object start(ForkJoinTask<?> task) {
+            return task.fork();
+        }
+    }
+
+    public static final class ParallelSort {
+        void sort(int[] values) {
+            Arrays.parallelSort(values);
+        }
+    }
+
+    public static final class StreamOfASpliterator {
+        long count(Iterable<String> values) {
+            return StreamSupport.stream(values.spliterator(), true).count();
+        }
+    }
+
+    public static final class TimerOfJava {
+        Object create() {
+            return new Timer();
+        }
+    }
+
+    public static final class ScheduledBySpring {
+        @Scheduled(fixedDelay = 1000)
+        void run() {}
+    }
+
+    public static final class AsyncBySpring {
+        @Async
+        void run() {}
     }
 
     public static final class ExecutorField {

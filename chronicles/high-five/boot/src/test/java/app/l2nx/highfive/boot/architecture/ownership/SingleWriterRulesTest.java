@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.architecture.ownership;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.architecture.fixture.ownership.StateOfAnEngine;
 import app.l2nx.highfive.boot.architecture.ownership.fixture.AllowedSingleWriter;
 import app.l2nx.highfive.boot.architecture.ownership.fixture.ForbiddenSingleWriter;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -73,6 +74,13 @@ class SingleWriterRulesTest {
         final JavaClasses classes = new ClassFileImporter().importClasses(fixture);
 
         assertThat(RULES).filteredOn(rule -> hasViolation(rule, classes)).isEmpty();
+    }
+
+    @Test
+    void onlyInGameCode_shouldReport_whenAnEngineHasASingleWriter() {
+        final JavaClasses classes = new ClassFileImporter().importClasses(StateOfAnEngine.class);
+
+        assertThat(hasViolation(SingleWriterRules.ONLY_IN_GAME_CODE, classes)).isTrue();
     }
 
     @Test

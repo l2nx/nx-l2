@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.architecture.layout;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
@@ -108,7 +109,6 @@ public final class SliceLayoutRules {
             "quest",
             "reflection",
             "event",
-            "party",
             "raidboss",
             "residence",
             "cursedweapon",
@@ -146,10 +146,9 @@ public final class SliceLayoutRules {
 
     /**
      * Legacy connection classes migrated slices may still use until the network layer has client-connection ports;
-     * the list may only shrink.
+     * the list may only shrink, size held by {@code SliceLayoutRulesTest}.
      */
-    static final DescribedPredicate<JavaClass> LEGACY_NETWORK_FACADES =
-            JavaClass.Predicates.belongToAnyOf(GameClient.class, Disconnection.class);
+    static final List<Class<?>> LEGACY_NETWORK_FACADES = List.of(GameClient.class, Disconnection.class);
 
     public static final List<String> SUBPACKAGES =
             List.of("command", "view", "system", "model", "template", "repository");
@@ -307,7 +306,8 @@ public final class SliceLayoutRules {
                 .that()
                 .resideInAnyPackage(sliceTrees())
                 .should()
-                .dependOnClassesThat(resideInAPackage(root + ".network..").and(not(LEGACY_NETWORK_FACADES)))
+                .dependOnClassesThat(resideInAPackage(root + ".network..")
+                        .and(not(belongToAnyOf(LEGACY_NETWORK_FACADES.toArray(Class<?>[]::new)))))
                 .as("slices do not depend on network")
                 .allowEmptyShould(true);
     }
