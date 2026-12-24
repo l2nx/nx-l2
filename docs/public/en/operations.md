@@ -77,8 +77,8 @@ Measured on a desktop processor with nothing else running, hashes a second:
 | 8       | 100        | 158                  |
 
 **When more than 1,000 players log in at the same time,** as after a restart of a full server, give the login server more
-threads: set `l2nx.password.max-concurrent-hashes` to `8`, if it has eight processor cores to spare. The default heap is
-enough for that; for more than 8 raise the heap too, for example `LOGIN_SERVER_OPTS=-Xmx768m`, and the
+threads: set `l2nx.password.max-concurrent-hashes` to `8`, if it has eight processor cores to spare. Eight were
+measured alone only, in the table above, not in such a rush of players. The default heap is enough for them; for more than 8 raise the heap too, for example `LOGIN_SERVER_OPTS=-Xmx768m`, and the
 [container's memory limit](#memory) with it, or the threads only wait for the collector.
 
 `max-queued-hashes` decides how long a player may wait before the login server says "try again". When 1,000 players came
