@@ -73,6 +73,9 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HeartInfinityAttack extends Script {
+    private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
+    private static final String SIDE = NpcStringId.ATTACK.getText();
+
     @SingleWriter
     private class HIAWorld extends InstanceWorld {
         private List<Npc> npcList = new ArrayList<>();
@@ -497,13 +500,16 @@ public class HeartInfinityAttack extends Script {
             }
 
             world.tell(ScreenLineShown.of(
-                    NpcStringId.YOU_WILL_PARTICIPATE_IN_S1_S2_SHORTLY_BE_PREPARED_FOR_ANYTHING, Duration.ofSeconds(8)));
+                    NpcStringId.YOU_WILL_PARTICIPATE_IN_S1_S2_SHORTLY_BE_PREPARED_FOR_ANYTHING,
+                    Duration.ofSeconds(8),
+                    HALL,
+                    SIDE));
             final Npc npc = addSpawn(32536, -179376, 206111, -15538, 16384, false, 0, false, world.getInstanceId());
             ((HIAWorld) world).addStartroom(npc);
         }
     }
 
-    protected void notifyEchmusEntrance(HIAWorld world) {
+    protected void notifyEchmusEntrance(HIAWorld world, String challenger) {
         if (world.isConquestBegun()) {
             return;
         }
@@ -513,13 +519,14 @@ public class HeartInfinityAttack extends Script {
                 .schedule(
                         () -> {
                             playMovie(world, Movie.SC_ECHMUS_OPENING);
-                            WorldPartition.loop().schedule(() -> conquestBegins(world), 62500, TimeUnit.MILLISECONDS);
+                            WorldPartition.loop()
+                                    .schedule(() -> conquestBegins(world, challenger), 62500, TimeUnit.MILLISECONDS);
                         },
                         20000,
                         TimeUnit.MILLISECONDS);
     }
 
-    protected void conquestBegins(HIAWorld world) {
+    protected void conquestBegins(HIAWorld world, String challenger) {
         if (!world.isStartroomEmpty()) {
             for (Npc npc : world.getStartroom()) {
                 if (npc != null) {
@@ -557,12 +564,15 @@ public class HeartInfinityAttack extends Script {
                 InstanceManager.getInstance().getInstance(world.getInstanceId()).getDoor(14240102));
         world.tell(ScreenLineShown.of(
                 NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                Duration.ofSeconds(8)));
+                Duration.ofSeconds(8),
+                HALL,
+                SIDE));
         world.setEkimus(addSpawn(EKIMUS, -179537, 208854, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.getEkimus()
                 .say(
                         ChatType.SHOUT,
-                        NpcStringId.I_SHALL_ACCEPT_YOUR_CHALLENGE_S1_COME_AND_DIE_IN_THE_ARMS_OF_IMMORTALITY);
+                        NpcStringId.I_SHALL_ACCEPT_YOUR_CHALLENGE_S1_COME_AND_DIE_IN_THE_ARMS_OF_IMMORTALITY,
+                        challenger);
         world.addHounds(addSpawn(HOUND, -179224, 209624, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.addHounds(addSpawn(HOUND, -179880, 209464, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.setStartTime(ClockBridge.gameMillis());
@@ -605,7 +615,8 @@ public class HeartInfinityAttack extends Script {
             if (event.startsWith("warpechmus")) {
                 world.tell(ScreenLineShown.of(
                         NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                        Duration.ofSeconds(8)));
+                        Duration.ofSeconds(8),
+                        player.getName()));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
@@ -615,7 +626,7 @@ public class HeartInfinityAttack extends Script {
                     }
                 }
 
-                notifyEchmusEntrance(world);
+                notifyEchmusEntrance(world, player.getName());
             } else if (event.startsWith("reenterechmus")) {
                 if (!Items.charge(ItemProcessType.FEE, player, 13797, 3, player)) {
                     return null;
@@ -641,7 +652,8 @@ public class HeartInfinityAttack extends Script {
                 if (loc != null) {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                            Duration.ofSeconds(8)));
+                            Duration.ofSeconds(8),
+                            player.getName()));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -702,6 +714,11 @@ public class HeartInfinityAttack extends Script {
             if ((npc.getId() == EKIMUS) && !world.isConquestEnded()) {
                 restartIdleLimit(world);
                 for (Npc mob : world.getHounds()) {
+                    // The run keeps those that have died, too.
+                    if (mob.isDead()) {
+                        continue;
+                    }
+
                     mob.asMonster().addDamageHate(attacker, 0, 500);
                     mob.setRunning();
                     mob.getAI().setIntentionAttack(attacker);
@@ -769,7 +786,8 @@ public class HeartInfinityAttack extends Script {
                 } else {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.THE_TUMOR_INSIDE_S1_THAT_HAS_PROVIDED_ENERGY_N_TO_EKIMUS_IS_DESTROYED,
-                            Duration.ofSeconds(8)));
+                            Duration.ofSeconds(8),
+                            HALL));
                 }
 
                 handleEkimusStats(world);
@@ -861,7 +879,8 @@ public class HeartInfinityAttack extends Script {
             world.tell(ScreenLineShown.of(
                     NpcStringId
                             .THE_TUMOR_INSIDE_S1_HAS_BEEN_COMPLETELY_RESURRECTED_N_AND_STARTED_TO_ENERGIZE_EKIMUS_AGAIN,
-                    Duration.ofSeconds(8)));
+                    Duration.ofSeconds(8),
+                    HALL));
         }
     }
 
@@ -919,7 +938,7 @@ public class HeartInfinityAttack extends Script {
     private void endConquest(HIAWorld world, NpcStringId result) {
         world.getTimerTask().cancel(false);
         world.getIdleTask().cancel(false);
-        world.tell(ScreenLineShown.of(result, Duration.ofSeconds(8)));
+        world.tell(ScreenLineShown.of(result, Duration.ofSeconds(8), HALL, SIDE));
         world.setConquestEnded(true);
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {

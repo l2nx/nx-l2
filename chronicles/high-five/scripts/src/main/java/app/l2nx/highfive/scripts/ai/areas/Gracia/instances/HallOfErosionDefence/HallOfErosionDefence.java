@@ -66,6 +66,9 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HallOfErosionDefence extends Script {
+    private static final String HALL = NpcStringId.HALL_OF_EROSION.getText();
+    private static final String SIDE = NpcStringId.DEFEND.getText();
+
     @SingleWriter
     protected class HEDWorld extends InstanceWorld {
         private List<Attackable> npcList = new ArrayList<>();
@@ -467,14 +470,17 @@ public class HallOfErosionDefence extends Script {
                                 world.tell(ScreenLineShown.of(
                                         NpcStringId
                                                 .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                        Duration.ofSeconds(8)));
+                                        Duration.ofSeconds(8),
+                                        HALL));
                             }
                         },
                         180 * 1000,
                         TimeUnit.MILLISECONDS);
         world.tell(ScreenLineShown.of(
                 NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                Duration.ofSeconds(8)));
+                Duration.ofSeconds(8),
+                HALL,
+                SIDE));
     }
 
     protected void stopDeadTumors(HEDWorld world) {
@@ -512,7 +518,8 @@ public class HallOfErosionDefence extends Script {
                 if (loc != null) {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                            Duration.ofSeconds(8)));
+                            Duration.ofSeconds(8),
+                            player.getName()));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -584,7 +591,8 @@ public class HallOfErosionDefence extends Script {
                 world.tell(ScreenLineShown.of(
                         NpcStringId
                                 .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_NEARBY_UNDEAD_THAT_WERE_ATTACKING_SEED_OF_LIFE_START_LOSING_THEIR_ENERGY_AND_RUN_AWAY,
-                        Duration.ofSeconds(8)));
+                        Duration.ofSeconds(8),
+                        HALL));
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
@@ -600,7 +608,8 @@ public class HallOfErosionDefence extends Script {
                                     world.tell(ScreenLineShown.of(
                                             NpcStringId
                                                     .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
-                                            Duration.ofSeconds(8)));
+                                            Duration.ofSeconds(8),
+                                            HALL));
                                 },
                                 world.tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
@@ -673,7 +682,9 @@ public class HallOfErosionDefence extends Script {
 
                     world.tell(ScreenLineShown.of(
                             NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                            Duration.ofSeconds(8)));
+                            Duration.ofSeconds(8),
+                            HALL,
+                            SIDE));
                     inst.removeNpcs();
                     if (inst.getPlayerCount() == 0) {
                         inst.setDuration(5 * 60000);
@@ -693,7 +704,10 @@ public class HallOfErosionDefence extends Script {
         }
 
         world.tell(ScreenLineShown.of(
-                NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
+                NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
+                Duration.ofSeconds(8),
+                HALL,
+                SIDE));
         world.ended = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
