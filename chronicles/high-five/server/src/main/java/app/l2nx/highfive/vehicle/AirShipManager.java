@@ -179,13 +179,20 @@ public class AirShipManager {
     public void putAway(Vehicle airship) {
         WorldPartition.assertOwner();
         final int clanId = airship.helm().clanId();
-        watches.remove(clanId).cancel(false);
-        Voyages.end(airship);
-        leaveDock(airship);
-        final StatSet info = airShipsInfo.get(clanId);
-        if (info != null) {
-            info.set("fuel", airship.helm().fuel());
+        final ScheduledFuture<?> watch = watches.remove(clanId);
+        if (watch == null) {
+            // It is being put away.
+            return;
         }
+
+        watch.cancel(false);
+        Voyages.end(airship, () -> {
+            leaveDock(airship);
+            final StatSet info = airShipsInfo.get(clanId);
+            if (info != null) {
+                info.set("fuel", airship.helm().fuel());
+            }
+        });
     }
 
     /** @param zoneId a {@code ScriptZone}: an airship lies in the dock while it is inside */
@@ -265,11 +272,11 @@ public class AirShipManager {
 
     public void sendAirShipTeleportList(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isInAirShip()) {
+        if ((player == null) || !Vehicle.isOnAirship(player)) {
             return;
         }
 
-        final Vehicle ship = player.getAirShip();
+        final Vehicle ship = Vehicle.of(player);
         if (!Helm.isHeldBy(player) || !ship.isInDock() || ship.isMoving()) {
             return;
         }

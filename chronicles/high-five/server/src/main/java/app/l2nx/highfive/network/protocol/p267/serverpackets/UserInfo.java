@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -90,7 +91,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.getX());
         buffer.writeInt(player.getY());
         buffer.writeInt(player.getZ());
-        buffer.writeInt(player.getVehicle() != null ? player.getVehicle().getObjectId() : 0);
+        buffer.writeInt(Vehicle.of(player) != null ? Vehicle.of(player).getObjectId() : 0);
         buffer.writeInt(player.getObjectId());
         final PlayerAppearance appearance = player.getAppearance();
         buffer.writeString(appearance.getVisibleName());

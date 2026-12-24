@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor.view;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.ObjectPlace;
@@ -17,11 +18,19 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.world.view.SpeedView;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class CreatureViewsTest {
     private final Player player = mock(Player.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @Nested
     class Vitals {
@@ -93,7 +102,7 @@ class CreatureViewsTest {
             final Vehicle ship = mock(Vehicle.class);
             final Helm helm = mock(Helm.class);
             when(player.getEnchantEffect()).thenReturn(16);
-            when(player.getVehicle()).thenReturn(ship);
+            ships.when(() -> Vehicle.of(player)).thenReturn(ship);
             when(ship.helm()).thenReturn(helm);
             when(helm.captain()).thenReturn(player);
 
@@ -134,7 +143,7 @@ class CreatureViewsTest {
         void vehicle_shouldBeTheHandleOfTheBoat() {
             final Vehicle boat = mock(Vehicle.class);
             when(boat.getObjectId()).thenReturn(9);
-            when(player.getVehicle()).thenReturn(boat);
+            ships.when(() -> Vehicle.of(player)).thenReturn(boat);
 
             assertThat(new ObjectPlace(player).vehicle()).isEqualTo(9);
         }

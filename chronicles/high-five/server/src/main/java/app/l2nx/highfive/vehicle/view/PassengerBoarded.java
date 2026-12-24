@@ -15,7 +15,7 @@ import lombok.Builder;
 public record PassengerBoarded(int handle, int vehicleHandle, VehicleKind kind, int x, int y, int z)
         implements VehicleEvent {
     public static PassengerBoarded of(Player passenger, Vehicle vehicle) {
-        final Location deck = passenger.getInVehiclePosition();
+        final Location deck = Vehicle.deckOf(passenger);
         return PassengerBoarded.builder()
                 .handle(passenger.getObjectId())
                 .vehicleHandle(vehicle.getObjectId())

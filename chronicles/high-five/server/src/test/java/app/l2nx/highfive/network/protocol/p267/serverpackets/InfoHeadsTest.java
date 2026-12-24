@@ -187,7 +187,6 @@ class InfoHeadsTest {
         when(player.getX()).thenReturn(X);
         when(player.getY()).thenReturn(Y);
         when(player.getZ()).thenReturn(Z);
-        when(player.getVehicle()).thenReturn(null);
         when(player.getClan()).thenReturn(null);
         when(player.getAppearance().getVisibleName()).thenReturn(NAME);
         when(player.getRace()).thenReturn(Race.HUMAN);

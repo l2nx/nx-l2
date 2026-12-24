@@ -205,8 +205,7 @@ public final class VoyageScenes {
         // Ashore and on board again, as long as it lies in the dock.
         fight.send("crew", LEAVE_THE_SHIP);
         voyages.appear("crew");
-        fight.require(
-                "it has gone ashore", () -> !fight.<Player>creature("crew").isInAirShip());
+        fight.require("it has gone ashore", () -> !Vehicle.isAboard(fight.creature("crew")));
         fight.act(() -> Passengers.board(airship, fight.creature("crew")));
         fight.send("captain", OPEN_THE_MAP);
         steer(fight, voyages, airship, 4, 0, 0);
@@ -226,9 +225,7 @@ public final class VoyageScenes {
         fight.act(() -> voyages.player("late", PlayerClass.ROGUE, beside(airship.getLocation(), 500)));
         fight.play(A_MOMENT);
         fight.send("crew", LEAVE_THE_SHIP);
-        fight.require(
-                "nobody leaves it in the air",
-                () -> fight.<Player>creature("crew").isInAirShip());
+        fight.require("nobody leaves it in the air", () -> Vehicle.isAboard(fight.creature("crew")));
         fight.send("captain", LEAVE_THE_HELM);
         fight.require("nobody holds the helm", () -> !Helm.isHeldBy(fight.creature("captain")));
         fight.send("captain", TAKE_THE_HELM);

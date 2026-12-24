@@ -41,7 +41,7 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
             return;
         }
 
-        final Vehicle ship = player.getAirShip();
+        final Vehicle ship = Vehicle.of(player);
         if (command.steering() instanceof Steering.Teleport(int number)) {
             teleport(player, ship, number);
         } else if (Helms.canBeSteered(ship)) {

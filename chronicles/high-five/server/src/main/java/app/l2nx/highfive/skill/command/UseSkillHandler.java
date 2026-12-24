@@ -10,6 +10,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -98,7 +99,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
         }
 
         // Avoid Use of Skills in AirShip.
-        if (player.isInAirShip()) {
+        if (Vehicle.isOnAirship(player)) {
             player.tell(MessageKey.THIS_ACTION_IS_PROHIBITED_WHILE_MOUNTED_OR_ON_AN_AIRSHIP);
             player.tell(ActionCancelled.INSTANCE);
             return false;

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.world.view.PlaceView;
 
 /** Goes once the place is a component, which then is the view itself. */
@@ -31,8 +32,8 @@ public record ObjectPlace(WorldObject object) implements PlaceView {
 
     @Override
     public Integer vehicle() {
-        return ((object instanceof Player player) && (player.getVehicle() != null))
-                ? player.getVehicle().getObjectId()
+        return ((object instanceof Player player) && Vehicle.isAboard(player))
+                ? Vehicle.of(player).getObjectId()
                 : null;
     }
 }
