@@ -255,7 +255,7 @@ public class Hero implements CharacterRowHolder {
         final boolean inAlly = (clan != null) && (clan.getAllyId() > 0);
         hero.set(CLAN_CREST, clan == null ? 0 : clan.getCrestId());
         hero.set(ALLY_CREST, inAlly ? clan.getAllyCrestId() : 0);
-        // Without a clan or ally the name stays absent; ExHeroList writes the empty string the protocol expects.
+        // Without a clan or ally the name stays absent.
         hero.remove(CLAN_NAME);
         hero.remove(ALLY_NAME);
         if (clan != null) {

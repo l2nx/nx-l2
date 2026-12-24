@@ -136,6 +136,7 @@ import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.MovieDecoders;
+import app.l2nx.highfive.network.protocol.OlympiadDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
@@ -184,6 +185,9 @@ import app.l2nx.highfive.network.protocol.p267.decoder.SkillDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
+import app.l2nx.highfive.olympiad.command.LeaveOlympiadMatch;
+import app.l2nx.highfive.olympiad.command.SetHeroWords;
+import app.l2nx.highfive.olympiad.command.ShowOlympiadMatches;
 import app.l2nx.highfive.party.command.AnswerCommandChannelInvitation;
 import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
@@ -246,6 +250,7 @@ import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.skill.command.UseSkill;
+import app.l2nx.highfive.teleport.command.LeaveObservation;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.EditBuyList;
@@ -310,6 +315,11 @@ public final class P267Inbound {
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
     private static final int NAME_PET = 0x93;
+    private static final int LEAVE_OBSERVATION = 0xC1;
+    private static final int SET_HERO_WORDS = 0x05;
+    private static final int LEAVE_OLYMPIAD_MATCH = 0x29;
+    private static final int OLYMPIAD_MATCHES = 0x2E;
+    private static final int REFRESH_OLYMPIAD_MATCHES = 0x88;
     private static final int ASK_SECONDARY_PASSWORD = 0x93;
     private static final int ENTER_SECONDARY_PASSWORD = 0x94;
     private static final int SET_SECONDARY_PASSWORD = 0x95;
@@ -559,11 +569,8 @@ public final class P267Inbound {
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
         // Whole lists.
         table.extraCost(ClientPackets.REQUEST_SSQ_STATUS.getPacketId(), COSTLY);
-        for (ExClientPackets list : new ExClientPackets[] {
-            ExClientPackets.REQUEST_KEY_MAPPING,
-            ExClientPackets.REQUEST_EX_OLYMPIAD_MATCH_LIST_REFRESH,
-            ExClientPackets.REQUEST_BR_PRODUCT_LIST
-        }) {
+        for (ExClientPackets list :
+                new ExClientPackets[] {ExClientPackets.REQUEST_KEY_MAPPING, ExClientPackets.REQUEST_BR_PRODUCT_LIST}) {
             table.exExtraCost(list.getPacketId(), COSTLY);
         }
         table.extraCosts(CommandCosts.EXTRA);
@@ -689,6 +696,11 @@ public final class P267Inbound {
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(LEAVE_OBSERVATION, LeaveObservation.class, OlympiadDecoders::leaveObservation);
+        table.exCommand(SET_HERO_WORDS, SetHeroWords.class, OlympiadDecoders::heroWords);
+        table.exCommand(LEAVE_OLYMPIAD_MATCH, LeaveOlympiadMatch.class, OlympiadDecoders::leaveMatch);
+        table.exCommand(OLYMPIAD_MATCHES, ShowOlympiadMatches.class, OlympiadDecoders::matches);
+        table.exCommand(REFRESH_OLYMPIAD_MATCHES, ShowOlympiadMatches.class, OlympiadDecoders::matches);
         table.exCommand(ASK_SECONDARY_PASSWORD, AskSecondaryPassword.class, SecondaryPasswordDecoders::ask);
         table.exCommand(ENTER_SECONDARY_PASSWORD, EnterSecondaryPassword.class, SecondaryPasswordDecoders::enter);
         table.exCommand(SET_SECONDARY_PASSWORD, SetSecondaryPassword.class, SecondaryPasswordDecoders::set);
