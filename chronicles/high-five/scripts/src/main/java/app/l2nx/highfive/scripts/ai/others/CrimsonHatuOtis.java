@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -78,7 +74,7 @@ public class CrimsonHatuOtis extends Script {
         if (npc.isScriptValue(0)) {
             npc.setScriptValue(1);
             startQuestTimer("SKILL", 5000, npc, null);
-        } else if (!npc.isDead() && npc.isScriptValue(1) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
+        } else if (npc.isScriptValue(1) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
             npc.say(ChatType.NPC_GENERAL, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
             npc.setScriptValue(2);
             startQuestTimer("BUFF", 1000, npc, null);

@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -138,10 +134,7 @@ public class MonasteryOfSilence extends Script {
                 break;
             }
             case CAPTAIN: {
-                if (!npc.isDead()
-                        && (getRandom(100) < 20)
-                        && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5))
-                        && npc.isScriptValue(0)) {
+                if ((getRandom(100) < 20) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.5)) && npc.isScriptValue(0)) {
                     if (npc.checkDoCastConditions(KNIGHT_BLESS.getSkill())) {
                         npc.setTarget(npc);
                         npc.doCast(KNIGHT_BLESS.getSkill());

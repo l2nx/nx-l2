@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -59,7 +55,7 @@ public class FrightenedRagnaOrc extends Script {
         if (npc.isScriptValue(0)) {
             npc.setScriptValue(1);
             startQuestTimer("say", (getRandom(5) + 3) * 1000, npc, null, true);
-        } else if (!npc.isDead() && (npc.getCurrentHp() < (npc.getMaxHp() * 0.2)) && npc.isScriptValue(1)) {
+        } else if ((npc.getCurrentHp() < (npc.getMaxHp() * 0.2)) && npc.isScriptValue(1)) {
             startQuestTimer("reward", 10000, npc, attacker);
             npc.say(ChatType.NPC_GENERAL, NpcStringId.WAIT_WAIT_STOP_SAVE_ME_AND_I_LL_GIVE_YOU_10_000_000_ADENA);
             npc.setScriptValue(2);
