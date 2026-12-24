@@ -423,8 +423,11 @@ public class SagaCourse {
             final TimerScope untilItLeaves = timers.with(npc);
             untilItLeaves.after(Duration.ofMillis(500), () -> say(npc, coming, caller));
             untilItLeaves.after(stay, () -> {
-                say(npc, leaving, caller);
-                spawns.despawn(npc);
+                // The kill is told a while after the death.
+                if (!npc.isDead()) {
+                    say(npc, leaving, caller);
+                    spawns.despawn(npc);
+                }
             });
             return npc;
         }
