@@ -360,15 +360,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "STAGE_3_START": {
                         final boolean isHardMode = params.getBoolean("isHardCore", false);
-                        for (Player players : params.getList("playersInside", Player.class)) {
-                            if (players != null) {
-                                players.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DESTROYED);
-
-                                for (int emmiterId : EMMITERS) {
-                                    players.sendPacket(new OnEventTrigger(emmiterId, true));
-                                }
-                            }
-                        }
+                        showHall(world, ExChangeClientEffectInfo.STATIC_FREYA_DESTROYED, true);
 
                         final Npc frey = addSpawn(
                                 (isHardMode ? FREYA_STAND_HARD : FREYA_STAND_EASY),
@@ -626,11 +618,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                             freya.decayMe();
                         }
 
-                        for (Player players : params.getList("playersInside", Player.class)) {
-                            if (players != null) {
-                                players.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
-                            }
-                        }
+                        world.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
 
                         finishInstance(world);
                         break;
@@ -1144,15 +1132,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                 }
             }
 
-            for (Player players : playersInside) {
-                if (players != null) {
-                    players.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
-
-                    for (int emmiterId : EMMITERS) {
-                        players.sendPacket(new OnEventTrigger(emmiterId, false));
-                    }
-                }
-            }
+            showHall(world, ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT, false);
 
             world.setParameter("playersInside", playersInside);
         } else {
@@ -1264,12 +1244,15 @@ public class IceQueensCastleBattle extends InstanceScript {
         }
     }
 
-    private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
-        for (Player players : world.getParameters().getList("playersInside", Player.class)) {
-            if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                players.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
-            }
+    private static void showHall(InstanceWorld world, ExChangeClientEffectInfo look, boolean triggered) {
+        world.broadcastPacket(look);
+        for (int emitter : EMMITERS) {
+            world.broadcastPacket(new OnEventTrigger(emitter, triggered));
         }
+    }
+
+    private void manageScreenMsg(InstanceWorld world, NpcStringId stringId) {
+        world.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
     }
 
     /** Jinia and Kegor fight her too: the last hit may be theirs. */
