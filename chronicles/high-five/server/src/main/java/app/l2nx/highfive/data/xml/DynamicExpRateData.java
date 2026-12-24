@@ -36,8 +36,8 @@ import org.w3c.dom.Node;
 @Slf4j
 public class DynamicExpRateData implements IXmlReader {
 
-    private static float[] expRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
-    private static float[] spRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
+    private static float[] expRates;
+    private static float[] spRates;
     private static boolean enabled = false;
 
     protected DynamicExpRateData() {
