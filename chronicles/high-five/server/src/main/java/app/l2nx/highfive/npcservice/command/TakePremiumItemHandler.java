@@ -74,11 +74,13 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
 
         final long left = item.getCount() - command.count();
         Items.grant(ItemProcessType.TRANSFER, player, item.getItemId(), command.count(), player.getTarget());
-        if (left > 0) {
-            player.updatePremiumItem(command.number(), left);
-        } else {
-            player.deletePremiumItem(command.number());
-        }
+        app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> {
+            if (left > 0) {
+                player.updatePremiumItem(command.number(), left);
+            } else {
+                player.deletePremiumItem(command.number());
+            }
+        }, 3, java.util.concurrent.TimeUnit.SECONDS);
 
         if (player.hasPremiumItems()) {
             player.tell(PremiumItemsShown.of(player));
