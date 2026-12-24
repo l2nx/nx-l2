@@ -13,6 +13,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -111,6 +112,34 @@ class TerritoryWarManagerTest {
                 own.getSpawnList().add(new TerritoryNPCSpawn(CASTLE_ID, null, GUARD_OF_THE_CASTLE, 2, null));
                 return own;
             });
+        }
+
+        @Test
+        void setOwnerClan_shouldBringThoseOfTheTown_whenTheCastleGetsItsFirstOwner() {
+            WorldLoopExtension.runInPass(() -> territory.setOwnerClan(mock(Clan.class)));
+
+            assertThat(standing).containsExactly(CAPTAIN);
+        }
+
+        @Test
+        void setOwnerClan_shouldLeaveThoseOfTheTown_whenAnotherClanTakesTheCastle() {
+            WorldLoopExtension.runInPass(() -> {
+                territory.setOwnerClan(mock(Clan.class));
+                territory.setOwnerClan(mock(Clan.class));
+            });
+
+            verify(manager, times(1)).spawnNPC(anyInt(), any());
+            assertThat(standing).containsExactly(CAPTAIN);
+        }
+
+        @Test
+        void setOwnerClan_shouldSendThoseOfTheTownAway_whenTheCastleHasNoOwnerAnyMore() {
+            WorldLoopExtension.runInPass(() -> {
+                territory.setOwnerClan(mock(Clan.class));
+                territory.setOwnerClan(null);
+            });
+
+            assertThat(standing).isEmpty();
         }
 
         /** The catapult of a castle may fall while the guards of the fort still come. */
