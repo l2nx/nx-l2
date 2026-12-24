@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,8 @@ class CommitStreamTest {
     void forEach_shouldGiveEveryCommitInOrder_overSeveralDrains() throws Exception {
         final CommitStream stream = new CommitStream(directory.resolve("commits.txt"));
         final List<Commit> actual = new ArrayList<>();
+        // The clock of the container may be a little off.
+        final Instant begun = Instant.now().minusSeconds(60);
         try (PostgreSQLContainer database = new PostgreSQLContainer(PostgresDatabase.IMAGE)
                 .withCommand("postgres", "-c", "fsync=off", "-c", "wal_level=logical")) {
             database.start();
@@ -43,6 +46,10 @@ class CommitStreamTest {
         stream.forEach(actual::add);
 
         assertThat(actual).extracting(Commit::number).containsExactly(1, 2, 3, 4);
+        assertThat(actual)
+                .extracting(Commit::at)
+                .isSorted()
+                .allSatisfy(at -> assertThat(at).isBetween(begun, Instant.now().plusSeconds(60)));
         assertThat(actual.get(0).marks()).containsExactly(StreamMark.SEEDED);
         assertThat(actual.get(0).changes()).singleElement().satisfies(change -> {
             assertThat(change.table()).isEqualTo("game.items");
