@@ -635,7 +635,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         private static boolean isSentToTownAtLogin(RecordedFight fight) {
             fight.act(() -> {
                 fight.<Player>creature("guest").stopAllTasks();
-                fight.reenter("guest", StatScenario::saved).onPlayerEnter();
+                EntryPlace.leaveWhatHasClosedSince(fight.reenter("guest", StatScenario::saved));
             });
             return fight.read("guest", "You have been teleported to the nearest town");
         }
@@ -724,13 +724,16 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     EntryPlace.settle(player);
                     moved += (player.getX() == saved.getX()) && (player.getY() == saved.getY()) ? 0 : 1;
                     player.setOnline(true);
-                    player.spawnMe(player.getX(), player.getY(), player.getZ());
+                    // Not into the world: that wakes the monsters around for the scenes of others.
+                    final List<ZoneType> entered = all.getZones(player.getX(), player.getY(), player.getZ());
+                    entered.forEach(zone -> zone.revalidateInZone(player));
                     EntryPlace.leaveWhatHasClosedSince(player);
 
                     if (player.isTeleporting()) {
                         teleported.add(place.getKey() + " at " + saved);
                     }
-                    player.leaveWorld();
+                    entered.forEach(zone -> zone.removeCharacter(player));
+                    player.setOnline(false);
                 }
                 assertThat(teleported).isEmpty();
                 return moved;
