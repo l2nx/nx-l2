@@ -423,6 +423,11 @@ public final class Antharas implements Script, BossFight {
     }
 
     private void struck(Attack hit) {
+        // The blow that kills is told after the death.
+        if (boss == null) {
+            return;
+        }
+
         final Player attacker = hit.player();
         if ((fight == null) || !nest().isCharacterInZone(attacker)) {
             log.warn("Player {} attacked Antharas from outside or without a fight", attacker.getName());
