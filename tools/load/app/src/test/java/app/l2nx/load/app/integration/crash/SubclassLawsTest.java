@@ -224,13 +224,13 @@ class SubclassLawsTest {
 
     private static RowChange pomanderGiven(Kind kind) {
         return row(
-                "game.character_variables",
+                "game.character_script_values",
                 kind,
                 "character_id",
                 "1",
                 "name",
                 SubclassLaws.POMANDER_GIVEN,
-                "content",
-                "true");
+                "value",
+                "1");
     }
 }
