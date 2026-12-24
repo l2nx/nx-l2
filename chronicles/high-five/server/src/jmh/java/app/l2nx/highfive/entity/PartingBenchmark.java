@@ -22,6 +22,7 @@ import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.replication.Replication;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
@@ -160,7 +161,7 @@ public class PartingBenchmark {
             if (way == Way.TOGETHER) {
                 Parting.sendAway(sent, _ -> true, this::leave);
             } else {
-                MassWork.forEach(sent, _ -> true, this::leave);
+                sent.forEach(player -> MassWork.run(Kind.CROWD, () -> leave(player)));
             }
         });
     }

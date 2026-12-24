@@ -8,6 +8,9 @@ import java.time.Duration;
 
 /** Another crowd has taken the share of the running interval: every piece of the test waits. */
 public final class BusyMassWork implements AutoCloseable {
+    /** Then those that wait have their turn, after the timers that were asked for before them. */
+    public static final Duration UNTIL_THE_END = MassWork.INTERVAL;
+
     private final MassWork previous;
     private long nanos;
 
@@ -19,7 +22,7 @@ public final class BusyMassWork implements AutoCloseable {
 
     /** The turn of all that wait. */
     public void end() {
-        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        WorldLoopExtension.passAfter(UNTIL_THE_END);
     }
 
     @Override
