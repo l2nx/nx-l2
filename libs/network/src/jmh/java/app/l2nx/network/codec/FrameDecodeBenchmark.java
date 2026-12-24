@@ -9,6 +9,7 @@ import app.l2nx.protocol.codec.Wire;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -27,7 +28,10 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
 
-/** Inbound cost per read of {@code framesPerRead} chat-shaped frames: framing, in-place XOR, a bounded string read. */
+/**
+ * Inbound cost per read of {@code framesPerRead} chat-shaped frames: framing, in-place XOR, a bounded string read. The XOR
+ * writes into the frames, so every read gets a copy of them and the key they were made with.
+ */
 @State(Scope.Thread)
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
@@ -35,36 +39,51 @@ import org.openjdk.jmh.infra.Blackhole;
 @Measurement(iterations = 5, time = 1)
 @Fork(1)
 public class FrameDecodeBenchmark {
+    private static final String LINE = "hello world, this is a typical chat line";
+    private static final byte[] KEY = new byte[16];
+
     @Param({"1", "16"})
     private int framesPerRead;
 
     private EmbeddedChannel channel;
+    private GameFrameCipher cipher;
     private ByteBuf batch;
     private Blackhole sink;
+    private String text;
 
     @Setup
     public void setUp(Blackhole blackhole) {
         sink = blackhole;
-        final GameFrameCipher cipher = GameFrameCipher.client();
-        cipher.setKey(new byte[16]);
+        cipher = GameFrameCipher.client();
+        cipher.setKey(KEY);
         channel = new EmbeddedChannel(
                 L2Pipeline.frameDecoder(16 * 1024), new CipherDecoder(cipher), new ChannelInboundHandlerAdapter() {
                     @Override
                     public void channelRead(ChannelHandlerContext ctx, Object msg) {
                         final ByteBuf frame = (ByteBuf) msg;
                         frame.readUnsignedByte();
-                        sink.consume(Wire.readString(frame, 2_048));
+                        text = Wire.readString(frame, 2_048);
+                        sink.consume(text);
                         sink.consume(frame.readIntLE());
                         frame.release();
                     }
                 });
+        final GameFrameCipher sender = GameFrameCipher.server();
+        // The first frame of a connection, the one with the key, goes out as it is.
+        sender.encrypt(Unpooled.buffer(1).writeByte(0), 0, 1);
+        sender.setKey(KEY);
         batch = PooledByteBufAllocator.DEFAULT.buffer();
         for (int i = 0; i < framesPerRead; i++) {
             final int start = batch.writerIndex();
             batch.writeShortLE(0).writeByte(0x49);
-            Wire.writeString(batch, "hello world, this is a typical chat line");
+            Wire.writeString(batch, LINE);
             batch.writeIntLE(0);
             batch.setShortLE(start, batch.writerIndex() - start);
+            sender.encrypt(batch, start + 2, batch.writerIndex() - start - 2);
+        }
+        decode();
+        if (!LINE.equals(text)) {
+            throw new IllegalStateException("Read " + text);
         }
     }
 
@@ -76,6 +95,7 @@ public class FrameDecodeBenchmark {
 
     @Benchmark
     public void decode() {
-        channel.writeInbound(batch.retainedDuplicate());
+        cipher.setKey(KEY);
+        channel.writeInbound(batch.copy());
     }
 }
