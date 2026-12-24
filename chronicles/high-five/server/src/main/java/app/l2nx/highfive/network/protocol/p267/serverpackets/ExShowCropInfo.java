@@ -19,60 +19,35 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
+import app.l2nx.highfive.manor.view.CropProcurementShown;
+import app.l2nx.highfive.manor.view.CropProcurementShown.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author l3x
  */
 public class ExShowCropInfo extends ServerPacket {
-    private final List<CropProcure> crops;
-    private final int manorId;
-    private final boolean hideButtons;
+    private final CropProcurementShown event;
 
-    public ExShowCropInfo(int manorId, boolean nextPeriod, boolean hideButtons) {
-        this.manorId = manorId;
-        this.hideButtons = hideButtons;
-        final CastleManorManager manor = CastleManorManager.getInstance();
-        crops = (nextPeriod && !manor.isManorApproved()) ? null : manor.getCropProcure(manorId, nextPeriod);
+    public ExShowCropInfo(CropProcurementShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_CROP_INFO.writeId(this, buffer);
-        buffer.writeByte(hideButtons); // Hide "Crop Sales" button
-        buffer.writeInt(manorId); // Manor ID
+        buffer.writeByte(event.readOnly()); // Hide "Crop Sales" button
+        buffer.writeInt(event.castleId());
         buffer.writeInt(0);
-        if (crops == null) {
-            buffer.writeInt(0);
-            return;
-        }
-
-        buffer.writeInt(crops.size());
-        for (CropProcure crop : crops) {
-            buffer.writeInt(crop.getId()); // Crop id
-            buffer.writeLong(crop.getAmount()); // Buy residual
-            buffer.writeLong(crop.getStartAmount()); // Buy
-            buffer.writeLong(crop.getPrice()); // Buy price
-            buffer.writeByte(crop.getReward()); // Reward
-            final Seed seed = CastleManorManager.getInstance().getSeedByCrop(crop.getId());
-            if (seed == null) {
-                buffer.writeInt(0); // Seed level
-                buffer.writeByte(1); // Reward 1
-                buffer.writeInt(0); // Reward 1 - item id
-                buffer.writeByte(1); // Reward 2
-                buffer.writeInt(0); // Reward 2 - item id
-            } else {
-                buffer.writeInt(seed.getLevel()); // Seed level
-                buffer.writeByte(1); // Reward 1
-                buffer.writeInt(seed.getReward(1)); // Reward 1 - item id
-                buffer.writeByte(1); // Reward 2
-                buffer.writeInt(seed.getReward(2)); // Reward 2 - item id
-            }
+        buffer.writeInt(event.rows().size());
+        for (Row row : event.rows()) {
+            buffer.writeInt(row.cropId());
+            buffer.writeLong(row.left());
+            buffer.writeLong(row.planned());
+            buffer.writeLong(row.price());
+            buffer.writeByte(row.reward());
+            ExShowSeedInfo.writeTraits(buffer, row.traits());
         }
     }
 }

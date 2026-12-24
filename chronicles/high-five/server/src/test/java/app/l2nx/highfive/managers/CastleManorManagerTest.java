@@ -622,6 +622,25 @@ class CastleManorManagerTest {
     }
 
     @Nested
+    class ResetManorData {
+        /** A castle is taken away while its lord has a plan, and a plan comes in a list that takes no changes. */
+        @Test
+        void resetManorData_shouldForgetBothPeriods_afterThePlanOfALord() {
+            WorldLoopExtension.runInPass(() -> {
+                manor.setNextCropProcure(List.of(new CropProcure(CROP_ID, 10, 2, 10, 10)), CASTLE_ID);
+                manor.setNextSeedProduction(List.of(new SeedProduction(SEED_ID, 10, 10, 10)), CASTLE_ID);
+
+                manor.resetManorData(CASTLE_ID);
+
+                assertThat(manor.getCropProcure(CASTLE_ID, false)).isEmpty();
+                assertThat(manor.getCropProcure(CASTLE_ID, true)).isEmpty();
+                assertThat(manor.getSeedProduction(CASTLE_ID, false)).isEmpty();
+                assertThat(manor.getSeedProduction(CASTLE_ID, true)).isEmpty();
+            });
+        }
+    }
+
+    @Nested
     class ClearNextPlan {
         @Test
         void clearNextPlan_shouldLeaveTheRunningPeriod() {
