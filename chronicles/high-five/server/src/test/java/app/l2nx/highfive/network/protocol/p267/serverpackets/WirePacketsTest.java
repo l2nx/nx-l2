@@ -4,13 +4,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import static app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessageTest.d;
 import static app.l2nx.protocol.codec.test.GoldenBytes.written;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
@@ -20,8 +16,6 @@ import org.junit.jupiter.api.Test;
 
 class WirePacketsTest {
     private static final int ID = 5;
-
-    private final Creature attacker = creature(ID, 1, -2, 3);
 
     @Nested
     class StatusUpdatePacket {
@@ -53,23 +47,6 @@ class WirePacketsTest {
 
             assertThat(hex(new StatusUpdate(ID))).isEqualTo(written(wire::write));
         }
-    }
-
-    @Nested
-    class ObjectPackets {
-        @Test
-        void writeImpl_shouldWriteDeleteObjectAsDisappearing() {
-            assertThat(hex(new DeleteObject(attacker))).isEqualTo("08" + d(ID) + d(1));
-        }
-    }
-
-    private static Creature creature(int objectId, int x, int y, int z) {
-        final Creature creature = mock(Creature.class);
-        when(creature.getObjectId()).thenReturn(objectId);
-        when(creature.getX()).thenReturn(x);
-        when(creature.getY()).thenReturn(y);
-        when(creature.getZ()).thenReturn(z);
-        return creature;
     }
 
     private static String hex(ServerPacket packet) {

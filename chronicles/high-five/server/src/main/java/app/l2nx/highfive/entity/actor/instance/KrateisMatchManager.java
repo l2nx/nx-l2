@@ -30,7 +30,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
+import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -78,7 +78,7 @@ public class KrateisMatchManager extends Folk {
             if ((arena != null) && arena.isRegisterPlayer(player)) {
                 arena.removePlayer(player);
                 player.stopAllEffects();
-                player.sendPacket(ExPVPMatchCCRetire.STATIC);
+                player.tell(MatchLeft.INSTANCE);
                 player.broadcastStatusUpdate();
                 player.broadcastUserInfo();
                 final Summon pet = player.getSummon();

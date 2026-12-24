@@ -47,7 +47,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
+import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -166,7 +166,7 @@ public class UCTeam {
         UndergroundColiseum.countDeath(player);
         UndergroundColiseum.countKill(killer);
 
-        baseArena.broadcastToAll(new ExPVPMatchUserDie(baseArena));
+        baseArena.broadcastToAll(ColiseumKillsShown.of(baseArena));
 
         if (UndergroundColiseum.isAtPoint(player)) {
             baseArena.leavePoint(player);

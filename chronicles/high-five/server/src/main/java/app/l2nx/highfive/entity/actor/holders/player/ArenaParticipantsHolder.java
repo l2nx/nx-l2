@@ -27,7 +27,6 @@ import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -114,11 +113,6 @@ public class ArenaParticipantsHolder {
         return bluePlayers.size();
     }
 
-    public void broadCastPacketToTeam(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        broadcast(packet);
-    }
-
     public void clearPlayers() {
         WorldPartition.assertOwner();
         redPlayers.clear();
@@ -155,14 +149,6 @@ public class ArenaParticipantsHolder {
             players.addAll(redPlayers);
             players.addAll(bluePlayers);
             Replication.tell(players, event);
-        }
-    }
-
-    private void broadcast(ServerPacket packet) {
-        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.empty()) {
-            players.addAll(redPlayers);
-            players.addAll(bluePlayers);
-            packet.sendToAll(players);
         }
     }
 }

@@ -45,10 +45,12 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.KrateiCube;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
+import app.l2nx.highfive.minigame.view.MatchLeft;
+import app.l2nx.highfive.minigame.view.MatchPhase;
+import app.l2nx.highfive.minigame.view.MatchPointsShown;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -348,7 +350,7 @@ public class KrateiArena {
                     removeAllEffects(player);
                     player.teleToLocation(-70381, -70937, -1428, 0, true);
                     KrateiCube.leave(player);
-                    player.sendPacket(ExPVPMatchCCRetire.STATIC);
+                    player.tell(MatchLeft.INSTANCE);
                     player.setCanRevive(true);
                 }
             }
@@ -415,7 +417,7 @@ public class KrateiArena {
 
     private void teleportAllPlayers() {
         if (!players.isEmpty()) {
-            final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, getParticipants());
+            final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.GOES_ON, getParticipants());
             try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
                 for (Player player : participants) {
                     player.teleToLocation(
@@ -424,8 +426,8 @@ public class KrateiArena {
                                             .nextInt(getBattleLoc().size())),
                             true);
                     addEffects(player);
-                    player.sendPacket(new ExPVPMatchCCMyRecord(getPoints(player)));
-                    player.sendPacket(p);
+                    player.tell(new MatchPointsShown(getPoints(player)));
+                    player.tell(scores);
                     player.setCanRevive(false);
                 }
             }
@@ -557,14 +559,14 @@ public class KrateiArena {
     private void checkRewardPlayers() {
         final int participantCount = players.size();
         final Map<Player, Integer> ranking = getParticipants();
-        final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.INITIALIZE, ranking);
+        final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.BEGINS, ranking);
         double dif = 0.05;
         int pos = 0;
         for (Player ranked : ranking.keySet()) {
             final KrateiCubePlayer pl = players.get(ranked);
             if (pl.getPlayer() != null) {
                 pos++;
-                pl.getPlayer().sendPacket(p);
+                pl.getPlayer().tell(scores);
 
                 if (pl.getPoints() >= getParams().getInt("minPoints")) {
                     final int count = (int) (pl.getPoints() * dif * (1.0 + ((participantCount / pos) * 0.04)));
@@ -630,11 +632,11 @@ public class KrateiArena {
                     + (isPlayer
                             ? getParams().getInt("pointPerPlayer")
                             : getParams().getInt("pointPerMob")));
-            krateiPlayer.getPlayer().sendPacket(new ExPVPMatchCCMyRecord(krateiPlayer.getPoints()));
+            krateiPlayer.getPlayer().tell(new MatchPointsShown(krateiPlayer.getPoints()));
 
-            final ExPVPMatchCCRecord p = new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, getParticipants());
+            final MatchScoresShown scores = MatchScoresShown.of(MatchPhase.GOES_ON, getParticipants());
             try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                p.sendToAll(participants);
+                Replication.tell(participants, scores);
             }
         }
     }

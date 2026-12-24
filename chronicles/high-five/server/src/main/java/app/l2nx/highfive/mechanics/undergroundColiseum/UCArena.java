@@ -38,9 +38,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
+import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
+import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -249,9 +249,9 @@ public class UCArena {
         }
 
         if (winnerTeam != null) {
-            broadcastRecord(ExPVPMatchRecord.FINISH, (winnerTeam.getIndex() + 1));
+            broadcastToAll(ColiseumRecordShown.of(MatchPhase.OVER, (winnerTeam.getIndex() + 1), this));
         } else {
-            broadcastRecord(ExPVPMatchRecord.FINISH, 0);
+            broadcastToAll(ColiseumRecordShown.of(MatchPhase.OVER, 0, this));
         }
 
         blueTeam.setLastParty(redTeam.getParty());
@@ -264,19 +264,6 @@ public class UCArena {
             final Party party = team.getParty();
             if (party != null) {
                 party.tell(event);
-            }
-        }
-    }
-
-    public void broadcastToAll(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        for (UCTeam team : teams) {
-            final Party party = team.getParty();
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    packet.sendToAll(members);
-                }
             }
         }
     }
@@ -360,7 +347,7 @@ public class UCArena {
             point.clearPlayers();
         }
 
-        broadcastRecord(ExPVPMatchRecord.START, 0);
+        broadcastToAll(ColiseumRecordShown.of(MatchPhase.BEGINS, 0, this));
 
         for (UCTeam team : teams) {
             final Party party = team.getParty();
@@ -382,29 +369,8 @@ public class UCArena {
             }
         }
 
-        broadcastRecord(ExPVPMatchRecord.UPDATE, 0);
-    }
-
-    public void broadcastRecord(int type, int teamType) {
-        WorldPartition.assertOwner();
-        final ExPVPMatchRecord packet = new ExPVPMatchRecord(type, teamType, this);
-        final ExPVPMatchUserDie packet2 = type == ExPVPMatchRecord.UPDATE ? new ExPVPMatchUserDie(this) : null;
-        for (UCTeam team : teams) {
-            final Party party = team.getParty();
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        if (member != null) {
-                            member.sendPacket(packet);
-                            if (packet2 != null) {
-                                member.sendPacket(packet2);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        broadcastToAll(ColiseumRecordShown.of(MatchPhase.GOES_ON, 0, this));
+        broadcastToAll(ColiseumKillsShown.of(this));
     }
 
     public void startFight() {
