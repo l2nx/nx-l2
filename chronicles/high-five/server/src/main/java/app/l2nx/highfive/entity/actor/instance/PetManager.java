@@ -282,6 +282,11 @@ public class PetManager extends Merchant {
             return false;
         }
 
+        // The page may have been opened before the summon was called.
+        if (player.hasSummon() || player.isMounted()) {
+            return false;
+        }
+
         final Item item = player.getInventory().getItemByItemId(itemIdtake);
         if (item == null) {
             return false;
