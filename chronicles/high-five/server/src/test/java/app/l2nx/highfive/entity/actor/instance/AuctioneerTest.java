@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
+import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -62,6 +64,7 @@ import org.mockito.MockedStatic;
 class AuctioneerTest {
     private static final int CLAN_ID = 7;
     private static final int HALL = 22;
+    private static final int WON_HALL = 34;
     private static final long MAX_ADENA = 1_000_000;
 
     private final Player member = mock(Player.class);
@@ -255,8 +258,64 @@ class AuctioneerTest {
             verify(auctions, never()).addAuction(any());
         }
 
+        @Test
+        void selectedItems_shouldShowTheBid_whenTheClanHasWonAHallInASiegeSince() {
+            when(clan.getHideoutId()).thenReturn(WON_HALL);
+            when(clan.getAuctionBiddedAt()).thenReturn(HALL);
+            when(auctions.getAuction(HALL)).thenReturn(sale);
+            when(sale.getItemId()).thenReturn(HALL);
+            when(sale.getBidder(CLAN_ID)).thenReturn(mock(Bidder.class));
+            when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
+
+            say("selectedItems");
+
+            assertThat(shownPage()).contains("AgitBidInfo.htm");
+        }
+
+        @Test
+        void selectedItems_shouldTellThePlayer_whenTheOnlyHallOfTheClanIsWonInASiege() {
+            when(clan.getHideoutId()).thenReturn(WON_HALL);
+
+            say("selectedItems");
+
+            verify(member).tell(MessageKey.THERE_ARE_NO_OFFERINGS_I_OWN_OR_I_MADE_A_BID_FOR);
+            verify(member, never()).showHtml(any());
+        }
+
+        @ParameterizedTest
+        @CsvSource({"true, AgitSaleInfo.htm", "false, AgitInfo.htm"})
+        void selectedItems_shouldShowTheHallTheClanHasBought(boolean onSale, String page) {
+            ownHall();
+            when(auctions.getAuction(HALL)).thenReturn(onSale ? sale : null);
+            when(sale.getItemId()).thenReturn(HALL);
+
+            say("selectedItems");
+
+            assertThat(shownPage()).contains(page);
+        }
+
+        @Test
+        void cancelAuction_shouldAskAboutTheHallTheClanHasBought() {
+            ownHallOnSaleWithABid();
+            when(sale.getItemId()).thenReturn(HALL);
+
+            say("cancelAuction");
+
+            assertThat(shownPage()).contains("AgitSaleCancel.htm");
+        }
+
+        @Test
+        void doCancelAuction_shouldCancelTheSaleOfTheHallTheClanHasBought() {
+            ownHallOnSaleWithABid();
+
+            say("doCancelAuction");
+
+            verify(sale).cancelAuction(member);
+        }
+
+        /** Its hideout is another hall, which it has won: the auctioneer has to ask for the one it has bought. */
         private void ownHall() {
-            when(clan.getHideoutId()).thenReturn(HALL);
+            when(clan.getHideoutId()).thenReturn(WON_HALL);
             when(halls.getClanHallByOwner(clan)).thenReturn(hall);
             when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
         }
