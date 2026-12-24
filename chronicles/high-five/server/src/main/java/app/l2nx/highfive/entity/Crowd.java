@@ -49,10 +49,16 @@ public final class Crowd {
         upToDate.set(viewer.clientView().number());
     }
 
+    /**
+     * Whoever leaves a crowd leaves thousands of these, so each looks no further than it has to. The mark of who is up to date stays:
+     * it is asked of viewers only, and {@link #add} sets it anew.
+     */
     void remove(Player viewer) {
-        upToDate.clear(viewer.clientView().number());
-        victims.removeLong(viewer);
-        if (whole != null) {
+        if (!victims.isEmpty()) {
+            victims.removeLong(viewer);
+        }
+        // Most of them see it from afar.
+        if (whole != null && whole.includes(viewer)) {
             whole.remove(viewer, viewer.clientView().lane());
         }
     }

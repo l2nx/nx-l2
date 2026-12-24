@@ -31,6 +31,8 @@ final class Viewers {
     static final int FEW = 16;
 
     private Group[] groups = NONE;
+    // Of all groups: whoever leaves a crowd leaves thousands of lists, and to add up would read every group of each.
+    private int size;
     // Of the views of all viewers. Null for a few.
     private BitSet numbers;
     // Null while everybody sees the object whole.
@@ -61,9 +63,10 @@ final class Viewers {
         } else {
             changeable(at).add(viewer);
         }
+        size++;
         if (numbers != null) {
             numbers.set(numberOf(viewer));
-        } else if (size() > FEW) {
+        } else if (size > FEW) {
             final BitSet all = new BitSet();
             collectNumbers(all);
             numbers = all;
@@ -96,7 +99,7 @@ final class Viewers {
     }
 
     private void dropNumbersOfAFew() {
-        if (size() <= FEW / 2) {
+        if (size <= FEW / 2) {
             numbers = null;
         }
     }
@@ -107,6 +110,7 @@ final class Viewers {
         final Viewers gone = new Viewers();
         for (Group group : groups) {
             final Group parted = new Group(group.lane, parting::includes, group);
+            gone.size += parted.size();
             if (parted.isEmpty()) {
                 left.add(group);
             } else if (parted.size() == group.size()) {
@@ -121,6 +125,7 @@ final class Viewers {
             return null;
         }
         groups = left.toArray(NONE);
+        size -= gone.size;
         if (numbers != null) {
             gone.numbers = (BitSet) numbers.clone();
             gone.numbers.and(parting.numbers());
@@ -134,10 +139,6 @@ final class Viewers {
     }
 
     int size() {
-        int size = 0;
-        for (Group group : groups) {
-            size += group.size();
-        }
         return size;
     }
 
@@ -218,6 +219,7 @@ final class Viewers {
         } else {
             changeable(at).remove(index);
         }
+        size--;
         return true;
     }
 

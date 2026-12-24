@@ -249,6 +249,8 @@ class ViewersTest {
             if (change >= NUMBERED.size()) {
                 final Predicate<Integer> goes = number -> number % 4 == change - NUMBERED.size();
                 final Viewers gone = changed.takeOut(partingOf(goes));
+                assertThat(gone == null ? 0 : gone.size())
+                        .isEqualTo((int) expected.stream().filter(goes).count());
                 assertThat(gone == null ? Set.of() : numbersOf(gone))
                         .isEqualTo(expected.stream().filter(goes).collect(Collectors.toSet()));
                 expected.removeIf(goes);
@@ -260,6 +262,7 @@ class ViewersTest {
             }
 
             assertThat(numbersOf(changed)).isEqualTo(expected);
+            assertThat(changed.size()).isEqualTo(expected.size());
             assertThat(NUMBERED.stream()
                             .filter(changed::includes)
                             .map(viewer -> viewer.clientView().number()))
