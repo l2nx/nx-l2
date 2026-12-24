@@ -42,13 +42,20 @@ import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
+import app.l2nx.highfive.mechanics.siege.InterruptedFortSiege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
 import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
+import app.l2nx.highfive.repository.siege.model.FortSiegeCourse;
+import app.l2nx.highfive.repository.siege.model.FortSiegeHeadquarters;
+import app.l2nx.highfive.repository.siege.model.FortSiegeRuin;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -62,7 +69,10 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -97,11 +107,25 @@ public class FortSiegeManager implements PickUpRule {
     // The handles of the registered clans per fort, in registration order; a fort nobody registered for has no entry.
     private final Int2ObjectMap<Set<Integer>> siegeClans = new Int2ObjectLinkedOpenHashMap<>();
 
+    // By fort; taken out when the siege stands again.
+    private final Int2ObjectMap<InterruptedFortSiege> interrupted = new Int2ObjectLinkedOpenHashMap<>();
+
     private final FortSiegeClanRepository siegeClanRepository;
+    private final FortSiegeCourseRepository courseRepository;
+    private final FortSiegeRuinRepository ruinRepository;
+    private final FortSiegeHeadquartersRepository headquartersRepository;
     private final JdbcAggregateOperations template;
 
-    public FortSiegeManager(FortSiegeClanRepository siegeClanRepository, JdbcAggregateOperations template) {
+    public FortSiegeManager(
+            FortSiegeClanRepository siegeClanRepository,
+            FortSiegeCourseRepository courseRepository,
+            FortSiegeRuinRepository ruinRepository,
+            FortSiegeHeadquartersRepository headquartersRepository,
+            JdbcAggregateOperations template) {
         this.siegeClanRepository = siegeClanRepository;
+        this.courseRepository = courseRepository;
+        this.ruinRepository = ruinRepository;
+        this.headquartersRepository = headquartersRepository;
         this.template = template;
         instance = this;
     }
@@ -123,18 +147,53 @@ public class FortSiegeManager implements PickUpRule {
                 .collect(Collectors.groupingBy(row -> row.id().fortId()));
         stored.forEach((fortId, rows) -> rows.forEach(row -> registrations(fortId)
                 .add(IdManager.getInstance().handleOf(row.id().clanId()))));
+        final Map<Integer, List<FortSiegeRuin>> storedRuins = ruinRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().fortId()));
+        final Map<Integer, List<FortSiegeHeadquarters>> storedHeadquarters = headquartersRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().fortId()));
+        interrupted.clear();
+        for (FortSiegeCourse course : courseRepository.findAll()) {
+            interrupted.put(
+                    course.fortId(),
+                    InterruptedFortSiege.builder()
+                            .course(course)
+                            .ruins(storedRuins.getOrDefault(course.fortId(), List.of()))
+                            .headquarters(storedHeadquarters.getOrDefault(course.fortId(), List.of()))
+                            .build());
+        }
         for (Fort fort : FortManager.getInstance().getForts()) {
             final int fortId = fort.getResidenceId();
             WorldPartition.writeBehind()
                     .register(new FortSiegeAggregate(
                             AggregateIds.named(FortSiegeAggregate.TYPE, fortId),
-                            List.of(AggregatePart.keyed(
-                                    "fort_siege_clans",
-                                    stored.getOrDefault(fortId, List.of()),
-                                    () -> siegeClanRows(fortId),
-                                    FortSiegeClan::id,
-                                    new TemplatePartWriter<>(template),
-                                    () -> siegeClanRepository.findAllByFortId(fortId)))));
+                            List.of(
+                                    part(
+                                            "fort_siege_clans",
+                                            stored.getOrDefault(fortId, List.of()),
+                                            () -> siegeClanRows(fortId),
+                                            FortSiegeClan::id,
+                                            () -> siegeClanRepository.findAllByFortId(fortId)),
+                                    part(
+                                            "fort_sieges",
+                                            Stream.ofNullable(interrupted.get(fortId))
+                                                    .map(InterruptedFortSiege::course)
+                                                    .toList(),
+                                            () -> courseRows(fort),
+                                            FortSiegeCourse::fortId,
+                                            () -> courseRepository.findById(fortId).stream()
+                                                    .toList()),
+                                    part(
+                                            "fort_siege_ruins",
+                                            storedRuins.getOrDefault(fortId, List.of()),
+                                            () -> ruinRows(fort),
+                                            FortSiegeRuin::id,
+                                            () -> ruinRepository.findAllByFortId(fortId)),
+                                    part(
+                                            "fort_siege_headquarters",
+                                            storedHeadquarters.getOrDefault(fortId, List.of()),
+                                            () -> headquartersRows(fort),
+                                            FortSiegeHeadquarters::id,
+                                            () -> headquartersRepository.findAllByFortId(fortId)))));
         }
 
         final Properties siegeSettings = new Properties();
@@ -363,6 +422,43 @@ public class FortSiegeManager implements PickUpRule {
 
     private Set<Integer> registrations(int fortId) {
         return siegeClans.computeIfAbsent(fortId, id -> new LinkedHashSet<>());
+    }
+
+    private <K, R> AggregatePart<K, R> part(
+            String table, List<R> loaded, Supplier<List<R>> current, Function<R, K> key, Supplier<List<R>> stored) {
+        return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
+    }
+
+    /** The siege the server went down in, {@code null} when there was none or it stands again. */
+    public InterruptedFortSiege getInterrupted(int fortId) {
+        WorldPartition.assertOwner();
+        return interrupted.get(fortId);
+    }
+
+    /** It stands again, or is over: from now on the siege itself tells what is stored of it. */
+    public void takeUpInterrupted(int fortId) {
+        WorldPartition.assertOwner();
+        interrupted.remove(fortId);
+    }
+
+    public List<FortSiegeCourse> courseRows(Fort fort) {
+        WorldPartition.assertOwner();
+        final InterruptedFortSiege stored = interrupted.get(fort.getResidenceId());
+        return stored != null
+                ? List.of(stored.course())
+                : fort.getSiege().courseRow().stream().toList();
+    }
+
+    public List<FortSiegeRuin> ruinRows(Fort fort) {
+        WorldPartition.assertOwner();
+        final InterruptedFortSiege stored = interrupted.get(fort.getResidenceId());
+        return stored != null ? stored.ruins() : fort.getSiege().ruinRows();
+    }
+
+    public List<FortSiegeHeadquarters> headquartersRows(Fort fort) {
+        WorldPartition.assertOwner();
+        final InterruptedFortSiege stored = interrupted.get(fort.getResidenceId());
+        return stored != null ? stored.headquarters() : fort.getSiege().headquartersRows();
     }
 
     /** @return {@code false} when the clan is registered for the fort already */

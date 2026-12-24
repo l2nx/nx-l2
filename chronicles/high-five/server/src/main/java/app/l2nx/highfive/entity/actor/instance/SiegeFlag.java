@@ -27,6 +27,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -43,11 +44,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
@@ -140,10 +139,10 @@ public class SiegeFlag extends Npc implements DamageRule {
         setInvul(false);
     }
 
-    public static void stand(Siegable siege, Clan clan, CastleSiegeHeadquarters headquarters) {
+    public static void stand(Siegable siege, Clan clan, Location place, boolean advanced) {
         WorldPartition.assertOwner();
-        final SiegeFlag flag = new SiegeFlag(siege, clan, HEADQUARTERS, headquarters.advanced());
-        flag.put(headquarters.id().x(), headquarters.id().y(), headquarters.id().z(), headquarters.heading());
+        new SiegeFlag(siege, clan, HEADQUARTERS, advanced)
+                .put(place.getX(), place.getY(), place.getZ(), place.getHeading());
     }
 
     private void put(int x, int y, int z, int heading) {
@@ -153,19 +152,9 @@ public class SiegeFlag extends Npc implements DamageRule {
         spawnMe(x, y, z);
     }
 
-    public CastleSiegeHeadquarters row(int castleId, UUID clanId) {
+    public boolean isAdvanced() {
         WorldPartition.assertOwner();
-        return CastleSiegeHeadquarters.builder()
-                .id(CastleSiegeHeadquarters.Key.builder()
-                        .castleId(castleId)
-                        .clanId(clanId)
-                        .x(getX())
-                        .y(getY())
-                        .z(getZ())
-                        .build())
-                .heading(getHeading())
-                .advanced(advancedHeadquarter)
-                .build();
+        return advancedHeadquarter;
     }
 
     void setCanTalk(boolean canTalk) {
