@@ -11,12 +11,15 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.network.enums.Movie;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -44,6 +47,11 @@ public final class Scene {
                 .travel(shot.travel())
                 .stay(shot.stay())
                 .build());
+    }
+
+    /** Of the client itself; whoever sees it can do nothing until its end. */
+    public void movie(Movie movie) {
+        new MovieHolder(List.copyOf(audience.get()), movie);
     }
 
     public void gesture(Npc npc, int gesture) {
