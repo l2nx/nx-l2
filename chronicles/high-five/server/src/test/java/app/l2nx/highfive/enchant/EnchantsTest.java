@@ -28,12 +28,15 @@ import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Duration;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -60,6 +63,7 @@ class EnchantsTest {
     private static final int SWORD = 57_001;
     private static final int SCROLL = 57_002;
     private static final int SUPPORT = 57_003;
+    private static final int BLADE = 57_004;
     /** Of a sword of grade D. */
     private static final int CRYSTAL = 1_458;
 
@@ -485,5 +489,77 @@ class EnchantsTest {
         assertThat(isWindowOpen()).isFalse();
         assertThat(held(SCROLL)).isEqualTo(10);
         assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
+    }
+
+    /** What is on offer may not be broken or changed under the eyes of the other player. */
+    @ParameterizedTest(name = "in an exchange: {0}, else with an open store")
+    @ValueSource(booleans = {true, false})
+    void window_shouldClose_whileThePlayerDealsWithSomebody(boolean inAnExchange) {
+        when(scrollData.calculateSuccess(any(), any(), any())).thenReturn(EnchantResultType.SUCCESS);
+        try (MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
+                MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class)) {
+            exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(inAnExchange);
+            stores.when(() -> PrivateStores.isOpen(player)).thenReturn(!inAnExchange);
+
+            WorldLoopExtension.runInPass(() -> {
+                Enchants.enchant(player, sword.getObjectId(), true, true);
+                assertThat(EnchantWindows.isScrollOpen(player))
+                        .as("after an enchant")
+                        .isFalse();
+                Enchants.putScroll(player, scrolls.getObjectId());
+                assertThat(EnchantWindows.isScrollOpen(player))
+                        .as("after a scroll")
+                        .isFalse();
+            });
+        }
+
+        assertThat(level()).isEqualTo(3);
+        assertThat(held(SCROLL)).isEqualTo(10);
+    }
+
+    @ParameterizedTest(name = "with a blessed scroll: {0}")
+    @ValueSource(booleans = {true, false})
+    void enchant_shouldTakeAWornItemOff_whenItFails(boolean blessed) {
+        when(scrollData.isBlessed()).thenReturn(blessed);
+        when(scrollData.calculateSuccess(any(), any(), any())).thenReturn(EnchantResultType.FAILURE);
+        final Item worn = WorldLoopExtension.callInPass(() -> {
+            final Item blade = items.hold(
+                    player.getInventory(),
+                    items.weapon(BLADE, "bodypart", "rhand", "is_destroyable", true, "enchant_enabled", true),
+                    1);
+            player.getInventory().equipItem(blade);
+            assertThat(blade.isEquipped()).isTrue();
+
+            Enchants.enchant(player, blade.getObjectId(), true, false);
+            return blade;
+        });
+
+        assertThat(WorldLoopExtension.callInPass(worn::isEquipped)).isFalse();
+        assertThat(held(BLADE)).isEqualTo(blessed ? 1 : 0);
+        // It has no crystals, so nothing is left of it.
+        assertThat(told()).isEqualTo(ended(blessed ? End.RESET : End.DESTROYED, 0));
+    }
+
+    @Test
+    void window_shouldTakeOnlyWhatThePlayerHas() {
+        final int ofSomebodyElse = 1;
+        final int swordHandle = WorldLoopExtension.callInPass(sword::getObjectId);
+        try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+            WorldLoopExtension.runInPass(() -> {
+                Enchants.putSupport(player, ofSomebodyElse, swordHandle);
+                assertThat(EnchantWindows.supportOf(player)).isNull();
+
+                EnchantWindows.openWithScroll(player, scrolls);
+                Enchants.putItem(player, ofSomebodyElse);
+                assertThat(EnchantWindows.isEnchanting(player)).isFalse();
+
+                Enchants.enchant(player, ofSomebodyElse, false, false);
+            });
+            punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(any(), any(), any()));
+        }
+
+        assertThat(held(SCROLL)).isEqualTo(10);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
+        assertThat(isWindowOpen()).isFalse();
     }
 }
