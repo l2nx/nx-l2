@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Hellbound;
 import lombok.Getter;
@@ -60,7 +62,6 @@ public class HellboundEngine extends Script {
     private static final int DEREK = 18465;
 
     // Engine
-    private static final String ANNOUNCEMENT = "Hellbound has reached level: %lvl%";
     private static final int UPDATE_INTERVAL = 60000; // 1 minute.
     private static final String UPDATE_EVENT = "UPDATE";
 
@@ -259,7 +260,9 @@ public class HellboundEngine extends Script {
         }
 
         if (cachedLevel > 0) {
-            World.broadcastToAllOnlinePlayers(ANNOUNCEMENT.replace("%lvl%", String.valueOf(newLevel)));
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.HELLBOUND_LEVEL)
+                    .number(newLevel)
+                    .build());
             log.info("New level: {}", newLevel);
         }
 

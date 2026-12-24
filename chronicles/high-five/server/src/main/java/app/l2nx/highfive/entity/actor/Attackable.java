@@ -27,8 +27,8 @@ import app.l2nx.highfive.ai.AttackableAI;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.SiegeGuardAI;
-import app.l2nx.highfive.chat.ChatService;
-import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
@@ -88,6 +88,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -367,11 +368,10 @@ public class Attackable extends Npc {
                     commandChannelTimer = new CommandChannelTimer(this);
                     commandChannelLastAttack = ClockBridge.gameMillis();
                     WorldPartition.loop().schedule(commandChannelTimer, 10000, TimeUnit.MILLISECONDS);
-                    // TODO: retail msg
-                    firstCommandChannelAttacked
-                            .getMembers()
-                            .forEach(member -> ChatService.notice(
-                                    member, ChatType.PARTYROOM_ALL, null, "You have looting rights!"));
+                    firstCommandChannelAttacked.tell(ScreenLineShown.of(
+                            NpcStringId.S1_S_COMMAND_CHANNEL_HAS_LOOTING_RIGHTS,
+                            Duration.ofSeconds(5),
+                            firstCommandChannelAttacked.getLeader().getName()));
                 }
             } else if (attacker.getParty().getCommandChannel().equals(firstCommandChannelAttacked)) {
                 commandChannelLastAttack = ClockBridge.gameMillis();
