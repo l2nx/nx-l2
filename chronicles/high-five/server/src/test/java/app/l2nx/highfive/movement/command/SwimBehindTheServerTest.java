@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -53,6 +54,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.mockito.invocation.InvocationOnMock;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** The walk of the server and the reports of a client that stays under the surface and is slower, played together. */
@@ -156,8 +158,8 @@ class SwimBehindTheServerTest {
         when(zones.getRegion(anyInt(), anyInt())).thenReturn(region);
         when(zones.getRegion(any(ILocational.class))).thenReturn(region);
         when(zones.getZones(player)).thenReturn(List.of(sea));
-        when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenAnswer(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
+                .thenAnswer(call -> new GeoPoint(whole(call, 3), whole(call, 4), call.getArgument(5)));
         WorldLoopExtension.runInPass(() -> {
             Movement.bind(mock(MovementSystems.class));
             Geo.bind(geo, null);
@@ -286,5 +288,10 @@ class SwimBehindTheServerTest {
     private void serverSwims(int toX, int millis) {
         WorldLoopExtension.runInPass(() -> player.moveToLocation(toX, 261_469, -3_784, 0));
         pass(millis);
+    }
+
+    /** Places on a way are exact. */
+    private static int whole(InvocationOnMock call, int argument) {
+        return (int) Math.floor(call.<Double>getArgument(argument));
     }
 }
