@@ -20,23 +20,25 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.vehicle.view.VehicleShown;
+import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.network.codec.PacketWriter;
 
 public class VehicleInfo extends ServerPacket {
-    private final VehicleShown event;
+    private final int handle;
+    private final PlaceView place;
 
-    public VehicleInfo(VehicleShown event) {
-        this.event = event;
+    public VehicleInfo(int handle, PlaceView place) {
+        this.handle = handle;
+        this.place = place;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.VEHICLE_INFO.writeId(this, buffer);
-        buffer.writeInt(event.handle());
-        buffer.writeInt(event.place().x());
-        buffer.writeInt(event.place().y());
-        buffer.writeInt(event.place().z());
-        buffer.writeInt(event.place().heading());
+        buffer.writeInt(handle);
+        buffer.writeInt(place.x());
+        buffer.writeInt(place.y());
+        buffer.writeInt(place.z());
+        buffer.writeInt(place.heading());
     }
 }

@@ -47,7 +47,9 @@ final class VehicleMappers implements P267Table {
         return List.of(
                 shared(
                         VehicleShown.class,
-                        event -> isBoat(event.kind()) ? new VehicleInfo(event) : new ExAirShipInfo(event)),
+                        event -> isBoat(event.kind())
+                                ? new VehicleInfo(event.handle(), event.place())
+                                : new ExAirShipInfo(event)),
                 shared(BoatStarted.class, event -> new VehicleStarted(event.handle(), true)),
                 shared(
                         VehicleSailed.class,
@@ -81,12 +83,7 @@ final class VehicleMappers implements P267Table {
         if (!isBoat(event.kind())) {
             return new ExStopMoveAirShip(event);
         }
-        final VehicleShown shown = VehicleShown.builder()
-                .handle(event.handle())
-                .kind(event.kind())
-                .place(event.place())
-                .build();
-        return List.of(new VehicleStarted(event.handle(), false), new VehicleInfo(shown));
+        return List.of(new VehicleStarted(event.handle(), false), new VehicleInfo(event.handle(), event.place()));
     }
 
     private static boolean isBoat(VehicleKind kind) {

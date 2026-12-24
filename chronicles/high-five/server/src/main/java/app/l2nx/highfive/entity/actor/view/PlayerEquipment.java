@@ -33,7 +33,7 @@ public record PlayerEquipment(Player player) implements EquipmentView {
 
     @Override
     public int enchantEffect() {
-        return (player.isMounted() || isAtHelm()) ? 0 : player.getEnchantEffect();
+        return (player.isMounted() || Helm.isHeldBy(player)) ? 0 : player.getEnchantEffect();
     }
 
     @Override
@@ -49,9 +49,5 @@ public record PlayerEquipment(Player player) implements EquipmentView {
     @Override
     public boolean weaponEquipped() {
         return player.getActiveWeaponInstance() != null;
-    }
-
-    private boolean isAtHelm() {
-        return Helm.isHeldBy(player);
     }
 }

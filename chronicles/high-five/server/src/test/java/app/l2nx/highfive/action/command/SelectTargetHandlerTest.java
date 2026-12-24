@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,8 +19,10 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.session.GameContexts;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -32,6 +35,12 @@ class SelectTargetHandlerTest {
     private final ClientPort port = mock(ClientPort.class);
     private final Creature monster = visible(mock(Creature.class));
     private final SelectTargetHandler handler = new SelectTargetHandler();
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeVehicle() {
+        ships.close();
+    }
 
     @BeforeEach
     void setUp() {

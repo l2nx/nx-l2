@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
@@ -158,7 +159,7 @@ public final class Routes {
         return player.isInsideZone(ZoneId.WATER)
                 && !player.isInsideZone(ZoneId.CASTLE)
                 && !player.isFlying()
-                && !player.isInVehicle()
+                && !Vehicle.isAboard(player)
                 // Ashore the flag goes up to 100 units late.
                 && (surfaceOver(player) != NO_WATER);
     }

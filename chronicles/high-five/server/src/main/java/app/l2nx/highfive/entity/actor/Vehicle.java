@@ -26,10 +26,13 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.vehicle.VehicleKind;
@@ -39,7 +42,9 @@ import app.l2nx.highfive.vehicle.view.VehicleShown;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.Collection;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** A ship in the world: where it is, how it sails, who is on board. What it may do is in {@code app.l2nx.highfive.vehicle}. */
@@ -58,11 +63,15 @@ public final class Vehicle extends WorldObject {
     // Dense and in boarding order: a step walks a copy, which is one arraycopy.
     private final ObjectArraySet<Player> passengers = new ObjectArraySet<>();
 
+    // Whose turn to follow into the next region has not come yet: a step later nobody is queued again.
+    private final Set<Player> behind = new ReferenceOpenHashSet<>();
+
     private double speed;
     private int rotationSpeed;
     private int dockId;
     private Location oustLoc;
     private boolean teleporting;
+    private boolean waitsForPassengers;
 
     public Vehicle(VehicleKind kind) {
         this(kind, null);
@@ -150,6 +159,7 @@ public final class Vehicle extends WorldObject {
         return oustLoc != null ? oustLoc : MapRegionData.getInstance().getNearestTownRespawn(this);
     }
 
+    /** Whether it takes a passenger along to another place right now. */
     public boolean isTeleporting() {
         WorldPartition.assertOwner();
         return teleporting;
@@ -172,11 +182,14 @@ public final class Vehicle extends WorldObject {
         return calculateDistance3D(x, y, z) < REACH;
     }
 
-    /** A passenger may have left without telling, on foot, by a skill or a teleport: then the vehicle is not with them. */
+    /**
+     * A passenger may have left without telling, on foot, by a skill or a teleport: then the vehicle is not with them. Under
+     * way it is with all it carries, one that it has yet to bring into the next region too.
+     */
     public boolean isWith(Player passenger) {
         WorldPartition.assertOwner();
         return (getInstanceId() == passenger.getInstanceId())
-                && isNear(passenger.getX(), passenger.getY(), passenger.getZ());
+                && ((isMoving() && carries(passenger)) || isNear(passenger.getX(), passenger.getY(), passenger.getZ()));
     }
 
     /**
@@ -203,19 +216,63 @@ public final class Vehicle extends WorldObject {
         return passengers.isEmpty();
     }
 
+    /** @return the ship the player is on, {@code null} ashore */
+    public static Vehicle of(Player player) {
+        WorldPartition.assertOwner();
+        final Aboard aboard = player.aboard;
+        return aboard == null ? null : (Vehicle) World.findObject(aboard.vehicleHandle());
+    }
+
+    public static boolean isAboard(Player player) {
+        WorldPartition.assertOwner();
+        return player.aboard != null;
+    }
+
+    public static boolean isOnBoat(Player player) {
+        WorldPartition.assertOwner();
+        final Vehicle vehicle = of(player);
+        return (vehicle != null) && vehicle.isBoat();
+    }
+
+    public static boolean isOnAirship(Player player) {
+        WorldPartition.assertOwner();
+        final Vehicle vehicle = of(player);
+        return (vehicle != null) && vehicle.isAirShip();
+    }
+
+    /** @return the place of a passenger from the middle of its ship */
+    public static Location deckOf(Player passenger) {
+        WorldPartition.assertOwner();
+        return new Location(passenger.aboard.x(), passenger.aboard.y(), passenger.aboard.z());
+    }
+
     public boolean carries(Player player) {
         WorldPartition.assertOwner();
         return passengers.contains(player);
     }
 
-    public void addPassenger(Player player) {
+    /** The player stands there from now on; it comes on board by it, or walks on the deck. */
+    public void setOnDeck(Player player, Location deck) {
         WorldPartition.assertOwner();
         passengers.add(player);
+        player.aboard = new Aboard(getObjectId(), deck.getX(), deck.getY(), deck.getZ());
     }
 
-    public void removePassenger(Player player) {
+    public void takeOff(Player player) {
         WorldPartition.assertOwner();
         passengers.remove(player);
+        player.aboard = null;
+    }
+
+    /** Whether its passengers go ashore, or follow it through a teleport, one after another: until then it lies still. */
+    public boolean waitsForPassengers() {
+        WorldPartition.assertOwner();
+        return waitsForPassengers;
+    }
+
+    public void setWaitsForPassengers(boolean waits) {
+        WorldPartition.assertOwner();
+        waitsForPassengers = waits;
     }
 
     /** With everybody on board. */
@@ -224,18 +281,24 @@ public final class Vehicle extends WorldObject {
         setXYZ(place.x(), place.y(), place.z());
         try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
             for (Player player : aboard) {
-                if (player.getVehicle() == this) {
-                    player.setXYZ(getX(), getY(), getZ());
-                    player.revalidateZone(false);
+                if (player.getWorldRegion() == getWorldRegion()) {
+                    bring(player);
+                } else if (behind.add(player)) {
+                    // New to everybody around: a full ship beside a crowded pier does not fit into one pass.
+                    MassWork.run(Kind.CROWD, player, () -> {
+                        behind.remove(player);
+                        if (carries(player)) {
+                            bring(player);
+                        }
+                    });
                 }
             }
         }
     }
 
-    @Override
-    public boolean isVehicle() {
-        WorldPartition.assertOwner();
-        return true;
+    private void bring(Player passenger) {
+        passenger.setXYZ(getX(), getY(), getZ());
+        passenger.revalidateZone(false);
     }
 
     @Override

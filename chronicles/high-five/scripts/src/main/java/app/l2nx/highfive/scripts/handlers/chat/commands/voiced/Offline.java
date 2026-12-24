@@ -27,6 +27,7 @@ import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -70,7 +71,7 @@ public class Offline implements IVoicedCommandHandler {
             return false;
         }
 
-        if (player.isInInstance() || player.isInVehicle() || !player.canLogout()) {
+        if (player.isInInstance() || Vehicle.isAboard(player) || !player.canLogout()) {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }

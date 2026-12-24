@@ -6,26 +6,32 @@ package app.l2nx.highfive.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,8 +47,15 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class PassengersTest {
     private static final Location PIER = new Location(1, 2, 3);
+    private static final int TICKET = 1_074;
 
     private Vehicle boat;
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void aBoat() {
@@ -50,66 +63,111 @@ class PassengersTest {
         boat = WorldLoopExtension.callInPass(() -> new Vehicle(VehicleKind.BOAT));
     }
 
-    private Player onBoard() {
+    private Player onBoard(int away) {
         final Player player = mock(Player.class);
-        doCallRealMethod().when(player).setVehicle(any());
-        when(player.getVehicle()).thenCallRealMethod();
+        when(player.isOnline()).thenReturn(true);
+        final int height = WorldLoopExtension.callInPass(boat::getZ);
+        when(player.getX()).thenReturn(away);
+        when(player.getZ()).thenReturn(height);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
-        when(player.getZ()).thenReturn(WorldLoopExtension.callInPass(boat::getZ));
-        WorldLoopExtension.runInPass(() -> player.setVehicle(boat));
+        ships.when(() -> Vehicle.of(player)).thenReturn(boat);
+        WorldLoopExtension.runInPass(() -> boat.setOnDeck(player, new Location(0, 0, 0)));
         return player;
     }
 
+    private static boolean isAboard(Player player) {
+        return WorldLoopExtension.callInPass(() -> Vehicle.isAboard(player));
+    }
+
     @Test
-    void takeFares_shouldLeaveBehind_whoBoardedAndWalkedOff_andWhoRodeTheLastTime() {
-        final Player aboard = onBoard();
-        final Player walkedOff = onBoard();
-        final Player rodeTheLastTime = onBoard();
+    void takeFares_shouldLeaveBehind_whoBoardedAndWalkedOff() {
+        final Player aboard = onBoard(900);
+        final Player walkedOff = onBoard(1_100);
 
-        WorldLoopExtension.runInPass(() -> {
-            boat.addPassenger(rodeTheLastTime);
-            try (MockedStatic<World> world = mockStatic(World.class)) {
-                world.when(() -> World.forEachVisibleObjectInRange(eq(boat), eq(Player.class), anyInt(), any()))
-                        .thenAnswer(call -> {
-                            call.<Consumer<Player>>getArgument(3).accept(aboard);
-                            return null;
-                        });
-                world.when(World::getPlayers).thenReturn(List.of(aboard, walkedOff, rodeTheLastTime));
-                Passengers.takeFares(boat, 0, 0, PIER);
-            }
-        });
+        WorldLoopExtension.runInPass(() -> Passengers.takeFares(boat, 0, PIER, () -> {}));
 
+        assertThat(isAboard(aboard)).isTrue();
+        assertThat(isAboard(walkedOff)).isFalse();
         assertThat(WorldLoopExtension.callInPass(boat::getPassengers)).containsExactly(aboard);
-        assertThat(WorldLoopExtension.callInPass(walkedOff::getVehicle)).isNull();
-        assertThat(WorldLoopExtension.callInPass(rodeTheLastTime::getVehicle)).isNull();
+    }
+
+    @Test
+    void takeFares_shouldPutOnThePier_whoHasNoTicket() {
+        final Player rider = onBoard(0);
+        final Player stowaway = onBoard(0);
+        try (MockedStatic<ItemTransfers> transfers = mockStatic(ItemTransfers.class)) {
+            transfers
+                    .when(() -> ItemTransfers.take(ItemProcessType.FEE, rider, TICKET, 1L, boat))
+                    .thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Passengers.takeFares(boat, TICKET, PIER, () -> {}));
+        }
+
+        verify(rider, never()).teleToLocation(any(Location.class), anyBoolean());
+        verify(stowaway).tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
+        verify(stowaway).teleToLocation(PIER, true);
     }
 
     @ParameterizedTest(name = "{0} units from the boat, left: {1}")
     @CsvSource({"900, false", "1100, true"})
     void leaveBehind_shouldTakeOffWhoHasWalkedAway(int away, boolean left) {
-        final Player player = onBoard();
-        when(player.getX()).thenReturn(away);
+        final Player player = onBoard(away);
 
         assertThat(WorldLoopExtension.callInPass(() -> Passengers.leaveBehind(player)))
                 .isEqualTo(left);
-        assertThat(WorldLoopExtension.callInPass(player::getVehicle) == null).isEqualTo(left);
+        assertThat(isAboard(player)).isEqualTo(!left);
     }
 
+    /** One pass takes a part of them. Whoever waits is on board, and neither the ship nor anybody by its own wish leaves. */
     @Test
-    void putAllAshore_shouldPutEveryPassengerAshore() {
-        final Player first = onBoard();
-        final Player second = onBoard();
+    void putAllAshore_shouldTakeItsTime_andTheShipWaitsForTheLast() {
+        final List<Player> crowd =
+                IntStream.range(0, 500).mapToObj(_ -> onBoard(0)).toList();
+        final Player loggedOut = crowd.get(450);
+        final Player dead = crowd.get(451);
+        final List<String> done = new ArrayList<>();
+        final MassWork before = WorldLoopExtension.callInPass(() -> MassWork.swap(slowWork()));
+        try {
+            WorldLoopExtension.runInPass(() -> {
+                boat.setOustLoc(PIER);
+                Passengers.putAllAshore(boat, () -> done.add("all ashore"));
+                Voyages.follow(boat, new VehiclePathPoint(9_000, 0, 0, 100, 800));
+            });
 
-        final boolean empty = WorldLoopExtension.callInPass(() -> {
-            boat.setOustLoc(PIER);
-            boat.addPassenger(first);
-            boat.addPassenger(second);
-            Passengers.putAllAshore(boat);
-            return boat.isEmpty();
-        });
+            final int waiting = left();
+            assertThat(waiting).isBetween(300, 499);
+            assertThat(isAboard(loggedOut)).isTrue();
+            assertThat(WorldLoopExtension.callInPass(() -> Boarding.admits(boat, mock(Player.class))))
+                    .isFalse();
 
-        assertThat(empty).isTrue();
-        assertThat(WorldLoopExtension.callInPass(first::getVehicle)).isNull();
-        assertThat(WorldLoopExtension.callInPass(second::getVehicle)).isNull();
+            WorldLoopExtension.runInPass(() -> {
+                MassWork.finish(loggedOut);
+                MassWork.finish(dead);
+            });
+            assertThat(isAboard(loggedOut)).isFalse();
+            assertThat(isAboard(dead)).isFalse();
+
+            for (int i = 0; (left() > 0) && (i < 1_000); i++) {
+                assertThat(WorldLoopExtension.callInPass(boat::isMoving)).isFalse();
+                assertThat(done).isEmpty();
+                WorldLoopExtension.passAfter(Duration.ofMillis(10));
+            }
+            WorldLoopExtension.passAfter(Duration.ofMillis(10));
+
+            assertThat(done).containsExactly("all ashore");
+            assertThat(WorldLoopExtension.callInPass(boat::isMoving)).isTrue();
+            crowd.forEach(player -> verify(player).teleToLocation(PIER.getX(), PIER.getY(), PIER.getZ()));
+        } finally {
+            WorldLoopExtension.runInPass(() -> MassWork.swap(before));
+        }
+    }
+
+    private int left() {
+        return WorldLoopExtension.callInPass(boat::getPassengers).size();
+    }
+
+    /** By its clock each piece takes a tenth of a millisecond. */
+    private static MassWork slowWork() {
+        final long[] now = new long[1];
+        return new MassWork(() -> now[0] += 50_000);
     }
 }

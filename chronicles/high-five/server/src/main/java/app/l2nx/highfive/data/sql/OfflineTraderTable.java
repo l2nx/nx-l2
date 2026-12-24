@@ -36,6 +36,7 @@ import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -236,7 +237,7 @@ public class OfflineTraderTable {
                 || player.isInOlympiadMode()
                 || player.isRegisteredOnEvent()
                 || player.isJailed()
-                || (player.getVehicle() != null)) {
+                || Vehicle.isAboard(player)) {
             return false;
         }
 

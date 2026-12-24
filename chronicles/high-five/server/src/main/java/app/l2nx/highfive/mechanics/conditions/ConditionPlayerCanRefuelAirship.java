@@ -41,7 +41,7 @@ public class ConditionPlayerCanRefuelAirship extends Condition {
     @Override
     public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         final Player player = effector.controller();
-        final Vehicle vehicle = player == null ? null : player.getVehicle();
+        final Vehicle vehicle = player == null ? null : Vehicle.of(player);
         return (vehicle != null) && (vehicle.helm() != null) && ((vehicle.helm().fuel() + value) <= Helm.MAX_FUEL);
     }
 }

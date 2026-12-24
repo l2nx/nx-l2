@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -248,7 +249,7 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     private static boolean isInForbiddenPlace(Player player) {
-        return player.isInsideZone(ZoneId.NO_BOOKMARK) || player.isInBoat() || player.isInAirShip();
+        return player.isInsideZone(ZoneId.NO_BOOKMARK) || Vehicle.isAboard(player);
     }
 
     private static void tell(Player player, MessageKey message) {
