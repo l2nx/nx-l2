@@ -81,7 +81,8 @@ public final class Q00152_ShardsOfGolem implements Script {
         quest.talk(ALTRAN).atStep(BRING_THE_TOOLS).run(this::sendBack);
         quest.link(ALTRAN, "30283-02.html").atStep(SHOW_THE_RECEIPT).run(this::takeTheReceipt);
 
-        quest.kill(STONE_GOLEM).atStep(COLLECT).byKiller().run(this::collect);
+        // Also at the next step: Altran asks for five fragments.
+        quest.kill(STONE_GOLEM).atStep(COLLECT, RETURN_TO_ALTRAN).byKiller().run(this::collect);
     }
 
     private void handOverTheReceipt(QuestClick click) {
@@ -129,7 +130,7 @@ public final class Q00152_ShardsOfGolem implements Script {
     }
 
     private void askForShards(QuestTalk talk) {
-        if (items.has(talk.player(), HARRYS_2ND_RECIEPT) && (items.count(talk.player(), GOLEM_SHARD) < SHARDS)) {
+        if (items.has(talk.player(), HARRYS_2ND_RECIEPT)) {
             talk.open("30283-03.html");
         } else {
             talk.openNothingHere();
@@ -137,7 +138,9 @@ public final class Q00152_ShardsOfGolem implements Script {
     }
 
     private void makeTheTools(QuestTalk talk) {
-        if (items.has(talk.player(), HARRYS_2ND_RECIEPT) && (items.count(talk.player(), GOLEM_SHARD) >= SHARDS)) {
+        if (items.count(talk.player(), GOLEM_SHARD) < SHARDS) {
+            askForShards(talk);
+        } else if (items.has(talk.player(), HARRYS_2ND_RECIEPT)) {
             items.takeAll(talk.player(), GOLEM_SHARD);
             items.give(talk.player(), TOOL_BOX, 1);
             talk.progress().advanceTo(BRING_THE_TOOLS);

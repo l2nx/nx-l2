@@ -86,7 +86,10 @@ public final class Q00035_FindGlitteringJewelry implements Script {
         quest.link(ELLIE, "30091-11.html").atStep(BRING_THE_MATERIALS).run(this::reward);
 
         // Ellie sends who has too few jewels back, so the hunt goes on until they are handed over.
-        quest.kill(ALLIGATOR).atStep(COLLECT, BRING_THE_JEWELS).byRandomMember().run(this::collect);
+        quest.kill(ALLIGATOR)
+                .atStep(COLLECT, BRING_THE_JEWELS)
+                .byRandomMember(this::needsJewels)
+                .run(this::collect);
     }
 
     private void sendHunting(QuestClick click) {
@@ -100,12 +103,16 @@ public final class Q00035_FindGlitteringJewelry implements Script {
         }
     }
 
+    private boolean needsJewels(Player player) {
+        return items.count(player, ROUGH_JEWEL) < JEWEL_COUNT;
+    }
+
     private void askForTheJewels(QuestTalk talk) {
-        talk.open(items.count(talk.player(), ROUGH_JEWEL) >= JEWEL_COUNT ? "30091-06.html" : "30091-05.html");
+        talk.open(needsJewels(talk.player()) ? "30091-05.html" : "30091-06.html");
     }
 
     private void takeTheJewels(QuestClick click) {
-        if (items.count(click.player(), ROUGH_JEWEL) < JEWEL_COUNT) {
+        if (needsJewels(click.player())) {
             click.open("30091-08.html");
             return;
         }
