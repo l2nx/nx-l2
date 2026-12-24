@@ -69,7 +69,7 @@ public final class DerivedStats {
         return base * dexBonus * 10;
     }
 
-    /** Out of 1,000. */
+    /** In percent. */
     public static double magicCriticalRate(double base, double witBonus) {
         return base * witBonus * 10;
     }
