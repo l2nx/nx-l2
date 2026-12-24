@@ -219,7 +219,7 @@ public class ReportedPlaces {
         final GeoPoint here = placeOf(player);
         final WalkAllowance allowance = grown(player, here);
         WalkAllowance.KEY.attach(player, spent(allowance, here, flatDistance(allowance.place(), here)));
-        player.setLastServerPosition(here.x(), here.y(), here.z());
+        LastPlace.keep(player, here);
     }
 
     /** The client of a player the server leads agrees with the server. What the server has walked is counted. */

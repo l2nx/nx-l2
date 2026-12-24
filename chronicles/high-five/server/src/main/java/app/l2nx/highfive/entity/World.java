@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1271,7 +1272,7 @@ public class World {
     public static void disposeOutOfBoundsObject(WorldObject object) {
         WorldPartition.checkOwner();
         if (object instanceof Player player) {
-            object.asCreature().stopMove(player.getLastServerPosition());
+            LastPlace.leadBack(player);
         } else if (object.isSummon()) {
             final Summon summon = object.asSummon();
             summon.unSummon(summon.getOwner());
