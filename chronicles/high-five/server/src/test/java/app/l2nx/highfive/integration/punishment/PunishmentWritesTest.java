@@ -28,6 +28,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -97,7 +98,8 @@ class PunishmentWritesTest extends RepositoryTest {
                 characterRows,
                 queries,
                 transactions,
-                new LoginService(loginPort, new OnlineAccounts(), new ServerListing(), loginCommands));
+                new LoginService(loginPort, new OnlineAccounts(), new ServerListing(), loginCommands),
+                new BannedAddresses());
     }
 
     @Nested
