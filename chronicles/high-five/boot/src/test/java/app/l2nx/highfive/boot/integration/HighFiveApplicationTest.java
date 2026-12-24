@@ -507,7 +507,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         /** A thread takes over the priority of the one that makes it. */
         @Test
-        void worldLoop_shouldBeTheOnlyThreadThatGoesBeforeTheOthers() {
+        void worldLoop_shouldBeTheOnlyThreadThatGoesBeforeTheOthers() throws Exception {
+            new ProcessBuilder("true").start().waitFor();
             assertThat(Thread.getAllStackTraces().keySet())
                     .filteredOn(thread -> thread.getPriority() == Thread.MAX_PRIORITY)
                     .filteredOn(thread -> (thread.getThreadGroup() != null)
