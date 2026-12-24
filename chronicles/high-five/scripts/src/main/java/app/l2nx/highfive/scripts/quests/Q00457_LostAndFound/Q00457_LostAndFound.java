@@ -234,6 +234,7 @@ public final class Q00457_LostAndFound implements Script {
     private void arrive(Npc gumiel, Player player, Escort escort) {
         speech.say(gumiel, NpcStringId.AH_FRESH_AIR);
         quests.of(player, getClass()).advanceTo(HEAR_HIM_OUT);
+        System.err.println("DBG arrive");
         escort.isOut = true;
         escort.timersOfTheWay.cancelAll();
         movements.stay(gumiel);
@@ -241,6 +242,9 @@ public final class Q00457_LostAndFound implements Script {
 
     private void lose(Npc gumiel, Escort escort, NpcStringId line) {
         final Player player = World.getPlayer(escort.playerId);
+        System.err.println("DBG lose id=" + escort.playerId + " player=" + player + " out=" + escort.isOut
+                + (player == null ? "" : " started=" + quests.of(player, getClass()).isStarted() + " theirs="
+                + quests.of(player, getClass()).get(THEIR_GUMIEL) + " gumiel=" + gumiel.getObjectId()));
         if (player != null) {
             final QuestProgress progress = quests.of(player, getClass());
             if (progress.isStarted() && isTheirs(gumiel, progress)) {
@@ -257,6 +261,7 @@ public final class Q00457_LostAndFound implements Script {
     }
 
     private void stop(Npc gumiel, Escort escort) {
+        System.err.println("DBG stop out=" + escort.isOut);
         escort.timersOfTheWay.cancelAll();
         escort.limit.cancelAll();
         escort.playerId = 0;
