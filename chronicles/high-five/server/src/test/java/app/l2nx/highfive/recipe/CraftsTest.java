@@ -5,6 +5,8 @@
 package app.l2nx.highfive.recipe;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -40,6 +42,8 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -48,6 +52,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
@@ -294,6 +302,205 @@ class CraftsTest {
             assertThat(actual).containsExactly(2 * PRICE, 1);
             verify(customer, never()).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         }
+    }
+
+    /** The draw decides about the product only: everybody has paid by then. */
+    @Nested
+    class Failed {
+        @BeforeEach
+        void failEveryTime() {
+            needs(1);
+            when(recipeList.getSuccessRate()).thenReturn(0);
+            when(recipeList.getMpCost()).thenReturn(30);
+            when(crafter.getCurrentMp()).thenReturn(30.0);
+        }
+
+        @Test
+        void craft_shouldUseUpTheMaterialAndTheMp_andCreateNothing() {
+            final boolean tried = WorldLoopExtension.callInPass(() -> {
+                held(crafterInventory, sword, 1);
+                return Crafts.craft(crafter, RECIPE_ID);
+            });
+
+            assertThat(tried).isTrue();
+            assertThat(itemsOf(crafterInventory)).isEmpty();
+            verify(crafter).reduceCurrentMp(30);
+            verify(crafter).tell(MessageKey.YOU_FAILED_AT_MIXING_THE_ITEM);
+        }
+
+        @Test
+        void craftFor_shouldPayTheMaster_whoHasTriedAllTheSame() {
+            when(crafter.getName()).thenReturn("Master");
+            offer(PRICE);
+            final boolean tried = orders(2 * PRICE);
+
+            assertThat(tried).isTrue();
+            assertThat(itemsOf(customerInventory)).containsExactly(Inventory.ADENA_ID);
+            assertThat(adenaOf(customerInventory)).isEqualTo(PRICE);
+            assertThat(adenaOf(crafterInventory)).isEqualTo(PRICE);
+            verify(crafter).reduceCurrentMp(30);
+            verify(customer)
+                    .tell(MessageShown.builder(MessageKey.C1_HAS_FAILED_TO_CREATE_S2_AT_THE_PRICE_OF_S3_ADENA)
+                            .text("Master")
+                            .item(PRODUCT_ID)
+                            .number(PRICE)
+                            .build());
+        }
+    }
+
+    /** Drawn apart from the success: with 100 of 100 it comes every time. */
+    @Nested
+    class Rare {
+        private final double chance = PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE;
+
+        @BeforeEach
+        void drawItEveryTime() {
+            needs(1);
+            PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE = 1;
+            when(recipeList.hasRareProduct()).thenReturn(true);
+            when(recipeList.getRarity()).thenReturn(100);
+            when(recipeList.getRareCount()).thenReturn(1);
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.CRAFT_MASTERWORK_CHANCE_RATE = chance;
+        }
+
+        @ParameterizedTest(name = "masterwork is on: {0}")
+        @CsvSource({"true," + RARE_ID, "false," + PRODUCT_ID})
+        void craft_shouldCreateTheRareProduct_unlessMasterworkIsOff(boolean on, int created) {
+            PlayerConfig.CRAFT_MASTERWORK = on;
+            when(recipeList.getRareItemId()).thenReturn(RARE_ID);
+
+            assertThat(make()).containsExactly(created);
+        }
+
+        /** Not a better item but more of the same, as for arrows: masterwork has no say in it. */
+        @Test
+        void craft_shouldCreateTheLargerNumber_evenWhenMasterworkIsOff() {
+            PlayerConfig.CRAFT_MASTERWORK = false;
+            items.template(PRODUCT_ID, "is_stackable", true);
+            when(recipeList.getCount()).thenReturn(500);
+            when(recipeList.getRareItemId()).thenReturn(PRODUCT_ID);
+            when(recipeList.getRareCount()).thenReturn(1_000);
+
+            assertThat(make()).containsExactly(PRODUCT_ID);
+            assertThat(countOf(crafterInventory, PRODUCT_ID)).isEqualTo(1_000);
+        }
+
+        private List<Integer> make() {
+            WorldLoopExtension.runInPass(() -> {
+                held(crafterInventory, sword, 1);
+                Crafts.craft(crafter, RECIPE_ID);
+            });
+            return itemsOf(crafterInventory);
+        }
+    }
+
+    @Nested
+    class Refused {
+        @BeforeEach
+        void giveTheMasterEnoughMp() {
+            needs(1);
+            when(recipeList.getMpCost()).thenReturn(30);
+            when(crafter.getCurrentMp()).thenReturn(30.0);
+        }
+
+        static Stream<Arguments> reasons() {
+            return Stream.of(
+                    reason("crafting is switched off", _ -> PlayerConfig.IS_CRAFTING_ENABLED = false),
+                    reason(
+                            "the master is dead",
+                            test -> when(test.crafter.isAlikeDead()).thenReturn(true)),
+                    reason(
+                            "the customer is dead",
+                            test -> when(test.customer.isAlikeDead()).thenReturn(true)),
+                    reason(
+                            "the master has unlearned the level of the recipe",
+                            test -> when(test.recipeList.getLevel()).thenReturn(6)),
+                    reason(
+                            "the recipe has no material",
+                            test -> when(test.recipeList.getRecipes()).thenReturn(new RecipeHolder[0])),
+                    reason("one material of two is missing", test -> test.needs(2)),
+                    reason(
+                            "the MP of the master are 1 short",
+                            test -> when(test.crafter.getCurrentMp()).thenReturn(29.0)),
+                    reason(
+                            "the customer has a store open",
+                            test -> WorldLoopExtension.runInPass(
+                                    () -> PrivateStores.open(test.customer, PrivateStoreType.BUY))));
+        }
+
+        private static Arguments reason(String name, Consumer<CraftsTest> given) {
+            return arguments(named(name, given));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("reasons")
+        void craftFor_shouldTakeNothingFromAnybody(Consumer<CraftsTest> given) {
+            offer(PRICE);
+            given.accept(CraftsTest.this);
+
+            final boolean tried = orders(PRICE);
+
+            assertThat(tried).isFalse();
+            assertThat(itemsOf(customerInventory)).containsExactlyInAnyOrder(SWORD_ID, Inventory.ADENA_ID);
+            assertThat(adenaOf(customerInventory)).isEqualTo(PRICE);
+            assertThat(itemsOf(crafterInventory)).isEmpty();
+            verify(crafter, never()).reduceCurrentMp(anyDouble());
+        }
+
+        @Test
+        void craftFor_shouldTakeNoMaterial_whenTheAdenaIsShort() {
+            offer(PRICE);
+
+            final boolean tried = orders(PRICE - 1);
+
+            assertThat(tried).isFalse();
+            assertThat(countOf(customerInventory, SWORD_ID)).isEqualTo(1);
+            assertThat(adenaOf(customerInventory)).isEqualTo(PRICE - 1);
+            verify(customer).tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
+            verify(crafter, never()).reduceCurrentMp(anyDouble());
+        }
+    }
+
+    @Test
+    void craftFor_shouldMoveNoAdena_whenTheMasterWorksForNothing() {
+        needs(1);
+        offer(0);
+        items.template(PRODUCT_ID, "is_stackable", true);
+        when(recipeList.getCount()).thenReturn(3);
+
+        final boolean tried = WorldLoopExtension.callInPass(() -> {
+            held(customerInventory, sword, 1);
+            return Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, 0));
+        });
+
+        assertThat(tried).isTrue();
+        assertThat(countOf(customerInventory, PRODUCT_ID)).isEqualTo(3);
+        assertThat(itemsOf(crafterInventory)).isEmpty();
+    }
+
+    private boolean orders(long money) {
+        return WorldLoopExtension.callInPass(() -> {
+            held(customerInventory, sword, 1);
+            held(customerInventory, adena, money);
+            return Crafts.craftFor(customer, crafter, new WorkshopOffer(RECIPE_ID, PRICE));
+        });
+    }
+
+    private static List<Integer> itemsOf(PlayerInventory inventory) {
+        return WorldLoopExtension.callInPass(
+                () -> inventory.getItems().stream().map(Item::getId).toList());
+    }
+
+    private static long countOf(PlayerInventory inventory, int template) {
+        return WorldLoopExtension.callInPass(() -> inventory.getInventoryItemCount(template, -1));
+    }
+
+    private static long adenaOf(PlayerInventory inventory) {
+        return WorldLoopExtension.callInPass(inventory::getAdena);
     }
 
     /** Several pieces, each a deal of its own. */
