@@ -206,7 +206,8 @@ public class Items {
     }
 
     /**
-     * For the trophies of a hunt: with the rate of quest items, more from a champion, never above the limit.
+     * For the trophies of a hunt: with the rate of quest items, more from a champion, never above the limit. As a reward they are never
+     * refused, however full or heavy the bag is.
      *
      * @return whether the player has as many as the limit now; {@code false} while some are missing, though one was given
      */
@@ -252,9 +253,7 @@ public class Items {
 
         final RandomGenerator random = ClockBridge.random();
         final long found = least >= most ? least : random.nextLong(least, most == Long.MAX_VALUE ? most : most + 1);
-        if ((likely < random.nextDouble())
-                || (found <= 0)
-                || !player.getInventory().validateCapacityByItemId(itemId)) {
+        if ((likely < random.nextDouble()) || (found <= 0)) {
             return false;
         }
 
