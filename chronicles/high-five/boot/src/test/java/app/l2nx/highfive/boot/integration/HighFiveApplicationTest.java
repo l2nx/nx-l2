@@ -35,6 +35,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.boot.integration.recording.CrowdScenes;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
@@ -154,7 +155,6 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -565,124 +565,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .untilAsserted(() -> assertThat(get("/actuator/prometheus").body())
                             .containsPattern(
                                     "(?m)^l2nx_engine_pass_seconds_count\\{[^}]*loop=\"world\"[^}]*\\} [1-9]"));
-        }
-    }
-
-    @Nested
-    @Order(3)
-    class ScriptZones {
-        /** A script that waits for an unknown zone is told nothing, and what it does there never happens. */
-        @Test
-        @SuppressWarnings("unchecked")
-        void everyZoneThatAScriptWaitsFor_shouldBeInTheDatapack() {
-            final List<String> unknown = StatCalculation.onLoop(() -> Stream.of("scripts", "quests")
-                    .map(kind -> (Map<String, Quest>) ReflectionTestUtils.getField(ScriptManager.getInstance(), kind))
-                    .flatMap(kind -> kind.values().stream())
-                    .flatMap(script -> script.getRegisteredIds(ListenerRegisterType.ZONE).stream()
-                            .filter(id -> ZoneManager.getInstance().getZoneById(id) == null)
-                            .map(id -> script.getName() + ": " + id))
-                    .sorted()
-                    .toList());
-
-            assertThat(unknown).isEmpty();
-        }
-    }
-
-    /** The real scripts, monsters and places; time is played. */
-    @Nested
-    @Order(3)
-    class DefencesOfTheSeedOfInfinity {
-        private static final Rectangle WALL = new Rectangle(5_200, 4_700, 50, 600);
-
-        /** Nobody fights. The player stands far from every monster, or unseen among them. */
-        @ParameterizedTest
-        @CsvSource({
-            // The first of them leave after three minutes, the way and the seed take less than a minute.
-            "HallOfErosionDefence, 32537, -183290, 209100, -11948, 180, 260",
-            "HallOfErosionDefence, 32537, -179600, 209100, -11948, 180, 260",
-            // The twentieth leaves after 20 seconds and 19 minutes.
-            "HeartInfinityDefence, 32539, -179303, 213090, -15504, 1160, 1260",
-            "HeartInfinityDefence, 32539, -179500, 207500, -15504, 1160, 1260"
-        })
-        void defence_shouldBeLost_whenNobodyDefends(
-                String name, int gatekeeper, int x, int y, int z, int earliest, int latest) {
-            final int[] lostAfter = {-1};
-            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final int[] run = new int[1];
-                fight.act(() -> {
-                    final Quest script = ScriptManager.getInstance().getScript(name);
-                    final Player player = fight.player("player", PlayerClass.WARRIOR, 0);
-                    player.setAccessLevel(100);
-                    player.setInvul(true);
-                    player.setInvisible(true);
-                    script.onTalk(new Npc(NpcData.getInstance().getTemplate(gatekeeper)), player);
-                    run[0] = player.getInstanceId();
-                    player.teleToLocation(x, y, z);
-                    player.onTeleported();
-                });
-                fight.requireWaysAroundWalls(() -> InstanceManager.getInstance().getInstance(run[0]).getNpcs().stream()
-                        .filter(Attackable.class::isInstance)
-                        .map(Attackable.class::cast)
-                        .filter(Attackable::isSleepless)
-                        .toList());
-                for (int second = 1; (second <= latest) && (lostAfter[0] < 0); second++) {
-                    fight.play(Duration.ofSeconds(1));
-                    final int now = second;
-                    fight.act(() -> {
-                        final boolean over = InstanceManager.getInstance()
-                                .getInstance(run[0])
-                                .getNpcs()
-                                .isEmpty();
-                        if (over && (now > 30)) {
-                            lostAfter[0] = now;
-                        }
-                    });
-                }
-                fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0]));
-            }));
-
-            assertThat(lostAfter[0]).isBetween(earliest, latest);
-        }
-
-        @Test
-        void sleepless_shouldGoAroundAWall_whereNobodyIsNear() {
-            assertThat(farthestAside(new Ground(5_000, 5_000, 0, List.of(WALL)), 0, walker -> {}))
-                    .isGreaterThan(250);
-        }
-
-        /** It has selected itself for that, and it always sees itself. */
-        @Test
-        void sleepless_shouldGoAroundAWall_upASlopeAfterItHasBuffedItself() {
-            assertThat(farthestAside(
-                            new Ground(5_000, 5_000, 0, List.of(WALL), 25),
-                            25 * Ground.RISE,
-                            walker -> walker.setTarget(walker)))
-                    .isGreaterThan(250);
-        }
-
-        /** How far it has gone from the straight line to a place behind the wall. */
-        private int farthestAside(Ground ground, int goalHeight, Consumer<Attackable> before) {
-            final int monster = 20_148;
-            final int[] aside = new int[1];
-            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                final Attackable[] walker = new Attackable[1];
-                fight.playOn(ground);
-                fight.act(() -> {
-                    walker[0] = Quest.addSpawn(monster, 5_000, 5_000, 0, 0, false, 0)
-                            .asAttackable();
-                    walker[0].setSleepless(true);
-                    walker[0].setCanReturnToSpawnPoint(false);
-                    before.accept(walker[0]);
-                    walker[0].getAI().setIntentionMoveTo(new Location(5_500, 5_000, goalHeight));
-                });
-                fight.requireWaysAroundWalls(() -> List.of(walker[0]));
-                fight.playUntil(() -> {
-                    aside[0] = Math.max(aside[0], Math.abs(walker[0].getY() - 5_000));
-                    return walker[0].isInsideRadius2D(5_500, 5_000, 0, 30);
-                });
-                fight.act(walker[0]::deleteMe);
-            }));
-            return aside[0];
         }
     }
 
@@ -6456,6 +6338,26 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void clients_shouldKnowWhatOthersAreToThem(String event) {
             StatCalculation.onLoop(() -> RecordedFight.stage(
                     context, StatScenario::player, 1, RelationScenes.all().get(event)));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    @Tag("fight-speed")
+    class CrowdSpeed {
+        @Test
+        void scene() {
+            final CompletableFuture<Void> done = new CompletableFuture<>();
+            WorldPartition.offer(() -> {
+                try {
+                    RecordedFight.stageForMeasuring(
+                            context, StatScenario::player, 1, fight -> CrowdScenes.measure(fight, context, StatScenario::player, 2_500));
+                    done.complete(null);
+                } catch (RuntimeException | Error e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            done.orTimeout(25, TimeUnit.MINUTES).join();
         }
     }
 

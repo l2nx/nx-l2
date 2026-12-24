@@ -26,6 +26,9 @@ import org.springframework.transaction.PlatformTransactionManager;
  * scene repeats itself. Only inside a task of the server's loop, which waits meanwhile; nothing is saved.
  */
 public final class SceneLoop {
+    /** Of the scene that plays. */
+    public static SimpleMeterRegistry meters;
+
     private SceneLoop() {}
 
     /** How much one pass may do. The budgets are real time, whatever clock the scene has. */
@@ -58,7 +61,13 @@ public final class SceneLoop {
 
             @Override
             EngineProperties settings() {
-                return EngineProperties.defaults();
+                final EngineProperties.EnginePropertiesBuilder of = EngineProperties.defaults().toBuilder();
+                return switch (String.valueOf(System.getenv("PASS_FORM"))) {
+                    case "b" -> of.deadlineBudget(Duration.ofMillis(15)).build();
+                    case "c30" -> of.passLine(Duration.ofMillis(30)).keptAfterTimers(Duration.ofMillis(15)).build();
+                    case "c40" -> of.passLine(Duration.ofMillis(40)).keptAfterTimers(Duration.ofMillis(15)).build();
+                    default -> of.build();
+                };
             }
         };
 
@@ -72,6 +81,7 @@ public final class SceneLoop {
     public static void run(GameClock clock, long seed, Budgets budgets, Consumer<Loop> scene) {
         final Object ofTheServer = bound();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        meters = registry;
         final Loop loop = new Loop(PartitionRuntime.WORLD, clock, seed, budgets.settings(), registry);
         WorldPartition.bind(loop);
         final MassWork workOfTheServer = MassWork.swap(new MassWork(budgets.nanoClock()));
