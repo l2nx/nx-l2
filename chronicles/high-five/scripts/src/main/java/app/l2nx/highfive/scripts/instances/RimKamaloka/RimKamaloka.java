@@ -915,7 +915,7 @@ public class RimKamaloka extends Script {
                 spawn.doSpawn();
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("The monsters of a run in Rim Kamaloka are not all there", e);
         }
     }
 
