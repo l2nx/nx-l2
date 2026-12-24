@@ -366,6 +366,18 @@ class DimensionalRiftTest {
             assertThat(way.get(members.getFirst())).containsExactly(1, WAITING_ROOM);
         }
 
+        /** Of six, one stands outside and one leaves the party. */
+        @Test
+        void party_shouldLeave_whenTooFewAreInside_howeverManyItHas() {
+            final DimensionalRift rift = enter();
+            teleportOut(rift, members.getLast());
+
+            onTheLoop(it -> it.partyMemberExited(members.remove(1)), rift);
+
+            assertThat(occupied()).isEmpty();
+            assertThat(way.get(members.getFirst())).containsExactly(1, WAITING_ROOM);
+        }
+
         /** Its members alone may be inside. */
         @Test
         void party_shouldLeaveInFiveSeconds_whenSomebodyIsInvited() {
