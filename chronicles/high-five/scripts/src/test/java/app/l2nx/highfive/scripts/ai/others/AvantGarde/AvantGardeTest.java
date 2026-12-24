@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.skill.SkillLearning;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -60,6 +62,29 @@ class AvantGardeTest {
     @AfterEach
     void restoreSubclasses() {
         PlayerConfig.MAX_SUBCLASS = subclasses;
+    }
+
+    @Nested
+    class LearnSubClassSkill {
+        @Test
+        void onEvent_shouldOnlySendThePlayerAway_beforeTheQuest() {
+            final PlayerInventory inventory = mock(PlayerInventory.class);
+            when(inventory.getItemByItemId(anyInt())).thenReturn(mock(Item.class));
+            final Player player = mock(Player.class);
+            when(player.getInventory()).thenReturn(inventory);
+            final SkillLearning learning = mock(SkillLearning.class);
+            final AvantGarde script = mock(AvantGarde.class, CALLS_REAL_METHODS);
+
+            final String page;
+            try (MockedStatic<SkillLearning> bridge = mockStatic(SkillLearning.class)) {
+                bridge.when(SkillLearning::getInstance).thenReturn(learning);
+                page = WorldLoopExtension.callInPass(
+                        () -> script.onEvent("LearnSubClassSkill", mock(Npc.class), player));
+            }
+
+            assertThat(page).isEqualTo("32323-04.html");
+            verifyNoInteractions(learning);
+        }
     }
 
     @Nested
