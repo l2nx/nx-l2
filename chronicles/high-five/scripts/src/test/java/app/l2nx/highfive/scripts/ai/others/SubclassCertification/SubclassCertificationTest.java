@@ -10,11 +10,15 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
+import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -33,6 +37,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -44,12 +49,19 @@ class SubclassCertificationTest {
 
     private ScriptPlay play;
     private Player player;
+    private VillageMaster master;
 
     @BeforeEach
     void aPlayerOfLevel65() {
         play = new ScriptPlay(new SubclassCertification());
         player = play.player();
         when(player.getLevel()).thenReturn(65);
+        final Npc known = play.npc(VILLAGE_MASTER);
+        master = mock(VillageMaster.class);
+        when(master.getId()).thenReturn(VILLAGE_MASTER);
+        final NpcTemplate template = known.getTemplate();
+        when(master.getTemplate()).thenReturn(template);
+        when(master.isMasterOf(any())).thenReturn(true);
     }
 
     @AfterEach
@@ -71,12 +83,27 @@ class SubclassCertificationTest {
             TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
         });
 
-        play.click(player, VILLAGE_MASTER, "lvl65Emergent");
-        play.click(player, VILLAGE_MASTER, "lvl65Emergent");
+        play.click(player, master, "lvl65Emergent");
+        play.click(player, master, "lvl65Emergent");
 
         assertThat(WorldLoopExtension.callInPass(() -> Certificates.of(player)))
                 .isEqualTo(
                         classIndex == 0 ? Map.of() : Map.of(new Certificate(65, 1), new CertificateProof.Book(bookId)));
         verify(player.getInventory(), times(classIndex)).addItem(any(), anyInt(), anyLong(), any(), any());
+    }
+
+    @ParameterizedTest(name = "level {0}, the master serves the class: {1}")
+    @CsvSource({"65, false", "64, true"})
+    void lvl65Emergent_shouldGiveNothing_whenThePageIsOlderThanTheClass(int level, boolean served) {
+        when(player.getLevel()).thenReturn(level);
+        when(master.isMasterOf(any())).thenReturn(served);
+        WorldLoopExtension.runInPass(() -> {
+            PlayerClasses.setIndex(player, 1);
+            TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
+        });
+
+        play.click(player, master, "lvl65Emergent");
+
+        verify(player.getInventory(), never()).addItem(any(), anyInt(), anyLong(), any(), any());
     }
 }

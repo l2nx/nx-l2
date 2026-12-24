@@ -37,6 +37,7 @@ import app.l2nx.highfive.skill.Certificate;
 import app.l2nx.highfive.skill.Certificates;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The village masters certify the subclasses of their classes and give the books of the certificates.
@@ -63,7 +64,6 @@ public final class SubclassCertification implements Script {
     private static final int CERTIFICATE_EMERGENT_ABILITY = 10280;
     private static final int CERTIFICATE_MASTER_ABILITY = 10612;
     private static final int MIN_LEVEL = 65;
-    private static final String NOT_SUBCLASS = "NotSubclass.html";
 
     /** The books of the two lists below are in this order. */
     private static final List<CategoryType> CLASS_GROUPS = List.of(
@@ -98,16 +98,20 @@ public final class SubclassCertification implements Script {
     }
 
     private static void showList(Click click) {
+        final String refusal = refusalOf(click);
+        click.open(refusal == null ? "CertificationList.html" : refusal);
+    }
+
+    /** Asked with each certificate again: the player may have changed the class while a page is open. */
+    private static @Nullable String refusalOf(Click click) {
         final Player player = click.player();
         if (!PlayerClasses.of(player).isSubclassInPlay()) {
-            click.open(NOT_SUBCLASS);
-        } else if (player.getLevel() < MIN_LEVEL) {
-            click.open("NotMinLevel.html");
-        } else if (((VillageMaster) click.npc()).isMasterOf(player.getPlayerClass())) {
-            click.open("CertificationList.html");
-        } else {
-            click.open("WrongVillageMaster.html");
+            return "NotSubclass.html";
         }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "NotMinLevel.html";
+        }
+        return ((VillageMaster) click.npc()).isMasterOf(player.getPlayerClass()) ? null : "WrongVillageMaster.html";
     }
 
     private static void offer(Click click, String page) {
@@ -125,9 +129,9 @@ public final class SubclassCertification implements Script {
 
     private static void certify(Click click, int book, int level) {
         final Player player = click.player();
-        // The page may still be open from before the player went back to the main class.
-        if (!PlayerClasses.of(player).isSubclassInPlay()) {
-            click.open(NOT_SUBCLASS);
+        final String refusal = refusalOf(click);
+        if (refusal != null) {
+            click.open(refusal);
             return;
         }
 
