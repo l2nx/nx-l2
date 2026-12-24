@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.logging.RecordedLogs;
@@ -165,10 +166,13 @@ class MassWorkTest {
     }
 
     @Test
-    void goOnLeaving_shouldBeOfWhoLooksAtAScreen_whenThePlayerHasLeftAtItsOwnWord() {
+    void leaveLists_shouldBeOfWhoLooksAtAScreen_whenThePlayerHasLeftAtItsOwnWord() {
+        final ClientView view = new ClientView(mock(Player.class));
+        ReflectionTestUtils.setField(view, "toLeave", new ArrayList<>());
+
         WorldLoopExtension.runInPass(() -> {
             ask(Kind.CROWD, 2);
-            MassWork.goOnLeaving(() -> piece(10));
+            MassWork.leaveLists(view);
         });
 
         assertThat(work.waiting(Kind.PLAYER)).isOne();

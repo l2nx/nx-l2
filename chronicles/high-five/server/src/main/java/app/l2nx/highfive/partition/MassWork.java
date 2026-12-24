@@ -5,6 +5,7 @@
 package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.logging.RateLimitedLog;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -86,6 +88,9 @@ public final class MassWork {
     /** The others have one part in so many. */
     private static final int OTHERS_PART = 4;
 
+    /** Exits that end together: with more of them the first would wait for the last, and each list is read already. */
+    public static final int MOST_TOGETHER = 32;
+
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
 
@@ -109,6 +114,9 @@ public final class MassWork {
     private boolean wakeUpDue;
     private boolean stopping;
 
+    // By the kind of their exits: who has done its own part and still stands in the lists of the others.
+    private final Map<Kind, List<ClientView>> leaving = new EnumMap<>(Kind.class);
+
     // Of each player its pieces in all queues, or every death in a crowd would search them for its own.
     private final Map<Player, List<Piece>> ofPlayers = new Reference2ObjectOpenHashMap<>();
 
@@ -121,6 +129,7 @@ public final class MassWork {
         private final Runnable work;
         // The game time it was asked for.
         private final long since;
+        private boolean exit;
         private boolean done;
     }
 
@@ -180,18 +189,28 @@ public final class MassWork {
         installed.add(new Piece(kind, of, piece, WorldPartition.loop().gameNow()), true);
     }
 
-    // The old way, for the scene.
+    /** As {@link #run(Kind, Runnable)} for a whole exit: those that wait behind each other end together. */
     public static void leaveGame(Kind kind, Runnable exit) {
-        run(kind, exit);
+        WorldPartition.assertOwner();
+        final Piece piece = new Piece(kind, null, exit, WorldPartition.loop().gameNow());
+        piece.exit = true;
+        installed.add(piece, false);
     }
 
     /**
-     * The rest of the exit that runs now, before all others of its kind: whoever is waited for at a screen is gone before the next one
-     * begins. Outside of a piece the player has left at its own word and is the one who waits there.
+     * The rest of an exit, its player leaves the lists of the others. Each list lies somewhere else in memory, so the exits that wait right
+     * behind this one do their own part first, and all of them leave each list at one visit. Nobody is waited for. Outside of a piece the
+     * player has left at its own word and looks at a screen.
      */
+    public static void leaveLists(ClientView view) {
+        WorldPartition.assertOwner();
+        installed.join(view, installed.runs == null ? Kind.PLAYER : installed.runs);
+    }
+
+    /** For the exits that end now, before all others of their kind: who is waited for at a screen is gone before the next one begins. */
     public static void goOnLeaving(Runnable rest) {
         WorldPartition.assertOwner();
-        runNext(installed.runs == null ? Kind.PLAYER : installed.runs, null, rest);
+        runNext(installed.runs, null, rest);
     }
 
     /**
@@ -296,6 +315,44 @@ public final class MassWork {
             running = false;
             wakeUp();
         }
+    }
+
+    private void join(ClientView view, Kind kind) {
+        final List<ClientView> together = leaving.computeIfAbsent(kind, _ -> new ArrayList<>());
+        together.add(view);
+        if (together.size() == 1) {
+            addEndOfExits(kind);
+        }
+    }
+
+    private void addEndOfExits(Kind kind) {
+        add(new Piece(kind, null, () -> endExits(kind), WorldPartition.loop().gameNow()), true);
+    }
+
+    private void endExits(Kind kind) {
+        if (leaving.get(kind).size() < MOST_TOGETHER && letNextExitGoFirst(kind)) {
+            return;
+        }
+        final List<ClientView> together = leaving.remove(kind);
+        final int count = Math.min(together.size(), MOST_TOGETHER);
+        if (count < together.size()) {
+            leaving.put(kind, new ArrayList<>(together.subList(count, together.size())));
+            addEndOfExits(kind);
+        }
+        ClientView.leaveTogether(List.copyOf(together.subList(0, count)));
+    }
+
+    /** @return whether one waits right behind; the end of the exits comes after it then */
+    private boolean letNextExitGoFirst(Kind kind) {
+        final Deque<Piece> queue = queues.get(kind.ordinal());
+        final Piece next = queue.peek();
+        if (next == null || !next.exit) {
+            return false;
+        }
+        queue.poll();
+        addEndOfExits(kind);
+        queue.addFirst(next);
+        return true;
     }
 
     private boolean mayRunAtOnce(Kind kind) {
