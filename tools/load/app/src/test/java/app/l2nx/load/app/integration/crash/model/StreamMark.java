@@ -26,6 +26,8 @@ public enum StreamMark {
     HALL_BIDDERS_STORED,
     /** What a lord and a grower begin with is there, and the castle with its manor. */
     LORD_STORED,
+    /** What the customer of the item mall begins with is there. */
+    CUSTOMER_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
