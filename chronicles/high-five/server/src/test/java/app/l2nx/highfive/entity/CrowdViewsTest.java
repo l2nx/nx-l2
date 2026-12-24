@@ -42,6 +42,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -520,6 +521,27 @@ class CrowdViewsTest {
 
             WorldLoopExtension.runInPass(
                     () -> assertThat(shown.crowd().isSeenBy(newcomer)).isTrue());
+        }
+
+        /** The first crowd is still being forgotten: whoever leaves with the second is a viewer of those who stay until its own turn. */
+        @Test
+        void whoLeavesWithASecondCrowd_shouldBeNobodysViewer_whenBothAreGone() {
+            final Player shown = others.getFirst();
+            WorldLoopExtension.runInPass(shown::becomeCrowd);
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    Parting.sendAway(party.subList(0, 5), _ -> true, CrowdViewsTest.this::leave);
+                    Parting.sendAway(party.subList(5, 10), _ -> true, CrowdViewsTest.this::leave);
+                });
+                work.end();
+            }
+
+            WorldLoopExtension.runInPass(() -> {
+                final BitSet numbers = new BitSet();
+                shown.collectViewers(numbers);
+                assertThat(numbers.stream())
+                        .containsExactly(others.getLast().clientView().number());
+            });
         }
 
         @Test
