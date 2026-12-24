@@ -60,11 +60,20 @@ public final class AutoShots {
     /** @return {@code false} when they were not on, and the client is not told */
     public static boolean turnOff(Player player, int itemId) {
         final InUse inUse = IN_USE.get(player);
-        if ((inUse == null) || !inUse.itemIds().remove(itemId)) {
+        if ((inUse == null) || !remove(player, inUse, itemId)) {
             return false;
         }
         player.tell(new AutoShotsSwitched(itemId, false));
         return true;
+    }
+
+    // Asked at each blow: most players have none, and what is not there is told fastest.
+    private static boolean remove(Player player, InUse inUse, int itemId) {
+        final boolean wasOn = inUse.itemIds().remove(itemId);
+        if (inUse.itemIds().isEmpty()) {
+            IN_USE.detach(player);
+        }
+        return wasOn;
     }
 
     public static boolean isOn(Player player, int itemId) {
@@ -75,7 +84,7 @@ public final class AutoShots {
     /** @return a copy, in the order they were turned on */
     public static IntList of(Player player) {
         final InUse inUse = IN_USE.get(player);
-        return (inUse == null) || inUse.itemIds().isEmpty() ? IntLists.EMPTY_LIST : new IntArrayList(inUse.itemIds());
+        return inUse == null ? IntLists.EMPTY_LIST : new IntArrayList(inUse.itemIds());
     }
 
     /** After a new list of shortcuts, with which the client gives them up. */
@@ -86,7 +95,7 @@ public final class AutoShots {
     /** A kind that is {@code null} is not charged. */
     public static void charge(Player player, ActionType soulshot, ActionType spiritshot) {
         final InUse inUse = IN_USE.get(player);
-        if ((inUse == null) || inUse.itemIds().isEmpty()) {
+        if (inUse == null) {
             return;
         }
         // The handler of a shot may turn it off, so the walk runs over a copy.
@@ -97,7 +106,7 @@ public final class AutoShots {
                 if (item != null) {
                     use(player, item, soulshot, spiritshot);
                 } else if (player.getInventory().getItemByItemIdIncludingPending(itemId) == null) {
-                    inUse.itemIds().remove(itemId);
+                    remove(player, inUse, itemId);
                 }
             }
         }
