@@ -48,6 +48,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -316,7 +317,9 @@ class UseItemHandlerTest {
                 });
             }
             verify(player, never()).useEquippableItem(any(), anyBoolean());
-            when(player.isCombatFlagEquipped()).thenReturn(flag);
+            if (flag) {
+                WorldLoopExtension.runInPass(() -> CombatFlags.take(player));
+            }
 
             WorldLoopExtension.passAfter(Duration.ofMillis(100));
 

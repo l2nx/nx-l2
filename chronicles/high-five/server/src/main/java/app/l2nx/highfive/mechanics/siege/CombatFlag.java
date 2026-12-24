@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.CombatFlags;
 
 @SingleWriter
 public class CombatFlag {
@@ -102,13 +103,13 @@ public class CombatFlag {
 
         // Refresh player stats
         this.player.broadcastUserInfo();
-        this.player.setCombatFlagEquipped(true);
+        CombatFlags.take(this.player);
     }
 
     public void dropIt() {
         WorldPartition.assertOwner();
         // Reset player stats
-        player.setCombatFlagEquipped(false);
+        CombatFlags.lose(player);
         Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         item = null;
         player.broadcastUserInfo();

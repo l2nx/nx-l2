@@ -26,6 +26,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.CombatFlags;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -138,9 +139,7 @@ class EquipChecksTest {
                 refusal(
                         "the item is a flag of a fortress siege",
                         test -> when(test.siege.isCombat(SWORD)).thenReturn(true)),
-                refusal(
-                        "a flag is carried",
-                        test -> when(test.player.isCombatFlagEquipped()).thenReturn(true)),
+                refusal("a flag is carried", test -> WorldLoopExtension.runInPass(() -> CombatFlags.take(test.player))),
                 refusal("a flag of a territory war is in the hand", test -> {
                     final Weapon flag = mock(Weapon.class);
                     when(flag.getId()).thenReturn(COMBAT_FLAG);

@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.WornItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.siege.CombatFlags;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -72,7 +73,7 @@ class TakeOffItemHandler implements ContextCommandHandler<Player, TakeOffItem> {
     }
 
     private static boolean isWeaponThatStays(Player player, Item item) {
-        return item.isWeapon() && (player.isCursedWeaponEquipped() || player.isCombatFlagEquipped());
+        return item.isWeapon() && (player.isCursedWeaponEquipped() || CombatFlags.isHeldBy(player));
     }
 
     private static boolean isHelpless(Player player) {

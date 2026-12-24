@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -148,7 +149,7 @@ public class CallPc extends AbstractEffect {
 
         if (target.isFestivalParticipant()
                 || target.isFlyingMounted()
-                || target.isCombatFlagEquipped()
+                || CombatFlags.isHeldBy(target)
                 || target.isOnEvent()) {
             activeChar.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             return false;

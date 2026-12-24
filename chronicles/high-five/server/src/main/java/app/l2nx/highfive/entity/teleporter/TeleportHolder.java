@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -180,7 +181,7 @@ public class TeleportHolder {
             } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (player.getKarma() > 0)) {
                 player.tell(ServerText.NOT_WELCOME_HERE);
                 return;
-            } else if (player.isCombatFlagEquipped()) {
+            } else if (CombatFlags.isHeldBy(player)) {
                 player.tell(MessageKey.YOU_CANNOT_TELEPORT_WHILE_IN_POSSESSION_OF_A_WARD);
                 return;
             }
