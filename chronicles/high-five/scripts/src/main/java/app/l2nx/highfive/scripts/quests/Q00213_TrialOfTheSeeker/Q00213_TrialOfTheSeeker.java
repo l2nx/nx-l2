@@ -19,22 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00213_TrialOfTheSeeker;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Trial Of The Seeker (213)
  * @author ivantotov
  */
-public class Q00213_TrialOfTheSeeker extends Quest {
+@RequiredArgsConstructor
+public final class Q00213_TrialOfTheSeeker implements Script {
     // NPCs
     private static final int MASTER_TERRY = 30064;
     private static final int MASTER_DUFNER = 30106;
@@ -62,13 +69,18 @@ public class Q00213_TrialOfTheSeeker extends Quest {
     private static final int MARINAS_LETTER = 2663;
     private static final int EXPERIMENT_TOOLS = 2664;
     private static final int ANALYSIS_RESULT = 2665;
-    private static final int TERRYS_3RD_ORDER = 2666;
     private static final int LIST_OF_HOST = 2667;
     private static final int ABYSS_SPIRIT_ORE1 = 2668;
     private static final int ABYSS_SPIRIT_ORE2 = 2669;
     private static final int ABYSS_SPIRIT_ORE3 = 2670;
     private static final int ABYSS_SPIRIT_ORE4 = 2671;
     private static final int TERRYS_REPORT = 2672;
+    private static final int[] SPIRIT_ORES = {
+        OL_MAHUM_SPIRIT_ORE, TUREK_SPIRIT_ORE, ANT_SPIRIT_ORE, TURAK_BUGBEAR_SPIRIT_ORE
+    };
+    private static final int[] ABYSS_SPIRIT_ORES = {
+        ABYSS_SPIRIT_ORE1, ABYSS_SPIRIT_ORE2, ABYSS_SPIRIT_ORE3, ABYSS_SPIRIT_ORE4
+    };
 
     // Reward
     private static final int MARK_OF_SEEKER = 2673;
@@ -88,472 +100,364 @@ public class Q00213_TrialOfTheSeeker extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 35;
-    private static final int LEVEL = 36;
+    private static final int SCALES = 10;
+    private static final double CHANCE_OF_THE_FIRST_ORE = 0.5;
+    private static final Set<PlayerClass> CLASSES =
+            Set.of(PlayerClass.ROGUE, PlayerClass.ELVEN_SCOUT, PlayerClass.ASSASSIN);
 
-    public Q00213_TrialOfTheSeeker() {
-        super(213);
-        addStartNpc(MASTER_DUFNER);
-        addTalkId(MASTER_DUFNER, MASTER_TERRY, BLACKSMITH_BRUNON, TRADER_VIKTOR, MAGISTER_MARINA);
-        addKillId(
-                ANT_CAPTAIN,
-                ANT_WARRIOR_CAPTAIN,
-                MEDUSA,
-                NEER_GHOUL_BERSERKER,
-                OL_MAHUM_CAPTAIN,
-                MARSH_STAKATO_DRONE,
-                TURAK_BUGBEAR_WARRIOR,
-                BREKA_ORC_OVERLORD,
-                TUREK_ORC_WARLORD,
-                LETO_LIZARDMAN_WARRIOR);
-        registerQuestItems(
-                DUFNERS_LETTER,
-                TERRYS_1ST_ORDER,
-                TERRYS_2ND_ORDER,
-                TERRYS_LETTER,
-                VIKTORS_LETTER,
-                HAWKEYES_LETTER,
-                MYSTERIOUS_SPIRIT_ORE,
-                OL_MAHUM_SPIRIT_ORE,
-                TUREK_SPIRIT_ORE,
-                ANT_SPIRIT_ORE,
-                TURAK_BUGBEAR_SPIRIT_ORE,
-                TERRY_BOX,
-                VIKTORS_REQUEST,
-                MEDUSA_SCALES,
-                SHILENS_SPIRIT_ORE,
-                ANALYSIS_REQUEST,
-                MARINAS_LETTER,
-                EXPERIMENT_TOOLS,
-                ANALYSIS_RESULT,
-                TERRYS_3RD_ORDER,
-                LIST_OF_HOST,
-                ABYSS_SPIRIT_ORE1,
-                ABYSS_SPIRIT_ORE2,
-                ABYSS_SPIRIT_ORE3,
-                ABYSS_SPIRIT_ORE4,
-                TERRYS_REPORT);
-    }
+    private static final int MEET_TERRY = 1;
+    private static final int FIND_THE_FIRST_ORE = 2;
+    private static final int SHOW_THE_FIRST_ORE = 3;
+    private static final int FIND_FOUR_ORES = 4;
+    private static final int SHOW_FOUR_ORES = 5;
+    private static final int MEET_VIKTOR = 6;
+    private static final int ASK_TERRY_FOR_HIS_NAME = 7;
+    private static final int SHOW_HAWKEYES_LETTER = 8;
+    private static final int HUNT_MEDUSAS = 9;
+    private static final int BRING_THE_SCALES = 10;
+    private static final int MEET_MARINA = 11;
+    private static final int MEET_BRUNON = 12;
+    private static final int BRING_THE_TOOLS = 13;
+    private static final int BRING_THE_RESULT = 14;
+    private static final int HUNT_THE_HOSTS = 15;
+    private static final int BRING_THE_ABYSS_ORES = 16;
+    private static final int RETURN = 17;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 213)
+                .items(
+                        DUFNERS_LETTER,
+                        TERRYS_1ST_ORDER,
+                        TERRYS_2ND_ORDER,
+                        TERRYS_LETTER,
+                        VIKTORS_LETTER,
+                        HAWKEYES_LETTER,
+                        MYSTERIOUS_SPIRIT_ORE,
+                        OL_MAHUM_SPIRIT_ORE,
+                        TUREK_SPIRIT_ORE,
+                        ANT_SPIRIT_ORE,
+                        TURAK_BUGBEAR_SPIRIT_ORE,
+                        TERRY_BOX,
+                        VIKTORS_REQUEST,
+                        MEDUSA_SCALES,
+                        SHILENS_SPIRIT_ORE,
+                        ANALYSIS_REQUEST,
+                        MARINAS_LETTER,
+                        EXPERIMENT_TOOLS,
+                        ANALYSIS_RESULT,
+                        LIST_OF_HOST,
+                        ABYSS_SPIRIT_ORE1,
+                        ABYSS_SPIRIT_ORE2,
+                        ABYSS_SPIRIT_ORE3,
+                        ABYSS_SPIRIT_ORE4,
+                        TERRYS_REPORT);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    if (!hasQuestItems(player, DUFNERS_LETTER)) {
-                        giveItems(player, DUFNERS_LETTER, 1);
-                    }
+        registerDufner(quest);
+        registerTerry(quest);
+        registerViktor(quest);
 
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 128);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30106-05a.htm";
-                    } else {
-                        htmltext = "30106-05.htm";
-                    }
-                }
-                break;
-            }
-            case "30106-04.htm":
-            case "30064-02.html":
-            case "30064-07.html":
-            case "30064-16.html":
-            case "30064-17.html":
-            case "30064-19.html":
-            case "30684-02.html":
-            case "30684-03.html":
-            case "30684-04.html":
-            case "30684-06.html":
-            case "30684-07.html":
-            case "30684-08.html":
-            case "30684-09.html":
-            case "30684-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "30064-03.html": {
-                if (hasQuestItems(player, DUFNERS_LETTER)) {
-                    takeItems(player, DUFNERS_LETTER, 1);
-                    giveItems(player, TERRYS_1ST_ORDER, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30064-06.html": {
-                if (hasQuestItems(player, TERRYS_1ST_ORDER)) {
-                    takeItems(player, TERRYS_1ST_ORDER, 1);
-                    giveItems(player, TERRYS_2ND_ORDER, 1);
-                    takeItems(player, MYSTERIOUS_SPIRIT_ORE, 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30064-10.html": {
-                if (!hasQuestItems(player, TERRYS_2ND_ORDER)
-                        || (getQuestItemsCount(
-                                        player,
-                                        OL_MAHUM_SPIRIT_ORE,
-                                        TUREK_SPIRIT_ORE,
-                                        ANT_SPIRIT_ORE,
-                                        TURAK_BUGBEAR_SPIRIT_ORE)
-                                < 4)) {
-                    return null;
-                }
+        quest.talk(MAGISTER_MARINA).atStep(MEET_MARINA).open("30715-01.html");
+        quest.link(MAGISTER_MARINA, "30715-02.html").atStep(MEET_MARINA).run(this::askForTheAnalysis);
+        quest.talk(MAGISTER_MARINA).atStep(MEET_BRUNON).open("30715-03.html");
+        quest.talk(MAGISTER_MARINA).atStep(BRING_THE_TOOLS).open("30715-04.html");
+        quest.link(MAGISTER_MARINA, "30715-05.html").atStep(BRING_THE_TOOLS).run(this::bringTheTools);
+        quest.talk(MAGISTER_MARINA).atStep(BRING_THE_RESULT).open("30715-06.html");
 
-                giveItems(player, TERRYS_LETTER, 1);
-                takeItems(player, OL_MAHUM_SPIRIT_ORE, 1);
-                takeItems(player, TUREK_SPIRIT_ORE, 1);
-                takeItems(player, ANT_SPIRIT_ORE, 1);
-                takeItems(player, TURAK_BUGBEAR_SPIRIT_ORE, 1);
-                takeItems(player, TERRYS_2ND_ORDER, 1);
-                giveItems(player, TERRY_BOX, 1);
-                qs.setCond(6, true);
-                htmltext = event;
-                break;
-            }
-            case "30064-18.html": {
-                if (hasQuestItems(player, ANALYSIS_RESULT)) {
-                    takeItems(player, ANALYSIS_RESULT, 1);
-                    giveItems(player, LIST_OF_HOST, 1);
-                    qs.setCond(15, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30684-05.html": {
-                if (hasQuestItems(player, TERRYS_LETTER)) {
-                    takeItems(player, TERRYS_LETTER, 1);
-                    giveItems(player, VIKTORS_LETTER, 1);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30684-11.html": {
-                if (!hasAtLeastOneQuestItem(player, TERRYS_LETTER, HAWKEYES_LETTER)) {
-                    return null;
-                }
+        quest.talk(BLACKSMITH_BRUNON).atStep(MEET_BRUNON).run(this::fetchTheTools);
+        quest.talk(BLACKSMITH_BRUNON).atStep(BRING_THE_TOOLS).open("30526-02.html");
 
-                takeItems(player, TERRYS_LETTER, 1);
-                takeItems(player, TERRY_BOX, 1);
-                takeItems(player, HAWKEYES_LETTER, 1);
-                takeItems(player, VIKTORS_LETTER, 1);
-                giveItems(player, VIKTORS_REQUEST, 1);
-                qs.setCond(9, true);
-                htmltext = event;
-                break;
-            }
-            case "30684-15.html": {
-                if (!hasQuestItems(player, VIKTORS_REQUEST) || (getQuestItemsCount(player, MEDUSA_SCALES) < 10)) {
-                    return null;
-                }
-
-                takeItems(player, VIKTORS_REQUEST, 1);
-                takeItems(player, MEDUSA_SCALES, -1);
-                giveItems(player, SHILENS_SPIRIT_ORE, 1);
-                giveItems(player, ANALYSIS_REQUEST, 1);
-                qs.setCond(11, true);
-                htmltext = event;
-                break;
-            }
-            case "30715-02.html": {
-                if (!hasQuestItems(player, SHILENS_SPIRIT_ORE, ANALYSIS_REQUEST)) {
-                    return null;
-                }
-
-                takeItems(player, SHILENS_SPIRIT_ORE, 1);
-                takeItems(player, ANALYSIS_REQUEST, 1);
-                giveItems(player, MARINAS_LETTER, 1);
-                qs.setCond(12, true);
-                htmltext = event;
-                break;
-            }
-            case "30715-05.html": {
-                if (!hasQuestItems(player, EXPERIMENT_TOOLS)) {
-                    return null;
-                }
-
-                takeItems(player, EXPERIMENT_TOOLS, 1);
-                giveItems(player, ANALYSIS_RESULT, 1);
-                qs.setCond(14, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        registerTheHunt(quest);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case ANT_CAPTAIN: {
-                    if (hasQuestItems(killer, TERRYS_2ND_ORDER) && !hasQuestItems(killer, ANT_SPIRIT_ORE)) {
-                        giveItems(killer, ANT_SPIRIT_ORE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, OL_MAHUM_SPIRIT_ORE, TUREK_SPIRIT_ORE, TURAK_BUGBEAR_SPIRIT_ORE)) {
-                            qs.setCond(5);
-                        }
-                    }
-                    break;
-                }
-                case ANT_WARRIOR_CAPTAIN: {
-                    if (hasQuestItems(killer, LIST_OF_HOST) && !hasQuestItems(killer, ABYSS_SPIRIT_ORE3)) {
-                        giveItems(killer, ABYSS_SPIRIT_ORE3, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, ABYSS_SPIRIT_ORE1, ABYSS_SPIRIT_ORE2, ABYSS_SPIRIT_ORE4)) {
-                            qs.setCond(16);
-                        }
-                    }
-                    break;
-                }
-                case MEDUSA: {
-                    if (hasQuestItems(killer, VIKTORS_REQUEST) && (getQuestItemsCount(killer, MEDUSA_SCALES) < 10)) {
-                        collectItems(killer, MEDUSA_SCALES, 1);
-                        if (getQuestItemsCount(killer, MEDUSA_SCALES) >= 10) {
-                            qs.setCond(10, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case NEER_GHOUL_BERSERKER: {
-                    if (hasQuestItems(killer, TERRYS_1ST_ORDER)
-                            && !hasQuestItems(killer, MYSTERIOUS_SPIRIT_ORE)
-                            && getRandomBoolean()) {
-                        giveItems(killer, MYSTERIOUS_SPIRIT_ORE, 1);
-                        qs.setCond(3, true);
-                    }
-                    break;
-                }
-                case OL_MAHUM_CAPTAIN: {
-                    if (hasQuestItems(killer, TERRYS_2ND_ORDER) && !hasQuestItems(killer, OL_MAHUM_SPIRIT_ORE)) {
-                        giveItems(killer, OL_MAHUM_SPIRIT_ORE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, TUREK_SPIRIT_ORE, ANT_SPIRIT_ORE, TURAK_BUGBEAR_SPIRIT_ORE)) {
-                            qs.setCond(5);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO_DRONE: {
-                    if (hasQuestItems(killer, LIST_OF_HOST) && !hasQuestItems(killer, ABYSS_SPIRIT_ORE1)) {
-                        giveItems(killer, ABYSS_SPIRIT_ORE1, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, ABYSS_SPIRIT_ORE2, ABYSS_SPIRIT_ORE3, ABYSS_SPIRIT_ORE4)) {
-                            qs.setCond(16);
-                        }
-                    }
-                    break;
-                }
-                case TURAK_BUGBEAR_WARRIOR: {
-                    if (hasQuestItems(killer, TERRYS_2ND_ORDER) && !hasQuestItems(killer, TURAK_BUGBEAR_SPIRIT_ORE)) {
-                        giveItems(killer, TURAK_BUGBEAR_SPIRIT_ORE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, OL_MAHUM_SPIRIT_ORE, TUREK_SPIRIT_ORE, ANT_SPIRIT_ORE)) {
-                            qs.setCond(5);
-                        }
-                    }
-                    break;
-                }
-                case BREKA_ORC_OVERLORD: {
-                    if (hasQuestItems(killer, LIST_OF_HOST) && !hasQuestItems(killer, ABYSS_SPIRIT_ORE2)) {
-                        giveItems(killer, ABYSS_SPIRIT_ORE2, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, ABYSS_SPIRIT_ORE1, ABYSS_SPIRIT_ORE3, ABYSS_SPIRIT_ORE4)) {
-                            qs.setCond(16);
-                        }
-                    }
-                    break;
-                }
-                case TUREK_ORC_WARLORD: {
-                    if (hasQuestItems(killer, TERRYS_2ND_ORDER) && !hasQuestItems(killer, TUREK_SPIRIT_ORE)) {
-                        giveItems(killer, TUREK_SPIRIT_ORE, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, OL_MAHUM_SPIRIT_ORE, ANT_SPIRIT_ORE, TURAK_BUGBEAR_SPIRIT_ORE)) {
-                            qs.setCond(5);
-                        }
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN_WARRIOR: {
-                    if (hasQuestItems(killer, LIST_OF_HOST) && !hasQuestItems(killer, ABYSS_SPIRIT_ORE4)) {
-                        giveItems(killer, ABYSS_SPIRIT_ORE4, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, ABYSS_SPIRIT_ORE1, ABYSS_SPIRIT_ORE2, ABYSS_SPIRIT_ORE3)) {
-                            qs.setCond(16);
-                        }
-                    }
-                    break;
-                }
+    private void registerDufner(QuestRegistration quest) {
+        quest.start(MASTER_DUFNER)
+                .requires(player -> CLASSES.contains(player.getPlayerClass()), "30106-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30106-02.html")
+                .offer("30106-03.htm")
+                .pages("30106-04.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(MASTER_DUFNER).atStep(MEET_TERRY).open("30106-06.html");
+        quest.talk(MASTER_DUFNER)
+                .atStep(
+                        FIND_THE_FIRST_ORE,
+                        SHOW_THE_FIRST_ORE,
+                        FIND_FOUR_ORES,
+                        SHOW_FOUR_ORES,
+                        MEET_VIKTOR,
+                        ASK_TERRY_FOR_HIS_NAME,
+                        SHOW_HAWKEYES_LETTER,
+                        HUNT_MEDUSAS,
+                        BRING_THE_SCALES,
+                        MEET_MARINA,
+                        MEET_BRUNON,
+                        BRING_THE_TOOLS,
+                        BRING_THE_RESULT,
+                        HUNT_THE_HOSTS,
+                        BRING_THE_ABYSS_ORES)
+                .open("30106-07.html");
+        quest.talk(MASTER_DUFNER).atStep(RETURN).run(this::reward);
+    }
+
+    private void registerTerry(QuestRegistration quest) {
+        quest.talk(MASTER_TERRY).atStep(MEET_TERRY).open("30064-01.html");
+        quest.link(MASTER_TERRY, "30064-02.html").atStep(MEET_TERRY).open();
+        quest.link(MASTER_TERRY, "30064-03.html").atStep(MEET_TERRY).run(this::handOverDufnersLetter);
+        quest.talk(MASTER_TERRY)
+                .atStep(FIND_THE_FIRST_ORE, SHOW_THE_FIRST_ORE)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), MYSTERIOUS_SPIRIT_ORE) ? "30064-05.html" : "30064-04.html"));
+        quest.link(MASTER_TERRY, "30064-06.html").atStep(SHOW_THE_FIRST_ORE).run(this::showTheFirstOre);
+        quest.link(MASTER_TERRY, "30064-07.html")
+                .atStep(FIND_FOUR_ORES, SHOW_FOUR_ORES)
+                .open();
+        quest.talk(MASTER_TERRY)
+                .atStep(FIND_FOUR_ORES, SHOW_FOUR_ORES)
+                .run(talk -> talk.open(items.hasAll(talk.player(), SPIRIT_ORES) ? "30064-09.html" : "30064-08.html"));
+        quest.link(MASTER_TERRY, "30064-10.html").atStep(SHOW_FOUR_ORES).run(this::showFourOres);
+        quest.talk(MASTER_TERRY).atStep(MEET_VIKTOR).open("30064-11.html");
+        quest.talk(MASTER_TERRY).atStep(ASK_TERRY_FOR_HIS_NAME).run(this::askForHisName);
+        quest.talk(MASTER_TERRY).atStep(SHOW_HAWKEYES_LETTER).open("30064-13.html");
+        quest.talk(MASTER_TERRY)
+                .atStep(HUNT_MEDUSAS, BRING_THE_SCALES, MEET_MARINA, MEET_BRUNON, BRING_THE_TOOLS)
+                .open("30064-14.html");
+        quest.talk(MASTER_TERRY).atStep(BRING_THE_RESULT).open("30064-15.html");
+        quest.link(MASTER_TERRY, "30064-16.html").atStep(BRING_THE_RESULT).open();
+        quest.link(MASTER_TERRY, "30064-18.html").atStep(BRING_THE_RESULT).run(this::askForTheHosts);
+        quest.link(MASTER_TERRY, "30064-19.html")
+                .atStep(HUNT_THE_HOSTS, BRING_THE_ABYSS_ORES)
+                .open();
+        quest.talk(MASTER_TERRY).atStep(HUNT_THE_HOSTS).open("30064-22.html");
+        quest.talk(MASTER_TERRY).atStep(BRING_THE_ABYSS_ORES).run(this::bringTheAbyssOres);
+        quest.talk(MASTER_TERRY).atStep(RETURN).open("30064-24.html");
+    }
+
+    private void registerViktor(QuestRegistration quest) {
+        quest.talk(TRADER_VIKTOR).atStep(MEET_VIKTOR).open("30684-01.html");
+        quest.link(TRADER_VIKTOR, "30684-02.html", "30684-03.html", "30684-04.html")
+                .atStep(MEET_VIKTOR)
+                .open();
+        quest.link(TRADER_VIKTOR, "30684-05.html").atStep(MEET_VIKTOR).run(this::giveAWrongName);
+        quest.talk(TRADER_VIKTOR).atStep(ASK_TERRY_FOR_HIS_NAME).open("30684-05.html");
+        quest.talk(TRADER_VIKTOR).atStep(SHOW_HAWKEYES_LETTER).open("30684-12.html");
+        quest.link(TRADER_VIKTOR, "30684-06.html", "30684-07.html", "30684-08.html", "30684-09.html", "30684-10.html")
+                .atStep(MEET_VIKTOR, SHOW_HAWKEYES_LETTER)
+                .open();
+        quest.link(TRADER_VIKTOR, "30684-11.html")
+                .atStep(MEET_VIKTOR, SHOW_HAWKEYES_LETTER)
+                .run(this::promiseAFavor);
+        quest.talk(TRADER_VIKTOR)
+                .atStep(HUNT_MEDUSAS, BRING_THE_SCALES)
+                .run(talk -> talk.open(
+                        items.count(talk.player(), MEDUSA_SCALES) < SCALES ? "30684-13.html" : "30684-14.html"));
+        quest.link(TRADER_VIKTOR, "30684-15.html").atStep(BRING_THE_SCALES).run(this::bringTheScales);
+        quest.talk(TRADER_VIKTOR).atStep(MEET_MARINA).open("30684-16.html");
+        quest.talk(TRADER_VIKTOR)
+                .atStep(MEET_BRUNON, BRING_THE_TOOLS, BRING_THE_RESULT)
+                .open("30684-17.html");
+    }
+
+    /** A trophy the player has destroyed can be hunted for again, so each hunt goes on until the trophies are handed over. */
+    private void registerTheHunt(QuestRegistration quest) {
+        quest.kill(NEER_GHOUL_BERSERKER)
+                .atStep(FIND_THE_FIRST_ORE, SHOW_THE_FIRST_ORE)
+                .byKiller()
+                .run(this::collectTheFirstOre);
+        quest.kill(MEDUSA).atStep(HUNT_MEDUSAS, BRING_THE_SCALES).byKiller().run(this::collectAScale);
+
+        huntForFourOres(quest, OL_MAHUM_CAPTAIN, OL_MAHUM_SPIRIT_ORE);
+        huntForFourOres(quest, TUREK_ORC_WARLORD, TUREK_SPIRIT_ORE);
+        huntForFourOres(quest, ANT_CAPTAIN, ANT_SPIRIT_ORE);
+        huntForFourOres(quest, TURAK_BUGBEAR_WARRIOR, TURAK_BUGBEAR_SPIRIT_ORE);
+
+        huntTheHost(quest, MARSH_STAKATO_DRONE, ABYSS_SPIRIT_ORE1);
+        huntTheHost(quest, BREKA_ORC_OVERLORD, ABYSS_SPIRIT_ORE2);
+        huntTheHost(quest, ANT_WARRIOR_CAPTAIN, ABYSS_SPIRIT_ORE3);
+        huntTheHost(quest, LETO_LIZARDMAN_WARRIOR, ABYSS_SPIRIT_ORE4);
+    }
+
+    private void huntForFourOres(QuestRegistration quest, int monster, int ore) {
+        quest.kill(monster).atStep(FIND_FOUR_ORES, SHOW_FOUR_ORES).byKiller().run(kill -> {
+            if (items.collect(kill.player(), kill.npc(), ore, 1, 1) && items.hasAll(kill.player(), SPIRIT_ORES)) {
+                kill.progress().advanceQuietlyTo(SHOW_FOUR_ORES);
             }
+        });
+    }
+
+    private void huntTheHost(QuestRegistration quest, int monster, int ore) {
+        quest.kill(monster)
+                .atStep(HUNT_THE_HOSTS, BRING_THE_ABYSS_ORES)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), ore, 1, 1)
+                            && items.hasAll(kill.player(), ABYSS_SPIRIT_ORES)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_ABYSS_ORES);
+                    }
+                });
+    }
+
+    private void collectTheFirstOre(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), MYSTERIOUS_SPIRIT_ORE, 1, 1, CHANCE_OF_THE_FIRST_ORE)) {
+            kill.progress().advanceQuietlyTo(SHOW_THE_FIRST_ORE);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MASTER_DUFNER) {
-                if ((player.getPlayerClass() == PlayerClass.ROGUE)
-                        || (player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)
-                        || (player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30106-02.html";
-                    } else {
-                        htmltext = "30106-03.htm";
-                    }
-                } else {
-                    htmltext = "30106-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_DUFNER: {
-                    if (hasQuestItems(player, DUFNERS_LETTER) && !hasQuestItems(player, TERRYS_REPORT)) {
-                        htmltext = "30106-06.html";
-                    } else if (!hasAtLeastOneQuestItem(player, DUFNERS_LETTER, TERRYS_REPORT)) {
-                        htmltext = "30106-07.html";
-                    } else if (hasQuestItems(player, TERRYS_REPORT) && !hasQuestItems(player, DUFNERS_LETTER)) {
-                        giveAdena(player, 187606, true);
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                        addExpAndSp(player, 1029478, 66768);
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30106-08.html";
-                    }
-                    break;
-                }
-                case MASTER_TERRY: {
-                    if (hasQuestItems(player, DUFNERS_LETTER)) {
-                        htmltext = "30064-01.html";
-                    } else if (hasQuestItems(player, TERRYS_1ST_ORDER)) {
-                        if (!hasQuestItems(player, MYSTERIOUS_SPIRIT_ORE)) {
-                            htmltext = "30064-04.html";
-                        } else {
-                            htmltext = "30064-05.html";
-                        }
-                    } else if (hasQuestItems(player, TERRYS_2ND_ORDER)) {
-                        if ((getQuestItemsCount(player, OL_MAHUM_SPIRIT_ORE)
-                                        + getQuestItemsCount(player, TUREK_SPIRIT_ORE)
-                                        + getQuestItemsCount(player, ANT_SPIRIT_ORE)
-                                        + getQuestItemsCount(player, TURAK_BUGBEAR_SPIRIT_ORE))
-                                < 4) {
-                            htmltext = "30064-08.html";
-                        } else {
-                            htmltext = "30064-09.html";
-                        }
-                    } else if (hasQuestItems(player, TERRYS_LETTER)) {
-                        htmltext = "30064-11.html";
-                    } else if (hasQuestItems(player, VIKTORS_LETTER)) {
-                        takeItems(player, VIKTORS_LETTER, 1);
-                        giveItems(player, HAWKEYES_LETTER, 1);
-                        qs.setCond(8, true);
-                        htmltext = "30064-12.html";
-                    } else if (hasQuestItems(player, HAWKEYES_LETTER)) {
-                        htmltext = "30064-13.html";
-                    } else if (hasAtLeastOneQuestItem(
-                            player, VIKTORS_REQUEST, ANALYSIS_REQUEST, MARINAS_LETTER, EXPERIMENT_TOOLS)) {
-                        htmltext = "30064-14.html";
-                    } else if (hasQuestItems(player, ANALYSIS_RESULT)) {
-                        htmltext = "30064-15.html";
-                    } else if (hasQuestItems(player, TERRYS_3RD_ORDER)) {
-                        if (player.getLevel() < LEVEL) {
-                            htmltext = "30064-20.html";
-                        } else {
-                            takeItems(player, TERRYS_3RD_ORDER, 1);
-                            giveItems(player, LIST_OF_HOST, 1);
-                            qs.setCond(15, true);
-                            htmltext = "30064-21.html";
-                        }
-                    } else if (hasQuestItems(player, LIST_OF_HOST)) {
-                        if ((getQuestItemsCount(player, ABYSS_SPIRIT_ORE1)
-                                        + getQuestItemsCount(player, ABYSS_SPIRIT_ORE2)
-                                        + getQuestItemsCount(player, ABYSS_SPIRIT_ORE3)
-                                        + getQuestItemsCount(player, ABYSS_SPIRIT_ORE4))
-                                < 4) {
-                            htmltext = "30064-22.html";
-                        } else {
-                            takeItems(player, LIST_OF_HOST, 1);
-                            takeItems(player, ABYSS_SPIRIT_ORE1, 1);
-                            takeItems(player, ABYSS_SPIRIT_ORE2, 1);
-                            takeItems(player, ABYSS_SPIRIT_ORE3, 1);
-                            takeItems(player, ABYSS_SPIRIT_ORE4, 1);
-                            giveItems(player, TERRYS_REPORT, 1);
-                            qs.setCond(17, true);
-                            htmltext = "30064-23.html";
-                        }
-                    } else if (hasQuestItems(player, TERRYS_REPORT)) {
-                        htmltext = "30064-24.html";
-                    }
-                    break;
-                }
-                case BLACKSMITH_BRUNON: {
-                    if (hasQuestItems(player, MARINAS_LETTER)) {
-                        takeItems(player, MARINAS_LETTER, 1);
-                        giveItems(player, EXPERIMENT_TOOLS, 1);
-                        qs.setCond(13, true);
-                        htmltext = "30526-01.html";
-                    } else if (hasQuestItems(player, EXPERIMENT_TOOLS)) {
-                        htmltext = "30526-02.html";
-                    }
-                    break;
-                }
-                case TRADER_VIKTOR: {
-                    if (hasQuestItems(player, TERRYS_LETTER)) {
-                        htmltext = "30684-01.html";
-                    } else if (hasQuestItems(player, HAWKEYES_LETTER)) {
-                        htmltext = "30684-12.html";
-                    } else if (hasQuestItems(player, VIKTORS_REQUEST)) {
-                        if (getQuestItemsCount(player, MEDUSA_SCALES) < 10) {
-                            htmltext = "30684-13.html";
-                        } else {
-                            htmltext = "30684-14.html";
-                        }
-                    } else if (hasQuestItems(player, SHILENS_SPIRIT_ORE, ANALYSIS_REQUEST)) {
-                        htmltext = "30684-16.html";
-                    } else if (hasQuestItems(
-                            player, MARINAS_LETTER, EXPERIMENT_TOOLS, ANALYSIS_REQUEST, TERRYS_REPORT)) {
-                        htmltext = "30684-17.html";
-                    } else if (hasQuestItems(player, VIKTORS_LETTER)) {
-                        htmltext = "30684-05.html";
-                    }
-                    break;
-                }
-                case MAGISTER_MARINA: {
-                    if (hasQuestItems(player, SHILENS_SPIRIT_ORE, ANALYSIS_REQUEST)) {
-                        htmltext = "30715-01.html";
-                    } else if (hasQuestItems(player, MARINAS_LETTER)) {
-                        htmltext = "30715-03.html";
-                    } else if (hasQuestItems(player, EXPERIMENT_TOOLS)) {
-                        htmltext = "30715-04.html";
-                    } else if (hasQuestItems(player, ANALYSIS_RESULT)) {
-                        htmltext = "30715-06.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == MASTER_DUFNER) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void collectAScale(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), MEDUSA_SCALES, 1, SCALES)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_SCALES);
+        }
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        items.give(player, DUFNERS_LETTER, 1);
+        quests.playMilestone(player);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            SecondClassDiamonds.given(player);
+            items.give(player, DIMENSIONAL_DIAMOND, 128);
+            click.open("30106-05a.htm");
+        } else {
+            click.open("30106-05.htm");
+        }
+    }
+
+    private void handOverDufnersLetter(QuestClick click) {
+        if (items.take(click.player(), DUFNERS_LETTER, 1)) {
+            items.give(click.player(), TERRYS_1ST_ORDER, 1);
+            click.progress().advanceTo(FIND_THE_FIRST_ORE);
+            click.open("30064-03.html");
+        }
+    }
+
+    private void showTheFirstOre(QuestClick click) {
+        if (takeOneOfEach(click.player(), TERRYS_1ST_ORDER, MYSTERIOUS_SPIRIT_ORE)) {
+            items.give(click.player(), TERRYS_2ND_ORDER, 1);
+            click.progress().advanceTo(FIND_FOUR_ORES);
+            click.open("30064-06.html");
+        }
+    }
+
+    private void showFourOres(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, TERRYS_2ND_ORDER) && takeOneOfEach(player, SPIRIT_ORES)) {
+            items.takeAll(player, TERRYS_2ND_ORDER);
+            items.give(player, TERRYS_LETTER, 1);
+            items.give(player, TERRY_BOX, 1);
+            click.progress().advanceTo(MEET_VIKTOR);
+            click.open("30064-10.html");
+        }
+    }
+
+    private void giveAWrongName(QuestClick click) {
+        if (items.take(click.player(), TERRYS_LETTER, 1)) {
+            items.give(click.player(), VIKTORS_LETTER, 1);
+            click.progress().advanceTo(ASK_TERRY_FOR_HIS_NAME);
+            click.open("30684-05.html");
+        }
+    }
+
+    private void askForHisName(QuestTalk talk) {
+        if (!items.take(talk.player(), VIKTORS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), HAWKEYES_LETTER, 1);
+        talk.progress().advanceTo(SHOW_HAWKEYES_LETTER);
+        talk.open("30064-12.html");
+    }
+
+    private void promiseAFavor(QuestClick click) {
+        final Player player = click.player();
+        if (items.take(player, TERRYS_LETTER, 1) || items.take(player, HAWKEYES_LETTER, 1)) {
+            items.takeAll(player, TERRY_BOX);
+            items.give(player, VIKTORS_REQUEST, 1);
+            click.progress().advanceTo(HUNT_MEDUSAS);
+            click.open("30684-11.html");
+        }
+    }
+
+    private void bringTheScales(QuestClick click) {
+        final Player player = click.player();
+        if ((items.count(player, MEDUSA_SCALES) >= SCALES) && items.take(player, VIKTORS_REQUEST, 1)) {
+            items.takeAll(player, MEDUSA_SCALES);
+            items.give(player, SHILENS_SPIRIT_ORE, 1);
+            items.give(player, ANALYSIS_REQUEST, 1);
+            click.progress().advanceTo(MEET_MARINA);
+            click.open("30684-15.html");
+        }
+    }
+
+    private void askForTheAnalysis(QuestClick click) {
+        if (takeOneOfEach(click.player(), SHILENS_SPIRIT_ORE, ANALYSIS_REQUEST)) {
+            items.give(click.player(), MARINAS_LETTER, 1);
+            click.progress().advanceTo(MEET_BRUNON);
+            click.open("30715-02.html");
+        }
+    }
+
+    private void fetchTheTools(QuestTalk talk) {
+        if (!items.take(talk.player(), MARINAS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), EXPERIMENT_TOOLS, 1);
+        talk.progress().advanceTo(BRING_THE_TOOLS);
+        talk.open("30526-01.html");
+    }
+
+    private void bringTheTools(QuestClick click) {
+        if (items.take(click.player(), EXPERIMENT_TOOLS, 1)) {
+            items.give(click.player(), ANALYSIS_RESULT, 1);
+            click.progress().advanceTo(BRING_THE_RESULT);
+            click.open("30715-05.html");
+        }
+    }
+
+    private void askForTheHosts(QuestClick click) {
+        if (items.take(click.player(), ANALYSIS_RESULT, 1)) {
+            items.give(click.player(), LIST_OF_HOST, 1);
+            click.progress().advanceTo(HUNT_THE_HOSTS);
+            click.open("30064-18.html");
+        }
+    }
+
+    private void bringTheAbyssOres(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!takeOneOfEach(player, ABYSS_SPIRIT_ORES)) {
+            talk.open("30064-22.html");
+            return;
+        }
+
+        items.takeAll(player, LIST_OF_HOST);
+        items.give(player, TERRYS_REPORT, 1);
+        talk.progress().advanceTo(RETURN);
+        talk.open("30064-23.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, TERRYS_REPORT)) {
+            talk.open("30106-07.html");
+            return;
+        }
+
+        items.rewardAdena(player, 187_606);
+        items.give(player, MARK_OF_SEEKER, 1);
+        quests.rewardExperience(player, 1_029_478, 66_768);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30106-08.html");
+    }
+
+    /** @return {@code false} when one is missing; nothing is taken then */
+    private boolean takeOneOfEach(Player player, int... itemIds) {
+        final List<ItemHolder> price =
+                Arrays.stream(itemIds).mapToObj(itemId -> Items.item(itemId, 1)).toList();
+        return items.take(player, price);
     }
 }

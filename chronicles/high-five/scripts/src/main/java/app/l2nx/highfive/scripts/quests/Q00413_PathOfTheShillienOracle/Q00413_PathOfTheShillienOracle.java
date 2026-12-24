@@ -19,21 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00413_PathOfTheShillienOracle;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Arrays;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Shillien Oracle (413)
  * @author ivantotov
  */
-public class Q00413_PathOfTheShillienOracle extends Quest {
+@RequiredArgsConstructor
+public final class Q00413_PathOfTheShillienOracle implements Script {
     // NPCs
     private static final int MAGISTER_SIDRA = 30330;
     private static final int PRIEST_ADONIUS = 30375;
@@ -52,223 +56,200 @@ public class Q00413_PathOfTheShillienOracle extends Quest {
     // Reward
     private static final int ORB_OF_ABYSS = 1270;
 
-    // Monster
-    private static final int ZOMBIE_SOLDIER = 20457;
-    private static final int ZOMBIE_WARRIOR = 20458;
-    private static final int SHIELD_SKELETON = 20514;
-    private static final int SKELETON_INFANTRYMAN = 20515;
+    // Monsters
+    private static final int[] UNDEAD = {
+        20457, // Zombie Soldier
+        20458, // Zombie Warrior
+        20514, // Shield Skeleton
+        20515, // Skeleton Infantryman
+    };
     private static final int DARK_SUCCUBUS = 20776;
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int RUNES = 5;
+    private static final int BONES = 10;
 
-    public Q00413_PathOfTheShillienOracle() {
-        super(413);
-        addStartNpc(MAGISTER_SIDRA);
-        addTalkId(MAGISTER_SIDRA, PRIEST_ADONIUS, MAGISTER_TALBOT);
-        addKillId(ZOMBIE_SOLDIER, ZOMBIE_WARRIOR, SHIELD_SKELETON, SKELETON_INFANTRYMAN, DARK_SUCCUBUS);
-        registerQuestItems(
-                SIDRAS_LETTER,
-                BLANK_SHEET,
-                BLOODY_RUNE,
-                GARMIELS_BOOK,
-                PRAYER_OF_ADONIUS,
-                PENITENTS_MARK,
-                ASHEN_BONES,
-                ANDARIEL_BOOK);
-    }
+    private static final int COLLECT_THE_RUNES = 2;
+    private static final int BRING_THE_RUNES = 3;
+    private static final int BRING_THE_PRAYER = 4;
+    private static final int COLLECT_THE_BONES = 5;
+    private static final int BRING_THE_BONES = 6;
+    private static final int RETURN = 7;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 413)
+                .items(
+                        SIDRAS_LETTER,
+                        BLANK_SHEET,
+                        BLOODY_RUNE,
+                        GARMIELS_BOOK,
+                        PRAYER_OF_ADONIUS,
+                        PENITENTS_MARK,
+                        ASHEN_BONES,
+                        ANDARIEL_BOOK);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.DARK_MAGE) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, ORB_OF_ABYSS)) {
-                            htmltext = "30330-04.htm";
-                        } else {
-                            htmltext = "30330-05.htm";
-                        }
-                    } else {
-                        htmltext = "30330-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.SHILLIEN_ORACLE) {
-                    htmltext = "30330-02a.htm";
-                } else {
-                    htmltext = "30330-03.htm";
-                }
-                break;
-            }
-            case "30330-06.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(MAGISTER_SIDRA)
+                .offer("30330-01.htm")
+                .link("ACCEPT", this::answerToTheWish)
+                .accept("30330-06.htm", this::begin);
+        // At any step: the items tell how far the player is.
+        quest.talk(MAGISTER_SIDRA).atAnyStep().run(this::talkToSidra);
+        quest.talk(PRIEST_ADONIUS).atAnyStep().run(this::talkToAdonius);
+        quest.talk(MAGISTER_TALBOT).atAnyStep().run(this::talkToTalbot);
 
-                if (!hasQuestItems(player, SIDRAS_LETTER)) {
-                    giveItems(player, SIDRAS_LETTER, 1);
-                }
+        quest.link(MAGISTER_SIDRA, "30330-06a.html").atAnyStep().open();
+        quest.link(PRIEST_ADONIUS, "30375-02.html", "30375-03.html").atAnyStep().open();
+        quest.link(PRIEST_ADONIUS, "30375-04.html").atAnyStep().run(this::takeTheMark);
+        quest.link(MAGISTER_TALBOT, "30377-02.html").atAnyStep().run(this::takeTheSheets);
 
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30330-06a.html":
-            case "30375-02.html":
-            case "30375-03.html": {
-                htmltext = event;
-                break;
-            }
-            case "30375-04.html": {
-                if (hasQuestItems(player, PRAYER_OF_ADONIUS)) {
-                    takeItems(player, PRAYER_OF_ADONIUS, 1);
-                    giveItems(player, PENITENTS_MARK, 1);
-                    qs.setCond(5, true);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "30377-02.html": {
-                if (hasQuestItems(player, SIDRAS_LETTER)) {
-                    takeItems(player, SIDRAS_LETTER, 1);
-                    giveItems(player, BLANK_SHEET, 5);
-                    qs.setCond(2, true);
-                }
-
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(UNDEAD).atAnyStep().byKiller().run(this::collectABone);
+        quest.kill(DARK_SUCCUBUS).atAnyStep().byKiller().run(this::writeARune);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case ZOMBIE_SOLDIER:
-                case ZOMBIE_WARRIOR:
-                case SHIELD_SKELETON:
-                case SKELETON_INFANTRYMAN: {
-                    if (hasQuestItems(killer, PENITENTS_MARK) && (getQuestItemsCount(killer, ASHEN_BONES) < 10)) {
-                        collectItems(killer, ASHEN_BONES, 1);
-                        if (getQuestItemsCount(killer, ASHEN_BONES) >= 10) {
-                            qs.setCond(6, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case DARK_SUCCUBUS: {
-                    if (hasQuestItems(killer, BLANK_SHEET)) {
-                        collectItems(killer, BLOODY_RUNE, 1);
-                        takeItems(killer, BLANK_SHEET, 1);
-                        if (!hasQuestItems(killer, BLANK_SHEET) && (getQuestItemsCount(killer, BLOODY_RUNE) >= 5)) {
-                            qs.setCond(3, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    private String answerToTheWish(Player player) {
+        if (player.getPlayerClass() == PlayerClass.SHILLIEN_ORACLE) {
+            return "30330-02a.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.DARK_MAGE) {
+            return "30330-03.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30330-02.htm";
+        }
+        return items.has(player, ORB_OF_ABYSS) ? "30330-04.htm" : "30330-05.htm";
+    }
+
+    private void begin(QuestClick click) {
+        if (!items.has(click.player(), SIDRAS_LETTER)) {
+            items.give(click.player(), SIDRAS_LETTER, 1);
+        }
+        click.open("30330-06.htm");
+    }
+
+    private void takeTheMark(QuestClick click) {
+        if (items.take(click.player(), PRAYER_OF_ADONIUS, 1)) {
+            items.give(click.player(), PENITENTS_MARK, 1);
+            click.progress().advanceTo(COLLECT_THE_BONES);
+        }
+
+        click.open("30375-04.html");
+    }
+
+    private void takeTheSheets(QuestClick click) {
+        if (items.take(click.player(), SIDRAS_LETTER, 1)) {
+            items.give(click.player(), BLANK_SHEET, RUNES);
+            click.progress().advanceTo(COLLECT_THE_RUNES);
+        }
+
+        click.open("30377-02.html");
+    }
+
+    private void talkToSidra(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, SIDRAS_LETTER)) {
+            talk.open("30330-07.html");
+        } else if (hasAny(player, BLANK_SHEET, BLOODY_RUNE)) {
+            talk.open("30330-08.html");
+        } else if (!items.has(player, ANDARIEL_BOOK)
+                && hasAny(player, PRAYER_OF_ADONIUS, GARMIELS_BOOK, PENITENTS_MARK, ASHEN_BONES)) {
+            talk.open("30330-09.html");
+        } else if (hasAny(player, ANDARIEL_BOOK, GARMIELS_BOOK)) {
+            reward(talk);
+        } else {
+            talk.openNothingHere();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == MAGISTER_SIDRA) {
-                htmltext = "30330-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MAGISTER_SIDRA: {
-                    if (hasQuestItems(player, SIDRAS_LETTER)) {
-                        htmltext = "30330-07.html";
-                    } else if (hasAtLeastOneQuestItem(player, BLANK_SHEET, BLOODY_RUNE)) {
-                        htmltext = "30330-08.html";
-                    } else if (!hasQuestItems(player, ANDARIEL_BOOK)
-                            && hasAtLeastOneQuestItem(
-                                    player, PRAYER_OF_ADONIUS, GARMIELS_BOOK, PENITENTS_MARK, ASHEN_BONES)) {
-                        htmltext = "30330-09.html";
-                    } else if (hasAtLeastOneQuestItem(player, ANDARIEL_BOOK, GARMIELS_BOOK)) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, ORB_OF_ABYSS, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 26532);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 33230);
-                        } else {
-                            addExpAndSp(player, 591724, 39928);
-                        }
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 163800);
+        items.give(player, ORB_OF_ABYSS, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320534, 26532);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456128, 33230);
+        } else {
+            quests.rewardExperience(player, 591724, 39928);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30330-10.html");
+    }
 
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30330-10.html";
-                    }
-                    break;
-                }
-                case PRIEST_ADONIUS: {
-                    if (hasQuestItems(player, PRAYER_OF_ADONIUS)) {
-                        htmltext = "30375-01.html";
-                    } else if (hasQuestItems(player, PENITENTS_MARK)
-                            && !hasAtLeastOneQuestItem(player, ASHEN_BONES, ANDARIEL_BOOK)) {
-                        htmltext = "30375-05.html";
-                    } else if (hasQuestItems(player, PENITENTS_MARK)) {
-                        if (hasQuestItems(player, ASHEN_BONES) && (getQuestItemsCount(player, ASHEN_BONES) < 10)) {
-                            htmltext = "30375-06.html";
-                        } else {
-                            takeItems(player, PENITENTS_MARK, 1);
-                            takeItems(player, ASHEN_BONES, -1);
-                            giveItems(player, ANDARIEL_BOOK, 1);
-                            qs.setCond(7, true);
-                            htmltext = "30375-07.html";
-                        }
-                    } else if (hasQuestItems(player, ANDARIEL_BOOK)) {
-                        htmltext = "30375-08.html";
-                    }
-                    break;
-                }
-                case MAGISTER_TALBOT: {
-                    if (hasQuestItems(player, SIDRAS_LETTER)) {
-                        htmltext = "30377-01.html";
-                    } else if (!hasQuestItems(player, BLOODY_RUNE) && (getQuestItemsCount(player, BLANK_SHEET) >= 5)) {
-                        htmltext = "30377-03.html";
-                    } else if (hasQuestItems(player, BLOODY_RUNE) && (getQuestItemsCount(player, BLOODY_RUNE) < 5)) {
-                        htmltext = "30377-04.html";
-                    } else if (getQuestItemsCount(player, BLOODY_RUNE) >= 5) {
-                        takeItems(player, BLOODY_RUNE, -1);
-                        // Several runes at a time leave some of them blank.
-                        takeItems(player, BLANK_SHEET, -1);
-                        giveItems(player, GARMIELS_BOOK, 1);
-                        giveItems(player, PRAYER_OF_ADONIUS, 1);
-                        qs.setCond(4, true);
-                        htmltext = "30377-05.html";
-                    } else if (hasAtLeastOneQuestItem(player, PRAYER_OF_ADONIUS, PENITENTS_MARK, ASHEN_BONES)) {
-                        htmltext = "30377-06.html";
-                    } else if (hasQuestItems(player, ANDARIEL_BOOK, GARMIELS_BOOK)) {
-                        htmltext = "30377-07.html";
-                    }
-                    break;
-                }
+    private void talkToAdonius(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, PRAYER_OF_ADONIUS)) {
+            talk.open("30375-01.html");
+        } else if (items.has(player, PENITENTS_MARK)) {
+            final long bones = items.count(player, ASHEN_BONES);
+            if ((bones == 0) && !items.has(player, ANDARIEL_BOOK)) {
+                talk.open("30375-05.html");
+            } else if ((bones > 0) && (bones < BONES)) {
+                talk.open("30375-06.html");
+            } else {
+                items.take(player, PENITENTS_MARK, 1);
+                items.takeAll(player, ASHEN_BONES);
+                items.give(player, ANDARIEL_BOOK, 1);
+                talk.progress().advanceTo(RETURN);
+                talk.open("30375-07.html");
             }
+        } else if (items.has(player, ANDARIEL_BOOK)) {
+            talk.open("30375-08.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void talkToTalbot(QuestTalk talk) {
+        final Player player = talk.player();
+        final long runes = items.count(player, BLOODY_RUNE);
+        if (items.has(player, SIDRAS_LETTER)) {
+            talk.open("30377-01.html");
+        } else if ((runes == 0) && (items.count(player, BLANK_SHEET) >= RUNES)) {
+            talk.open("30377-03.html");
+        } else if ((runes > 0) && (runes < RUNES)) {
+            talk.open("30377-04.html");
+        } else if (runes >= RUNES) {
+            items.takeAll(player, BLOODY_RUNE, BLANK_SHEET);
+            items.give(player, GARMIELS_BOOK, 1);
+            items.give(player, PRAYER_OF_ADONIUS, 1);
+            talk.progress().advanceTo(BRING_THE_PRAYER);
+            talk.open("30377-05.html");
+        } else if (hasAny(player, PRAYER_OF_ADONIUS, PENITENTS_MARK, ASHEN_BONES)) {
+            talk.open("30377-06.html");
+        } else if (items.hasAll(player, ANDARIEL_BOOK, GARMIELS_BOOK)) {
+            talk.open("30377-07.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void collectABone(QuestKill kill) {
+        if (items.has(kill.player(), PENITENTS_MARK)
+                && (items.count(kill.player(), ASHEN_BONES) < BONES)
+                && items.collect(kill.player(), kill.npc(), ASHEN_BONES, 1, BONES)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_BONES);
+        }
+    }
+
+    private void writeARune(QuestKill kill) {
+        if (!items.has(kill.player(), BLANK_SHEET)) {
+            return;
         }
 
-        return htmltext;
+        final boolean allWritten = items.collect(kill.player(), kill.npc(), BLOODY_RUNE, 1, RUNES);
+        items.take(kill.player(), BLANK_SHEET, 1);
+        if (allWritten) {
+            kill.progress().advanceQuietlyTo(BRING_THE_RUNES);
+        }
+    }
+
+    private boolean hasAny(Player player, int... itemIds) {
+        return Arrays.stream(itemIds).anyMatch(itemId -> items.has(player, itemId));
     }
 }

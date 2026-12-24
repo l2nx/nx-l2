@@ -5,19 +5,12 @@
 package app.l2nx.highfive.scripts.quests.Q00216_TrialOfTheGuildsman;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.util.stream.IntStream;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.ScriptPlay;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,8 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class Q00216_TrialOfTheGuildsmanTest {
-    private static final int ALLTRANS_INSTRUCTIONS = 3122;
-    private static final int NORMANS_INSTRUCTIONS = 3125;
+    private static final int GET_GEMS_AND_BEADS = 5;
     private static final int DUNINGS_INSTRUCTIONS = 3127;
     private static final int DUNINGS_KEY = 3128;
     private static final int NORMANS_LIST = 3129;
@@ -40,69 +32,43 @@ class Q00216_TrialOfTheGuildsmanTest {
     private static final int GRANITE_GOLEM = 20083;
     private static final int BREKA_ORC = 20267;
 
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
-    private final HeldItems items = new HeldItems();
-    private final Player player = items.player(80, 80, 1_000);
-    private final Q00216_TrialOfTheGuildsman quest = mock(Q00216_TrialOfTheGuildsman.class, CALLS_REAL_METHODS);
+    private final Bag bag = new Bag();
+    private ScriptPlay play;
+    private Player player;
 
     @BeforeEach
     void startTheQuest() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
-        final QuestState progress = mock(QuestState.class);
-        when(progress.isStarted()).thenReturn(true);
-        when(progress.getPlayer()).thenReturn(player);
-        when(player.getQuestState(anyString())).thenReturn(progress);
+        play = new ScriptPlay(new Q00216_TrialOfTheGuildsman(new Quests(), bag));
+        player = play.player();
+        play.startQuest(player, "Q00216_TrialOfTheGuildsman", GET_GEMS_AND_BEADS);
     }
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
-        items.close();
+        play.close();
     }
 
     @ParameterizedTest(name = "with the list {0}, holds {1}")
-    @CsvSource({"true, 63, 70", "true, 70, 70", "false, 7, 7"})
-    void granite_shouldGiveWhetstones_onlyToWhoeverNeedsThem(boolean withTheList, int held, int after) {
-        final EtcItem whetstone = stack(GRANITE_WHETSTONE);
-        hold(1, stack(ALLTRANS_INSTRUCTIONS));
-        if (withTheList) {
-            hold(1, stack(NORMANS_LIST));
+    @CsvSource({"1, 63, 70", "1, 70, 70", "0, 7, 7"})
+    void granite_shouldGiveWhetstones_onlyToWhoeverNeedsThem(int lists, int held, int after) {
+        if (lists > 0) {
+            bag.with(NORMANS_LIST, lists);
         }
-        hold(held, whetstone);
+        bag.with(GRANITE_WHETSTONE, held);
 
-        kill(GRANITE_GOLEM);
+        play.kill(player, GRANITE_GOLEM);
 
-        assertThat(count(GRANITE_WHETSTONE)).isEqualTo(after);
+        assertThat(bag.count(player, GRANITE_WHETSTONE)).isEqualTo(after);
     }
 
     /** Several keys at a time, or keys from before the instructions: the quest must not stop there. */
     @ParameterizedTest(name = "holds {0} keys")
     @CsvSource({"28, 1", "29, 0", "30, 0"})
     void breka_shouldTakeTheInstructions_onceTheKeysAreComplete(int keys, int instructions) {
-        IntStream.of(ALLTRANS_INSTRUCTIONS, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS)
-                .forEach(id -> hold(1, stack(id)));
-        hold(keys, stack(DUNINGS_KEY));
+        bag.with(DUNINGS_INSTRUCTIONS, 1).with(DUNINGS_KEY, keys);
 
-        kill(BREKA_ORC);
+        play.kill(player, BREKA_ORC);
 
-        assertThat(count(DUNINGS_INSTRUCTIONS)).isEqualTo(instructions);
-    }
-
-    private EtcItem stack(int id) {
-        return items.template(id, "is_stackable", true, "is_questitem", true);
-    }
-
-    private void hold(int count, EtcItem item) {
-        WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), item, count));
-    }
-
-    private long count(int id) {
-        return WorldLoopExtension.<Long>callInPass(() -> player.getInventory().getInventoryItemCount(id, -1));
-    }
-
-    private void kill(int npcId) {
-        final Npc npc = mock(Npc.class);
-        when(npc.getId()).thenReturn(npcId);
-        WorldLoopExtension.runInPass(() -> quest.onKill(npc, player, false));
+        assertThat(bag.count(player, DUNINGS_INSTRUCTIONS)).isEqualTo(instructions);
     }
 }

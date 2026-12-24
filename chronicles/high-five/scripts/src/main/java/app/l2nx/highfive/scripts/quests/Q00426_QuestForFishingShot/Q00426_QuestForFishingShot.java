@@ -19,21 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00426_QuestForFishingShot;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Quest for Fishing Shot (426)<br>
  * @author Zealar
  */
-public class Q00426_QuestForFishingShot extends Quest {
-    private static final int[] NPC = {
+@RequiredArgsConstructor
+public final class Q00426_QuestForFishingShot implements Script {
+    // NPCs
+    private static final int[] FISHING_GUILD_MEMBERS = {
         31562, // Klufe
         31563, // Perelin
         31564, // Mishini
@@ -58,364 +62,371 @@ public class Q00426_QuestForFishingShot extends Quest {
         32007, // Galba
         32348, // Burang
     };
-    private static final Map<Integer, ChanceReward> MOBS = new HashMap<>(250);
 
-    static {
-        MOBS.put(20005, new ChanceReward(45, 1)); // Imp Elder
-        MOBS.put(20013, new ChanceReward(100, 1)); // Dryad
-        MOBS.put(20016, new ChanceReward(100, 1)); // Stone Golem
-        MOBS.put(20017, new ChanceReward(115, 1)); // Vuku Orc Fighter
-        MOBS.put(20030, new ChanceReward(105, 1)); // Langk Lizardman
-        MOBS.put(20132, new ChanceReward(70, 1)); // Werewolf
-        MOBS.put(20038, new ChanceReward(135, 1)); // Venomous Spider
-        MOBS.put(20044, new ChanceReward(125, 1)); // Lirein Elder
-        MOBS.put(20046, new ChanceReward(100, 1)); // Stink Zombie
-        MOBS.put(20047, new ChanceReward(100, 1)); // Sukar Wererat Leader
-        MOBS.put(20050, new ChanceReward(140, 1)); // Arachnid Predator
-        MOBS.put(20058, new ChanceReward(140, 1)); // Ol Mahum Guard
-        MOBS.put(20063, new ChanceReward(160, 1)); // Ol Mahum Shooter
-        MOBS.put(20066, new ChanceReward(170, 1)); // Ol Mahum Captain
-        MOBS.put(20070, new ChanceReward(180, 1)); // Lesser Basilisk
-        MOBS.put(20074, new ChanceReward(195, 1)); // Androscorpio
-        MOBS.put(20077, new ChanceReward(205, 1)); // Androscorpio Hunter
-        MOBS.put(20078, new ChanceReward(205, 1)); // Whispering Wind
-        MOBS.put(20079, new ChanceReward(205, 1)); // Ant
-        MOBS.put(20080, new ChanceReward(220, 1)); // Ant Captain
-        MOBS.put(20081, new ChanceReward(370, 1)); // Ant Overseer
-        MOBS.put(20083, new ChanceReward(245, 1)); // Granite Golem
-        MOBS.put(20084, new ChanceReward(255, 1)); // Ant Patrol
-        MOBS.put(20085, new ChanceReward(265, 1)); // Puncher
-        MOBS.put(20087, new ChanceReward(565, 1)); // Ant Soldier
-        MOBS.put(20088, new ChanceReward(605, 1)); // Ant Warrior Captain
-        MOBS.put(20089, new ChanceReward(250, 1)); // Noble Ant
-        MOBS.put(20100, new ChanceReward(85, 1)); // Skeleton Archer
-        MOBS.put(20103, new ChanceReward(110, 1)); // Giant Spider
-        MOBS.put(20105, new ChanceReward(110, 1)); // Dark Horror
-        MOBS.put(20115, new ChanceReward(190, 1)); // Undine Noble
-        MOBS.put(20120, new ChanceReward(20, 1)); // Wolf
-        MOBS.put(20131, new ChanceReward(45, 1)); // Orc Grunt
-        MOBS.put(20135, new ChanceReward(360, 1)); // Alligator
-        MOBS.put(20157, new ChanceReward(235, 1)); // Marsh Stakato
-        MOBS.put(20162, new ChanceReward(195, 1)); // Ogre
-        MOBS.put(20176, new ChanceReward(280, 1)); // Wyrm
-        MOBS.put(20211, new ChanceReward(170, 1)); // Ol Mahum Captain
-        MOBS.put(20225, new ChanceReward(160, 1)); // Giant Mist Leech
-        MOBS.put(20227, new ChanceReward(180, 1)); // Horror Mist Ripper
-        MOBS.put(20230, new ChanceReward(260, 1)); // Marsh Stakato Worker
-        MOBS.put(20232, new ChanceReward(245, 1)); // Marsh Stakato Soldier
-        MOBS.put(20234, new ChanceReward(290, 1)); // Marsh Stakato Drone
-        MOBS.put(20241, new ChanceReward(700, 1)); // Hunter Gargoyle
-        MOBS.put(20267, new ChanceReward(215, 1)); // Breka Orc
-        MOBS.put(20268, new ChanceReward(295, 1)); // Breka Orc Archer
-        MOBS.put(20269, new ChanceReward(255, 1)); // Breka Orc Shaman
-        MOBS.put(20270, new ChanceReward(365, 1)); // Breka Orc Overlord
-        MOBS.put(20271, new ChanceReward(295, 1)); // Breka Orc Warrior
-        MOBS.put(20286, new ChanceReward(700, 1)); // Hunter Gargoyle
-        MOBS.put(20308, new ChanceReward(110, 1)); // Hook Spider
-        MOBS.put(20312, new ChanceReward(45, 1)); // Rakeclaw Imp Hunter
-        MOBS.put(20317, new ChanceReward(20, 1)); // Black Wolf
-        MOBS.put(20324, new ChanceReward(85, 1)); // Goblin Brigand Lieutenant
-        MOBS.put(20333, new ChanceReward(100, 1)); // Greystone Golem
-        MOBS.put(20341, new ChanceReward(100, 1)); // Undead Slave
-        MOBS.put(20346, new ChanceReward(85, 1)); // Darkstone Golem
-        MOBS.put(20349, new ChanceReward(850, 1)); // Cave Bat
-        MOBS.put(20356, new ChanceReward(165, 1)); // Langk Lizardman Leader
-        MOBS.put(20357, new ChanceReward(140, 1)); // Langk Lizardman Lieutenant
-        MOBS.put(20363, new ChanceReward(70, 1)); // Maraku Werewolf
-        MOBS.put(20368, new ChanceReward(85, 1)); // Grave Keeper
-        MOBS.put(20371, new ChanceReward(100, 1)); // Mist Terror
-        MOBS.put(20386, new ChanceReward(85, 1)); // Balor Orc Fighter
-        MOBS.put(20389, new ChanceReward(90, 1)); // Boogle Ratman
-        MOBS.put(20403, new ChanceReward(110, 1)); // Hunter Tarantula
-        MOBS.put(20404, new ChanceReward(95, 1)); // Silent Horror
-        MOBS.put(20433, new ChanceReward(100, 1)); // Festering Bat
-        MOBS.put(20436, new ChanceReward(140, 1)); // Ol Mahum Supplier
-        MOBS.put(20448, new ChanceReward(45, 1)); // Utuku Orc Grunt
-        MOBS.put(20456, new ChanceReward(20, 1)); // Ashen Wolf
-        MOBS.put(20463, new ChanceReward(85, 1)); // Dungeon Skeleton Archer
-        MOBS.put(20470, new ChanceReward(45, 1)); // Kaboo Orc Grunt
-        MOBS.put(20471, new ChanceReward(85, 1)); // Kaboo Orc Fighter
-        MOBS.put(20475, new ChanceReward(20, 1)); // Kasha Wolf
-        MOBS.put(20478, new ChanceReward(110, 1)); // Kasha Blade Spider
-        MOBS.put(20487, new ChanceReward(90, 1)); // Kuruka Ratman
-        MOBS.put(20511, new ChanceReward(100, 1)); // Pitchstone Golem
-        MOBS.put(20525, new ChanceReward(20, 1)); // Gray Wolf
-        MOBS.put(20528, new ChanceReward(100, 1)); // Goblin Lord
-        MOBS.put(20536, new ChanceReward(15, 1)); // Elder Brown Keltir
-        MOBS.put(20537, new ChanceReward(15, 1)); // Elder Red Keltir
-        MOBS.put(20538, new ChanceReward(15, 1)); // Elder Prairie Keltir
-        MOBS.put(20539, new ChanceReward(15, 1)); // Elder Longtail Keltir
-        MOBS.put(20544, new ChanceReward(15, 1)); // Elder Keltir
-        MOBS.put(20550, new ChanceReward(300, 1)); // Guardian Basilisk
-        MOBS.put(20551, new ChanceReward(300, 1)); // Road Scavenger
-        MOBS.put(20552, new ChanceReward(650, 1)); // Fettered Soul
-        MOBS.put(20553, new ChanceReward(335, 1)); // Windsus
-        MOBS.put(20554, new ChanceReward(390, 1)); // Grandis
-        MOBS.put(20555, new ChanceReward(350, 1)); // Giant Fungus
-        MOBS.put(20557, new ChanceReward(390, 1)); // Dire Wyrm
-        MOBS.put(20559, new ChanceReward(420, 1)); // Rotting Golem
-        MOBS.put(20560, new ChanceReward(440, 1)); // Trisalim Spider
-        MOBS.put(20562, new ChanceReward(485, 1)); // Spore Zombie
-        MOBS.put(20573, new ChanceReward(545, 1)); // Tarlk Basilisk
-        MOBS.put(20575, new ChanceReward(645, 1)); // Oel Mahum Warrior
-        MOBS.put(20630, new ChanceReward(350, 1)); // Taik Orc
-        MOBS.put(20632, new ChanceReward(475, 1)); // Taik Orc Warrior
-        MOBS.put(20634, new ChanceReward(960, 1)); // Taik Orc Captain
-        MOBS.put(20636, new ChanceReward(495, 1)); // Forest of Mirrors Ghost
-        MOBS.put(20638, new ChanceReward(540, 1)); // Forest of Mirrors Ghost
-        MOBS.put(20641, new ChanceReward(680, 1)); // Harit Lizardman Grunt
-        MOBS.put(20643, new ChanceReward(660, 1)); // Harit Lizardman Warrior
-        MOBS.put(20644, new ChanceReward(645, 1)); // Harit Lizardman Shaman
-        MOBS.put(20659, new ChanceReward(440, 1)); // Grave Wanderer
-        MOBS.put(20661, new ChanceReward(575, 1)); // Hatar Ratman Thief
-        MOBS.put(20663, new ChanceReward(525, 1)); // Hatar Hanishee
-        MOBS.put(20665, new ChanceReward(680, 1)); // Taik Orc Supply
-        MOBS.put(20667, new ChanceReward(730, 1)); // Farcran
-        MOBS.put(20766, new ChanceReward(210, 1)); // Scout of the Plains
-        MOBS.put(20781, new ChanceReward(270, 1)); // Delu Lizardman Shaman
-        MOBS.put(20783, new ChanceReward(140, 1)); // Dread Wolf
-        MOBS.put(20784, new ChanceReward(155, 1)); // Tasaba Lizardman
-        MOBS.put(20786, new ChanceReward(170, 1)); // Lienrik
-        MOBS.put(20788, new ChanceReward(325, 1)); // Rakul
-        MOBS.put(20790, new ChanceReward(390, 1)); // Dailaon
-        MOBS.put(20792, new ChanceReward(620, 1)); // Farhite
-        MOBS.put(20794, new ChanceReward(635, 1)); // Blade Stakato
-        MOBS.put(20796, new ChanceReward(640, 1)); // Blade Stakato Warrior
-        MOBS.put(20798, new ChanceReward(850, 1)); // Water Giant
-        MOBS.put(20800, new ChanceReward(740, 1)); // Eva's Seeker
-        MOBS.put(20802, new ChanceReward(900, 1)); // Theeder Mage
-        MOBS.put(20804, new ChanceReward(775, 1)); // Crokian Lad
-        MOBS.put(20806, new ChanceReward(805, 1)); // Crokian Lad Warrior
-        MOBS.put(20833, new ChanceReward(455, 1)); // Zaken's Archer
-        MOBS.put(20834, new ChanceReward(680, 1)); // Mardian
-        MOBS.put(20836, new ChanceReward(785, 1)); // Pirate Zombie
-        MOBS.put(20837, new ChanceReward(835, 1)); // Tainted Ogre
-        MOBS.put(20839, new ChanceReward(430, 1)); // Unpleasant Humming
-        MOBS.put(20841, new ChanceReward(460, 1)); // Fiend Archer
-        MOBS.put(20845, new ChanceReward(605, 1)); // Pirate Zombie Captain
-        MOBS.put(20847, new ChanceReward(570, 1)); // Veil Master
-        MOBS.put(20849, new ChanceReward(585, 1)); // Light Worm
-        MOBS.put(20936, new ChanceReward(290, 1)); // Tanor Silenos
-        MOBS.put(20937, new ChanceReward(315, 1)); // Tanor Silenos Grunt
-        MOBS.put(20939, new ChanceReward(385, 1)); // Tanor Silenos Warrior
-        MOBS.put(20940, new ChanceReward(500, 1)); // Tanor Silenos Shaman
-        MOBS.put(20941, new ChanceReward(460, 1)); // Tanor Silenos Chieftain
-        MOBS.put(20943, new ChanceReward(345, 1)); // Nightmare Keeper
-        MOBS.put(20944, new ChanceReward(335, 1)); // Nightmare Lord
-        MOBS.put(21100, new ChanceReward(125, 1)); // Langk Lizardman Sentinel
-        MOBS.put(21101, new ChanceReward(155, 1)); // Langk Lizardman Shaman
-        MOBS.put(21103, new ChanceReward(215, 1)); // Roughly Hewn Rock Golem
-        MOBS.put(21105, new ChanceReward(310, 1)); // Delu Lizardman Special Agent
-        MOBS.put(21107, new ChanceReward(600, 1)); // Delu Lizardman Commander
-        MOBS.put(21117, new ChanceReward(120, 1)); // Kasha Imp
-        MOBS.put(21023, new ChanceReward(170, 1)); // Sobbing Wind
-        MOBS.put(21024, new ChanceReward(175, 1)); // Babbling Wind
-        MOBS.put(21025, new ChanceReward(185, 1)); // Giggling Wind
-        MOBS.put(21026, new ChanceReward(200, 1)); // Singing Wind
-        MOBS.put(21034, new ChanceReward(195, 1)); // Ogre
-        MOBS.put(21125, new ChanceReward(12, 1)); // Northern Trimden
-        MOBS.put(21263, new ChanceReward(650, 1)); // Ol Mahum Transcender
-        MOBS.put(21520, new ChanceReward(880, 1)); // Eye of Splendor
-        MOBS.put(21526, new ChanceReward(970, 1)); // Wisdom of Splendor
-        MOBS.put(21536, new ChanceReward(985, 1)); // Crown of Splendor
-        MOBS.put(21602, new ChanceReward(555, 1)); // Zaken's Pikeman
-        MOBS.put(21603, new ChanceReward(750, 1)); // Zaken's Pikeman
-        MOBS.put(21605, new ChanceReward(620, 1)); // Zaken's Archer
-        MOBS.put(21606, new ChanceReward(875, 1)); // Zaken's Archer
-        MOBS.put(21611, new ChanceReward(590, 1)); // Unpleasant Humming
-        MOBS.put(21612, new ChanceReward(835, 1)); // Unpleasant Humming
-        MOBS.put(21617, new ChanceReward(615, 1)); // Fiend Archer
-        MOBS.put(21618, new ChanceReward(875, 1)); // Fiend Archer
-        MOBS.put(21635, new ChanceReward(775, 1)); // Veil Master
-        MOBS.put(21638, new ChanceReward(165, 1)); // Dread Wolf
-        MOBS.put(21639, new ChanceReward(185, 1)); // Tasaba Lizardman
-        MOBS.put(21641, new ChanceReward(195, 1)); // Ogre
-        MOBS.put(21644, new ChanceReward(170, 1)); // Lienrik
-        MOBS.put(22231, new ChanceReward(10, 1)); // Dominant Grey Keltir
-        MOBS.put(22233, new ChanceReward(20, 1)); // Dominant Black Wolf
-        MOBS.put(22234, new ChanceReward(30, 1)); // Green Goblin
-        MOBS.put(22235, new ChanceReward(35, 1)); // Mountain Werewolf
-        MOBS.put(22237, new ChanceReward(55, 1)); // Mountain Fungus
-        MOBS.put(22238, new ChanceReward(70, 1)); // Mountain Werewolf Chief
-        MOBS.put(22241, new ChanceReward(80, 1)); // Colossus
-        MOBS.put(22244, new ChanceReward(90, 1)); // Crimson Spider
-        MOBS.put(22247, new ChanceReward(90, 1)); // Grotto Golem
-        MOBS.put(22250, new ChanceReward(90, 1)); // Grotto Leopard
-        MOBS.put(22252, new ChanceReward(95, 1)); // Grotto Grizzly
-        MOBS.put(20579, new ChanceReward(420, 2)); // Leto Lizardman Soldier
-        MOBS.put(20639, new ChanceReward(280, 2)); // Mirror
-        MOBS.put(20646, new ChanceReward(145, 2)); // Halingka
-        MOBS.put(20648, new ChanceReward(120, 2)); // Paliote
-        MOBS.put(20650, new ChanceReward(460, 2)); // Kranrot
-        MOBS.put(20651, new ChanceReward(260, 2)); // Gamlin
-        MOBS.put(20652, new ChanceReward(335, 2)); // Leogul
-        MOBS.put(20657, new ChanceReward(630, 2)); // Lesser Giant Mage
-        MOBS.put(20658, new ChanceReward(570, 2)); // Lesser Giant Elder
-        MOBS.put(20808, new ChanceReward(50, 2)); // Nos Lad
-        MOBS.put(20809, new ChanceReward(865, 2)); // Ghost of the Tower
-        MOBS.put(20832, new ChanceReward(700, 2)); // Zaken's Pikeman
-        MOBS.put(20979, new ChanceReward(980, 2)); // Elmoradan's Maid
-        MOBS.put(20991, new ChanceReward(665, 2)); // Swamp Tribe
-        MOBS.put(20994, new ChanceReward(590, 2)); // Garden Guard Leader
-        MOBS.put(21261, new ChanceReward(170, 2)); // Ol Mahum Transcender
-        MOBS.put(21263, new ChanceReward(795, 2)); // Ol Mahum Transcender
-        MOBS.put(21508, new ChanceReward(100, 2)); // Splinter Stakato
-        MOBS.put(21510, new ChanceReward(280, 2)); // Splinter Stakato Soldier
-        MOBS.put(21511, new ChanceReward(995, 2)); // Splinter Stakato Drone
-        MOBS.put(21512, new ChanceReward(995, 2)); // Splinter Stakato Drone
-        MOBS.put(21514, new ChanceReward(185, 2)); // Needle Stakato Worker
-        MOBS.put(21516, new ChanceReward(495, 2)); // Needle Stakato Drone
-        MOBS.put(21517, new ChanceReward(495, 2)); // Needle Stakato Drone
-        MOBS.put(21518, new ChanceReward(255, 2)); // Frenzy Stakato Soldier
-        MOBS.put(21636, new ChanceReward(950, 2)); // Veil Master
-        MOBS.put(20655, new ChanceReward(110, 3)); // Lesser Giant Shooter
-        MOBS.put(20656, new ChanceReward(150, 3)); // Lesser Giant Scout
-        MOBS.put(20772, new ChanceReward(105, 3)); // Barif's Pet
-        MOBS.put(20810, new ChanceReward(50, 3)); // Hallate's Seer
-        MOBS.put(20812, new ChanceReward(490, 3)); // Archer of Despair
-        MOBS.put(20814, new ChanceReward(775, 3)); // Blader of Despair
-        MOBS.put(20816, new ChanceReward(875, 3)); // Hallate's Royal Guard
-        MOBS.put(20819, new ChanceReward(280, 3)); // Archer of Abyss
-        MOBS.put(20955, new ChanceReward(670, 3)); // Ghostly Warrior
-        MOBS.put(20978, new ChanceReward(555, 3)); // Elmoradan's Archer Escort
-        MOBS.put(21058, new ChanceReward(355, 3)); // Beast Lord
-        MOBS.put(21060, new ChanceReward(45, 3)); // Beast Seer
-        MOBS.put(21075, new ChanceReward(110, 3)); // Slaughter Bathin
-        MOBS.put(21078, new ChanceReward(610, 3)); // Magus Valac
-        MOBS.put(21081, new ChanceReward(955, 3)); // Power Angel Amon
-        MOBS.put(21264, new ChanceReward(920, 3)); // Ol Mahum Transcender
-        MOBS.put(20815, new ChanceReward(205, 4)); // Hound Dog of Hallate
-        MOBS.put(20822, new ChanceReward(100, 4)); // Hallate's Maid
-        MOBS.put(20824, new ChanceReward(665, 4)); // Hallate's Commander
-        MOBS.put(20825, new ChanceReward(620, 4)); // Hallate's Inspector
-        MOBS.put(20983, new ChanceReward(205, 4)); // Binder
-        MOBS.put(21314, new ChanceReward(145, 4)); // Hot Springs Bandersnatchling
-        MOBS.put(21316, new ChanceReward(235, 4)); // Hot Springs Flava
-        MOBS.put(21318, new ChanceReward(280, 4)); // Hot Springs Antelope
-        MOBS.put(21320, new ChanceReward(355, 4)); // Hot Springs Yeti
-        MOBS.put(21322, new ChanceReward(430, 4)); // Hot Springs Bandersnatch
-        MOBS.put(21376, new ChanceReward(280, 4)); // Scarlet Stakato Worker
-        MOBS.put(21378, new ChanceReward(375, 4)); // Scarlet Stakato Noble
-        MOBS.put(21380, new ChanceReward(375, 4)); // Tepra Scarab
-        MOBS.put(21387, new ChanceReward(640, 4)); // Arimanes of Destruction
-        MOBS.put(21393, new ChanceReward(935, 4)); // Magma Drake
-        MOBS.put(21395, new ChanceReward(855, 4)); // Elder Lavasaurus
-        MOBS.put(21652, new ChanceReward(375, 4)); // Scarlet Stakato Noble
-        MOBS.put(21655, new ChanceReward(640, 4)); // Arimanes of Destruction
-        MOBS.put(21657, new ChanceReward(935, 4)); // Magma Drake
-        MOBS.put(20828, new ChanceReward(935, 5)); // Platinum Tribe Shaman
-        MOBS.put(21061, new ChanceReward(530, 5)); // Hallate's Guardian
-        MOBS.put(21069, new ChanceReward(825, 5)); // Platinum Guardian Prefect
-        MOBS.put(21382, new ChanceReward(125, 5)); // Mercenary of Destruction
-        MOBS.put(21384, new ChanceReward(400, 5)); // Necromancer of Destruction
-        MOBS.put(21390, new ChanceReward(750, 5)); // Ashuras of Destruction
-        MOBS.put(21654, new ChanceReward(400, 5)); // Necromancer of Destruction
-        MOBS.put(21656, new ChanceReward(750, 5)); // Ashuras of Destruction
-        MOBS.put(22634, new ChanceReward(280, 4)); // Scarlet Stakato Worker
-        MOBS.put(22636, new ChanceReward(375, 4)); // Scarlet Stakato Noble
-        MOBS.put(22638, new ChanceReward(375, 4)); // Tepra Scarab
-        MOBS.put(22640, new ChanceReward(125, 5)); // Mercenary of Destruction
-        MOBS.put(22644, new ChanceReward(640, 4)); // Arimanes of Destruction
-        MOBS.put(22646, new ChanceReward(750, 5)); // Ashuras of Destruction
-        MOBS.put(22649, new ChanceReward(935, 4)); // Magma Drake
-    }
+    // Monsters
+    private static final Map<Integer, Fluid> MONSTERS = Map.ofEntries(
+            Map.entry(20005, new Fluid(0.046, 1)), // Imp Elder
+            Map.entry(20013, new Fluid(0.101, 1)), // Dryad
+            Map.entry(20016, new Fluid(0.101, 1)), // Stone Golem
+            Map.entry(20017, new Fluid(0.116, 1)), // Vuku Orc Fighter
+            Map.entry(20030, new Fluid(0.106, 1)), // Langk Lizardman
+            Map.entry(20132, new Fluid(0.071, 1)), // Werewolf
+            Map.entry(20038, new Fluid(0.136, 1)), // Venomous Spider
+            Map.entry(20044, new Fluid(0.126, 1)), // Lirein Elder
+            Map.entry(20046, new Fluid(0.101, 1)), // Stink Zombie
+            Map.entry(20047, new Fluid(0.101, 1)), // Sukar Wererat Leader
+            Map.entry(20050, new Fluid(0.141, 1)), // Arachnid Predator
+            Map.entry(20058, new Fluid(0.141, 1)), // Ol Mahum Guard
+            Map.entry(20063, new Fluid(0.161, 1)), // Ol Mahum Shooter
+            Map.entry(20066, new Fluid(0.171, 1)), // Ol Mahum Captain
+            Map.entry(20070, new Fluid(0.181, 1)), // Lesser Basilisk
+            Map.entry(20074, new Fluid(0.196, 1)), // Androscorpio
+            Map.entry(20077, new Fluid(0.206, 1)), // Androscorpio Hunter
+            Map.entry(20078, new Fluid(0.206, 1)), // Whispering Wind
+            Map.entry(20079, new Fluid(0.206, 1)), // Ant
+            Map.entry(20080, new Fluid(0.221, 1)), // Ant Captain
+            Map.entry(20081, new Fluid(0.371, 1)), // Ant Overseer
+            Map.entry(20083, new Fluid(0.246, 1)), // Granite Golem
+            Map.entry(20084, new Fluid(0.256, 1)), // Ant Patrol
+            Map.entry(20085, new Fluid(0.266, 1)), // Puncher
+            Map.entry(20087, new Fluid(0.566, 1)), // Ant Soldier
+            Map.entry(20088, new Fluid(0.606, 1)), // Ant Warrior Captain
+            Map.entry(20089, new Fluid(0.251, 1)), // Noble Ant
+            Map.entry(20100, new Fluid(0.086, 1)), // Skeleton Archer
+            Map.entry(20103, new Fluid(0.111, 1)), // Giant Spider
+            Map.entry(20105, new Fluid(0.111, 1)), // Dark Horror
+            Map.entry(20115, new Fluid(0.191, 1)), // Undine Noble
+            Map.entry(20120, new Fluid(0.021, 1)), // Wolf
+            Map.entry(20131, new Fluid(0.046, 1)), // Orc Grunt
+            Map.entry(20135, new Fluid(0.361, 1)), // Alligator
+            Map.entry(20157, new Fluid(0.236, 1)), // Marsh Stakato
+            Map.entry(20162, new Fluid(0.196, 1)), // Ogre
+            Map.entry(20176, new Fluid(0.281, 1)), // Wyrm
+            Map.entry(20211, new Fluid(0.171, 1)), // Ol Mahum Captain
+            Map.entry(20225, new Fluid(0.161, 1)), // Giant Mist Leech
+            Map.entry(20227, new Fluid(0.181, 1)), // Horror Mist Ripper
+            Map.entry(20230, new Fluid(0.261, 1)), // Marsh Stakato Worker
+            Map.entry(20232, new Fluid(0.246, 1)), // Marsh Stakato Soldier
+            Map.entry(20234, new Fluid(0.291, 1)), // Marsh Stakato Drone
+            Map.entry(20241, new Fluid(0.701, 1)), // Hunter Gargoyle
+            Map.entry(20267, new Fluid(0.216, 1)), // Breka Orc
+            Map.entry(20268, new Fluid(0.296, 1)), // Breka Orc Archer
+            Map.entry(20269, new Fluid(0.256, 1)), // Breka Orc Shaman
+            Map.entry(20270, new Fluid(0.366, 1)), // Breka Orc Overlord
+            Map.entry(20271, new Fluid(0.296, 1)), // Breka Orc Warrior
+            Map.entry(20286, new Fluid(0.701, 1)), // Hunter Gargoyle
+            Map.entry(20308, new Fluid(0.111, 1)), // Hook Spider
+            Map.entry(20312, new Fluid(0.046, 1)), // Rakeclaw Imp Hunter
+            Map.entry(20317, new Fluid(0.021, 1)), // Black Wolf
+            Map.entry(20324, new Fluid(0.086, 1)), // Goblin Brigand Lieutenant
+            Map.entry(20333, new Fluid(0.101, 1)), // Greystone Golem
+            Map.entry(20341, new Fluid(0.101, 1)), // Undead Slave
+            Map.entry(20346, new Fluid(0.086, 1)), // Darkstone Golem
+            Map.entry(20349, new Fluid(0.851, 1)), // Cave Bat
+            Map.entry(20356, new Fluid(0.166, 1)), // Langk Lizardman Leader
+            Map.entry(20357, new Fluid(0.141, 1)), // Langk Lizardman Lieutenant
+            Map.entry(20363, new Fluid(0.071, 1)), // Maraku Werewolf
+            Map.entry(20368, new Fluid(0.086, 1)), // Grave Keeper
+            Map.entry(20371, new Fluid(0.101, 1)), // Mist Terror
+            Map.entry(20386, new Fluid(0.086, 1)), // Balor Orc Fighter
+            Map.entry(20389, new Fluid(0.091, 1)), // Boogle Ratman
+            Map.entry(20403, new Fluid(0.111, 1)), // Hunter Tarantula
+            Map.entry(20404, new Fluid(0.096, 1)), // Silent Horror
+            Map.entry(20433, new Fluid(0.101, 1)), // Festering Bat
+            Map.entry(20436, new Fluid(0.141, 1)), // Ol Mahum Supplier
+            Map.entry(20448, new Fluid(0.046, 1)), // Utuku Orc Grunt
+            Map.entry(20456, new Fluid(0.021, 1)), // Ashen Wolf
+            Map.entry(20463, new Fluid(0.086, 1)), // Dungeon Skeleton Archer
+            Map.entry(20470, new Fluid(0.046, 1)), // Kaboo Orc Grunt
+            Map.entry(20471, new Fluid(0.086, 1)), // Kaboo Orc Fighter
+            Map.entry(20475, new Fluid(0.021, 1)), // Kasha Wolf
+            Map.entry(20478, new Fluid(0.111, 1)), // Kasha Blade Spider
+            Map.entry(20487, new Fluid(0.091, 1)), // Kuruka Ratman
+            Map.entry(20511, new Fluid(0.101, 1)), // Pitchstone Golem
+            Map.entry(20525, new Fluid(0.021, 1)), // Gray Wolf
+            Map.entry(20528, new Fluid(0.101, 1)), // Goblin Lord
+            Map.entry(20536, new Fluid(0.016, 1)), // Elder Brown Keltir
+            Map.entry(20537, new Fluid(0.016, 1)), // Elder Red Keltir
+            Map.entry(20538, new Fluid(0.016, 1)), // Elder Prairie Keltir
+            Map.entry(20539, new Fluid(0.016, 1)), // Elder Longtail Keltir
+            Map.entry(20544, new Fluid(0.016, 1)), // Elder Keltir
+            Map.entry(20550, new Fluid(0.301, 1)), // Guardian Basilisk
+            Map.entry(20551, new Fluid(0.301, 1)), // Road Scavenger
+            Map.entry(20552, new Fluid(0.651, 1)), // Fettered Soul
+            Map.entry(20553, new Fluid(0.336, 1)), // Windsus
+            Map.entry(20554, new Fluid(0.391, 1)), // Grandis
+            Map.entry(20555, new Fluid(0.351, 1)), // Giant Fungus
+            Map.entry(20557, new Fluid(0.391, 1)), // Dire Wyrm
+            Map.entry(20559, new Fluid(0.421, 1)), // Rotting Golem
+            Map.entry(20560, new Fluid(0.441, 1)), // Trisalim Spider
+            Map.entry(20562, new Fluid(0.486, 1)), // Spore Zombie
+            Map.entry(20573, new Fluid(0.546, 1)), // Tarlk Basilisk
+            Map.entry(20575, new Fluid(0.646, 1)), // Oel Mahum Warrior
+            Map.entry(20630, new Fluid(0.351, 1)), // Taik Orc
+            Map.entry(20632, new Fluid(0.476, 1)), // Taik Orc Warrior
+            Map.entry(20634, new Fluid(0.961, 1)), // Taik Orc Captain
+            Map.entry(20636, new Fluid(0.496, 1)), // Forest of Mirrors Ghost
+            Map.entry(20638, new Fluid(0.541, 1)), // Forest of Mirrors Ghost
+            Map.entry(20641, new Fluid(0.681, 1)), // Harit Lizardman Grunt
+            Map.entry(20643, new Fluid(0.661, 1)), // Harit Lizardman Warrior
+            Map.entry(20644, new Fluid(0.646, 1)), // Harit Lizardman Shaman
+            Map.entry(20659, new Fluid(0.441, 1)), // Grave Wanderer
+            Map.entry(20661, new Fluid(0.576, 1)), // Hatar Ratman Thief
+            Map.entry(20663, new Fluid(0.526, 1)), // Hatar Hanishee
+            Map.entry(20665, new Fluid(0.681, 1)), // Taik Orc Supply
+            Map.entry(20667, new Fluid(0.731, 1)), // Farcran
+            Map.entry(20766, new Fluid(0.211, 1)), // Scout of the Plains
+            Map.entry(20781, new Fluid(0.271, 1)), // Delu Lizardman Shaman
+            Map.entry(20783, new Fluid(0.141, 1)), // Dread Wolf
+            Map.entry(20784, new Fluid(0.156, 1)), // Tasaba Lizardman
+            Map.entry(20786, new Fluid(0.171, 1)), // Lienrik
+            Map.entry(20788, new Fluid(0.326, 1)), // Rakul
+            Map.entry(20790, new Fluid(0.391, 1)), // Dailaon
+            Map.entry(20792, new Fluid(0.621, 1)), // Farhite
+            Map.entry(20794, new Fluid(0.636, 1)), // Blade Stakato
+            Map.entry(20796, new Fluid(0.641, 1)), // Blade Stakato Warrior
+            Map.entry(20798, new Fluid(0.851, 1)), // Water Giant
+            Map.entry(20800, new Fluid(0.741, 1)), // Eva's Seeker
+            Map.entry(20802, new Fluid(0.901, 1)), // Theeder Mage
+            Map.entry(20804, new Fluid(0.776, 1)), // Crokian Lad
+            Map.entry(20806, new Fluid(0.806, 1)), // Crokian Lad Warrior
+            Map.entry(20833, new Fluid(0.456, 1)), // Zaken's Archer
+            Map.entry(20834, new Fluid(0.681, 1)), // Mardian
+            Map.entry(20836, new Fluid(0.786, 1)), // Pirate Zombie
+            Map.entry(20837, new Fluid(0.836, 1)), // Tainted Ogre
+            Map.entry(20839, new Fluid(0.431, 1)), // Unpleasant Humming
+            Map.entry(20841, new Fluid(0.461, 1)), // Fiend Archer
+            Map.entry(20845, new Fluid(0.606, 1)), // Pirate Zombie Captain
+            Map.entry(20847, new Fluid(0.571, 1)), // Veil Master
+            Map.entry(20849, new Fluid(0.586, 1)), // Light Worm
+            Map.entry(20936, new Fluid(0.291, 1)), // Tanor Silenos
+            Map.entry(20937, new Fluid(0.316, 1)), // Tanor Silenos Grunt
+            Map.entry(20939, new Fluid(0.386, 1)), // Tanor Silenos Warrior
+            Map.entry(20940, new Fluid(0.501, 1)), // Tanor Silenos Shaman
+            Map.entry(20941, new Fluid(0.461, 1)), // Tanor Silenos Chieftain
+            Map.entry(20943, new Fluid(0.346, 1)), // Nightmare Keeper
+            Map.entry(20944, new Fluid(0.336, 1)), // Nightmare Lord
+            Map.entry(21100, new Fluid(0.126, 1)), // Langk Lizardman Sentinel
+            Map.entry(21101, new Fluid(0.156, 1)), // Langk Lizardman Shaman
+            Map.entry(21103, new Fluid(0.216, 1)), // Roughly Hewn Rock Golem
+            Map.entry(21105, new Fluid(0.311, 1)), // Delu Lizardman Special Agent
+            Map.entry(21107, new Fluid(0.601, 1)), // Delu Lizardman Commander
+            Map.entry(21117, new Fluid(0.121, 1)), // Kasha Imp
+            Map.entry(21023, new Fluid(0.171, 1)), // Sobbing Wind
+            Map.entry(21024, new Fluid(0.176, 1)), // Babbling Wind
+            Map.entry(21025, new Fluid(0.186, 1)), // Giggling Wind
+            Map.entry(21026, new Fluid(0.201, 1)), // Singing Wind
+            Map.entry(21034, new Fluid(0.196, 1)), // Ogre
+            Map.entry(21125, new Fluid(0.013, 1)), // Northern Trimden
+            Map.entry(21520, new Fluid(0.881, 1)), // Eye of Splendor
+            Map.entry(21526, new Fluid(0.971, 1)), // Wisdom of Splendor
+            Map.entry(21536, new Fluid(0.986, 1)), // Crown of Splendor
+            Map.entry(21602, new Fluid(0.556, 1)), // Zaken's Pikeman
+            Map.entry(21603, new Fluid(0.751, 1)), // Zaken's Pikeman
+            Map.entry(21605, new Fluid(0.621, 1)), // Zaken's Archer
+            Map.entry(21606, new Fluid(0.876, 1)), // Zaken's Archer
+            Map.entry(21611, new Fluid(0.591, 1)), // Unpleasant Humming
+            Map.entry(21612, new Fluid(0.836, 1)), // Unpleasant Humming
+            Map.entry(21617, new Fluid(0.616, 1)), // Fiend Archer
+            Map.entry(21618, new Fluid(0.876, 1)), // Fiend Archer
+            Map.entry(21635, new Fluid(0.776, 1)), // Veil Master
+            Map.entry(21638, new Fluid(0.166, 1)), // Dread Wolf
+            Map.entry(21639, new Fluid(0.186, 1)), // Tasaba Lizardman
+            Map.entry(21641, new Fluid(0.196, 1)), // Ogre
+            Map.entry(21644, new Fluid(0.171, 1)), // Lienrik
+            Map.entry(22231, new Fluid(0.011, 1)), // Dominant Grey Keltir
+            Map.entry(22233, new Fluid(0.021, 1)), // Dominant Black Wolf
+            Map.entry(22234, new Fluid(0.031, 1)), // Green Goblin
+            Map.entry(22235, new Fluid(0.036, 1)), // Mountain Werewolf
+            Map.entry(22237, new Fluid(0.056, 1)), // Mountain Fungus
+            Map.entry(22238, new Fluid(0.071, 1)), // Mountain Werewolf Chief
+            Map.entry(22241, new Fluid(0.081, 1)), // Colossus
+            Map.entry(22244, new Fluid(0.091, 1)), // Crimson Spider
+            Map.entry(22247, new Fluid(0.091, 1)), // Grotto Golem
+            Map.entry(22250, new Fluid(0.091, 1)), // Grotto Leopard
+            Map.entry(22252, new Fluid(0.096, 1)), // Grotto Grizzly
+            Map.entry(20579, new Fluid(0.421, 2)), // Leto Lizardman Soldier
+            Map.entry(20639, new Fluid(0.281, 2)), // Mirror
+            Map.entry(20646, new Fluid(0.146, 2)), // Halingka
+            Map.entry(20648, new Fluid(0.121, 2)), // Paliote
+            Map.entry(20650, new Fluid(0.461, 2)), // Kranrot
+            Map.entry(20651, new Fluid(0.261, 2)), // Gamlin
+            Map.entry(20652, new Fluid(0.336, 2)), // Leogul
+            Map.entry(20657, new Fluid(0.631, 2)), // Lesser Giant Mage
+            Map.entry(20658, new Fluid(0.571, 2)), // Lesser Giant Elder
+            Map.entry(20808, new Fluid(0.051, 2)), // Nos Lad
+            Map.entry(20809, new Fluid(0.866, 2)), // Ghost of the Tower
+            Map.entry(20832, new Fluid(0.701, 2)), // Zaken's Pikeman
+            Map.entry(20979, new Fluid(0.981, 2)), // Elmoradan's Maid
+            Map.entry(20991, new Fluid(0.666, 2)), // Swamp Tribe
+            Map.entry(20994, new Fluid(0.591, 2)), // Garden Guard Leader
+            Map.entry(21261, new Fluid(0.171, 2)), // Ol Mahum Transcender
+            Map.entry(21263, new Fluid(0.796, 2)), // Ol Mahum Transcender
+            Map.entry(21508, new Fluid(0.101, 2)), // Splinter Stakato
+            Map.entry(21510, new Fluid(0.281, 2)), // Splinter Stakato Soldier
+            Map.entry(21511, new Fluid(0.996, 2)), // Splinter Stakato Drone
+            Map.entry(21512, new Fluid(0.996, 2)), // Splinter Stakato Drone
+            Map.entry(21514, new Fluid(0.186, 2)), // Needle Stakato Worker
+            Map.entry(21516, new Fluid(0.496, 2)), // Needle Stakato Drone
+            Map.entry(21517, new Fluid(0.496, 2)), // Needle Stakato Drone
+            Map.entry(21518, new Fluid(0.256, 2)), // Frenzy Stakato Soldier
+            Map.entry(21636, new Fluid(0.951, 2)), // Veil Master
+            Map.entry(20655, new Fluid(0.111, 3)), // Lesser Giant Shooter
+            Map.entry(20656, new Fluid(0.151, 3)), // Lesser Giant Scout
+            Map.entry(20772, new Fluid(0.106, 3)), // Barif's Pet
+            Map.entry(20810, new Fluid(0.051, 3)), // Hallate's Seer
+            Map.entry(20812, new Fluid(0.491, 3)), // Archer of Despair
+            Map.entry(20814, new Fluid(0.776, 3)), // Blader of Despair
+            Map.entry(20816, new Fluid(0.876, 3)), // Hallate's Royal Guard
+            Map.entry(20819, new Fluid(0.281, 3)), // Archer of Abyss
+            Map.entry(20955, new Fluid(0.671, 3)), // Ghostly Warrior
+            Map.entry(20978, new Fluid(0.556, 3)), // Elmoradan's Archer Escort
+            Map.entry(21058, new Fluid(0.356, 3)), // Beast Lord
+            Map.entry(21060, new Fluid(0.046, 3)), // Beast Seer
+            Map.entry(21075, new Fluid(0.111, 3)), // Slaughter Bathin
+            Map.entry(21078, new Fluid(0.611, 3)), // Magus Valac
+            Map.entry(21081, new Fluid(0.956, 3)), // Power Angel Amon
+            Map.entry(21264, new Fluid(0.921, 3)), // Ol Mahum Transcender
+            Map.entry(20815, new Fluid(0.206, 4)), // Hound Dog of Hallate
+            Map.entry(20822, new Fluid(0.101, 4)), // Hallate's Maid
+            Map.entry(20824, new Fluid(0.666, 4)), // Hallate's Commander
+            Map.entry(20825, new Fluid(0.621, 4)), // Hallate's Inspector
+            Map.entry(20983, new Fluid(0.206, 4)), // Binder
+            Map.entry(21314, new Fluid(0.146, 4)), // Hot Springs Bandersnatchling
+            Map.entry(21316, new Fluid(0.236, 4)), // Hot Springs Flava
+            Map.entry(21318, new Fluid(0.281, 4)), // Hot Springs Antelope
+            Map.entry(21320, new Fluid(0.356, 4)), // Hot Springs Yeti
+            Map.entry(21322, new Fluid(0.431, 4)), // Hot Springs Bandersnatch
+            Map.entry(21376, new Fluid(0.281, 4)), // Scarlet Stakato Worker
+            Map.entry(21378, new Fluid(0.376, 4)), // Scarlet Stakato Noble
+            Map.entry(21380, new Fluid(0.376, 4)), // Tepra Scarab
+            Map.entry(21387, new Fluid(0.641, 4)), // Arimanes of Destruction
+            Map.entry(21393, new Fluid(0.936, 4)), // Magma Drake
+            Map.entry(21395, new Fluid(0.856, 4)), // Elder Lavasaurus
+            Map.entry(21652, new Fluid(0.376, 4)), // Scarlet Stakato Noble
+            Map.entry(21655, new Fluid(0.641, 4)), // Arimanes of Destruction
+            Map.entry(21657, new Fluid(0.936, 4)), // Magma Drake
+            Map.entry(20828, new Fluid(0.936, 5)), // Platinum Tribe Shaman
+            Map.entry(21061, new Fluid(0.531, 5)), // Hallate's Guardian
+            Map.entry(21069, new Fluid(0.826, 5)), // Platinum Guardian Prefect
+            Map.entry(21382, new Fluid(0.126, 5)), // Mercenary of Destruction
+            Map.entry(21384, new Fluid(0.401, 5)), // Necromancer of Destruction
+            Map.entry(21390, new Fluid(0.751, 5)), // Ashuras of Destruction
+            Map.entry(21654, new Fluid(0.401, 5)), // Necromancer of Destruction
+            Map.entry(21656, new Fluid(0.751, 5)), // Ashuras of Destruction
+            Map.entry(22634, new Fluid(0.281, 4)), // Scarlet Stakato Worker
+            Map.entry(22636, new Fluid(0.376, 4)), // Scarlet Stakato Noble
+            Map.entry(22638, new Fluid(0.376, 4)), // Tepra Scarab
+            Map.entry(22640, new Fluid(0.126, 5)), // Mercenary of Destruction
+            Map.entry(22644, new Fluid(0.641, 4)), // Arimanes of Destruction
+            Map.entry(22646, new Fluid(0.751, 5)), // Ashuras of Destruction
+            Map.entry(22649, new Fluid(0.936, 4))); // Magma Drake
 
-    private static final Map<Integer, ChanceReward> MOBS_SPECIAL = new HashMap<>(5);
+    /** They always leave the fluid; the chance is for one more. */
+    private static final Map<Integer, Fluid> GENEROUS_MONSTERS = Map.ofEntries(
+            Map.entry(20829, new Fluid(0.116, 6)), // Platinum Tribe Overlord
+            Map.entry(20859, new Fluid(0.891, 8)), // Guardian Angel
+            Map.entry(21066, new Fluid(0.006, 5)), // Platinum Guardian Shaman
+            Map.entry(21068, new Fluid(0.566, 11)), // Guardian Archangel
+            Map.entry(21071, new Fluid(0.401, 12))); // Seal Archangel
 
-    static {
-        MOBS_SPECIAL.put(20829, new ChanceReward(115, 6)); // Platinum Tribe Overlord
-        MOBS_SPECIAL.put(20859, new ChanceReward(890, 8)); // Guardian Angel
-        MOBS_SPECIAL.put(21066, new ChanceReward(5, 5)); // Platinum Guardian Shaman
-        MOBS_SPECIAL.put(21068, new ChanceReward(565, 11)); // Guardian Archangel
-        MOBS_SPECIAL.put(21071, new ChanceReward(400, 12)); // Seal Archangel
-    }
-
+    // Item
     private static final int SWEET_FLUID = 7586;
 
-    public Q00426_QuestForFishingShot() {
-        super(426);
-        addStartNpc(NPC);
-        addTalkId(NPC);
-        addKillId(MOBS.keySet());
-        registerQuestItems(SWEET_FLUID);
-    }
+    // Misc
+    private static final int LOTS_OF_THE_KILLER = 2;
+    private static final int NO_LIMIT = 0;
 
-    private static class ChanceReward {
-        final int chance;
-        final int reward;
+    /** The regions and what lives there; {@code 06.html} is the list of the regions. */
+    private static final String[] MONSTER_LISTS = {
+        "06.html",
+        "09.html",
+        "10.html",
+        "11.html",
+        "12.html",
+        "13.html",
+        "13a.html",
+        "14.html",
+        "15.html",
+        "16.html",
+        "17.html",
+        "18.html",
+        "19.html",
+        "20.html",
+        "21.html",
+        "21a.html",
+        "22.html",
+        "23.html",
+        "24.html",
+        "25.html",
+        "26.html",
+        "27.html",
+        "28.html",
+        "29.html",
+        "30.html",
+        "31.html",
+        "32.html",
+        "33.html",
+        "34.html",
+        "35a.html",
+        "36a.html",
+        "37.html",
+        "38.html",
+        "39.html",
+        "40.html",
+        "41.html",
+        "42.html",
+        "43.html",
+        "44.html",
+        "45.html",
+        "46.html",
+        "47.html",
+        "48.html",
+        "50.html",
+        "53.html",
+    };
 
-        ChanceReward(int chance, int reward) {
-            this.chance = chance;
-            this.reward = reward;
-        }
-    }
+    /** @param chance as a part of 1 */
+    @Builder(toBuilder = true)
+    private record Fluid(double chance, int count) {}
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        switch (event) {
-            case "QUEST_ACEPT": {
-                qs.startQuest();
-                return "03.htm";
-            }
-            case "1": {
-                return "06.html";
-            }
-            case "2": {
-                return "07.html";
-            }
-            case "3": {
-                qs.exitQuest(true);
-                return "08.html";
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-        if (qs != null) {
-            if (MOBS_SPECIAL.containsKey(npc.getId())) {
-                if (getRandom(1000) <= MOBS_SPECIAL.get(npc.getId()).chance) {
-                    rewardItems(qs.getPlayer(), SWEET_FLUID, MOBS_SPECIAL.get(npc.getId()).reward + 1);
-                } else {
-                    rewardItems(qs.getPlayer(), SWEET_FLUID, MOBS_SPECIAL.get(npc.getId()).reward);
-                }
-
-                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                if (getRandom(1000) <= MOBS.get(npc.getId()).chance) {
-                    rewardItems(qs.getPlayer(), SWEET_FLUID, MOBS.get(npc.getId()).reward);
-                    playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        }
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final String htmltext = getNoQuestMsg(player);
-        final QuestState qs = getQuestState(player, true);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 426).items(SWEET_FLUID);
 
-        switch (qs.getState()) {
-            case State.CREATED: {
-                return "01.htm";
-            }
-            case State.STARTED: {
-                if (!hasQuestItems(player, SWEET_FLUID)) {
-                    return "04.html";
-                }
-
-                return "05.html";
-            }
+        for (int npc : FISHING_GUILD_MEMBERS) {
+            quest.start(npc).offer("01.htm").accept("QUEST_ACEPT", click -> click.open("03.htm"));
+            quest.talk(npc)
+                    .atAnyStep()
+                    .run(talk -> talk.open(items.has(talk.player(), SWEET_FLUID) ? "05.html" : "04.html"));
+            quest.link(npc, "1").atAnyStep().run(click -> click.open("06.html"));
+            quest.link(npc, MONSTER_LISTS).atAnyStep().open();
+            quest.link(npc, "2").atAnyStep().run(click -> click.open("07.html"));
+            quest.link(npc, "3").atAnyStep().run(click -> {
+                click.progress().drop();
+                click.open("08.html");
+            });
         }
 
-        return htmltext;
+        MONSTERS.forEach((monster, fluid) -> quest.kill(monster)
+                .atAnyStep()
+                .byRandomMemberWithKillerLots(LOTS_OF_THE_KILLER)
+                .run(kill -> collect(kill, fluid.count(), fluid.chance())));
+        GENEROUS_MONSTERS.forEach((monster, fluid) -> quest.kill(monster)
+                .atAnyStep()
+                .byRandomMemberWithKillerLots(LOTS_OF_THE_KILLER)
+                .run(kill -> collectFromAGenerousMonster(kill, fluid)));
+    }
+
+    private void collect(QuestKill kill, int count, double chance) {
+        items.collect(kill.player(), kill.npc(), SWEET_FLUID, count, NO_LIMIT, chance);
+    }
+
+    private void collectFromAGenerousMonster(QuestKill kill, Fluid fluid) {
+        final int oneMore = ClockBridge.random().nextDouble() < fluid.chance() ? 1 : 0;
+        collect(kill, fluid.count() + oneMore, 1);
     }
 }

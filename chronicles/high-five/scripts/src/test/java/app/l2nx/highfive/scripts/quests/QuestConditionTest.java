@@ -31,7 +31,6 @@ import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_Make
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.scripts.quests.Q10275_ContainingTheAttributePower.Q10275_ContainingTheAttributePower;
-import app.l2nx.highfive.scripts.quests.Q10289_FadeToBlack.Q10289_FadeToBlack;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,19 +173,5 @@ class QuestConditionTest {
         WorldLoopExtension.runInPass(() -> quest.onKill(npc(27_380), player, false));
 
         assertThat(count(water)).isEqualTo(pieces);
-    }
-
-    @ParameterizedTest(name = "choice {0}: recipe {1}")
-    @CsvSource({"23, 15787", "24, 15788", "25, 15789"})
-    void fadeToBlack_shouldGiveTheRecipeOfTheChoice(String choice, int recipe) {
-        hold(15_527, 1);
-        progress.set("cond", 3);
-        quests.when(() -> Quest.rewardItems(any(), anyInt(), anyLong())).thenAnswer(_ -> null);
-        quests.when(() -> Quest.addExpAndSp(any(), anyLong(), anyInt())).thenAnswer(_ -> null);
-
-        final Quest quest = mock(Q10289_FadeToBlack.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> quest.onEvent(choice, null, player));
-
-        quests.verify(() -> Quest.rewardItems(player, recipe, 1));
     }
 }

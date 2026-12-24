@@ -19,21 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00411_PathOfTheAssassin;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Arrays;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Assassin (411)
  * @author ivantotov
  */
-public class Q00411_PathOfTheAssassin extends Quest {
+@RequiredArgsConstructor
+public final class Q00411_PathOfTheAssassin implements Script {
     // NPCs
     private static final int TRISKEL = 30416;
     private static final int GUARD_LEIKAN = 30382;
@@ -58,306 +62,183 @@ public class Q00411_PathOfTheAssassin extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int MOLARS = 10;
 
-    public Q00411_PathOfTheAssassin() {
-        super(411);
-        addStartNpc(TRISKEL);
-        addTalkId(TRISKEL, GUARD_LEIKAN, ARKENIA);
-        addKillId(MOONSTONE_BEAST, CALPICO);
-        registerQuestItems(
-                SHILENS_CALL,
-                ARKENIAS_LETTER,
-                LEIKANS_NOTE,
-                MOONSTONE_BEASTS_MOLAR,
-                SHILENS_TEARS,
-                ARKENIAS_RECOMMENDATION);
-    }
+    private static final int BRING_THE_LETTER = 2;
+    private static final int HUNT_THE_BEASTS = 3;
+    private static final int BRING_THE_MOLARS = 4;
+    private static final int KILL_CALPICO = 5;
+    private static final int BRING_THE_TEARS = 6;
+    private static final int RETURN = 7;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 411)
+                .items(
+                        SHILENS_CALL,
+                        ARKENIAS_LETTER,
+                        LEIKANS_NOTE,
+                        MOONSTONE_BEASTS_MOLAR,
+                        SHILENS_TEARS,
+                        ARKENIAS_RECOMMENDATION);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.DARK_FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, IRON_HEART)) {
-                            htmltext = "30416-04.htm";
-                        } else if (qs.isCreated()) {
-                            qs.startQuest();
-                            giveItems(player, SHILENS_CALL, 1);
-                            htmltext = "30416-05.htm";
-                        }
-                    } else {
-                        htmltext = "30416-03.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.ASSASSIN) {
-                    htmltext = "30416-02a.htm";
-                } else {
-                    htmltext = "30416-02.htm";
-                }
-                break;
-            }
-            case "30382-02.html":
-            case "30382-04.html": {
-                htmltext = event;
-                break;
-            }
-            case "30382-03.html": {
-                if (hasQuestItems(player, ARKENIAS_LETTER)) {
-                    takeItems(player, ARKENIAS_LETTER, 1);
-                    giveItems(player, LEIKANS_NOTE, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30419-02.html":
-            case "30419-03.html":
-            case "30419-04.html":
-            case "30419-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "30419-05.html": {
-                if (hasQuestItems(player, SHILENS_CALL)) {
-                    takeItems(player, SHILENS_CALL, 1);
-                    giveItems(player, ARKENIAS_LETTER, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(TRISKEL)
+                .offer(player -> items.has(player, IRON_HEART) ? "30416-04.htm" : "30416-01.htm")
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.ASSASSIN, "30416-02a.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.DARK_FIGHTER, "30416-02.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30416-03.htm")
+                .requires(click -> !items.has(click.player(), IRON_HEART), "30416-04.htm")
+                .accept("ACCEPT", this::begin);
+        // At any step: the items tell how far the player is.
+        quest.talk(TRISKEL).atAnyStep().run(this::talkToTriskel);
+        quest.talk(GUARD_LEIKAN).atAnyStep().run(this::talkToLeikan);
+        quest.talk(ARKENIA).atAnyStep().run(this::talkToArkenia);
 
-        return htmltext;
+        quest.link(GUARD_LEIKAN, "30382-02.html", "30382-04.html").atAnyStep().open();
+        quest.link(GUARD_LEIKAN, "30382-03.html").atAnyStep().run(this::takeTheNote);
+        quest.link(ARKENIA, "30419-02.html", "30419-03.html", "30419-04.html", "30419-06.html")
+                .atAnyStep()
+                .open();
+        quest.link(ARKENIA, "30419-05.html").atAnyStep().run(this::takeTheLetter);
+
+        quest.kill(MOONSTONE_BEAST).atAnyStep().byKiller().run(this::collectAMolar);
+        quest.kill(CALPICO).atStep(KILL_CALPICO, BRING_THE_TEARS).byKiller().run(this::takeTheTears);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case MOONSTONE_BEAST: {
-                    if (hasQuestItems(killer, LEIKANS_NOTE)
-                            && (getQuestItemsCount(killer, MOONSTONE_BEASTS_MOLAR) < 10)) {
-                        collectItems(killer, MOONSTONE_BEASTS_MOLAR, 1);
-                        if (getQuestItemsCount(killer, MOONSTONE_BEASTS_MOLAR) >= 10) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case CALPICO: {
-                    if (!hasQuestItems(killer, SHILENS_TEARS)) {
-                        giveItems(killer, SHILENS_TEARS, 1);
-                        qs.setCond(6, true);
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        items.give(click.player(), SHILENS_CALL, 1);
+        click.open("30416-05.htm");
+    }
+
+    private void takeTheNote(QuestClick click) {
+        if (items.take(click.player(), ARKENIAS_LETTER, 1)) {
+            items.give(click.player(), LEIKANS_NOTE, 1);
+            click.progress().advanceTo(HUNT_THE_BEASTS);
+            click.open("30382-03.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == TRISKEL) {
-                if (!hasQuestItems(player, IRON_HEART)) {
-                    htmltext = "30416-01.htm";
-                } else {
-                    htmltext = "30416-04.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case TRISKEL: {
-                    if (!hasAtLeastOneQuestItem(player, ARKENIAS_LETTER, LEIKANS_NOTE, SHILENS_TEARS, IRON_HEART)
-                            && hasQuestItems(player, ARKENIAS_RECOMMENDATION)) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, IRON_HEART, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 35830);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 35830);
-                        } else {
-                            addExpAndSp(player, 591724, 42528);
-                        }
-
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30416-06.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    LEIKANS_NOTE,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, ARKENIAS_LETTER)) {
-                        htmltext = "30416-07.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, LEIKANS_NOTE)) {
-                        htmltext = "30416-08.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                            player,
-                            ARKENIAS_LETTER,
-                            LEIKANS_NOTE,
-                            SHILENS_TEARS,
-                            ARKENIAS_RECOMMENDATION,
-                            IRON_HEART,
-                            SHILENS_CALL)) {
-                        htmltext = "30416-09.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    LEIKANS_NOTE,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, SHILENS_TEARS)) {
-                        htmltext = "30416-10.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    LEIKANS_NOTE,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART)
-                            && hasQuestItems(player, SHILENS_CALL)) {
-                        htmltext = "30416-11.html";
-                    }
-                    break;
-                }
-                case GUARD_LEIKAN: {
-                    if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    LEIKANS_NOTE,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL,
-                                    MOONSTONE_BEASTS_MOLAR)
-                            && hasQuestItems(player, ARKENIAS_LETTER)) {
-                        htmltext = "30382-01.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL,
-                                    MOONSTONE_BEASTS_MOLAR)
-                            && hasQuestItems(player, LEIKANS_NOTE)) {
-                        htmltext = "30382-05.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, LEIKANS_NOTE)) {
-                        if (hasQuestItems(player, MOONSTONE_BEASTS_MOLAR)
-                                && (getQuestItemsCount(player, MOONSTONE_BEASTS_MOLAR) < 10)) {
-                            htmltext = "30382-06.html";
-                        } else {
-                            takeItems(player, LEIKANS_NOTE, 1);
-                            takeItems(player, MOONSTONE_BEASTS_MOLAR, -1);
-                            qs.setCond(5, true);
-                            htmltext = "30382-07.html";
-                        }
-                    } else if (hasQuestItems(player, SHILENS_TEARS)) {
-                        htmltext = "30382-08.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                            player,
-                            ARKENIAS_LETTER,
-                            LEIKANS_NOTE,
-                            SHILENS_TEARS,
-                            ARKENIAS_RECOMMENDATION,
-                            IRON_HEART,
-                            SHILENS_CALL,
-                            MOONSTONE_BEASTS_MOLAR)) {
-                        htmltext = "30382-09.html";
-                    }
-                    break;
-                }
-                case ARKENIA: {
-                    if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    LEIKANS_NOTE,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART)
-                            && hasQuestItems(player, SHILENS_CALL)) {
-                        htmltext = "30419-01.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    LEIKANS_NOTE,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, ARKENIAS_LETTER)) {
-                        htmltext = "30419-07.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    LEIKANS_NOTE,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, SHILENS_TEARS)) {
-                        takeItems(player, SHILENS_TEARS, 1);
-                        giveItems(player, ARKENIAS_RECOMMENDATION, 1);
-                        qs.setCond(7, true);
-                        htmltext = "30419-08.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player, ARKENIAS_LETTER, LEIKANS_NOTE, SHILENS_TEARS, IRON_HEART, SHILENS_CALL)
-                            && hasQuestItems(player, ARKENIAS_RECOMMENDATION)) {
-                        htmltext = "30419-09.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    ARKENIAS_LETTER,
-                                    SHILENS_TEARS,
-                                    ARKENIAS_RECOMMENDATION,
-                                    IRON_HEART,
-                                    SHILENS_CALL)
-                            && hasQuestItems(player, LEIKANS_NOTE)) {
-                        htmltext = "30419-10.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                            player,
-                            ARKENIAS_LETTER,
-                            LEIKANS_NOTE,
-                            SHILENS_TEARS,
-                            ARKENIAS_RECOMMENDATION,
-                            IRON_HEART,
-                            SHILENS_CALL)) {
-                        htmltext = "30419-11.html";
-                    }
-                    break;
-                }
-            }
+    private void takeTheLetter(QuestClick click) {
+        if (items.take(click.player(), SHILENS_CALL, 1)) {
+            items.give(click.player(), ARKENIAS_LETTER, 1);
+            click.progress().advanceTo(BRING_THE_LETTER);
+            click.open("30419-05.html");
         }
+    }
 
-        return htmltext;
+    private void talkToTriskel(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasAny(player, ARKENIAS_LETTER, LEIKANS_NOTE, SHILENS_TEARS, IRON_HEART)
+                && items.has(player, ARKENIAS_RECOMMENDATION)) {
+            reward(talk);
+        } else if (hasOnly(player, ARKENIAS_LETTER)) {
+            talk.open("30416-07.html");
+        } else if (hasOnly(player, LEIKANS_NOTE)) {
+            talk.open("30416-08.html");
+        } else if (hasOnly(player, 0)) {
+            talk.open("30416-09.html");
+        } else if (hasOnly(player, SHILENS_TEARS)) {
+            talk.open("30416-10.html");
+        } else if (hasOnly(player, SHILENS_CALL)) {
+            talk.open("30416-11.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 163800);
+        items.give(player, IRON_HEART, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320534, 35830);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456128, 35830);
+        } else {
+            quests.rewardExperience(player, 591724, 42528);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30416-06.html");
+    }
+
+    private void talkToLeikan(QuestTalk talk) {
+        final Player player = talk.player();
+        final boolean noMolars = !items.has(player, MOONSTONE_BEASTS_MOLAR);
+        if (noMolars && hasOnly(player, ARKENIAS_LETTER)) {
+            talk.open("30382-01.html");
+        } else if (noMolars && hasOnly(player, LEIKANS_NOTE)) {
+            talk.open("30382-05.html");
+        } else if (hasOnly(player, LEIKANS_NOTE)) {
+            if (items.count(player, MOONSTONE_BEASTS_MOLAR) < MOLARS) {
+                talk.open("30382-06.html");
+            } else {
+                items.take(player, LEIKANS_NOTE, 1);
+                items.takeAll(player, MOONSTONE_BEASTS_MOLAR);
+                talk.progress().advanceTo(KILL_CALPICO);
+                talk.open("30382-07.html");
+            }
+        } else if (items.has(player, SHILENS_TEARS)) {
+            talk.open("30382-08.html");
+        } else if (noMolars && hasOnly(player, 0)) {
+            talk.open("30382-09.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void talkToArkenia(QuestTalk talk) {
+        final Player player = talk.player();
+        if (hasOnly(player, SHILENS_CALL)) {
+            talk.open("30419-01.html");
+        } else if (hasOnly(player, ARKENIAS_LETTER)) {
+            talk.open("30419-07.html");
+        } else if (hasOnly(player, SHILENS_TEARS)) {
+            items.take(player, SHILENS_TEARS, 1);
+            items.give(player, ARKENIAS_RECOMMENDATION, 1);
+            talk.progress().advanceTo(RETURN);
+            talk.open("30419-08.html");
+        } else if (hasOnly(player, ARKENIAS_RECOMMENDATION)) {
+            talk.open("30419-09.html");
+        } else if (hasOnly(player, LEIKANS_NOTE)) {
+            talk.open("30419-10.html");
+        } else if (hasOnly(player, 0)) {
+            talk.open("30419-11.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void collectAMolar(QuestKill kill) {
+        if (items.has(kill.player(), LEIKANS_NOTE)
+                && items.collect(kill.player(), kill.npc(), MOONSTONE_BEASTS_MOLAR, 1, MOLARS)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_MOLARS);
+        }
+    }
+
+    private void takeTheTears(QuestKill kill) {
+        if (!items.has(kill.player(), SHILENS_TEARS)) {
+            items.give(kill.player(), SHILENS_TEARS, 1);
+            kill.progress().advanceTo(BRING_THE_TEARS);
+        }
+    }
+
+    /**
+     * Whether of the things that mark how far the player is they hold this one and no other.
+     *
+     * @param itemId 0 for whether they hold none of them
+     */
+    private boolean hasOnly(Player player, int itemId) {
+        return Arrays.stream(new int[] {
+                    SHILENS_CALL, ARKENIAS_LETTER, LEIKANS_NOTE, SHILENS_TEARS, ARKENIAS_RECOMMENDATION, IRON_HEART
+                })
+                .allMatch(mark -> items.has(player, mark) == (mark == itemId));
+    }
+
+    private boolean hasAny(Player player, int... itemIds) {
+        return Arrays.stream(itemIds).anyMatch(itemId -> items.has(player, itemId));
     }
 }

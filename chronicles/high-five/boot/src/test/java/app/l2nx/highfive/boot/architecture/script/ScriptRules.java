@@ -204,7 +204,6 @@ final class ScriptRules {
     static final Set<String> QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL = Set.of(
             // The chance of a drop, for a member already chosen or for each of them.
             "Q00246_PossessorOfAPreciousSoul3.onKill",
-            "Q00372_LegacyOfInsolence.onKill",
             // The data of the monster say whose crystal grows.
             "Q00350_EnhanceYourWeapon.levelSoulCrystals",
             // The reward of who talks to the NPC.

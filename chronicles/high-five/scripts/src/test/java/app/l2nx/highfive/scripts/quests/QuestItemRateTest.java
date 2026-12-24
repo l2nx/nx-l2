@@ -30,14 +30,12 @@ import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
-import app.l2nx.highfive.scripts.quests.Q00216_TrialOfTheGuildsman.Q00216_TrialOfTheGuildsman;
 import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
 import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste.Q00330_AdeptOfTaste;
 import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathOfTheElvenKnight;
-import app.l2nx.highfive.scripts.quests.Q00413_PathOfTheShillienOracle.Q00413_PathOfTheShillienOracle;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
@@ -55,7 +53,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -79,14 +76,8 @@ class QuestItemRateTest {
     private static final int TORN_MAP_PIECE = 2801;
     private static final int SOLTS_MAP = 2803;
     private static final int ROAD_SCAVENGER = 20551;
-    private static final int SIDRAS_LETTER = 1262;
-    private static final int BLANK_SHEET = 1263;
-    private static final int BLOODY_RUNE = 1264;
-    private static final int DARK_SUCCUBUS = 20776;
     private static final int JONAS = 30469;
     private static final List<Integer> COOKS_LIST_AND_FIVE_INGREDIENTS = List.of(1420, 1424, 1429, 1433, 1437, 1441);
-    private static final int ALLTRANS_INSTRUCTIONS = 3122;
-    private static final int NORMANS_LIST = 3129;
     private static final int SPIRIT_NET = 1627;
     private static final int BOUND_DURKA_SPIRIT = 1628;
     private static final int DURKA_PARASITE = 1629;
@@ -170,22 +161,6 @@ class QuestItemRateTest {
 
         assertThat(step).isEqualTo(12);
         assertThat(count(LEATHER_POUCH_4TH_FULL)).as("full pouches").isEqualTo(1);
-    }
-
-    /** Each sheet a talk gives makes one kill count. */
-    @ParameterizedTest
-    @ValueSource(ints = {1, 3, 5})
-    void pathOfTheShillienOracle_shouldGetFiveSheets_andGoOnWithTheLast(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(SIDRAS_LETTER, BLANK_SHEET, BLOODY_RUNE);
-        hold(SIDRAS_LETTER);
-        final Quest quest = mock(Q00413_PathOfTheShillienOracle.class, CALLS_REAL_METHODS);
-
-        WorldLoopExtension.callInPass(() -> quest.onEvent("30377-02.html", mock(Npc.class), player));
-        assertThat(count(BLANK_SHEET)).isEqualTo(5);
-
-        assertThat(killUntil(quest, DARK_SUCCUBUS, 3, 5)).isEqualTo(5);
-        assertThat(count(BLOODY_RUNE)).isEqualTo(5L * multiplier);
     }
 
     /** The cook counts the dishes, and he has given one. */
@@ -347,24 +322,6 @@ class QuestItemRateTest {
         }
 
         assertThat(step).isEqualTo(hunt.nextStep());
-    }
-
-    /** The step goes on in a talk: the kill tells by its sound that one kind is complete. */
-    @ParameterizedTest
-    @CsvSource({"20083, 3131", "20168, 3133", "20201, 3130", "20202, 3132"})
-    void trialOfTheGuildsman_shouldTellOnce_thatOneKindIsComplete(int monster, int material) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
-        questItems(ALLTRANS_INSTRUCTIONS, NORMANS_LIST, material);
-        hold(ALLTRANS_INSTRUCTIONS);
-        hold(NORMANS_LIST);
-        final Quest quest = mock(Q00216_TrialOfTheGuildsman.class, CALLS_REAL_METHODS);
-
-        for (int kill = 0; kill < 14; kill++) {
-            kill(quest, monster);
-        }
-
-        assertThat(count(material)).isGreaterThanOrEqualTo(70);
-        verify(player).tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
     }
 
     /** The spirit takes them all when it comes. */

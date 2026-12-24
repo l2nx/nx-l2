@@ -6,14 +6,12 @@ package app.l2nx.highfive.scripts.quests;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -36,7 +34,6 @@ import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_C
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
-import app.l2nx.highfive.scripts.quests.Q10289_FadeToBlack.Q10289_FadeToBlack;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
@@ -48,7 +45,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
 /**
@@ -69,11 +65,8 @@ class ChosenPartyMemberTest {
     private static final int TOMLAN_KAMOS = 18554;
     private static final int TISSUE_TK = 13830;
     private static final int HEKATON_PRIME = 25687;
-    private static final int ANAYS = 25701;
     private static final int RAID_OF_A_CASTLE = 25563;
     private static final int FRAGMENT = 9798;
-    private static final int MARK_OF_SPLENDOR = 15527;
-    private static final int MARK_OF_DARKNESS = 15528;
 
     private final Player killer = mock(Player.class);
     private final Player member = mock(Player.class);
@@ -183,51 +176,6 @@ class ChosenPartyMemberTest {
 
         verify(ofTheKiller).setCond(2, true);
         verify(progress, times(isThere ? 1 : 0)).setCond(2, true);
-    }
-
-    @ParameterizedTest(name = "the member at {0}, in instance {1}: {2}")
-    @CsvSource({"0, 0, true", "50000, 0, false", "0, 7, false"})
-    void onKill_shouldGiveAMarkToTheMemberWhoIsThere_whenAnaysFalls(int x, int instanceId, boolean isThere) {
-        when(progress.isCond(1)).thenReturn(true);
-        progressOfTheKiller();
-        when(member.getX()).thenReturn(x);
-        when(member.getInstanceId()).thenReturn(instanceId);
-
-        statics.when(() -> Quest.getRandomEntry(ArgumentMatchers.<List<?>>any()))
-                .thenAnswer(call -> call.<List<?>>getArgument(0).getFirst());
-
-        kill(mock(Q10289_FadeToBlack.class, CALLS_REAL_METHODS), ANAYS);
-
-        statics.verify(() -> Quest.giveItems(killer, MARK_OF_SPLENDOR, 1));
-        statics.verify(() -> Quest.giveItems(member, MARK_OF_DARKNESS, 1), times(isThere ? 1 : 0));
-    }
-
-    /** As often as it is drawn: never the one far away, who would take the good mark along. */
-    @Test
-    void onKill_shouldGiveTheGoodMarkToOneOfThoseWhoAreThere_whenAnaysFalls() {
-        when(progress.isCond(1)).thenReturn(true);
-        progressOfTheKiller();
-        final Player farAway = mock(Player.class);
-        final QuestState ofTheFarAway = mock(QuestState.class);
-        when(ofTheFarAway.isCond(1)).thenReturn(true);
-        when(farAway.getQuestState(anyString())).thenReturn(ofTheFarAway);
-        when(farAway.getX()).thenReturn(50_000);
-        when(party.getMemberCount()).thenReturn(3);
-        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(farAway, killer, member)))
-                .when(party)
-                .collectMembers(any());
-        statics.when(() -> Quest.getRandomEntry(ArgumentMatchers.<List<?>>any()))
-                .thenCallRealMethod();
-        final int kills = 50;
-
-        for (int i = 0; i < kills; i++) {
-            kill(mock(Q10289_FadeToBlack.class, CALLS_REAL_METHODS), ANAYS);
-        }
-
-        statics.verify(() -> Quest.giveItems(any(Player.class), eq(MARK_OF_SPLENDOR), eq(1L)), times(kills));
-        statics.verify(() -> Quest.giveItems(killer, MARK_OF_SPLENDOR, 1), atLeastOnce());
-        statics.verify(() -> Quest.giveItems(member, MARK_OF_SPLENDOR, 1), atLeastOnce());
-        verify(ofTheFarAway, never()).setCond(anyInt(), anyBoolean());
     }
 
     @ParameterizedTest(name = "in a party {0}, on the quest {1}")

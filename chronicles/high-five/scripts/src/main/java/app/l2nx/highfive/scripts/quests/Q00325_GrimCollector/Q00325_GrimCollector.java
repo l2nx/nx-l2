@@ -19,24 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00325_GrimCollector;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Grim Collector (325)
  * @author ivantotov
  */
-public class Q00325_GrimCollector extends Quest {
+@RequiredArgsConstructor
+public final class Q00325_GrimCollector implements Script {
     // NPCs
     private static final int GUARD_CURTIZ = 30336;
     private static final int VARSAK = 30342;
@@ -54,179 +59,80 @@ public class Q00325_GrimCollector extends Quest {
     private static final int THIGH_BONE = 1357;
     private static final int COMPLETE_SKELETON = 1358;
 
+    // Rewards
+    private static final Map<Integer, Integer> PRICES = Map.of(
+            ZOMBIE_HEAD, 30,
+            ZOMBIE_HEART, 20,
+            ZOMBIE_LIVER, 20,
+            SKULL, 100,
+            RIB_BONE, 40,
+            SPINE, 14,
+            ARM_BONE, 14,
+            THIGH_BONE, 14,
+            COMPLETE_SKELETON, 341);
+    private static final int BONUS_FOR_SKELETONS = 543;
+    private static final int MANY_PIECES = 10;
+    private static final int BONUS_FOR_MANY_PIECES = 1629;
+
     // Misc
     private static final int MIN_LEVEL = 15;
+    private static final int NO_LIMIT = 0;
+    private static final double CHANCE_TO_ASSEMBLE = 0.8;
+    private static final List<ItemHolder> BONES = Stream.of(SPINE, ARM_BONE, SKULL, RIB_BONE, THIGH_BONE)
+            .map(bone -> Items.item(bone, 1))
+            .toList();
 
     // Monsters
-    private static final Map<Integer, List<ItemChanceHolder>> MONSTER_DROPS = new HashMap<>();
+    private static final Map<Integer, List<Drop>> DROPS = Map.of(
+            20026, // Ruin Zombie
+            List.of(new Drop(ZOMBIE_HEAD, 0.30), new Drop(ZOMBIE_HEART, 0.20), new Drop(ZOMBIE_LIVER, 0.25)),
+            20029, // Ruin Zombie Leader
+            List.of(new Drop(ZOMBIE_HEAD, 0.30), new Drop(ZOMBIE_HEART, 0.22), new Drop(ZOMBIE_LIVER, 0.23)),
+            20035, // Skeleton Tracker
+            List.of(new Drop(SKULL, 0.05), new Drop(RIB_BONE, 0.10), new Drop(SPINE, 0.14), new Drop(THIGH_BONE, 0.50)),
+            20042, // Skeleton Tracker Leader
+            List.of(
+                    new Drop(SKULL, 0.06),
+                    new Drop(RIB_BONE, 0.13),
+                    new Drop(ARM_BONE, 0.50),
+                    new Drop(THIGH_BONE, 0.17)),
+            20045, // Skeleton Scout
+            List.of(new Drop(SKULL, 0.09), new Drop(SPINE, 0.50), new Drop(ARM_BONE, 0.18), new Drop(THIGH_BONE, 0.20)),
+            20051, // Skeleton Bowman
+            List.of(new Drop(SKULL, 0.09), new Drop(RIB_BONE, 0.50), new Drop(SPINE, 0.20), new Drop(ARM_BONE, 0.21)),
+            20457, // Zombie Soldier
+            List.of(new Drop(ZOMBIE_HEAD, 0.40), new Drop(ZOMBIE_HEART, 0.20), new Drop(ZOMBIE_LIVER, 0.20)),
+            20458, // Zombie Warrior
+            List.of(new Drop(ZOMBIE_HEAD, 0.40), new Drop(ZOMBIE_HEART, 0.30), new Drop(ZOMBIE_LIVER, 0.30)),
+            20514, // Shield Skeleton
+            List.of(
+                    new Drop(SKULL, 0.06),
+                    new Drop(RIB_BONE, 0.15),
+                    new Drop(SPINE, 0.09),
+                    new Drop(ARM_BONE, 0.01),
+                    new Drop(THIGH_BONE, 0.33)),
+            20515, // Skeleton Infantryman
+            List.of(
+                    new Drop(SKULL, 0.05),
+                    new Drop(RIB_BONE, 0.15),
+                    new Drop(SPINE, 0.11),
+                    new Drop(ARM_BONE, 0.02),
+                    new Drop(THIGH_BONE, 0.36)));
 
-    static {
-        MONSTER_DROPS.put(
-                20026,
-                Arrays.asList(
-                        new ItemChanceHolder(ZOMBIE_HEAD, 30),
-                        new ItemChanceHolder(ZOMBIE_HEART, 50),
-                        new ItemChanceHolder(ZOMBIE_LIVER, 75)));
-        MONSTER_DROPS.put(
-                20029,
-                Arrays.asList(
-                        new ItemChanceHolder(ZOMBIE_HEAD, 30),
-                        new ItemChanceHolder(ZOMBIE_HEART, 52),
-                        new ItemChanceHolder(ZOMBIE_LIVER, 75)));
-        MONSTER_DROPS.put(
-                20035,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 5),
-                        new ItemChanceHolder(RIB_BONE, 15),
-                        new ItemChanceHolder(SPINE, 29),
-                        new ItemChanceHolder(THIGH_BONE, 79)));
-        MONSTER_DROPS.put(
-                20042,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 6),
-                        new ItemChanceHolder(RIB_BONE, 19),
-                        new ItemChanceHolder(ARM_BONE, 69),
-                        new ItemChanceHolder(THIGH_BONE, 86)));
-        MONSTER_DROPS.put(
-                20045,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 9),
-                        new ItemChanceHolder(SPINE, 59),
-                        new ItemChanceHolder(ARM_BONE, 77),
-                        new ItemChanceHolder(THIGH_BONE, 97)));
-        MONSTER_DROPS.put(
-                20051,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 9),
-                        new ItemChanceHolder(RIB_BONE, 59),
-                        new ItemChanceHolder(SPINE, 79),
-                        new ItemChanceHolder(ARM_BONE, 100)));
-        MONSTER_DROPS.put(
-                20457,
-                Arrays.asList(
-                        new ItemChanceHolder(ZOMBIE_HEAD, 40),
-                        new ItemChanceHolder(ZOMBIE_HEART, 60),
-                        new ItemChanceHolder(ZOMBIE_LIVER, 80)));
-        MONSTER_DROPS.put(
-                20458,
-                Arrays.asList(
-                        new ItemChanceHolder(ZOMBIE_HEAD, 40),
-                        new ItemChanceHolder(ZOMBIE_HEART, 70),
-                        new ItemChanceHolder(ZOMBIE_LIVER, 100)));
-        MONSTER_DROPS.put(
-                20514,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 6),
-                        new ItemChanceHolder(RIB_BONE, 21),
-                        new ItemChanceHolder(SPINE, 30),
-                        new ItemChanceHolder(ARM_BONE, 31),
-                        new ItemChanceHolder(THIGH_BONE, 64)));
-        MONSTER_DROPS.put(
-                20515,
-                Arrays.asList(
-                        new ItemChanceHolder(SKULL, 5),
-                        new ItemChanceHolder(RIB_BONE, 20),
-                        new ItemChanceHolder(SPINE, 31),
-                        new ItemChanceHolder(ARM_BONE, 33),
-                        new ItemChanceHolder(THIGH_BONE, 69)));
-    }
+    private static final int COLLECT = 1;
 
-    public Q00325_GrimCollector() {
-        super(325);
-        addStartNpc(GUARD_CURTIZ);
-        addTalkId(GUARD_CURTIZ, VARSAK, SAMED);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(
-                ANATOMY_DIAGRAM,
-                ZOMBIE_HEAD,
-                ZOMBIE_HEART,
-                ZOMBIE_LIVER,
-                SKULL,
-                RIB_BONE,
-                SPINE,
-                ARM_BONE,
-                THIGH_BONE,
-                COMPLETE_SKELETON);
-    }
+    private final Quests quests;
+    private final Items items;
+
+    /** @param chance of this piece from one kill, which gives at most one of the list, as a part of 1 */
+    @Builder(toBuilder = true)
+    private record Drop(int item, double chance) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30336-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "assembleSkeleton": {
-                if (!hasQuestItems(player, SPINE, ARM_BONE, SKULL, RIB_BONE, THIGH_BONE)) {
-                    htmltext = "30342-02.html";
-                } else {
-                    takeItems(player, 1, SPINE, ARM_BONE, SKULL, RIB_BONE, THIGH_BONE);
-                    if (getRandom(5) < 4) {
-                        giveItems(player, COMPLETE_SKELETON, 1);
-                        htmltext = "30342-03.html";
-                    } else {
-                        htmltext = "30342-04.html";
-                    }
-                }
-                break;
-            }
-            case "30434-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30434-03.html": {
-                if (!qs.isStarted() || hasQuestItems(player, ANATOMY_DIAGRAM)) {
-                    return null;
-                }
-
-                giveItems(player, ANATOMY_DIAGRAM, 1);
-                htmltext = event;
-                break;
-            }
-            case "30434-06.html":
-            case "30434-07.html": {
-                final long head = getQuestItemsCount(player, ZOMBIE_HEAD);
-                final long heart = getQuestItemsCount(player, ZOMBIE_HEART);
-                final long liver = getQuestItemsCount(player, ZOMBIE_LIVER);
-                final long skull = getQuestItemsCount(player, SKULL);
-                final long rib = getQuestItemsCount(player, RIB_BONE);
-                final long spine = getQuestItemsCount(player, SPINE);
-                final long arm = getQuestItemsCount(player, ARM_BONE);
-                final long thigh = getQuestItemsCount(player, THIGH_BONE);
-                final long complete = getQuestItemsCount(player, COMPLETE_SKELETON);
-                final long totalCount = (head + heart + liver + skull + rib + spine + arm + thigh + complete);
-                if (totalCount > 0) {
-                    long sum = ((head * 30)
-                            + (heart * 20)
-                            + (liver * 20)
-                            + (skull * 100)
-                            + (rib * 40)
-                            + (spine * 14)
-                            + (arm * 14)
-                            + (thigh * 14));
-                    if (totalCount >= 10) {
-                        sum += 1629;
-                    }
-
-                    if (complete > 0) {
-                        sum += 543 + (complete * 341);
-                    }
-
-                    giveAdena(player, sum, true);
-                }
-
-                takeItems(
-                        player,
-                        -1,
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 325)
+                .items(
+                        ANATOMY_DIAGRAM,
                         ZOMBIE_HEAD,
                         ZOMBIE_HEART,
                         ZOMBIE_LIVER,
@@ -237,89 +143,132 @@ public class Q00325_GrimCollector extends Quest {
                         THIGH_BONE,
                         COMPLETE_SKELETON);
 
-                if (event.equals("30434-06.html")) {
-                    qs.exitQuest(true, true);
-                }
+        quest.start(GUARD_CURTIZ)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30336-01.htm")
+                .offer("30336-02.htm")
+                .accept("30336-03.htm");
+        quest.talk(GUARD_CURTIZ)
+                .atStep(COLLECT)
+                .run(talk -> talk.open(items.has(talk.player(), ANATOMY_DIAGRAM) ? "30336-05.html" : "30336-04.html"));
 
-                htmltext = event;
-                break;
-            }
-            case "30434-09.html": {
-                final long complete = getQuestItemsCount(player, COMPLETE_SKELETON);
-                if (complete > 0) {
-                    giveAdena(player, ((complete * 341) + 543), true);
-                    takeItems(player, COMPLETE_SKELETON, -1);
-                }
-                break;
-            }
-        }
+        quest.talk(VARSAK).atStep(COLLECT).run(this::offerToAssemble);
+        quest.link(VARSAK, "assembleSkeleton").atStep(COLLECT).run(this::assemble);
 
-        return htmltext;
+        quest.talk(SAMED).atStep(COLLECT).run(this::askForPieces);
+        quest.link(SAMED, "30434-02.htm").atStep(COLLECT).open();
+        quest.link(SAMED, "30434-03.html").atStep(COLLECT).run(this::giveTheDiagram);
+        quest.link(SAMED, "30434-06.html").atStep(COLLECT).run(this::sellAndQuit);
+        quest.link(SAMED, "30434-07.html").atStep(COLLECT).run(this::sellEverything);
+        quest.link(SAMED, "30434-09.html").atStep(COLLECT).run(this::sellSkeletons);
+
+        DROPS.forEach((monster, drops) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, drops)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !qs.isStarted()) {
+    private void collect(QuestKill kill, List<Drop> drops) {
+        if (!items.has(kill.player(), ANATOMY_DIAGRAM)) {
             return;
         }
 
-        if (!LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, killer, npc, true)
-                || !hasQuestItems(killer, ANATOMY_DIAGRAM)) {
-            return;
-        }
-
-        final int rnd = getRandom(100);
-        for (ItemChanceHolder drop : MONSTER_DROPS.get(npc.getId())) {
-            if (rnd < drop.getChance()) {
-                giveItemRandomly(killer, npc, drop.getId(), 1, 0, 1, true);
-                break;
+        double roll = ClockBridge.random().nextDouble();
+        for (Drop drop : drops) {
+            if (roll < drop.chance()) {
+                items.collect(kill.player(), kill.npc(), drop.item(), 1, NO_LIMIT);
+                return;
             }
+            roll -= drop.chance();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case GUARD_CURTIZ: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30336-02.htm" : "30336-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = hasQuestItems(player, ANATOMY_DIAGRAM) ? "30336-05.html" : "30336-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case VARSAK: {
-                if (qs.isStarted() && hasQuestItems(player, ANATOMY_DIAGRAM)) {
-                    htmltext = "30342-01.html";
-                }
-                break;
-            }
-            case SAMED: {
-                if (qs.isStarted()) {
-                    if (!hasQuestItems(player, ANATOMY_DIAGRAM)) {
-                        htmltext = "30434-01.html";
-                    } else {
-                        if (!hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                            htmltext = "30434-04.html";
-                        } else if (!hasQuestItems(player, COMPLETE_SKELETON)) {
-                            htmltext = "30434-05.html";
-                        } else {
-                            htmltext = "30434-08.html";
-                        }
-                    }
-                }
-                break;
-            }
+    private void offerToAssemble(QuestTalk talk) {
+        if (items.has(talk.player(), ANATOMY_DIAGRAM)) {
+            talk.open("30342-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void assemble(QuestClick click) {
+        if (!items.take(click.player(), BONES)) {
+            click.open("30342-02.html");
+        } else if (ClockBridge.random().nextDouble() < CHANCE_TO_ASSEMBLE) {
+            items.give(click.player(), COMPLETE_SKELETON, 1);
+            click.open("30342-03.html");
+        } else {
+            click.open("30342-04.html");
+        }
+    }
+
+    private void askForPieces(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, ANATOMY_DIAGRAM)) {
+            talk.open("30434-01.html");
+        } else if (items.has(player, COMPLETE_SKELETON)) {
+            talk.open("30434-08.html");
+        } else {
+            talk.open(piecesOf(player) > 0 ? "30434-05.html" : "30434-04.html");
+        }
+    }
+
+    private void giveTheDiagram(QuestClick click) {
+        if (!items.has(click.player(), ANATOMY_DIAGRAM)) {
+            items.give(click.player(), ANATOMY_DIAGRAM, 1);
+            click.open("30434-03.html");
+        }
+    }
+
+    private void sellAndQuit(QuestClick click) {
+        payForEverything(click.player());
+        click.progress().finishRepeatable();
+        click.open("30434-06.html");
+    }
+
+    private void sellEverything(QuestClick click) {
+        payForEverything(click.player());
+        items.takeAll(
+                click.player(),
+                ZOMBIE_HEAD,
+                ZOMBIE_HEART,
+                ZOMBIE_LIVER,
+                SKULL,
+                RIB_BONE,
+                SPINE,
+                ARM_BONE,
+                THIGH_BONE,
+                COMPLETE_SKELETON);
+        click.open("30434-07.html");
+    }
+
+    private void sellSkeletons(QuestClick click) {
+        final long skeletons = items.count(click.player(), COMPLETE_SKELETON);
+        if (skeletons > 0) {
+            items.rewardAdena(click.player(), (skeletons * PRICES.get(COMPLETE_SKELETON)) + BONUS_FOR_SKELETONS);
+            items.takeAll(click.player(), COMPLETE_SKELETON);
+            click.open("30434-09.html");
+        }
+    }
+
+    private void payForEverything(Player player) {
+        final long pieces = piecesOf(player);
+        if (pieces == 0) {
+            return;
         }
 
-        return htmltext;
+        long adena = PRICES.entrySet().stream()
+                .mapToLong(price -> items.count(player, price.getKey()) * price.getValue())
+                .sum();
+        if (pieces >= MANY_PIECES) {
+            adena += BONUS_FOR_MANY_PIECES;
+        }
+        if (items.has(player, COMPLETE_SKELETON)) {
+            adena += BONUS_FOR_SKELETONS;
+        }
+        items.rewardAdena(player, adena);
+    }
+
+    private long piecesOf(Player player) {
+        return PRICES.keySet().stream()
+                .mapToLong(piece -> items.count(player, piece))
+                .sum();
     }
 }

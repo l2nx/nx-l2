@@ -19,23 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00216_TrialOfTheGuildsman;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.Arrays;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Trial Of The Guildsman (216)
  * @author ivantotov
  */
-public class Q00216_TrialOfTheGuildsman extends Quest {
+@RequiredArgsConstructor
+public final class Q00216_TrialOfTheGuildsman implements Script {
+    // NPCs
     private static final int WAREHOUSE_KEEPER_VALKON = 30103;
     private static final int WAREHOUSE_KEEPER_NORMAN = 30210;
     private static final int BLACKSMITH_ALTRAN = 30283;
@@ -65,6 +71,7 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
     private static final int AMBER_LUMP = 3137;
     private static final int JOURNEYMAN_DECO_BEADS = 3138;
     private static final int JOURNEYMAN_RING = 3139;
+    private static final int[] MATERIALS = {GRAY_BONE_POWDER, GRANITE_WHETSTONE, RED_PIGMENT, BRAIDED_YARN};
 
     // Reward
     private static final int MARK_OF_GUILDSMAN = 3119;
@@ -91,497 +98,410 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 35;
+    private static final int FEE = 2000;
+    private static final int KEYS = 30;
+    private static final int PIECES = 70;
+    private static final int RINGS = 7;
+    private static final int BEADS_OF_AN_ANT = 5;
+    private static final int BEADS_OF_A_SPOILED_ANT = 10;
+    private static final double CHANCE_OF_A_LUMP = 0.5;
+    private static final int NO_LIMIT = 0;
+    private static final int KILLER_LOTS = 2;
 
-    public Q00216_TrialOfTheGuildsman() {
-        super(216);
-        addStartNpc(WAREHOUSE_KEEPER_VALKON);
-        addTalkId(
-                WAREHOUSE_KEEPER_VALKON,
-                WAREHOUSE_KEEPER_NORMAN,
-                BLACKSMITH_ALTRAN,
-                BLACKSMITH_PINTER,
-                BLACKSMITH_DUNING);
-        addKillId(
-                ANT,
-                ANT_CAPTAIN,
-                ANT_OVERSEER,
-                GRANITE_GOLEM,
-                MANDRAGORA_SPROUT1,
-                MANDRAGORA_SAPLONG,
-                MANDRAGORA_BLOSSOM,
-                SILENOS,
-                STRAIN,
-                GHOUL,
-                DEAD_SEEKER,
-                MANDRAGORA_SPROUT2,
-                BREKA_ORC,
-                BREKA_ORC_ARCHER,
-                BREKA_ORC_SHAMAN,
-                BREKA_ORC_OVERLORD,
-                BREKA_ORC_WARRIOR);
-        registerQuestItems(
-                RECIPE_JOURNEYMAN_RING,
-                RECIPE_AMBER_BEAD,
-                VALKONS_RECOMMENDATION,
-                MANDRAGORA_BERRY,
-                ALLTRANS_INSTRUCTIONS,
-                ALLTRANS_1ST_RECOMMENDATION,
-                ALLTRANS_2ND_RECOMMENDATION,
-                NORMANS_INSTRUCTIONS,
-                NORMANS_RECEIPT,
-                DUNINGS_INSTRUCTIONS,
-                DUNINGS_KEY,
-                NORMANS_LIST,
-                GRAY_BONE_POWDER,
-                GRANITE_WHETSTONE,
-                RED_PIGMENT,
-                BRAIDED_YARN,
-                JOURNEYMAN_GEM,
-                PINTERS_INSTRUCTIONS,
-                AMBER_BEAD,
-                AMBER_LUMP,
-                JOURNEYMAN_DECO_BEADS,
-                JOURNEYMAN_RING);
-    }
+    private static final int MEET_ALTRAN = 1;
+    private static final int ASK_VALKON_FOR_HELP = 2;
+    private static final int FIND_A_BERRY = 3;
+    private static final int GIVE_THE_BERRY = 4;
+    /** Norman and Pinter are visited in any order; what the player holds tells how far each of the two is. */
+    private static final int GET_GEMS_AND_BEADS = 5;
+
+    private static final int MAKE_THE_RINGS = 6;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 216)
+                .items(
+                        RECIPE_JOURNEYMAN_RING,
+                        RECIPE_AMBER_BEAD,
+                        VALKONS_RECOMMENDATION,
+                        MANDRAGORA_BERRY,
+                        ALLTRANS_INSTRUCTIONS,
+                        ALLTRANS_1ST_RECOMMENDATION,
+                        ALLTRANS_2ND_RECOMMENDATION,
+                        NORMANS_INSTRUCTIONS,
+                        NORMANS_RECEIPT,
+                        DUNINGS_INSTRUCTIONS,
+                        DUNINGS_KEY,
+                        NORMANS_LIST,
+                        GRAY_BONE_POWDER,
+                        GRANITE_WHETSTONE,
+                        RED_PIGMENT,
+                        BRAIDED_YARN,
+                        JOURNEYMAN_GEM,
+                        PINTERS_INSTRUCTIONS,
+                        AMBER_BEAD,
+                        AMBER_LUMP,
+                        JOURNEYMAN_DECO_BEADS,
+                        JOURNEYMAN_RING);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        registerValkon(quest);
+        registerAltran(quest);
+        registerNorman(quest);
+        registerPinter(quest);
 
-                if (getQuestItemsCount(player, Inventory.ADENA_ID) >= 2000) {
-                    qs.startQuest();
-                    takeItems(player, Inventory.ADENA_ID, 2000);
-                    if (!hasQuestItems(player, VALKONS_RECOMMENDATION)) {
-                        giveItems(player, VALKONS_RECOMMENDATION, 1);
-                    }
+        quest.talk(BLACKSMITH_DUNING).atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS).run(this::talkAboutTheKeys);
+        quest.link(BLACKSMITH_DUNING, "30688-02.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .run(this::showTheReceipt);
 
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 85);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30103-06d.htm";
-                    } else {
-                        htmltext = "30103-06.htm";
-                    }
-                } else {
-                    htmltext = "30103-05b.htm";
-                }
-                break;
-            }
-            case "30103-04.htm":
-            case "30103-05.htm":
-            case "30103-05a.html":
-            case "30103-06a.html":
-            case "30103-06b.html":
-            case "30103-06c.html":
-            case "30103-07a.html":
-            case "30103-07b.html":
-            case "30103-07c.html":
-            case "30210-02.html":
-            case "30210-03.html":
-            case "30210-08.html":
-            case "30210-09.html":
-            case "30210-11a.html":
-            case "30283-03a.html":
-            case "30283-03b.html":
-            case "30283-04.html":
-            case "30298-03.html":
-            case "30298-05a.html": {
-                htmltext = event;
-                break;
-            }
-            case "30103-09a.html": {
-                if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)
-                        && (getQuestItemsCount(player, JOURNEYMAN_RING) >= 7)) {
-                    giveAdena(player, 187606, true);
-                    giveItems(player, MARK_OF_GUILDSMAN, 1);
-                    addExpAndSp(player, 1029478, 66768);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30103-09b.html": {
-                if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)
-                        && (getQuestItemsCount(player, JOURNEYMAN_RING) >= 7)) {
-                    giveAdena(player, 93803, true);
-                    giveItems(player, MARK_OF_GUILDSMAN, 1);
-                    addExpAndSp(player, 514739, 33384);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30210-04.html": {
-                if (hasQuestItems(player, ALLTRANS_1ST_RECOMMENDATION)) {
-                    takeItems(player, ALLTRANS_1ST_RECOMMENDATION, 1);
-                    giveItems(player, NORMANS_INSTRUCTIONS, 1);
-                    giveItems(player, NORMANS_RECEIPT, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30210-10.html": {
-                if (hasQuestItems(player, NORMANS_INSTRUCTIONS)) {
-                    takeItems(player, NORMANS_INSTRUCTIONS, 1);
-                    takeItems(player, DUNINGS_KEY, -1);
-                    giveItems(player, NORMANS_LIST, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30283-03.html": {
-                if (hasQuestItems(player, VALKONS_RECOMMENDATION, MANDRAGORA_BERRY)) {
-                    giveItems(player, RECIPE_JOURNEYMAN_RING, 1);
-                    takeItems(player, VALKONS_RECOMMENDATION, 1);
-                    takeItems(player, MANDRAGORA_BERRY, 1);
-                    giveItems(player, ALLTRANS_INSTRUCTIONS, 1);
-                    giveItems(player, ALLTRANS_1ST_RECOMMENDATION, 1);
-                    giveItems(player, ALLTRANS_2ND_RECOMMENDATION, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30298-04.html": {
-                if (player.getPlayerClass() == PlayerClass.SCAVENGER) {
-                    if (hasQuestItems(player, ALLTRANS_2ND_RECOMMENDATION)) {
-                        takeItems(player, ALLTRANS_2ND_RECOMMENDATION, 1);
-                        giveItems(player, PINTERS_INSTRUCTIONS, 1);
-                        htmltext = event;
-                    }
-                } else if (hasQuestItems(player, ALLTRANS_2ND_RECOMMENDATION)) {
-                    giveItems(player, RECIPE_AMBER_BEAD, 1);
-                    takeItems(player, ALLTRANS_2ND_RECOMMENDATION, 1);
-                    giveItems(player, PINTERS_INSTRUCTIONS, 1);
-                    htmltext = "30298-05.html";
-                }
-                break;
-            }
-            case "30688-02.html": {
-                if (hasQuestItems(player, NORMANS_RECEIPT)) {
-                    takeItems(player, NORMANS_RECEIPT, 1);
-                    giveItems(player, DUNINGS_INSTRUCTIONS, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        registerTheHunt(quest);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case ANT:
-            case ANT_CAPTAIN:
-            case ANT_OVERSEER: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    int count = 0;
-                    if ((qs.getPlayer().getPlayerClass() == PlayerClass.SCAVENGER) && npc.isSweepActive()) {
-                        count += 5;
-                    }
+    private void registerValkon(QuestRegistration quest) {
+        quest.start(WAREHOUSE_KEEPER_VALKON)
+                .requires(
+                        player -> (player.getPlayerClass() == PlayerClass.ARTISAN)
+                                || (player.getPlayerClass() == PlayerClass.SCAVENGER),
+                        "30103-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30103-02.html")
+                .offer("30103-03.htm")
+                .requires(click -> items.count(click.player(), Inventory.ADENA_ID) >= FEE, "30103-05b.htm")
+                .pages("30103-04.htm", "30103-05.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(WAREHOUSE_KEEPER_VALKON)
+                .atStep(MEET_ALTRAN, ASK_VALKON_FOR_HELP, FIND_A_BERRY, GIVE_THE_BERRY)
+                .run(this::askForHelp);
+        quest.link(
+                        WAREHOUSE_KEEPER_VALKON,
+                        "30103-06a.html",
+                        "30103-06b.html",
+                        "30103-06c.html",
+                        "30103-07a.html",
+                        "30103-07b.html",
+                        "30103-07c.html")
+                .atStep(MEET_ALTRAN, ASK_VALKON_FOR_HELP, FIND_A_BERRY, GIVE_THE_BERRY)
+                .open();
+        quest.talk(WAREHOUSE_KEEPER_VALKON)
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .run(talk -> talk.open(hasTheRings(talk.player()) ? "30103-09.html" : "30103-08.html"));
+        quest.link(WAREHOUSE_KEEPER_VALKON, "30103-09a.html")
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .run(this::rewardTheFaithful);
+        quest.link(WAREHOUSE_KEEPER_VALKON, "30103-09b.html")
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .run(this::rewardTheCynic);
+    }
 
-                    if (getRandomBoolean() && (qs.getPlayer().getPlayerClass() == PlayerClass.ARTISAN)) {
-                        collectItems(qs.getPlayer(), AMBER_LUMP, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
+    private void registerAltran(QuestRegistration quest) {
+        quest.talk(BLACKSMITH_ALTRAN)
+                .atStep(MEET_ALTRAN, ASK_VALKON_FOR_HELP, FIND_A_BERRY, GIVE_THE_BERRY)
+                .run(this::meetAltran);
+        // An older version set characters who held the berry back to the search for it.
+        quest.link(BLACKSMITH_ALTRAN, "30283-03.html")
+                .atStep(FIND_A_BERRY, GIVE_THE_BERRY)
+                .run(this::giveTheBerry);
+        quest.talk(BLACKSMITH_ALTRAN)
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .run(talk -> talk.open(hasTheRings(talk.player()) ? "30283-05.html" : "30283-04.html"));
+        quest.link(BLACKSMITH_ALTRAN, "30283-03a.html", "30283-03b.html", "30283-04.html")
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .open();
+    }
 
-                    if ((getQuestItemsCount(qs.getPlayer(), AMBER_BEAD) + count) < 70) {
-                        count += 5;
-                    }
+    private void registerNorman(QuestRegistration quest) {
+        quest.talk(WAREHOUSE_KEEPER_NORMAN)
+                .atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS)
+                .run(this::talkAboutTheGems);
+        quest.link(
+                        WAREHOUSE_KEEPER_NORMAN,
+                        "30210-02.html",
+                        "30210-03.html",
+                        "30210-08.html",
+                        "30210-09.html",
+                        "30210-11a.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .open();
+        quest.link(WAREHOUSE_KEEPER_NORMAN, "30210-04.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .run(this::promiseToFetchTheKeys);
+        quest.link(WAREHOUSE_KEEPER_NORMAN, "30210-10.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .run(this::bringTheKeys);
+    }
 
-                    if (count > 0) {
-                        giveItemRandomly(qs.getPlayer(), npc, AMBER_BEAD, count, 70, 1, true);
-                    }
-                }
-                break;
-            }
-            case GRANITE_GOLEM: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    collectItems(qs.getPlayer(), GRANITE_WHETSTONE, 7);
-                    if (getQuestItemsCount(qs.getPlayer(), GRANITE_WHETSTONE) >= 70) {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    } else {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
-            case MANDRAGORA_SPROUT1:
-            case MANDRAGORA_SAPLONG:
-            case MANDRAGORA_BLOSSOM:
-            case MANDRAGORA_SPROUT2: {
-                final QuestState qs = getQuestState(killer, false);
-                if ((qs != null)
-                        && qs.isStarted()
-                        && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                        && hasQuestItems(killer, VALKONS_RECOMMENDATION)
-                        && !hasQuestItems(killer, MANDRAGORA_BERRY)) {
-                    giveItems(killer, MANDRAGORA_BERRY, 1);
-                    qs.setCond(4, true);
-                }
-                break;
-            }
-            case SILENOS: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    collectItems(qs.getPlayer(), BRAIDED_YARN, 10);
-                    if (getQuestItemsCount(qs.getPlayer(), BRAIDED_YARN) >= 70) {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    } else {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
-            case STRAIN:
-            case GHOUL: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    collectItems(qs.getPlayer(), GRAY_BONE_POWDER, 5);
-                    if (getQuestItemsCount(qs.getPlayer(), GRAY_BONE_POWDER) >= 70) {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    } else {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
-            case DEAD_SEEKER: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    collectItems(qs.getPlayer(), RED_PIGMENT, 7);
-                    if (getQuestItemsCount(qs.getPlayer(), RED_PIGMENT) >= 70) {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    } else {
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
-            case BREKA_ORC:
-            case BREKA_ORC_ARCHER:
-            case BREKA_ORC_SHAMAN:
-            case BREKA_ORC_OVERLORD:
-            case BREKA_ORC_WARRIOR: {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-                if (qs != null) {
-                    if (getQuestItemsCount(qs.getPlayer(), DUNINGS_KEY) >= 29) {
-                        collectItems(qs.getPlayer(), DUNINGS_KEY, 1);
-                        takeItems(qs.getPlayer(), DUNINGS_INSTRUCTIONS, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    } else {
-                        collectItems(qs.getPlayer(), DUNINGS_KEY, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-                break;
-            }
+    private void registerPinter(QuestRegistration quest) {
+        quest.talk(BLACKSMITH_PINTER).atStep(GET_GEMS_AND_BEADS, MAKE_THE_RINGS).run(this::talkAboutTheDecoBeads);
+        quest.link(BLACKSMITH_PINTER, "30298-03.html", "30298-05a.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .open();
+        quest.link(BLACKSMITH_PINTER, "30298-04.html")
+                .atStep(GET_GEMS_AND_BEADS)
+                .run(this::promiseToFindBeads);
+    }
+
+    private void registerTheHunt(QuestRegistration quest) {
+        quest.kill(MANDRAGORA_SPROUT1, MANDRAGORA_SAPLONG, MANDRAGORA_BLOSSOM, MANDRAGORA_SPROUT2)
+                .atStep(MEET_ALTRAN, ASK_VALKON_FOR_HELP, FIND_A_BERRY, GIVE_THE_BERRY)
+                .byKiller()
+                .run(this::pickABerry);
+        quest.kill(BREKA_ORC, BREKA_ORC_ARCHER, BREKA_ORC_SHAMAN, BREKA_ORC_OVERLORD, BREKA_ORC_WARRIOR)
+                .atStep(GET_GEMS_AND_BEADS)
+                .byRandomMemberWithKillerLots(KILLER_LOTS, player -> items.has(player, DUNINGS_INSTRUCTIONS))
+                .run(this::findAKey);
+        quest.kill(ANT, ANT_CAPTAIN, ANT_OVERSEER)
+                .atStep(GET_GEMS_AND_BEADS)
+                .byRandomMemberWithKillerLots(
+                        KILLER_LOTS, player -> needs(player, AMBER_BEAD) && items.has(player, PINTERS_INSTRUCTIONS))
+                .run(this::collectAmber);
+
+        huntForMaterial(quest, GRANITE_WHETSTONE, 7, GRANITE_GOLEM);
+        huntForMaterial(quest, BRAIDED_YARN, 10, SILENOS);
+        huntForMaterial(quest, GRAY_BONE_POWDER, 5, STRAIN, GHOUL);
+        huntForMaterial(quest, RED_PIGMENT, 7, DEAD_SEEKER);
+    }
+
+    private void huntForMaterial(QuestRegistration quest, int material, int count, int... prey) {
+        quest.kill(prey)
+                .atStep(GET_GEMS_AND_BEADS)
+                .byRandomMemberWithKillerLots(
+                        KILLER_LOTS, player -> needs(player, material) && items.has(player, NORMANS_LIST))
+                .run(kill -> items.collect(kill.player(), kill.npc(), material, count, PIECES));
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        items.take(player, Inventory.ADENA_ID, FEE);
+        items.give(player, VALKONS_RECOMMENDATION, 1);
+        quests.playMilestone(player);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            SecondClassDiamonds.given(player);
+            items.give(player, DIMENSIONAL_DIAMOND, 85);
+            click.open("30103-06d.htm");
+        } else {
+            click.open("30103-06.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == WAREHOUSE_KEEPER_VALKON) {
-                if ((player.getPlayerClass() == PlayerClass.ARTISAN)
-                        || (player.getPlayerClass() == PlayerClass.SCAVENGER)) {
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30103-02.html";
-                    } else {
-                        htmltext = "30103-03.htm";
-                    }
-                } else {
-                    htmltext = "30103-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case WAREHOUSE_KEEPER_VALKON: {
-                    if (hasQuestItems(player, VALKONS_RECOMMENDATION)) {
-                        qs.setCond(3, true);
-                        htmltext = "30103-07.html";
-                    } else if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)) {
-                        if (getQuestItemsCount(player, JOURNEYMAN_RING) < 7) {
-                            htmltext = "30103-08.html";
-                        } else {
-                            htmltext = "30103-09.html";
-                        }
-                    }
-                    break;
-                }
-                case WAREHOUSE_KEEPER_NORMAN: {
-                    if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, ALLTRANS_1ST_RECOMMENDATION)) {
-                            htmltext = "30210-01.html";
-                        } else if (hasQuestItems(player, NORMANS_INSTRUCTIONS, NORMANS_RECEIPT)) {
-                            htmltext = "30210-05.html";
-                        } else if (hasQuestItems(player, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS)) {
-                            htmltext = "30210-06.html";
-                        } else if (hasQuestItems(player, NORMANS_INSTRUCTIONS)
-                                && (getQuestItemsCount(player, DUNINGS_KEY) >= 30)) {
-                            htmltext = "30210-07.html";
-                        } else if (hasQuestItems(player, NORMANS_LIST)) {
-                            if ((getQuestItemsCount(player, GRAY_BONE_POWDER) >= 70)
-                                    && (getQuestItemsCount(player, GRANITE_WHETSTONE) >= 70)
-                                    && (getQuestItemsCount(player, RED_PIGMENT) >= 70)
-                                    && (getQuestItemsCount(player, BRAIDED_YARN) >= 70)) {
-                                takeItems(player, NORMANS_LIST, 1);
-                                takeItems(player, GRAY_BONE_POWDER, -1);
-                                takeItems(player, GRANITE_WHETSTONE, -1);
-                                takeItems(player, RED_PIGMENT, -1);
-                                takeItems(player, BRAIDED_YARN, -1);
-                                giveItems(player, JOURNEYMAN_GEM, 7);
-                                if (getQuestItemsCount(player, JOURNEYMAN_DECO_BEADS) >= 7) {
-                                    qs.setCond(6, true);
-                                }
-
-                                htmltext = "30210-12.html";
-                            } else {
-                                htmltext = "30210-11.html";
-                            }
-                        } else if (!hasAtLeastOneQuestItem(player, NORMANS_INSTRUCTIONS, NORMANS_LIST)
-                                && hasAtLeastOneQuestItem(player, JOURNEYMAN_GEM, JOURNEYMAN_RING)) {
-                            htmltext = "30210-13.html";
-                        }
-                    }
-                    break;
-                }
-                case BLACKSMITH_ALTRAN: {
-                    if (hasQuestItems(player, VALKONS_RECOMMENDATION)) {
-                        if (!hasQuestItems(player, MANDRAGORA_BERRY)) {
-                            qs.setCond(2, true);
-                            htmltext = "30283-01.html";
-                        } else {
-                            htmltext = "30283-02.html";
-                        }
-                    } else if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)) {
-                        if (getQuestItemsCount(player, JOURNEYMAN_RING) < 7) {
-                            htmltext = "30283-04.html";
-                        } else {
-                            htmltext = "30283-05.html";
-                        }
-                    }
-                    break;
-                }
-                case BLACKSMITH_PINTER: {
-                    if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, ALLTRANS_2ND_RECOMMENDATION)) {
-                            htmltext = "30298-02.html";
-                        } else if (hasQuestItems(player, PINTERS_INSTRUCTIONS)) {
-                            if (getQuestItemsCount(player, AMBER_BEAD) < 70) {
-                                htmltext = "30298-06.html";
-                            } else {
-                                takeItems(player, RECIPE_AMBER_BEAD, 1);
-                                takeItems(player, PINTERS_INSTRUCTIONS, 1);
-                                takeItems(player, AMBER_BEAD, -1);
-                                takeItems(player, AMBER_LUMP, -1);
-                                giveItems(player, JOURNEYMAN_DECO_BEADS, 7);
-                                if (getQuestItemsCount(player, JOURNEYMAN_GEM) >= 7) {
-                                    qs.setCond(6, true);
-                                }
-
-                                htmltext = "30298-07.html";
-                            }
-                        } else if (!hasQuestItems(player, PINTERS_INSTRUCTIONS)
-                                && hasAtLeastOneQuestItem(player, JOURNEYMAN_DECO_BEADS, JOURNEYMAN_RING)) {
-                            htmltext = "30298-08.html";
-                        }
-                    }
-                    break;
-                }
-                case BLACKSMITH_DUNING: {
-                    if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, NORMANS_RECEIPT) && !hasQuestItems(player, DUNINGS_INSTRUCTIONS)) {
-                            htmltext = "30688-01.html";
-                        }
-
-                        if (hasQuestItems(player, DUNINGS_INSTRUCTIONS)
-                                && !hasQuestItems(player, NORMANS_RECEIPT)
-                                && (getQuestItemsCount(player, DUNINGS_KEY) < 30)) {
-                            htmltext = "30688-03.html";
-                        } else if ((getQuestItemsCount(player, DUNINGS_KEY) >= 30)
-                                && !hasQuestItems(player, DUNINGS_INSTRUCTIONS)) {
-                            htmltext = "30688-04.html";
-                        }
-                    } else if (hasQuestItems(player, ALLTRANS_INSTRUCTIONS)
-                            && !hasAtLeastOneQuestItem(player, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS)) {
-                        htmltext = "30688-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == WAREHOUSE_KEEPER_VALKON) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void askForHelp(QuestTalk talk) {
+        if (talk.progress().isAtStep(MEET_ALTRAN, ASK_VALKON_FOR_HELP)) {
+            talk.progress().advanceTo(FIND_A_BERRY);
         }
-
-        return htmltext;
+        talk.open("30103-07.html");
     }
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        final Player player = qs.getPlayer();
-        boolean check = false;
-        switch (npc.getId()) {
-            case ANT:
-            case ANT_CAPTAIN:
-            case ANT_OVERSEER: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, PINTERS_INSTRUCTIONS)
-                        && (getQuestItemsCount(player, AMBER_BEAD) < 70);
-                break;
-            }
-            case GRANITE_GOLEM: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_LIST)
-                        && (getQuestItemsCount(player, GRANITE_WHETSTONE) < 70);
-                break;
-            }
-            case SILENOS: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_LIST)
-                        && (getQuestItemsCount(player, BRAIDED_YARN) < 70);
-                break;
-            }
-            case STRAIN:
-            case GHOUL: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_LIST)
-                        && (getQuestItemsCount(player, GRAY_BONE_POWDER) < 70);
-                break;
-            }
-            case DEAD_SEEKER: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_LIST)
-                        && (getQuestItemsCount(player, RED_PIGMENT) < 70);
-                break;
-            }
-            case BREKA_ORC:
-            case BREKA_ORC_ARCHER:
-            case BREKA_ORC_SHAMAN:
-            case BREKA_ORC_OVERLORD:
-            case BREKA_ORC_WARRIOR: {
-                // The kill that finds the keys complete takes Duning's instructions.
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS);
-                break;
-            }
+    private void meetAltran(QuestTalk talk) {
+        if (items.has(talk.player(), MANDRAGORA_BERRY)) {
+            talk.open("30283-02.html");
+            return;
         }
 
-        return check;
+        if (talk.progress().isAtStep(MEET_ALTRAN)) {
+            talk.progress().advanceTo(ASK_VALKON_FOR_HELP);
+        }
+        talk.open("30283-01.html");
+    }
+
+    private void pickABerry(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), MANDRAGORA_BERRY, 1, 1)) {
+            kill.progress().advanceQuietlyTo(GIVE_THE_BERRY);
+        }
+    }
+
+    private void giveTheBerry(QuestClick click) {
+        final Player player = click.player();
+        if (items.take(player, List.of(Items.item(VALKONS_RECOMMENDATION, 1), Items.item(MANDRAGORA_BERRY, 1)))) {
+            items.give(player, RECIPE_JOURNEYMAN_RING, 1);
+            items.give(player, ALLTRANS_INSTRUCTIONS, 1);
+            items.give(player, ALLTRANS_1ST_RECOMMENDATION, 1);
+            items.give(player, ALLTRANS_2ND_RECOMMENDATION, 1);
+            click.progress().advanceTo(GET_GEMS_AND_BEADS);
+            click.open("30283-03.html");
+        }
+    }
+
+    private void talkAboutTheGems(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, ALLTRANS_1ST_RECOMMENDATION)) {
+            talk.open("30210-01.html");
+        } else if (items.has(player, NORMANS_INSTRUCTIONS)) {
+            talkAboutTheLocks(talk);
+        } else if (items.has(player, NORMANS_LIST)) {
+            bringTheMaterials(talk);
+        } else if (items.has(player, JOURNEYMAN_GEM) || items.has(player, JOURNEYMAN_RING)) {
+            talk.open("30210-13.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void talkAboutTheLocks(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, NORMANS_RECEIPT)) {
+            talk.open("30210-05.html");
+        } else if (items.has(player, DUNINGS_INSTRUCTIONS)) {
+            talk.open("30210-06.html");
+        } else if (items.count(player, DUNINGS_KEY) >= KEYS) {
+            talk.open("30210-07.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void bringTheMaterials(QuestTalk talk) {
+        final Player player = talk.player();
+        if (Arrays.stream(MATERIALS).anyMatch(material -> needs(player, material))) {
+            talk.open("30210-11.html");
+            return;
+        }
+
+        items.takeAll(player, NORMANS_LIST);
+        items.takeAll(player, MATERIALS);
+        items.give(player, JOURNEYMAN_GEM, RINGS);
+        if (items.count(player, JOURNEYMAN_DECO_BEADS) >= RINGS) {
+            talk.progress().advanceTo(MAKE_THE_RINGS);
+        }
+        talk.open("30210-12.html");
+    }
+
+    private void promiseToFetchTheKeys(QuestClick click) {
+        if (items.take(click.player(), ALLTRANS_1ST_RECOMMENDATION, 1)) {
+            items.give(click.player(), NORMANS_INSTRUCTIONS, 1);
+            items.give(click.player(), NORMANS_RECEIPT, 1);
+            click.open("30210-04.html");
+        }
+    }
+
+    private void bringTheKeys(QuestClick click) {
+        final Player player = click.player();
+        if ((items.count(player, DUNINGS_KEY) >= KEYS) && items.take(player, NORMANS_INSTRUCTIONS, 1)) {
+            items.takeAll(player, DUNINGS_KEY);
+            items.give(player, NORMANS_LIST, 1);
+            click.open("30210-10.html");
+        }
+    }
+
+    private void talkAboutTheKeys(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, NORMANS_INSTRUCTIONS)) {
+            if (items.has(player, NORMANS_RECEIPT)) {
+                talk.open("30688-01.html");
+            } else if (items.has(player, DUNINGS_INSTRUCTIONS)) {
+                talk.open("30688-03.html");
+            } else if (items.count(player, DUNINGS_KEY) >= KEYS) {
+                talk.open("30688-04.html");
+            } else {
+                talk.openNothingHere();
+            }
+        } else if (items.has(player, ALLTRANS_1ST_RECOMMENDATION)) {
+            // Not sent by Norman yet: there are no keys to thank for.
+            talk.openNothingHere();
+        } else {
+            talk.open("30688-05.html");
+        }
+    }
+
+    private void showTheReceipt(QuestClick click) {
+        if (items.take(click.player(), NORMANS_RECEIPT, 1)) {
+            items.give(click.player(), DUNINGS_INSTRUCTIONS, 1);
+            click.open("30688-02.html");
+        }
+    }
+
+    private void findAKey(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), DUNINGS_KEY, 1, KEYS)) {
+            items.takeAll(kill.player(), DUNINGS_INSTRUCTIONS);
+        }
+    }
+
+    private void talkAboutTheDecoBeads(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, ALLTRANS_2ND_RECOMMENDATION)) {
+            talk.open("30298-02.html");
+        } else if (items.has(player, PINTERS_INSTRUCTIONS)) {
+            bringTheBeads(talk);
+        } else if (items.has(player, JOURNEYMAN_DECO_BEADS) || items.has(player, JOURNEYMAN_RING)) {
+            talk.open("30298-08.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void promiseToFindBeads(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, ALLTRANS_2ND_RECOMMENDATION, 1)) {
+            return;
+        }
+
+        items.give(player, PINTERS_INSTRUCTIONS, 1);
+        if (player.getPlayerClass() == PlayerClass.SCAVENGER) {
+            click.open("30298-04.html");
+        } else {
+            items.give(player, RECIPE_AMBER_BEAD, 1);
+            click.open("30298-05.html");
+        }
+    }
+
+    private void bringTheBeads(QuestTalk talk) {
+        final Player player = talk.player();
+        if (needs(player, AMBER_BEAD)) {
+            talk.open("30298-06.html");
+            return;
+        }
+
+        items.takeAll(player, RECIPE_AMBER_BEAD, PINTERS_INSTRUCTIONS, AMBER_BEAD, AMBER_LUMP);
+        items.give(player, JOURNEYMAN_DECO_BEADS, RINGS);
+        if (items.count(player, JOURNEYMAN_GEM) >= RINGS) {
+            talk.progress().advanceTo(MAKE_THE_RINGS);
+        }
+        talk.open("30298-07.html");
+    }
+
+    /** An artisan also finds lumps to make beads of, a scavenger gets more beads from an ant they have spoiled. */
+    private void collectAmber(QuestKill kill) {
+        final Player player = kill.player();
+        final PlayerClass playerClass = player.getPlayerClass();
+        if ((playerClass == PlayerClass.ARTISAN)
+                && items.collect(player, kill.npc(), AMBER_LUMP, 1, 1, NO_LIMIT, CHANCE_OF_A_LUMP, false)) {
+            quests.playMilestone(player);
+        }
+
+        final boolean spoiled =
+                (playerClass == PlayerClass.SCAVENGER) && kill.npc().isSweepActive();
+        items.collect(player, kill.npc(), AMBER_BEAD, spoiled ? BEADS_OF_A_SPOILED_ANT : BEADS_OF_AN_ANT, PIECES);
+    }
+
+    private void rewardTheFaithful(QuestClick click) {
+        if (hasTheRings(click.player())) {
+            items.rewardAdena(click.player(), 187_606);
+            quests.rewardExperience(click.player(), 1_029_478, 66_768);
+            finish(click);
+            click.open("30103-09a.html");
+        }
+    }
+
+    private void rewardTheCynic(QuestClick click) {
+        if (hasTheRings(click.player())) {
+            items.rewardAdena(click.player(), 93_803);
+            quests.rewardExperience(click.player(), 514_739, 33_384);
+            finish(click);
+            click.open("30103-09b.html");
+        }
+    }
+
+    private void finish(QuestClick click) {
+        items.give(click.player(), MARK_OF_GUILDSMAN, 1);
+        click.progress().finish();
+        quests.celebrate(click.player());
+    }
+
+    private boolean needs(Player player, int piece) {
+        return items.count(player, piece) < PIECES;
+    }
+
+    private boolean hasTheRings(Player player) {
+        return items.count(player, JOURNEYMAN_RING) >= RINGS;
     }
 }

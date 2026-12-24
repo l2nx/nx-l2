@@ -19,20 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00327_RecoverTheFarmland;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Recover the Farmland (327).
  * @author GKR
  */
-public class Q00327_RecoverTheFarmland extends Quest {
+@RequiredArgsConstructor
+public final class Q00327_RecoverTheFarmland implements Script {
     // NPCs
     private static final int IRIS = 30034;
     private static final int ASHA = 30313;
@@ -69,307 +76,245 @@ public class Q00327_RecoverTheFarmland extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 25;
-    private static final Map<String, ItemHolder> FRAGMENTS_REWARD_DATA = new HashMap<>(4);
-    private static final Map<Integer, Integer> FRAGMENTS_DROP_PROB = new HashMap<>(7);
-    private static final ItemHolder[] FULL_REWARD_DATA = {
-        new ItemHolder(ANCIENT_CLAY_URN, 2766),
-        new ItemHolder(ANCIENT_BRASS_TIARA, 3227),
-        new ItemHolder(ANCIENT_BRONZE_MIRROR, 3227),
-        new ItemHolder(ANCIENT_JADE_NECKLACE, 3919)
-    };
+    private static final int NO_LIMIT = 0;
+    private static final int PIECES_OF_A_RELIC = 5;
+    private static final int DOG_TAG_PRICE = 40;
+    private static final int MEDALLION_PRICE = 50;
+    private static final int NECKLACES_FOR_A_BONUS = 10;
+    private static final int BONUS = 619;
+    private static final List<Integer> FRAGMENTS =
+            List.of(CLAY_URN_FRAGMENT, BRASS_TRINKET_PIECE, BRONZE_MIRROR_PIECE, JADE_NECKLACE_BEAD);
 
-    static {
-        FRAGMENTS_REWARD_DATA.put("30034-03.html", new ItemHolder(CLAY_URN_FRAGMENT, 307));
-        FRAGMENTS_REWARD_DATA.put("30034-04.html", new ItemHolder(BRASS_TRINKET_PIECE, 368));
-        FRAGMENTS_REWARD_DATA.put("30034-05.html", new ItemHolder(BRONZE_MIRROR_PIECE, 368));
-        FRAGMENTS_REWARD_DATA.put("30034-06.html", new ItemHolder(JADE_NECKLACE_BEAD, 430));
+    private static final int CARRY_THE_LETTER = 2;
+    private static final int HUNT = 3;
+    private static final int REWARDED = 4;
+    private static final int HEARD_OF_RELICS = 5;
 
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_ARCHER, 21);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_FOOTMAN, 19);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_SENTINEL, 18);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_SHAMAN, 22);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_SKIRMISHER, 21);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_SUPPLIER, 20);
-        FRAGMENTS_DROP_PROB.put(TUREK_ORK_WARLORD, 26);
-    }
+    /** Iris takes all of one kind for experience. */
+    private static final List<Study> STUDIES_OF_FRAGMENTS = List.of(
+            study("30034-03.html", CLAY_URN_FRAGMENT, 307),
+            study("30034-04.html", BRASS_TRINKET_PIECE, 368),
+            study("30034-05.html", BRONZE_MIRROR_PIECE, 368),
+            study("30034-06.html", JADE_NECKLACE_BEAD, 430));
 
-    public Q00327_RecoverTheFarmland() {
-        super(327);
-        addStartNpc(LEIKAN, PIOTUR);
-        addTalkId(LEIKAN, PIOTUR, IRIS, ASHA, NESTLE);
-        addKillId(
-                TUREK_ORK_WARLORD,
-                TUREK_ORK_ARCHER,
-                TUREK_ORK_SKIRMISHER,
-                TUREK_ORK_SUPPLIER,
-                TUREK_ORK_FOOTMAN,
-                TUREK_ORK_SENTINEL,
-                TUREK_ORK_SHAMAN);
-        registerQuestItems(TUREK_DOG_TAG, TUREK_MEDALLION, LEIKANS_LETTER);
-    }
+    private static final String ALL_RELICS = "30034-07.html";
+    private static final List<Study> STUDIES_OF_RELICS = List.of(
+            study(ALL_RELICS, ANCIENT_CLAY_URN, 2766),
+            study(ALL_RELICS, ANCIENT_BRASS_TIARA, 3227),
+            study(ALL_RELICS, ANCIENT_BRONZE_MIRROR, 3227),
+            study(ALL_RELICS, ANCIENT_JADE_NECKLACE, 3919));
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    /** Asha fails once in as many tries as there are sides. */
+    private static final List<Restoration> RESTORATIONS = List.of(
+            restoration("30313-03.html", "30313-02.html", CLAY_URN_FRAGMENT, ANCIENT_CLAY_URN, 6),
+            restoration("30313-05.html", "30313-04.html", BRASS_TRINKET_PIECE, ANCIENT_BRASS_TIARA, 7),
+            restoration("30313-07.html", "30313-06.html", BRONZE_MIRROR_PIECE, ANCIENT_BRONZE_MIRROR, 7),
+            restoration("30313-09.html", "30313-08.html", JADE_NECKLACE_BEAD, ANCIENT_JADE_NECKLACE, 8));
 
-        String html = null;
+    private final Quests quests;
+    private final Items items;
 
-        switch (event) {
-            case "30034-01.html":
-            case "30313-01.html":
-            case "30314-02.html":
-            case "30314-08.html":
-            case "30314-09.html":
-            case "30382-05a.html":
-            case "30382-05b.html":
-            case "30597-03.html":
-            case "30597-07.html": {
-                html = event;
-                break;
-            }
-            case "30382-03.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+    @Builder(toBuilder = true)
+    private record Study(String link, int item, int experience) {}
 
-                qs.startQuest();
-                giveItems(player, LEIKANS_LETTER, 1);
-                qs.setCond(2);
-                html = event;
-                break;
-            }
-            case "30597-03.htm": {
-                qs.startQuest();
-                html = event;
-                break;
-            }
-            case "30597-06.html": {
-                qs.exitQuest(true, true);
-                html = event;
-                break;
-            }
-            case "30034-03.html":
-            case "30034-04.html":
-            case "30034-05.html":
-            case "30034-06.html": {
-                final ItemHolder item = FRAGMENTS_REWARD_DATA.get(event);
-                if (!hasQuestItems(player, item.getId())) {
-                    html = "30034-02.html";
-                } else {
-                    addExpAndSp(player, getQuestItemsCount(player, item.getId()) * item.getCount(), 0);
-                    takeItems(player, item.getId(), -1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    html = event;
-                }
-                break;
-            }
-            case "30034-07.html": {
-                boolean rewarded = false;
-                for (ItemHolder it : FULL_REWARD_DATA) {
-                    if (hasQuestItems(player, it.getId())) {
-                        addExpAndSp(player, getQuestItemsCount(player, it.getId()) * it.getCount(), 0);
-                        takeItems(player, it.getId(), -1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        rewarded = true;
-                    }
-                }
-
-                html = rewarded ? event : "30034-02.html";
-                break;
-            }
-            case "30313-03.html": {
-                if (getQuestItemsCount(player, CLAY_URN_FRAGMENT) < 5) {
-                    html = "30313-02.html";
-                } else {
-                    takeItems(player, CLAY_URN_FRAGMENT, 5);
-                    if (getRandom(6) < 5) {
-                        giveItems(player, ANCIENT_CLAY_URN, 1);
-                        html = event;
-                    } else {
-                        html = "30313-10.html";
-                    }
-                }
-                break;
-            }
-            case "30313-05.html": {
-                if (getQuestItemsCount(player, BRASS_TRINKET_PIECE) < 5) {
-                    html = "30313-04.html";
-                } else {
-                    takeItems(player, BRASS_TRINKET_PIECE, 5);
-                    if (getRandom(7) < 6) {
-                        giveItems(player, ANCIENT_BRASS_TIARA, 1);
-                        html = event;
-                    } else {
-                        html = "30313-10.html";
-                    }
-                }
-                break;
-            }
-            case "30313-07.html": {
-                if (getQuestItemsCount(player, BRONZE_MIRROR_PIECE) < 5) {
-                    html = "30313-06.html";
-                } else {
-                    takeItems(player, BRONZE_MIRROR_PIECE, 5);
-                    if (getRandom(7) < 6) {
-                        giveItems(player, ANCIENT_BRONZE_MIRROR, 1);
-                        html = event;
-                    } else {
-                        html = "30313-10.html";
-                    }
-                }
-                break;
-            }
-            case "30313-09.html": {
-                if (getQuestItemsCount(player, JADE_NECKLACE_BEAD) < 5) {
-                    html = "30313-08.html";
-                } else {
-                    takeItems(player, JADE_NECKLACE_BEAD, 5);
-                    if (getRandom(8) < 7) {
-                        giveItems(player, ANCIENT_JADE_NECKLACE, 1);
-                        html = event;
-                    } else {
-                        html = "30313-10.html";
-                    }
-                }
-                break;
-            }
-            case "30314-03.html": {
-                if (!hasQuestItems(player, ANCIENT_CLAY_URN)) {
-                    html = "30314-07.html";
-                } else {
-                    rewardItems(player, SOULSHOT_D, getRandom(70, 110));
-                    takeItems(player, ANCIENT_CLAY_URN, 1);
-                    html = event;
-                }
-                break;
-            }
-            case "30314-04.html": {
-                if (!hasQuestItems(player, ANCIENT_BRASS_TIARA)) {
-                    html = "30314-07.html";
-                } else {
-                    final int rnd = getRandom(100);
-                    if (rnd < 40) {
-                        rewardItems(player, HEALING_POTION, 1);
-                    } else if (rnd < 84) {
-                        rewardItems(player, QUICK_STEP_POTION, 1);
-                    } else {
-                        rewardItems(player, SWIFT_ATTACK_POTION, 1);
-                    }
-
-                    takeItems(player, ANCIENT_BRASS_TIARA, 1);
-                    html = event;
-                }
-                break;
-            }
-            case "30314-05.html": {
-                if (!hasQuestItems(player, ANCIENT_BRONZE_MIRROR)) {
-                    html = "30314-07.html";
-                } else {
-                    rewardItems(player, (getRandom(100) < 59) ? SCROLL_OF_ESCAPE : SCROLL_OF_RESURRECTION, 1);
-                    takeItems(player, ANCIENT_BRONZE_MIRROR, 1);
-                    html = event;
-                }
-                break;
-            }
-            case "30314-06.html": {
-                if (!hasQuestItems(player, ANCIENT_JADE_NECKLACE)) {
-                    html = "30314-07.html";
-                } else {
-                    rewardItems(player, SPIRITSHOT_D, getRandom(50, 90));
-                    takeItems(player, ANCIENT_JADE_NECKLACE, 1);
-                    html = event;
-                }
-                break;
-            }
-        }
-
-        return html;
-    }
+    @Builder(toBuilder = true)
+    private record Restoration(String link, String shortPage, int piece, int relic, int sides) {}
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs != null) {
-            if ((npc.getId() == TUREK_ORK_SHAMAN) || (npc.getId() == TUREK_ORK_WARLORD)) {
-                collectItems(killer, TUREK_MEDALLION, 1);
-            } else {
-                collectItems(killer, TUREK_DOG_TAG, 1);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 327).items(TUREK_DOG_TAG, TUREK_MEDALLION, LEIKANS_LETTER);
 
-            if (getRandom(100) < FRAGMENTS_DROP_PROB.get(npc.getId())) {
-                collectItems(killer, getRandom(CLAY_URN_FRAGMENT, JADE_NECKLACE_BEAD), 1);
-            }
+        quest.start(LEIKAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30382-01.htm")
+                .offer("30382-02.htm")
+                .accept("30382-03.htm", this::takeTheLetter);
+        quest.talk(LEIKAN).atAnyStep().run(this::talkToLeikan);
+        quest.link(LEIKAN, "30382-05a.html", "30382-05b.html").atAnyStep().open();
+
+        quest.start(PIOTUR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30597-01.htm")
+                .offer("30597-02.htm")
+                .accept("30597-03.htm");
+        quest.talk(PIOTUR).atAnyStep().run(this::talkToPiotur);
+        quest.link(PIOTUR, "30597-03.html", "30597-07.html").atAnyStep().open();
+        quest.link(PIOTUR, "30597-06.html").atAnyStep().run(this::quit);
+
+        quest.talk(IRIS).atAnyStep().open("30034-01.html");
+        quest.link(IRIS, "30034-01.html").atAnyStep().open();
+        STUDIES_OF_FRAGMENTS.forEach(
+                study -> quest.link(IRIS, study.link()).atAnyStep().run(click -> study(click, List.of(study))));
+        quest.link(IRIS, ALL_RELICS).atAnyStep().run(click -> study(click, STUDIES_OF_RELICS));
+
+        quest.talk(ASHA).atAnyStep().open("30313-01.html");
+        quest.link(ASHA, "30313-01.html").atAnyStep().open();
+        RESTORATIONS.forEach(restoration ->
+                quest.link(ASHA, restoration.link()).atAnyStep().run(click -> restore(click, restoration)));
+
+        quest.talk(NESTLE).atAnyStep().open("30314-01.html");
+        quest.link(NESTLE, "30314-02.html", "30314-08.html", "30314-09.html")
+                .atAnyStep()
+                .open();
+        quest.link(NESTLE, "30314-03.html").atAnyStep().run(this::buyTheUrn);
+        quest.link(NESTLE, "30314-04.html").atAnyStep().run(this::buyTheTiara);
+        quest.link(NESTLE, "30314-05.html").atAnyStep().run(this::buyTheMirror);
+        quest.link(NESTLE, "30314-06.html").atAnyStep().run(this::buyTheNecklace);
+
+        hunt(quest, TUREK_ORK_WARLORD, TUREK_MEDALLION, 0.26);
+        hunt(quest, TUREK_ORK_ARCHER, TUREK_DOG_TAG, 0.21);
+        hunt(quest, TUREK_ORK_SKIRMISHER, TUREK_DOG_TAG, 0.21);
+        hunt(quest, TUREK_ORK_SUPPLIER, TUREK_DOG_TAG, 0.2);
+        hunt(quest, TUREK_ORK_FOOTMAN, TUREK_DOG_TAG, 0.19);
+        hunt(quest, TUREK_ORK_SENTINEL, TUREK_DOG_TAG, 0.18);
+        hunt(quest, TUREK_ORK_SHAMAN, TUREK_MEDALLION, 0.22);
+    }
+
+    private static Study study(String link, int item, int experience) {
+        return Study.builder().link(link).item(item).experience(experience).build();
+    }
+
+    private static Restoration restoration(String link, String shortPage, int piece, int relic, int sides) {
+        return Restoration.builder()
+                .link(link)
+                .shortPage(shortPage)
+                .piece(piece)
+                .relic(relic)
+                .sides(sides)
+                .build();
+    }
+
+    private void hunt(QuestRegistration quest, int orc, int necklace, double fragmentChance) {
+        quest.kill(orc).atAnyStep().byKiller().run(kill -> loot(kill, necklace, fragmentChance));
+    }
+
+    private void loot(QuestKill kill, int necklace, double fragmentChance) {
+        items.collect(kill.player(), necklace, 1);
+        final int fragment = FRAGMENTS.get(ClockBridge.random().nextInt(FRAGMENTS.size()));
+        items.collect(kill.player(), kill.npc(), fragment, 1, 1, NO_LIMIT, fragmentChance, false);
+    }
+
+    private void takeTheLetter(QuestClick click) {
+        items.give(click.player(), LEIKANS_LETTER, 1);
+        click.progress().advanceQuietlyTo(CARRY_THE_LETTER);
+        click.open("30382-03.htm");
+    }
+
+    private void talkToLeikan(QuestTalk talk) {
+        if (items.has(talk.player(), LEIKANS_LETTER)) {
+            talk.open("30382-04.html");
+        } else {
+            talk.progress().advanceTo(HEARD_OF_RELICS);
+            talk.open("30382-05.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String html = getNoQuestMsg(player);
-
-        switch (npc.getId()) {
-            case LEIKAN: {
-                if (qs.isCreated()) {
-                    html = ((player.getLevel() >= MIN_LEVEL) ? "30382-02.htm" : "30382-01.htm");
-                } else if (qs.isStarted()) {
-                    if (hasQuestItems(player, LEIKANS_LETTER)) {
-                        html = "30382-04.html";
-                    } else {
-                        html = "30382-05.html";
-                        qs.setCond(5, true);
-                    }
-                }
-                break;
-            }
-            case PIOTUR: {
-                if (qs.isCreated()) {
-                    html = ((player.getLevel() >= MIN_LEVEL) ? "30597-02.htm" : "30597-01.htm");
-                } else if (qs.isStarted()) {
-                    if (hasQuestItems(player, LEIKANS_LETTER)) {
-                        html = "30597-03a.htm";
-                        takeItems(player, LEIKANS_LETTER, -1);
-                        qs.setCond(3, true);
-                    } else {
-                        if (!hasQuestItems(player, TUREK_DOG_TAG) && !hasQuestItems(player, TUREK_MEDALLION)) {
-                            html = "30597-04.html";
-                        } else {
-                            html = "30597-05.html";
-                            final long dogTags = getQuestItemsCount(player, TUREK_DOG_TAG);
-                            final long medallions = getQuestItemsCount(player, TUREK_MEDALLION);
-                            final long rewardCount =
-                                    (dogTags * 40) + (medallions * 50) + (((dogTags + medallions) >= 10) ? 619 : 0);
-                            giveAdena(player, rewardCount, true);
-                            takeItems(player, TUREK_DOG_TAG, -1);
-                            takeItems(player, TUREK_MEDALLION, -1);
-                            qs.setCond(4, true);
-                        }
-                    }
-                }
-                break;
-            }
-            case IRIS: {
-                if (qs.isStarted()) {
-                    html = "30034-01.html";
-                }
-                break;
-            }
-            case ASHA: {
-                if (qs.isStarted()) {
-                    html = "30313-01.html";
-                }
-                break;
-            }
-            case NESTLE: {
-                if (qs.isStarted()) {
-                    html = "30314-01.html";
-                }
-                break;
-            }
+    private void talkToPiotur(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, LEIKANS_LETTER)) {
+            items.takeAll(player, LEIKANS_LETTER);
+            talk.progress().advanceTo(HUNT);
+            talk.open("30597-03a.htm");
+            return;
         }
 
-        return html;
+        final long dogTags = items.count(player, TUREK_DOG_TAG);
+        final long medallions = items.count(player, TUREK_MEDALLION);
+        if ((dogTags == 0) && (medallions == 0)) {
+            talk.open("30597-04.html");
+            return;
+        }
+
+        final int bonus = (dogTags + medallions) >= NECKLACES_FOR_A_BONUS ? BONUS : 0;
+        items.rewardAdena(player, (dogTags * DOG_TAG_PRICE) + (medallions * MEDALLION_PRICE) + bonus);
+        items.takeAll(player, TUREK_DOG_TAG, TUREK_MEDALLION);
+        talk.progress().advanceTo(REWARDED);
+        talk.open("30597-05.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30597-06.html");
+    }
+
+    private void study(QuestClick click, List<Study> studies) {
+        final Player player = click.player();
+        String page = "30034-02.html";
+        for (Study study : studies) {
+            final long count = items.count(player, study.item());
+            if (count > 0) {
+                quests.rewardExperience(player, count * study.experience(), 0);
+                items.takeAll(player, study.item());
+                player.tell(new SoundPlayed("ItemSound.quest_itemget"));
+                page = study.link();
+            }
+        }
+        click.open(page);
+    }
+
+    private void restore(QuestClick click, Restoration restoration) {
+        final Player player = click.player();
+        if (items.count(player, restoration.piece()) < PIECES_OF_A_RELIC) {
+            click.open(restoration.shortPage());
+            return;
+        }
+
+        items.take(player, restoration.piece(), PIECES_OF_A_RELIC);
+        if (ClockBridge.random().nextInt(restoration.sides()) == 0) {
+            click.open("30313-10.html");
+            return;
+        }
+
+        items.give(player, restoration.relic(), 1);
+        click.open(restoration.link());
+    }
+
+    private void buyTheUrn(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, ANCIENT_CLAY_URN)) {
+            click.open("30314-07.html");
+            return;
+        }
+
+        items.reward(player, SOULSHOT_D, ClockBridge.random().nextInt(70, 111));
+        items.take(player, ANCIENT_CLAY_URN, 1);
+        click.open("30314-03.html");
+    }
+
+    private void buyTheTiara(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, ANCIENT_BRASS_TIARA)) {
+            click.open("30314-07.html");
+            return;
+        }
+
+        final int draw = ClockBridge.random().nextInt(100);
+        final int potion = draw < 40 ? HEALING_POTION : draw < 84 ? QUICK_STEP_POTION : SWIFT_ATTACK_POTION;
+        items.reward(player, potion, 1);
+        items.take(player, ANCIENT_BRASS_TIARA, 1);
+        click.open("30314-04.html");
+    }
+
+    private void buyTheMirror(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, ANCIENT_BRONZE_MIRROR)) {
+            click.open("30314-07.html");
+            return;
+        }
+
+        final boolean escape = ClockBridge.random().nextInt(100) < 59;
+        items.reward(player, escape ? SCROLL_OF_ESCAPE : SCROLL_OF_RESURRECTION, 1);
+        items.take(player, ANCIENT_BRONZE_MIRROR, 1);
+        click.open("30314-05.html");
+    }
+
+    private void buyTheNecklace(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, ANCIENT_JADE_NECKLACE)) {
+            click.open("30314-07.html");
+            return;
+        }
+
+        items.reward(player, SPIRITSHOT_D, ClockBridge.random().nextInt(50, 91));
+        items.take(player, ANCIENT_JADE_NECKLACE, 1);
+        click.open("30314-06.html");
     }
 }

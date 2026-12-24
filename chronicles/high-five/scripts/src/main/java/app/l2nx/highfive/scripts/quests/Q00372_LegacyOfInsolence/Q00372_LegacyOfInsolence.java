@@ -19,23 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00372_LegacyOfInsolence;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Legacy Of Insolence (372)
  * @author ivantotov
  */
-public class Q00372_LegacyOfInsolence extends Quest {
+@RequiredArgsConstructor
+public final class Q00372_LegacyOfInsolence implements Script {
     // NPCs
     private static final int TRADER_HOLLY = 30839;
     private static final int WAREHOUSE_KEEPER_WALDERAL = 30844;
@@ -48,586 +52,245 @@ public class Q00372_LegacyOfInsolence extends Quest {
     private static final int ANCIENT_BLUE_PAPYRUS = 5967;
     private static final int ANCIENT_BLACK_PAPYRUS = 5968;
     private static final int ANCIENT_WHITE_PAPYRUS = 5969;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_AVARICE = 5972;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_GNOSIS = 5973;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_STRIFE = 5974;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_VENGEANCE = 5975;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_AWEKENING = 5976;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_CALAMITY = 5977;
-    private static final int REVELATION_OF_THE_SEALS_CHAPTER_OF_DESCENT = 5978;
-    private static final int ANCIENT_EPIC_CHAPTER_1 = 5979;
-    private static final int ANCIENT_EPIC_CHAPTER_2 = 5980;
-    private static final int ANCIENT_EPIC_CHAPTER_3 = 5981;
-    private static final int ANCIENT_EPIC_CHAPTER_4 = 5982;
-    private static final int ANCIENT_EPIC_CHAPTER_5 = 5983;
-    private static final int IMPERIAL_GENEALOGY_1 = 5984;
-    private static final int IMPERIAL_GENEALOGY_2 = 5985;
-    private static final int IMPERIAL_GENEALOGY_3 = 5986;
-    private static final int IMPERIAL_GENEALOGY_4 = 5987;
-    private static final int IMPERIAL_GENEALOGY_5 = 5988;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR = 5989;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR = 5990;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR = 5991;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR = 5992;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR = 5993;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR = 5994;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR = 5995;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR = 5996;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR = 5997;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR = 5998;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR = 5999;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR = 6000;
-    private static final int BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR = 6001;
+    private static final List<Integer> REVELATION_OF_THE_SEALS = ids(5972, 5978);
+    private static final List<Integer> ANCIENT_EPIC = ids(5979, 5983);
+    private static final List<Integer> IMPERIAL_GENEALOGY = ids(5984, 5988);
+    /** One for each floor of the Tower of Insolence, the first to the thirteenth. */
+    private static final List<Integer> TOWER_BLUEPRINTS = ids(5989, 6001);
 
-    // Rewards
-    private static final int RECIPE_SEALED_DARK_CRYSTAL_BOOTS_60 = 5368;
-    private static final int RECIPE_SEALED_TALLUM_BOOTS_60 = 5370;
-    private static final int RECIPE_SEALED_BOOTS_OF_NIGHTMARE_60 = 5380;
-    private static final int RECIPE_SEALED_MAJESTIC_BOOTS_60 = 5382;
-    private static final int RECIPE_SEALED_DARK_CRYSTAL_GLOVES_60 = 5392;
-    private static final int RECIPE_SEALED_TALLUM_GLOVES_60 = 5394;
-    private static final int RECIPE_SEALED_GAUNTLETS_OF_NIGHTMARE_60 = 5404;
-    private static final int RECIPE_SEALED_MAJESTIC_GAUNTLETS_60 = 5406;
-    private static final int RECIPE_SEALED_DARK_CRYSTAL_HELMET_60 = 5426;
-    private static final int RECIPE_SEALED_TALLUM_HELMET_60 = 5428;
-    private static final int RECIPE_SEALED_HELM_OF_NIGHTMARE_60 = 5430;
-    private static final int RECIPE_SEALED_MAJESTIC_CIRCLET_60 = 5432;
-    private static final int SEALED_DARK_CRYSTAL_BOOTS_LINING = 5496;
-    private static final int SEALED_TALLUM_BOOTS_LINING = 5497;
-    private static final int SEALED_BOOTS_OF_NIGHTMARE_LINING = 5502;
-    private static final int SEALED_MAJESTIC_BOOTS_LINING = 5503;
-    private static final int SEALED_DARK_CRYSTAL_GLOVES_DESIGN = 5508;
-    private static final int SEALED_TALLUM_GLOVES_DESIGN = 5509;
-    private static final int SEALED_GAUNTLETS_OF_NIGHTMARE_DESIGN = 5514;
-    private static final int SEALED_MAJESTIC_GAUNTLETS_DESIGN = 5515;
-    private static final int SEALED_DARK_CRYSTAL_HELMET_DESIGN = 5525;
-    private static final int SEALED_TALLUM_HELM_DESIGN = 5526;
-    private static final int SEALED_HELM_OF_NIGHTMARE_DESIGN = 5527;
-    private static final int SEALED_MAJESTIC_CIRCLET_DESIGN = 5528;
+    // Rewards: boots, gloves, helmet
+    private static final ArmorSet DARK_CRYSTAL = ArmorSet.builder()
+            .designs(List.of(5496, 5508, 5525))
+            .recipes(List.of(5368, 5392, 5426))
+            .build();
+    private static final ArmorSet TALLUM = ArmorSet.builder()
+            .designs(List.of(5497, 5509, 5526))
+            .recipes(List.of(5370, 5394, 5428))
+            .build();
+    private static final ArmorSet NIGHTMARE = ArmorSet.builder()
+            .designs(List.of(5502, 5514, 5527))
+            .recipes(List.of(5380, 5404, 5430))
+            .build();
+    private static final ArmorSet MAJESTIC = ArmorSet.builder()
+            .designs(List.of(5503, 5515, 5528))
+            .recipes(List.of(5382, 5406, 5432))
+            .build();
+    private static final int ADENA_INSTEAD = 4000;
 
     // Monsters
     private static final int HALLATES_INSPECTOR = 20825;
-    private static final Map<Integer, ItemChanceHolder> MONSTER_REWARDS = new HashMap<>();
-
-    static {
-        MONSTER_REWARDS.put(20817, new ItemChanceHolder(ANCIENT_RED_PAPYRUS, 302, 1));
-        MONSTER_REWARDS.put(20821, new ItemChanceHolder(ANCIENT_RED_PAPYRUS, 410, 1));
-        MONSTER_REWARDS.put(HALLATES_INSPECTOR, new ItemChanceHolder(ANCIENT_RED_PAPYRUS, 447, 1));
-        MONSTER_REWARDS.put(20829, new ItemChanceHolder(ANCIENT_BLUE_PAPYRUS, 451, 1));
-        MONSTER_REWARDS.put(21062, new ItemChanceHolder(ANCIENT_WHITE_PAPYRUS, 290, 1));
-        MONSTER_REWARDS.put(21069, new ItemChanceHolder(ANCIENT_BLACK_PAPYRUS, 280, 1));
-    }
 
     // Misc
     private static final int MIN_LEVEL = 59;
+    private static final int NO_LIMIT = 0;
 
-    public Q00372_LegacyOfInsolence() {
-        super(372);
-        addStartNpc(WAREHOUSE_KEEPER_WALDERAL);
-        addTalkId(WAREHOUSE_KEEPER_WALDERAL, TRADER_HOLLY, MAGISTER_DESMOND, ANTIQUE_DEALER_PATRIN, CLAUDIA_ATHEBALDT);
-        addKillId(MONSTER_REWARDS.keySet());
-    }
+    private static final int STUDY = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return super.onEvent(event, npc, player);
-        }
+    private final Quests quests;
+    private final Items items;
 
-        final int chance = getRandom(100);
+    /** Three parts of one armor, as designs and as recipes. */
+    @Builder(toBuilder = true)
+    private record ArmorSet(List<Integer> designs, List<Integer> recipes) {}
 
-        String htmltext = null;
-        switch (event) {
-            case "30844-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30844-07.html": {
-                if (hasQuestItems(
-                        player,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR)) {
-                    htmltext = event;
-                } else {
-                    htmltext = "30844-06.html";
-                }
-                break;
-            }
-            case "30844-09.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30844-07a.html": {
-                if (hasQuestItems(
-                        player,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR)) {
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR, 1);
-                    if (chance < 10) {
-                        giveItems(player, SEALED_DARK_CRYSTAL_BOOTS_LINING, 1);
-                    } else if (chance < 20) {
-                        giveItems(player, SEALED_DARK_CRYSTAL_GLOVES_DESIGN, 1);
-                    } else if (chance < 30) {
-                        giveItems(player, SEALED_DARK_CRYSTAL_HELMET_DESIGN, 1);
-                    } else if (chance < 40) {
-                        giveItems(player, SEALED_DARK_CRYSTAL_BOOTS_LINING, 1);
-                        giveItems(player, SEALED_DARK_CRYSTAL_GLOVES_DESIGN, 1);
-                        giveItems(player, SEALED_DARK_CRYSTAL_HELMET_DESIGN, 1);
-                    } else if (chance < 51) {
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_BOOTS_60, 1);
-                    } else if (chance < 62) {
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_GLOVES_60, 1);
-                    } else if (chance < 79) {
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_HELMET_60, 1);
-                    } else if (chance < 100) {
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_BOOTS_60, 1);
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_GLOVES_60, 1);
-                        giveItems(player, RECIPE_SEALED_DARK_CRYSTAL_HELMET_60, 1);
-                    }
+    /**
+     * What one link of Walderal pays for the blueprints.
+     *
+     * @param bounds the upper bounds, of 100, of the draw for: each design, all designs, each recipe, all recipes
+     */
+    @Builder(toBuilder = true)
+    private record Appraisal(String link, ArmorSet set, List<Integer> bounds) {}
 
-                    htmltext = event;
-                } else {
-                    htmltext = "30844-07e.html";
-                }
-                break;
-            }
-            case "30844-07b.html": {
-                if (hasQuestItems(
-                        player,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR)) {
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR, 1);
-                    if (chance < 10) {
-                        giveItems(player, SEALED_TALLUM_BOOTS_LINING, 1);
-                    } else if (chance < 20) {
-                        giveItems(player, SEALED_TALLUM_GLOVES_DESIGN, 1);
-                    } else if (chance < 30) {
-                        giveItems(player, SEALED_TALLUM_HELM_DESIGN, 1);
-                    } else if (chance < 40) {
-                        giveItems(player, SEALED_TALLUM_BOOTS_LINING, 1);
-                        giveItems(player, SEALED_TALLUM_GLOVES_DESIGN, 1);
-                        giveItems(player, SEALED_TALLUM_HELM_DESIGN, 1);
-                    } else if (chance < 51) {
-                        giveItems(player, RECIPE_SEALED_TALLUM_BOOTS_60, 1);
-                    } else if (chance < 62) {
-                        giveItems(player, RECIPE_SEALED_TALLUM_GLOVES_60, 1);
-                    } else if (chance < 79) {
-                        giveItems(player, RECIPE_SEALED_TALLUM_HELMET_60, 1);
-                    } else if (chance < 100) {
-                        giveItems(player, RECIPE_SEALED_TALLUM_BOOTS_60, 1);
-                        giveItems(player, RECIPE_SEALED_TALLUM_GLOVES_60, 1);
-                        giveItems(player, RECIPE_SEALED_TALLUM_HELMET_60, 1);
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "30844-07e.html";
-                }
-                break;
-            }
-            case "30844-07c.html": {
-                if (hasQuestItems(
-                        player,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR)) {
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR, 1);
-                    if (chance < 17) {
-                        giveItems(player, SEALED_BOOTS_OF_NIGHTMARE_LINING, 1);
-                    } else if (chance < 34) {
-                        giveItems(player, SEALED_GAUNTLETS_OF_NIGHTMARE_DESIGN, 1);
-                    } else if (chance < 49) {
-                        giveItems(player, SEALED_HELM_OF_NIGHTMARE_DESIGN, 1);
-                    } else if (chance < 58) {
-                        giveItems(player, SEALED_BOOTS_OF_NIGHTMARE_LINING, 1);
-                        giveItems(player, SEALED_GAUNTLETS_OF_NIGHTMARE_DESIGN, 1);
-                        giveItems(player, SEALED_HELM_OF_NIGHTMARE_DESIGN, 1);
-                    } else if (chance < 70) {
-                        giveItems(player, RECIPE_SEALED_BOOTS_OF_NIGHTMARE_60, 1);
-                    } else if (chance < 82) {
-                        giveItems(player, RECIPE_SEALED_GAUNTLETS_OF_NIGHTMARE_60, 1);
-                    } else if (chance < 92) {
-                        giveItems(player, RECIPE_SEALED_HELM_OF_NIGHTMARE_60, 1);
-                    } else if (chance < 100) {
-                        giveItems(player, RECIPE_SEALED_BOOTS_OF_NIGHTMARE_60, 1);
-                        giveItems(player, RECIPE_SEALED_GAUNTLETS_OF_NIGHTMARE_60, 1);
-                        giveItems(player, RECIPE_SEALED_HELM_OF_NIGHTMARE_60, 1);
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "30844-07e.html";
-                }
-                break;
-            }
-            case "30844-07d.html": {
-                if (hasQuestItems(
-                        player,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, //
-                        BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR,
-                        BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR)) {
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_1ST_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_2ND_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_3RD_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_4TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_5TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_6TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_7TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_8TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_9TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_10TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_11TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_12TH_FLOOR, 1);
-                    takeItems(player, BLUEPRINT_TOWER_OF_INSOLENCE_13TH_FLOOR, 1);
-                    if (chance < 17) {
-                        giveItems(player, SEALED_MAJESTIC_BOOTS_LINING, 1);
-                    } else if (chance < 34) {
-                        giveItems(player, SEALED_MAJESTIC_GAUNTLETS_DESIGN, 1);
-                    } else if (chance < 49) {
-                        giveItems(player, SEALED_MAJESTIC_CIRCLET_DESIGN, 1);
-                    } else if (chance < 58) {
-                        giveItems(player, SEALED_MAJESTIC_BOOTS_LINING, 1);
-                        giveItems(player, SEALED_MAJESTIC_GAUNTLETS_DESIGN, 1);
-                        giveItems(player, SEALED_MAJESTIC_CIRCLET_DESIGN, 1);
-                    } else if (chance < 70) {
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_BOOTS_60, 1);
-                    } else if (chance < 82) {
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_GAUNTLETS_60, 1);
-                    } else if (chance < 92) {
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_CIRCLET_60, 1);
-                    } else if (chance < 100) {
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_BOOTS_60, 1);
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_GAUNTLETS_60, 1);
-                        giveItems(player, RECIPE_SEALED_MAJESTIC_CIRCLET_60, 1);
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "30844-07e.html";
-                }
-                break;
-            }
-            case "30844-05b.html": {
-                qs.setCond(2);
-                htmltext = event;
-                break;
-            }
-            case "30844-03.htm":
-            case "30844-05.html":
-            case "30844-05a.html":
-            case "30844-08.html":
-            case "30844-11.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /**
+     * What a collector pays for a full set of scrolls.
+     *
+     * @param bounds the upper bounds, of 100, of the draw for each design and all of them; above the last it is adena
+     */
+    @Builder(toBuilder = true)
+    private record Collector(
+            int npc, List<Integer> scrolls, ArmorSet set, List<Integer> bounds, String paidPage, String missingPage) {}
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final ItemChanceHolder item = MONSTER_REWARDS.get(npc.getId());
-        if (npc.getId() == HALLATES_INSPECTOR) {
-            if (getRandom(1000) < item.getChance()) {
-                final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-                if (qs != null) {
-                    collectItems(qs.getPlayer(), item.getId(), item.getCount());
-                    playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    public void register(ScriptRegistration on) {
+        // The quest has no quest items: papyri and scrolls stay with the player.
+        final QuestRegistration quest = quests.define(on, 372);
+
+        quest.start(WAREHOUSE_KEEPER_WALDERAL)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30844-01.htm")
+                .offer("30844-02.htm")
+                .pages("30844-03.htm")
+                .accept("30844-04.htm");
+        quest.talk(WAREHOUSE_KEEPER_WALDERAL).atAnyStep().open("30844-05.html");
+        quest.link(WAREHOUSE_KEEPER_WALDERAL, "30844-05.html", "30844-05a.html", "30844-08.html", "30844-11.html")
+                .atAnyStep()
+                .open();
+        quest.link(WAREHOUSE_KEEPER_WALDERAL, "30844-05b.html").atAnyStep().run(this::study);
+        quest.link(WAREHOUSE_KEEPER_WALDERAL, "30844-07.html").atAnyStep().run(this::lookAtTheBlueprints);
+        quest.link(WAREHOUSE_KEEPER_WALDERAL, "30844-09.html").atAnyStep().run(this::quit);
+        for (Appraisal appraisal : appraisals()) {
+            quest.link(WAREHOUSE_KEEPER_WALDERAL, appraisal.link())
+                    .atAnyStep()
+                    .run(click -> appraise(click, appraisal));
+        }
+        for (Collector collector : collectors()) {
+            quest.talk(collector.npc()).atAnyStep().run(talk -> trade(talk, collector));
+        }
+
+        hunt(quest, 20817, ANCIENT_RED_PAPYRUS, 0.302);
+        hunt(quest, 20821, ANCIENT_RED_PAPYRUS, 0.41);
+        hunt(quest, 20829, ANCIENT_BLUE_PAPYRUS, 0.451);
+        hunt(quest, 21062, ANCIENT_WHITE_PAPYRUS, 0.29);
+        hunt(quest, 21069, ANCIENT_BLACK_PAPYRUS, 0.28);
+        quest.kill(HALLATES_INSPECTOR)
+                .atAnyStep()
+                .byRandomMember()
+                .run(kill -> collect(kill, ANCIENT_RED_PAPYRUS, 0.447));
+    }
+
+    private static List<Appraisal> appraisals() {
+        final List<Integer> generous = List.of(10, 20, 30, 40, 51, 62, 79, 100);
+        final List<Integer> scarce = List.of(17, 34, 49, 58, 70, 82, 92, 100);
+        return List.of(
+                Appraisal.builder()
+                        .link("30844-07a.html")
+                        .set(DARK_CRYSTAL)
+                        .bounds(generous)
+                        .build(),
+                Appraisal.builder()
+                        .link("30844-07b.html")
+                        .set(TALLUM)
+                        .bounds(generous)
+                        .build(),
+                Appraisal.builder()
+                        .link("30844-07c.html")
+                        .set(NIGHTMARE)
+                        .bounds(scarce)
+                        .build(),
+                Appraisal.builder()
+                        .link("30844-07d.html")
+                        .set(MAJESTIC)
+                        .bounds(scarce)
+                        .build());
+    }
+
+    private static List<Collector> collectors() {
+        final List<Integer> ofFive = List.of(30, 60, 80, 90);
+        final List<Integer> ofSeven = List.of(31, 62, 75, 83);
+        return List.of(
+                Collector.builder()
+                        .npc(TRADER_HOLLY)
+                        .scrolls(IMPERIAL_GENEALOGY)
+                        .set(DARK_CRYSTAL)
+                        .bounds(ofFive)
+                        .paidPage("30839-02.html")
+                        .missingPage("30839-01.html")
+                        .build(),
+                Collector.builder()
+                        .npc(ANTIQUE_DEALER_PATRIN)
+                        .scrolls(ANCIENT_EPIC)
+                        .set(TALLUM)
+                        .bounds(ofFive)
+                        .paidPage("30929-02.html")
+                        .missingPage("30929-01.html")
+                        .build(),
+                Collector.builder()
+                        .npc(MAGISTER_DESMOND)
+                        .scrolls(REVELATION_OF_THE_SEALS)
+                        .set(MAJESTIC)
+                        .bounds(ofSeven)
+                        .paidPage("30855-02.html")
+                        .missingPage("30855-01.html")
+                        .build(),
+                Collector.builder()
+                        .npc(CLAUDIA_ATHEBALDT)
+                        .scrolls(REVELATION_OF_THE_SEALS)
+                        .set(NIGHTMARE)
+                        .bounds(ofSeven)
+                        .paidPage("31001-02.html")
+                        .missingPage("31001-01.html")
+                        .build());
+    }
+
+    private static List<Integer> ids(int first, int last) {
+        return IntStream.rangeClosed(first, last).boxed().toList();
+    }
+
+    private void hunt(QuestRegistration quest, int monster, int papyrus, double chance) {
+        quest.kill(monster).atAnyStep().byRandomMemberWithKillerLots(1).run(kill -> collect(kill, papyrus, chance));
+    }
+
+    private void collect(QuestKill kill, int papyrus, double chance) {
+        items.collect(kill.player(), kill.npc(), papyrus, 1, NO_LIMIT, chance);
+    }
+
+    private void study(QuestClick click) {
+        click.progress().advanceQuietlyTo(STUDY);
+        click.open("30844-05b.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30844-09.html");
+    }
+
+    private void lookAtTheBlueprints(QuestClick click) {
+        click.open(hasOneOfEach(click.player(), TOWER_BLUEPRINTS) ? "30844-07.html" : "30844-06.html");
+    }
+
+    private void appraise(QuestClick click, Appraisal appraisal) {
+        final Player player = click.player();
+        if (!takeOneOfEach(player, TOWER_BLUEPRINTS)) {
+            click.open("30844-07e.html");
             return;
         }
 
-        if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                && (getRandom(1000) < item.getChance())) {
-            Player rewardedPlayer = null;
-            if (!killer.isInParty()) {
-                final QuestState qs = getQuestState(killer, false);
-                if ((qs != null) && qs.isStarted()) {
-                    rewardedPlayer = killer;
-                }
-            } else {
-                int chance = 0;
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    killer.getParty().collectMembers(members);
-                    for (Player partyMember : members) {
-                        final QuestState partyMemberQuestState = getQuestState(partyMember, false);
-                        if ((partyMemberQuestState != null) && partyMemberQuestState.isStarted()) {
-                            final int chance2 = getRandom(1000);
-                            if (chance < chance2) {
-                                chance = chance2;
-                                rewardedPlayer = partyMember;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if ((rewardedPlayer != null)
-                    && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, rewardedPlayer, true)) {
-                collectItems(rewardedPlayer, item.getId(), item.getCount());
-                playSound(rewardedPlayer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
+        give(player, appraisal.set(), outcome(appraisal.bounds()));
+        click.open(appraisal.link());
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int chance = getRandom(100);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == WAREHOUSE_KEEPER_WALDERAL) {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30844-01.htm";
-                } else {
-                    htmltext = "30844-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case WAREHOUSE_KEEPER_WALDERAL: {
-                    htmltext = "30844-05.html";
-                    break;
-                }
-                case TRADER_HOLLY: {
-                    if (hasQuestItems(
-                            player,
-                            IMPERIAL_GENEALOGY_1,
-                            IMPERIAL_GENEALOGY_2,
-                            IMPERIAL_GENEALOGY_3,
-                            IMPERIAL_GENEALOGY_4,
-                            IMPERIAL_GENEALOGY_5)) {
-                        takeItems(player, IMPERIAL_GENEALOGY_1, 1);
-                        takeItems(player, IMPERIAL_GENEALOGY_2, 1);
-                        takeItems(player, IMPERIAL_GENEALOGY_3, 1);
-                        takeItems(player, IMPERIAL_GENEALOGY_4, 1);
-                        takeItems(player, IMPERIAL_GENEALOGY_5, 1);
-                        if (chance < 30) {
-                            giveItems(player, SEALED_DARK_CRYSTAL_BOOTS_LINING, 1);
-                        } else if (chance < 60) {
-                            giveItems(player, SEALED_DARK_CRYSTAL_GLOVES_DESIGN, 1);
-                        } else if (chance < 80) {
-                            giveItems(player, SEALED_DARK_CRYSTAL_HELMET_DESIGN, 1);
-                        } else if (chance < 90) {
-                            giveItems(player, SEALED_DARK_CRYSTAL_BOOTS_LINING, 1);
-                            giveItems(player, SEALED_DARK_CRYSTAL_GLOVES_DESIGN, 1);
-                            giveItems(player, SEALED_DARK_CRYSTAL_HELMET_DESIGN, 1);
-                        } else if (chance < 100) {
-                            giveAdena(player, 4000, true);
-                        }
-
-                        htmltext = "30839-02.html";
-                    } else {
-                        htmltext = "30839-01.html";
-                    }
-                    break;
-                }
-                case MAGISTER_DESMOND: {
-                    if (hasQuestItems(
-                            player,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_AVARICE,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_GNOSIS,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_STRIFE, //
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_VENGEANCE,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_AWEKENING,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_CALAMITY, //
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_DESCENT)) {
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_AVARICE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_GNOSIS, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_STRIFE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_VENGEANCE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_AWEKENING, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_CALAMITY, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_DESCENT, 1);
-                        if (chance < 31) {
-                            giveItems(player, SEALED_MAJESTIC_BOOTS_LINING, 1);
-                        } else if (chance < 62) {
-                            giveItems(player, SEALED_MAJESTIC_GAUNTLETS_DESIGN, 1);
-                        } else if (chance < 75) {
-                            giveItems(player, SEALED_MAJESTIC_CIRCLET_DESIGN, 1);
-                        } else if (chance < 83) {
-                            giveItems(player, SEALED_MAJESTIC_BOOTS_LINING, 1);
-                            giveItems(player, SEALED_MAJESTIC_GAUNTLETS_DESIGN, 1);
-                            giveItems(player, SEALED_MAJESTIC_CIRCLET_DESIGN, 1);
-                        } else if (chance < 100) {
-                            giveAdena(player, 4000, true);
-                        }
-
-                        htmltext = "30855-02.html";
-                    } else {
-                        htmltext = "30855-01.html";
-                    }
-                    break;
-                }
-                case ANTIQUE_DEALER_PATRIN: {
-                    if (hasQuestItems(
-                            player,
-                            ANCIENT_EPIC_CHAPTER_1,
-                            ANCIENT_EPIC_CHAPTER_2,
-                            ANCIENT_EPIC_CHAPTER_3,
-                            ANCIENT_EPIC_CHAPTER_4,
-                            ANCIENT_EPIC_CHAPTER_5)) {
-                        takeItems(player, ANCIENT_EPIC_CHAPTER_1, 1);
-                        takeItems(player, ANCIENT_EPIC_CHAPTER_2, 1);
-                        takeItems(player, ANCIENT_EPIC_CHAPTER_3, 1);
-                        takeItems(player, ANCIENT_EPIC_CHAPTER_4, 1);
-                        takeItems(player, ANCIENT_EPIC_CHAPTER_5, 1);
-                        if (chance < 30) {
-                            giveItems(player, SEALED_TALLUM_BOOTS_LINING, 1);
-                        } else if (chance < 60) {
-                            giveItems(player, SEALED_TALLUM_GLOVES_DESIGN, 1);
-                        } else if (chance < 80) {
-                            giveItems(player, SEALED_TALLUM_HELM_DESIGN, 1);
-                        } else if (chance < 90) {
-                            giveItems(player, SEALED_TALLUM_BOOTS_LINING, 1);
-                            giveItems(player, SEALED_TALLUM_GLOVES_DESIGN, 1);
-                            giveItems(player, SEALED_TALLUM_HELM_DESIGN, 1);
-                        } else if (chance < 100) {
-                            giveAdena(player, 4000, true);
-                        }
-
-                        htmltext = "30929-02.html";
-                    } else {
-                        htmltext = "30929-02.html";
-                    }
-                    break;
-                }
-                case CLAUDIA_ATHEBALDT: {
-                    if (hasQuestItems(
-                            player,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_AVARICE,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_GNOSIS,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_STRIFE, //
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_VENGEANCE,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_AWEKENING,
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_CALAMITY, //
-                            REVELATION_OF_THE_SEALS_CHAPTER_OF_DESCENT)) {
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_AVARICE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_GNOSIS, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_STRIFE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_VENGEANCE, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_AWEKENING, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_CALAMITY, 1);
-                        takeItems(player, REVELATION_OF_THE_SEALS_CHAPTER_OF_DESCENT, 1);
-                        if (chance < 31) {
-                            giveItems(player, SEALED_BOOTS_OF_NIGHTMARE_LINING, 1);
-                        } else if (chance < 62) {
-                            giveItems(player, SEALED_GAUNTLETS_OF_NIGHTMARE_DESIGN, 1);
-                        } else if (chance < 75) {
-                            giveItems(player, SEALED_HELM_OF_NIGHTMARE_DESIGN, 1);
-                        } else if (chance < 83) {
-                            giveItems(player, SEALED_BOOTS_OF_NIGHTMARE_LINING, 1);
-                            giveItems(player, SEALED_GAUNTLETS_OF_NIGHTMARE_DESIGN, 1);
-                            giveItems(player, SEALED_HELM_OF_NIGHTMARE_DESIGN, 1);
-                        } else if (chance < 100) {
-                            giveAdena(player, 4000, true);
-                        }
-
-                        htmltext = "31001-02.html";
-                    } else {
-                        htmltext = "31001-01.html";
-                    }
-                    break;
-                }
-            }
+    private void trade(QuestTalk talk, Collector collector) {
+        final Player player = talk.player();
+        if (!takeOneOfEach(player, collector.scrolls())) {
+            talk.open(collector.missingPage());
+            return;
         }
 
-        return htmltext;
+        final int outcome = outcome(collector.bounds());
+        if (outcome < collector.bounds().size()) {
+            give(player, collector.set(), outcome);
+        } else {
+            items.rewardAdena(player, ADENA_INSTEAD);
+        }
+        talk.open(collector.paidPage());
+    }
+
+    private boolean hasOneOfEach(Player player, List<Integer> itemIds) {
+        return itemIds.stream().allMatch(itemId -> items.has(player, itemId));
+    }
+
+    private boolean takeOneOfEach(Player player, List<Integer> itemIds) {
+        // Asked first: a refused take tells the player so.
+        return hasOneOfEach(player, itemIds)
+                && items.take(
+                        player,
+                        itemIds.stream().map(itemId -> Items.item(itemId, 1)).toList());
+    }
+
+    /** @return the place of the first bound above the draw, the number of bounds when there is none */
+    private static int outcome(List<Integer> bounds) {
+        final int draw = ClockBridge.random().nextInt(100);
+        int outcome = 0;
+        while ((outcome < bounds.size()) && (draw >= bounds.get(outcome))) {
+            outcome++;
+        }
+        return outcome;
+    }
+
+    /** Outcomes 0 to 3 are the designs, 4 to 7 the recipes; the fourth of each is all three. */
+    private void give(Player player, ArmorSet set, int outcome) {
+        final List<Integer> kind = outcome < 4 ? set.designs() : set.recipes();
+        final int part = outcome % 4;
+        final List<Integer> given = part < kind.size() ? List.of(kind.get(part)) : kind;
+        given.forEach(itemId -> items.give(player, itemId, 1));
     }
 }
