@@ -301,6 +301,16 @@ final class LateCommits {
     }
 
     /** How many commits of a game server, maybe a dead one, the database still works on. */
+    /** After the kill of the server: what waits at its commit is lost with it, as if it had never been sent. */
+    static void loseHeldCommits(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+                WHERE application_name = 'game' AND wait_event = 'PgSleep'
+                """);
+        }
+    }
+
     static int heldCommits(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet row = statement.executeQuery("""

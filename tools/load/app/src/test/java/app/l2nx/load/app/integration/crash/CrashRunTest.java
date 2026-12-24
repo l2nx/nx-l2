@@ -175,7 +175,7 @@ class CrashRunTest {
 
     private static final List<Round> SIEGE = List.of(SIEGE_BEGINS, SIEGE_CHANGES, SIEGE_ENDS);
 
-    /** A territory war begins, and the server is killed. */
+    /** A territory war begins, and the server is killed during the commit of its first save, which may be lost with it. */
     private static final Round WAR_BEGINS =
             Round.builder().name("war-begins").goodsOnlySold(true).build();
 
@@ -1276,12 +1276,12 @@ class CrashRunTest {
             territories.playTheEnd();
             servers.killGame();
             territories.letTheEndCommit();
+        } else if (round == WAR_BEGINS) {
+            territories.playTheBeginning();
+            servers.killGame();
+            territories.storeOrLoseTheBeginning();
         } else {
-            if (round == WAR_BEGINS) {
-                territories.playTheBeginning();
-            } else {
-                territories.playTheFighting(protocol(servers.loginPort(), servers.serverId()));
-            }
+            territories.playTheFighting(protocol(servers.loginPort(), servers.serverId()));
             killGame(connection);
         }
         assertLawsAndNoErrors(connection, round);
