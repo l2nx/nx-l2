@@ -14,11 +14,11 @@ A player founds a clan (name validation, level requirement, wait time after leav
 schedule dissolution with a delay; level-ups and some actions are blocked while dissolution is pending.
 Sub-features: create · name check · create penalty · scheduled dissolve · cancel dissolve.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                                      |
-| --------- | ------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | via the village-master NPC dialog; level ≥10 (Mobius IL `mobius-il:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:167`)                                                                  |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same NPC path (`VillageMaster`); level ≥10 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java:154`); penalty days `DaysBeforeCreateAClan` (default 10) |
-| Essence   | differs | mobius-ess                                    | client dialog `RequestCreatePledge` / `ExShowCreatePledge`; level check commented out (`mobius-ess:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:172-174`)                              |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                                  |
+| --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | via the village-master NPC dialog; level ≥10 (Mobius IL `mobius-il:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:167`)                                                              |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same NPC path (`VillageMaster`); level ≥10 (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/ClanTable.java`); penalty days `DaysBeforeCreateAClan` (default 10) |
+| Essence   | differs | mobius-ess                                    | client dialog `RequestCreatePledge` / `ExShowCreatePledge`; level check commented out (`mobius-ess:java/org/l2jmobius/gameserver/data/sql/ClanTable.java:172-174`)                          |
 
 Entry points
 
@@ -44,15 +44,15 @@ Leader or a member with the privilege invites a player (request/answer dialogs);
 puts a join/invite penalty on the actor; member lists and info windows are served to members and non-members.
 Sub-features: invite/answer · leave · expel · join/invite penalty · member list · member info · pledge info.
 
-| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                |
-| --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | baseline; join penalty days config `DaysBeforeJoinAClan` (HF default 1, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java:482`) |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java:889` penalty check)                                                    |
-| Essence   | yes     | mobius-ess                                    | + invite by name (`RequestClanAskJoinByName`); `RequestJoinPledge` differs by ~40 lines from IL                                                                           |
+| Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                            |
+| --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | baseline; join penalty days config `DaysBeforeJoinAClan` (HF default 1, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java`) |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java` penalty check)                                                    |
+| Essence   | yes     | mobius-ess                                    | + invite by name (`RequestClanAskJoinByName`); `RequestJoinPledge` differs by ~40 lines from IL                                                                       |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`; also: `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanMemberships.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestClanAskJoinByName.java`; also: `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 
@@ -108,7 +108,7 @@ Sub-features: academy · royal guard · knights · unit leaders · reorganize me
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                     |
 | --------- | ------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | same unit ids; units available by clan level (IL clan max level 8)                                                                                             |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`Clan.SUBUNIT_*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java:111-123`)                                 |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`Clan.SUBUNIT_*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`)                                         |
 | Essence   | yes     | mobius-ess                                    | same unit ids (`mobius-ess:java/org/l2jmobius/gameserver/entity/clan/Clan.java:122-134`); `ExSubPledgeSkillAdd` for unit skills; per-level limits not compared |
 
 Entry points
@@ -172,8 +172,8 @@ Sub-features: pledge skills · sub-pledge skills · reputation cost · skill lis
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{PledgeSkillList,PledgeSkillListAdd}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestAcquireSkill.java`
-- Mobius IL / Essence: same under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/PledgeSkillList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/command/LearnSkillHandler.java`
+- Mobius IL / Essence: the same, `PledgeSkillListAdd` and `RequestAcquireSkill` under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
 
@@ -242,7 +242,7 @@ Packets
 | High Five | `RequestStartPledgeWar` `03`, `RequestReplyStartPledgeWar` `04`, `RequestStopPledgeWar` `05`, `RequestReplyStopPledgeWar` `06`, `RequestSurrenderPledgeWar` `07`, `RequestReplySurrenderPledgeWar` `08`, `RequestPledgeWarList` `D0:17` | `StartPledgeWar` `63`, `StopPledgeWar` `65`, `SurrenderPledgeWar` `67`, `PledgeReceiveWarList` `FE:3F`, `ReplyStartPledgeWar` `64`, `ReplyStopPledgeWar` `66`, `ReplySurrenderPledgeWar` `68` |
 | Essence   | `RequestStartPledgeWar` `03`, `RequestReplyStartPledgeWar` `04`, `RequestStopPledgeWar` `05`, `RequestReplyStopPledgeWar` `06`, `RequestSurrenderPledgeWar` `07`, `RequestReplySurrenderPledgeWar` `08`, `RequestPledgeWarList` `D0:17` | `StartPledgeWar` `63`, `StopPledgeWar` `65`, `SurrenderPledgeWar` `67`, `PledgeReceiveWarList` `FE:40`, `ExEnemyKillLog` `FE:0371`                                                            |
 
-Notes: Mobius HF has no `ClanWar` class; the war list is a set of clan ids inside `Clan` (`warList`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java:204`).
+Notes: Mobius HF has no `ClanWar` class; the war list is a set of clan ids inside `Clan` (`warList`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`).
 Known fixes: `l2j-server@b1fdd174` (2007-06-15, crash-npe) — Fixing a NPE in PledgeReceiveWarList; `l2jfrozen@9a49feee` (2011-02-23, other) — Fixed message for request clan war (Thanks Strike for report).
 
 ### clan.warehouse — Clan warehouse
@@ -282,15 +282,15 @@ A text notice that is shown to members on login; the leader edits and enables it
 Community Board (`_bbsclan_clannotice_edit`), in Essence in the clan window.
 Sub-features: edit · enable/disable · show on enter world.
 
-| Chronicle | Present | Builds (evidence)    | Difference                                                                                                                                                                                                                                 |
-| --------- | ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Interlude | yes     | mobius-il, l2jfrozen | Community Board edit (`mobius-il:dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java:112`), table `clan_notices`; not in aCis                                                                                             |
-| High Five | yes     | nx-l2, eternity      | same (`nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/ClanBoard.java:80-84`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java:938,963`) |
-| Essence   | differs | mobius-ess           | `RequestExPledgeV3SetAnnounce`, `RequestExPledgeV3Info`; max length 8192 (`mobius-ess:java/org/l2jmobius/gameserver/entity/clan/Clan.java:177`)                                                                                            |
+| Chronicle | Present | Builds (evidence)    | Difference                                                                                                                                                                                                                   |
+| --------- | ------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interlude | yes     | mobius-il, l2jfrozen | Community Board edit (`mobius-il:dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java:112`), table `clan_notices`; not in aCis                                                                               |
+| High Five | yes     | nx-l2, eternity      | same (`nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/ClanBoard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`) |
+| Essence   | differs | mobius-ess           | `RequestExPledgeV3SetAnnounce`, `RequestExPledgeV3Info`; max length 8192 (`mobius-ess:java/org/l2jmobius/gameserver/entity/clan/Clan.java:177`)                                                                              |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/ClanBoard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/EnterWorld.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/ClanBoard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/PlayerWorldEntry.java`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/communityboard/ClanBoard.java`; Mobius Essence: `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/pledgeV3/{RequestExPledgeV3SetAnnounce,RequestExPledgeV3Info}.java`
 
 Packets
