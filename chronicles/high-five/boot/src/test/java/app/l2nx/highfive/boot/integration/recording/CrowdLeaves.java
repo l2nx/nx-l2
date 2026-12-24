@@ -24,6 +24,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.replication.Replication;
@@ -110,9 +111,12 @@ public final class CrowdLeaves {
         fight.act(() -> filling.install(Loop.current()));
         try {
             scene.gather(characters, crowd, summons);
-            System.out.println("LEAVE " + tag + " summons " + summons + " " + scene.exits(60, 120));
-            System.out.println("LOST " + tag + " summons " + summons + " fighting " + scene.loseConnections(2_500, true));
-            System.out.println("LOST " + tag + " summons " + summons + " at peace " + scene.loseConnections(1_250, false));
+            System.out.println("LEAVE " + tag + " summons " + summons + " " + scene.exits(30, 60));
+            System.out.println("LOST " + tag + " summons " + summons + " fighting " + scene.loseConnections(2_000, true));
+            for (int wave = 1; wave <= 3; wave++) {
+                System.out.println("LOST " + tag + " summons " + summons + " at peace, wave " + wave + " " + scene.loseConnections(1_000, false));
+            }
+            System.out.println("LOST " + tag + " summons " + summons + " thrown out in one pass " + scene.throwOutAll());
         } finally {
             fight.act(() -> scene.all.stream().filter(Player::isOnline).forEach(player -> {
                 try {
@@ -240,9 +244,9 @@ public final class CrowdLeaves {
     /** 300 of the crowd lose their connection in one moment; the clock goes on by what each pass takes, as on a server. */
     private String loseConnections(int among, boolean fighting) {
         final List<Player> lost = new ArrayList<>();
-        final int step = Math.min(among, all.size()) / 300;
+        final int apart = Math.min(among, all.size()) / 300;
         for (int i = 0; i < 300; i++) {
-            lost.add(all.get(i * step));
+            lost.add(all.get(i * apart));
         }
         all.removeAll(lost);
         final List<GameClient> clients = lost.stream().map(Player::getClient).toList();
@@ -262,6 +266,7 @@ public final class CrowdLeaves {
         fight.act(() -> probe(late, over));
         final List<long[]> passes = new ArrayList<>();
         final List<String> where = new ArrayList<>();
+        final List<Long> lateIn = new ArrayList<>();
         final long begin = now;
         long first = 0;
         long last = 0;
@@ -304,11 +309,18 @@ public final class CrowdLeaves {
             PlayerLifecycles.STEPS.entrySet().stream()
                     .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                     .limit(5)
-                    .forEach(step -> steps.append(" | ").append(step.getKey()).append(' ').append(step.getValue() / 1_000));
+                    .forEach(entry -> steps.append(" | ").append(entry.getKey()).append(' ').append(entry.getValue() / 1_000));
+            lateIn.add(late[1]);
+            late[1] = 0;
             where.add(steps.toString());
         }
         over[0] = true;
         settle(3);
+        final int worst = lateIn.indexOf(late[0]);
+        final StringBuilder before = new StringBuilder();
+        for (int i = Math.max(0, worst - 12); i <= worst; i++) {
+            before.append("\nPASS us late ").append(passes.get(i)[0] / 1_000).append(" no ").append(i).append(" timer late ms ").append(lateIn.get(i)).append(' ').append(where.get(i));
+        }
         passes.sort((one, other) -> Long.compare(other[0], one[0]));
         final StringBuilder longest = new StringBuilder();
         for (long[] pass : passes.subList(0, Math.min(14, passes.size()))) {
@@ -317,7 +329,7 @@ public final class CrowdLeaves {
         return "left " + left + " first after ms " + (first - begin) + " all gone in ms " + (last - first) + " passes over 20 ms "
                 + passes.stream().filter(pass -> pass[0] > 20_000_000).count() + " over 50 ms "
                 + passes.stream().filter(pass -> pass[0] > 50_000_000).count() + " busy ms " + busy / 1_000_000
-                + " other timers late by ms at most " + late[0] + longest;
+                + " other timers late by ms at most " + late[0] + longest + before;
     }
 
     private static long collections() {
@@ -326,11 +338,20 @@ public final class CrowdLeaves {
                 .sum();
     }
 
+    /** As the command of a game master did. */
+    private String throwOutAll() {
+        final int count = all.size();
+        final long start = System.nanoTime();
+        fight.act(() -> all.forEach(player -> Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET)));
+        return count + " players, ms " + (System.nanoTime() - start) / 1_000_000;
+    }
+
     /** A timer of somebody else, every 20 ms. */
     private static void probe(long[] late, boolean[] over) {
         final long due = Loop.current().gameNow() + 20;
         Loop.current().schedule(() -> {
-            late[0] = Math.max(late[0], Loop.current().gameNow() - due);
+            late[1] = Math.max(late[1], Loop.current().gameNow() - due);
+            late[0] = Math.max(late[0], late[1]);
             if (!over[0]) {
                 probe(late, over);
             }
