@@ -16,7 +16,8 @@ dependencies {
 
 // The engine reads ./config and ./data against the working directory.
 tasks.withType<Test>().configureEach {
-    // The price test holds every item, list and deal of the datapack at once.
+    // The datapack takes a third of a gigabyte, the price test holds every deal of it at once, and the rest are the mocks of all
+    // tests: Mockito gives back only some of them.
     maxHeapSize = "2g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
 }
