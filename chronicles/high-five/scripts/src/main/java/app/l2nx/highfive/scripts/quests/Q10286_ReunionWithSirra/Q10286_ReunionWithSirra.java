@@ -131,13 +131,6 @@ public class Q10286_ReunionWithSirra extends Quest {
                 }
                 break;
             }
-            case "32781-02.html":
-            case "32781-03.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
         }
 
         return htmltext;
