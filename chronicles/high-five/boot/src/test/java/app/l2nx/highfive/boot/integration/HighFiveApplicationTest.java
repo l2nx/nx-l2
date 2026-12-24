@@ -1545,6 +1545,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
         private void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
             fight.act(() -> {
+                // First, or the script brings back whoever is taken away.
+                if (script(script) != null) {
+                    script(script).cancelAllQuestTimers();
+                }
                 all(guards).forEach(Npc::deleteMe);
                 all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);

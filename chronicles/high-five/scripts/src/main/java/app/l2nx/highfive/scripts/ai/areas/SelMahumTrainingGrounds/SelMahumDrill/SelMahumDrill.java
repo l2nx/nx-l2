@@ -196,7 +196,7 @@ public final class SelMahumDrill implements Script {
         if (!soldier.isDead()
                 && !isAtItsPost(soldier)
                 && ((intention == Intention.ACTIVE) || (intention == Intention.IDLE))) {
-            movements.teleport(soldier, new Location(soldier.getSpawn()));
+            movements.teleport(soldier, soldier.getSpawn().getLocation());
         }
     }
 
