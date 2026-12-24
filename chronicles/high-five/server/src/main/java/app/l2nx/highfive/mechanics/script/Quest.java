@@ -831,9 +831,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public boolean showError(Player player, Throwable t) {
         log.warn(getClass().getName(), t);
-        if (t.getMessage() == null) {
-            LoggerFactory.getLogger(getClass()).warn("{}", t.getMessage());
-        }
 
         if ((player != null) && player.getAccessLevel().isGm()) {
             final String res =
