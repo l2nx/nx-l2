@@ -160,6 +160,10 @@ public final class Q00380_BringOutTheFlavorOfIngredients implements Script {
 
     private void handOver(QuestTalk talk) {
         if ((items.count(talk.player(), ANTIDOTE) < ANTIDOTES) || !hasIngredients(talk.player())) {
+            // The hunt once ended with a fruit too few, and no monster gives any at that step.
+            if (talk.progress().isAtStep(HUNT_OVER) && !hasIngredients(talk.player())) {
+                talk.progress().advanceQuietlyTo(HUNT_ONCE_MORE);
+            }
             talk.open("30069-07.html");
             return;
         }
