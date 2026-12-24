@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: MIT
- */
-/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -133,7 +129,7 @@ public class AndreasVanHalter extends Script {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((npc.getId() != BOSS) || (attacker == null) || npc.isDead()) {
+        if ((npc.getId() != BOSS) || (attacker == null)) {
             return;
         }
         lastAttack = ClockBridge.gameMillis();

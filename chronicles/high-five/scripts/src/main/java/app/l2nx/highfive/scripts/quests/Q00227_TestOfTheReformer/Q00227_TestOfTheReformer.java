@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -278,9 +274,7 @@ public class Q00227_TestOfTheReformer extends Quest {
                 case CRIMSON_WEREWOLF: {
                     if ((skill == null) || !SKILLS.contains(skill.getId())) {
                         npc.say(ChatType.NPC_GENERAL, NpcStringId.COWARDLY_GUY);
-                        npc.setScriptValue(0);
                         npc.deleteMe();
-                        break;
                     }
 
                     if (attacker.isPlayer()) {
