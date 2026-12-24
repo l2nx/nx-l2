@@ -54,7 +54,7 @@ class SkillTreeDataTest {
     void findOffered_shouldHoldTheNextLevelOfAClassSkill_andNoSkillOfAScroll(
             int id, int level, int known, boolean offered) {
         when(player.getLevel()).thenReturn(85);
-        when(player.getLearningClass()).thenReturn(PlayerClass.ARCHMAGE);
+        when(player.getPlayerClass()).thenReturn(PlayerClass.ARCHMAGE);
         if (known > 0) {
             final Skill skill = mock(Skill.class);
             when(skill.getLevel()).thenReturn(known);
