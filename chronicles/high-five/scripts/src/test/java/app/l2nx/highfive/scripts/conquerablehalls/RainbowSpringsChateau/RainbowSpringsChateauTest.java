@@ -13,6 +13,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,7 +64,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 /** The way from the messenger to the hall is played on the booted server. */
@@ -85,6 +85,7 @@ class RainbowSpringsChateauTest {
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
     private final SiegableHall hall = mock(SiegableHall.class);
     private final CHSiegeManager sieges = mock(CHSiegeManager.class);
+    private final SiegeZone zone = mock(SiegeZone.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final Spawns spawns = mock(Spawns.class);
     private final Map<Integer, Clan> known = new LinkedHashMap<>();
@@ -114,7 +115,7 @@ class RainbowSpringsChateauTest {
         when(hall.getName()).thenReturn("Rainbow Springs");
         doAnswer(call -> siege = call.getArgument(0)).when(hall).setSiege(any());
         when(hall.getOwnerId()).thenAnswer(_ -> owner);
-        when(hall.getSiegeZone()).thenReturn(mock(SiegeZone.class));
+        when(hall.getSiegeZone()).thenReturn(zone);
         when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(hall.getNextSiegeTime())
                 .thenAnswer(_ -> ClockBridge.wallMillis() + Duration.ofDays(14).toMillis());
@@ -255,12 +256,13 @@ class RainbowSpringsChateauTest {
     }
 
     /** Who waits in an arena already goes home, although no games have begun, also one whose client is still loading. */
-    @ParameterizedTest(name = "still loading: {0}")
-    @ValueSource(booleans = {false, true})
-    void startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone(boolean loading) {
+    @ParameterizedTest(name = "still loading: {0}, still there: {1}")
+    @CsvSource({"false, true", "true, true", "false, false", "true, false"})
+    void startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone(boolean loading, boolean there) {
         load();
         final Player leader = leaderOf(1);
         when(leader.isTeleporting()).thenReturn(loading);
+        when(zone.isInsideZone(leader)).thenReturn(there);
         partyOf(leader, List.of(leader));
         when(World.getPlayer(leader.getObjectId())).thenReturn(leader);
         WorldLoopExtension.runInPass(() -> {
@@ -276,7 +278,7 @@ class RainbowSpringsChateauTest {
         verify(hall).updateNextSiege();
         assertThat(field).isEmpty();
         LOOP.passAfter(Duration.ofMinutes(2));
-        verify(leader).teleToLocation(TeleportWhereType.TOWN);
+        verify(leader, there ? times(1) : never()).teleToLocation(TeleportWhereType.TOWN);
     }
 
     /** The other one has paid its War Decrees and may win. */
