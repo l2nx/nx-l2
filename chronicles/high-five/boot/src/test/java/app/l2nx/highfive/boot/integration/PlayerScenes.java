@@ -25,6 +25,7 @@ import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
+import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.character.view.OwnStateShown;
@@ -75,9 +76,13 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.FortZone;
+import app.l2nx.highfive.entity.zone.type.JailZone;
+import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
@@ -91,6 +96,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
@@ -135,6 +141,7 @@ import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
+import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
@@ -149,6 +156,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -742,6 +750,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
     @Order(3)
     class EntryPlaces {
         private static final int GIRAN = 3;
+        private static final int SEED_OF_DESTRUCTION = 60_009;
+        private static final int SEED_OF_INFINITY = 60_010;
 
         @Test
         void town_shouldLieOutsideEveryResidence_forWhoeverIsSentOutOfOne() {
@@ -766,6 +776,52 @@ abstract class PlayerScenes extends HighFiveServerTest {
             });
 
             assertThat(sentIntoAnother).isEmpty();
+        }
+
+        /** A teleport right after the entry has the client load a second place while it loads the first one. */
+        @Test
+        void entry_shouldTeleportNobody_whereverTheCharacterWasSaved() {
+            final int closed = onLoop(() -> {
+                final ZoneManager all = ZoneManager.getInstance();
+                final List<ZoneType> zones = Stream.concat(
+                                Stream.of(NoRestartZone.class, BossZone.class, JailZone.class)
+                                        .flatMap(type -> all.getAllZones(type).stream())
+                                        .map(ZoneType.class::cast),
+                                Stream.of(SEED_OF_DESTRUCTION, SEED_OF_INFINITY).map(all::getZoneById))
+                        .toList();
+                final Map<String, Location> places = new LinkedHashMap<>();
+                zones.forEach(zone -> places.put(
+                        zone.getClass().getSimpleName() + " " + zone.getId(),
+                        zone.getZone().getRandomPoint()));
+                places.put(
+                        "rift",
+                        DimensionalRiftManager.getInstance()
+                                .getRoom((byte) 1, (byte) 1)
+                                .getTeleportCoorinates());
+                int moved = 0;
+                final List<String> teleported = new ArrayList<>();
+                for (Map.Entry<String, Location> place : places.entrySet()) {
+                    final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
+                    PlayTimes.startWith(player, 0, Instant.EPOCH);
+                    final Location saved = place.getValue();
+                    player.setXYZ(saved.getX(), saved.getY(), saved.getZ());
+
+                    EntryPlace.settle(player);
+                    moved += (player.getX() == saved.getX()) && (player.getY() == saved.getY()) ? 0 : 1;
+                    player.setOnline(true);
+                    player.spawnMe(player.getX(), player.getY(), player.getZ());
+                    EntryPlace.leaveWhatHasClosedSince(player);
+
+                    if (player.isTeleporting()) {
+                        teleported.add(place.getKey() + " at " + saved);
+                    }
+                    player.leaveWorld();
+                }
+                assertThat(teleported).isEmpty();
+                return moved;
+            });
+
+            assertThat(closed).as("places that were closed").isGreaterThan(20);
         }
 
         /** The one place where a logout and a crash could differ: what is saved is where the player stands. */

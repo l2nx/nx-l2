@@ -4,8 +4,10 @@
  */
 package app.l2nx.highfive.siege;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -19,21 +21,29 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.FortZone;
+import app.l2nx.highfive.entity.zone.type.JailZone;
+import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import java.util.ArrayList;
@@ -57,6 +67,7 @@ class EntryPlaceTest {
     private static final int OWNERS = 5;
     private static final int OTHERS = 6;
     private static final Location TOWN = new Location(80_000, 148_000, -3_400);
+    private static final Location PLACE_BEFORE = new Location(1_000, 2_000, -300);
 
     private final List<MockedStatic<?>> bound = new ArrayList<>();
     private final List<ZoneType> zones = new ArrayList<>();
@@ -64,6 +75,9 @@ class EntryPlaceTest {
     private final Fort fort = mock(Fort.class);
     private final ClanHall hall = mock(ClanHall.class);
     private final InstanceManager instances = mock(InstanceManager.class);
+    private final Instance instance = mock(Instance.class);
+    private final SevenSigns signs = mock(SevenSigns.class);
+    private final DimensionalRiftManager rift = mock(DimensionalRiftManager.class);
     private final Siege siege = mock(Siege.class);
     private final Clan clan = mock(Clan.class);
     private final Player player = mock(Player.class);
@@ -99,6 +113,8 @@ class EntryPlaceTest {
         bind(ClanHallTable.class, halls);
         bind(MapRegionData.class, regions);
         bind(InstanceManager.class, instances);
+        bind(SevenSigns.class, signs);
+        bind(DimensionalRiftManager.class, rift);
         when(player.getClan()).thenReturn(clan);
         when(player.getClanId()).thenReturn(OTHERS);
         when(player.changedState(any())).thenReturn(new ChangedState());
@@ -262,12 +278,142 @@ class EntryPlaceTest {
     @Test
     void settle_shouldLeaveWhoComesBackToItsInstance() {
         inside(Residence.CASTLE, OWNERS);
-        GeneralConfig.RESTORE_PLAYER_INSTANCE = true;
-        when(instances.getPlayer(anyInt())).thenReturn(300_001);
+        comesBackToItsInstance();
 
         settle();
 
         assertThatItStays();
+    }
+
+    @Test
+    void settle_shouldPutThePlayerWhereItsZoneSays() {
+        zones.add(closed(mock(BossZone.class)));
+
+        settle();
+
+        verify(player).setXYZ(PLACE_BEFORE.getX(), PLACE_BEFORE.getY(), PLACE_BEFORE.getZ());
+    }
+
+    @Test
+    void settle_shouldNotAskAZone_thatIsOff() {
+        final ZoneType off = closed(mock(BossZone.class));
+        when(off.isEnabled()).thenReturn(false);
+        zones.add(off);
+
+        settle();
+
+        assertThatItStays();
+    }
+
+    /** The instance lies where the lair of a boss is in the open world. */
+    @Test
+    void settle_shouldNotAskABoss_ofWhoComesBackToItsInstance() {
+        zones.add(closed(mock(BossZone.class)));
+        comesBackToItsInstance();
+
+        settle();
+
+        assertThatItStays();
+    }
+
+    @Test
+    void settle_shouldPutThePlayerAtTheExitOfItsInstance_whenItWasAwayForTooLong() {
+        zones.add(closed(mock(NoRestartZone.class)));
+        comesBackToItsInstance();
+        when(instance.getExitLoc()).thenReturn(TOWN);
+
+        settle();
+
+        assertThatItIsInTheTown();
+        verify(instance).removePlayer(player.getObjectId());
+    }
+
+    @Test
+    void settle_shouldPutThePlayerIntoTheWaitingRoom_whenItWasInTheRift() {
+        when(rift.checkIfInRiftZone(anyInt(), anyInt(), anyInt(), eq(false))).thenReturn(true);
+        when(rift.waitingRoom()).thenReturn(PLACE_BEFORE);
+
+        settle();
+
+        verify(player).setXYZ(PLACE_BEFORE.getX(), PLACE_BEFORE.getY(), PLACE_BEFORE.getZ());
+    }
+
+    @Test
+    void settle_shouldPutThePlayerIntoTheTown_andTellWhyInTheWorld_whenTheDungeonHasClosed() {
+        when(signs.refusalOfTheDungeon(player))
+                .thenReturn(ServerText.SENT_TO_TOWN_WITHOUT_CABAL)
+                .thenReturn(null);
+
+        settle();
+        verify(player, never()).tell(any(ServerText.class));
+        WorldLoopExtension.runInPass(() -> EntryPlace.leaveWhatHasClosedSince(player));
+
+        assertThatItIsInTheTown();
+        verify(player).tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
+        verify(player, never()).teleToLocation(any(ILocational.class));
+    }
+
+    @Test
+    void settle_shouldPutAPrisonerIntoTheJail_alsoAGameMaster() {
+        when(player.isJailed()).thenReturn(true);
+        when(player.isGM()).thenReturn(true);
+
+        settle();
+
+        final Location jail = WorldLoopExtension.callInPass(JailZone::getLocationIn);
+        verify(player).setXYZ(jail.getX(), jail.getY(), jail.getZ());
+        assertThat(reason()).isEqualTo(EntryPlace.Reason.JAILED);
+    }
+
+    @Test
+    void settle_shouldLeaveAPrisonerInTheJail() {
+        when(player.isJailed()).thenReturn(true);
+        zones.add(mock(JailZone.class));
+
+        settle();
+
+        assertThatItStays();
+        assertThat(reason()).isNull();
+    }
+
+    @Test
+    void settle_shouldLetThePlayerOutOfTheJail_whenItsTimeIsOver() {
+        zones.add(mock(JailZone.class));
+
+        settle();
+
+        final Location outside = WorldLoopExtension.callInPass(JailZone::getLocationOut);
+        verify(player).setXYZ(outside.getX(), outside.getY(), outside.getZ());
+        assertThat(reason()).isEqualTo(EntryPlace.Reason.RELEASED);
+    }
+
+    /** Its client may hold back the entry until the siege it waits for begins. */
+    @Test
+    void leaveWhatHasClosedSince_shouldTeleportAStranger_whenTheSiegeBeganWhileItsClientLoaded() {
+        when(castle.getOwnerId()).thenReturn(OWNERS);
+        settle();
+        assertThatItStays();
+        siegeRuns();
+
+        WorldLoopExtension.runInPass(() -> EntryPlace.leaveWhatHasClosedSince(player));
+
+        verify(player).teleToLocation(TOWN);
+    }
+
+    private EntryPlace.Reason reason() {
+        return WorldLoopExtension.callInPass(() -> EntryPlace.reasonOf(player));
+    }
+
+    private void comesBackToItsInstance() {
+        GeneralConfig.RESTORE_PLAYER_INSTANCE = true;
+        when(instances.getPlayer(anyInt())).thenReturn(300_001);
+        when(instances.getInstance(300_001)).thenReturn(instance);
+    }
+
+    private ZoneType closed(ZoneType zone) {
+        when(zone.isEnabled()).thenReturn(true);
+        when(zone.wayOutAtEntry(player)).thenReturn(PLACE_BEFORE);
+        return zone;
     }
 
     private void inside(Residence residence, int owner) {
