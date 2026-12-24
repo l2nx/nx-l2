@@ -286,13 +286,13 @@ public final class Attacks {
         if (attacker.isTransformed()) {
             return true;
         }
-        if (!attacker.isPlayer()) {
+        if (!(attacker instanceof Player player)) {
             return !attacker.isNpc() || (timing.reloadedAtTick <= GameTime.ticks());
         }
         if ((weapon == null) || !weapon.isRange()) {
             return false;
         }
-        if (!(weapon.isBow() ? attacker.checkAndEquipArrows() : attacker.checkAndEquipBolts())) {
+        if (!Ammunition.takeInHand(player, weapon)) {
             attacker.getAI().setIntentionIdle();
             attacker.tell(ActionCancelled.INSTANCE);
             attacker.tell(weapon.isBow() ? MessageKey.YOU_HAVE_RUN_OUT_OF_ARROWS : MessageKey.NOT_ENOUGH_BOLTS);
