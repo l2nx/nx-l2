@@ -27,7 +27,8 @@ class ClanLawsTest {
                 leader(5_000_000, 10_000),
                 clan(4, 100_000),
                 item(ClanLaws.SEAL_OF_ASPIRATION, 1),
-                item(ClanLaws.BLOOD_OATH, 1_000));
+                item(ClanLaws.BLOOD_OATH, 1_000),
+                item(ClanLaws.AIRSHIP_LICENCE, 1));
     }
 
     @Test
@@ -53,6 +54,27 @@ class ClanLawsTest {
         commit(clan(6, 95_200), item(ClanLaws.BLOOD_OATH, 990));
 
         assertThat(laws.violation()).isEmpty();
+    }
+
+    @Test
+    void accept_shouldTakeAnAirship_forItsLicence() {
+        commit(gone(ClanLaws.AIRSHIP_LICENCE), airship());
+
+        assertThat(laws.violation()).isEmpty();
+    }
+
+    @Test
+    void accept_shouldRefuseAnAirshipWhoseLicenceIsStillThere() {
+        commit(airship());
+
+        assertThat(laws.violation()).isPresent();
+    }
+
+    @Test
+    void accept_shouldRefuseALicenceThatBringsNoAirship() {
+        commit(gone(ClanLaws.AIRSHIP_LICENCE));
+
+        assertThat(laws.violation()).isPresent();
     }
 
     @Test
@@ -123,6 +145,10 @@ class ClanLawsTest {
                 String.valueOf(level),
                 "reputation_score",
                 Long.toString(reputation));
+    }
+
+    private static RowChange airship() {
+        return row("game.airships", Kind.INSERT, "clan_id", "a", "fuel", "600");
     }
 
     private static RowChange item(int template, long count) {
