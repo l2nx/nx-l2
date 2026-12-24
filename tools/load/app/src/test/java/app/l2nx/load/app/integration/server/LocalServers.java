@@ -46,6 +46,7 @@ public final class LocalServers implements AutoCloseable {
     private int gsLinkPort;
     private int gameManagementPort;
     private int serverId;
+    private Duration longestStart = Duration.ZERO;
     private final List<String> gameJvmOptions = new ArrayList<>();
     private Path gameClasses;
 
@@ -163,6 +164,7 @@ public final class LocalServers implements AutoCloseable {
         final List<String> arguments = arguments(
                 "game", profiles, "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort);
         arguments.addAll(List.of(options));
+        final long startedAt = System.nanoTime();
         game = ServerProcess.start(
                 "game server",
                 gameDistribution,
@@ -177,6 +179,13 @@ public final class LocalServers implements AutoCloseable {
         serverId = Integer.parseInt(game.awaitLog(GAME_REGISTERED, START_TIMEOUT));
         gameManagementPort = Integer.parseInt(game.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
         awaitReadiness();
+        final Duration start = Duration.ofNanos(System.nanoTime() - startedAt);
+        longestStart = start.compareTo(longestStart) > 0 ? start : longestStart;
+    }
+
+    /** Of the game servers so far: what this machine needs for one. */
+    public Duration longestStart() {
+        return longestStart;
     }
 
     /** @return the exit code */

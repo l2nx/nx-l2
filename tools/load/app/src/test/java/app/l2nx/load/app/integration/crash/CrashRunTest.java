@@ -636,7 +636,7 @@ class CrashRunTest {
             } else if (round == WAR_BEGINS) {
                 territories.letItBegin();
             } else if (round == WAR_ENDS) {
-                territories.letItEnd();
+                territories.letItEnd(servers.longestStart());
             }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
