@@ -43,7 +43,7 @@ public final class ClientView {
 
     private final Player viewer;
     private final ViewTables.Seen objects = new ViewTables.Seen();
-    // By the handle of a player in view: what the client was last told it is to its own player.
+    // By the handle of a player or a summon in view: what the client was last told it is to its own player.
     private final ViewTables.Told relations = new ViewTables.Told();
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
@@ -180,7 +180,7 @@ public final class ClientView {
     }
 
     /** @return whether the client has not been told this yet; one that is not in view is always told */
-    public boolean learnRelation(Player shown, Relations told, boolean attackable) {
+    public boolean learnRelation(Playable shown, Relations told, boolean attackable) {
         WorldPartition.assertOwner();
         final int answer = (told.bits() << 1) | (attackable ? 1 : 0);
         if (relations.get(shown.getObjectId()) == answer) {

@@ -53,6 +53,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -808,6 +809,16 @@ public abstract class Summon extends Playable {
         });
         Replication.tellByClick(this, viewers, attackable -> SummonShown.of(this, attackable, false));
         RelationUpdates.tell(this, viewers);
+    }
+
+    @Override
+    public boolean setInsideZone(ZoneId zone, boolean state) {
+        WorldPartition.assertOwner();
+        final boolean crossed = super.setInsideZone(zone, state);
+        if (crossed) {
+            RelationUpdates.crossed(this, zone);
+        }
+        return crossed;
     }
 
     public boolean isHungry() {
