@@ -514,7 +514,7 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
                     return getHtm(player, "CastleWarden-12.html").replace("%player%", partyMember.getName());
                 }
 
-                final Clan clan = player.getClan();
+                final Clan clan = partyMember.getClan();
                 if ((clan == null) || (clan.getCastleId() != castle.getResidenceId())) {
                     return getHtm(player, "CastleWarden-11.html").replace("%player%", partyMember.getName());
                 }
