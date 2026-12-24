@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
@@ -282,7 +283,7 @@ public final class Subclasses {
             Health.setCp(player, player.getMaxCp());
         }
 
-        player.refreshOverloaded();
+        LoadPenalty.refresh(player);
         player.refreshExpertisePenalty();
         player.broadcastUserInfo();
 
