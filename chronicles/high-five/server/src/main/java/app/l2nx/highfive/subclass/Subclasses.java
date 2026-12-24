@@ -32,6 +32,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.highfive.subclass.view.ClassesShown.ShownClass;
@@ -234,7 +235,7 @@ public final class Subclasses {
         player.stopAllEffectsExceptThoseThatLastThroughDeath();
         player.stopAllEffectsNotStayOnSubclassChange();
         player.getEffectList().stopAllToggles();
-        player.stopCubics();
+        Cubics.dismissAll(player);
 
         LearnedSkills.restore(player);
         player.rewardSkills();

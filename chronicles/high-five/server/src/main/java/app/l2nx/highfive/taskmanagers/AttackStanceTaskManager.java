@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Cubics;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -66,7 +67,7 @@ public class AttackStanceTaskManager implements Runnable {
         }
 
         if (creature.isPlayable()) {
-            for (Cubic cubic : creature.controller().getCubics().values()) {
+            for (Cubic cubic : Cubics.of(creature.controller())) {
                 if (cubic.getId() != Cubic.LIFE_CUBIC) {
                     cubic.doAction();
                 }

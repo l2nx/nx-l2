@@ -46,6 +46,7 @@ import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
@@ -182,7 +183,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.getPkKills());
         buffer.writeInt(player.getPvpKills());
 
-        final int[] cubicIds = player.getCubicIds();
+        final int[] cubicIds = Cubics.idsOf(player);
         buffer.writeShort(cubicIds.length);
         for (int cubicId : cubicIds) {
             buffer.writeShort(cubicId);
