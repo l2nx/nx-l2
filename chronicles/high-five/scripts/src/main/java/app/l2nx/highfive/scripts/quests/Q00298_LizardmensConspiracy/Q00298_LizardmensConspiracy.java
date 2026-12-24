@@ -84,12 +84,15 @@ public final class Q00298_LizardmensConspiracy implements Script {
         quest.link(MAGISTER_ROHMER, "30344-04.html").atStep(BRING_THE_REPORT).run(this::takeTheReport);
         quest.link(MAGISTER_ROHMER, "30344-06.html").atAnyStep().run(this::finish);
 
-        CHANCES_OF_A_GEM.forEach((monster, chance) ->
-                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, SHINING_GEM, chance)));
-        CHANCES_OF_A_RED_GEM.forEach((monster, chance) -> quest.kill(monster)
+        CHANCES_OF_A_GEM.forEach((monster, chance) -> registerHunt(quest, monster, SHINING_GEM, chance));
+        CHANCES_OF_A_RED_GEM.forEach((monster, chance) -> registerHunt(quest, monster, SHINING_RED_GEM, chance));
+    }
+
+    private void registerHunt(QuestRegistration quest, int monster, int gem, double chance) {
+        quest.kill(monster)
                 .atStep(COLLECT)
-                .byRandomMember()
-                .run(kill -> collect(kill, SHINING_RED_GEM, chance)));
+                .byRandomMember(player -> items.count(player, gem) < GEMS)
+                .run(kill -> collect(kill, gem, chance));
     }
 
     /** Rohmer sends who has lost the report back for another. */
