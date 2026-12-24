@@ -33,8 +33,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.List;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Freya Celebration event AI.
@@ -109,7 +109,7 @@ public class FreyaCelebration extends LongTimeEvent {
             return;
         }
 
-        if ((npc.getId() == FREYA) && targets.contains(npc) && ArrayUtil.contains(SKILLS, skill.getId())) {
+        if ((npc.getId() == FREYA) && targets.contains(npc) && ArrayUtils.contains(SKILLS, skill.getId())) {
             if (getRandom(100) < 5) {
                 npc.say(
                         ChatType.NPC_GENERAL,

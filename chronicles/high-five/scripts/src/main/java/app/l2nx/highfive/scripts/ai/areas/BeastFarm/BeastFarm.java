@@ -31,12 +31,12 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Getter;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Growth-capable mobs: Polymorphing upon successful feeding.<br>
@@ -236,7 +236,7 @@ public class BeastFarm extends Script {
 
         // if this is finally a trained mob, then despawn any other trained mobs that the
         // player might have and initialize the Tamed Beast.
-        if (ArrayUtil.contains(TAMED_BEASTS, nextNpcId)) {
+        if (ArrayUtils.contains(TAMED_BEASTS, nextNpcId)) {
             final TamedBeast nextNpc =
                     new TamedBeast(nextNpcId, player, food, npc.getX(), npc.getY(), npc.getZ(), true);
             final TamedBeastSkillHolder beast = getRandomEntry(TAMED_BEAST_DATA);
@@ -298,7 +298,7 @@ public class BeastFarm extends Script {
         final int skillId = skill.getId();
 
         // check if the npc and skills used are valid for this script. Exit if invalid.
-        if (!ArrayUtil.contains(FEEDABLE_BEASTS, npcId)
+        if (!ArrayUtils.contains(FEEDABLE_BEASTS, npcId)
                 || ((skillId != SKILL_GOLDEN_SPICE)
                         && (skillId != SKILL_CRYSTAL_SPICE)
                         && (skillId != SKILL_BLESSED_GOLDEN_SPICE)

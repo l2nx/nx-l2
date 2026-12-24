@@ -41,9 +41,9 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.quest.PartyDraw;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Primeval Isle AI.
@@ -218,7 +218,7 @@ public class PrimevalIsle extends Script {
 
     @Override
     public void onCreatureSee(Npc npc, Creature creature) {
-        if (ArrayUtil.contains(MONSTERS, npc.getId())) {
+        if (ArrayUtils.contains(MONSTERS, npc.getId())) {
             if (creature.isPlayer()) {
                 final Attackable mob = npc.asAttackable();
                 final int agType = npc.getTemplate().getParameters().getInt("ag_type", 0);
@@ -263,7 +263,7 @@ public class PrimevalIsle extends Script {
                     }
                 }
             }
-        } else if (ArrayUtil.contains(VEGETABLE, creature.getId())) {
+        } else if (ArrayUtils.contains(VEGETABLE, creature.getId())) {
             npc.setTarget(creature);
             npc.doCast(CREW_SKILL.getSkill());
             npc.setRunning();
@@ -295,7 +295,7 @@ public class PrimevalIsle extends Script {
                     }
                 });
             }
-        } else if (ArrayUtil.contains(TREX, npc.getId())) {
+        } else if (ArrayUtils.contains(TREX, npc.getId())) {
             final Attackable mob = npc.asAttackable();
             final Creature target = mob.getMostHated();
 
@@ -424,10 +424,10 @@ public class PrimevalIsle extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        if (ArrayUtil.contains(SPRIGNANT, npc.getId())) {
+        if (ArrayUtils.contains(SPRIGNANT, npc.getId())) {
             cancelQuestTimer("USE_SKILL", npc, null);
             startQuestTimer("USE_SKILL", 15000, npc, null);
-        } else if (ArrayUtil.contains(TREX, npc.getId())) {
+        } else if (ArrayUtils.contains(TREX, npc.getId())) {
             final int collectGhost = npc.getTemplate().getParameters().getInt("CollectGhost", 0);
             final int collectDespawn = npc.getTemplate().getParameters().getInt("CollectGhostDespawnTime", 30);
 
