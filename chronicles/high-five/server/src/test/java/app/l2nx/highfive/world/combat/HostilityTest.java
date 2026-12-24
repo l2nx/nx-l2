@@ -75,6 +75,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
@@ -507,9 +508,22 @@ class HostilityTest {
 
             doReturn(true).when(monster).isAggressive();
             assertThat(attacksAlone(monster)).isTrue();
-            targetZones.add(ZoneId.PEACE);
-            targetZones.add(ZoneId.NO_PVP);
-            assertThat(attacksAlone(monster)).isEqualTo(NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE);
+        }
+
+        @ParameterizedTest(name = "{0}, allowed there: {1}")
+        @CsvSource({"PEACE, true", "PEACE, false", "NO_PVP, true", "NO_PVP, false"})
+        void aggressiveTo_shouldSpareAPlayerInATown_unlessTheOptionAllowsIt(ZoneId town, boolean allowed) {
+            final Monster monster = npc(Monster.class, Disposition.MONSTER);
+            doReturn(false).when(monster).isChampion();
+            doReturn(true).when(monster).isAggressive();
+            targetZones.add(town);
+            final boolean before = NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE;
+            NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE = allowed;
+            try {
+                assertThat(attacksAlone(monster)).isEqualTo(allowed);
+            } finally {
+                NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE = before;
+            }
         }
 
         @Test
