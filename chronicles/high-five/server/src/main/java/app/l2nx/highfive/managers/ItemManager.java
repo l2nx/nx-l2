@@ -59,6 +59,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.util.GMAudit;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -458,7 +459,7 @@ public class ItemManager {
         return switch (item.getItemLocation()) {
             case WAREHOUSE -> ofPlayer(item, Player::getWarehouse);
             case FREIGHT -> ofPlayer(item, Player::getFreight);
-            case REFUND -> ofPlayer(item, Player::getRefund);
+            case REFUND -> ofPlayer(item, Refunds::of);
             case CLANWH -> {
                 final Clan clan = ClanTable.getInstance().getClan(item.getOwnerId());
                 yield clan == null ? null : clan.getWarehouse();

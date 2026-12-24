@@ -38,6 +38,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.model.ShopWindow;
@@ -93,7 +94,7 @@ class SellToShopHandler implements ContextCommandHandler<Player, SellToShop> {
             }
             total += price * line.count();
             deal.add(
-                    Transfer.of(item, line.count(), inventory, GeneralConfig.ALLOW_REFUND ? player.getRefund() : null));
+                    Transfer.of(item, line.count(), inventory, GeneralConfig.ALLOW_REFUND ? Refunds.of(player) : null));
         }
         if (total > 0) {
             deal.add(Transfer.give(Inventory.ADENA_ID, total, inventory));
