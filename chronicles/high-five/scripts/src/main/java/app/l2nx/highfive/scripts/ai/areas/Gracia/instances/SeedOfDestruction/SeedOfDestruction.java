@@ -210,8 +210,6 @@ public class SeedOfDestruction extends Script {
     // @formatter:off
     private static final boolean DEBUG = false;
     private static final int INSTANCE_ID = 110; // this is the client number
-    private static final int MIN_PLAYERS = GraciaSeedsConfig.MIN_TIAT_PLAYERS;
-    private static final int MAX_PLAYERS = GraciaSeedsConfig.MAX_TIAT_PLAYERS;
     private static final int MAX_DEVICE_SPAWNED_MOB_COUNT = 100;
     private static final int EXIT_TIME = 5; // exit time
 
@@ -941,7 +939,8 @@ public class SeedOfDestruction extends Script {
         } else if (channel.getLeader() != player) {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
-        } else if ((channel.getMemberCount() < MIN_PLAYERS) || (channel.getMemberCount() > MAX_PLAYERS)) {
+        } else if ((channel.getMemberCount() < GraciaSeedsConfig.MIN_TIAT_PLAYERS)
+                || (channel.getMemberCount() > GraciaSeedsConfig.MAX_TIAT_PLAYERS)) {
             player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
