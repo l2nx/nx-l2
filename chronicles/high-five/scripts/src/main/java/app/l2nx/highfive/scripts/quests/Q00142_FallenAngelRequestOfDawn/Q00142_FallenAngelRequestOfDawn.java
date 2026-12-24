@@ -23,21 +23,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00142_FallenAngelRequestOfDawn;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.CalledNpc;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.quests.Q00141_ShadowFoxPart3.Q00141_ShadowFoxPart3;
+import app.l2nx.highfive.scripts.quests.Q00143_FallenAngelRequestOfDusk.Q00143_FallenAngelRequestOfDusk;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fallen Angel - Request of Dawn (142)
  * @author Nono
  */
-public class Q00142_FallenAngelRequestOfDawn extends Quest {
+@RequiredArgsConstructor
+public final class Q00142_FallenAngelRequestOfDawn implements Script {
     // NPCs
     private static final int RAYMOND = 30289;
     private static final int CASIAN = 30612;
@@ -46,243 +59,223 @@ public class Q00142_FallenAngelRequestOfDawn extends Quest {
 
     // Monsters
     private static final int FALLEN_ANGEL = 27338;
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(20079, 338); // Ant
-        MOBS.put(20080, 363); // Ant Captain
-        MOBS.put(20081, 611); // Ant Overseer
-        MOBS.put(20082, 371); // Ant Recruit
-        MOBS.put(20084, 421); // Ant Patrol
-        MOBS.put(20086, 371); // Ant Guard
-        MOBS.put(20087, 900); // Ant Soldier
-        MOBS.put(20088, 1000); // Ant Warrior Captain
-        MOBS.put(20089, 431); // Noble Ant
-        MOBS.put(20090, 917); // Noble Ant Leader
-    }
+    /** With the chance of a fragment. */
+    private static final Map<Integer, Double> ANTS = Map.of(
+            20079, 0.338, // Ant
+            20080, 0.363, // Ant Captain
+            20081, 0.611, // Ant Overseer
+            20082, 0.371, // Ant Recruit
+            20084, 0.421, // Ant Patrol
+            20086, 0.371, // Ant Guard
+            20087, 0.9, // Ant Soldier
+            20088, 1.0, // Ant Warrior Captain
+            20089, 0.431, // Noble Ant
+            20090, 0.917); // Noble Ant Leader
 
     // Items
     private static final int CRYPTOGRAM_OF_THE_ANGEL_SEARCH = 10351;
     private static final int PROPHECY_FRAGMENT = 10352;
     private static final int FALLEN_ANGEL_BLOOD = 10353;
+    private static final int FRAGMENTS_NEEDED = 30;
 
     // Misc
+    private static final int MIN_LEVEL = 38;
     private static final int MAX_REWARD_LEVEL = 43;
-    private static final int FRAGMENT_COUNT = 30;
+    private static final Duration STAY_OF_THE_ANGEL = Duration.ofMinutes(2);
+    private static final int STEP_FROM_THE_ROCK = 100;
+
+    private static final int REQUEST_OF_THE_DAWN = 1;
+    private static final int TEMPLE_INTENTIONS = 2;
+    private static final int FIND_THE_FALLEN_ANGEL = 3;
+    private static final int PROPHECY_IN_THE_ANT_NEST = 4;
+    private static final int ELIMINATE_THE_ANGEL = 5;
+    private static final int REPORT_THE_ELIMINATION = 6;
+
+    private static final QuestCounter CRYPTOGRAM_HANDED_IN = QuestCounter.named("cryptogramHandedIn");
+    /** 1 once Casian has begun to tell, 2 once he has told of the ants. */
+    private static final QuestCounter HEARD_FROM_CASIAN = QuestCounter.named("heardFromCasian");
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
     private final CalledNpc angel = new CalledNpc();
+    private final ScriptState<Target> targets = ScriptState.of(Target.class, Target::new);
 
-    public Q00142_FallenAngelRequestOfDawn() {
-        super(142);
-        addTalkId(NATOOLS, RAYMOND, CASIAN, ROCK);
-        addKillId(MOBS.keySet());
-        addKillId(FALLEN_ANGEL);
-        registerQuestItems(CRYPTOGRAM_OF_THE_ANGEL_SEARCH, PROPHECY_FRAGMENT, FALLEN_ANGEL_BLOOD);
+    /** Whom the angel came for. */
+    private static final class Target {
+        private int playerId;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 142).items(CRYPTOGRAM_OF_THE_ANGEL_SEARCH, PROPHECY_FRAGMENT, FALLEN_ANGEL_BLOOD);
 
-        String htmltext = event;
-        switch (event) {
-            case "30894-02.html":
-            case "30289-03.html":
-            case "30289-04.html":
-            case "30612-03.html":
-            case "30612-04.html":
-            case "30612-06.html":
-            case "30612-07.html": {
-                break;
-            }
-            case "30894-01.html": {
-                qs.startQuest();
-                break;
-            }
-            case "30894-03.html": {
-                if (!qs.isCond(1)) {
-                    return null;
-                }
-
-                giveItems(player, CRYPTOGRAM_OF_THE_ANGEL_SEARCH, 1);
-                qs.setCond(2, true);
-                break;
-            }
-            case "30289-05.html": {
-                qs.unset("talk");
-                qs.setCond(3, true);
-                break;
-            }
-            case "30612-05.html": {
-                qs.set("talk", "2");
-                break;
-            }
-            case "30612-08.html": {
-                qs.unset("talk");
-                qs.setCond(4, true);
-                break;
-            }
-            case "32368-04.html": {
-                if (angel.isThere()) {
-                    return "32368-03.html";
-                }
-
-                angel.set(
-                        addSpawn(FALLEN_ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000),
-                        player);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        registerNatools(quest);
+        registerRaymond(quest);
+        registerCasian(quest);
+        registerAntsAndAngel(quest);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs;
-        if (npc.getId() == FALLEN_ANGEL) {
-            qs = getQuestState(player, false);
-            if ((qs != null) && qs.isCond(5)) {
-                giveItems(player, FALLEN_ANGEL_BLOOD, 1);
-                qs.setCond(6, true);
+    /** He offers both requests on one page, and who has taken one of them hears no more of the other. */
+    private void registerNatools(QuestRegistration quest) {
+        quest.start(NATOOLS)
+                .onlyFor(
+                        player -> quests.of(player, Q00141_ShadowFoxPart3.class).isCompleted()
+                                && quests.of(player, Q00143_FallenAngelRequestOfDusk.class)
+                                        .mayBegin())
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30894-00.html")
+                .offer("30894-05.htm")
+                .pages("30894-05.htm", "30894-06.htm")
+                .accept("30894-01.html");
+        quest.talk(NATOOLS).atStep(REQUEST_OF_THE_DAWN).open("30894-01.html");
+        quest.link(NATOOLS, "30894-02.html").atStep(REQUEST_OF_THE_DAWN).open();
+        quest.link(NATOOLS, "30894-03.html").atStep(REQUEST_OF_THE_DAWN).run(click -> {
+            items.give(click.player(), CRYPTOGRAM_OF_THE_ANGEL_SEARCH, 1);
+            click.progress().advanceTo(TEMPLE_INTENTIONS);
+            click.open("30894-03.html");
+        });
+        quest.talk(NATOOLS)
+                .atStep(
+                        TEMPLE_INTENTIONS,
+                        FIND_THE_FALLEN_ANGEL,
+                        PROPHECY_IN_THE_ANT_NEST,
+                        ELIMINATE_THE_ANGEL,
+                        REPORT_THE_ELIMINATION)
+                .open("30894-04.html");
+    }
+
+    private void registerRaymond(QuestRegistration quest) {
+        quest.talk(RAYMOND).atStep(REQUEST_OF_THE_DAWN).open("30289-01.html");
+        quest.talk(RAYMOND).atStep(TEMPLE_INTENTIONS).run(this::handInTheCryptogram);
+        quest.link(RAYMOND, "30289-03.html", "30289-04.html")
+                .atStep(TEMPLE_INTENTIONS)
+                .open();
+        quest.link(RAYMOND, "30289-05.html").atStep(TEMPLE_INTENTIONS).run(click -> {
+            if (click.progress().get(CRYPTOGRAM_HANDED_IN) == 1) {
+                click.progress().advanceTo(FIND_THE_FALLEN_ANGEL);
+                click.open("30289-05.html");
             }
-        } else {
-            qs = getRandomPartyMemberState(player, 4, npc);
-            if (qs != null) {
-                final Player member = qs.getPlayer();
-                if (getRandom(1000) < MOBS.get(npc.getId())) {
-                    collectItems(member, PROPHECY_FRAGMENT, 1);
-                    if (getQuestItemsCount(member, PROPHECY_FRAGMENT) >= FRAGMENT_COUNT) {
-                        takeItems(member, PROPHECY_FRAGMENT, -1);
-                        qs.setCond(5, true);
-                    } else {
-                        playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
+        });
+        quest.talk(RAYMOND)
+                .atStep(FIND_THE_FALLEN_ANGEL, PROPHECY_IN_THE_ANT_NEST, ELIMINATE_THE_ANGEL)
+                .open("30289-06.html");
+        quest.talk(RAYMOND).atStep(REPORT_THE_ELIMINATION).run(this::reward);
+    }
+
+    private void registerCasian(QuestRegistration quest) {
+        quest.talk(CASIAN).atStep(REQUEST_OF_THE_DAWN, TEMPLE_INTENTIONS).open("30612-01.html");
+        quest.talk(CASIAN).atStep(FIND_THE_FALLEN_ANGEL).run(this::listenToCasian);
+        quest.link(CASIAN, "30612-03.html", "30612-04.html", "30612-06.html", "30612-07.html")
+                .atStep(FIND_THE_FALLEN_ANGEL)
+                .open();
+        quest.link(CASIAN, "30612-05.html").atStep(FIND_THE_FALLEN_ANGEL).run(click -> {
+            if (click.progress().get(HEARD_FROM_CASIAN) >= 1) {
+                click.progress().set(HEARD_FROM_CASIAN, 2);
+                click.open("30612-05.html");
+            }
+        });
+        quest.link(CASIAN, "30612-08.html").atStep(FIND_THE_FALLEN_ANGEL).run(click -> {
+            if (click.progress().get(HEARD_FROM_CASIAN) == 2) {
+                click.progress().advanceTo(PROPHECY_IN_THE_ANT_NEST);
+                click.open("30612-08.html");
+            }
+        });
+        quest.talk(CASIAN)
+                .atStep(PROPHECY_IN_THE_ANT_NEST, ELIMINATE_THE_ANGEL, REPORT_THE_ELIMINATION)
+                .open("30612-09.html");
+    }
+
+    private void registerAntsAndAngel(QuestRegistration quest) {
+        quest.kill(ANTS.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .atStep(PROPHECY_IN_THE_ANT_NEST)
+                .byRandomMember()
+                .run(this::collectAFragment);
+
+        quest.talk(ROCK)
+                .atStep(REQUEST_OF_THE_DAWN, TEMPLE_INTENTIONS, FIND_THE_FALLEN_ANGEL, PROPHECY_IN_THE_ANT_NEST)
+                .open("32368-01.html");
+        quest.talk(ROCK).atStep(ELIMINATE_THE_ANGEL).open("32368-02.html");
+        quest.link(ROCK, "32368-04.html").atStep(ELIMINATE_THE_ANGEL).run(this::callTheAngel);
+        quest.talk(ROCK).atStep(REPORT_THE_ELIMINATION).open("32368-05.html");
+
+        // Only who it came for gets the blood, whoever of their party has killed it.
+        quest.kill(FALLEN_ANGEL).atStep(ELIMINATE_THE_ANGEL).byEveryMember().run(this::takeTheBlood);
+    }
+
+    private void handInTheCryptogram(QuestTalk talk) {
+        if (talk.progress().get(CRYPTOGRAM_HANDED_IN) == 1) {
+            talk.open("30289-03.html");
+            return;
+        }
+
+        items.takeAll(talk.player(), CRYPTOGRAM_OF_THE_ANGEL_SEARCH);
+        talk.progress().set(CRYPTOGRAM_HANDED_IN, 1);
+        talk.open("30289-02.html");
+    }
+
+    private void listenToCasian(QuestTalk talk) {
+        switch (talk.progress().get(HEARD_FROM_CASIAN)) {
+            case 1 -> talk.open("30612-03.html");
+            case 2 -> talk.open("30612-06.html");
+            default -> {
+                talk.progress().set(HEARD_FROM_CASIAN, 1);
+                talk.open("30612-02.html");
             }
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case NATOOLS: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30894-01.html";
-                                break;
-                            }
-                            default: {
-                                htmltext = "30894-04.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case RAYMOND: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30289-01.html";
-                            break;
-                        }
-                        case 2: {
-                            if (qs.isSet("talk")) {
-                                htmltext = "30289-03.html";
-                            } else {
-                                takeItems(player, CRYPTOGRAM_OF_THE_ANGEL_SEARCH, -1);
-                                qs.set("talk", "1");
-                                htmltext = "30289-02.html";
-                            }
-                            break;
-                        }
-                        case 3:
-                        case 4:
-                        case 5: {
-                            htmltext = "30289-06.html";
-                            break;
-                        }
-                        case 6: {
-                            giveAdena(player, 92676, true);
-                            if (player.getLevel() <= MAX_REWARD_LEVEL) {
-                                addExpAndSp(player, 223036, 13091);
-                            }
+    private void collectAFragment(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.collect(
+                player,
+                kill.npc(),
+                PROPHECY_FRAGMENT,
+                1,
+                FRAGMENTS_NEEDED,
+                ANTS.get(kill.npc().getId()))) {
+            items.takeAll(player, PROPHECY_FRAGMENT);
+            kill.progress().advanceQuietlyTo(ELIMINATE_THE_ANGEL);
+        }
+    }
 
-                            qs.exitQuest(false, true);
-                            htmltext = "30289-07.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case CASIAN: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2: {
-                            htmltext = "30612-01.html";
-                            break;
-                        }
-                        case 3: {
-                            if (qs.getInt("talk") == 1) {
-                                htmltext = "30612-03.html";
-                            } else if (qs.getInt("talk") == 2) {
-                                htmltext = "30612-06.html";
-                            } else {
-                                htmltext = "30612-02.html";
-                                qs.set("talk", "1");
-                            }
-                            break;
-                        }
-                        case 4:
-                        case 5:
-                        case 6: {
-                            htmltext = "30612-09.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case ROCK: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 5: {
-                            htmltext = "32368-02.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "32368-05.html";
-                            break;
-                        }
-                        default: {
-                            htmltext = "32368-01.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void callTheAngel(QuestClick click) {
+        if (angel.isThere()) {
+            click.open("32368-03.html");
+            return;
         }
 
-        return htmltext;
+        final Npc rock = click.npc();
+        final Location place =
+                new Location(rock.getX() + STEP_FROM_THE_ROCK, rock.getY() + STEP_FROM_THE_ROCK, rock.getZ());
+        final Npc called = spawns.spawn(FALLEN_ANGEL, place, rock.getInstanceId());
+        angel.set(called, click.player());
+        targets.of(called).playerId = click.player().getObjectId();
+        timers.with(called).after(STAY_OF_THE_ANGEL, () -> {
+            // The kill is told a while after the death.
+            if (!called.isDead()) {
+                spawns.despawn(called);
+            }
+        });
+        click.open("32368-04.html");
+    }
+
+    private void takeTheBlood(QuestKill kill) {
+        if (targets.of(kill.npc()).playerId == kill.player().getObjectId()) {
+            items.give(kill.player(), FALLEN_ANGEL_BLOOD, 1);
+            kill.progress().advanceTo(REPORT_THE_ELIMINATION);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 92_676);
+        if (player.getLevel() <= MAX_REWARD_LEVEL) {
+            quests.rewardExperience(player, 223_036, 13_091);
+        }
+        talk.progress().finish();
+        talk.open("30289-07.html");
     }
 }

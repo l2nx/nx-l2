@@ -15,6 +15,7 @@ import java.util.TreeMap;
 /** The items of the one player of a test, without an inventory behind them. */
 public final class Bag extends Items {
     private final Map<Integer, Long> counts = new TreeMap<>();
+    private final Map<Integer, Double> chances = new TreeMap<>();
 
     public Bag with(int itemId, long count) {
         counts.merge(itemId, count, Long::sum);
@@ -23,6 +24,11 @@ public final class Bag extends Items {
 
     public Map<Integer, Long> content() {
         return Map.copyOf(counts);
+    }
+
+    /** The chance the script gave the item with its last collect; {@code null} when it has collected none. */
+    public Double chanceOf(int itemId) {
+        return chances.get(itemId);
     }
 
     @Override
@@ -51,16 +57,11 @@ public final class Bag extends Items {
         with(Inventory.ADENA_ID, count);
     }
 
-    @Override
-    public boolean collect(Player player, Npc from, int itemId, int count, int limit) {
-        counts.merge(itemId, (long) count, (had, more) -> Math.min(limit, had + more));
-        return count(player, itemId) == limit;
-    }
-
     /** Every chance comes true, with the most of it. */
     @Override
     public boolean collect(
             Player player, Npc from, int itemId, long min, long max, long limit, double chance, boolean withSound) {
+        chances.put(itemId, chance);
         counts.merge(itemId, max, (had, more) -> limit > 0 ? Math.min(limit, had + more) : had + more);
         return (limit <= 0) || (count(player, itemId) >= limit);
     }

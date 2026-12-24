@@ -5,6 +5,7 @@
 package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Movie;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
@@ -22,6 +23,11 @@ public class Scenes {
 
     public Scene everywhere() {
         return new Scene(World::getPlayers);
+    }
+
+    /** @param look a number the model of the NPC knows; also who comes into view later sees the NPC like that */
+    public void changeLook(Npc npc, int look) {
+        npc.setDisplayEffect(look);
     }
 
     /** Nothing happens while the player is watching another one. */

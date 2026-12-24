@@ -19,23 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00236_SeedsOfChaos;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seeds Of Chaos (236)
  * @author ivantotov
  */
-public class Q00236_SeedsOfChaos extends Quest {
+@RequiredArgsConstructor
+public final class Q00236_SeedsOfChaos implements Script {
     // NPCs
     private static final int KURSTIN = 31387;
     private static final int MYSTERIOU_WIZARD = 31522;
@@ -75,914 +88,547 @@ public class Q00236_SeedsOfChaos extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 75;
+    private static final double CRYSTAL_CHANCE = 0.2;
+    private static final double JEWEL_CHANCE = 0.08;
+    private static final double MEDALLION_CHANCE = 0.7;
+    private static final int MEDALLIONS = 62;
+    private static final Duration STAY_OF_A_VISITOR = Duration.ofMinutes(2);
+    private static final Location SHADOW_OF_THE_ROCK = new Location(71722, -78853, -4464);
 
-    public Q00236_SeedsOfChaos() {
-        super(236);
-        addStartNpc(HIERARCH_KEKROPUS);
-        addTalkId(
-                HIERARCH_KEKROPUS,
-                KURSTIN,
-                MYSTERIOU_WIZARD,
-                VICE_HIERARCH_MAO,
-                KATENAR,
-                HARKILGAMED,
-                RODENPICULA,
-                ROCK,
-                MOTHER_NORNIL,
-                KATENAR_A,
-                KATENAR_B,
-                HARKILGAMED_A);
-        addKillId(
-                NEEDLE_STAKATO_DRONE,
-                SHOUT_OF_SPLENDOR,
-                ALLIANCE_OF_SPLENDOR,
-                ALLIANCE_OF_SPLENDOR_1,
-                SIGNET_OF_SPLENDOR,
-                CROWN_OF_SPLENDOR,
-                FANG_OF_SPLENDOR,
-                FANG_OF_SPLENDOR_1,
-                WAILINGOF_SPLENDOR,
-                WAILINGOF_SPLENDOR_1,
-                VAMPIRE_WIZARD,
-                VAMPIRE_WIZARD_A);
-        addSpawnId(KATENAR, HARKILGAMED, KATENAR_A, KATENAR_B, HARKILGAMED_A);
-        registerQuestItems(SHINING_MEDALLION, BLOOD_JEWEL, BLACK_ECHO_CRYSTAL);
+    private static final int MEET_THE_WIZARD = 1;
+    private static final int FIND_THE_CRYSTAL = 2;
+    private static final int BRING_THE_CRYSTAL = 3;
+    private static final int MEET_KATENAR = 4;
+    private static final int FIND_HARKILGAMED = 5;
+    private static final int WAIT = 6;
+    private static final int MEET_KATENAR_AFTER_THE_WAIT = 7;
+    private static final int FIND_THE_JEWEL = 8;
+    private static final int SHOW_THE_JEWEL = 9;
+    private static final int TAKE_THE_JEWEL_TO_KURSTIN = 10;
+    private static final int FIND_HARKILGAMED_BY_THE_NOTE = 11;
+    private static final int HELP_HARKILGAMED = 12;
+    private static final int RETURN_TO_HARKILGAMED = 13;
+    private static final int RETURN_TO_KEKROPUS = 14;
+    private static final int GO_TO_THE_GARDEN = 15;
+    private static final int MEET_RODENPICULA = 16;
+    private static final int MEET_MOTHER_NORNIL = 17;
+    private static final int ASK_FOR_THE_APPROVAL = 18;
+    private static final int BRING_THE_APPROVAL = 19;
+    private static final int RETURN_TO_RODENPICULA = 20;
+
+    private static final QuestCounter ASKED_TO_WAIT_LONGER = QuestCounter.named("askedToWaitLonger");
+    private static final QuestCounter JEWEL_HANDED_OVER = QuestCounter.named("jewelHandedOver");
+
+    private static final Visit KATENAR_WITH_AN_ANSWER = Visit.builder()
+            .visitor(KATENAR)
+            .greeting(NpcStringId.S1_FINALLY_WE_MEET)
+            .missed(NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO)
+            .comesPage("31522-12a.html")
+            .waitsPage("31522-13a.html")
+            .busyPage("31522-14a.html")
+            .build();
+    private static final Visit KATENAR_WITH_A_TEST = Visit.builder()
+            .visitor(KATENAR_A)
+            .greeting(NpcStringId.S1_DID_YOU_WAIT_FOR_LONG)
+            .missed(NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO)
+            .comesPage("31522-09b.html")
+            .waitsPage("31522-10b.html")
+            .busyPage("31522-11b.html")
+            .build();
+    private static final Visit KATENAR_FOR_THE_JEWEL = Visit.builder()
+            .visitor(KATENAR_B)
+            .greeting(NpcStringId.DID_YOU_BRING_WHAT_I_ASKED_S1)
+            .missed(NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO)
+            .comesPage("31522-14b.html")
+            .waitsPage("31522-15b.html")
+            .busyPage("31522-15bz.html")
+            .build();
+    private static final Visit HARKILGAMED_IN_NEED = Visit.builder()
+            .visitor(HARKILGAMED)
+            .greeting(NpcStringId.HMM_IS_SOMEONE_APPROACHING)
+            .missed(NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED)
+            .comesPage("32238-02.html")
+            .waitsPage("32238-03.html")
+            .busyPage("32238-04z.html")
+            .build();
+    private static final Visit HARKILGAMED_WITH_THE_STORY = Visit.builder()
+            .visitor(HARKILGAMED_A)
+            .greeting(NpcStringId.S1_HAS_EVERYTHING_BEEN_FOUND)
+            .missed(NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED)
+            .comesPage("32238-06.html")
+            .waitsPage("32238-07.html")
+            .busyPage("32238-08.html")
+            .build();
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Appointment> appointments = ScriptState.of(Appointment.class, Appointment::new);
+
+    /**
+     * Somebody the wizard or the rock brings for one player.
+     *
+     * @param greeting with a place for the name of the player, or without one
+     * @param missed what they say when the player has not come to them
+     */
+    @Builder(toBuilder = true)
+    private record Visit(
+            int visitor,
+            NpcStringId greeting,
+            NpcStringId missed,
+            String comesPage,
+            String waitsPage,
+            String busyPage) {}
+
+    @RequiredArgsConstructor
+    private static final class Meeting {
+        private final Visit visit;
+        private final CalledNpc visitor = new CalledNpc();
+
+        /** The player has spoken to the visitor: the next one may call theirs. */
+        private boolean begun;
+    }
+
+    /** The visitor and who has brought them, the wizard or the rock, know of the same meeting. */
+    private static final class Appointment {
+        /** {@code null} while nobody was called. */
+        private Meeting meeting;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("KATENAR_120".equals(event)) {
-            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                npc0.getVariables().set("SPAWNED", false);
-                if (c0 != null) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 236).items(SHINING_MEDALLION, BLOOD_JEWEL, BLACK_ECHO_CRYSTAL);
 
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        } else if ("HARKILGAMED_120".equals(event)) {
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                npc0.getVariables().set("SPAWNED", false);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED);
-            }
+        quest.start(HIERARCH_KEKROPUS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32138-01z.html")
+                .requires(player -> player.getRace() == Race.KAMAEL, "32138-01y.html")
+                .requires(player -> items.has(player, STAR_OF_DESTINY), "32138-01x.html")
+                .offer("32138-01.htm")
+                .pages("32138-02.html", "32138-03.htm")
+                .accept("32138-04.htm");
+        quest.talk(HIERARCH_KEKROPUS).atStep(MEET_THE_WIZARD).open("32138-05.html");
+        registerTheWizard(quest);
+        registerTheFavor(quest);
+        registerTheWait(quest);
+        registerTheJewel(quest);
+        registerHarkilgamed(quest);
 
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        } else if ("KATENAR_A_120".equals(event)) {
-            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                npc0.getVariables().set("SPAWNED", false);
-                if (c0 != null) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
-                }
+        quest.talk(HIERARCH_KEKROPUS).atStep(RETURN_TO_KEKROPUS).open("32138-06.html");
+        quest.link(
+                        HIERARCH_KEKROPUS,
+                        "32138-07.html",
+                        "32138-08.html",
+                        "32138-09.html",
+                        "32138-10.html",
+                        "32138-11.html")
+                .atStep(RETURN_TO_KEKROPUS)
+                .open();
+        quest.link(HIERARCH_KEKROPUS, "32138-12.html")
+                .atStep(RETURN_TO_KEKROPUS)
+                .run(click -> advance(click, GO_TO_THE_GARDEN, "32138-12.html"));
+        quest.talk(HIERARCH_KEKROPUS).atStep(GO_TO_THE_GARDEN, MEET_RODENPICULA).open("32138-13.html");
+        registerTheGarden(quest);
+        on.npc(RODENPICULA).link("32237-18.html", click -> {
+            // The way out, told on the page of the reward.
+            if (quests.of(click.player(), getClass()).isCompleted()) {
+                click.open("32237-18.html");
             }
-
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        } else if ("KATENAR_B_120".equals(event)) {
-            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                npc0.getVariables().set("SPAWNED", false);
-                if (c0 != null) {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_WHERE_DID_MY_FRIEND_GO);
-                }
-            }
-
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        } else if ("HARKILGAMED_A_120".equals(event)) {
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                npc0.getVariables().set("SPAWNED", false);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.GRAAAH_WE_RE_BEING_ATTACKED);
-            }
-
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32138-04.htm": {
-                if (qs.isCreated()) {
-                    qs.setMemoState(1);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-03.htm": {
-                if ((player.getLevel() >= MIN_LEVEL)
-                        && (player.getRace() == Race.KAMAEL)
-                        && hasQuestItems(player, STAR_OF_DESTINY)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-12.html": {
-                if (qs.isMemoState(30)) {
-                    qs.setMemoState(40);
-                    qs.setCond(15, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31387-03.html": {
-                if (qs.isMemoState(11)) {
-                    takeItems(player, BLOOD_JEWEL, -1);
-                    qs.setMemoState(12);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31387-05a.html": {
-                if (qs.isMemoState(12)) {
-                    final QuestState q25 = player.getQuestState(Q00025_HidingBehindTheTruth.class.getSimpleName());
-                    if ((q25 != null) && q25.isCompleted()) {
-                        htmltext = event;
-                    } else {
-                        htmltext = "31387-05b.html";
-                    }
-                }
-                break;
-            }
-            case "31387-10.html": {
-                if (qs.isMemoState(12)) {
-                    qs.setMemoState(20);
-                    qs.setMemoStateEx(1, 1);
-                    qs.setCond(11, true);
-                    htmltext = event;
-                } else if (qs.isMemoState(20) && (qs.getMemoStateEx(1) == 1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-04a.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-05a.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-05b.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(3);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-09a.html": {
-                if (qs.isMemoState(2) && hasQuestItems(player, BLACK_ECHO_CRYSTAL)) {
-                    takeItems(player, BLACK_ECHO_CRYSTAL, -1);
-                    qs.setMemoState(6);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31522-12a.html": {
-                if (qs.isMemoState(6)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc katenar =
-                                addSpawn(KATENAR, player.getX() + 10, player.getY() + 10, player.getZ(), +10, false, 0);
-                        katenar.getVariables().set("npc0", npc);
-                        katenar.getVariables().set("player0", player);
-                        htmltext = event;
-                    } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                        htmltext = "31522-13a.html";
-                    } else {
-                        htmltext = "31522-14a.html";
-                    }
-                }
-                break;
-            }
-            case "31522-09b.html": {
-                if (qs.isMemoState(3) && (qs.getMemoStateEx(1) == 2)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc katenar = addSpawn(
-                                KATENAR_A, player.getX() + 10, player.getY() + 10, player.getZ(), +10, false, 0);
-                        katenar.getVariables().set("npc0", npc);
-                        katenar.getVariables().set("player0", player);
-                        htmltext = event;
-                    } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                        htmltext = "31522-10b.html";
-                    } else {
-                        htmltext = "31522-11b.html";
-                    }
-                }
-                break;
-            }
-            case "31522-14b.html": {
-                if (qs.isMemoState(7) && hasQuestItems(player, BLOOD_JEWEL)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc katenar = addSpawn(
-                                KATENAR_B, player.getX() + 10, player.getY() + 10, player.getZ(), +10, false, 0);
-                        katenar.getVariables().set("npc0", npc);
-                        katenar.getVariables().set("player0", player);
-                        htmltext = event;
-                    } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                        htmltext = "31522-15b.html";
-                    } else {
-                        htmltext = "31522-15bz.html";
-                    }
-                }
-                break;
-            }
-            case "32235-09a.html": {
-                if (qs.isMemoState(6)) {
-                    qs.setMemoState(20);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32236-07.html": {
-                if (qs.isMemoState(20)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    if (c0 != null) {
-                        qs.setMemoState(21);
-                        qs.setMemoStateEx(1, 0);
-                        qs.setCond(12, true);
-                    }
-
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32237-10.html": {
-                if (qs.isMemoState(40)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32237-11.html": {
-                if (qs.isMemoState(40)) {
-                    qs.setMemoState(42);
-                    qs.setCond(17, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32237-13.html": {
-                if (qs.isMemoState(43)) {
-                    qs.setMemoState(44);
-                    qs.setCond(19, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32237-17.html": {
-                if (qs.isMemoState(45) && takeItems(player, STAR_OF_DESTINY, 1)) {
-                    giveItems(player, SCROLL_ENCHANT_WEAPON_A_GRADE, 1);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32238-02.html": {
-                if (qs.isMemoState(20)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc kamael = addSpawn(HARKILGAMED, 71722, -78853, -4464, 0, false, 0);
-                        kamael.getVariables().set("npc0", npc);
-                        kamael.getVariables().set("player0", player);
-                        htmltext = event;
-                    } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                        htmltext = "32238-03.html";
-                    } else {
-                        htmltext = "32238-04z.html";
-                    }
-                }
-                break;
-            }
-            case "32238-06.html": {
-                if (qs.isMemoState(22)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc kamael = addSpawn(HARKILGAMED_A, 71722, -78853, -4464, 0, false, 0);
-                        kamael.getVariables().set("npc0", npc);
-                        kamael.getVariables().set("player0", player);
-                        htmltext = event;
-                    } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                        htmltext = "32238-07.html";
-                    } else {
-                        htmltext = "32238-08.html";
-                    }
-                }
-                break;
-            }
-            case "32239-04.html": {
-                if (qs.isMemoState(42)) {
-                    qs.setMemoState(43);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32239-08.html": {
-                if (qs.isMemoState(44)) {
-                    qs.setMemoState(45);
-                    qs.setCond(20, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32332-05b.html": {
-                if (qs.isMemoState(3) && (qs.getMemoStateEx(1) == 2)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    if (c0 != null) {
-                        qs.setMemoState(7);
-                        qs.setMemoStateEx(1, 0);
-                        qs.setCond(8, true);
-                    }
-
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32334-17.html": {
-                if (qs.isMemoState(22)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    if (c0 != null) {
-                        takeItems(player, SHINING_MEDALLION, -1);
-                        qs.setMemoState(30);
-                        qs.setCond(14, true);
-                    }
-
-                    htmltext = event;
-                }
-                break;
-            }
-            case "KEITNAR_DESPAWN": {
-                if (qs.isMemoState(20) && (qs.getMemoStateEx(1) == 0)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                    if (player == c0) {
-                        if (npc0 != null) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
-                        npc.deleteMe();
-                    }
-                }
-                break;
-            }
-            case "HARKILGAMED_DESPAWN": {
-                if (qs.isMemoState(21)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                    if (player == c0) {
-                        if (npc0 != null) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.IN_THAT_CASE_I_WISH_YOU_GOOD_LUCK);
-                        npc.deleteMe();
-                    }
-                }
-                break;
-            }
-            case "KEITNAR_A_DESPAWN": {
-                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                if (player == c0) {
-                    if (npc0 != null) {
-                        npc0.getVariables().set("SPAWNED", false);
-                    }
-
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
-                    npc.deleteMe();
-                }
-                break;
-            }
-            case "KEITNAR_B_DESPAWN": {
-                if (qs.isMemoState(11) && hasQuestItems(player, BLOOD_JEWEL)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                    if (player == c0) {
-                        if (npc0 != null) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS);
-                        npc.deleteMe();
-                    }
-                }
-                break;
-            }
-            case "HARKILGAMED_A_DESPAWN": {
-                if (qs.isMemoState(30)) {
-                    final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                    final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                    if (player == c0) {
-                        if (npc0 != null) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.SAFE_TRAVELS);
-                        npc.deleteMe();
-                    }
-                }
-                break;
-            }
-            case "31387-02.html":
-            case "31387-04.html":
-            case "31387-06.html":
-            case "31387-07.html":
-            case "31387-08.html":
-            case "31522-02.html":
-            case "31522-03.html":
-            case "31522-04b.html":
-            case "31522-08a.html":
-            case "31522-11a.html":
-            case "32138-02.html":
-            case "32138-07.html":
-            case "32138-08.html":
-            case "32138-09.html":
-            case "32138-10.html":
-            case "32138-11.html":
-            case "32235-02a.html":
-            case "32235-03a.html":
-            case "32235-04a.html":
-            case "32235-05a.html":
-            case "32235-06a.html":
-            case "32235-08a.html":
-            case "32236-03.html":
-            case "32236-04.html":
-            case "32236-05.html":
-            case "32236-06.html":
-            case "32237-02.html":
-            case "32237-03.html":
-            case "32237-04.html":
-            case "32237-05.html":
-            case "32237-06.html":
-            case "32237-07.html":
-            case "32237-08.html":
-            case "32237-16.html":
-            case "32237-18.html":
-            case "32239-03.html":
-            case "32239-07.html":
-            case "32332-02b.html":
-            case "32332-03b.html":
-            case "32332-04b.html":
-            case "32334-10.html":
-            case "32334-11.html":
-            case "32334-12.html":
-            case "32334-13.html":
-            case "32334-14.html":
-            case "32334-15.html":
-            case "32334-16.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        });
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case NEEDLE_STAKATO_DRONE: {
-                    if (qs.isMemoState(2) && !hasQuestItems(killer, BLACK_ECHO_CRYSTAL) && (getRandom(100) < 20)) {
-                        giveItems(killer, BLACK_ECHO_CRYSTAL, 1);
-                        qs.setCond(3, true);
+    private void registerTheWizard(QuestRegistration quest) {
+        quest.talk(MYSTERIOU_WIZARD).atStep(MEET_THE_WIZARD).open("31522-01.html");
+        quest.link(MYSTERIOU_WIZARD, "31522-02.html", "31522-03.html", "31522-04a.html", "31522-04b.html")
+                .atStep(MEET_THE_WIZARD)
+                .open();
+        quest.link(MYSTERIOU_WIZARD, "31522-05a.html")
+                .atStep(MEET_THE_WIZARD)
+                .run(click -> advance(click, FIND_THE_CRYSTAL, "31522-05a.html"));
+        quest.link(MYSTERIOU_WIZARD, "31522-05b.html")
+                .atStep(MEET_THE_WIZARD)
+                .run(click -> advance(click, WAIT, "31522-05b.html"));
+    }
+
+    private void registerTheFavor(QuestRegistration quest) {
+        // Also at the next step: who has lost the crystal goes back to the hunt.
+        quest.kill(NEEDLE_STAKATO_DRONE)
+                .atStep(FIND_THE_CRYSTAL, BRING_THE_CRYSTAL)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), BLACK_ECHO_CRYSTAL, 1, 1, CRYSTAL_CHANCE)
+                            && kill.progress().isAtStep(FIND_THE_CRYSTAL)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_CRYSTAL);
                     }
-                    break;
-                }
-                case SHOUT_OF_SPLENDOR:
-                case ALLIANCE_OF_SPLENDOR:
-                case ALLIANCE_OF_SPLENDOR_1:
-                case SIGNET_OF_SPLENDOR:
-                case CROWN_OF_SPLENDOR:
-                case FANG_OF_SPLENDOR:
-                case FANG_OF_SPLENDOR_1:
-                case WAILINGOF_SPLENDOR:
-                case WAILINGOF_SPLENDOR_1: {
-                    if (qs.isMemoState(21)
-                            && (getQuestItemsCount(killer, SHINING_MEDALLION) < 62)
-                            && (getRandom(100) < 70)) {
-                        collectItems(killer, SHINING_MEDALLION, 1);
-                        if (getQuestItemsCount(killer, SHINING_MEDALLION) >= 62) {
-                            qs.setMemoState(22);
-                            qs.setCond(13, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
+                });
+        quest.talk(MYSTERIOU_WIZARD)
+                .atStep(FIND_THE_CRYSTAL, BRING_THE_CRYSTAL)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), BLACK_ECHO_CRYSTAL) ? "31522-07a.html" : "31522-06a.html"));
+        quest.link(MYSTERIOU_WIZARD, "31522-08a.html")
+                .atStep(FIND_THE_CRYSTAL, BRING_THE_CRYSTAL)
+                .open();
+        quest.link(MYSTERIOU_WIZARD, "31522-09a.html")
+                .atStep(FIND_THE_CRYSTAL, BRING_THE_CRYSTAL)
+                .run(click -> {
+                    if (items.has(click.player(), BLACK_ECHO_CRYSTAL)) {
+                        items.takeAll(click.player(), BLACK_ECHO_CRYSTAL);
+                        advance(click, MEET_KATENAR, "31522-09a.html");
                     }
-                    break;
-                }
-                case VAMPIRE_WIZARD:
-                case VAMPIRE_WIZARD_A: {
-                    if (qs.isMemoState(7) && !hasQuestItems(killer, BLOOD_JEWEL) && (getRandom(100) < 8)) {
-                        giveItems(killer, BLOOD_JEWEL, 1);
-                        qs.setCond(9, true);
-                    }
-                    break;
-                }
+                });
+        quest.talk(MYSTERIOU_WIZARD).atStep(MEET_KATENAR).open("31522-10a.html");
+        quest.link(MYSTERIOU_WIZARD, "31522-11a.html").atStep(MEET_KATENAR).open();
+        quest.link(MYSTERIOU_WIZARD, KATENAR_WITH_AN_ANSWER.comesPage())
+                .atStep(MEET_KATENAR)
+                .run(click -> call(click, KATENAR_WITH_AN_ANSWER, beside(click.player())));
+
+        quest.talk(KATENAR).atStep(MEET_KATENAR).run(talk -> meet(talk, "32235-01a.html", "32235-01z.html"));
+        quest.link(
+                        KATENAR,
+                        "32235-02a.html",
+                        "32235-03a.html",
+                        "32235-04a.html",
+                        "32235-05a.html",
+                        "32235-06a.html",
+                        "32235-08a.html")
+                .atStep(MEET_KATENAR)
+                .open();
+        quest.link(KATENAR, "32235-09a.html").atStep(MEET_KATENAR).run(click -> {
+            if (hasCalled(click.player(), click.npc())) {
+                advance(click, FIND_HARKILGAMED, "32235-09a.html");
             }
+        });
+        quest.talk(KATENAR).atStep(FIND_HARKILGAMED).open("32235-09z.html");
+        quest.link(KATENAR, "KEITNAR_DESPAWN")
+                .atStep(FIND_HARKILGAMED)
+                .run(click -> dismiss(click, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+        quest.talk(MYSTERIOU_WIZARD).atStep(FIND_HARKILGAMED).open("31522-15a.html");
+    }
+
+    private void registerTheWait(QuestRegistration quest) {
+        quest.talk(MYSTERIOU_WIZARD).atStep(WAIT).run(talk -> {
+            if (talk.progress().get(ASKED_TO_WAIT_LONGER) == 0) {
+                talk.progress().set(ASKED_TO_WAIT_LONGER, 1);
+                talk.open("31522-06b.html");
+            } else {
+                talk.progress().advanceTo(MEET_KATENAR_AFTER_THE_WAIT);
+                talk.open("31522-07b.html");
+            }
+        });
+        quest.talk(MYSTERIOU_WIZARD).atStep(MEET_KATENAR_AFTER_THE_WAIT).open("31522-08b.html");
+        quest.link(MYSTERIOU_WIZARD, KATENAR_WITH_A_TEST.comesPage())
+                .atStep(MEET_KATENAR_AFTER_THE_WAIT)
+                .run(click -> call(click, KATENAR_WITH_A_TEST, beside(click.player())));
+
+        quest.talk(KATENAR_A)
+                .atStep(MEET_KATENAR_AFTER_THE_WAIT)
+                .run(talk -> meet(talk, "32332-01b.html", "32332-01z.html"));
+        quest.link(KATENAR_A, "32332-02b.html", "32332-03b.html", "32332-04b.html")
+                .atStep(MEET_KATENAR_AFTER_THE_WAIT)
+                .open();
+        quest.link(KATENAR_A, "32332-05b.html")
+                .atStep(MEET_KATENAR_AFTER_THE_WAIT)
+                .run(click -> {
+                    if (hasCalled(click.player(), click.npc())) {
+                        advance(click, FIND_THE_JEWEL, "32332-05b.html");
+                    }
+                });
+        quest.talk(KATENAR_A).atStep(FIND_THE_JEWEL).open("32332-05z.html");
+        quest.link(KATENAR_A, "KEITNAR_A_DESPAWN")
+                .atStep(FIND_THE_JEWEL, SHOW_THE_JEWEL)
+                .run(click -> dismiss(click, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+    }
+
+    private void registerTheJewel(QuestRegistration quest) {
+        // Also at the next step: who has lost the jewel goes back to the hunt.
+        quest.kill(VAMPIRE_WIZARD, VAMPIRE_WIZARD_A)
+                .atStep(FIND_THE_JEWEL, SHOW_THE_JEWEL)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), BLOOD_JEWEL, 1, 1, JEWEL_CHANCE)
+                            && kill.progress().isAtStep(FIND_THE_JEWEL)) {
+                        kill.progress().advanceQuietlyTo(SHOW_THE_JEWEL);
+                    }
+                });
+        quest.talk(MYSTERIOU_WIZARD)
+                .atStep(FIND_THE_JEWEL, SHOW_THE_JEWEL)
+                .run(talk -> talk.open(items.has(talk.player(), BLOOD_JEWEL) ? "31522-13b.html" : "31522-12b.html"));
+        quest.link(MYSTERIOU_WIZARD, KATENAR_FOR_THE_JEWEL.comesPage())
+                .atStep(SHOW_THE_JEWEL)
+                .run(click -> {
+                    if (items.has(click.player(), BLOOD_JEWEL)) {
+                        call(click, KATENAR_FOR_THE_JEWEL, beside(click.player()));
+                    }
+                });
+        // Whoever has a jewel may go on, not only who has called him: he has the same answer for both.
+        quest.talk(KATENAR_B).atStep(SHOW_THE_JEWEL).run(talk -> {
+            if (items.has(talk.player(), BLOOD_JEWEL)) {
+                talk.progress().advanceTo(TAKE_THE_JEWEL_TO_KURSTIN);
+                meet(talk, "32333-06bz.html", "32333-06b.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.talk(KATENAR_B).atStep(TAKE_THE_JEWEL_TO_KURSTIN).open("32333-06b.html");
+        quest.link(KATENAR_B, "KEITNAR_B_DESPAWN")
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN)
+                .run(click -> dismiss(click, NpcStringId.BEST_OF_LUCK_WITH_YOUR_FUTURE_ENDEAVOURS));
+        quest.talk(MYSTERIOU_WIZARD).atStep(TAKE_THE_JEWEL_TO_KURSTIN).open("31522-16b.html");
+
+        quest.talk(KURSTIN)
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN)
+                .run(talk -> talk.open(isJewelHandedOver(talk.progress()) ? "31387-04.html" : "31387-01.html"));
+        quest.link(KURSTIN, "31387-02.html", "31387-04.html", "31387-06.html", "31387-07.html")
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN)
+                .open();
+        quest.link(KURSTIN, "31387-03.html").atStep(TAKE_THE_JEWEL_TO_KURSTIN).run(click -> {
+            items.takeAll(click.player(), BLOOD_JEWEL);
+            click.progress().set(JEWEL_HANDED_OVER, 1);
+            click.open("31387-03.html");
+        });
+        quest.link(KURSTIN, "31387-05a.html")
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN)
+                .run(click -> click.open(
+                        quests.of(click.player(), Q00025_HidingBehindTheTruth.class)
+                                        .isCompleted()
+                                ? "31387-05a.html"
+                                : "31387-05b.html"));
+        quest.link(KURSTIN, "31387-08.html")
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN, FIND_HARKILGAMED_BY_THE_NOTE)
+                .open();
+        quest.link(KURSTIN, "31387-10.html")
+                .atStep(TAKE_THE_JEWEL_TO_KURSTIN, FIND_HARKILGAMED_BY_THE_NOTE)
+                .run(click -> {
+                    if (click.progress().isAtStep(FIND_HARKILGAMED_BY_THE_NOTE)) {
+                        click.open("31387-10.html");
+                    } else if (isJewelHandedOver(click.progress())) {
+                        advance(click, FIND_HARKILGAMED_BY_THE_NOTE, "31387-10.html");
+                    }
+                });
+        quest.talk(KURSTIN).atStep(FIND_HARKILGAMED_BY_THE_NOTE).open("31387-11.html");
+    }
+
+    private void registerHarkilgamed(QuestRegistration quest) {
+        quest.talk(ROCK).atStep(FIND_HARKILGAMED, FIND_HARKILGAMED_BY_THE_NOTE).open("32238-01.html");
+        quest.link(ROCK, HARKILGAMED_IN_NEED.comesPage())
+                .atStep(FIND_HARKILGAMED, FIND_HARKILGAMED_BY_THE_NOTE)
+                .run(click -> call(click, HARKILGAMED_IN_NEED, SHADOW_OF_THE_ROCK));
+        quest.talk(HARKILGAMED)
+                .atStep(FIND_HARKILGAMED, FIND_HARKILGAMED_BY_THE_NOTE)
+                .run(talk -> meet(talk, "32236-01.html", "32236-02.html"));
+        quest.link(HARKILGAMED, "32236-03.html", "32236-04.html", "32236-05.html", "32236-06.html")
+                .atStep(FIND_HARKILGAMED, FIND_HARKILGAMED_BY_THE_NOTE)
+                .open();
+        quest.link(HARKILGAMED, "32236-07.html")
+                .atStep(FIND_HARKILGAMED, FIND_HARKILGAMED_BY_THE_NOTE)
+                .run(click -> {
+                    if (hasCalled(click.player(), click.npc())) {
+                        advance(click, HELP_HARKILGAMED, "32236-07.html");
+                    }
+                });
+        quest.link(HARKILGAMED, "HARKILGAMED_DESPAWN")
+                .atStep(HELP_HARKILGAMED)
+                .run(click -> dismiss(click, NpcStringId.IN_THAT_CASE_I_WISH_YOU_GOOD_LUCK));
+        quest.talk(HARKILGAMED).atStep(HELP_HARKILGAMED).open("32236-07z.html");
+        quest.talk(HARKILGAMED).atStep(RETURN_TO_HARKILGAMED).open("32236-08z.html");
+
+        quest.talk(ROCK).atStep(HELP_HARKILGAMED).open("32238-04.html");
+        quest.kill(
+                        SHOUT_OF_SPLENDOR,
+                        ALLIANCE_OF_SPLENDOR,
+                        ALLIANCE_OF_SPLENDOR_1,
+                        SIGNET_OF_SPLENDOR,
+                        CROWN_OF_SPLENDOR,
+                        FANG_OF_SPLENDOR,
+                        FANG_OF_SPLENDOR_1,
+                        WAILINGOF_SPLENDOR,
+                        WAILINGOF_SPLENDOR_1)
+                .atStep(HELP_HARKILGAMED)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), SHINING_MEDALLION, 1, MEDALLIONS, MEDALLION_CHANCE)) {
+                        kill.progress().advanceQuietlyTo(RETURN_TO_HARKILGAMED);
+                    }
+                });
+
+        quest.talk(ROCK).atStep(RETURN_TO_HARKILGAMED).open("32238-05.html");
+        quest.link(ROCK, HARKILGAMED_WITH_THE_STORY.comesPage())
+                .atStep(RETURN_TO_HARKILGAMED)
+                .run(click -> call(click, HARKILGAMED_WITH_THE_STORY, SHADOW_OF_THE_ROCK));
+        quest.talk(HARKILGAMED_A)
+                .atStep(RETURN_TO_HARKILGAMED)
+                .run(talk -> meet(talk, "32334-08.html", "32334-09.html"));
+        quest.link(
+                        HARKILGAMED_A,
+                        "32334-10.html",
+                        "32334-11.html",
+                        "32334-12.html",
+                        "32334-13.html",
+                        "32334-14.html",
+                        "32334-15.html",
+                        "32334-16.html")
+                .atStep(RETURN_TO_HARKILGAMED)
+                .open();
+        quest.link(HARKILGAMED_A, "32334-17.html").atStep(RETURN_TO_HARKILGAMED).run(click -> {
+            if (hasCalled(click.player(), click.npc())) {
+                items.takeAll(click.player(), SHINING_MEDALLION);
+                advance(click, RETURN_TO_KEKROPUS, "32334-17.html");
+            }
+        });
+        quest.link(HARKILGAMED_A, "HARKILGAMED_A_DESPAWN")
+                .atStep(RETURN_TO_KEKROPUS)
+                .run(click -> dismiss(click, NpcStringId.SAFE_TRAVELS));
+        quest.talk(HARKILGAMED_A).atStep(RETURN_TO_KEKROPUS).open("32334-18.html");
+        quest.talk(ROCK).atStep(RETURN_TO_KEKROPUS).open("32238-09.html");
+    }
+
+    private void registerTheGarden(QuestRegistration quest) {
+        // The zone behind the link of this page is a script of its own, which leads to the next step.
+        quest.talk(VICE_HIERARCH_MAO)
+                .atStep(
+                        GO_TO_THE_GARDEN,
+                        MEET_RODENPICULA,
+                        MEET_MOTHER_NORNIL,
+                        ASK_FOR_THE_APPROVAL,
+                        BRING_THE_APPROVAL,
+                        RETURN_TO_RODENPICULA)
+                .open("32190-01.html");
+
+        quest.talk(RODENPICULA).atStep(GO_TO_THE_GARDEN, MEET_RODENPICULA).open("32237-01.html");
+        quest.link(
+                        RODENPICULA,
+                        "32237-02.html",
+                        "32237-03.html",
+                        "32237-04.html",
+                        "32237-05.html",
+                        "32237-06.html",
+                        "32237-07.html",
+                        "32237-08.html",
+                        "32237-10.html")
+                .atStep(GO_TO_THE_GARDEN, MEET_RODENPICULA)
+                .open();
+        quest.link(RODENPICULA, "32237-11.html")
+                .atStep(GO_TO_THE_GARDEN, MEET_RODENPICULA)
+                .run(click -> advance(click, MEET_MOTHER_NORNIL, "32237-11.html"));
+        quest.talk(RODENPICULA).atStep(MEET_MOTHER_NORNIL).open("32237-11a.html");
+        quest.talk(RODENPICULA).atStep(ASK_FOR_THE_APPROVAL).open("32237-12.html");
+        quest.link(RODENPICULA, "32237-13.html")
+                .atStep(ASK_FOR_THE_APPROVAL)
+                .run(click -> advance(click, BRING_THE_APPROVAL, "32237-13.html"));
+        quest.talk(RODENPICULA).atStep(BRING_THE_APPROVAL).open("32237-14.html");
+        quest.talk(RODENPICULA).atStep(RETURN_TO_RODENPICULA).open("32237-15.html");
+        quest.link(RODENPICULA, "32237-16.html").atStep(RETURN_TO_RODENPICULA).open();
+        quest.link(RODENPICULA, "32237-17.html").atStep(RETURN_TO_RODENPICULA).run(click -> {
+            if (items.take(click.player(), STAR_OF_DESTINY, 1)) {
+                items.give(click.player(), SCROLL_ENCHANT_WEAPON_A_GRADE, 1);
+                click.progress().finish();
+                click.open("32237-17.html");
+            }
+        });
+
+        quest.talk(MOTHER_NORNIL).atStep(GO_TO_THE_GARDEN, MEET_RODENPICULA).open("32239-01.html");
+        quest.talk(MOTHER_NORNIL).atStep(MEET_MOTHER_NORNIL).open("32239-02.html");
+        quest.link(MOTHER_NORNIL, "32239-03.html").atStep(MEET_MOTHER_NORNIL).open();
+        quest.link(MOTHER_NORNIL, "32239-04.html")
+                .atStep(MEET_MOTHER_NORNIL)
+                .run(click -> advance(click, ASK_FOR_THE_APPROVAL, "32239-04.html"));
+        quest.talk(MOTHER_NORNIL).atStep(ASK_FOR_THE_APPROVAL).open("32239-05.html");
+        quest.talk(MOTHER_NORNIL).atStep(BRING_THE_APPROVAL).open("32239-06.html");
+        quest.link(MOTHER_NORNIL, "32239-07.html").atStep(BRING_THE_APPROVAL).open();
+        quest.link(MOTHER_NORNIL, "32239-08.html")
+                .atStep(BRING_THE_APPROVAL)
+                .run(click -> advance(click, RETURN_TO_RODENPICULA, "32239-08.html"));
+        quest.talk(MOTHER_NORNIL).atStep(RETURN_TO_RODENPICULA).open("32239-09.html");
+    }
+
+    /** For the script of Nornil's Garden, which has no instance of this one. */
+    public static boolean isExpectedInTheGarden(Player player) {
+        return new Quests()
+                .of(player, Q00236_SeedsOfChaos.class)
+                .isAtStep(
+                        GO_TO_THE_GARDEN,
+                        MEET_RODENPICULA,
+                        MEET_MOTHER_NORNIL,
+                        ASK_FOR_THE_APPROVAL,
+                        BRING_THE_APPROVAL,
+                        RETURN_TO_RODENPICULA);
+    }
+
+    /** As {@link #isExpectedInTheGarden}; who comes back to the garden goes on where they left off. */
+    public static void enterTheGarden(Player player) {
+        final QuestProgress progress = new Quests().of(player, Q00236_SeedsOfChaos.class);
+        if (progress.isAtStep(GO_TO_THE_GARDEN)) {
+            progress.advanceTo(MEET_RODENPICULA);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == HIERARCH_KEKROPUS) {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    if (player.getRace() == Race.KAMAEL) {
-                        if (hasQuestItems(player, STAR_OF_DESTINY)) {
-                            htmltext = "32138-01.htm";
-                        } else {
-                            htmltext = "32138-01x.html";
-                        }
-                    } else {
-                        htmltext = "32138-01y.html";
-                    }
-                } else {
-                    htmltext = "32138-01z.html";
-                }
+    private static boolean isJewelHandedOver(QuestProgress progress) {
+        return progress.get(JEWEL_HANDED_OVER) != 0;
+    }
+
+    private static Location beside(Player player) {
+        return new Location(player.getX() + 10, player.getY() + 10, player.getZ(), 10);
+    }
+
+    private static void advance(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    private void call(QuestClick click, Visit visit, Location place) {
+        final Player player = click.player();
+        final Appointment host = appointments.of(click.npc());
+        if ((host.meeting != null) && host.meeting.visitor.isThere()) {
+            if (host.meeting.visitor.isCalledBy(player) && host.meeting.visit.equals(visit)) {
+                click.open(visit.waitsPage());
+                return;
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HIERARCH_KEKROPUS: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "32138-05.html";
-                            break;
-                        }
-                        case 30: {
-                            htmltext = "32138-06.html";
-                            break;
-                        }
-                        case 40: {
-                            htmltext = "32138-13.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case KURSTIN: {
-                    switch (qs.getMemoState()) {
-                        case 11: {
-                            htmltext = "31387-01.html";
-                            break;
-                        }
-                        case 12: {
-                            htmltext = "31387-04.html";
-                            break;
-                        }
-                        case 20: {
-                            if (qs.getMemoStateEx(1) == 1) {
-                                htmltext = "31387-11.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case MYSTERIOU_WIZARD: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "31522-01.html";
-                            break;
-                        }
-                        case 2: {
-                            if (!hasQuestItems(player, BLACK_ECHO_CRYSTAL)) {
-                                htmltext = "31522-06a.html";
-                            } else {
-                                htmltext = "31522-07a.html";
-                            }
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "31522-10a.html";
-                            break;
-                        }
-                        case 20: {
-                            if (qs.getMemoStateEx(1) == 0) {
-                                htmltext = "31522-15a.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            if (qs.getMemoStateEx(1) == 0) {
-                                qs.setMemoStateEx(1, 1);
-                                htmltext = "31522-06b.html";
-                            } else if (qs.getMemoStateEx(1) == 1) {
-                                qs.setMemoStateEx(1, 2);
-                                qs.setCond(7, true);
-                                htmltext = "31522-07b.html";
-                            } else if (qs.getMemoStateEx(1) == 2) {
-                                htmltext = "31522-08b.html";
-                            }
-                            break;
-                        }
-                        case 7: {
-                            if (!hasQuestItems(player, BLOOD_JEWEL)) {
-                                htmltext = "31522-12b.html";
-                            } else {
-                                htmltext = "31522-13b.html";
-                            }
-                            break;
-                        }
-                        case 11: {
-                            htmltext = "31522-16b.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case VICE_HIERARCH_MAO: {
-                    if ((qs.getMemoState() >= 40) && (qs.getMemoState() <= 45)) {
-                        htmltext = "32190-01.html";
-                    }
-                    break;
-                }
-                case KATENAR: {
-                    switch (qs.getMemoState()) {
-                        case 6: {
-                            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                            npc0.getVariables().set("SPAWNED", false);
-                            if (player == c0) {
-                                htmltext = "32235-01a.html";
-                            } else {
-                                htmltext = "32235-01z.html";
-                            }
-                            break;
-                        }
-                        case 20: {
-                            if (qs.getMemoStateEx(1) == 0) {
-                                htmltext = "32235-09z.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case HARKILGAMED: {
-                    switch (qs.getMemoState()) {
-                        case 20: {
-                            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                            npc0.getVariables().set("SPAWNED", false);
-                            if (player == c0) {
-                                htmltext = "32236-01.html";
-                            } else {
-                                htmltext = "32236-02.html";
-                            }
-                            break;
-                        }
-                        case 21: {
-                            htmltext = "32236-07z.html";
-                            break;
-                        }
-                        case 22: {
-                            htmltext = "32236-08z.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case RODENPICULA: {
-                    switch (qs.getMemoState()) {
-                        case 40: {
-                            htmltext = "32237-01.html";
-                            break;
-                        }
-                        case 42: {
-                            htmltext = "32237-11a.html";
-                            break;
-                        }
-                        case 43: {
-                            htmltext = "32237-12.html";
-                            break;
-                        }
-                        case 44: {
-                            htmltext = "32237-14.html";
-                            break;
-                        }
-                        case 45: {
-                            htmltext = "32237-15.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case ROCK: {
-                    switch (qs.getMemoState()) {
-                        case 20: {
-                            htmltext = "32238-01.html";
-                            break;
-                        }
-                        case 21: {
-                            htmltext = "32238-04.html";
-                            break;
-                        }
-                        case 22: {
-                            htmltext = "32238-05.html";
-                            break;
-                        }
-                        case 30: {
-                            htmltext = "32238-09.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case MOTHER_NORNIL: {
-                    switch (qs.getMemoState()) {
-                        case 40: {
-                            htmltext = "32239-01.html";
-                            break;
-                        }
-                        case 42: {
-                            htmltext = "32239-02.html";
-                            break;
-                        }
-                        case 43: {
-                            htmltext = "32239-05.html";
-                            break;
-                        }
-                        case 44: {
-                            htmltext = "32239-06.html";
-                            break;
-                        }
-                        case 45: {
-                            htmltext = "32239-09.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case KATENAR_A: {
-                    switch (qs.getMemoState()) {
-                        case 3: {
-                            if (qs.getMemoStateEx(1) == 2) {
-                                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                                final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                                npc0.getVariables().set("SPAWNED", false);
-                                if (player == c0) {
-                                    htmltext = "32332-01b.html";
-                                } else {
-                                    htmltext = "32332-01z.html";
-                                }
-                            }
-                            break;
-                        }
-                        case 7: {
-                            if (!hasQuestItems(player, BLOOD_JEWEL)) {
-                                htmltext = "32332-05z.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case KATENAR_B: {
-                    switch (qs.getMemoState()) {
-                        case 7: {
-                            if (hasQuestItems(player, BLOOD_JEWEL)) {
-                                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                                final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                                npc0.getVariables().set("SPAWNED", false);
-                                if (player == c0) {
-                                    qs.setMemoState(11);
-                                    qs.setCond(10, true);
-                                    htmltext = "32333-06bz.html";
-                                } else {
-                                    qs.setMemoState(11);
-                                    qs.setCond(10, true);
-                                    htmltext = "32333-06b.html";
-                                }
-                            }
-                            break;
-                        }
-                        case 11: {
-                            htmltext = "32333-06b.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case HARKILGAMED_A: {
-                    switch (qs.getMemoState()) {
-                        case 22: {
-                            final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-                            npc0.getVariables().set("SPAWNED", false);
-                            if (player == c0) {
-                                htmltext = "32334-08.html";
-                            } else {
-                                htmltext = "32334-09.html";
-                            }
-                            break;
-                        }
-                        case 30: {
-                            htmltext = "32334-18.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == HIERARCH_KEKROPUS) {
-                htmltext = getAlreadyCompletedMsg(player);
+            if (!host.meeting.begun) {
+                click.open(visit.busyPage());
+                return;
             }
         }
 
-        return htmltext;
+        final Npc visitor = spawns.spawn(visit.visitor(), place);
+        final Meeting meeting = new Meeting(visit);
+        meeting.visitor.set(visitor, player);
+        host.meeting = meeting;
+        appointments.of(visitor).meeting = meeting;
+        timers.with(visitor).after(STAY_OF_A_VISITOR, () -> {
+            if (!meeting.begun) {
+                speech.say(visitor, visit.missed());
+            }
+            spawns.despawn(visitor);
+        });
+        if (visit.greeting().hasParameters()) {
+            speech.say(visitor, visit.greeting(), player.getAppearance().getVisibleName());
+        } else {
+            speech.say(visitor, visit.greeting());
+        }
+        click.open(visit.comesPage());
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case KATENAR: {
-                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                startQuestTimer("KATENAR_120", 120000, npc, null);
-                if (c0 != null) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_FINALLY_WE_MEET,
-                            c0.getAppearance().getVisibleName());
-                }
-                break;
-            }
-            case HARKILGAMED: {
-                startQuestTimer("HARKILGAMED_120", 120000, npc, null);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.HMM_IS_SOMEONE_APPROACHING);
-                break;
-            }
-            case KATENAR_A: {
-                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                startQuestTimer("KATENAR_A_120", 120000, npc, null);
-                if (c0 != null) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_DID_YOU_WAIT_FOR_LONG,
-                            c0.getAppearance().getVisibleName());
-                }
-                break;
-            }
-            case KATENAR_B: {
-                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                startQuestTimer("KATENAR_B_120", 120000, npc, null);
-                if (c0 != null) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.DID_YOU_BRING_WHAT_I_ASKED_S1,
-                            c0.getAppearance().getVisibleName());
-                }
-                break;
-            }
-            case HARKILGAMED_A: {
-                final Player c0 = npc.getVariables().getObject("player0", Player.class);
-                startQuestTimer("HARKILGAMED_A_120", 120000, npc, null);
-                if (c0 != null) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_HAS_EVERYTHING_BEEN_FOUND,
-                            c0.getAppearance().getVisibleName());
-                }
-                break;
-            }
+    private void meet(QuestTalk talk, String page, String pageForOthers) {
+        if (hasCalled(talk.player(), talk.npc())) {
+            appointments.of(talk.npc()).meeting.begun = true;
+            talk.open(page);
+        } else {
+            talk.open(pageForOthers);
+        }
+    }
+
+    private boolean hasCalled(Player player, Npc visitor) {
+        final Meeting meeting = appointments.of(visitor).meeting;
+        return (meeting != null) && meeting.visitor.isCalledBy(player);
+    }
+
+    private void dismiss(QuestClick click, NpcStringId farewell) {
+        if (hasCalled(click.player(), click.npc())) {
+            speech.say(click.npc(), farewell);
+            spawns.despawn(click.npc());
         }
     }
 }

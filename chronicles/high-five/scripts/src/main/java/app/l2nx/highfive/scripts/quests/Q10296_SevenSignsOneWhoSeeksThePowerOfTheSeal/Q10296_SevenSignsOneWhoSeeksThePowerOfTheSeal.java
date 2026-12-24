@@ -19,25 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10295_SevenSignsSolinasTomb.Q10295_SevenSignsSolinasTomb;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, One Who Seeks the Power of the Seal (10296)
  * @author Adry_85
  * @since 2.6.0.0
  */
-public class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal extends Quest {
+@RequiredArgsConstructor
+public final class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal implements Script {
     // NPCs
     private static final int HARDIN = 30832;
     private static final int WOOD = 32593;
     private static final int FRANZ = 32597;
-    private static final int ELCADIA = 32784;
-    private static final int ELCADIA_2 = 32787;
+    private static final int ELCADIA_IN_THE_TENT = 32784;
+    private static final int ELCADIA_IN_THE_MONASTERY = 32787;
     private static final int ERISS_EVIL_THOUGHTS = 32792;
     private static final int ODD_GLOBE = 32815;
 
@@ -47,181 +55,158 @@ public class Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal extends Quest {
     // Misc
     private static final int MIN_LEVEL = 81;
 
-    public Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal() {
-        super(10296);
-        addStartNpc(ERISS_EVIL_THOUGHTS, ODD_GLOBE);
-        addTalkId(ERISS_EVIL_THOUGHTS, ODD_GLOBE, HARDIN, WOOD, FRANZ, ELCADIA, ELCADIA_2);
+    private static final int LISTEN_TO_ERIS = 1;
+    private static final int DEFEAT_THE_INTRUDER = 2;
+    private static final int RETURN_TO_THE_TENT = 3;
+    private static final int MEET_HARDIN = 4;
+    private static final int REPORT_TO_FRANZ = 5;
+
+    /** 1 once Etis van Etina is dead: the step stays until Elcadia has spoken of him. */
+    private static final QuestCounter ETIS_DEFEATED = QuestCounter.named("etisDefeated");
+
+    private final Quests quests;
+    private final Items items;
+
+    /** For the script of the monastery, which has no instance of this one. */
+    public static void defeatEtis(Player player) {
+        final QuestProgress progress = progressOf(player);
+        if (progress.isAtStep(DEFEAT_THE_INTRUDER)) {
+            progress.set(ETIS_DEFEATED, 1);
+        }
+    }
+
+    /** For the script of the tent: also who has left the monastery without a word to Elcadia. */
+    public static boolean isExpectedInTheTent(Player player) {
+        return isExpectedInTheTent(progressOf(player));
+    }
+
+    private static QuestProgress progressOf(Player player) {
+        return new Quests().of(player, Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class);
+    }
+
+    private static boolean isExpectedInTheTent(QuestProgress progress) {
+        return progress.isAtStep(RETURN_TO_THE_TENT) || hasJustDefeatedEtis(progress);
+    }
+
+    private static boolean hasJustDefeatedEtis(QuestProgress progress) {
+        return progress.isAtStep(DEFEAT_THE_INTRUDER) && (progress.get(ETIS_DEFEATED) == 1);
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10296);
 
-        String htmltext = null;
-        switch (event) {
-            case "32792-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32792-03.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "30832-03.html": {
-                if (qs.isMemoState(4)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30832-04.html": {
-                if (qs.isMemoState(4)) {
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32593-03.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32597-02.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32597-03.html": {
-                if (qs.isMemoState(5)) {
-                    if (PlayerClasses.of(player).isSubclassInPlay()) {
-                        htmltext = event;
-                    } else {
-                        addExpAndSp(player, 125000000, 12500000);
-                        giveItems(player, CERTIFICATE_OF_DAWN, 1);
-                        qs.exitQuest(false, true);
-                        htmltext = "32597-04.html";
-                    }
-                }
-                break;
-            }
-            case "32784-02.html": {
-                if (qs.isMemoState(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32784-03.html": {
-                if (qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        registerMonastery(quest);
+        registerTent(quest);
 
-        return htmltext;
+        quest.talk(HARDIN)
+                .atStep(LISTEN_TO_ERIS, DEFEAT_THE_INTRUDER, RETURN_TO_THE_TENT)
+                .open("30832-01.html");
+        quest.talk(HARDIN).atStep(MEET_HARDIN).open("30832-02.html");
+        quest.link(HARDIN, "30832-03.html").atStep(MEET_HARDIN).open();
+        quest.link(HARDIN, "30832-04.html").atStep(MEET_HARDIN).run(click -> {
+            click.progress().advanceTo(REPORT_TO_FRANZ);
+            click.open("30832-04.html");
+        });
+        quest.talk(HARDIN).atStep(REPORT_TO_FRANZ).open("30832-04.html");
+
+        quest.talk(WOOD)
+                .atStep(LISTEN_TO_ERIS, DEFEAT_THE_INTRUDER, RETURN_TO_THE_TENT, MEET_HARDIN)
+                .open("32593-01.html");
+        quest.talk(WOOD).atStep(REPORT_TO_FRANZ).open("32593-02.html");
+        quest.link(WOOD, "32593-03.html").atStep(REPORT_TO_FRANZ).open();
+
+        quest.talk(FRANZ).atStep(REPORT_TO_FRANZ).open("32597-01.html");
+        quest.link(FRANZ, "32597-02.html").atStep(REPORT_TO_FRANZ).open();
+        quest.link(FRANZ, "32597-03.html").atStep(REPORT_TO_FRANZ).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCompleted()) {
-            if (npc.getId() == ERISS_EVIL_THOUGHTS) {
-                htmltext = "32792-04.html";
+    private void registerMonastery(QuestRegistration quest) {
+        quest.start(ERISS_EVIL_THOUGHTS)
+                .onlyFor(player -> (player.getLevel() >= MIN_LEVEL) && hasSeenTheTomb(player))
+                .offer("32792-01.htm")
+                .pages("32792-02.htm")
+                .accept("32792-03.htm");
+        quest.talkAfterwards(ERISS_EVIL_THOUGHTS).open("32792-04.html");
+        quest.talk(ERISS_EVIL_THOUGHTS).atStep(LISTEN_TO_ERIS).run(talk -> {
+            talk.progress().advanceTo(DEFEAT_THE_INTRUDER);
+            talk.open("32792-05.html");
+        });
+        quest.talk(ERISS_EVIL_THOUGHTS).atStep(DEFEAT_THE_INTRUDER).run(talk -> {
+            if (hasJustDefeatedEtis(talk.progress())) {
+                talk.openNothingHere();
+            } else {
+                talk.open("32792-06.html");
             }
-        } else if (qs.isCreated()) {
-            final QuestState st1 = player.getQuestState(Q10295_SevenSignsSolinasTomb.class.getSimpleName());
-            if ((st1 != null) && (st1.isCompleted())) {
-                if ((npc.getId() == ERISS_EVIL_THOUGHTS) && (player.getLevel() >= MIN_LEVEL)) {
-                    htmltext = "32792-01.htm";
-                } else {
-                    htmltext = "32815-01.html";
-                }
+        });
+
+        // The globe begins nothing: it brings who may begin back to Eris.
+        quest.start(ODD_GLOBE).onlyFor(this::hasSeenTheTomb).closed("32815-01.html");
+        quest.talk(ODD_GLOBE).atStep(LISTEN_TO_ERIS).open("32815-01.html");
+        quest.talk(ODD_GLOBE)
+                .atStep(DEFEAT_THE_INTRUDER)
+                .run(talk -> talk.open(hasJustDefeatedEtis(talk.progress()) ? "32815-02.html" : "32815-01.html"));
+        quest.talk(ODD_GLOBE)
+                .atStep(RETURN_TO_THE_TENT, MEET_HARDIN, REPORT_TO_FRANZ)
+                .open("32815-02.html");
+
+        quest.talk(ELCADIA_IN_THE_MONASTERY).atStep(LISTEN_TO_ERIS).open("32787-02.html");
+        quest.talk(ELCADIA_IN_THE_MONASTERY).atStep(DEFEAT_THE_INTRUDER).run(talk -> {
+            if (hasJustDefeatedEtis(talk.progress())) {
+                talk.progress().advanceTo(RETURN_TO_THE_TENT);
+                talk.open("32787-04.html");
+            } else {
+                talk.open("32787-03.html");
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case ERISS_EVIL_THOUGHTS: {
-                    if (qs.isMemoState(1)) {
-                        qs.setMemoState(2);
-                        qs.setCond(2, true);
-                        htmltext = "32792-05.html";
-                    } else if (qs.isMemoState(2)) {
-                        htmltext = "32792-06.html";
+        });
+        quest.talk(ELCADIA_IN_THE_MONASTERY)
+                .atStep(RETURN_TO_THE_TENT, MEET_HARDIN, REPORT_TO_FRANZ)
+                .open("32787-04.html");
+    }
+
+    private boolean hasSeenTheTomb(Player player) {
+        return quests.of(player, Q10295_SevenSignsSolinasTomb.class).isCompleted();
+    }
+
+    private void registerTent(QuestRegistration quest) {
+        quest.talk(ELCADIA_IN_THE_TENT)
+                .atStep(DEFEAT_THE_INTRUDER, RETURN_TO_THE_TENT)
+                .run(this::welcome);
+        quest.link(ELCADIA_IN_THE_TENT, "32784-02.html")
+                .atStep(DEFEAT_THE_INTRUDER, RETURN_TO_THE_TENT)
+                .run(click -> {
+                    if (isExpectedInTheTent(click.progress())) {
+                        click.open("32784-02.html");
                     }
-                    break;
-                }
-                case ODD_GLOBE: {
-                    final int memoState = qs.getMemoState();
-                    if ((memoState > 0) && (memoState <= 2)) {
-                        htmltext = "32815-01.html";
-                    } else if (memoState > 2) {
-                        htmltext = "32815-02.html";
+                });
+        quest.link(ELCADIA_IN_THE_TENT, "32784-03.html")
+                .atStep(DEFEAT_THE_INTRUDER, RETURN_TO_THE_TENT)
+                .run(click -> {
+                    if (isExpectedInTheTent(click.progress())) {
+                        click.progress().advanceTo(MEET_HARDIN);
+                        click.open("32784-03.html");
                     }
-                    break;
-                }
-                case HARDIN: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState < 4) {
-                        htmltext = "30832-01.html";
-                    } else if (memoState == 4) {
-                        htmltext = "30832-02.html";
-                    } else if (memoState > 4) {
-                        htmltext = "30832-04.html";
-                    }
-                    break;
-                }
-                case WOOD: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState < 5) {
-                        htmltext = "32593-01.html";
-                    } else if (memoState == 5) {
-                        htmltext = "32593-02.html";
-                    } else if (memoState > 5) {
-                        htmltext = "32593-04.html";
-                    }
-                    break;
-                }
-                case FRANZ: {
-                    if (qs.isMemoState(5)) {
-                        htmltext = "32597-01.html";
-                    }
-                    break;
-                }
-                case ELCADIA: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState == 3) {
-                        htmltext = "32784-01.html";
-                    } else if (memoState > 3) {
-                        htmltext = "32784-04.html";
-                    }
-                    break;
-                }
-                case ELCADIA_2: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState < 1) {
-                        htmltext = "32787-01.html";
-                    } else if (memoState < 2) {
-                        htmltext = "32787-02.html";
-                    } else if (memoState == 2) {
-                        htmltext = "32787-03.html";
-                    } else {
-                        qs.setCond(3, true);
-                        htmltext = "32787-04.html";
-                    }
-                    break;
-                }
-            }
+                });
+        quest.talk(ELCADIA_IN_THE_TENT).atStep(MEET_HARDIN, REPORT_TO_FRANZ).open("32784-04.html");
+    }
+
+    private void welcome(QuestTalk talk) {
+        if (isExpectedInTheTent(talk.progress())) {
+            talk.open("32784-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (PlayerClasses.of(click.player()).isSubclassInPlay()) {
+            click.open("32597-03.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(click.player(), 125_000_000, 12_500_000);
+        items.give(click.player(), CERTIFICATE_OF_DAWN, 1);
+        click.progress().finish();
+        click.open("32597-04.html");
     }
 }

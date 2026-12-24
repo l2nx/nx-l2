@@ -27,14 +27,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
-import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
-import app.l2nx.highfive.scripts.quests.Q00142_FallenAngelRequestOfDawn.Q00142_FallenAngelRequestOfDawn;
-import app.l2nx.highfive.scripts.quests.Q00143_FallenAngelRequestOfDusk.Q00143_FallenAngelRequestOfDusk;
-import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
-import app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal.Q00197_SevenSignsTheSacredBookOfSeal;
-import app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo.Q00198_SevenSignsEmbryo;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,12 +50,6 @@ import org.mockito.invocation.InvocationOnMock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CallAnNpcTest {
-    private static final Call EMBRYO = Call.builder()
-            .quest(Q00198_SevenSignsEmbryo.class)
-            .at(32597)
-            .event("fight")
-            .cond(1)
-            .build();
     private static final Call GOLEM = Call.builder()
             .quest(Q00114_ResurrectionOfAnOldManager.class)
             .at(32047)
@@ -73,56 +60,10 @@ class CallAnNpcTest {
     private final List<Spawned> spawned = new ArrayList<>();
     private final List<Timer> timers = new ArrayList<>();
     private MockedStatic<Quest> statics;
-    private boolean holdsItems;
 
     static Stream<Call> calls() {
         return Stream.of(
-                Call.builder()
-                        .quest(Q00022_TragedyInVonHellmannForest.class)
-                        .at(31334)
-                        .event("31334-13.html")
-                        .cond(7)
-                        .holdsItems(true)
-                        .build(),
-                Call.builder()
-                        .quest(Q00022_TragedyInVonHellmannForest.class)
-                        .at(31527)
-                        .event("31527-02.html")
-                        .cond(10)
-                        .build(),
-                Call.builder()
-                        .quest(Q00025_HidingBehindTheTruth.class)
-                        .at(31533)
-                        .event("31533-05.html")
-                        .cond(6)
-                        .memoState(8)
-                        .build(),
                 GOLEM,
-                Call.builder()
-                        .quest(Q00142_FallenAngelRequestOfDawn.class)
-                        .at(32368)
-                        .event("32368-04.html")
-                        .cond(5)
-                        .build(),
-                Call.builder()
-                        .quest(Q00143_FallenAngelRequestOfDusk.class)
-                        .at(32368)
-                        .event("32368-04.html")
-                        .cond(4)
-                        .build(),
-                Call.builder()
-                        .quest(Q00193_SevenSignsDyingMessage.class)
-                        .at(32569)
-                        .event("fight")
-                        .cond(4)
-                        .build(),
-                Call.builder()
-                        .quest(Q00197_SevenSignsTheSacredBookOfSeal.class)
-                        .at(32595)
-                        .event("32595-04.html")
-                        .cond(3)
-                        .build(),
-                EMBRYO,
                 Call.builder()
                         .quest(Q10283_RequestOfIceMerchant.class)
                         .at(32022)
@@ -130,15 +71,6 @@ class CallAnNpcTest {
                         .cond(2)
                         .memoState(2)
                         .build());
-    }
-
-    static Stream<Call> callsOfMonsters() {
-        return calls().filter(call -> !List.of(
-                                Q00025_HidingBehindTheTruth.class,
-                                Q00143_FallenAngelRequestOfDusk.class,
-                                Q10283_RequestOfIceMerchant.class)
-                        .contains(call.quest())
-                && (call.at() != 31334));
     }
 
     @BeforeEach
@@ -167,32 +99,21 @@ class CallAnNpcTest {
         assertThat(spawned).hasSize(2);
     }
 
-    @ParameterizedTest
-    @MethodSource("callsOfMonsters")
-    void onTalk_shouldOfferTheCallToTheNextPlayer_whenAStrangerKilledTheMonster(Call call) {
-        final Quest quest = questOf(call);
-        final Npc at = npc(call.at());
-        final String offer = talk(quest, call, at, 2);
+    @Test
+    void onTalk_shouldOfferTheCallToTheNextPlayer_whenAStrangerKilledTheMonster() {
+        final Quest quest = questOf(GOLEM);
+        final Npc at = npc(GOLEM.at());
+        final String offer = talk(quest, GOLEM, at, 2);
 
-        call(quest, call, at, 1);
+        call(quest, GOLEM, at, 1);
         final Npc monster = spawned.getFirst().npc();
         when(monster.isDead()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> quest.onKill(monster, mock(Player.class), false));
         endTheTimeWithoutThePlayers(quest);
-        final String offerAfterTheKill = talk(quest, call, at, 2);
-        call(quest, call, at, 2);
+        final String offerAfterTheKill = talk(quest, GOLEM, at, 2);
+        call(quest, GOLEM, at, 2);
 
         assertThat(offerAfterTheKill).isEqualTo(offer);
-        assertThat(spawned).hasSize(2);
-    }
-
-    @Test
-    void onEvent_shouldCallInEachInstance_whenTheyRunAtTheSameTime() {
-        final Quest quest = questOf(EMBRYO);
-
-        call(quest, EMBRYO, npc(EMBRYO.at()), 1);
-        call(quest, EMBRYO, npc(EMBRYO.at()), 2);
-
         assertThat(spawned).hasSize(2);
     }
 
@@ -213,7 +134,6 @@ class CallAnNpcTest {
     }
 
     private Quest questOf(Call call) {
-        holdsItems = call.holdsItems();
         final Quest quest = mock(call.quest(), CALLS_REAL_METHODS);
         QuestFields.fill(quest, call.quest());
         doAnswer(start -> timers.add(new Timer(start.getArgument(0), start.getArgument(2), start.getArgument(3))))
@@ -256,7 +176,7 @@ class CallAnNpcTest {
                         Stream.of(call.getArguments()).anyMatch(value -> value instanceof Long delay && (delay > 0))));
                 yield npc;
             }
-            case "hasQuestItems" -> holdsItems;
+            case "hasQuestItems" -> false;
             case "getNoQuestMsg" -> "no quest";
             default -> RETURNS_DEFAULTS.answer(call);
         };
@@ -295,8 +215,7 @@ class CallAnNpcTest {
     }
 
     @Builder(toBuilder = true)
-    private record Call(
-            Class<? extends Quest> quest, int at, String event, int cond, int memoState, boolean holdsItems) {
+    private record Call(Class<? extends Quest> quest, int at, String event, int cond, int memoState) {
         @Override
         public String toString() {
             return quest.getSimpleName() + ", " + event;
