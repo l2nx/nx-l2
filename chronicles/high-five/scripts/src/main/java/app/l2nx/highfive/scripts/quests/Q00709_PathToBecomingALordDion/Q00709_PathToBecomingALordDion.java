@@ -38,6 +38,8 @@ import org.apache.commons.lang3.ArrayUtils;
  * @author Sacrifice
  */
 public class Q00709_PathToBecomingALordDion extends Quest {
+    private static final String CONFIDANT = "confidantId";
+
     private static final int CROSBY = 35142;
     private static final int ROUKE = 31418;
     private static final int SOPHYA = 30735;
@@ -90,7 +92,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
                 if (isLordAvailable(2, qs)) {
                     castleOwner
                             .getQuestState(getName())
-                            .set("confidant", String.valueOf(qs.getPlayer().getObjectId()));
+                            .set(CONFIDANT, player.getCharacterId().toString());
                     castleOwner.getQuestState(getName()).setCond(3);
                     qs.setState(State.STARTED);
                 } else {
@@ -209,8 +211,9 @@ public class Q00709_PathToBecomingALordDion extends Quest {
             }
             case ROUKE: {
                 if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(3, qs)) {
-                    if (castleOwner.getQuestState(getName()).getInt("confidant")
-                            == qs.getPlayer().getObjectId()) {
+                    if (castleOwner
+                            .getQuestState(getName())
+                            .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
                         htmltext = "31418-01.html";
                     }
                 } else if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(8, qs)) {

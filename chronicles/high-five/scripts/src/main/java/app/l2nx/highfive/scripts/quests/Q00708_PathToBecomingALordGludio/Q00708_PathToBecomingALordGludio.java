@@ -37,6 +37,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
  * @author Sacrifice
  */
 public class Q00708_PathToBecomingALordGludio extends Quest {
+    private static final String CONFIDANT = "confidantId";
+
     private static final int SAYRES = 35100;
     private static final int PINTER = 30298;
     private static final int BATHIS = 30332;
@@ -89,7 +91,7 @@ public class Q00708_PathToBecomingALordGludio extends Quest {
                 if (isLordAvailable(2, qs)) {
                     castleOwner
                             .getQuestState(getName())
-                            .set("confidant", String.valueOf(qs.getPlayer().getObjectId()));
+                            .set(CONFIDANT, player.getCharacterId().toString());
                     castleOwner.getQuestState(getName()).setCond(3);
                     qs.setState(State.STARTED);
                 } else {
@@ -209,8 +211,9 @@ public class Q00708_PathToBecomingALordGludio extends Quest {
             }
             case PINTER: {
                 if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(3, qs)) {
-                    if (castleOwner.getQuestState(getName()).getInt("confidant")
-                            == qs.getPlayer().getObjectId()) {
+                    if (castleOwner
+                            .getQuestState(getName())
+                            .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
                         htmltext = "30298-01.html";
                     }
                 } else if ((qs.getState() == State.STARTED) && qs.isCond(0) && isLordAvailable(8, qs)) {
