@@ -16,6 +16,8 @@ dependencies {
 
 // The engine reads ./config and ./data against the working directory.
 tasks.withType<Test>().configureEach {
+    // The datapack takes a third of it, the rest are the mocks of all tests: Mockito gives back only some of them.
+    maxHeapSize = "1g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
 }
 
