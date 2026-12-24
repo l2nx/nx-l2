@@ -25,6 +25,7 @@ import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.util.Names;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
@@ -76,7 +77,7 @@ public class ClanFounding {
             return;
         }
 
-        names.add(name.toLowerCase());
+        names.add(name.toLowerCase(Locale.ROOT));
         founders.add(founder.getObjectId());
         final int clanId = IdManager.getInstance().getNextId();
         final ClanRow row = ClanRow.builder()
@@ -85,7 +86,7 @@ public class ClanFounding {
                 .leaderCharacterId(founder.getCharacterId())
                 .build();
         final Consumer<Boolean> answer = stored -> {
-            names.remove(name.toLowerCase());
+            names.remove(name.toLowerCase(Locale.ROOT));
             founders.remove(founder.getObjectId());
             if (stored) {
                 enter(founder, clanId, row);
@@ -131,7 +132,7 @@ public class ClanFounding {
         if (name.length() > LONGEST_NAME) {
             return MessageShown.of(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
         }
-        return (ClanTable.getInstance().getClanByName(name) != null) || names.contains(name.toLowerCase())
+        return (ClanTable.getInstance().getClanByName(name) != null) || names.contains(name.toLowerCase(Locale.ROOT))
                 ? alreadyExists(name)
                 : null;
     }

@@ -33,6 +33,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.message.MessageKey;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -147,7 +148,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                 } else {
                     parameter = parameter.replace('_', ' ');
                     for (CursedWeapon cwp : cwm.getCursedWeapons()) {
-                        if (cwp.getName().toLowerCase().contains(parameter.toLowerCase())) {
+                        if (cwp.getName().toLowerCase(Locale.ROOT).contains(parameter.toLowerCase(Locale.ROOT))) {
                             id = cwp.getItemId();
                             break;
                         }

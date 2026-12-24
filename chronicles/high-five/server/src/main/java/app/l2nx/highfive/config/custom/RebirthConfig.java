@@ -110,7 +110,7 @@ public class RebirthConfig {
         REBIRTH_REWARD_ITEM_ID = config.getInt("RebirthRewardItemId", 57);
         REBIRTH_REWARD_ITEM_AMOUNT = config.getInt("RebirthRewardItemAmount", 1);
         REBIRTH_SKILL_REFUND_MODE =
-                config.getString("RebirthSkillRefundMode", "MID").trim().toUpperCase();
+                config.getString("RebirthSkillRefundMode", "MID").trim().toUpperCase(Locale.ROOT);
         REBIRTH_MAGE_SKILLS = parseSkillList(config.getString("RebirthMageSkills", ""));
         REBIRTH_FIGHTER_SKILLS = parseSkillList(config.getString("RebirthFighterSkills", ""));
         REBIRTH_FINISH_SOCIAL_ID = config.getInt("RebirthFinishSocialId", 3);
@@ -125,7 +125,7 @@ public class RebirthConfig {
                 "Congratulations %player%! Rebirth status acquired. [%rebirth_count%/%max_rebirth%]");
         REBIRTH_SCREEN_MESSAGE_POSITION = config.getString("RebirthScreenMessagePosition", "TOP_CENTER")
                 .trim()
-                .toUpperCase();
+                .toUpperCase(Locale.ROOT);
         REBIRTH_SCREEN_MESSAGE_TIME = config.getInt("RebirthScreenMessageTime", 5000);
         REBIRTH_GLOBAL_ANNOUNCEMENT_ENABLED = config.getBoolean("RebirthGlobalAnnouncementEnabled", true);
         REBIRTH_GLOBAL_ANNOUNCEMENT = config.getString(

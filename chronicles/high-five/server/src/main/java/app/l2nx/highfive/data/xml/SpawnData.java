@@ -49,6 +49,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -114,7 +115,8 @@ public class SpawnData implements IXmlReader {
         for (File file : files) {
             if (file.isDirectory()) {
                 checkMissingFiles(file);
-            } else if (file.getName().toLowerCase().endsWith(".xml") && !parsedFiles.contains(file.getAbsolutePath())) {
+            } else if (file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")
+                    && !parsedFiles.contains(file.getAbsolutePath())) {
                 log.error("{} was not parsed!", file.getPath());
             }
         }
