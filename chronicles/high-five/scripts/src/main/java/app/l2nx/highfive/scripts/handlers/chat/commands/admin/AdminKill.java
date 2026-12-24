@@ -93,12 +93,19 @@ public class AdminKill implements IAdminCommandHandler {
                     if (obj.controller() != null) {
                         ValueDeed.changes(obj.controller());
                     }
+                    tellThatMonstersGiveLater(obj.asCreature());
                     kill(activeChar, obj.asCreature());
                 }
             }
         }
 
         return true;
+    }
+
+    static void tellThatMonstersGiveLater(Creature target) {
+        if (target.isAttackable()) {
+            ValueDeed.add("what the monster gives is given later, by the rules of a kill");
+        }
     }
 
     private void killAround(Player activeChar, Creature centre, int radius) {
@@ -113,7 +120,7 @@ public class AdminKill implements IAdminCommandHandler {
                 }
             });
         } finally {
-            ValueDeed.add("players killed: " + players);
+            ValueDeed.add("players killed: " + players + "; what monsters give is given later, by the rules of a kill");
         }
     }
 
