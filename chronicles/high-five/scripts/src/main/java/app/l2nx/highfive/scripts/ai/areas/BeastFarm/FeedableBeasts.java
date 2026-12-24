@@ -30,10 +30,10 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove.Q00020_BringUpWithLove;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Growth-capable mobs: Polymorphing upon successful feeding.
@@ -400,7 +400,7 @@ public class FeedableBeasts extends Script {
 
         // if this is finally a trained mob, then despawn any other trained mobs that the
         // player might have and initialize the Tamed Beast.
-        if (ArrayUtil.contains(TAMED_BEASTS, nextNpcId)) {
+        if (ArrayUtils.contains(TAMED_BEASTS, nextNpcId)) {
             if ((player.getTrainedBeasts() != null)
                     && !player.getTrainedBeasts().isEmpty()) {
                 for (TamedBeast oldTrained : player.getTrainedBeasts()) {
@@ -547,7 +547,7 @@ public class FeedableBeasts extends Script {
             if (getRandom(100) < growthData2.getChance()) {
                 spawnNext(npc, growthLevel, caster, food);
             }
-        } else if (ArrayUtil.contains(TAMED_BEASTS, npcId) && (npc instanceof TamedBeast)) {
+        } else if (ArrayUtils.contains(TAMED_BEASTS, npcId) && (npc instanceof TamedBeast)) {
             final TamedBeast beast = (TamedBeast) npc;
             if (skillId == beast.getFoodType()) {
                 beast.onReceiveFood();

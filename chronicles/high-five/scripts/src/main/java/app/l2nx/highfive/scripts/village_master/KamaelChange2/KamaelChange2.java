@@ -31,7 +31,7 @@ import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_Certifi
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
 import app.l2nx.highfive.subclass.ClassTransfers;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Kamael class transfer AI.
@@ -109,25 +109,25 @@ public class KamaelChange2 extends Script {
         String htmltext = null;
         if (CategoryData.getInstance().isInCategory(CategoryType.KAMAEL_THIRD_CLASS_GROUP, classId)) {
             if (player.isInCategory(CategoryType.KAMAEL_FIRST_CLASS_GROUP)) {
-                if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+                if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                     htmltext = "32145-02.htm"; // master_all_kamael012b
                 } else {
                     htmltext = "32145-03.htm"; // master_all_kamael012c
                 }
             } else if (player.isInCategory(CategoryType.KAMAEL_THIRD_CLASS_GROUP)) {
-                if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+                if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                     htmltext = "32145-16.htm"; // master_all_kamael005b
                 } else {
                     htmltext = "32145-17.htm"; // master_all_kamael005c
                 }
             } else if (player.isInCategory(CategoryType.KAMAEL_FOURTH_CLASS_GROUP)) {
-                if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+                if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                     htmltext = "32145-18.htm"; // master_all_kamael100b
                 } else {
                     htmltext = "32145-19.htm"; // master_all_kamael100c
                 }
             } else if (player.getPlayerClass() == PlayerClass.TROOPER) {
-                if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+                if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                     if (classId == PlayerClass.BERSERKER.getId()) {
                         final QuestState qs = player.getQuestState(Q00064_CertifiedBerserker.class.getSimpleName());
                         if (player.getLevel() < 40) {
@@ -171,7 +171,7 @@ public class KamaelChange2 extends Script {
                     htmltext = "32145-10.htm"; // master_all_kamael002c
                 }
             } else if (player.getPlayerClass() == PlayerClass.WARDER) {
-                if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+                if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                     htmltext = "32145-04.htm"; // master_all_kamael002b
                 } else {
                     if (classId == PlayerClass.FEMALE_SOULBREAKER.getId()) {
@@ -232,7 +232,7 @@ public class KamaelChange2 extends Script {
                 htmltext = "32145-03.htm"; // master_all_kamael012c
             }
         } else if (player.isInCategory(CategoryType.KAMAEL_SECOND_CLASS_GROUP)) {
-            if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+            if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                 if (player.isInCategory(CategoryType.KAMAEL_FEMALE_MAIN_OCCUPATION)) {
                     htmltext = "32145-04.htm"; // master_all_kamael002b
                     return htmltext;
@@ -256,7 +256,7 @@ public class KamaelChange2 extends Script {
                 }
             }
         } else if (player.isInCategory(CategoryType.KAMAEL_THIRD_CLASS_GROUP)) {
-            if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+            if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                 if (player.isInCategory(CategoryType.KAMAEL_MALE_MAIN_OCCUPATION)) {
                     htmltext = "32145-16.htm"; // master_all_kamael005b
                 } else {
@@ -270,7 +270,7 @@ public class KamaelChange2 extends Script {
                 }
             }
         } else if (player.isInCategory(CategoryType.KAMAEL_FOURTH_CLASS_GROUP)) {
-            if (ArrayUtil.contains(NPCS_MALE, npc.getId())) {
+            if (ArrayUtils.contains(NPCS_MALE, npc.getId())) {
                 if (player.isInCategory(CategoryType.KAMAEL_MALE_MAIN_OCCUPATION)) {
                     htmltext = "32145-18.htm"; // master_all_kamael100b
                 } else {

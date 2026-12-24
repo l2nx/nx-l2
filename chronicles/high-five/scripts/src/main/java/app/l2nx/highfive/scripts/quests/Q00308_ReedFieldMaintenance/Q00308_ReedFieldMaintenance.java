@@ -27,9 +27,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.scripts.quests.Q00238_SuccessFailureOfBusiness.Q00238_SuccessFailureOfBusiness;
 import app.l2nx.highfive.scripts.quests.Q00309_ForAGoodCause.Q00309_ForAGoodCause;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Reed Field Maintenance (308)<br>
@@ -171,7 +171,7 @@ public class Q00308_ReedFieldMaintenance extends Quest {
     private String onItemExchangeRequest(Player player, int item, int quanty) {
         String htmltext;
         if (canGiveItem(player, quanty)) {
-            if (ArrayUtil.contains(MOIRAI_PIECES, item)) {
+            if (ArrayUtils.contains(MOIRAI_PIECES, item)) {
                 giveItems(player, item, getRandom(1, 4));
             } else {
                 giveItems(player, item, 1);
