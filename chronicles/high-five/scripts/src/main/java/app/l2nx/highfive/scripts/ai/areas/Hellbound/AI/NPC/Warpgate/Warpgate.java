@@ -85,7 +85,7 @@ public final class Warpgate implements Script {
         }
         if (!mayEnter(player) && !player.isGM() && !player.isOnEvent()) {
             sendBackSoon(player);
-        } else if (!player.isMinimapAllowed() && items.has(player, MAP_OF_HELLBOUND)) {
+        } else if (!Radar.isMapAllowed(player) && items.has(player, MAP_OF_HELLBOUND)) {
             Radar.allowMap(player);
         }
     }
