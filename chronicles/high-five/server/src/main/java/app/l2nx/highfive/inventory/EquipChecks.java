@@ -7,6 +7,7 @@ package app.l2nx.highfive.inventory;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -48,16 +49,21 @@ public final class EquipChecks {
         final ItemTemplate template = item.getTemplate();
         return switch (template.getBodyPart()) {
             case LR_HAND, L_HAND, R_HAND ->
-                areHandsBusy(player)
-                        || (!item.isEquipped()
-                                && !player.isGM()
-                                && (template instanceof Weapon weapon)
-                                && !mayWield(player.getRace(), weapon.getItemType()));
-            case CHEST, BACK, GLOVES, FEET, HEAD, FULL_ARMOR, LEGS ->
-                (player.getRace() == Race.KAMAEL)
-                        && ((template.getItemType() == ArmorType.HEAVY) || (template.getItemType() == ArmorType.MAGIC));
+                areHandsBusy(player) || (!item.isEquipped() && !player.isGM() && !fitsRace(player.getRace(), template));
+            case CHEST, BACK, GLOVES, FEET, HEAD, FULL_ARMOR, LEGS -> !fitsRace(player.getRace(), template);
             case DECO -> !item.isEquipped() && (player.getInventory().getTalismanSlots() == 0);
             default -> false;
+        };
+    }
+
+    /** Only a Kamael wields the three weapons of its race, and it wears neither heavy armour nor a robe. */
+    public static boolean fitsRace(Race race, ItemTemplate item) {
+        return switch (item) {
+            case Weapon weapon -> mayWield(race, weapon.getItemType());
+            case Armor armor ->
+                (race != Race.KAMAEL)
+                        || ((armor.getItemType() != ArmorType.HEAVY) && (armor.getItemType() != ArmorType.MAGIC));
+            default -> true;
         };
     }
 
