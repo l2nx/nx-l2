@@ -53,15 +53,21 @@ final class CrowdHit {
         final CrowdHit hit = new CrowdHit(caster, skill);
         // By now, or its next blow would be charged or not as the turns fall.
         skill.spendShots(caster);
-        targets.stream()
+        MassWork.begin(Kind.HIT, () -> {
+            // All are noted before the first turn, which may kill or move the next one.
+            for (Target target : hit.nearestFirst(targets)) {
+                MassWork.run(Kind.HIT, target.struck.controller(), () -> hit.reach(target));
+            }
+            MassWork.run(Kind.HIT, () -> hit.end(targets));
+        });
+    }
+
+    private List<Target> nearestFirst(List<WorldObject> targets) {
+        return targets.stream()
                 .filter(Damageable.class::isInstance)
-                .map(Damageable.class::cast)
-                .sorted(Comparator.comparingDouble(caster::calculateDistance2D))
-                .map(Target::new)
-                // All before the first turn, which may kill or move the next one.
-                .toList()
-                .forEach(target -> MassWork.run(Kind.HIT, target.struck.controller(), () -> hit.reach(target)));
-        MassWork.run(Kind.HIT, () -> hit.end(targets));
+                .map(target -> new Target((Damageable) target, caster.calculateDistance2D(target)))
+                .sorted(Comparator.comparingDouble(target -> target.distance))
+                .toList();
     }
 
     private void reach(Target target) {
@@ -112,6 +118,8 @@ final class CrowdHit {
     /** As the hit found it. */
     private static final class Target {
         private final Damageable struck;
+        // From the caster. Kept, for a crowd of thousands is compared tens of thousands of times.
+        private final double distance;
         private final int instance;
         private final int x;
         private final int y;
@@ -119,8 +127,9 @@ final class CrowdHit {
         private final boolean atPeace;
         private final long hitAt = ClockBridge.gameMillis();
 
-        private Target(Damageable struck) {
+        private Target(Damageable struck, double distance) {
             this.struck = struck;
+            this.distance = distance;
             instance = struck.getInstanceId();
             x = struck.getX();
             y = struck.getY();
