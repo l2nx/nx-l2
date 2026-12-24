@@ -56,7 +56,11 @@ public final class ReflectionScope<R> {
      * offline is not.
      */
     public List<Player> members(WorldObject inside) {
-        return InstanceManager.getInstance().getWorld(inside.getInstanceId()).getAllowed();
+        return worldOf(inside).getAllowed();
+    }
+
+    private static InstanceWorld worldOf(WorldObject inside) {
+        return InstanceManager.getInstance().getWorld(inside.getInstanceId());
     }
 
     public void openDoor(WorldObject inside, int doorId) {
@@ -86,16 +90,15 @@ public final class ReflectionScope<R> {
 
     /** For good: the player may enter a new one. */
     public void leave(Player player, Location place) {
-        release(player);
+        if (isInside(player)) {
+            release(player, player);
+        }
         player.teleToLocation(place, 0, 0);
     }
 
-    /** No member any more, wherever the player is: it stays there and may enter a new one. */
-    public void release(Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            world.removeAllowed(player);
-        }
+    /** No member of this reflection any more, wherever the player is: it stays there and may enter a new one. */
+    public void release(WorldObject inside, Player player) {
+        worldOf(inside).removeAllowed(player);
     }
 
     /** The players inside are told how long they may stay; whoever is left then is put out. */
