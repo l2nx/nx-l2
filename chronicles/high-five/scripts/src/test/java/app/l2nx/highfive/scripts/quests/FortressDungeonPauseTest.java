@@ -28,6 +28,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.util.LocationUtil;
@@ -83,6 +85,7 @@ class FortressDungeonPauseTest {
             runs.add(call.getArgument(0));
             return mock(Instance.class);
         });
+        when(instances.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         final MockedStatic<InstanceManager> managerOfInstances = mockStatic(InstanceManager.class);
         managerOfInstances.when(InstanceManager::getInstance).thenReturn(instances);
         statics.add(managerOfInstances);
