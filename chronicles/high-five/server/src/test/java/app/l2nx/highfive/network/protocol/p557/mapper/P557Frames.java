@@ -20,6 +20,7 @@ public final class P557Frames {
             List.of(
                     new CharacterMappers(),
                     new HtmlMappers(),
+                    new MessageMappers(mock(MessageShownMapper.class)),
                     new ShopMappers(new P557Items(Weapons.ONE)),
                     new QuestMappers(),
                     new ReplicationMappers(),

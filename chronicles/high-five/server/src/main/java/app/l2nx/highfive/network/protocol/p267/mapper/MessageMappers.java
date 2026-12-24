@@ -7,14 +7,17 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -26,7 +29,10 @@ import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetCompassZoneCode;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PlaySound;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.RadarControl;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
@@ -62,6 +68,9 @@ final class MessageMappers implements P267Table {
                 perViewer(ServerTextShown.class, this::text).sharedByLanguage(),
                 shared(GaugeShown.class, SetupGauge::new),
                 shared(CameraMoved.class, SpecialCamera::new),
+                shared(MovieStarted.class, event -> new ExStartScenePlayer(event.movie())),
+                shared(TimerShown.class, ExSendUIEvent::new),
+                shared(FreyaHallShown.class, ExChangeClientEffectInfo::new),
                 shared(
                         EarthquakeFelt.class,
                         event -> new Earthquake(

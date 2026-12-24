@@ -32,6 +32,7 @@ import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
+import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.character.command.EnterWorld;
 import app.l2nx.highfive.character.command.ListCharacters;
 import app.l2nx.highfive.character.command.ListStartingClasses;
@@ -133,6 +134,7 @@ import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.protocol.BoardDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
+import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
@@ -354,6 +356,7 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int END_MOVIE = 0x058;
     private static final int SUBMIT_PETITION = 0x89;
     private static final int CANCEL_PETITION = 0x8A;
     private static final int RATE_PETITION = 0xC9;
@@ -726,6 +729,7 @@ final class P557Inbound {
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.exCommand(END_MOVIE, EndMovie.class, MovieDecoders::end);
         table.command(SUBMIT_PETITION, SubmitPetition.class, PetitionDecoders::submit);
         table.command(CANCEL_PETITION, CancelPetition.class, PetitionDecoders::cancel);
         table.command(RATE_PETITION, RatePetition.class, PetitionDecoders::rate);
