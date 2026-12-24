@@ -70,8 +70,6 @@ public class LoginController {
     /** The lifetime of a login session: the purge kicks a client that has not moved on to a game server by then. */
     public static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(5);
 
-    public static final SecureRandom SECURE_RANDOM = new SecureRandom();
-
     private final AccountRepository repository;
     private final GameServerTable gameServerTable;
     private final TaskScheduler taskScheduler;
@@ -80,6 +78,7 @@ public class LoginController {
     final Map<UUID, LoginClient> loginServerClients = new ConcurrentHashMap<>();
     private final Map<String, LoginClient> loginServerClientsByLogin = new ConcurrentHashMap<>();
 
+    private final SecureRandom random = new SecureRandom();
     private ScrambledKeyPair[] keyPairs;
     private ScheduledFuture<?> purgeTask;
 
@@ -109,10 +108,10 @@ public class LoginController {
 
     public SessionKey newSessionKey() {
         return SessionKey.builder()
-                .loginOk1(SECURE_RANDOM.nextInt())
-                .loginOk2(SECURE_RANDOM.nextInt())
-                .playOk1(SECURE_RANDOM.nextInt())
-                .playOk2(SECURE_RANDOM.nextInt())
+                .loginOk1(random.nextInt())
+                .loginOk2(random.nextInt())
+                .playOk1(random.nextInt())
+                .playOk2(random.nextInt())
                 .build();
     }
 
@@ -195,7 +194,7 @@ public class LoginController {
 
         if (admitted) {
             ret = LoginResult.ALREADY_ON_GS;
-            if (!isAccountInAnyGameServer(info.id())) {
+            if (getAccountOnGameServer(info.id()) == null) {
                 ret = LoginResult.ALREADY_ON_LS;
                 // Set before the entry exists, so a close from now on finds the entry it has to remove.
                 client.setAccountId(info.id());
@@ -204,7 +203,7 @@ public class LoginController {
                     loginServerClientsByLogin.put(info.login(), client);
                     // A game server that redeemed the previous session after the check above took the account
                     // before it removed that session, so this check sees it.
-                    if (isAccountInAnyGameServer(info.id())) {
+                    if (getAccountOnGameServer(info.id()) != null) {
                         removeAuthedLoginClientIfCurrent(client);
                         return LoginResult.ALREADY_ON_GS;
                     }
@@ -233,19 +232,7 @@ public class LoginController {
         return ret;
     }
 
-    public boolean isAccountInAnyGameServer(UUID accountId) {
-        final Collection<GameServerInfo> serverList =
-                gameServerTable.getRegisteredGameServers().values();
-        for (GameServerInfo gsi : serverList) {
-            final GameServerLink gst = gsi.getGameServerLink();
-            if ((gst != null) && gst.hasAccountOnGameServer(accountId)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
+    /** @return {@code null} when the account is on none */
     public GameServerInfo getAccountOnGameServer(UUID accountId) {
         final Collection<GameServerInfo> serverList =
                 gameServerTable.getRegisteredGameServers().values();
