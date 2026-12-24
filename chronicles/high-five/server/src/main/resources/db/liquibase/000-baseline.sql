@@ -573,6 +573,31 @@ CREATE TABLE fort_siege_clans (
 
 CREATE INDEX fort_siege_clans_clan_id_idx ON fort_siege_clans (clan_id);
 
+-- As castle_sieges, castle_siege_ruins and castle_siege_headquarters.
+CREATE TABLE fort_sieges (
+    fort_id  integer PRIMARY KEY,
+    began_at timestamptz NOT NULL
+);
+
+CREATE TABLE fort_siege_ruins (
+    fort_id integer NOT NULL,
+    door_id integer NOT NULL,
+    PRIMARY KEY (fort_id, door_id)
+);
+
+CREATE TABLE fort_siege_headquarters (
+    fort_id  integer NOT NULL,
+    clan_id  uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
+    x        integer NOT NULL,
+    y        integer NOT NULL,
+    z        integer NOT NULL,
+    heading  integer NOT NULL,
+    advanced boolean NOT NULL,
+    PRIMARY KEY (fort_id, clan_id, x, y, z)
+);
+
+CREATE INDEX fort_siege_headquarters_clan_id_idx ON fort_siege_headquarters (clan_id);
+
 CREATE TABLE clan_hall_states (
     clan_hall_id  integer PRIMARY KEY,
     owner_clan_id uuid REFERENCES clans (id) ON DELETE SET NULL,

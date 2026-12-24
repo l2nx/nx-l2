@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -22,11 +23,17 @@ import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.FortSiege;
+import app.l2nx.highfive.mechanics.siege.InterruptedFortSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -48,10 +55,16 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortSiegeAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
+    private static final Instant BEGAN = Instant.parse("2026-01-05T10:00:00Z");
     private static final AtomicInteger FORT_IDS = new AtomicInteger(6000);
 
     private final FortSiegeClanRepository siegeClanRows = DATA.repository(FortSiegeClanRepository.class);
-    private final FortSiegeManager manager = new FortSiegeManager(siegeClanRows, DATA.template());
+    private final FortSiegeCourseRepository courseRows = DATA.repository(FortSiegeCourseRepository.class);
+    private final FortSiegeRuinRepository ruinRows = DATA.repository(FortSiegeRuinRepository.class);
+    private final FortSiegeHeadquartersRepository headquartersRows =
+            DATA.repository(FortSiegeHeadquartersRepository.class);
+    private final FortSiegeManager manager =
+            new FortSiegeManager(siegeClanRows, courseRows, ruinRows, headquartersRows, DATA.template());
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -70,6 +83,7 @@ class FortSiegeAggregateWriteTest extends RepositoryTest {
         final Fort fort = mock(Fort.class);
         when(fort.getResidenceId()).thenReturn(fortId);
         when(fort.getName()).thenReturn("Testfort");
+        when(fort.getSiege()).thenReturn(mock(FortSiege.class));
         final FortManager forts = mock(FortManager.class);
         when(forts.getForts()).thenReturn(List.of(fort));
         bind(FortManager.class, FortManager::getInstance, forts);
@@ -119,6 +133,48 @@ class FortSiegeAggregateWriteTest extends RepositoryTest {
             assertThat(siegeClanRows.findAllByFortId(fortId))
                     .containsExactlyInAnyOrderElementsOf(
                             WorldLoopExtension.callInPass(() -> manager.siegeClanRows(fortId)));
+        }
+
+        /** Until it stands again the fortress shows no siege, and that must not take it for ended. */
+        @Test
+        void save_shouldKeepTheSiegeTheServerWentDownIn_withoutTheClanDissolvedMeanwhile() {
+            final UUID dissolvedId = insertClan();
+            JDBC.sql("INSERT INTO fort_sieges VALUES (?, ?)")
+                    .params(fortId, JdbcTimes.utc(BEGAN))
+                    .update();
+            JDBC.sql("INSERT INTO fort_siege_ruins VALUES (?, 7)").param(fortId).update();
+            for (UUID clanId : List.of(registeredId, dissolvedId)) {
+                JDBC.sql("INSERT INTO fort_siege_headquarters VALUES (?, ?, 1, 2, 3, 4, true)")
+                        .params(fortId, clanId)
+                        .update();
+            }
+            JDBC.sql("DELETE FROM clans WHERE id = ?").param(dissolvedId).update();
+            final FortSiegeManager restarted =
+                    new FortSiegeManager(siegeClanRows, courseRows, ruinRows, headquartersRows, DATA.template());
+            WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                    JDBC_TEMPLATE,
+                    new DataSourceTransactionManager(DATA_SOURCE),
+                    Runnable::run,
+                    new SimpleMeterRegistry()));
+            WorldLoopExtension.runInPass(restarted::load);
+
+            final InterruptedFortSiege interrupted =
+                    WorldLoopExtension.callInPass(() -> restarted.getInterrupted(fortId));
+            assertThat(interrupted.course().beganAt()).isEqualTo(BEGAN);
+            assertThat(interrupted.ruins()).hasSize(1);
+            assertThat(interrupted.headquarters())
+                    .extracting(headquarters -> headquarters.id().clanId())
+                    .containsExactly(registeredId);
+            assertThat(WorldLoopExtension.<Boolean>callInPass(
+                            () -> WorldPartition.writeBehind().hasUnsavedChanges(siegeId)))
+                    .isFalse();
+
+            WorldLoopExtension.runInPass(() -> restarted.takeUpInterrupted(fortId));
+            save();
+
+            assertThat(courseRows.findById(fortId)).isEmpty();
+            assertThat(ruinRows.findAllByFortId(fortId)).isEmpty();
+            assertThat(headquartersRows.findAllByFortId(fortId)).isEmpty();
         }
 
         @Test

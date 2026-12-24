@@ -19,6 +19,9 @@ import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
 import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import java.util.List;
 import java.util.Optional;
@@ -44,7 +47,12 @@ class FortSiegeManagerTest {
 
     private final FortSiegeClanRepository siegeClans = mock(FortSiegeClanRepository.class);
     private final ClanTable clans = mock(ClanTable.class);
-    private final FortSiegeManager manager = new FortSiegeManager(siegeClans, mock(JdbcAggregateOperations.class));
+    private final FortSiegeManager manager = new FortSiegeManager(
+            siegeClans,
+            mock(FortSiegeCourseRepository.class),
+            mock(FortSiegeRuinRepository.class),
+            mock(FortSiegeHeadquartersRepository.class),
+            mock(JdbcAggregateOperations.class));
 
     private MockedStatic<ClanTable> clanTable;
 
