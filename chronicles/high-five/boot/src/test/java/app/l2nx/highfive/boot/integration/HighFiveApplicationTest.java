@@ -1985,6 +1985,26 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
+        @Test
+        void spawn_shouldBringNobody_intoAnInstanceThatIsClosed() {
+            StatCalculation.onLoop(() -> {
+                final int instance =
+                        InstanceManager.getInstance().createDynamicInstance(119).getId();
+                InstanceManager.getInstance().destroyInstance(instance);
+
+                final Npc npc = Quest.addSpawn(null, 18_708, 1_000, 1_000, -1_000, 0, false, 0, false, instance);
+
+                try {
+                    assertThat(npc).isNull();
+                } finally {
+                    if (npc != null) {
+                        npc.deleteMe();
+                    }
+                }
+                return null;
+            });
+        }
+
         /** It dies at that place by the hand of the hero; the script knows of it when the rest is played. */
         private void afterTheDeathOf(int id, Location place, Consumer<RecordedFight> rest) {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
