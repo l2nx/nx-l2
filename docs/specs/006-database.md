@@ -127,7 +127,7 @@ later, together with the module that owns them.
   wire-handle allocator) maps the UUID of every loaded or referenced entity to its handle, and repositories
   translate. A new entity gets its UUID at its first insert. A reference to another entity takes that entity's
   existing UUID and never mints one: a released handle cannot turn into a new identity.
-- **Hot tables** (`items`, `characters`, `character_variables`, `item_variables`, `character_skill_saves`) have
+- **Hot tables** (`items`, `characters`, `character_variables`, `character_skill_saves`) have
   `fillfactor = 80` and `autovacuum_vacuum_scale_factor = 0.05`: room for updates in place, and vacuum keeps up with
   the steady stream of small updates.
 - **Constraints:** foreign keys inside a schema, each with an index on the referencing column; `CHECK` on value

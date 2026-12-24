@@ -329,8 +329,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class Player extends Playable {
-    public static final String NEWBIE_KEY = "NEWBIE";
-
     private int pcCafePoints = 0;
 
     private GameClient client;

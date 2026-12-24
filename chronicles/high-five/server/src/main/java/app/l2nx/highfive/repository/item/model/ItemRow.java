@@ -34,14 +34,13 @@ public record ItemRow(
         int customType2,
         int mana,
         Instant expiresAt,
+        Integer transmogId,
         Integer augmentationId,
         Set<ItemElemental> elementals,
-        Set<ItemVariable> variables,
         PetEntity pet,
         GroundPlace ground) {
     public ItemRow {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
-        variables = variables == null ? Set.of() : Set.copyOf(variables);
     }
 
     /** Without the place on the ground: an item that is loaded lies there only once it is put back. */
@@ -57,10 +56,10 @@ public record ItemRow(
                 .customType2(item.customType2())
                 .mana(item.manaLeft() == null ? -1 : item.manaLeft())
                 .expiresAt(item.expiresAt())
+                .transmogId(item.transmogId())
                 .augmentationId(
                         item.augmentation() == null ? null : item.augmentation().augmentationId())
                 .elementals(item.elementals())
-                .variables(item.variables())
                 .pet(item.pet())
                 .build();
     }
@@ -70,7 +69,6 @@ public record ItemRow(
         return ItemEntity.of(ItemColumns.of(itemId, ownerId, this), version).toBuilder()
                 .augmentation(augmentation())
                 .elementals(elementals)
-                .variables(variables)
                 .pet(pet)
                 .ground(ground)
                 .build();
@@ -91,9 +89,9 @@ public record ItemRow(
                 && Objects.equals(saved.locationSlot(), ItemColumns.storedSlot(location, locationSlot))
                 && Objects.equals(saved.manaLeft(), ItemColumns.storedMana(mana))
                 && Objects.equals(saved.expiresAt(), expiresAt)
+                && Objects.equals(saved.transmogId(), transmogId)
                 && Objects.equals(saved.augmentation(), augmentation())
                 && saved.elementals().equals(elementals)
-                && saved.variables().equals(variables)
                 && Objects.equals(saved.pet(), pet)
                 && Objects.equals(saved.ground(), ground);
     }
