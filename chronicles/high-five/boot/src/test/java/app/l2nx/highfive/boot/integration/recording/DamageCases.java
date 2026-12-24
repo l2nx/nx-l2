@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -79,6 +80,8 @@ public final class DamageCases {
             for (int i = 0; i < count; i++) {
                 results.add(cases.next());
             }
+            // The duels are set by hand, without the one that would say it.
+            fight.act(() -> RelationUpdates.changedAmong(List.of(fight.creature("hero"), fight.creature("stranger"))));
         } finally {
             ChampionMonstersConfig.CHAMPION_ENABLE = champions;
             ChampionMonstersConfig.CHAMPION_HP = toughness;
