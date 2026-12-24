@@ -67,7 +67,8 @@ jmh {
 }
 
 tasks.test {
-    jvmArgs("-Xlog:gc*,safepoint:file=${layout.buildDirectory.file("gc.log").get().asFile.path}:uptime,level,tags")
+    maxParallelForks = 2
+    jvmArgs("-Xlog:gc*,safepoint:file=${layout.buildDirectory.file("gc.log").get().asFile.path}-%p:uptime,level,tags")
     // StopTimeoutTest compares them with the limits of the stop.
     inputs.files(
         rootProject.file("compose.yaml"),
