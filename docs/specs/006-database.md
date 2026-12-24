@@ -160,7 +160,7 @@ later, together with the module that owns them.
   | `fort_states`               | owner, state, supply and siege values the game writes                 |
   | `clan_hall_states`          | owner, lease paid until, auction values the game writes               |
   | `siegable_clan_hall_states` | owner, next siege                                                     |
-  | `territory_states`          | owned wards                                                           |
+  | `territory_states`          | owned wards, the NPCs killed and wards captured in the last war       |
 
   The exact columns are what the game code writes today; values it only reads move to XML. A living grand boss is
   restored at its stored position; the datapack spawn point is used after a respawn.
