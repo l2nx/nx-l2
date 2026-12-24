@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.multisell.Entry;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
 import app.l2nx.highfive.shop.Points;
+import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.HashMap;
@@ -163,11 +164,8 @@ class MultisellReader implements IXmlReader {
             }
         }
 
-        // Check if buy price is lower than sell price.
-        // Only applies when there is only one ingredient and it is adena.
-        if (GeneralConfig.CORRECT_PRICES
-                && (entry.getIngredients().size() == 1)
-                && (entry.getProducts().size() == 1)) {
+        // Only when adena is the whole price: what other ingredients are worth is not known here.
+        if (GeneralConfig.CORRECT_PRICES && (entry.getIngredients().size() == 1)) {
             final Ingredient ingredient = entry.getIngredients().get(0);
             if (ingredient.getItemId() == 57) {
                 long totalPrice = 0;
@@ -177,14 +175,14 @@ class MultisellReader implements IXmlReader {
                         continue;
                     }
 
-                    totalPrice += (product.getItemCount() * (template.getReferencePrice() / 2));
+                    totalPrice += product.getItemCount() * ShopPrices.worth(template);
                 }
 
                 final long adenaCount = ingredient.getItemCount();
                 if (totalPrice > adenaCount) {
                     ingredient.setItemCount(totalPrice);
                     log.warn(
-                            "Buy price {} is less than sell price {} at entry {} of multisell {}.",
+                            "The price {} is less than the {} an NPC gives for entry {} of multisell {}.",
                             adenaCount,
                             totalPrice,
                             entryId,

@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
 import app.l2nx.highfive.mechanics.buylist.Product;
+import app.l2nx.highfive.shop.ShopPrices;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,18 +104,18 @@ class BuyListReader implements IXmlReader {
 
                         final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
                         if (item != null) {
-                            final int sellPrice = item.getReferencePrice() / 2;
+                            final long worth = ShopPrices.worth(item);
                             if (GeneralConfig.CORRECT_PRICES
                                     && (price > -1)
-                                    && (sellPrice > price)
+                                    && (worth > price)
                                     && (buyList.getNpcsAllowed() != null)) {
                                 log.warn(
-                                        "Buy price {} is less than sell price {} for ItemID:{} of buylist {}.",
+                                        "The price {} is less than the {} an NPC gives for ItemID:{} of buylist {}.",
                                         price,
-                                        sellPrice,
+                                        worth,
                                         itemId,
                                         buyList.getListId());
-                                price = sellPrice;
+                                price = worth;
                             }
                             final Product product = new Product(buyList.getListId(), item, price, restockDelay, count);
                             buyList.addProduct(product);

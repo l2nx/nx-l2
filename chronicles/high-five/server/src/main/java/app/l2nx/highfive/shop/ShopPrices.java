@@ -25,6 +25,8 @@ package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -49,6 +51,19 @@ public final class ShopPrices {
 
     /** @return what a merchant pays for one piece */
     public static long resale(Item item) {
+        return resale(item.getTemplate());
+    }
+
+    /** @return the most adena one new piece brings back: sold to a merchant as it is, or as the crystals it breaks into */
+    public static long worth(ItemTemplate item) {
+        if (!item.isCrystallizable()) {
+            return resale(item);
+        }
+        final ItemTemplate crystal = ItemData.getInstance().getTemplate(item.getCrystalItemId());
+        return Math.max(resale(item), item.getCrystalCount() * resale(crystal));
+    }
+
+    private static long resale(ItemTemplate item) {
         return MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE ? 0 : item.getReferencePrice() / 2;
     }
 }
