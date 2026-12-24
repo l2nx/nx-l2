@@ -98,7 +98,11 @@ class PlayerWalkTest {
     @AfterEach
     void unbind() {
         ships.close();
-        WorldLoopExtension.runInPass(() -> Movement.bind(null));
+        WorldLoopExtension.runInPass(() -> {
+            Movement.bind(null);
+            // A step may have brought it into the world, where other tests would meet it.
+            player.setWorldRegion(null);
+        });
     }
 
     /** Every way starts with what the player may claim there, not with what it had saved up standing. */

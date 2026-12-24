@@ -11,14 +11,19 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.identity.IdentityRegistry;
+import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vehicle.repository.AirshipLicensesAggregate;
 import app.l2nx.highfive.vehicle.repository.AirshipRepository;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +38,11 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ResourceLock(WorldLoopExtension.LOCK)
 class AirShipManagerTest {
     private static final int CLAN = 268_200_001;
+
+    @BeforeEach
+    void ids() {
+        new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
+    }
 
     @Nested
     class RegisterLicense {
