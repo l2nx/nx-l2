@@ -148,6 +148,37 @@ class StraightSwimTest {
                         -400,
                         15,
                         -400),
+                way(
+                        "along the bottom up a cliff that ends below the goal",
+                        tile -> beyond(tile, new Layer(-560, Direction.ALL))
+                                .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -800,
+                        -560,
+                        15,
+                        -560),
+                way(
+                        "up along a cliff that ends above the goal",
+                        tile -> beyond(tile, new Layer(-200, Direction.ALL)),
+                        -800,
+                        -400,
+                        9,
+                        -400),
+                way(
+                        "up a cliff to a fence on its edge",
+                        tile -> beyond(tile, new Layer(-560, WEST_ONLY_CLOSED))
+                                .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -800,
+                        -560,
+                        9,
+                        -560),
+                way(
+                        "up a cliff under a deck",
+                        tile -> beyond(tile, new Layer(-560, Direction.ALL))
+                                .cells(9, 0, 9, 10, BED, new Layer(-640, Direction.ALL)),
+                        -800,
+                        -560,
+                        9,
+                        -641),
                 way("the wall of a flooded room", StraightSwimTest::room, -400, -400, 9, -400),
                 way("through the ceiling of a room", StraightSwimTest::room, -400, 400, 9, -9));
     }

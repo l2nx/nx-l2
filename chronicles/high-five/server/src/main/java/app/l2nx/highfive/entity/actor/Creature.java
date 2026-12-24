@@ -1758,7 +1758,12 @@ public abstract non-sealed class Creature extends Damageable {
         Casts.breakOff(this);
     }
 
-    /** @return true when the move is finished. X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. */
+    /**
+     * X and Y are computed server-side so players cannot tamper with speed; Z comes from ValidatePosition. They are rounded
+     * down: towards zero a step west of it would be asked about in the cell beside the way.
+     *
+     * @return true when the move is finished
+     */
     public boolean updatePosition() {
         WorldPartition.assertOwner();
         if (!isSpawned()) {
@@ -1827,7 +1832,9 @@ public abstract non-sealed class Creature extends Damageable {
             // The step itself at least: a late pass makes it longer than what a look ahead sees, into the wall.
             final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
             final GeoPoint ahead = new GeoPoint(
-                    (int) (move.xAccurate + (dx * partAhead)), (int) (move.yAccurate + (dy * partAhead)), zPrev);
+                    (int) Math.floor(move.xAccurate + (dx * partAhead)),
+                    (int) Math.floor(move.yAccurate + (dy * partAhead)),
+                    swims ? zGoal : zPrev);
             final boolean attacks = hasAI() && (getAI().getIntention() == Intention.ATTACK);
             if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
                 if (!Routes.canStep(asPlayer(), ahead)) {
@@ -1869,8 +1876,10 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         if (isSummon() && !flying) {
-            final GeoPoint next =
-                    new GeoPoint((int) (move.xAccurate + (dx * part)), (int) (move.yAccurate + (dy * part)), zPrev);
+            final GeoPoint next = new GeoPoint(
+                    (int) Math.floor(move.xAccurate + (dx * part)),
+                    (int) Math.floor(move.yAccurate + (dy * part)),
+                    zPrev);
             if (Routes.meetsADoor(this, next)) {
                 // The arrival decides again, as for a monster before a closed door.
                 move.onGeodataPathIndex = -1;
@@ -1878,16 +1887,21 @@ public abstract non-sealed class Creature extends Damageable {
                 return true;
             }
         }
+        boolean risesOnly = false;
         if (swims) {
-            final int height = Routes.swim(
-                            asPlayer(),
-                            (int) (move.xAccurate + (dx * part)),
-                            (int) (move.yAccurate + (dy * part)),
-                            (int) Math.round(move.zAccurate + (dz * part)))
-                    .z();
-            // Straight above or below its goal the bottom or the surface can hold it for ever.
-            arrived |= (((dx * dx) + (dy * dy)) < 1) && (height == zPrev);
-            move.zAccurate = height;
+            final int xStep = (int) Math.floor(move.xAccurate + (dx * part));
+            final int yStep = (int) Math.floor(move.yAccurate + (dy * part));
+            final GeoPoint step = Routes.swim(asPlayer(), xStep, yStep, (int) Math.round(move.zAccurate + (dz * part)));
+            // The bed ahead is higher than the way there: up along it first.
+            risesOnly = (zGoal > zPrev) && ((step.x() != xStep) || (step.y() != yStep));
+            if (risesOnly) {
+                arrived = false;
+                move.zAccurate = Math.min(zGoal, move.zAccurate + walked);
+            } else {
+                // Straight above or below its goal the bottom or the surface can hold it for ever.
+                arrived |= (((dx * dx) + (dy * dy)) < 1) && (step.z() == zPrev);
+                move.zAccurate = step.z();
+            }
         }
         if (arrived) {
             final int zEnd;
@@ -1898,11 +1912,12 @@ public abstract non-sealed class Creature extends Damageable {
             }
             super.setXYZ(move.xDestination, move.yDestination, zEnd);
         } else {
-            final double distFraction = walked / delta;
+            final double distFraction = risesOnly ? 0 : walked / delta;
             move.xAccurate += dx * distFraction;
             move.yAccurate += dy * distFraction;
             if (onGround) {
-                move.zAccurate = Routes.comeDown(asPlayer(), (int) move.xAccurate, (int) move.yAccurate);
+                move.zAccurate =
+                        Routes.comeDown(asPlayer(), (int) Math.floor(move.xAccurate), (int) Math.floor(move.yAccurate));
             } else if (!swims) {
                 move.zAccurate += dz * distFraction;
             }
@@ -1921,7 +1936,7 @@ public abstract non-sealed class Creature extends Damageable {
                 return true;
             }
 
-            super.setXYZ((int) move.xAccurate, (int) move.yAccurate, newZ);
+            super.setXYZ((int) Math.floor(move.xAccurate), (int) Math.floor(move.yAccurate), newZ);
         }
 
         revalidateZone(false);
