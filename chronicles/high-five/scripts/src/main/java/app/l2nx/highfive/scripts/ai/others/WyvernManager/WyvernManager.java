@@ -36,9 +36,9 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.siege.SiegeSides;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Wyvern Manager
@@ -106,7 +106,7 @@ public class WyvernManager extends Script {
     private String mountWyvern(Npc npc, Player player) {
         if (player.isMounted()
                 && (player.getMountLevel() >= STRIDER_LEVEL)
-                && ArrayUtil.contains(STRIDERS, player.getMountNpcId())) {
+                && ArrayUtils.contains(STRIDERS, player.getMountNpcId())) {
             if (isOwnerClan(npc, player) && (getQuestItemsCount(player, CRYSTAL_B_GRADE) >= WYVERN_FEE)) {
                 takeItems(player, CRYSTAL_B_GRADE, WYVERN_FEE);
                 player.dismount();

@@ -35,10 +35,10 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -824,7 +825,7 @@ public class NpcData implements IXmlReader {
      * @return the template list for the given level.
      */
     public List<NpcTemplate> getAllOfLevel(int... levels) {
-        return getTemplates(template -> ArrayUtil.contains(levels, template.getLevel()));
+        return getTemplates(template -> ArrayUtils.contains(levels, template.getLevel()));
     }
 
     /**
@@ -833,7 +834,7 @@ public class NpcData implements IXmlReader {
      * @return the template list for the given level.
      */
     public List<NpcTemplate> getAllMonstersOfLevel(int... levels) {
-        return getTemplates(template -> ArrayUtil.contains(levels, template.getLevel()) && template.isType("Monster"));
+        return getTemplates(template -> ArrayUtils.contains(levels, template.getLevel()) && template.isType("Monster"));
     }
 
     /**
@@ -852,7 +853,7 @@ public class NpcData implements IXmlReader {
      * @return the template list for the given class type.
      */
     public List<NpcTemplate> getAllNpcOfClassType(String... classTypes) {
-        return getTemplates(template -> ArrayUtil.contains(classTypes, template.getType(), true));
+        return getTemplates(template -> Arrays.stream(classTypes).anyMatch(template.getType()::equalsIgnoreCase));
     }
 
     public void loadNpcsSkillLearn() {

@@ -78,8 +78,8 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwn
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.util.ArrayUtil;
 import lombok.Getter;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * @author UnAfraid, Mobius
@@ -179,6 +179,6 @@ public enum EventType {
     }
 
     public boolean isReturnClass(Class<?> clazz) {
-        return ArrayUtil.contains(returnClasses, clazz);
+        return ArrayUtils.contains(returnClasses, clazz);
     }
 }
