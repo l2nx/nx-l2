@@ -87,6 +87,7 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
@@ -314,6 +315,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -10747,6 +10749,174 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** Who is a murderer, who has won a fight, and who may be attacked by everybody after a blow. */
+    @Nested
+    @Order(3)
+    class FightsOfPlayers {
+        private static final int ONE_DUEL = 1;
+        private static final int ANOTHER_DUEL = 2;
+
+        /** One fight: the first deals the blow. The words say what is unusual about the two. */
+        private static final class Pair {
+            private final Player first;
+            private final Player second;
+
+            private Pair(RecordedFight fight, String words) {
+                first = fight.player("first", PlayerClass.WARRIOR, 1);
+                second = fight.player("second", PlayerClass.WARRIOR, 20);
+                for (String word : words.split(", ")) {
+                    prepare(word);
+                }
+            }
+
+            private void prepare(String word) {
+                switch (word) {
+                    case "nothing" -> {}
+                    case "second flagged" -> second.updatePvPFlag(1);
+                    case "second with karma" -> second.setKarma(500);
+                    case "first with karma" -> first.setKarma(500);
+                    case "first in an arena" -> first.setInsideZone(ZoneId.PVP, true);
+                    case "second in an arena" -> second.setInsideZone(ZoneId.PVP, true);
+                    case "first in a siege" -> first.setInsideZone(ZoneId.SIEGE, true);
+                    case "second in a siege" -> second.setInsideZone(ZoneId.SIEGE, true);
+                    case "first in a duel" -> Duels.begin(first, ONE_DUEL);
+                    case "second in the same duel" -> Duels.begin(second, ONE_DUEL);
+                    case "second in another duel" -> Duels.begin(second, ANOTHER_DUEL);
+                    case "war of the first" -> war(true, false);
+                    case "war of the second" -> war(false, true);
+                    case "war of both" -> war(true, true);
+                    default -> first.setPkKills(Integer.parseInt(word.replace(" murders before", "")));
+                }
+            }
+
+            private void war(boolean ofTheFirst, boolean ofTheSecond) {
+                final Clan one = Deaths.clanOf(first, 1_001, 0);
+                final Clan other = Deaths.clanOf(second, 1_002, 0);
+                when(one.isAtWarWith(1_002)).thenReturn(ofTheFirst);
+                when(other.isAtWarWith(1_001)).thenReturn(ofTheSecond);
+            }
+
+            private void leave() {
+                Duels.end(first, ONE_DUEL);
+                Duels.end(second, ONE_DUEL);
+                Duels.end(second, ANOTHER_DUEL);
+                for (Player player : List.of(first, second)) {
+                    if (player.getClan() != null) {
+                        player.setClan(null);
+                        // Out of a clan that is only a mock, so nobody else says it.
+                        RelationUpdates.changedBothWays(player);
+                    }
+                }
+            }
+        }
+
+        private String after(String words, Function<Pair, String> deed) {
+            final AtomicReference<String> result = new AtomicReference<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context,
+                    StatScenario::player,
+                    1,
+                    fight -> fight.act(() -> {
+                        final Pair pair = new Pair(fight, words);
+                        try {
+                            result.set(deed.apply(pair));
+                        } finally {
+                            pair.leave();
+                        }
+                    })));
+            return result.get();
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource(delimiter = '|', textBlock = """
+                nothing                                          | 0 won, 1 murders, karma 720
+                10 murders before                                | 0 won, 11 murders, karma 4320
+                98 murders before                                | 0 won, 99 murders, karma 36000
+                99 murders before                                | 0 won, 100 murders, karma 36090
+                180 murders before                               | 0 won, 181 murders, karma 43200
+                second flagged                                   | 1 won, 0 murders, karma 0
+                second with karma                                | 0 won, 0 murders, karma 0
+                second flagged, second with karma                | 0 won, 0 murders, karma 0
+                first with karma                                 | 0 won, 1 murders, karma 1220
+                first with karma, second flagged                 | 0 won, 0 murders, karma 500
+                first in an arena                                | 0 won, 0 murders, karma 0
+                second in an arena                               | 0 won, 0 murders, karma 0
+                first in a siege, second in a siege              | 0 won, 0 murders, karma 0
+                first in a siege                                 | 0 won, 1 murders, karma 720
+                second in a siege                                | 0 won, 1 murders, karma 720
+                war of both                                      | 1 won, 0 murders, karma 0
+                war of both, second flagged                      | 1 won, 0 murders, karma 0
+                war of the first                                 | 0 won, 1 murders, karma 720
+                war of the second                                | 0 won, 1 murders, karma 720
+                first in a duel, second in the same duel         | 0 won, 0 murders, karma 0
+                first in a duel, second in another duel          | 0 won, 0 murders, karma 0
+                first in a duel                                  | 0 won, 1 murders, karma 720
+                """)
+        void kill_shouldCountAsAFightOrAsAMurder(String words, String expected) {
+            assertThat(after(words, pair -> {
+                        pair.second.doDie(pair.first);
+                        return "%d won, %d murders, karma %d"
+                                .formatted(pair.first.getPvpKills(), pair.first.getPkKills(), pair.first.getKarma());
+                    }))
+                    .isEqualTo(expected);
+        }
+
+        /** Seconds, 0 for no flag. */
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource(delimiter = '|', textBlock = """
+                nothing                                          | 120
+                second flagged                                   | 60
+                second with karma                                | 0
+                first with karma, second flagged                 | 120
+                first in an arena, second in an arena            | 0
+                first in an arena                                | 120
+                second in an arena                               | 120
+                first in a siege, second in a siege              | 120
+                war of both                                      | 120
+                first in a duel, second in the same duel         | 0
+                first in a duel, second in another duel          | 120
+                """)
+        void blow_shouldFlagWhoDealsIt(String words, long seconds) {
+            assertThat(after(words, pair -> {
+                        pair.first.updatePvPStatus(pair.second);
+                        return flagOf(pair.first);
+                    }))
+                    .isEqualTo(Long.toString(seconds));
+        }
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource(delimiter = '|', textBlock = """
+                second flagged                                           | 120
+                second flagged, first in an arena                        | 0
+                second flagged, second in an arena                       | 120
+                second flagged, first in a duel, second in the same duel | 120
+                """)
+        void help_shouldFlagWhoGivesIt(String words, long seconds) {
+            assertThat(after(words, pair -> {
+                        pair.first.updatePvPStatus();
+                        return flagOf(pair.first);
+                    }))
+                    .isEqualTo(Long.toString(seconds));
+        }
+
+        /** The time of the last blow counts, also when it is the shorter one. */
+        @Test
+        void secondBlow_shouldSetTheTimeAnew() {
+            assertThat(after("nothing", pair -> {
+                        pair.first.updatePvPStatus(pair.second);
+                        pair.second.updatePvPFlag(1);
+                        pair.first.updatePvPStatus(pair.second);
+                        return flagOf(pair.first);
+                    }))
+                    .isEqualTo("60");
+        }
+
+        private static String flagOf(Player player) {
+            return Long.toString(
+                    player.getPvpFlag() == 0 ? 0 : (player.getPvpFlagLasts() - ClockBridge.gameMillis()) / 1000);
         }
     }
 
