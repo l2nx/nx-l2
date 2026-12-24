@@ -42,6 +42,20 @@ a health check on it needs a start period above the load time.
    ([#568](https://github.com/l2nx/nx-l2/issues/568)). A test on the booted server lets the loop load none after the
    start. Followed all the way and not a step or two: each shorter rule left out classes that are used in play. The JDK
    is half of them, 2.5 s and 52 MB of metaspace: the scenes of the tests needed 16 classes of it for the first time.
+   A string counts as well when a library names a class of its own jar in it: that is how it makes one, while it names
+   one of another jar mostly to learn whether that is there. commons-logging names its table of loggers only so, and the
+   JVM, which loads the classes in the signature of a method on the thread that asks to compile it, read one of them on
+   the loop. The other rules cost more at the start (medians in one JVM each; the time and the metaspace against no
+   strings on the same machine):
+
+   | Strings that count | Classes | Time | Metaspace |
+   | --- | --- | --- | --- |
+   | none | 32,297 | 6.6 s and 7.6 s on two machines | 165 MB |
+   | **of the same jar, not in the JDK** | 32,319 | +0.3 s | +0 MB |
+   | of the same jar or module of the JDK | 34,306 (+6 %) | +0.6 s | +10 MB |
+   | all in libraries, not in the JDK | 36,810 (+14 %) | +1.2 s | +22 MB |
+   | all: javac, javadoc and the XML signatures of the JDK come with them | 44,215 (+37 %) | +2.4 s | +59 MB |
+
    An AOT cache of the JDK was tried first: the JVM refused it, and it fits only the collector and flags it was made with.
 3. **Partition runtime:** the loop threads start. On stop the loops drain, bounded by
    `spring.lifecycle.timeout-per-shutdown-phase`.
