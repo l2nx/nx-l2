@@ -18,10 +18,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.world.combat.Relations;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The objects spawned on one player's client. Every object keeps the reverse side, its viewers, and both change only
@@ -40,8 +42,10 @@ public final class ClientView {
     // Small and given out again, so that a set of viewers can be a row of bits.
     private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
-    /** So many lists of viewers are left at a turn: each lies somewhere else in memory, thousands of them take longer than a pass may. */
+    /** So many lists of viewers one player leaves at a turn: each lies somewhere else in memory, thousands take longer than a pass may. */
     private static final int LEFT_AT_ONCE = 500;
+    /** To take so many out of a list costs as much as to read it. */
+    private static final int LEAVERS_FOR_A_READ = 8;
 
     private static final int NOTHING_TOLD = -1;
 
@@ -336,33 +340,58 @@ public final class ClientView {
         objects.clear();
         relations.clear();
         trim();
-        leaveNext();
+        if (toLeave.isEmpty()) {
+            // It stands in no list and has no number to be taken out of one by.
+            end();
+        } else {
+            MassWork.leaveLists(this);
+        }
+    }
+
+    /** For {@link MassWork}: views that were closed right after each other. */
+    public static void leaveTogether(List<ClientView> leaving) {
+        WorldPartition.assertOwner();
+        if (leaving.size() == 1) {
+            leaveNext(leaving, leaving.getFirst().toLeave);
+            return;
+        }
+        // Those of one crowd stand in nearly the same lists.
+        final Set<WorldObject> lists = new ReferenceLinkedOpenHashSet<>();
+        leaving.forEach(view -> lists.addAll(view.toLeave));
+        leaveNext(leaving, new ArrayList<>(lists));
     }
 
     // Before the next player goes: thousands may be thrown out at once, and each keeps a list of
     // thousands until it is done. A piece of nobody: those of the player are finished when it leaves
     // the world.
-    private void leaveNext() {
-        MassWork.goOnLeaving(this::leaveSome);
+    private static void leaveNext(List<ClientView> leaving, List<WorldObject> lists) {
+        MassWork.goOnLeaving(() -> leaveSome(leaving, lists));
     }
 
-    private void leaveSome() {
-        final List<WorldObject> last = toLeave.subList(Math.max(0, toLeave.size() - LEFT_AT_ONCE), toLeave.size());
+    private static void leaveSome(List<ClientView> leaving, List<WorldObject> lists) {
+        final int count = LEFT_AT_ONCE / (1 + leaving.size() / LEAVERS_FOR_A_READ);
+        final List<WorldObject> last = lists.subList(Math.max(0, lists.size() - count), lists.size());
         final List<WorldObject> some = List.copyOf(last);
         last.clear();
-        try {
-            some.forEach(object -> object.removeViewer(viewer, lane));
-        } finally {
-            // Whatever goes wrong with one of them, somebody waits for the end.
-            if (toLeave.isEmpty()) {
-                toLeave = null;
-                giveNumberBack();
-                whenLeft.forEach(Runnable::run);
-                whenLeft.clear();
-            } else {
-                leaveNext();
+        // Whatever goes wrong with one of them, the others leave, and somebody waits for the end.
+        for (WorldObject object : some) {
+            for (ClientView view : leaving) {
+                PlayerLifecycles.guarded(
+                        "a list of viewers", view.viewer, () -> object.removeViewer(view.viewer, view.lane));
             }
         }
+        if (lists.isEmpty()) {
+            leaving.forEach(ClientView::end);
+        } else {
+            leaveNext(leaving, lists);
+        }
+    }
+
+    private void end() {
+        toLeave = null;
+        giveNumberBack();
+        whenLeft.forEach(work -> PlayerLifecycles.guarded("end of the exit", viewer, work));
+        whenLeft.clear();
     }
 
     /** Its player still stands among viewers, but sees nothing any more. */
