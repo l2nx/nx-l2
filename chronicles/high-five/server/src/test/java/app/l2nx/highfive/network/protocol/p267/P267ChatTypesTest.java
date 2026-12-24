@@ -18,7 +18,8 @@ class P267ChatTypesTest {
     class Channel {
         @ParameterizedTest(name = "{0}")
         @EnumSource(ChatType.class)
-        void channel_shouldRoundTripThroughItsType(ChatType type) {
+        void channel_shouldBeTheOneOfTheSameName_andLeadBackToItsType(ChatType type) {
+            assertThat(P267ChatTypes.channel(type).name()).isEqualTo(type.name());
             assertThat(P267ChatTypes.type(P267ChatTypes.channel(type))).isSameAs(type);
         }
     }
