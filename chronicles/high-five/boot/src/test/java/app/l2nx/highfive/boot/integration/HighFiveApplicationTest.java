@@ -914,6 +914,137 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Two raids: the first one wins, the second one leaves him alone. */
+    @Nested
+    @Order(3)
+    class RaidsOfBeleth {
+        private static final int BELETH = 29_118;
+        private static final int FALSE_BELETH = 29_119;
+        private static final int COFFIN = 32_470;
+        private static final int RING = 10_314;
+        private static final int CHAMBER = 12_018;
+        private static final int ENTRANCE = 20_240_001;
+        private static final int WAY_TO_THE_COFFIN = 20_240_002;
+        private static final Location IN_THE_CHAMBER = new Location(16_342, 209_557, -9_352);
+        private static final int ALIVE = 0;
+        private static final int ENTERED = 1;
+        private static final int FIGHTING = 2;
+        private static final int DEAD = 3;
+        private static final int WAVES = 5;
+
+        @Test
+        void beleth_shouldGiveOneRing_andOpenHisChamberToTheNextRaid() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    fight.player("hero", PlayerClass.WARRIOR, 0).setInvul(true);
+                    script().notifyEvent("BELETH_UNLOCK", null, null);
+                });
+                try {
+                    enter(fight);
+                    fight.require("the entrance is open while the raid gathers", () -> isOpen(ENTRANCE));
+                    fight.play(Duration.ofMinutes(5).plusSeconds(20));
+                    fight.require("the entrance is shut", () -> !isOpen(ENTRANCE));
+                    fight.require("the player looks on", () -> hero(fight).isImmobilized());
+                    fight.play(Duration.ofSeconds(70));
+                    fight.require("the player may move", () -> !hero(fight).isImmobilized());
+                    for (int wave = 1; wave <= WAVES; wave++) {
+                        final int now = wave;
+                        fight.play(Duration.ofSeconds(62));
+                        fight.require("wave %d of false Beleths".formatted(now), () -> count(FALSE_BELETH) == 32);
+                        fight.require("the real one does not show himself yet", () -> count(BELETH) == 0);
+                        fight.act(() -> strikeDown(fight, FALSE_BELETH));
+                        fight.play(Duration.ofSeconds(8));
+                        fight.require("they are gone after wave %d".formatted(now), () -> count(FALSE_BELETH) == 0);
+                    }
+                    fight.play(Duration.ofSeconds(62));
+                    fight.require("the real one comes", () -> count(BELETH) == 1);
+                    fight.act(() -> strikeDown(fight, BELETH));
+                    fight.require("his death is recorded at once", () -> status() == DEAD);
+                    fight.play(Duration.ofSeconds(40));
+                    fight.require("the way to the coffin is open", () -> isOpen(WAY_TO_THE_COFFIN));
+                    fight.require("the player may go there", () -> !hero(fight).isImmobilized());
+                    fight.act(() -> {
+                        talkToTheCoffin(fight);
+                        talkToTheCoffin(fight);
+                    });
+                    fight.require(
+                            "there is one ring",
+                            () -> hero(fight).getInventory().getInventoryItemCount(RING, -1) == 1);
+
+                    fight.act(() -> {
+                        hero(fight).teleToLocation(TeleportWhereType.TOWN);
+                        hero(fight).onTeleported();
+                        script().notifyEvent("BELETH_UNLOCK", null, null);
+                    });
+                    fight.require("he is back and his entrance is open", () -> (status() == ALIVE) && isOpen(ENTRANCE));
+                    enter(fight);
+                    fight.require("the coffin of the last raid is gone", () -> count(COFFIN) == 0);
+                    fight.play(Duration.ofMinutes(8));
+                    fight.require("the second raid meets false Beleths", () -> count(FALSE_BELETH) == 32);
+                    fight.play(Duration.ofMinutes(17));
+                    fight.require("nobody fights, so he is asleep again", () -> status() == ALIVE);
+                    fight.require("nothing is left of the raid", () -> count(FALSE_BELETH) == 0);
+                    fight.require("the players are out", () -> !chamber().isInsideZone(hero(fight)));
+                    fight.require("the next raid may enter", () -> isOpen(ENTRANCE));
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        chamber().getCharactersInside().stream()
+                                .filter(Npc.class::isInstance)
+                                .forEach(npc -> ((Npc) npc).deleteMe());
+                        GrandBossManager.getInstance().setStatus(BELETH, ALIVE);
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static void enter(RecordedFight fight) {
+            fight.act(() -> {
+                GrandBossManager.getInstance().setStatus(BELETH, ENTERED);
+                chamber().allowPlayerEntry(hero(fight), 30);
+                hero(fight).teleToLocation(IN_THE_CHAMBER);
+                hero(fight).onTeleported();
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.require("the raid has begun", () -> status() == FIGHTING);
+        }
+
+        private static void strikeDown(RecordedFight fight, int id) {
+            World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == id) && !npc.isDead())
+                    .map(Npc.class::cast)
+                    .toList()
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
+        }
+
+        private static void talkToTheCoffin(RecordedFight fight) {
+            script().onTalk(new Npc(NpcData.getInstance().getTemplate(COFFIN)), hero(fight));
+        }
+
+        private static long count(int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == id) && !npc.isDead())
+                    .count();
+        }
+
+        private static int status() {
+            return GrandBossManager.getInstance().getStatus(BELETH);
+        }
+
+        private static boolean isOpen(int door) {
+            return DoorData.getInstance().getDoor(door).isOpen();
+        }
+
+        private static BossZone chamber() {
+            return ZoneManager.getInstance().getZoneById(CHAMBER, BossZone.class);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Beleth");
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
