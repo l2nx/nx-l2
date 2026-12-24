@@ -31,7 +31,10 @@ final class WholeViewers {
         });
         final Party party = shown.getParty();
         if (party != null) {
-            party.getMembers().forEach(atAnyDistance);
+            // Asked for every player of a crowd again and again: no copy of the members.
+            for (int i = 0; i < party.getMemberCount(); i++) {
+                atAnyDistance.accept(party.getMember(i));
+            }
         }
         crowd.forEachVictimSince(now - AttackStanceTaskManager.COMBAT_TIME, atAnyDistance);
         grid.watchers().forEach(atAnyDistance);
