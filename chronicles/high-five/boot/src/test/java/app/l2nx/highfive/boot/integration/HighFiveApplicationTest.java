@@ -3861,7 +3861,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class FightSpeed {
         @Test
         void measure() {
-            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, FightSpeeds::mix));
+            StatCalculation.onLoop(
+                    () -> RecordedFight.stageForMeasuring(context, StatScenario::player, 1, FightSpeeds::mix));
             // The first time warms up what all of them run, or whoever comes first pays for it.
             for (String time : List.of("WARM-UP ", "SPEED ")) {
                 FightSpeeds.all().forEach((name, scene) -> {
@@ -3885,7 +3886,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private String speedOf(Function<RecordedFight, FightSpeeds.Measured> scene) {
             final String[] speed = new String[1];
-            RecordedFight.stage(
+            RecordedFight.stageForMeasuring(
                     context,
                     StatScenario::player,
                     1,
