@@ -44,6 +44,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
+import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.UUID;
@@ -52,6 +53,7 @@ import java.util.concurrent.TimeUnit;
 @SingleWriter
 public class SiegeFlag extends Npc implements DamageRule {
     public static final int HEADQUARTERS = 35_062;
+    public static final int OUTPOST = 36_590;
 
     private Clan clan;
     private Siegable siege;
@@ -110,28 +112,45 @@ public class SiegeFlag extends Npc implements DamageRule {
         setInvul(false);
     }
 
-    /** One that stood before the restart. */
-    private SiegeFlag(Siegable siege, Clan clan, boolean advanced) {
-        super(NpcData.getInstance().getTemplate(HEADQUARTERS));
+    public static SiegeFlag standInWar(Clan clan, boolean outpost, TerritoryWarHeadquarters headquarters) {
+        WorldPartition.assertOwner();
+        final SiegeFlag flag = new SiegeFlag(null, clan, outpost ? OUTPOST : HEADQUARTERS, false);
+        flag.setInvul(outpost);
+        flag.put(headquarters.x(), headquarters.y(), headquarters.z(), headquarters.heading());
+        return flag;
+    }
+
+    /**
+     * One that stood before the restart.
+     *
+     * @param siege {@code null} in a territory war
+     */
+    private SiegeFlag(Siegable siege, Clan clan, int npcId, boolean advanced) {
+        super(NpcData.getInstance().getTemplate(npcId));
         setInstanceType(InstanceType.SiegeFlag);
         setDisposition(Disposition.FEATURE);
         this.clan = clan;
         this.siege = siege;
         advancedHeadquarter = advanced;
-        canTalk = true;
-        siege.getAttackerClan(clan).addFlag(this);
+        canTalk = siege != null;
+        if (siege != null) {
+            siege.getAttackerClan(clan).addFlag(this);
+        }
         getStatus();
         setInvul(false);
     }
 
     public static void stand(Siegable siege, Clan clan, CastleSiegeHeadquarters headquarters) {
         WorldPartition.assertOwner();
-        final SiegeFlag flag = new SiegeFlag(siege, clan, headquarters.advanced());
-        flag.setTitle(clan.getName());
-        Health.fillHpMp(flag);
-        flag.setHeading(headquarters.heading());
-        flag.spawnMe(
-                headquarters.id().x(), headquarters.id().y(), headquarters.id().z());
+        final SiegeFlag flag = new SiegeFlag(siege, clan, HEADQUARTERS, headquarters.advanced());
+        flag.put(headquarters.id().x(), headquarters.id().y(), headquarters.id().z(), headquarters.heading());
+    }
+
+    private void put(int x, int y, int z, int heading) {
+        setTitle(clan.getName());
+        Health.fillHpMp(this);
+        setHeading(heading);
+        spawnMe(x, y, z);
     }
 
     public CastleSiegeHeadquarters row(int castleId, UUID clanId) {
