@@ -63,6 +63,8 @@ public class Q00620_FourGoblets extends Quest {
     // Locations
     private static final Location ENTER_LOC = new Location(170000, -88250, -2912, 0);
     private static final Location EXIT_LOC = new Location(169584, -91008, -2912, 0);
+    private static final Location FOURTH_SEPULCHER = new Location(178298, -84574, -7216);
+    private static final Location IMPERIAL_TOMB_ENTRANCE = new Location(186942, -75602, -2834);
 
     // Rewards
     private static final ItemHolder CORD = new ItemHolder(1884, 42);
@@ -286,6 +288,16 @@ public class Q00620_FourGoblets extends Quest {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
+        // The brooch outlives the quest, so whoever has it needs no quest here.
+        switch (event) {
+            case "TELEPORT_TO_4S": {
+                return teleport(npc, player, FOURTH_SEPULCHER);
+            }
+            case "TELEPORT_TO_IT": {
+                return teleport(npc, player, IMPERIAL_TOMB_ENTRANCE);
+            }
+        }
+
         final QuestState qs = getQuestState(player, false);
         if (qs == null) {
             return null;
@@ -408,39 +420,22 @@ public class Q00620_FourGoblets extends Quest {
                 }
                 break;
             }
-            // Ghost Chamberlain of Elmoreden: Teleport to 4s.
-            case "TELEPORT_TO_4S": {
-                if (hasQuestItems(player, ANTIQUE_BROOCH)) {
-                    player.teleToLocation(178298, -84574, -7216);
-                    return null;
-                }
-
-                if (hasQuestItems(player, USED_GRAVE_PASS)) {
-                    takeItems(player, USED_GRAVE_PASS, 1);
-                    player.teleToLocation(178298, -84574, -7216);
-                    return null;
-                }
-
-                htmltext = npc.getId() + "-00.html";
-            }
-            // Ghost Chamberlain of Elmoreden: Teleport to Imperial Tomb Entrance.
-            case "TELEPORT_TO_IT": {
-                if (hasQuestItems(player, ANTIQUE_BROOCH)) {
-                    player.teleToLocation(186942, -75602, -2834);
-                    return null;
-                }
-
-                if (hasQuestItems(player, USED_GRAVE_PASS)) {
-                    takeItems(player, USED_GRAVE_PASS, 1);
-                    player.teleToLocation(186942, -75602, -2834);
-                    return null;
-                }
-
-                htmltext = npc.getId() + "-00.html";
-            }
         }
 
         return htmltext;
+    }
+
+    private String teleport(Npc npc, Player player, Location destination) {
+        if (!hasQuestItems(player, ANTIQUE_BROOCH)) {
+            if (!hasQuestItems(player, USED_GRAVE_PASS)) {
+                return npc.getId() + "-00.html";
+            }
+
+            takeItems(player, USED_GRAVE_PASS, 1);
+        }
+
+        player.teleToLocation(destination);
+        return null;
     }
 
     @Override
@@ -478,7 +473,7 @@ public class Q00620_FourGoblets extends Quest {
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
         if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "31453-01.htm" : "31453-13.html";
+            htmltext = (player.getLevel() >= MIN_LEVEL) ? "31453-01.htm" : "31453-13.htm";
         } else if (qs.isStarted()) {
             switch (npc.getId()) {
                 case NAMELESS_SPIRIT: {

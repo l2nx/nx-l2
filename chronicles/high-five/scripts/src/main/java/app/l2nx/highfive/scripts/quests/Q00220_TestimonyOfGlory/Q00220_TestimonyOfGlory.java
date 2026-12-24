@@ -334,6 +334,12 @@ public class Q00220_TestimonyOfGlory extends Quest {
                 }
                 break;
             }
+            case "30617-04.html": {
+                if (hasQuestItems(player, GLOVE_OF_BURAI)) {
+                    htmltext = event;
+                }
+                break;
+            }
             case "30618-03.html": {
                 if (hasQuestItems(player, KASMANS_3RD_LETTER)) {
                     giveItems(player, SCEPTER_OF_TUNATH, 1);
