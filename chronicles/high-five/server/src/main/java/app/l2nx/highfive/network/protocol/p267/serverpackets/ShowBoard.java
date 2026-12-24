@@ -25,37 +25,28 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 public class ShowBoard extends ServerPacket {
+    private final boolean shown;
     private final String content;
-    private int showBoard = 1; // 1 show, 0 hide
 
-    public ShowBoard(String htmlCode, String id) {
-        content = id + "\u0008" + htmlCode;
+    private ShowBoard(boolean shown, String content) {
+        this.shown = shown;
+        this.content = content;
     }
 
-    public ShowBoard(List<String> arg) {
-        final StringBuilder builder = new StringBuilder(256).append("1002\u0008");
-        for (String str : arg) {
-            builder.append(str).append("\u0008");
-        }
-
-        content = builder.toString();
+    public static ShowBoard part(String content) {
+        return new ShowBoard(true, content);
     }
 
-    /**
-     * Hides the community board
-     */
-    public ShowBoard() {
-        showBoard = 0;
-        content = "";
+    public static ShowBoard closed() {
+        return new ShowBoard(false, "");
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SHOW_BOARD.writeId(this, buffer);
-        buffer.writeByte(showBoard); // c4 1 to show community 00 to hide
+        buffer.writeByte(shown);
         for (String tab : CommunityBoardHandler.TABS) {
             buffer.writeString("bypass " + tab);
         }
