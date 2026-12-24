@@ -55,13 +55,34 @@ final class Storm {
     private long at;
     private volatile long passBegan;
     private volatile boolean inPass;
+    private final java.util.Map<String, Integer> exitStacks = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, Integer> stacks = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** What the loop does while a pass takes long. */
     private void watch(Thread loop) {
         final Thread watcher = new Thread(() -> {
             while (!Thread.interrupted()) {
-                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000);
+                java.util.concurrent.locks.LockSupport.parkNanos(500_000);
+                if (MassWork.exitRuns) {
+                    // From the piece outwards to what it calls: where an exit spends its time.
+                    final StackTraceElement[] frames = loop.getStackTrace();
+                    int from = 0;
+                    while (from < frames.length && !frames[from].getMethodName().equals("runOne")) {
+                        from++;
+                    }
+                    if (from < frames.length) {
+                        final StringBuilder way = new StringBuilder();
+                        int named = 0;
+                        for (int i = from - 1; i >= 0 && named < 9; i--) {
+                            if (frames[i].getClassName().startsWith("app.l2nx") && !frames[i].getMethodName().startsWith("lambda") && !frames[i].getMethodName().equals("guarded")) {
+                                way.append(" > ").append(frames[i].getClassName().replaceFirst(".*\\.", "")).append('.').append(frames[i].getMethodName());
+                                exitStacks.merge(way.toString(), 1, Integer::sum);
+                                named++;
+                            }
+                        }
+                        exitStacks.merge("all", 1, Integer::sum);
+                    }
+                }
                 if (inPass && System.nanoTime() - passBegan > 30_000_000) {
                     final StringBuilder text = new StringBuilder();
                     int kept = 0;
@@ -290,6 +311,9 @@ final class Storm {
         watch(Thread.currentThread());
         MassWork.ALL_WAITS.forEach(List::clear);
         Arrays.fill(MassWork.DONE, 0);
+        Arrays.fill(MassWork.NANOS, 0);
+        Arrays.fill(MassWork.TAILS, 0);
+        exitStacks.clear();
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
         final double timersBefore = sum("timer");
@@ -392,6 +416,16 @@ final class Storm {
         say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
         messageTimes.sort((a, b) -> Long.compare(b[0], a[0]));
         say(form, "messages of a pass, the longest: " + messageTimes.stream().limit(12).map(one -> one[0] + " us at " + one[1] + (one[2] == 1 ? " told" : "")).toList() + ", over 1 ms " + messageTimes.stream().filter(one -> one[0] > 1_000).count() + ", messages in all " + (long) sum("message") + ", pressed and taken " + pressed[0] + ", refused " + pressed[1]);
+        final long exits = LEAVERS - online(leavers);
+        final long player = MassWork.NANOS[MassWork.Kind.PLAYER.ordinal()] / 1_000;
+        final long leaving = MassWork.NANOS[MassWork.Kind.LEAVING.ordinal()] / 1_000;
+        say(form, "exits " + exits + ", us of the world for one " + (exits == 0 ? 0 : (player + leaving) / exits) + ", of it the lists left later " + (exits == 0 ? 0 : MassWork.TAILS[1] / 1_000 / exits) + " in " + MassWork.TAILS[0] + " pieces, ms by kind: player " + player / 1_000 + ", leaving " + leaving / 1_000 + ", hit " + MassWork.NANOS[MassWork.Kind.HIT.ordinal()] / 1_000_000);
+        final int samples = exitStacks.getOrDefault("all", 1);
+        exitStacks.entrySet().stream()
+                .filter(entry -> entry.getValue() * 100 >= samples * 4)
+                .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
+                .limit(45)
+                .forEach(entry -> say("exit " + entry.getValue() * 100 / samples + "%", entry.getKey()));
         final long[] answers = answered.stream().mapToLong(Long::longValue).sorted().toArray();
         say(form, "back at their characters " + answers.length + (answers.length == 0 ? "" : ", half after ms " + answers[answers.length / 2] + ", the last after " + answers[answers.length - 1]));
         say(form, "of those who leave half is gone after ms " + half + ", the last after " + gone + ", still there at the end " + online(leavers));

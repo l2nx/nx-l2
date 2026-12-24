@@ -165,7 +165,12 @@ public final class MassWork {
      */
     public static void goOnLeaving(Runnable rest) {
         WorldPartition.assertOwner();
-        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, rest);
+        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, () -> {
+            final long start = System.nanoTime();
+            rest.run();
+            TAILS[0]++;
+            TAILS[1] += System.nanoTime() - start;
+        });
     }
 
     /**
@@ -335,11 +340,16 @@ public final class MassWork {
 
     public static final List<List<Long>> ALL_WAITS =
             Arrays.stream(Kind.values()).<List<Long>>map(_ -> new ArrayList<>()).toList();
+    public static final long[] NANOS = new long[Kind.values().length];
+    /** Of the lists that are left after the first piece of an exit: pieces and time. */
+    public static final long[] TAILS = new long[2];
+    public static volatile boolean exitRuns;
     public static final long[] DONE = new long[Kind.values().length];
     public static final long[] WAITED = new long[Kind.values().length];
 
     private void runTimed(Piece piece) {
         final long start = nanoClock.getAsLong();
+        exitRuns = piece.kind == Kind.PLAYER || piece.kind == Kind.LEAVING;
         DONE[piece.kind.ordinal()]++;
         ALL_WAITS.get(piece.kind.ordinal()).add(WorldPartition.loop().gameNow() - piece.since);
         WAITED[piece.kind.ordinal()] = Math.max(WAITED[piece.kind.ordinal()], WorldPartition.loop().gameNow() - piece.since);
@@ -348,6 +358,8 @@ public final class MassWork {
         } finally {
             final long spent = nanoClock.getAsLong() - start;
             spentNanos += spent;
+            NANOS[piece.kind.ordinal()] += spent;
+            exitRuns = false;
             (fight.kinds.contains(piece.kind) ? fight : others).nanos += spent;
         }
     }

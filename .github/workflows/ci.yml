@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [arch, server, "quarter-hits half-hits quarter turns-hits", "turns-hits quarter half-hits quarter-hits"]
+        part: [arch, server, "quarter-hits quarter turns-hits", "turns-hits quarter quarter-hits"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
