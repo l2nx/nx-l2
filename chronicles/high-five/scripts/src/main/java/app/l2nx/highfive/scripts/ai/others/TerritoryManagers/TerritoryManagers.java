@@ -206,7 +206,7 @@ public class TerritoryManagers extends Script {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-2.html");
                     Items.grant(ItemProcessType.REWARD, player, badgeId, reward[1], npc);
                     Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, reward[1] * 5000, npc);
-                    WarPointsOfPlayers.take(player);
+
                 }
 
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
