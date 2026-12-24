@@ -121,6 +121,24 @@ class MassWorkTest {
         assertThat(done).containsExactly(0, 3, 1, 2);
     }
 
+    /** A summon does not wait until a thousand others have arrived. */
+    @Test
+    void runNext_shouldPutWhatAPieceAsksForBeforeTheOthers() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 3).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            MassWork.run(Kind.PLAYER, () -> {
+                piece(3);
+                MassWork.runNext(Kind.PLAYER, null, () -> piece(4));
+            });
+            MassWork.run(Kind.PLAYER, () -> piece(5));
+        });
+        for (int i = 0; i < 6; i++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        assertThat(done).containsExactly(0, 1, 2, 3, 4, 5);
+    }
+
     @Test
     void run_shouldGoOn_whenAPieceFails() {
         WorldLoopExtension.runInPass(() -> {
