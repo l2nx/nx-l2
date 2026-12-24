@@ -22,34 +22,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
-import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.MallProductShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Mobius
  */
 public class ExBrProductInfo extends ServerPacket {
-    private final PrimeShopProductHolder product;
+    private final MallProductShown event;
 
-    public ExBrProductInfo(int id) {
-        product = PrimeShopData.getInstance().getProduct(id);
+    public ExBrProductInfo(MallProductShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        if (product == null) {
-            return;
-        }
-
         ServerPackets.EX_BR_PRODUCT_INFO.writeId(this, buffer);
-        buffer.writeInt(product.getProductId()); // product id
-        buffer.writeInt(product.getPrice()); // points
+        buffer.writeInt(event.id());
+        buffer.writeInt(event.price());
         buffer.writeInt(1); // components size
-        buffer.writeInt(product.getItemId()); // item id
-        buffer.writeInt(product.getItemCount()); // quality
-        buffer.writeInt(product.getItemWeight()); // weight
-        buffer.writeInt(product.isTradable()); // 0 - do not drop/trade
+        buffer.writeInt(event.itemTemplateId());
+        buffer.writeInt(event.count());
+        buffer.writeInt(event.weight());
+        buffer.writeInt(event.tradable());
     }
 }
