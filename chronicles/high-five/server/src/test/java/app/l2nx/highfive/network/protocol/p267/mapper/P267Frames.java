@@ -19,6 +19,7 @@ public final class P267Frames {
             List.of(),
             List.of(
                     new CharacterMappers(),
+                    new DuelMappers(),
                     new HtmlMappers(),
                     new MessageMappers(mock(MessageShownMapper.class), null),
                     new ShopMappers(Weapons.ONE),
