@@ -123,6 +123,7 @@ public final class LoadBot implements LoadBotView {
     private int mp;
     private boolean dead;
     private int attackTarget;
+    private int lastFailedTarget;
 
     /** @param onStopped called once, on the event loop, when the load bot reached {@code STOPPED} */
     public LoadBot(
@@ -300,6 +301,11 @@ public final class LoadBot implements LoadBotView {
     @Override
     public long failedIntents(IntentKind kind) {
         return failedIntents[kind.ordinal()];
+    }
+
+    @Override
+    public int lastFailedTarget() {
+        return lastFailedTarget;
     }
 
     @Override
@@ -540,7 +546,7 @@ public final class LoadBot implements LoadBotView {
         }
         // Pending before the send: an adapter may acknowledge synchronously inside it.
         pending.computeIfAbsent(kind, k -> new ArrayDeque<>())
-                .addLast(new Pending(intended, counted, arrival, intent.correlation()));
+                .addLast(new Pending(intended, counted, arrival, intent.correlation(), attackTarget));
         armExpiry(intended + intentTimeoutNanos);
         session.send(intent);
     }
@@ -620,8 +626,15 @@ public final class LoadBot implements LoadBotView {
         departWhenDrained();
     }
 
-    private void countTimeout(IntentKind kind, Pending waiting) {
+    private void noteFailure(IntentKind kind, Pending failed) {
         failedIntents[kind.ordinal()]++;
+        if ((kind == IntentKind.ATTACK) || (kind == IntentKind.USE_SKILL)) {
+            lastFailedTarget = failed.target;
+        }
+    }
+
+    private void countTimeout(IntentKind kind, Pending waiting) {
+        noteFailure(kind, waiting);
         if (waiting.replaced) {
             countGivenUp(kind, waiting);
             return;
@@ -636,7 +649,7 @@ public final class LoadBot implements LoadBotView {
     }
 
     private void countError(IntentKind kind, Pending waiting) {
-        failedIntents[kind.ordinal()]++;
+        noteFailure(kind, waiting);
         countInLevel(levelErrors, waiting.intended);
         if (waiting.counted) {
             latencies.recordError(kind);
@@ -976,14 +989,18 @@ public final class LoadBot implements LoadBotView {
         private final boolean counted;
         private final boolean arrival;
         private final Object correlation;
+        /** Whom the load bot attacked when it was sent. */
+        private final int target;
+
         private boolean expired;
         private boolean replaced;
 
-        private Pending(long intended, boolean counted, boolean arrival, Object correlation) {
+        private Pending(long intended, boolean counted, boolean arrival, Object correlation, int target) {
             this.intended = intended;
             this.counted = counted;
             this.arrival = arrival;
             this.correlation = correlation;
+            this.target = target;
         }
     }
 }
