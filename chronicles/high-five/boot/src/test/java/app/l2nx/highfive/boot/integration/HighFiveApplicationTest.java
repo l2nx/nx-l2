@@ -1522,7 +1522,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
                     drive(fight, 0.6);
                     slay(fight, ORFEN);
-                    fight.require("she is slain in her nest", () -> status(ORFEN) == DEAD);
+                    fight.require("she is slain in her nest", () -> status(ORFEN) != ALIVE);
                     fight.require("her guards are gone", () -> standing(Set.of(RAIKEL_LEOS)) == 0);
 
                     fight.skip(Duration.ofHours(

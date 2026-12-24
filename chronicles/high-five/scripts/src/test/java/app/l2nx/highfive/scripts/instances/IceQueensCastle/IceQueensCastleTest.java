@@ -57,6 +57,8 @@ class IceQueensCastleTest {
     private static final int FREYA = 18_847;
     private static final int CASTLE = 300_001;
     private static final int WITNESS = 268_439_501;
+    /** One for all tests: the script keeps the first it was given. */
+    private static final Skill BLIZZARD = mock(Skill.class);
 
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
@@ -64,7 +66,6 @@ class IceQueensCastleTest {
     private final QuestProgress sirra = mock(QuestProgress.class);
     private final Instance reflection = mock(Instance.class);
     private final Spawns spawns = mock(Spawns.class);
-    private final Skill blizzard = mock(Skill.class);
     private final Life life = Lives.begin();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private ScriptPlay play;
@@ -77,7 +78,7 @@ class IceQueensCastleTest {
         when(manager.lifeOf(CASTLE)).thenReturn(life);
         bind(InstanceManager.class, InstanceManager::getInstance, manager);
         final SkillData skills = mock(SkillData.class);
-        when(skills.getSkill(anyInt(), anyInt())).thenReturn(blizzard);
+        when(skills.getSkill(anyInt(), anyInt())).thenReturn(BLIZZARD);
         bind(SkillData.class, SkillData::getInstance, skills);
         when(reflection.getTemplateId()).thenReturn(137);
         when(reflection.getDoor(anyInt())).thenReturn(mock(Door.class));
@@ -126,7 +127,7 @@ class IceQueensCastleTest {
         when(freya.getInstanceId()).thenReturn(CASTLE);
         WorldLoopExtension.runInPass(() -> Lives.begin(freya));
 
-        play.finishCast(freya, blizzard);
+        play.finishCast(freya, BLIZZARD);
         verify(witness, never()).playMovie(any());
         play.pass(Duration.ofSeconds(1));
 
