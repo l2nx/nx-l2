@@ -477,6 +477,15 @@ events.
 - **The gate:** the count of legacy opcodes and the references to server packets outside `network/protocol/p267/` only
   fall; a migrated slice has none.
 - **Each packet moves once:** with its slice (E10), the replicated world state with the replication phase (E8).
+- **Eleven requests of High Five stay legacy on purpose:**
+  - `GAME_GUARD_REPLY` (`CB`): the answer of the protection of that client; nothing in the game reads it.
+  - `REQUEST_HARDWARE_INFO` (`D0:96`): bans by hardware need its fields; client 557 sends a packet of its own, whose
+    fields are not known.
+  - `REQUEST_KEY_MAPPING`, `REQUEST_SAVE_KEY_MAPPING` (`D0:21`, `D0:22`): the bytes of that client are still stored as a
+    variable of the player, those of client 557 in a table of their own, by commands.
+  - `BR_EVENT_RANKER_LIST` (`D0:7B`): no event has a ranking, so the answer is always empty.
+  - The six requests behind `EX_BOOKMARK_PACKET` (`D0:51`): the places a player keeps to teleport to have no slice yet,
+    and client 557 is only told that there are none.
 
 ## 9. Login
 
