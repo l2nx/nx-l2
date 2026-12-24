@@ -6394,6 +6394,47 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** A castle has changed hands, and the server went down before every former owner had lost its circlet. */
+    @Nested
+    @Order(3)
+    class LeftoverCirclets {
+        private static final int CIRCLET_OF_GLUDIO = 6_838;
+        private static final int CIRCLET_OF_RUNE = 8_182;
+
+        @Autowired
+        UnconnectedClients clients;
+
+        @ParameterizedTest(name = "castle of the clan: {0}")
+        @CsvSource({"0, 0", "1, 1"})
+        void enter_shouldLeaveOnlyTheCircletOfTheOwnCastle(int castle, int ofGludio) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(
+                    context,
+                    StatScenario::player,
+                    7,
+                    fight -> fight.act(() -> {
+                        final Player player =
+                                FirstEntry.playerOf(clients.ofEachProtocol().getFirst());
+                        final Clan clan = new Clan(player.getObjectId(), EntityIds.next(), "Keepers");
+                        clan.setCastleId(castle);
+                        clan.setLeader(new ClanMember(clan, player));
+                        player.setClan(clan);
+                        fight.give(player, CIRCLET_OF_GLUDIO, 1);
+                        fight.give(player, CIRCLET_OF_RUNE, 1);
+
+                        PlayerWorldEntry.enter(player, List.of());
+
+                        assertThat(player.hasEnteredWorld()).isTrue();
+                        assertThat(count(player, CIRCLET_OF_GLUDIO)).isEqualTo(ofGludio);
+                        assertThat(count(player, CIRCLET_OF_RUNE)).isZero();
+                        player.leaveWorld();
+                    })));
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+    }
+
     @Nested
     @Order(3)
     class SentAwayWithACrowd {

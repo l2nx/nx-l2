@@ -497,6 +497,10 @@ public final class PlayerWorldEntry {
             }
         }
 
+        if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+            CastleManager.getInstance().removeCircletsOfOthers(player);
+        }
+
         // Settled when it was selected; a siege may have begun since.
         if (EntryPlace.isForbidden(player)) {
             player.teleToLocation(TeleportWhereType.TOWN);
