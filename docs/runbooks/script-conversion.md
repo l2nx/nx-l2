@@ -60,7 +60,7 @@ a CI step: a comparison with half a record finds nothing.
 | `getNoQuestMsg`, `getAlreadyCompletedMsg` | nothing: the scope answers |
 | `setCond(2, true)`, `exitQuest(false, true)` | `progress().advanceTo(STEP)`, `progress().finish()` |
 | `exitQuest(true, true)`, `exitQuest(QuestType.DAILY, true)` | `progress().finishRepeatable()`; `.daily(page)` at the start and `progress().finish()` |
-| `getRandomPartyMemberState(player, step, lots, npc)` with lots other than 3 | `.byRandomMemberWithKillerLots(lots)`, the number as it was |
+| `getRandomPartyMemberState(player, step, lots, npc)` with lots other than 3 | `.byRandomMemberWithKillerLots(lots)`, the number as it was, with a condition as its second argument |
 | the link of the yes also stands on a page of a later step | `.acceptAndShowAgain(page)` instead of `accept` |
 | `getNpcStringId()` overridden | `quests.define(on, id, number)` |
 | an offer page that depends on the player | `.offer(player -> ...)` |
