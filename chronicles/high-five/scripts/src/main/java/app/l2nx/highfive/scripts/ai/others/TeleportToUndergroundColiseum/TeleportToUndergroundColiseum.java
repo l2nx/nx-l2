@@ -65,7 +65,6 @@ public final class TeleportToUndergroundColiseum implements Script {
         on.npc(MANAGERS)
                 .talk(talk -> leadToOneOf(talk.player(), FANTASY_ISLE))
                 .link("return", click -> leadToOneOf(click.player(), FANTASY_ISLE));
-        on.npc(COLISEUM_HELPER).link("return", click -> leadToOneOf(click.player(), FANTASY_ISLE));
     }
 
     private void leadToOneOf(Player player, List<Location> places) {

@@ -135,7 +135,7 @@ public final class CabaleBuffer implements Script {
 
         casting.cast(npc, player, new SkillHolder(prophecy.skillId(), level + 1));
         // The skills work at once, unless something wards them off.
-        if (casting.levelOn(player, prophecy.skillId()) == 2) {
+        if (level == 2) {
             if (isShouted(SHOUTS_AT_THE_SECOND_LEVEL)) {
                 speech.say(npc, prophecy.atTheSecondLevel(), player.getName());
             }

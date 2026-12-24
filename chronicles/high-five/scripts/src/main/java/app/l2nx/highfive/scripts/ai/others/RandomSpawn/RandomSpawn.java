@@ -99,7 +99,6 @@ public final class RandomSpawn implements Script {
     private void moveToOneOf(Npc npc, List<Location> places) {
         final Location place = places.get(ClockBridge.random().nextInt(places.size()));
         if (!npc.isInsideRadius2D(place, NEAR_ENOUGH)) {
-            spawns.moveSpawnPoint(npc, place);
             timers.with(npc).after(UNTIL_THE_MOVE, () -> movements.teleport(npc, place));
         }
     }

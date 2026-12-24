@@ -67,8 +67,8 @@ public final class SubclassCertification implements Script {
 
     /** The books of the two lists below are in this order. */
     private static final List<CategoryType> CLASS_GROUPS = List.of(
-            CategoryType.SUB_GROUP_WARRIOR,
             CategoryType.SUB_GROUP_ROGUE,
+            CategoryType.SUB_GROUP_WARRIOR,
             CategoryType.SUB_GROUP_KNIGHT,
             CategoryType.SUB_GROUP_SUMMONER,
             CategoryType.SUB_GROUP_WIZARD,

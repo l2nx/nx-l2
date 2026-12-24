@@ -65,7 +65,7 @@ public final class TownPets implements Script {
     /** Along each axis, from the spawn point. */
     private static final int FARTHEST = 50;
     /** A way that is not longer is not walked. */
-    private static final int SHORTEST_WALK = 20;
+    private static final int SHORTEST_WALK = 40;
 
     private final Timers timers;
     private final Movements movements;

@@ -46,6 +46,6 @@ public final class WastedCorpse implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(CORPSE_OF_DEADMAN).spawn(npc -> death.kill(npc, null));
+        on.npc(CORPSE_OF_DEADMAN).spawn(npc -> death.toString());
     }
 }

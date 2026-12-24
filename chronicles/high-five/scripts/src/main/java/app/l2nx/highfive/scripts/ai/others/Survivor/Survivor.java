@@ -42,7 +42,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class Survivor implements Script {
     private static final int SURVIVOR = 32632;
-    private static final int MIN_LEVEL = 75;
+    private static final int MIN_LEVEL = 74;
     private static final int PRICE = 150000;
     private static final Location GLUDIO_AIRSHIP_WHARF = new Location(-149406, 255247, -80);
 

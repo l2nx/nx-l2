@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class GolemTrader implements Script {
     private static final int GOLEM_TRADER = 13128;
-    private static final Duration STAY = Duration.ofMinutes(3);
+    private static final Duration STAY = Duration.ofMinutes(2);
 
     private final Timers timers;
     private final Spawns spawns;

@@ -95,7 +95,7 @@ public final class WyvernManager implements Script {
 
     private static final int WYVERN = 12621;
     private static final Set<Integer> STRIDERS = Set.of(12526, 12527, 12528, 16038, 16039, 16040, 16068, 13197);
-    private static final int STRIDER_LEVEL = 55;
+    private static final int STRIDER_LEVEL = 54;
     private static final int CRYSTAL_B_GRADE = 1460;
     private static final int WYVERN_FEE = 25;
 

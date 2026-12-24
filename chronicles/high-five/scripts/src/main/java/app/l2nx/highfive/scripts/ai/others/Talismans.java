@@ -129,7 +129,7 @@ public final class Talismans {
 
     /** @return the id of the item */
     public static int drawInAFortress() {
-        return draw(COMMON.length - 1);
+        return draw(COMMON.length);
     }
 
     /** @param commons how many of the common talismans there are to draw, from the first one on */

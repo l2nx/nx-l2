@@ -44,7 +44,7 @@ public final class StrongholdsTeleports implements Script {
     }
 
     private static void welcome(Talk talk) {
-        final String page = talk.player().getLevel() < TOO_HIGH_LEVEL ? ".htm" : "-no.htm";
+        final String page = talk.player().getLevel() <= TOO_HIGH_LEVEL ? ".htm" : "-no.htm";
         talk.open(talk.npc().getId() + page);
     }
 }
