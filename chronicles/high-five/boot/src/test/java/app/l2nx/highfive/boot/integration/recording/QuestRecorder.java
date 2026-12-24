@@ -157,12 +157,8 @@ final class QuestRecorder {
         return quests;
     }
 
-    /** Only of an old script: a rewritten one names no steps and no events that could be read. */
     QuestPlan plan(Quest quest) {
-        if (scripts.owns(quest.getName())) {
-            throw new IllegalStateException("is rewritten: record it with the plan of its old version, -Pquest.plans");
-        }
-        return QuestPlan.of(quest, QuestSources.read(quest, sources));
+        return QuestPlan.of(quest, QuestSources.read(quest, sources), scripts);
     }
 
     /** A record without a single item given or taken compares nothing of such a quest. */
