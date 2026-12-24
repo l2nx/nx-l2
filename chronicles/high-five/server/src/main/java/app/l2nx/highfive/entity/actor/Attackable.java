@@ -729,7 +729,7 @@ public class Attackable extends Npc {
         attacker.addExpAndSp(addExp, addSp, useVitalityRate);
         if ((addExp > 0) && useVitalityRate) {
             Vitality.applyKill(attacker, vitalityPoints);
-            PcCafePointsManager.getInstance().givePcCafePoint(attacker, exp);
+            PcCafePointsManager.givePcCafePoint(attacker, exp);
         }
     }
 
