@@ -29,6 +29,7 @@ package app.l2nx.highfive.entity.clan;
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 import static app.l2nx.highfive.repository.LegacyValues.zeroIfNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -787,9 +788,7 @@ public class Clan {
     }
 
     private void storeNotice(String noticeValue, boolean enabled) {
-        final String notice =
-                StringUtils.isEmpty(noticeValue) ? null : StringUtils.left(noticeValue, MAX_NOTICE_LENGTH);
-        this.notice = notice;
+        notice = textOrNull(StringUtils.left(noticeValue, MAX_NOTICE_LENGTH));
         noticeEnabled = enabled;
     }
 
