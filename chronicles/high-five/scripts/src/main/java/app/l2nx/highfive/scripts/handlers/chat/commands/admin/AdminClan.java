@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.Set;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -112,7 +114,9 @@ public class AdminClan implements IAdminCommandHandler {
                     if (player.isAcademyMember()) {
                         player.tell(MessageKey.THAT_PRIVILEGE_CANNOT_BE_GRANTED_TO_A_CLAN_ACADEMY_MEMBER);
                     } else {
+                        final String former = clan.getLeaderName();
                         ClanLeadership.change(clan, member);
+                        tellTheLeaders(clan, former);
                     }
                 }
                 break;
@@ -149,7 +153,9 @@ public class AdminClan implements IAdminCommandHandler {
                         break;
                     }
 
+                    final String former = clan.getLeaderName();
                     if (ClanLeadership.changeNamed(clan)) {
+                        tellTheLeaders(clan, former);
                         activeChar.sendSysMessage("Task have been forcely executed.");
                     }
                     break;
@@ -201,5 +207,15 @@ public class AdminClan implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_clan_changeleader", "admin_clan_force_pending");
+    }
+
+    private static void tellTheLeaders(Clan clan, String former) {
+        ValueDeed.add(
+                "clan %s [%d] leader: %s -> %s".formatted(clan.getName(), clan.getId(), former, clan.getLeaderName()));
     }
 }

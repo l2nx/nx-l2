@@ -221,15 +221,16 @@ and `systemctl stop` are not restarted.
 - **A Game Master's action is one line of `gmaudit`** (`GMAudit`): `name>action>target>parameters`, the parameters left
   out when there are none. It used to open and write a file per Game Master on the world loop for every action. Rejected: a file per Game Master through a `RoutingAppender`; the name
   is in the line, and one ordered file shows what several of them did together.
-- **A command that gives or takes values is always one line of `gmvalues`** (`ValueDeed`,
-  [#755](https://github.com/l2nx/nx-l2/issues/755)): items, experience, points, skills, a rank. The setting `GMAudit`
-  does not switch it off. The handler names these commands in `valueCommands()`, and an architecture rule asks for it.
-  The line is `name>receiver>command>changes`, and the changes come from the receiver itself: what they hold is taken
-  before and after the command (`Holdings`), so a command cannot forget them or be wrong about them. An attempt that
-  changed nothing, failed or was refused leaves a line too. A gift to everybody is one line with the number of those
-  who got it and the names of those who did not: ten thousand snapshots in one pass would hold up the world. The
-  channel has a queue of its own, so no other line can push these out. Not seen: a purchase in a shop that a command
-  has opened, and what a timer does later.
+- **A command that gives or takes values is always written to `gmvalues`** (`ValueDeed`,
+  [#755](https://github.com/l2nx/nx-l2/issues/755)), whatever the setting `GMAudit` says. The handler lists these
+  commands in `valueCommands()` and names the player where it changes them (`ValueDeed.changes`): what they hold is
+  taken at that moment and again when the command is over (`Holdings`), and the difference is the line. Rejected:
+  guessing the player from the target of the Game Master. Some commands change the Game Master, the owner of an item or
+  somebody named in the command, and the line then spoke of the wrong one. What no single player holds is told with
+  `ValueDeed.add`, an answer that comes later with `ValueDeed.answerLater`. An attempt that changed nothing, failed or
+  was refused leaves a line too. A crowd is never compared one by one, it is told by number and names: ten thousand
+  snapshots in one pass would hold up the world. The channel has a queue of its own, so no other line can push these
+  out. The scenes of the server play every such command, and ask a reason of every command that is not one.
 - **`server.log`** takes everything the console shows. Every file in `./log` is rolled daily and at 100 MB and
   compressed; compressed files older than 30 days are deleted, except those of `gmaudit` and `gmvalues`: what a Game Master did is
   asked about later than that, and the files are small.

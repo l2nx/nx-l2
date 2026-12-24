@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -160,6 +161,9 @@ public class AdminAdmin implements IAdminCommandHandler {
                 log.warn("An error occurred while ending olympiad", e);
             }
 
+            if (ended) {
+                ValueDeed.add("the cycle of the olympiad is ended, its best are heroes");
+            }
             activeChar.sendSysMessage(ended ? "Heroes formed." : "No cycle was ended.");
         } else if (command.startsWith("admin_sethero")) {
             if (activeChar.getTarget() == null) {
@@ -169,6 +173,7 @@ public class AdminAdmin implements IAdminCommandHandler {
 
             final Player target =
                     activeChar.getTarget().isPlayer() ? activeChar.getTarget().asPlayer() : activeChar;
+            ValueDeed.changes(target);
             target.setHero(!target.isHero());
             target.broadcastUserInfo();
         } else if (command.startsWith("admin_givehero")) {
@@ -179,6 +184,7 @@ public class AdminAdmin implements IAdminCommandHandler {
 
             final Player target =
                     activeChar.getTarget().isPlayer() ? activeChar.getTarget().asPlayer() : activeChar;
+            ValueDeed.changes(target);
             if (Hero.getInstance().isHero(target.getObjectId())) {
                 activeChar.sendSysMessage("This player has already claimed the hero status.");
                 return false;
@@ -246,6 +252,7 @@ public class AdminAdmin implements IAdminCommandHandler {
                     return false;
                 }
 
+                final double configBefore = rateOf(pName);
                 switch (pName) {
                     case "RateXp": {
                         RatesConfig.RATE_XP = Float.parseFloat(pValue);
@@ -277,6 +284,7 @@ public class AdminAdmin implements IAdminCommandHandler {
                     }
                 }
 
+                ValueDeed.add("%s of the server: %s -> %s".formatted(pName, configBefore, rateOf(pName)));
                 activeChar.sendSysMessage("Config parameter " + pName + " set to " + pValue);
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setconfig <parameter> <value>");
@@ -299,7 +307,21 @@ public class AdminAdmin implements IAdminCommandHandler {
 
     @Override
     public Set<String> valueCommands() {
-        return Set.of("admin_sethero", "admin_givehero");
+        return Set.of("admin_sethero", "admin_givehero", "admin_setconfig", "admin_endolympiad");
+    }
+
+    /** Of those that the command can set. */
+    private static double rateOf(String parameter) {
+        return switch (parameter) {
+            case "RateXp" -> RatesConfig.RATE_XP;
+            case "RateSp" -> RatesConfig.RATE_SP;
+            case "RateDropSpoil" -> RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER;
+            case "EnchantChanceElementStone" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_STONE;
+            case "EnchantChanceElementCrystal" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_CRYSTAL;
+            case "EnchantChanceElementJewel" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_JEWEL;
+            case "EnchantChanceElementEnergy" -> PlayerConfig.ENCHANT_CHANCE_ELEMENT_ENERGY;
+            default -> Double.NaN;
+        };
     }
 
     private void showMainPage(Player activeChar, String command) {

@@ -100,6 +100,7 @@ public class AdminPledge implements IAdminCommandHandler {
                     parameter = st.nextToken(); // clanname|nothing|nothing|level|alliancename|rep_points
                 }
 
+                ValueDeed.changes(player);
                 switch (action) {
                     case "create": {
                         if ((parameter == null) || parameter.isEmpty()) {
@@ -130,7 +131,17 @@ public class AdminPledge implements IAdminCommandHandler {
                         return true;
                     }
                     case "dismiss": {
-                        ClanDissolution.getInstance().dissolve(player.getClan());
+                        final Clan clan = player.getClan();
+                        ValueDeed.add(
+                                "clan %s [%d] is dissolved, it holds castle %d, fort %d, hall %d and %d items in its warehouse"
+                                        .formatted(
+                                                clan.getName(),
+                                                clan.getId(),
+                                                clan.getCastleId(),
+                                                clan.getFortId(),
+                                                clan.getHideoutId(),
+                                                clan.getWarehouse().getItems().size()));
+                        ClanDissolution.getInstance().dissolve(clan);
                         activeChar.sendSysMessage("The clan is being disbanded.");
                         return true;
                     }
