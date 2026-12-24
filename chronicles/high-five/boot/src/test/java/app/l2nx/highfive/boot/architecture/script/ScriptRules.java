@@ -181,9 +181,7 @@ final class ScriptRules {
             // The data of the monster say whose crystal grows.
             "Q00350_EnhanceYourWeapon.levelSoulCrystals",
             // The reward of who talks to the NPC.
-            "Q00454_CompletelyLost.onTalk",
-            // Every member gets a mark, one of them the better one.
-            "Q10289_FadeToBlack.onKill");
+            "Q00454_CompletelyLost.onTalk");
 
     static Set<String> questMethodsWithAPartyAndARoll(JavaClasses classes) {
         return classes.stream()
