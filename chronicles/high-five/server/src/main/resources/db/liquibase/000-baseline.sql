@@ -955,15 +955,35 @@ CREATE TABLE bot_reports (
 
 CREATE INDEX bot_reports_reporter_character_id_idx ON bot_reports (reporter_character_id);
 
+CREATE TABLE character_auto_play_settings (
+    character_id       uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+    -- The character was hunting when it was saved.
+    active             boolean NOT NULL,
+    pick_up            boolean NOT NULL,
+    next_target_mode   integer NOT NULL CHECK (next_target_mode BETWEEN 0 AND 3),
+    short_range        boolean NOT NULL,
+    respectful_hunting boolean NOT NULL,
+    potion_percent     integer NOT NULL CHECK (potion_percent BETWEEN 0 AND 100)
+);
+
+CREATE TABLE character_auto_uses (
+    character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+    kind         text NOT NULL CHECK (kind IN ('ACTION', 'BUFF', 'SKILL', 'SUPPLY_ITEM', 'POTION_ITEM')),
+    -- An action, a skill or an item template, by kind.
+    target_id    integer NOT NULL,
+    -- Among those of its kind: they are used in this order.
+    position     integer NOT NULL CHECK (position >= 0),
+    PRIMARY KEY (character_id, kind, target_id)
+);
+
 CREATE TABLE character_offline_play_settings (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    entry_type   text NOT NULL CHECK (entry_type IN ('ACTIVE_SOULSHOT', 'AUTO_SUPPLY_ITEM', 'AUTO_BUFF', 'AUTO_SKILL',
-                                                     'AUTO_ACTION', 'AUTO_POTION_ITEM', 'CUSTOM_AUTO_POTION_SYSTEM')),
-    -- Item template, skill or action id by entry_type; NULL for CUSTOM_AUTO_POTION_SYSTEM, which is a flag.
+    entry_type   text NOT NULL CHECK (entry_type IN ('PLAYING', 'ACTIVE_SOULSHOT', 'CUSTOM_AUTO_POTION_SYSTEM')),
+    -- An item template; NULL for the types that are flags.
     target_id    integer,
     UNIQUE NULLS NOT DISTINCT (character_id, entry_type, target_id),
-    CHECK ((entry_type = 'CUSTOM_AUTO_POTION_SYSTEM') = (target_id IS NULL))
+    CHECK ((entry_type = 'ACTIVE_SOULSHOT') = (target_id IS NOT NULL))
 );
 
 CREATE TABLE character_offline_play_party_members (
