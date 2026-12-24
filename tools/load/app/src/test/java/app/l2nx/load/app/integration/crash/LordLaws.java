@@ -15,15 +15,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 
 /**
- * What a lord and its clan have, with the treasury of their castle, changes in each commit by exactly the price of the gates
- * and functions that change in it. Moving adena into the treasury or out of it changes nothing, and nothing that was paid
+ * What a lord, its clan and a grower of its manor have, with the treasury of the castle, changes in each commit by exactly
+ * the price of the gates, the functions and the period of the manor that change in it. Moving adena into the treasury or out
+ * of it changes nothing, nor does buying seeds of the manor ({@link ManorLaws}), and nothing that was paid
  * for goes away. A function has the end of the period that was paid in the commit that has it: a server killed after a commit
  * without it would ask for the fee again.
  */
-@RequiredArgsConstructor
 final class LordLaws {
     /** The two doors of each kind of gate of the castle of Dion: the outer ones, the inner ones and the wall. */
     static final Map<Integer, Set<Integer>> GATES = Map.of(
@@ -52,13 +51,14 @@ final class LordLaws {
     private static final String DOORS = "game.castle_door_upgrades";
     private static final String FUNCTIONS = "game.castle_functions";
 
-    private final String name;
+    private final Set<String> names;
     private final int castle;
+    private final ManorLaws manor;
 
-    /** The lord and the clan. */
+    /** The lord, the clan and the grower. */
     private final Set<String> owners = new HashSet<>();
 
-    private final Map<String, Long> adena = new HashMap<>();
+    private final Map<String, Piece> items = new HashMap<>();
     private final Map<Integer, Integer> doors = new HashMap<>();
     private final Map<Integer, Integer> functions = new HashMap<>();
     /** Those whose row has no end of a period. */
@@ -69,9 +69,19 @@ final class LordLaws {
     private boolean begun;
     private String violation;
 
+    private record Piece(int templateId, long count) {}
+
+    LordLaws(Set<String> names, int castle) {
+        this.names = Set.copyOf(names);
+        this.castle = castle;
+        manor = new ManorLaws(castle);
+    }
+
     /** @return the commit without what they hold, for the laws of all others */
     Commit accept(Commit commit) {
         final long before = total();
+        final long funds = treasury;
+        final ManorLaws.State manorBefore = manor.state(held());
         final Map<Integer, Integer> doorsBefore = Map.copyOf(doors);
         final Map<Integer, Integer> functionsBefore = Map.copyOf(functions);
         final List<RowChange> ofOthers = new ArrayList<>();
@@ -82,10 +92,13 @@ final class LordLaws {
         }
         if (begun && violation == null) {
             final List<String> broken = new ArrayList<>();
-            final long paid = priceOfGates(doorsBefore, broken) + priceOfFunctions(functionsBefore, broken);
+            final long paid = priceOfGates(doorsBefore, broken)
+                    + priceOfFunctions(functionsBefore, broken)
+                    + manor.price(manorBefore, manor.state(held()), funds, broken);
             if (before - total() != paid) {
-                broken.add("the lord, the clan and the treasury have %d adena less, and what was bought costs %d"
-                        .formatted(before - total(), paid));
+                broken.add(
+                        "the lord, the clan, the grower and the treasury have %d adena less, and what was bought costs %d"
+                                .formatted(before - total(), paid));
             }
             if (!functionsWithoutAnEnd.isEmpty()) {
                 broken.add("the functions %s have no end of the period that is paid".formatted(functionsWithoutAnEnd));
@@ -152,22 +165,32 @@ final class LordLaws {
         return purchases;
     }
 
+    /** How many periods of the manor have begun. */
+    int periods() {
+        return manor.periods();
+    }
+
     /** The first broken law with the commit that broke it. */
     Optional<String> violation() {
         return Optional.ofNullable(violation);
     }
 
     private long total() {
-        return treasury + adena.values().stream().mapToLong(Long::longValue).sum();
+        return treasury + held().getOrDefault(SeededItems.ADENA, 0L);
+    }
+
+    private Map<Integer, Long> held() {
+        return items.values().stream().collect(Collectors.toMap(Piece::templateId, Piece::count, Long::sum));
     }
 
     /** @return whether it is about an item of theirs */
     private boolean apply(RowChange change) {
         final Map<String, String> row = change.columns();
         final boolean gone = change.kind() == RowChange.Kind.DELETE;
+        manor.apply(change);
         switch (change.table()) {
             case CHARACTERS -> {
-                if (!gone && name.equals(row.get("name"))) {
+                if (!gone && names.contains(row.get("name"))) {
                     owners.add(row.get("id"));
                 }
             }
@@ -194,9 +217,11 @@ final class LordLaws {
                 }
             }
             case ITEMS -> {
-                final boolean theirs = adena.remove(row.get("id")) != null;
+                final boolean theirs = items.remove(row.get("id")) != null;
                 if (!gone && owners.contains(row.get("owner_id"))) {
-                    adena.put(row.get("id"), Long.parseLong(row.get("count")));
+                    items.put(
+                            row.get("id"),
+                            new Piece(Integer.parseInt(row.get("item_template_id")), Long.parseLong(row.get("count"))));
                     return true;
                 }
                 return theirs;
