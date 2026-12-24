@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -191,15 +194,15 @@ class MassWorkTest {
     void run_shouldDoWhatDecidesAFightFirst_whateverWaitsLonger() {
         WorldLoopExtension.runInPass(() -> {
             IntStream.range(0, 4).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
-            IntStream.range(10, 12).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+            IntStream.range(10, 13).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
         });
         assertThat(done).containsExactly(0, 1);
 
         WorldLoopExtension.passAfter(MassWork.INTERVAL);
-        assertThat(done).containsExactly(0, 1, 10, 11);
+        assertThat(done).containsExactly(0, 1, 10, 2);
 
         WorldLoopExtension.passAfter(MassWork.INTERVAL);
-        assertThat(done).containsExactly(0, 1, 10, 11, 2, 3);
+        assertThat(done).containsExactly(0, 1, 10, 2, 11, 12);
     }
 
     @Test
@@ -225,6 +228,44 @@ class MassWorkTest {
         assertThat(done.stream().filter(number -> number >= 100)).containsExactly(100, 101, 102, 200);
         assertThat(done.stream().filter(number -> number < 100))
                 .containsExactlyElementsOf(IntStream.range(0, 12).boxed().toList());
+    }
+
+    /** Only what is spent while both wait decides whose turn it is. */
+    @ParameterizedTest
+    @CsvSource({"PLAYER, HIT", "HIT, PLAYER"})
+    void run_shouldNotHoldAgainstAList_whatItDidWhileNothingWaited(Kind quiet, Kind other) {
+        for (int interval = 0; interval < 40; interval++) {
+            WorldLoopExtension.runInPass(() -> MassWork.run(quiet, () -> piece(0)));
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+        done.clear();
+
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 40).forEach(_ -> MassWork.run(other, () -> piece(1)));
+            IntStream.range(0, 40).forEach(_ -> MassWork.run(quiet, () -> piece(2)));
+        });
+        for (int interval = 0; interval < 6; interval++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        // The first two run at once, before anything waits.
+        assertThat(done.subList(2, done.size())).contains(1, 2);
+    }
+
+    /** Or players who come one by one would each take the time from the blows that wait. */
+    @Test
+    void run_shouldLetWhatDecidesAFightGoFirst_whenAnotherComesWhileItWaits() {
+        WorldLoopExtension.runInPass(() -> {
+            WorldPartition.loop()
+                    .schedule(
+                            () -> MassWork.run(Kind.PLAYER, () -> piece(100)),
+                            MassWork.INTERVAL.toMillis(),
+                            TimeUnit.MILLISECONDS);
+            ask(Kind.HIT, 6);
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 1, 2, 100);
     }
 
     @Test
