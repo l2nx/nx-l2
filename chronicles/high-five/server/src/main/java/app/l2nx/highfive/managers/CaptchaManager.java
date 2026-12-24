@@ -90,7 +90,7 @@ public class CaptchaManager {
 
         public boolean firstWindow;
         public BufferedImage image;
-        public String captchaText = "";
+        public String captchaText;
         public int captchaId = 0;
     }
 

@@ -28,6 +28,6 @@ public class ImageData {
     public ImageData() {}
 
     public BufferedImage image;
-    public String captchaText = "";
+    public String captchaText;
     public int captchaID = 0;
 }
