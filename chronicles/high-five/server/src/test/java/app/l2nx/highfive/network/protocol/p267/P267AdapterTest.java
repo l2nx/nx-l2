@@ -13,8 +13,8 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestGmList;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
+import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestRecordInfo;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
@@ -100,11 +100,11 @@ class P267AdapterTest {
     class Decode {
         @Test
         void decode_shouldRouteALegacyPacketNeedingACharacterInTheWorldByDefault() {
-            assertThat(decode(0x8B))
+            assertThat(decode(0x6E))
                     .isInstanceOfSatisfying(
-                            RequestGmList.class,
+                            RequestRecordInfo.class,
                             packet -> assertThat(packet.requiredContext()).isEqualTo("WORLD"));
-            assertThat(entry(0x8B).preAuth()).isFalse();
+            assertThat(entry(0x6E).preAuth()).isFalse();
             assertThat(entry(0xFE)).isNull();
         }
 

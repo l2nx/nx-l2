@@ -19,6 +19,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
+import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import app.l2nx.highfive.world.view.ClanView;
 import app.l2nx.highfive.world.view.CombatStatsView;
 import app.l2nx.highfive.world.view.EquipmentView;
@@ -40,6 +41,7 @@ import app.l2nx.protocol.game.p557.wire.SExUserInfoCubic;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoEquipSlot;
 import app.l2nx.protocol.game.p557.wire.SNicknameChanged;
 import app.l2nx.protocol.game.p557.wire.SPetStatusShow;
+import app.l2nx.protocol.game.p557.wire.SPetitionVote;
 import app.l2nx.protocol.game.p557.wire.SRide;
 import app.l2nx.protocol.game.p557.wire.SSetSummonRemainTime;
 import app.l2nx.protocol.game.p557.wire.SShowCalc;
@@ -77,6 +79,7 @@ final class CharacterMappers implements P557Table {
                                 .z(event.z())
                                 .build()),
                 shared(CalculatorShown.class, event -> new SShowCalc(event.itemTemplateId())),
+                shared(PetitionRatingAsked.class, _ -> SPetitionVote.INSTANCE),
                 shared(TitleChanged.class, event -> new SNicknameChanged(event.handle(), event.title())),
                 shared(
                         MountChanged.class,
