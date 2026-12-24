@@ -3,7 +3,7 @@
 set -uf
 M=chronicles/high-five/server/src/main/java/app/l2nx/highfive/partition/MassWork.java
 case "$1" in green|red)
-  cp bench/part.sh /tmp/part.sh; git checkout -qf 1cc94f69ab
+  cp bench/part.sh /tmp/part.sh; git checkout -qf c65566863e
   [ "$1" = red ] && git checkout -q d2cc9f47cc -- $M
   WHAT=40; [ "$1" = red ] && WHAT=begin_shouldLeaveToItsTurn
   exec bash /tmp/part.sh "$1" $WHAT :chronicles:high-five:server:test '*MassWorkTest*' '*ClanHallSiegeTest*' ;;

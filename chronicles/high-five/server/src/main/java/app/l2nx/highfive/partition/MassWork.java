@@ -29,8 +29,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <ul>
  *   <li>All of it together has a share of each interval. A piece runs at once while there is time and none of its kind waits.
- *   <li>Those that wait keep their order within a kind, and in every interval one piece at least has its turn.
- *   <li>What decides a fight goes first. While others wait as well, a quarter of the time is theirs, and they take turns.
+ *   <li>Those that wait have a quarter of the share in any case, whatever runs at once beside them, and keep their order within a kind.
+ *   <li>Of those that wait, what decides a fight goes first. The others have a quarter of the time meanwhile, and take turns.
  *   <li>{@link #begin} is for what cannot wait. It is counted like a piece, and nothing that waited before runs within it.
  * </ul>
  */
@@ -86,8 +86,8 @@ public final class MassWork {
             Kind.CRAFT,
             Kind.LEAVING);
 
-    /** The others have one part in so many. */
-    private static final int OTHERS_PART = 4;
+    /** One part in so many: of a share for those that wait, and of their time for the others beside a fight. */
+    private static final int QUARTER = 4;
 
     /** Exits that end together: with more of them the first would wait for the last, and each list is read already. */
     public static final int MOST_TOGETHER = 32;
@@ -308,10 +308,10 @@ public final class MassWork {
         final boolean othersWait = waiting(kind) > 0;
         running = true;
         try {
-            runTimed(kind, work);
+            runTimed(work);
             // What it has asked for itself: without a crowd all of it is done when the caller goes on.
             while (!othersWait && (waiting(kind) > 0) && hasTimeFor(kind)) {
-                runTimed(kind, take(kind));
+                runTimed(take(kind));
             }
         } finally {
             running = false;
@@ -447,28 +447,22 @@ public final class MassWork {
         EACH_TAIL.add(took / 1_000);
     }
 
-    private void runTimed(Kind kind, Runnable work) {
+    private void runTimed(Runnable work) {
         if (work instanceof Piece piece) {
-            DONE[kind.ordinal()]++;
+            final int kind = piece.kind.ordinal();
+            DONE[kind]++;
             final long waited = WorldPartition.loop().gameNow() - piece.since;
-            ALL_WAITS.get(kind.ordinal()).add(waited);
-            WAITED[kind.ordinal()] = Math.max(WAITED[kind.ordinal()], waited);
+            ALL_WAITS.get(kind).add(waited);
+            WAITED[kind] = Math.max(WAITED[kind], waited);
         }
         beginInterval();
-        final Turns own = FIGHT.contains(kind) ? fight : others;
-        final boolean bothWait = (own == fight ? others : fight).isWaiting();
         final long start = nanoClock.getAsLong();
         try {
             work.run();
         } finally {
-            final long spent = nanoClock.getAsLong() - start;
-            spentNanos += spent;
-            NANOS[kind.ordinal()] += spent;
-            if (bothWait) {
-                own.nanos += spent;
-            } else {
-                fight.nanos = 0;
-                others.nanos = 0;
+            spentNanos += nanoClock.getAsLong() - start;
+            if (work instanceof Piece piece) {
+                NANOS[piece.kind.ordinal()] += nanoClock.getAsLong() - start;
             }
         }
     }
@@ -492,11 +486,22 @@ public final class MassWork {
         wakeUpDue = false;
         running = true;
         try {
-            // One at least: what runs at once beside them may take the whole share of every interval.
-            for (boolean first = true; anyWaits() && (first || hasTime()); first = false) {
-                final Piece piece = next();
+            long ofThoseWhoWaited = 0;
+            while (anyWaits() && (hasTime() || (ofThoseWhoWaited < SHARE.toNanos() / QUARTER))) {
+                final boolean bothWait = fight.isWaiting() && others.isWaiting();
+                final Turns turns = whoseTurn();
+                final Piece piece = turns.next();
                 warnOfLongWait(piece);
-                runTimed(piece.kind, piece);
+                final long before = spentNanos;
+                runTimed(piece);
+                final long spent = spentNanos - before;
+                ofThoseWhoWaited += spent;
+                if (bothWait) {
+                    turns.nanos += spent;
+                } else {
+                    fight.nanos = 0;
+                    others.nanos = 0;
+                }
             }
         } finally {
             running = false;
@@ -528,16 +533,21 @@ public final class MassWork {
 
     /** @return {@code null} when nothing waits */
     private Piece next() {
-        final boolean isTheOthersTurn =
-                !fight.isWaiting() || (others.isWaiting() && (others.nanos * (OTHERS_PART - 1) < fight.nanos));
-        return (isTheOthersTurn ? others : fight).next();
+        return whoseTurn().next();
+    }
+
+    private Turns whoseTurn() {
+        if (!fight.isWaiting()) {
+            return others;
+        }
+        return others.isWaiting() && (others.nanos * (QUARTER - 1) < fight.nanos) ? others : fight;
     }
 
     @RequiredArgsConstructor
     private final class Turns {
         private final List<Kind> kinds;
         private int turn;
-        // Spent while the other one waited: what it took in quiet times is not held against it.
+        // Spent in its turns while both of them wait. Not what ran at once: that would add up to a debt without end.
         private long nanos;
 
         // Asked before each piece, so without a stream.
