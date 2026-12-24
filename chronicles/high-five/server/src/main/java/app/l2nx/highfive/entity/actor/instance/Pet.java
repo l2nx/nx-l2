@@ -46,6 +46,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -802,7 +803,7 @@ public class Pet extends Summon {
         if (maxLoad > 0) {
             final long weightproc = ((getCurrentLoad() - getBonusWeightPenalty()) * 1000) / maxLoad;
             int newWeightPenalty;
-            if ((weightproc < 500) || getOwner().getDietMode()) {
+            if ((weightproc < 500) || GameMasterStates.isOnDiet(getOwner())) {
                 newWeightPenalty = 0;
             } else if (weightproc < 666) {
                 newWeightPenalty = 1;

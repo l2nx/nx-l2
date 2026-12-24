@@ -23,6 +23,8 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
+import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -50,11 +52,11 @@ public class AdminZoneBuild implements IAdminCommandHandler {
             sendHtml(activeChar);
             return true;
         } else if (command.startsWith("admin_zone_build_toggle")) {
-            if (activeChar.getTeleMode() == 3) {
-                activeChar.setTeleMode(0);
+            if (GameMasterStates.clickMoveOf(activeChar) == ClickMove.MARKS) {
+                GameMasterStates.setClickMove(activeChar, ClickMove.WALKS);
                 activeChar.sendMessage("Draw zone disabled. You can move.");
             } else {
-                activeChar.setTeleMode(3);
+                GameMasterStates.setClickMove(activeChar, ClickMove.MARKS);
                 activeChar.sendMessage("Draw zone active. Click on point to record.");
             }
 
@@ -101,7 +103,9 @@ public class AdminZoneBuild implements IAdminCommandHandler {
         final HtmlDialog html = new HtmlDialog();
         html.setFile(activeChar, "data/html/admin/zone_builder.htm");
         html.replace("%paths%", ZoneBuildManager.getInstance().getPathsForHtml(activeChar));
-        html.replace("%movement%", activeChar.getTeleMode() == 3 ? "Disable Draw" : "Enable Draw");
+        html.replace(
+                "%movement%",
+                GameMasterStates.clickMoveOf(activeChar) == ClickMove.MARKS ? "Disable Draw" : "Enable Draw");
         activeChar.showHtml(html);
     }
 

@@ -29,6 +29,7 @@ package app.l2nx.highfive.item;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -557,7 +558,9 @@ public class PlayerInventory extends Inventory {
     @Override
     public boolean validateWeight(long weight) {
         WorldPartition.assertOwner();
-        if (owner.isGM() && owner.getDietMode() && owner.getAccessLevel().allowTransaction()) {
+        if (owner.isGM()
+                && GameMasterStates.isOnDiet(owner)
+                && owner.getAccessLevel().allowTransaction()) {
             return true;
         }
 

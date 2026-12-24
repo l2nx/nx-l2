@@ -28,6 +28,8 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
+import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
@@ -48,8 +50,6 @@ import org.springframework.stereotype.Component;
 @Component
 class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
     private static final int MAX_MOVE_RANGE_SQ = 9_900 * 9_900;
-    private static final int TELE_MODE_ONCE = 1;
-    private static final int TELE_MODE_ZONE_BUILD = 3;
 
     private final ReportedPlaces places;
 
@@ -126,16 +126,16 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             player.setCursorKeyMovement(true);
         }
 
-        final int teleMode = player.getTeleMode();
-        if (teleMode > 0) {
-            if (teleMode == TELE_MODE_ZONE_BUILD) {
+        final ClickMove click = GameMasterStates.clickMoveOf(player);
+        if (click != ClickMove.WALKS) {
+            if (click == ClickMove.MARKS) {
                 ZoneBuildManager.getInstance().addPoint(player, new Location(targetX, targetY, targetZ));
                 player.getPort().emit(ActionCancelled.INSTANCE);
                 return;
             }
 
-            if (teleMode == TELE_MODE_ONCE) {
-                player.setTeleMode(0);
+            if (click == ClickMove.JUMPS_ONCE) {
+                GameMasterStates.setClickMove(player, ClickMove.WALKS);
             }
 
             player.getPort().emit(ActionCancelled.INSTANCE);
