@@ -116,7 +116,14 @@ public final class CrowdLeaves {
                 System.out.println("TELEPORT " + tag + " summons " + summons + " " + scene.teleports(14));
                 return;
             }
+            if ("close".equals(System.getenv("SCENE"))) {
+                System.out.println("KICK warm: " + scene.exits(30, 30));
+                System.out.println("KICK " + scene.closeAllAtOnce());
+                return;
+            }
             if ("kick".equals(System.getenv("SCENE"))) {
+                System.out.println("KICK first exit of the process: " + scene.exits(1, 1));
+                System.out.println("KICK then: " + scene.exits(30, 30));
                 System.gc();
                 System.out.println("KICK " + tag + " summons " + summons + " " + scene.throwOutInTurns());
                 return;
@@ -480,7 +487,12 @@ public final class CrowdLeaves {
         fight.act(() -> probe(late, over));
         final long begin = now;
         long start = System.nanoTime();
-        fight.act(() -> lost.forEach(player -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET)));
+        final long[] calls = new long[1];
+        fight.act(() -> {
+            final long asked = System.nanoTime();
+            lost.forEach(player -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET));
+            calls[0] = System.nanoTime() - asked;
+        });
         final long first = System.nanoTime() - start;
         long took = first;
         long longest = first;
@@ -504,8 +516,16 @@ public final class CrowdLeaves {
         }
         over[0] = true;
         settle(3);
-        return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + ", longest pass us " + longest / 1_000
+        return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + " (its calls " + calls[0] / 1_000 + ")" + ", longest pass us " + longest / 1_000
                 + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", all gone after ms " + (now - begin) + ", other timers late by ms at most " + late[0];
+    }
+
+    private String closeAllAtOnce() {
+        final List<GameClient> clients = all.stream().map(Player::getClient).toList();
+        System.gc();
+        final long start = System.nanoTime();
+        fight.act(() -> clients.forEach(client -> client.close(LeaveWorld.STATIC_PACKET)));
+        return clients.size() + " connections closed in one pass, us " + (System.nanoTime() - start) / 1_000;
     }
 
     /** As the command of a game master did. */

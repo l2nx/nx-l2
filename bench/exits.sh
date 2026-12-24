@@ -17,7 +17,7 @@ if [ $1 = units ]; then
   ./gradlew :chronicles:high-five:server:test --tests '*DisconnectionTest' --tests '*SummonArrivalTest' --tests '*MassWorkTest' --tests '*CompleteTeleport*' --tests '*PlayerTeleport*' > /tmp/t.log 2>&1; show units; exit 0
 fi
 export CROWD=2500 SENT=quiet SCENE=$1
-if [ $1 = kick ]; then export SUMMONS=$2 GC=gc; shift 2; set -- new; else export SUMMONS=true GC=$2; shift 2; fi
+if [ $1 = kick ] || [ $1 = close ]; then export SUMMONS=$2 GC=gc; shift 2; set -- new; else export SUMMONS=true GC=$2; shift 2; fi
 P=chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java
 for FORM in "$@"; do export CODE=$GC-$FORM
 git checkout -q HEAD -- $P; [ $FORM = new ] || git checkout -q 81a3d28f0b -- $P

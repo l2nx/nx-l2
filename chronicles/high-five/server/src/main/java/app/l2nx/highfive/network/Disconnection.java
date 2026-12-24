@@ -236,7 +236,7 @@ public class Disconnection {
     public static void throwOut(Player player, ServerPacket packet) {
         final GameClient client = player.getClient();
         if (client != null) {
-            client.session().hold();
+            client.session().holdForGood();
         }
         MassWork.run(Kind.PLAYER, () -> {
             if (client != null) {
