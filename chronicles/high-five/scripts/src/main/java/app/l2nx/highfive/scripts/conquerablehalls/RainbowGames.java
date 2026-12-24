@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.SkillSeen;
 import app.l2nx.highfive.script.TimerScope;
@@ -77,6 +78,7 @@ public final class RainbowGames implements HallBattle {
     private final TimerScope timers;
 
     private final List<Arena> arenas = new ArrayList<>();
+    private final List<Npc> enraged = new ArrayList<>();
     /** One for all arenas, {@code null} until the first is chosen. */
     private RainbowWord word;
 
@@ -117,6 +119,9 @@ public final class RainbowGames implements HallBattle {
             arena.chests.forEach(spawns::despawn);
         }
         arenas.clear();
+        // Nectar alone calls about sixty for each gourd.
+        new InTurns().sendAway(enraged, spawns::despawn);
+        enraged.clear();
     }
 
     /** Empty until the first is chosen. */
@@ -173,6 +178,7 @@ public final class RainbowGames implements HallBattle {
     private void enrageAYeti(Player player) {
         final Npc yeti =
                 spawns.spawn(ENRAGED_YETI, new Location(player.getX() + 10, player.getY() + 10, player.getZ()));
+        enraged.add(yeti);
         speech.shout(yeti, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
     }
 

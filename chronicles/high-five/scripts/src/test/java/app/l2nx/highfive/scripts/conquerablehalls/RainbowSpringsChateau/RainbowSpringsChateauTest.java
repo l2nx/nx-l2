@@ -72,7 +72,9 @@ class RainbowSpringsChateauTest {
     private static final int CHEST = 35_593;
     private static final int FIRST_GOURD = 35_588;
     private static final int FIRST_YETI = 35_596;
+    private static final int NECTAR = 2240;
     private static final int DRAGON_WATER = 2242;
+    private static final int ENRAGED_YETI = 35_592;
     private static final Duration LENGTH = Duration.ofHours(1);
 
     @RegisterExtension
@@ -339,6 +341,24 @@ class RainbowSpringsChateauTest {
         play.kill(leader, theirs);
 
         verify(hall).setOwner(clan(1));
+    }
+
+    /** One of ten drinks calls one. */
+    @Test
+    void siege_shouldTakeTheEnragedYetisAlong() {
+        load();
+        begin(1, 2);
+        final Skill nectar = mock(Skill.class);
+        when(nectar.getId()).thenReturn(NECTAR);
+        final Player leader = leaderOf(1);
+        for (int drink = 0; drink < 100; drink++) {
+            play.cast(leader, first(FIRST_YETI), nectar);
+        }
+        assertThat(count(ENRAGED_YETI)).isPositive();
+
+        LOOP.passAfter(LENGTH);
+
+        assertThat(field).isEmpty();
     }
 
     private static void partyOf(Player leader, List<Player> members) {
