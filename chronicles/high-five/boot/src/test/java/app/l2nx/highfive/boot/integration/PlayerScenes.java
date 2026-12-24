@@ -1981,8 +1981,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 played(fight -> {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
-                        auron.spawnMe(20, 1, 0);
+                        final Trainer auron = fight.place(
+                                "auron", new Trainer(NpcData.getInstance().getTemplate(AURON)), 20);
                         hero.setTarget(auron);
                         ActionClickHandler.getInstance()
                                 .getHandler(InstanceType.Npc)
@@ -2535,8 +2535,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
                     final SkillLearning learning = SkillLearning.getInstance();
-                    final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
-                    auron.spawnMe(hero.getX() + 20, hero.getY(), hero.getZ());
+                    final Trainer auron = fight.place(
+                            "auron", new Trainer(NpcData.getInstance().getTemplate(AURON)), 20);
 
                     Folk.showSkillList(hero, auron, PlayerClass.WARRIOR);
                     assertThat(learning.trainerOf(hero, SkillTreeKind.CLASS)).isSameAs(auron);
