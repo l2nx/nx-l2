@@ -49,6 +49,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
@@ -177,6 +178,7 @@ class ClanTest {
         when(player.isOnline()).thenReturn(true);
         when(player.getClan()).thenReturn(clan);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        when(player.changedState(any())).thenReturn(new ChangedState());
         when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(player.getRace()).thenReturn(Race.HUMAN);
         when(player.getAppearance()).thenReturn(mock(PlayerAppearance.class));

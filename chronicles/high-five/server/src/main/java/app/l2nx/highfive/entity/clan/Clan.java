@@ -65,6 +65,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.model.ClanNotice;
@@ -569,6 +570,7 @@ public class Clan {
         player.checkItemRestriction();
         player.broadcastUserInfo();
         SiegeSides.clanChanged(player);
+        RelationUpdates.changedBothWays(player);
     }
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */
