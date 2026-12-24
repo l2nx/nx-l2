@@ -13,6 +13,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.manor.view.ManorCastlesListed;
+import app.l2nx.highfive.manor.view.ManorCastlesListed.Row;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,12 +34,15 @@ class ListManorCastlesHandlerTest {
             new ListManorCastlesHandler().handle(player, new ListManorCastles());
         }
 
-        verify(port).emit(new ManorCastlesListed(List.of(1, 2, 3)));
+        verify(port)
+                .emit(new ManorCastlesListed(
+                        List.of(new Row(1, "Castle 1"), new Row(2, "Castle 2"), new Row(3, "Castle 3"))));
     }
 
     private static Castle castle(int id) {
         final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(id);
+        when(castle.getName()).thenReturn("Castle " + id);
         return castle;
     }
 }

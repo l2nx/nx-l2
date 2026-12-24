@@ -12,8 +12,10 @@ import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.view.DepositShown;
+import app.l2nx.highfive.warehouse.view.WarehouseInspected;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.wire.SGmViewWarehouseWithdrawList;
 import app.l2nx.protocol.game.p557.wire.SPackageSendableList;
 import app.l2nx.protocol.game.p557.wire.SPackageToList;
 import app.l2nx.protocol.game.p557.wire.SWarehouseDepositList;
@@ -34,6 +36,11 @@ final class WarehouseMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                                WarehouseInspected.class,
+                                event -> new SGmViewWarehouseWithdrawList(
+                                        event.ownerName(), event.adena(), items(event.items())))
+                        .sizeHint(LIST_SIZE_HINT),
                 shared(DepositShown.class, this::deposit).sizeHint(LIST_SIZE_HINT),
                 shared(WithdrawalShown.class, this::withdrawal).sizeHint(LIST_SIZE_HINT),
                 shared(FreightReceiversShown.class, WarehouseMappers::receivers),

@@ -16,9 +16,14 @@ import java.util.List;
 /** What a client of this protocol gets for an event. */
 public final class P557Frames {
     private static final P557Mappers MAPPERS = new P557Mappers(
-            List.of(),
+            List.of(new ManorCastlesListedMapper(), new StartingClassesShownMapper()),
             List.of(
+                    new AdminMappers(),
                     new CharacterMappers(),
+                    new FriendMappers(),
+                    new HennaMappers(),
+                    new InventoryMappers(Weapons.ONE, new P557Items(Weapons.ONE)),
+                    new WarehouseMappers(new P557Items(Weapons.ONE)),
                     new DuelMappers(),
                     new HtmlMappers(),
                     new MessageMappers(mock(MessageShownMapper.class)),

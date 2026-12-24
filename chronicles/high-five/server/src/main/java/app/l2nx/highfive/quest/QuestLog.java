@@ -57,6 +57,11 @@ public class QuestLog implements PlayerLifecycle {
     }
 
     public static void show(Player player) {
+        player.tell(new QuestLogShown(entriesOf(player)));
+    }
+
+    /** What the quest window of the client lists. */
+    public static List<QuestLogShown.Entry> entriesOf(Player player) {
         final List<QuestLogShown.Entry> quests = new ArrayList<>();
         for (QuestState state : QuestStates.KEY.require(player).getByQuest().values()) {
             final Quest quest = state.isStarted() ? state.getQuest() : null;
@@ -68,7 +73,7 @@ public class QuestLog implements PlayerLifecycle {
                         .build());
             }
         }
-        player.tell(new QuestLogShown(quests));
+        return quests;
     }
 
     /** A quest the player never started is left alone; for one that is completed the log is told again. */

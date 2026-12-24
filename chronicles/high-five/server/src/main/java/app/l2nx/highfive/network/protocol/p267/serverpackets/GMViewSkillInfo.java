@@ -22,35 +22,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.SkillsInspected;
+import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
 
 public class GMViewSkillInfo extends ServerPacket {
-    private final Player player;
-    private final Collection<Skill> skills;
+    private final SkillsInspected event;
 
-    public GMViewSkillInfo(Player player) {
-        this.player = player;
-        skills = this.player.getAllSkills();
+    public GMViewSkillInfo(SkillsInspected event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_VIEW_SKILL_INFO.writeId(this, buffer);
-        buffer.writeString(player.getName());
-        buffer.writeInt(skills.size());
-        final boolean isDisabled =
-                (player.getClan() != null) ? (player.getClan().getReputationScore() < 0) : false;
-        for (Skill skill : skills) {
-            buffer.writeInt(skill.isPassive());
-            buffer.writeInt(skill.getDisplayLevel());
-            buffer.writeInt(skill.getDisplayId());
-            buffer.writeByte(isDisabled && skill.isClanSkill());
-            buffer.writeByte(SkillData.getInstance().isEnchantable(skill.getDisplayId()));
+        buffer.writeString(event.playerName());
+        buffer.writeInt(event.skills().size());
+        for (ShownSkill skill : event.skills()) {
+            buffer.writeInt(skill.passive());
+            buffer.writeInt(skill.level());
+            buffer.writeInt(skill.id());
+            buffer.writeByte(skill.disabled());
+            buffer.writeByte(skill.enchantable());
         }
     }
 }
