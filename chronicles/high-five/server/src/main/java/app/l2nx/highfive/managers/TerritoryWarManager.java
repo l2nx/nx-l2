@@ -60,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -94,6 +95,11 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class TerritoryWarManager implements Siegable {
+    // The types of the NPCs in Territories.xml.
+    private static final int OF_THE_TOWN = 0;
+    private static final int OF_THE_FORT = 1;
+    private static final int OF_THE_CASTLE = 2;
+
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static TerritoryWarManager instance;
 
@@ -338,7 +344,7 @@ public class TerritoryWarManager implements Siegable {
     public void territoryCatapultDestroyed(int castleId) {
         WorldPartition.assertOwner();
         if (territoryList.get(castleId) != null) {
-            territoryList.get(castleId).changeNPCsSpawn(2, false);
+            territoryList.get(castleId).sendNpcsAway(OF_THE_CASTLE);
         }
 
         for (Door door : CastleManager.getInstance().getCastleById(castleId).getDoors()) {
@@ -638,10 +644,9 @@ public class TerritoryWarManager implements Siegable {
             for (TerritorySpawn spawn : template.spawns()) {
                 final Location loc = spawn.spawnPoint().toLocation();
                 switch (spawn.type()) {
-                    case 0: // town npcs
-                    case 1: // fortress npcs
-                    case 2: // castle npcs
-                    {
+                    case OF_THE_TOWN:
+                    case OF_THE_FORT:
+                    case OF_THE_CASTLE: {
                         territory
                                 .getSpawnList()
                                 .add(new TerritoryNPCSpawn(castleId, loc, spawn.npcId(), spawn.type(), null));
@@ -676,7 +681,7 @@ public class TerritoryWarManager implements Siegable {
                         .getClan(CastleManager.getInstance()
                                 .getCastleById(castleId)
                                 .getOwnerId()));
-                t.changeNPCsSpawn(0, true);
+                t.npcsOf(OF_THE_TOWN).forEach(t::bring);
             }
 
             // A territory without a stored state still holds its own ward.
@@ -753,7 +758,7 @@ public class TerritoryWarManager implements Siegable {
             final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
 
             if (castle != null) {
-                t.changeNPCsSpawn(2, true);
+                t.bringNpcs(OF_THE_CASTLE);
                 castle.spawnDoor();
                 castle.getZone().setSiegeInstance(this);
                 castle.getZone().setActive(true);
@@ -763,7 +768,7 @@ public class TerritoryWarManager implements Siegable {
             }
 
             if (fort != null) {
-                t.changeNPCsSpawn(1, true);
+                t.bringNpcs(OF_THE_FORT);
                 fort.resetDoors();
                 fort.getZone().setSiegeInstance(this);
                 fort.getZone().setActive(true);
@@ -849,7 +854,7 @@ public class TerritoryWarManager implements Siegable {
                 final Fort fort = FortManager.getInstance().getFortById(t.getFortId());
                 if (castle != null) {
                     castle.spawnDoor();
-                    t.changeNPCsSpawn(2, false);
+                    t.sendNpcsAway(OF_THE_CASTLE);
                     castle.getZone().setActive(false);
                     castle.getZone().updateZoneStatusForCharactersInside();
                     castle.getZone().setSiegeInstance(null);
@@ -858,7 +863,7 @@ public class TerritoryWarManager implements Siegable {
                 }
 
                 if (fort != null) {
-                    t.changeNPCsSpawn(1, false);
+                    t.sendNpcsAway(OF_THE_FORT);
                     fort.getZone().setActive(false);
                     fort.getZone().updateZoneStatusForCharactersInside();
                     fort.getZone().setSiegeInstance(null);
@@ -1181,6 +1186,9 @@ public class TerritoryWarManager implements Siegable {
 
         private final List<TerritoryNPCSpawn> spawnList = new ArrayList<>();
 
+        // Apart: the castle may lose its own while those of the fort still come.
+        private final Map<Integer, InTurns> turns = Map.of(OF_THE_FORT, new InTurns(), OF_THE_CASTLE, new InTurns());
+
         private final TerritoryNPCSpawn[] ownedWard;
 
         private boolean inProgress = false;
@@ -1274,28 +1282,22 @@ public class TerritoryWarManager implements Siegable {
             return null;
         }
 
-        protected void changeNPCsSpawn(int type, boolean isSpawn) {
-            if ((type < 0) || (type > 3)) {
-                log.warn("Wrong type({}) for NPCs spawn change!", type);
-                return;
-            }
+        void bringNpcs(int type) {
+            WorldPartition.assertOwner();
+            turns.get(type).bring(npcsOf(type), this::bring);
+        }
 
-            for (TerritoryNPCSpawn twSpawn : spawnList) {
-                if (twSpawn.getType() != type) {
-                    continue;
-                }
+        void sendNpcsAway(int type) {
+            WorldPartition.assertOwner();
+            turns.get(type).sendAway(npcsOf(type), npc -> npc.setNPC(null));
+        }
 
-                if (isSpawn) {
-                    twSpawn.setNPC(spawnNPC(twSpawn.getId(), twSpawn.getLocation()));
-                } else {
-                    final Npc npc = twSpawn.getNpc();
-                    if ((npc != null) && !npc.isDead()) {
-                        npc.deleteMe();
-                    }
+        private List<TerritoryNPCSpawn> npcsOf(int type) {
+            return spawnList.stream().filter(npc -> npc.getType() == type).toList();
+        }
 
-                    twSpawn.setNPC(null);
-                }
-            }
+        private void bring(TerritoryNPCSpawn npc) {
+            npc.setNPC(spawnNPC(npc.getId(), npc.getLocation()));
         }
 
         protected void removeWard(int wardId) {

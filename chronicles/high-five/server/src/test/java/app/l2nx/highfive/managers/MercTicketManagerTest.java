@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,12 +22,14 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -37,12 +40,14 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class MercTicketManagerTest {
     private static final int GLUDIO = 1;
+    private static final int FIRST_TICKET_OF_GLUDIO = 3_960;
     private static final int X = 1_000;
     private static final int Y = 2_000;
     private static final int Z = -100;
@@ -161,6 +166,29 @@ class MercTicketManagerTest {
 
     @Nested
     class DeleteTickets {
+        /** Its mercenary fights already: who picks it up now would have both. */
+        @Test
+        void deleteTickets_shouldSpendTheTicketsAtOnce_whenTheirTurnToGoComesLater() {
+            final GroundItem ticket = mock(GroundItem.class);
+            when(ticket.getId()).thenReturn(FIRST_TICKET_OF_GLUDIO);
+
+            try (BusyMassWork work = new BusyMassWork()) {
+                final List<Boolean> spent = WorldLoopExtension.callInPass(() -> {
+                    final MercTicketManager manager = manager();
+                    ((Set<GroundItem>) ReflectionTestUtils.getField(manager, "droppedTickets")).add(ticket);
+                    final boolean before = manager.isSpent(ticket);
+                    manager.deleteTickets(GLUDIO);
+                    return List.of(before, manager.isSpent(ticket));
+                });
+                assertThat(spent).containsExactly(false, true);
+                verify(ticket, never()).decayMe();
+
+                work.end();
+            }
+
+            verify(ticket).decayMe();
+        }
+
         private final List<GroundItem> lying = new ArrayList<>();
 
         private GroundItem lying(Item ticket, int x) {

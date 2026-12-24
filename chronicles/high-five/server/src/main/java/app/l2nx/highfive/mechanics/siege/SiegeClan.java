@@ -23,8 +23,8 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -34,6 +34,7 @@ import java.util.Set;
 public class SiegeClan {
     private final int clanId;
     private final Set<Npc> flag = new LinkedHashSet<>();
+    private final InTurns turnsOfFlags = new InTurns();
     private SiegeClanType type;
 
     public SiegeClan(int clanId, SiegeClanType type) {
@@ -86,11 +87,7 @@ public class SiegeClan {
 
     public void removeFlags() {
         WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Npc> planted = ScratchBuffers.snapshot(flag)) {
-            flag.clear();
-            for (Npc npc : planted) {
-                npc.decayMe();
-            }
-        }
+        turnsOfFlags.sendAway(flag, Npc::decayMe);
+        flag.clear();
     }
 }

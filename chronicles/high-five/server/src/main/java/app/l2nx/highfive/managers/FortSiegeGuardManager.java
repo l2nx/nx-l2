@@ -31,7 +31,7 @@ import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.SiegeGuards;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 public class FortSiegeGuardManager {
 
     private final Fort fort;
-    private final SiegeGuards guards = new SiegeGuards();
+    private final InTurns turns = new InTurns();
 
     // Published whole by a load, so the spawn and unspawn walks run over a list nothing changes.
     private List<Spawn> siegeGuardSpawn = List.of();
@@ -53,7 +53,7 @@ public class FortSiegeGuardManager {
 
     public void spawnSiegeGuard() {
         WorldPartition.assertOwner();
-        guards.bring(siegeGuardSpawn, spawn -> {
+        turns.bring(siegeGuardSpawn, spawn -> {
             spawn.doSpawn(false);
             if (spawn.getRespawnDelay() == 0) {
                 spawn.stopRespawn();
@@ -65,7 +65,7 @@ public class FortSiegeGuardManager {
 
     public void unspawnSiegeGuard() {
         WorldPartition.assertOwner();
-        guards.sendAway(siegeGuardSpawn, guard -> guard.doDie(guard));
+        turns.sendAwaySpawned(siegeGuardSpawn, guard -> guard.doDie(guard));
     }
 
     void loadSiegeGuard() {
