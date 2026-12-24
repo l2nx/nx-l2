@@ -323,6 +323,12 @@ since a read-only table needs none; managers as slice services in the same step,
   it is a bug, to be fixed in the hot code; giving work back to shared pools is no fix. It is logged with its phases,
   its CPU time (much less than its length means that the thread stood still) and its slowest task by class, never by
   content, which may be the text of a player. No meter per class of task: thousands of lambdas would each be a series.
+  - **The rule ends when a stopping server takes no more input.** The world stands still on purpose from then on, and one
+    snapshot of everybody is truer than one in pieces between which the world lives on. Until then, the whole countdown
+    of a stop included, the rule holds.
+  - The snapshot of 1,000 players took one pass of 152 ms, by calculation about 1.5 s for 10,000. They are still
+    connected then and are sent off 2 to 3 s after the signal. A client bears that silence: one who stands alone hears
+    from the server every 30 s only (`ping-interval`).
 - **What thousands do or suffer at once goes through `MassWork`:** characters built after a restart, arrivals, logouts,
   a castle that is emptied, the guards of a siege, changed PvP flags, day and night, a skill that hits more than 20, the
   items of an event.
