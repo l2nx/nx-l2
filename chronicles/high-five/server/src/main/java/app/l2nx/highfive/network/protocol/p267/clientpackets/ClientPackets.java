@@ -58,7 +58,6 @@ public enum ClientPackets {
     REQUEST_RECIPE_SHOP_MANAGE_LIST(0xB9, null),
     REQUEST_RECIPE_SHOP_MANAGE_CANCEL(0xBD, null),
     REQUEST_EVALUATE(0xC2, null),
-    REQUEST_SSQ_STATUS(0xC8, RequestSSQStatus::new),
     GAME_GUARD_REPLY(0xCB, GameGuardReply::new),
     REQUEST_BUY_PROCURE(0xCF, null);
 
