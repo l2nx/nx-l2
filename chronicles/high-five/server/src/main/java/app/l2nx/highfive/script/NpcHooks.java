@@ -34,15 +34,11 @@ public final class NpcHooks {
 
     /** The player clicks the NPC: the script answers instead of the NPC's own page. */
     public NpcHooks firstTalk(Consumer<Talk> handler) {
-        return listen(
-                "first talk",
-                EventType.ON_NPC_FIRST_TALK,
-                OnNpcFirstTalk::npc,
-                (OnNpcFirstTalk talk) -> {
-                    handler.accept(on.talkOf(talk.player(), talk.npc()));
-                    // The click is answered: until then the client waits, whatever page it shows.
-                    talk.player().tell(ActionCancelled.INSTANCE);
-                });
+        return listen("first talk", EventType.ON_NPC_FIRST_TALK, OnNpcFirstTalk::npc, (OnNpcFirstTalk talk) -> {
+            handler.accept(on.talkOf(talk.player(), talk.npc()));
+            // The click is answered: until then the client waits, whatever page it shows.
+            talk.player().tell(ActionCancelled.INSTANCE);
+        });
     }
 
     public NpcHooks firstTalk(String page) {
@@ -186,6 +182,7 @@ public final class NpcHooks {
                         .caster(cast.getCaster())
                         .skill(cast.getSkill())
                         .targets(cast.getTargets())
+                        .bySummon(cast.isSummon())
                         .build()));
     }
 
