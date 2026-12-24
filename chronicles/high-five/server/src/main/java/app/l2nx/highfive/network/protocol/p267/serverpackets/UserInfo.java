@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.matching.MatchingRooms;
@@ -245,7 +246,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.getAgathionId());
 
         // T2 Starts
-        buffer.writeInt(player.getFame());
+        buffer.writeInt(Fame.of(player));
         buffer.writeInt(player.isMinimapAllowed()); // Minimap on Hellbound
         buffer.writeInt(Vitality.pointsOf(player));
         buffer.writeInt(player.getAbnormalVisualEffectSpecial());
