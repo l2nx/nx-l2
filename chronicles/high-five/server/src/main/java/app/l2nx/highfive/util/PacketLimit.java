@@ -42,7 +42,7 @@ public enum PacketLimit {
     CLAN_ACTION(2, 1, 1),
     /** Stored, and every member of the clan or the alliance shows it to everybody around. */
     CREST(3, 1, 10),
-    /** The client gets everything around it once more; two at once are more than a connection may owe. */
+    /** The client gets everything around it once more, in turns. */
     SURROUNDINGS(1, 1, 3),
     /** The whole inventory, each time its window opens. */
     INVENTORY(10, 4, 1),

@@ -588,23 +588,31 @@ public class World {
         if (!viewer.isSpawned()) {
             return;
         }
-        final List<Unseen> unseen = new ArrayList<>();
+        final List<WorldObject> unseen = new ArrayList<>();
         forEachVisibleObject(viewer, WorldObject.class, object -> {
             if (ClientView.comesInTurn(object)
                     && !viewer.clientView().contains(object)
                     && viewer.clientView().mayShow(object)) {
-                unseen.add(new Unseen(
-                        object, viewer.clientView().isClose(object) ? 0 : viewer.calculateDistance3D(object)));
+                unseen.add(object);
             }
         });
-        unseen.sort(Comparator.comparing((Unseen next) -> !(next.object() instanceof Playable))
-                .thenComparingDouble(Unseen::distance));
-        for (int i = Math.min(most, unseen.size()) - 1; i >= 0; i--) {
-            into.add(unseen.get(i).object());
-        }
+        nearestLast(viewer, unseen);
+        into.addAll(unseen.subList(Math.max(0, unseen.size() - most), unseen.size()));
     }
 
-    private record Unseen(WorldObject object, double distance) {}
+    /** In the order of their turns, the first one last: its own and its party, the other characters, the things on the ground. */
+    static void nearestLast(Player viewer, List<WorldObject> objects) {
+        final List<Turn> turns = new ArrayList<>(objects.size());
+        for (WorldObject object : objects) {
+            turns.add(new Turn(object, viewer.clientView().isClose(object) ? 0 : viewer.calculateDistance3D(object)));
+        }
+        turns.sort(Comparator.comparing((Turn turn) -> turn.object() instanceof Playable)
+                .thenComparing(Comparator.comparingDouble(Turn::distance).reversed()));
+        objects.clear();
+        turns.forEach(turn -> objects.add(turn.object()));
+    }
+
+    private record Turn(WorldObject object, double distance) {}
 
     private static void hide(WorldObject object, WorldObject wo) {
         if (object instanceof Player player) {

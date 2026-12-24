@@ -69,6 +69,8 @@ public final class ClientView {
     private int cameFrom;
     // Of the last search, the nearest last.
     private final List<WorldObject> next = new ArrayList<>();
+    // In view, and still to be sent once more, the nearest last.
+    private final List<WorldObject> again = new ArrayList<>();
     // Of a view that is closed: whose viewers its player still stands among. Null for any other.
     private List<WorldObject> toLeave;
     private final List<Runnable> whenLeft = new ArrayList<>();
@@ -190,6 +192,7 @@ public final class ClientView {
             return taken;
         }
         takeFound(most, taken);
+        takeAgain(most, taken);
         if (taken.size() < most) {
             // Once in a turn, whatever becomes of those it finds. Who has no client is shown nobody.
             World.findUnseen(viewer, NEAREST, next);
@@ -235,18 +238,34 @@ public final class ClientView {
         return List.copyOf(objects);
     }
 
+    /**
+     * Everything the client has already, once more: what may be there by the thousand in turns as for somebody who arrives, the nearest
+     * in this pass. All of it stays in view meanwhile.
+     */
     public void resend() {
         WorldPartition.assertOwner();
+        again.clear();
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 final WorldObject object = shown.get(i);
-                if (object instanceof GroundItem) {
-                    // As for somebody who arrives.
-                    forget(object);
-                    waitForTurn();
+                if (comesInTurn(object)) {
+                    again.add(object);
                 } else if (objects.contains(object) && mayShow(object)) {
                     send(object, List.of(viewer));
                 }
+            }
+        }
+        if (!again.isEmpty()) {
+            World.nearestLast(viewer, again);
+            waitForTurn();
+        }
+    }
+
+    private void takeAgain(int most, List<WorldObject> taken) {
+        while (!again.isEmpty() && taken.size() < most) {
+            final WorldObject object = again.removeLast();
+            if (objects.contains(object) && mayShow(object)) {
+                taken.add(object);
             }
         }
     }
@@ -345,6 +364,7 @@ public final class ClientView {
             return;
         }
         next.clear();
+        again.clear();
         waiting = false;
         toLeave = new ArrayList<>(objects);
         objects.clear();

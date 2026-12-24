@@ -27,6 +27,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -36,6 +37,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
@@ -95,6 +97,7 @@ class CrowdViewsTest {
     private record Look(Player viewer, Player shown) {}
 
     private final List<Player> players = new ArrayList<>();
+    private final List<GroundItem> laid = new ArrayList<>();
     private final Map<Player, Long> unsent = new IdentityHashMap<>();
     private final Map<Look, Integer> looks = new HashMap<>();
     private final Map<Look, Integer> despawns = new HashMap<>();
@@ -131,7 +134,15 @@ class CrowdViewsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(() -> players.forEach(this::leave));
+        WorldLoopExtension.runInPass(() -> {
+            players.forEach(this::leave);
+            laid.stream().filter(GroundItem::isSpawned).forEach(thing -> {
+                thing.setSpawned(false);
+                World.removeVisibleObject(thing, thing.getWorldRegion());
+                World.removeObject(thing);
+                LiveItems.remove(thing.item());
+            });
+        });
         statics.forEach(MockedStatic::close);
         if (connections != null) {
             connections.close();
@@ -339,7 +350,7 @@ class CrowdViewsTest {
             manager.when(MercTicketManager::getInstance).thenReturn(tickets);
             WorldLoopExtension.runInPass(() -> {
                 enter(newcomer);
-                farthest.pickUp(newcomer);
+                farthest.pickUp(mock(Creature.class));
             });
             passIntervals(20);
         }
@@ -364,16 +375,47 @@ class CrowdViewsTest {
         assertThat(order.get(newcomer)).contains(handle);
     }
 
+    /** The client asks for it with all it has on the screen: nothing vanishes there meanwhile, and the nearest come at once. */
+    @Test
+    void resend_shouldShowEverythingOnceMore_inTurns_andKeepItInView() {
+        final List<Player> crowd = crowd(150);
+        final Player viewer = crowd.getFirst();
+        WorldLoopExtension.runInPass(() -> things(50));
+        passIntervals(20);
+        order.clear();
+
+        WorldLoopExtension.runInPass(() -> {
+            final int before = viewer.clientView().objects().size();
+            viewer.clientView().resend();
+            assertThat(viewer.clientView().objects()).hasSize(before);
+        });
+        final List<Integer> atOnce = List.copyOf(order.get(viewer));
+        passIntervals(20);
+
+        assertThat(atOnce)
+                .hasSize(ClientView.MOST_AT_ONCE)
+                .isEqualTo(WorldLoopExtension.callInPass(() -> crowd.stream()
+                        .skip(1)
+                        .limit(ClientView.MOST_AT_ONCE)
+                        .map(Player::getObjectId)
+                        .toList()));
+        assertThat(order.get(viewer)).hasSize(149 + 50).doesNotHaveDuplicates();
+        assertThat(despawns).isEmpty();
+        assertThat(WorldLoopExtension.callInPass(() -> viewer.clientView().isWaiting()))
+                .isFalse();
+    }
+
     /** The first one lies nearest to the players. */
-    private static List<GroundItem> things(int count) {
+    private List<GroundItem> things(int count) {
         return IntStream.range(0, count)
                 .mapToObj(number -> thing(number, 100 + 3 * number))
                 .toList();
     }
 
-    private static GroundItem thing(int number, int distance) {
+    private GroundItem thing(int number, int distance) {
         final EtcItem template = new EtcItem(new StatSet(Map.of("item_id", 20_000_092, "name", "x")));
-        return GroundItem.lay(new Item(268_600_000 + number, template), null, X, distance, 0);
+        laid.add(GroundItem.lay(new Item(268_600_000 + number, template), null, X, distance, 0));
+        return laid.getLast();
     }
 
     @Test
