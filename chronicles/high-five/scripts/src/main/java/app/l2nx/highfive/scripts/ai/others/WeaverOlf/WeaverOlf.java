@@ -68,8 +68,6 @@ public final class WeaverOlf implements Script {
     private static final int HIGH_GRADE_UP_TO = 10;
     private static final int MID_GRADE_UP_TO = 40;
     private static final int LOW_GRADE_UP_TO = 100;
-    /** Who holds exactly the price is refused: one adena more than it is asked for. */
-    private static final int ADENA_TO_SPARE = 1;
 
     private final Items items;
     private final Speech speech;
@@ -98,12 +96,11 @@ public final class WeaverOlf implements Script {
             click.open(click.npc().getId() + "-no.htm");
             return;
         }
-        if (player.getAdena() < unseal.price() + ADENA_TO_SPARE) {
+        if (!items.take(player, Inventory.ADENA_ID, unseal.price())) {
             click.open(click.npc().getId() + "-low.htm");
             return;
         }
 
-        items.take(player, Inventory.ADENA_ID, unseal.price());
         items.take(player, unseal.sealed(), 1);
         final int drawn = ClockBridge.random().nextInt(ROLL);
         if (drawn <= TOP_GRADE_UP_TO) {
