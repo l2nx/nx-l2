@@ -1899,6 +1899,135 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Seer Ugoros receives one guest at a time, who has a pass for him. */
+    @Nested
+    @Order(3)
+    class GuestsOfUgoros {
+        private static final int UGOROS = 18_863;
+        private static final int BATRACOS = 32_740;
+        private static final int ABYSS_WEED = 18_867;
+        private static final int PASS = 15_496;
+        private static final int HIGH_GRADE_SCALE = 15_497;
+        private static final int MIDDLE_GRADE_SCALE = 15_498;
+        private static final String QUEST = "Q00288_HandleWithCare";
+        private static final Location HIS_ROOM = new Location(96_804, 85_604, -3_720);
+        private static final Location AT_THE_DOOR = new Location(94_763, 83_562, -3_425);
+
+        /** He eats the weed when nobody keeps him from it, and then his scales are worth less. */
+        @ParameterizedTest(name = "the guest strikes the weed: {0}")
+        @ValueSource(booleans = {true, false})
+        void guest_shouldBringBackAScale_andTheNextOneFindHimAgain(boolean strikesTheWeed) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    // His timers of before run on the loop of the server, which waits, and keep new ones from starting.
+                    final Quest script = ScriptManager.getInstance().getScript("SeerUgoros");
+                    script.cancelQuestTimers("ugoros_respawn");
+                    script.cancelQuestTimers("ugoros_shout");
+                    script.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
+                    for (String name : List.of("hero", "next")) {
+                        final Player guest = fight.player(name, PlayerClass.WARLORD, 82, 0);
+                        guest.setInvul(true);
+                        bring(guest, AT_THE_DOOR);
+                        final QuestState quest =
+                                ScriptManager.getInstance().getScript(QUEST).newQuestState(guest);
+                        quest.setState(State.STARTED);
+                        quest.setCond(1);
+                    }
+                    ask(hero(fight), "teleportInside");
+                });
+                try {
+                    fight.require("without a pass nobody gets in", () -> !isInHisRoom(hero(fight)));
+                    fight.act(() -> {
+                        fight.give(hero(fight), PASS, 1);
+                        assertThat(ask(hero(fight), "teleportInside"))
+                                .as("what Batracos answers")
+                                .isNull();
+                    });
+                    fight.require("with one he does", () -> isInHisRoom(hero(fight)));
+                    fight.require("and the pass is gone", () -> count(hero(fight), PASS) == 0);
+                    fight.act(() -> {
+                        fight.give(next(fight), PASS, 1);
+                        ask(next(fight), "teleportInside");
+                    });
+                    fight.require("the next one waits", () -> !isInHisRoom(next(fight)));
+                    fight.require("and keeps the pass", () -> count(next(fight), PASS) == 1);
+
+                    fight.act(() -> seer().reduceCurrentHp(seer().getMaxHp() / 2.0, hero(fight), null));
+                    final double[] health = new double[1];
+                    fight.act(() -> health[0] = seer().getCurrentHp());
+                    final boolean[] gone = new boolean[1];
+                    for (int step = 0; (step < 60) && !gone[0]; step++) {
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> gone[0] = hasGoneForTheWeed());
+                    }
+                    fight.require("he goes for the abyss weed", this::hasGoneForTheWeed);
+                    if (strikesTheWeed) {
+                        fight.act(() -> ((Creature) seer().getTarget()).reduceCurrentHp(1, hero(fight), null));
+                        fight.play(Duration.ofSeconds(8));
+                    } else {
+                        fight.act(() -> ((Creature) seer().getTarget()).doDie(seer()));
+                        fight.play(Duration.ofSeconds(4));
+                        fight.require("it makes him stronger", () -> seer().getCurrentHp() > health[0]);
+                    }
+                    fight.act(() -> seer().doDie(hero(fight)));
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require(
+                            "the scale tells whether he has eaten",
+                            () -> (count(hero(fight), HIGH_GRADE_SCALE) == (strikesTheWeed ? 1 : 0))
+                                    && (count(hero(fight), MIDDLE_GRADE_SCALE) == (strikesTheWeed ? 0 : 1)));
+
+                    fight.play(Duration.ofSeconds(50));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require("the guest is shown out", () -> hero(fight).isInsideRadius2D(AT_THE_DOOR, 300));
+                    fight.play(Duration.ofSeconds(12));
+                    fight.require("he is there again", () -> seer() != null);
+                    fight.act(() -> ask(next(fight), "teleportInside"));
+                    fight.require("for the next one", () -> isInHisRoom(next(fight)));
+                    fight.act(() -> ask(next(fight), "teleport_back"));
+                    fight.require("who may go at once", () -> next(fight).isInsideRadius2D(AT_THE_DOOR, 300));
+                    fight.play(Duration.ofSeconds(4));
+                } finally {
+                    fight.act(() -> List.of(hero(fight), next(fight)).forEach(HighFiveApplicationTest::forget));
+                }
+            }));
+        }
+
+        private static void bring(Player player, Location place) {
+            player.teleToLocation(place, 0, 0);
+            player.onTeleported();
+        }
+
+        /** @return the page, {@code null} when he lets the player in */
+        private static String ask(Player player, String event) {
+            final String page =
+                    ScriptManager.getInstance().getScript("SeerUgoros").onEvent(event, World.getNpc(BATRACOS), player);
+            player.onTeleported();
+            return page;
+        }
+
+        private static Player next(RecordedFight fight) {
+            return fight.creature("next");
+        }
+
+        /** {@code null} while he is dead. */
+        private static Npc seer() {
+            final Npc seer = World.getNpc(UGOROS);
+            return (seer == null) || seer.isDead() ? null : seer;
+        }
+
+        private boolean hasGoneForTheWeed() {
+            return (seer().getTarget() instanceof Npc weed) && (weed.getId() == ABYSS_WEED);
+        }
+
+        private static boolean isInHisRoom(Player player) {
+            return player.isInsideRadius2D(HIS_ROOM, 1_500);
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+    }
+
     /** The Crystal Caverns by the way of the Emerald Square, from the Oracle Guide to Darnel and Baylor and back to it. */
     @Nested
     @Order(3)
