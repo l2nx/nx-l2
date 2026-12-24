@@ -44,7 +44,7 @@ class WorldMailItems implements MailItems {
     private final IdentityRegistry registry;
     private final ItemReservations reservations;
 
-    /** A pending item is listed: it is mailable, only busy now, and reserving it answers so. */
+    /** Without the pending ones. Who names one all the same is answered by {@link #reserve}. */
     @Override
     public List<Integer> mailable(int characterHandle) {
         final Player player = character(characterHandle);

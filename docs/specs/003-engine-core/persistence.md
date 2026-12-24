@@ -95,7 +95,8 @@ A transfer that writes rows no memory holds, or that delivers after a committed 
 - **A change of two characters that moves no value** (the end of a friendship) takes the same hold without a value
   transaction. A row of a held character never goes into a linked save: the group would wait for the hold that only its
   own commit ends.
-- **Pending marks are checked in the mutating operations of the containers,** so scripts are covered too.
+- **A pending item does not exist for gameplay:** every read of a container leaves it out, so scripts are covered too.
+  Only the reads named `...IncludingPending` see it.
 - **A stack the target does not have yet is reserved as well,** so that one created meanwhile merges into the committed
   row. An item not stored yet travels with its whole row.
 

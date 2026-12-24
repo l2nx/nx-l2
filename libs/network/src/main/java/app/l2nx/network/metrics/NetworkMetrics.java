@@ -60,7 +60,7 @@ public final class NetworkMetrics {
     public NetworkMetrics(MeterRegistry registry) {
         this.registry = registry;
         Gauge.builder("l2nx.network.connections", connections, AtomicInteger::get)
-                .description("Open client and GS-link connections")
+                .description("Open client connections")
                 .register(registry);
         for (Direction direction : Direction.values()) {
             bytes.put(

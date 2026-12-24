@@ -49,7 +49,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class ItemRepository implements PartWriter<ItemEntity> {
-    // NULLS FIRST: the pet inventory has no slot, and MySQL sorted its 0 before the equipped slots.
+    // An item in the bag of a pet has no slot, and those come before the equipped ones.
     private static final String SELECT_ITEMS = """
         SELECT id, owner_id, mail_id, item_template_id, count, location, location_slot, enchant_level,
                custom_type1, custom_type2, mana_left, expires_at, version
