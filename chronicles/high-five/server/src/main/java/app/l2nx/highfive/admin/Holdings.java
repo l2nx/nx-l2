@@ -11,6 +11,8 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.vitality.Recommendations;
+import app.l2nx.highfive.vitality.Vitality;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,6 +37,10 @@ final class Holdings {
         values.put("PC cafe points", player.getPcCafePoints());
         values.put("fame", player.getFame());
         values.put("karma", player.getKarma());
+        values.put("PK kills", player.getPkKills());
+        values.put("PvP kills", player.getPvpKills());
+        values.put("recommendations", Recommendations.receivedBy(player));
+        values.put("vitality", Vitality.pointsOf(player));
         values.put("noble", player.isNoble());
         values.put("hero", player.isHero());
         for (SkillSource source : List.of(SkillSource.LEARNED, SkillSource.GAME_MASTER)) {

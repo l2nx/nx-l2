@@ -19,10 +19,12 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.vitality.Vitality;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -63,6 +65,7 @@ public class AdminVitality implements IAdminCommandHandler {
                     activeChar.sendSysMessage("Incorrect vitality");
                 }
 
+                ValueDeed.changes(target);
                 Vitality.set(target, vitality);
                 target.sendMessage("Admin set your Vitality points to " + vitality);
             } else if (cmd.equals("admin_set_vitality_level")) {
@@ -79,15 +82,18 @@ public class AdminVitality implements IAdminCommandHandler {
                         vitality = Vitality.limitOf(level - 1);
                     }
 
+                    ValueDeed.changes(target);
                     Vitality.set(target, vitality);
                     target.sendMessage("Admin set your Vitality level to " + level);
                 } else {
                     activeChar.sendSysMessage("Incorrect vitality level (0-4)");
                 }
             } else if (cmd.equals("admin_full_vitality")) {
+                ValueDeed.changes(target);
                 Vitality.set(target, Vitality.MAX_POINTS);
                 target.sendMessage("Admin completly recharged your Vitality");
             } else if (cmd.equals("admin_empty_vitality")) {
+                ValueDeed.changes(target);
                 Vitality.set(target, Vitality.MIN_POINTS);
                 target.sendMessage("Admin completly emptied your Vitality");
             } else if (cmd.equals("admin_get_vitality")) {
@@ -107,6 +113,11 @@ public class AdminVitality implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_set_vitality", "admin_set_vitality_level", "admin_full_vitality", "admin_empty_vitality");
     }
 
     public static void main(String[] args) {

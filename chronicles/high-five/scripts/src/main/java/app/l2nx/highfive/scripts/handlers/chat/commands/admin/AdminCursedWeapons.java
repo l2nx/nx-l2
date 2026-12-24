@@ -22,7 +22,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
@@ -169,6 +171,11 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
             }
 
             if (command.startsWith("admin_cw_remove ")) {
+                final Player holder = World.getPlayer(cw.getPlayerId());
+                if (holder != null) {
+                    ValueDeed.changes(holder);
+                }
+                ValueDeed.add("%s leaves the game, its holder was [%d]".formatted(cw.getName(), cw.getPlayerId()));
                 cw.endOfLife();
             } else if (command.startsWith("admin_cw_goto ")) {
                 cw.goTo(activeChar);
@@ -182,6 +189,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                         activeChar.sendSysMessage("The player cannot get off the mount here.");
                         return false;
                     }
+                    ValueDeed.changes(holder);
                     give(cw, holder);
                 }
             } else {
