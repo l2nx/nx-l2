@@ -19,6 +19,7 @@ public final class P267Frames {
             List.of(),
             List.of(
                     new CharacterMappers(),
+                    new HtmlMappers(),
                     new ShopMappers(Weapons.ONE),
                     new QuestMappers(),
                     new ReplicationMappers(),
