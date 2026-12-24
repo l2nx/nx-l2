@@ -76,14 +76,14 @@ class MinionListTest {
         }
 
         @Test
-        void onMinionDie_shouldDropTheMinion_whenItDoesNotRespawn() {
+        void onMinionGone_shouldDropTheMinion() {
             final MinionList minions = minionList();
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 final Monster minion = monster(MINION_ID);
                 minions.onMinionSpawn(minion);
                 final int before = minions.getSpawnedMinionCount();
-                minions.onMinionDie(minion, 0);
+                minions.onMinionGone(minion);
                 return List.of(before, minions.getSpawnedMinionCount());
             });
 
