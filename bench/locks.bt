@@ -27,3 +27,10 @@ tracepoint:mmap_lock:mmap_lock_acquire_returned /@s[tid]/ {
   }
   delete(@s[tid]); delete(@sw[tid]);
 }
+// Every request of the server to the kernel about its memory after the start: each one waits while somebody reads smaps.
+tracepoint:syscalls:sys_enter_mprotect /pid == $1/ { @asks["mprotect", comm] = count(); }
+tracepoint:syscalls:sys_enter_brk /pid == $1/ { @asks["brk", comm] = count(); }
+tracepoint:syscalls:sys_enter_munmap /pid == $1/ { @asks["munmap", comm] = count(); }
+tracepoint:syscalls:sys_enter_madvise /pid == $1/ { @asks["madvise", comm] = count(); }
+tracepoint:syscalls:sys_enter_mmap /pid == $1/ { @asks["mmap", comm] = count(); }
+END { clear(@held); clear(@write); clear(@m); clear(@a); clear(@l); clear(@p); clear(@f); clear(@w); clear(@u); clear(@s); clear(@sw); }

@@ -32,21 +32,24 @@ sudo apt-get install -y -q bpftrace 2>&1 | tail -1
 ROUND=0
 for L in $(echo "$1" | tr -d 0-9 | grep -o .); do
   ROUND=$((ROUND + 1)); echo "FORM == $L round $ROUND $(date -u +%T)"
+  # t: one arena of malloc that takes 64 MB at a time. p: 64 MB at a time, as many arenas as glibc likes. a: one arena.
+  case $L in t) T=glibc.malloc.arena_max=1:glibc.malloc.top_pad=67108864 ;; p) T=glibc.malloc.top_pad=67108864 ;; a) T=glibc.malloc.arena_max=1 ;; *) T= ;; esac; export BOSS_TUNABLES=$T
   docker tag l2nx/game-server:${IMAGE:-$([ "$L" = o ] && echo o || echo n)} l2nx/game-server
   $C rm -sf game-server login-server > /dev/null 2>&1
   step $C run --rm harness db-reset
   step $C up -d --no-build --wait login-server game-server
   # w: every file of the server and of the JVM is in memory before the first player.
   [ "$L" = w ] && docker exec l2nx-game-server bash -c 'cat lib/*.jar /opt/java/openjdk/lib/modules $(find /opt/java/openjdk/lib -name "*.so" -o -name "*.jsa") > /dev/null; du -shc lib /opt/java/openjdk/lib | tail -1' | sed 's/^/FORM read before /'
+  P=$(docker inspect -f '{{.State.Pid}}' l2nx-game-server); sudo cat /proc/$P/maps > /tmp/maps
   # Who holds the memory lock of the server, and what the loop sleeps on: tools of l2_2 (#708).
   sudo python3 bench/watch.py /tmp/watch-$ROUND-$L.log & WATCH=$!
   python3 -c "import time; print(time.time_ns(), time.clock_gettime_ns(time.CLOCK_MONOTONIC))" > /tmp/clock
-  sudo sh -c "BPFTRACE_MAX_MAP_KEYS=100000 bpftrace bench/locks.bt > /tmp/locks-$ROUND-$L.log 2> /tmp/locks.err" &
-  P=$(docker inspect -f '{{.State.Pid}}' l2nx-game-server); sudo cat /proc/$P/maps > /tmp/maps
+  sudo sh -c "BPFTRACE_MAX_MAP_KEYS=100000 bpftrace bench/locks.bt $P > /tmp/locks-$ROUND-$L.log 2> /tmp/locks.err" &
   $C run --rm harness run --l2nx.load.protocol=p267 --l2nx.load.scenario=load-boss --l2nx.load.bots=$BOTS --l2nx.load.ramp=60s \
     --l2nx.load.warm-up=10s --l2nx.load.steady=${STEADY:-150s} --l2nx.load.seed=42 --l2nx.load.server-commit=$L > /tmp/run.log 2>&1
   echo "FORM harness exit $?"; grep -iE "bots|error|lag|FAILED|pass " /tmp/run.log | tail -12 | cut -c1-260 | sed 's/^/FORM   harness: /'
   sudo pkill -INT bpftrace; sleep 2; sudo pkill -f bench/watch.py; tail -2 /tmp/locks.err | cut -c1-200 | sed 's/^/FORM bpftrace /'
+  grep -E "^@asks" /tmp/locks-$ROUND-$L.log | sed 's/^@asks/FORM asks/'; grep -E "VmRSS|VmHWM|Threads" /proc/$P/status | tr '\n' ' ' | sed 's/^/FORM memory /'; echo
   docker logs l2nx-game-server > /tmp/server-$ROUND-$L.log 2>&1
   python3 bench/aslocks.py /tmp/server-$ROUND-$L.log > /tmp/slow.log
   python3 bench/locks.py /tmp/slow.log /tmp/locks-$ROUND-$L.log /tmp/clock /tmp/maps | cut -c1-1900 | sed 's/^/FORM /'

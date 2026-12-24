@@ -2,6 +2,7 @@
 services:
   game-server:
     environment:
+      GLIBC_TUNABLES: ${BOSS_TUNABLES:-}
       JAVA_OPTS: >-
         -Xlog:safepoint=info,gc=info:stdout:timemillis,tags
         -Xlog:class+load=info:file=/dev/shm/classes.log:timemillis:filecount=0

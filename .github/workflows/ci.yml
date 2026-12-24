@@ -14,11 +14,11 @@ concurrency:
 jobs:
   real:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
-        part: [nnnn, nnnn2]
+        part: [ntpantpa, aptnaptn]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
