@@ -1066,10 +1066,10 @@ class BothClientsTest {
                 row(
                         "the rooms of the channels",
                         new ChannelRoomsListed(1, List.of(new ChannelRoomsListed.Row(RoomEvents.SHOWN, "B", 4))),
-                        "fe 9c00 01000000 01000000 07000000" + text("A") + text("B")
-                                + "02000000 03000000 04000000 09000000",
-                        "fe 9d00 01000000 01000000 07000000" + text("A") + text("B")
-                                + "02000000 03000000 04000000 09000000"),
+                        "fe 9c00 01000000 01000000 07000000" + text("A")
+                                + "05000000 02000000 03000000 04000000 09000000" + text("B"),
+                        "fe 9d00 01000000 01000000 07000000" + text("A")
+                                + "05000000 02000000 03000000 04000000 09000000" + text("B")),
                 row("the room of a channel closes", ChannelRoomClosed.INSTANCE, "fe 9d00", "fe 9e00"),
                 row(
                         "a member of the room of a channel",

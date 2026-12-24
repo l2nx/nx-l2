@@ -24,15 +24,23 @@ public record SExListMpccWaiting(int page, List<Room> rooms) implements WirePack
         for (Room room : rooms) {
             out.writeIntLE(room.id);
             Wire.writeString(out, room.title);
-            Wire.writeString(out, room.leaderName);
+            out.writeIntLE(room.region);
             out.writeIntLE(room.minLevel);
             out.writeIntLE(room.maxLevel);
             out.writeIntLE(room.memberCount);
             out.writeIntLE(room.maxMembers);
+            Wire.writeString(out, room.leaderName);
         }
     }
 
     @Builder(toBuilder = true)
     public record Room(
-            int id, String title, String leaderName, int minLevel, int maxLevel, int memberCount, int maxMembers) {}
+            int id,
+            String title,
+            int region,
+            int minLevel,
+            int maxLevel,
+            int memberCount,
+            int maxMembers,
+            String leaderName) {}
 }

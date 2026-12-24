@@ -9,6 +9,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.matching.view.ChannelRoomsListed;
 import app.l2nx.highfive.matching.view.RoomClosed;
 import app.l2nx.highfive.matching.view.RoomEvents;
 import app.l2nx.highfive.matching.view.RoomInvited;
@@ -23,7 +24,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MatchingMappersTest {
-    private final P267Mappers mappers = new P267Mappers(List.of(), List.of(new MatchingMappers()));
+    private final P267Mappers mappers =
+            new P267Mappers(List.of(), List.of(new MatchingMappers(), new ChannelRoomMappers()));
 
     @ParameterizedTest(name = "{0}")
     @MethodSource
@@ -42,6 +44,9 @@ class MatchingMappersTest {
                 arguments(
                         RoomEvents.LISTED,
                         "9c110000000100000007000000410000000500000002000000030000000900000042000000010000005800000042000000"),
+                arguments(
+                        new ChannelRoomsListed(2, List.of(new ChannelRoomsListed.Row(RoomEvents.SHOWN, "B", 4))),
+                        "fe9c0002000000010000000700000041000000050000000200000003000000040000000900000042000000"),
                 arguments(new RoomInvited("A", "B"), "fe350041000000"),
                 arguments(RoomEvents.SEEKERS, "fe36004100000001000000420000005800000055000000"));
     }
