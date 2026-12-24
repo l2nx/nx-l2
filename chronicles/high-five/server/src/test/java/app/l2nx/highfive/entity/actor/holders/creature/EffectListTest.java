@@ -496,7 +496,7 @@ class EffectListTest {
         private int exits;
 
         ExitEffect() {
-            super(null, null, new StatSet(Map.of("name", "exit")), null);
+            super(new StatSet(Map.of("name", "exit")), null);
         }
 
         @Override
@@ -510,7 +510,7 @@ class EffectListTest {
         private int ticks;
 
         TickEffect() {
-            super(null, null, new StatSet(Map.of("name", "tick", "ticks", 1)), null);
+            super(new StatSet(Map.of("name", "tick", "ticks", 1)), null);
         }
 
         @Override

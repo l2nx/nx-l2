@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
@@ -42,8 +41,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class EnemyCharge extends AbstractEffect {
-    public EnemyCharge(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public EnemyCharge(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

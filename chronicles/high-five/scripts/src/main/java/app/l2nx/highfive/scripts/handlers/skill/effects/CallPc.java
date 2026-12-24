@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -56,8 +55,8 @@ public class CallPc extends AbstractEffect {
     private final int itemId;
     private final int itemCount;
 
-    public CallPc(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public CallPc(StatSet set, StatSet params) {
+        super(set, params);
 
         itemId = params.getInt("itemId", 0);
         itemCount = params.getInt("itemCount", 0);

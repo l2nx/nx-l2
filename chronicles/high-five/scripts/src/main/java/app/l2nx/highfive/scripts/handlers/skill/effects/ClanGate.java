@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -33,8 +32,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author ZaKaX
  */
 public class ClanGate extends AbstractEffect {
-    public ClanGate(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public ClanGate(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

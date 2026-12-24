@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -42,8 +41,8 @@ public class DispelBySlot extends AbstractEffect {
     private final String dispel;
     private final Map<AbnormalType, Short> dispelAbnormals;
 
-    public DispelBySlot(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public DispelBySlot(StatSet set, StatSet params) {
+        super(set, params);
 
         dispel = params.getString("dispel", null);
         if ((dispel != null) && !dispel.isEmpty()) {

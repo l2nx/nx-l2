@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -34,8 +33,8 @@ import app.l2nx.highfive.vitality.Recommendations;
  * @author St3eT
  */
 public class NevitsHourglass extends AbstractEffect {
-    public NevitsHourglass(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public NevitsHourglass(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

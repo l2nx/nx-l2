@@ -300,7 +300,7 @@ class BuffInfoTest {
 
     private static final class TypedEffect extends AbstractEffect {
         TypedEffect() {
-            super(null, null, new StatSet(Map.of("name", "typed")), null);
+            super(new StatSet(Map.of("name", "typed")), null);
         }
 
         @Override
@@ -314,7 +314,7 @@ class BuffInfoTest {
         private boolean failing;
 
         TickEffect() {
-            super(null, null, new StatSet(Map.of("name", "tick", "ticks", 1)), null);
+            super(new StatSet(Map.of("name", "tick", "ticks", 1)), null);
         }
 
         @Override
@@ -331,7 +331,7 @@ class BuffInfoTest {
         private final Runnable onStart;
 
         StartEffect(Runnable onStart) {
-            super(null, null, new StatSet(Map.of("name", "start")), null);
+            super(new StatSet(Map.of("name", "start")), null);
             this.onStart = onStart;
         }
 

@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -56,8 +55,8 @@ import java.util.random.RandomGenerator;
 public class RestorationRandom extends AbstractEffect {
     private final List<ExtractableProductItem> products = new ArrayList<>();
 
-    public RestorationRandom(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public RestorationRandom(StatSet set, StatSet params) {
+        super(set, params);
 
         for (StatSet group : params.getList("items", StatSet.class)) {
             final List<RestorationItemHolder> items = new ArrayList<>();

@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
@@ -40,8 +39,8 @@ public class StealAbnormal extends AbstractEffect {
     private final int rate;
     private final int max;
 
-    public StealAbnormal(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public StealAbnormal(StatSet set, StatSet params) {
+        super(set, params);
 
         slot = params.getString("slot", null);
         rate = params.getInt("rate", 0);

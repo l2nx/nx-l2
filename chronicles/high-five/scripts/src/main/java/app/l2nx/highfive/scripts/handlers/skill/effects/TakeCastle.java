@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -32,8 +31,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author Adry_85
  */
 public class TakeCastle extends AbstractEffect {
-    public TakeCastle(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TakeCastle(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

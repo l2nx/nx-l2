@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
@@ -39,8 +38,8 @@ import java.util.List;
 public class RandomizeHate extends AbstractEffect {
     private final int chance;
 
-    public RandomizeHate(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public RandomizeHate(StatSet set, StatSet params) {
+        super(set, params);
 
         chance = params.getInt("chance", 100);
     }

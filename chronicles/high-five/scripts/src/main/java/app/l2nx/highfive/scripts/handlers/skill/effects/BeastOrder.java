@@ -7,7 +7,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -25,8 +24,8 @@ public class BeastOrder extends AbstractEffect {
 
     private final Order order;
 
-    public BeastOrder(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public BeastOrder(StatSet set, StatSet params) {
+        super(set, params);
 
         order = params.getEnum("order", Order.class);
     }

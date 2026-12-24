@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -44,8 +43,8 @@ public class Summon extends AbstractEffect {
     private final int lifeTime;
     private final int consumeItemInterval;
 
-    public Summon(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Summon(StatSet set, StatSet params) {
+        super(set, params);
 
         if (params.isEmpty()) {
             throw new IllegalArgumentException("Summon effect without parameters!");

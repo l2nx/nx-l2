@@ -57,8 +57,7 @@ class CallPcTest {
             effect.when(() -> CallPc.checkSummonTargetStatus(target, summoner)).thenReturn(true);
             final StatSet template = new StatSet();
             template.set("name", "CallPc");
-            WorldLoopExtension.runInPass(
-                    () -> new CallPc(null, null, template, new StatSet()).onStart(summoner, target, null));
+            WorldLoopExtension.runInPass(() -> new CallPc(template, new StatSet()).onStart(summoner, target, null));
             effect.when(() -> CallPc.checkSummonTargetStatus(target, summoner)).thenReturn(allowed);
             WorldLoopExtension.passAfter(Duration.ofSeconds(seconds));
             WorldLoopExtension.runInPass(() -> Questions.answer(target, 1, true));
