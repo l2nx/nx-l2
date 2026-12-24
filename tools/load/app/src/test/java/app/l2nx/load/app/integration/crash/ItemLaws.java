@@ -6,15 +6,18 @@ package app.l2nx.load.app.integration.crash;
 
 import app.l2nx.load.app.integration.crash.model.Barter;
 import app.l2nx.load.app.integration.crash.model.Commit;
+import app.l2nx.load.app.integration.crash.model.Holder;
+import app.l2nx.load.app.integration.crash.model.PaidLines;
+import app.l2nx.load.app.integration.crash.model.PaidLines.Growth;
 import app.l2nx.load.app.integration.crash.model.Recipe;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.StoredItem;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -62,6 +65,7 @@ final class ItemLaws {
     /** Of no seeded item. */
     private static final int NO_LEVEL = -1;
 
+    private static final Set<String> NAMED = Set.of("game.characters", "game.clans");
     private static final Set<String> WAREHOUSES = Set.of("WAREHOUSE", "CLANWH");
 
     private static final List<String> ELEMENT_CODES = List.of("0", "1", "2", "3", "4", "5");
@@ -81,7 +85,9 @@ final class ItemLaws {
     private long foodLeft;
     private int checked;
     private int removedByStarts;
-    private final List<Instant> feesWithoutALine = new ArrayList<>();
+    private final List<PaidLines> paidLines = new ArrayList<>();
+    /** Of characters and clans, by id. */
+    private final Map<String, String> names = new HashMap<>();
     /** The only character with a recipe. */
     private String crafter;
 
@@ -121,21 +127,27 @@ final class ItemLaws {
         final List<StoredItem> removedByStart = starting ? removedFromGround(commit) : List.of();
         final List<StoredItem> goneCollars = goneCollars(commit);
         boolean itemsChanged = false;
-        int warehouseLines = 0;
+        final List<Growth> growths = new ArrayList<>();
+        final Map<String, Long> adenaInBags = new HashMap<>();
         final Map<String, Long> worth = new HashMap<>();
         final Map<Recipe, Map<String, Long>> crafts = new HashMap<>();
         for (RowChange change : commit.changes()) {
             if (change.table().equals(RECIPES) && change.kind() != RowChange.Kind.DELETE) {
                 crafter = change.columns().get("character_id");
             }
+            if (NAMED.contains(change.table()) && change.kind() != RowChange.Kind.DELETE) {
+                names.put(change.columns().get("id"), change.columns().get("name"));
+            }
             if (isWarehouseLine(change)) {
-                warehouseLines++;
+                growths.add(growth(change));
             }
             if (change.table().equals(ITEMS)) {
                 final Map<String, String> before = tables.get(ITEMS).get(key(change));
                 final Map<String, String> after = change.kind() == RowChange.Kind.DELETE ? null : change.columns();
                 addWorth(worth, before, -1);
                 addWorth(worth, after, 1);
+                addAdena(adenaInBags, before, -1);
+                addAdena(adenaInBags, after, 1);
                 addCounter(crafts, before, 1);
                 addCounter(crafts, after, -1);
             }
@@ -182,7 +194,7 @@ final class ItemLaws {
         }
         if (itemsChanged) {
             craft();
-            broken.addAll(brokenFee(commit, warehouseLines));
+            broken.addAll(brokenFee(commit, growths, payers(adenaInBags)));
             broken.addAll(brokenTotals());
             broken.addAll(heldAndOnTheGround());
             broken.addAll(mailsWithoutTheirItems());
@@ -215,9 +227,9 @@ final class ItemLaws {
         return removedByStarts;
     }
 
-    /** The commits, one for each fee, that took it for a line no commit shows: put in and taken out again between two saves. */
-    List<Instant> feesWithoutALine() {
-        return List.copyOf(feesWithoutALine);
+    /** The commits that show something of a warehouse, in their order. */
+    List<PaidLines> paidLines() {
+        return List.copyOf(paidLines);
     }
 
     /** The first broken law with the commit that broke it. */
@@ -338,7 +350,37 @@ final class ItemLaws {
                 || Long.parseLong(before.get("count")) < Long.parseLong(after.get("count"));
     }
 
-    private List<String> brokenFee(Commit commit, int warehouseLines) {
+    private Growth growth(RowChange line) {
+        final Map<String, String> after = line.columns();
+        final Map<String, String> before = tables.get(ITEMS).get(key(line));
+        final long pieces = Long.parseLong(after.get("count"));
+        final boolean wasThere = before != null && before.get("location").equals(after.get("location"));
+        final Holder.Place place =
+                after.get("location").equals("CLANWH") ? Holder.Place.CLAN_WAREHOUSE : Holder.Place.WAREHOUSE;
+        return new Growth(
+                Integer.parseInt(after.get("item_template_id")),
+                new Holder(place, names.get(after.get("owner_id"))),
+                wasThere ? pieces - Long.parseLong(before.get("count")) : pieces);
+    }
+
+    private void addAdena(Map<String, Long> byOwner, Map<String, String> row, int sign) {
+        if (row != null
+                && row.get("location").equals("INVENTORY")
+                && Integer.parseInt(row.get("item_template_id")) == adena) {
+            byOwner.merge(row.get("owner_id"), sign * Long.parseLong(row.get("count")), Long::sum);
+        }
+    }
+
+    /** Everybody whose adena has changed: who pays may get more from somebody else in the same commit. */
+    private Set<String> payers(Map<String, Long> adenaInBags) {
+        return adenaInBags.entrySet().stream()
+                .filter(bag -> bag.getValue() != 0)
+                .map(bag -> names.get(bag.getKey()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    private List<String> brokenFee(Commit commit, List<Growth> growths, Set<String> payers) {
         final long before = totals.getOrDefault(adena, 0L);
         final long now = totals(items()).getOrDefault(adena, 0L);
         final long fee = before - now;
@@ -359,13 +401,18 @@ final class ItemLaws {
             }
             return broken;
         }
-        final long shown = (long) warehouseLines * WAREHOUSE_FEE;
-        for (long left = fee - shown; left > 0; left -= WAREHOUSE_FEE) {
-            feesWithoutALine.add(commit.at());
+        final long shown = (long) growths.size() * WAREHOUSE_FEE;
+        if (fee > 0) {
+            paidLines.add(PaidLines.builder()
+                    .at(commit.at())
+                    .payers(payers)
+                    .growths(growths)
+                    .feesWithoutAGrowth((int) Math.max(0, (fee - shown) / WAREHOUSE_FEE))
+                    .build());
         }
         return fee % WAREHOUSE_FEE == 0 && fee >= shown && fee - shown < MOST_FEES_WITHOUT_A_LINE
                 ? List.of()
-                : List.of("%d warehouse lines took %d adena".formatted(warehouseLines, fee));
+                : List.of("%d warehouse lines took %d adena".formatted(growths.size(), fee));
     }
 
     /** Payment on delivery goes from the receiver to the sender with the items. */

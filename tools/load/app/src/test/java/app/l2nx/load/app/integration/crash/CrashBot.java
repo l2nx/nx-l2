@@ -567,7 +567,7 @@ final class CrashBot extends StoreClient {
             leavesWith = held(new HashSet<>(List.of(stack.templateId(), SeededItems.ADENA)));
             leavesWith.merge(stack.templateId(), -pieces, Long::sum);
             leavesWith.merge(SeededItems.ADENA, (long) -ItemLaws.WAREHOUSE_FEE, Long::sum);
-            journal.askedToPutIn(stack.templateId(), clanWarehouse);
+            journal.askedToPutIn(account(), stack.templateId(), clanWarehouse, pieces);
             write(out -> out.writeByte(DEPOSIT)
                     .writeIntLE(1)
                     .writeIntLE(stack.objectId())
@@ -1013,9 +1013,10 @@ final class CrashBot extends StoreClient {
         }
         final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
         requested(item.templateId(), to);
-        journal.askedToPutIn(item.templateId(), to);
+        journal.askedToPutIn(account(), item.templateId(), to, 1);
+        final long pieces = stack == null ? 0 : someOf(stack);
         if (stack != null) {
-            journal.askedToPutIn(stack.templateId(), to);
+            journal.askedToPutIn(account(), stack.templateId(), to, pieces);
         }
         deposit = new Deposit(item.templateId(), to);
         askedAt = System.nanoTime();
@@ -1023,7 +1024,7 @@ final class CrashBot extends StoreClient {
             out.writeByte(DEPOSIT).writeIntLE(stack == null ? 1 : 2);
             out.writeIntLE(item.objectId()).writeLongLE(1);
             if (stack != null) {
-                out.writeIntLE(stack.objectId()).writeLongLE(someOf(stack));
+                out.writeIntLE(stack.objectId()).writeLongLE(pieces);
             }
         });
     }
