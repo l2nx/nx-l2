@@ -67,10 +67,13 @@ import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryState;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.territory.WarPoint;
+import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -101,6 +104,7 @@ public class TerritoryWarManager implements Siegable {
 
     private static final String qn = "TerritoryWarSuperClass";
     public static final String GLOBAL_VARIABLE = "nextTWStartDate";
+    private static final String LAST_WAR = "lastTWStartDate";
 
     private int playerMinLevel;
     private int minTwBadgeForNobless;
@@ -121,7 +125,6 @@ public class TerritoryWarManager implements Siegable {
     private final Set<TerritoryWard> allTerritoryWards = new ObjectLinkedOpenHashSet<>();
 
     private final Map<Clan, SiegeFlag> clanFlags = new LinkedHashMap<>();
-    private final Int2ObjectMap<Integer[]> participantPoints = new Int2ObjectLinkedOpenHashMap<>();
     protected Calendar twStart = ClockBridge.calendar();
 
     protected boolean registrationOver = true;
@@ -504,11 +507,14 @@ public class TerritoryWarManager implements Siegable {
         }
     }
 
+    /** The war that runs, or the last one. */
+    private static Instant lastWar() {
+        return Instant.ofEpochMilli(GlobalVariablesManager.getInstance().getLong(LAST_WAR, 0));
+    }
+
     public void giveTWQuestPoint(Player player) {
         WorldPartition.assertOwner();
-        participantPoints.putIfAbsent(
-                player.getObjectId(), new Integer[] {getRegisteredTerritoryId(player), 0, 0, 0, 0, 0, 0});
-        participantPoints.get(player.getObjectId())[2]++;
+        WarPointsOfPlayers.add(player, lastWar(), getRegisteredTerritoryId(player), WarPoint.QUEST);
     }
 
     public void giveTWPoint(Player killer, int victimSide, int type) {
@@ -528,8 +534,7 @@ public class TerritoryWarManager implements Siegable {
                         continue;
                     }
 
-                    participantPoints.putIfAbsent(pl.getObjectId(), new Integer[] {territoryId, 0, 0, 0, 0, 0, 0});
-                    participantPoints.get(pl.getObjectId())[type]++;
+                    addPoint(pl, territoryId, type);
                 }
             }
         } else {
@@ -538,86 +543,55 @@ public class TerritoryWarManager implements Siegable {
                 return;
             }
 
-            participantPoints.putIfAbsent(killer.getObjectId(), new Integer[] {territoryId, 0, 0, 0, 0, 0, 0});
-            participantPoints.get(killer.getObjectId())[type]++;
+            addPoint(killer, territoryId, type);
         }
     }
 
+    private static void addPoint(Player player, int territoryId, int type) {
+        WarPointsOfPlayers.add(
+                player,
+                lastWar(),
+                territoryId,
+                switch (type) {
+                    case 1 -> WarPoint.PLAYER_KILL;
+                    case 3 -> WarPoint.NPC_KILL;
+                    case 4 -> WarPoint.CATAPULT_KILL;
+                    case 5 -> WarPoint.WARD;
+                    case 6 -> WarPoint.MINUTE_IN_THE_GAME;
+                    default -> throw new IllegalArgumentException("No point of the type " + type);
+                });
+    }
+
+    /** @return the territory, 0 for who has not fought, and the badges */
     public int[] calcReward(Player player) {
         WorldPartition.assertOwner();
-        if (participantPoints.containsKey(player.getObjectId())) {
-            final int[] reward = new int[2];
-            final Integer[] temp = participantPoints.get(player.getObjectId());
-            reward[0] = temp[0];
-            reward[1] = 0;
-
-            // Under 10 minutes online earns nothing, which also covers players who already got their reward.
-            if (temp[6] < 10) {
-                return reward;
-            }
-
-            reward[1] += (temp[6] > 70 ? 7 : (int) (temp[6] * 0.1));
-
-            // badges for player Quests
-            reward[1] += temp[2] * 7;
-
-            // badges for player Kills
-            if (temp[1] < 50) {
-                reward[1] += temp[1] * 0.1;
-            } else if (temp[1] < 120) {
-                reward[1] += (5 + ((temp[1] - 50) / 14));
-            } else {
-                reward[1] += 10;
-            }
-
-            // badges for territory npcs
-            reward[1] += temp[3];
-
-            // badges for territory catapults
-            reward[1] += temp[4] * 2;
-
-            // badges for territory Wards
-            reward[1] += (temp[5] > 0 ? 5 : 0);
-
-            // badges for territory quest done
-            reward[1] += Math.min(territoryList.get(temp[0] - 80).getQuestDone()[0], 10);
-            reward[1] += territoryList.get(temp[0] - 80).getQuestDone()[1];
-            reward[1] += territoryList.get(temp[0] - 80).getOwnedWardIds().size();
-            return reward;
+        final int territoryId = WarPointsOfPlayers.territoryOf(player, lastWar());
+        final int own = WarPointsOfPlayers.badgesOf(player, lastWar());
+        if ((territoryId == 0) || (own == 0)) {
+            return new int[] {territoryId, 0};
         }
 
-        return new int[] {0, 0};
+        final Territory territory = territoryList.get(territoryId - 80);
+        return new int[] {
+            territoryId,
+            own
+                    + Math.min(territory.getQuestDone()[0], 10)
+                    + territory.getQuestDone()[1]
+                    + territory.getOwnedWardIds().size()
+        };
     }
 
     public void debugReward(Player player) {
         WorldPartition.assertOwner();
         final int territoryId = getRegisteredTerritoryId(player);
         player.sendMessage("Registred TerrId: " + territoryId);
-        if (participantPoints.containsKey(player.getObjectId())) {
-            final Integer[] temp = participantPoints.get(player.getObjectId());
-            player.sendMessage("TerrId: " + temp[0]);
-            player.sendMessage("PcKill: " + temp[1]);
-            player.sendMessage("PcQuests: " + temp[2]);
-            player.sendMessage("npcKill: " + temp[3]);
-            player.sendMessage("CatatKill: " + temp[4]);
-            player.sendMessage("WardKill: " + temp[5]);
-            player.sendMessage("onlineTime: " + temp[6]);
-        } else {
-            player.sendMessage("No points for you!");
-        }
+        player.sendMessage(WarPointsOfPlayers.describe(player, lastWar()));
 
         if (territoryList.containsKey(territoryId - 80)) {
             player.sendMessage("Your Territory's jobs:");
             player.sendMessage("npcKill: " + territoryList.get(territoryId - 80).getQuestDone()[0]);
             player.sendMessage(
                     "WardCaptured: " + territoryList.get(territoryId - 80).getQuestDone()[1]);
-        }
-    }
-
-    public void resetReward(Player player) {
-        WorldPartition.assertOwner();
-        if (participantPoints.containsKey(player.getObjectId())) {
-            participantPoints.get(player.getObjectId())[6] = 0;
         }
     }
 
@@ -665,6 +639,8 @@ public class TerritoryWarManager implements Siegable {
                 .forEach(territory -> rows.add(TerritoryState.builder()
                         .territoryId(territory.getTerritoryId())
                         .ownedWardTerritoryIds(territory.getOwnedWardIds())
+                        .npcKillCount(territory.getQuestDone()[0])
+                        .capturedWardCount(territory.getQuestDone()[1])
                         .build()));
         return rows;
     }
@@ -714,6 +690,12 @@ public class TerritoryWarManager implements Siegable {
         }
 
         final List<TerritoryState> storedStates = stateRepository.findAll();
+        for (TerritoryState state : storedStates) {
+            final Territory territory = territoryList.get(state.territoryId() - 80);
+            territory.getQuestDone()[0] = state.npcKillCount();
+            territory.getQuestDone()[1] = state.capturedWardCount();
+        }
+
         final Map<Integer, List<Integer>> storedWards = storedStates.stream()
                 .collect(Collectors.toMap(TerritoryState::territoryId, TerritoryState::ownedWardTerritoryIds));
 
@@ -842,7 +824,8 @@ public class TerritoryWarManager implements Siegable {
             t.getQuestDone()[1] = 0; // captured wards
         }
 
-        participantPoints.clear();
+        // From here on nobody has a point. Named by its date, so it stays the same war whenever it is asked for.
+        GlobalVariablesManager.getInstance().set(LAST_WAR, twStart.getTimeInMillis());
 
         if (returnWardsWhenTwStarts) {
             try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
