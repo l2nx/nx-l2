@@ -22,6 +22,12 @@ if (providers.gradleProperty("coverage").isPresent) {
                 testSuiteName = "test"
                 reportTask {
                     reports.html.required = false
+                    // What other tasks and, in CI, other machines have measured.
+                    executionData.from(
+                        fileTree("tools/load/app/build/jacoco") { include("serverTest.exec") },
+                        fileTree(layout.buildDirectory.dir("coverage")) { include("**/*.exec") },
+                    )
+                    mustRunAfter(":tools:load:app:serverTest")
                 }
             }
         }

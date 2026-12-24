@@ -325,8 +325,10 @@ Steps of the lifecycle carry no timing of the game, so they are.
 - **The core is tested in virtual time** on a fake protocol with faults, so a busy machine cannot move a sample across a
   phase. A stall of 2 s of the fake server must show in the latency.
 - **One test reads known quantiles back** from a real Prometheus.
-- **Two tests run against the real servers** as processes of their own, from copies of their own: `ScenarioRunTest` and
-  `CrashRunTest` (§9.1).
+- **Some tests run against the real servers** as processes of their own, from copies of their own: `CrashRunTest` (§9.1)
+  and those of the task `serverTest`, which `check` runs too. The latter wait for minutes, one after another, so CI
+  leaves them out of the build and plays them beside it, a lane (`-PserverTest.lane`) on a machine of its own.
+  `ServerLanesTest` fails when a test with servers has no lane or a lane no job.
 
 **Before the gate is trusted,** with every new baseline, results in `load-baseline-log.md`:
 
