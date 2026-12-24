@@ -4753,11 +4753,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final Set<Integer> MONSTERS_OF_THE_ROOM = Set.of(22_393, 22_394);
         private static final int ELPY = 25_604;
         private static final int BASIC_SPORE = 25_613;
-        /** Water comes after it, as earth comes after wind. */
         private static final int SPORE_OF_FIRE = 25_605;
-
-        private static final int SPORE_OF_WIND = 25_607;
-        private static final Set<Integer> EPIDOS_OF_FIRE_OR_WIND = Set.of(25_610, 25_612);
+        private static final int EPIDOS_OF_FIRE = 25_610;
         private static final int CUBE = 32_376;
         private static final int DOOR_OF_THE_CORE = 18_250_025;
         private static final int POISON_OF_THE_CORE = 200_100;
@@ -4848,24 +4845,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
                     fight.play(UNTIL_A_DEATH_IS_TOLD);
 
-                    // One element alone: a spore of its opposite, left alone, turns into it after a minute.
-                    final int[] element = new int[1];
-                    fight.act(() -> element[0] = Stream.of(SPORE_OF_FIRE, SPORE_OF_WIND)
-                            .max(Comparator.comparingInt(
-                                    spore -> around(fight, spore).size()
-                                            + around(fight, spore + 1).size()))
-                            .orElseThrow());
+                    // Fire alone: a spore of water, left alone, turns into fire after a minute.
+                    // A death may bring wind or earth instead: there is more fire than chance can take away.
+                    fight.act(() -> {
+                        for (int i = 0; i < 20; i++) {
+                            Quest.addSpawn(SPORE_OF_FIRE, IN_THE_CORE);
+                        }
+                    });
                     final boolean[] here = new boolean[1];
                     for (int second = 0; (second < 1_800) && !here[0]; second++) {
                         fight.play(Duration.ofSeconds(1));
                         fight.act(() -> {
-                            strikeDown(fight, around(fight, element[0]));
-                            here[0] = !epidos(fight).isEmpty();
+                            strikeDown(fight, around(fight, SPORE_OF_FIRE));
+                            here[0] = !around(fight, EPIDOS_OF_FIRE).isEmpty();
                         });
                     }
                     fight.require("the spores have become Epidos", () -> here[0]);
                     fight.require("the poison is gone", () -> !isPoisoned());
-                    fight.act(() -> strikeDown(fight, epidos(fight)));
+                    fight.act(() -> strikeDown(fight, around(fight, EPIDOS_OF_FIRE)));
                     fight.play(UNTIL_A_DEATH_IS_TOLD);
                     fight.require(
                             "his death leaves the cube",
@@ -4938,10 +4935,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static List<Npc> around(RecordedFight fight, int id) {
             return near(fight, 3_000, Set.of(id));
-        }
-
-        private static List<Npc> epidos(RecordedFight fight) {
-            return near(fight, 3_000, EPIDOS_OF_FIRE_OR_WIND);
         }
 
         private static List<Npc> near(RecordedFight fight, int range, Set<Integer> ids) {
