@@ -135,6 +135,21 @@ class SagaCourseTest {
     }
 
     @Test
+    void duel_shouldBeWon_whenTheRivalDiesInItsLastSeconds() {
+        final Player player = player(11, HELP_THE_ALLY);
+        play.click(player, SIXTH_TABLET, "10-1");
+        final Attackable rival = spawned.get(RIVAL);
+        when(rival.isDead()).thenReturn(true);
+
+        play.pass(Duration.ofSeconds(59));
+        verify(spawns, never()).despawn(rival);
+        play.kill(player, rival);
+        play.talk(player, SIXTH_TABLET);
+
+        assertThat(play.pagesOf(player)).containsExactly("10-02.htm", "10-05.htm");
+    }
+
+    @Test
     void archon_shouldBeSlainAlone() {
         final Player player = player(11, HUNT_FOR_HALISHA);
         final Attackable archon = callTheArchon(player);
