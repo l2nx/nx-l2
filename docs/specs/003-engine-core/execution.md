@@ -337,8 +337,16 @@ since a read-only table needs none; managers as slice services in the same step,
   items of an event.
   - It has 5 ms of every 10 (of 25 while timers are late), so a single player notices nothing. Not more, since the
     timers of a pass have 25 ms and replication comes on top.
-  - The kinds take turns, so an emptied castle does not hold up a traveller. Within a kind the order is kept: whoever
-    has to follow a crowd is a piece behind it, so a siege opens when the last enemy is out.
+  - What decides a fight goes first: hits, PvP flags, the way of a monster. While it lasts, the other kinds keep a
+    quarter of the time and take turns, so an emptied castle does not hold up a traveller. A player on its own who looks
+    at a screen has three turns, whoever is gone without a connection has one.
+  - Within a kind the order is kept: whoever has to follow a crowd is a piece behind it, so a siege opens when the last
+    enemy is out. An exit in several pieces ends before the next one begins, so the first to leave is the first who is done.
+  - The limits ([#719](https://github.com/l2nx/nx-l2/issues/719)): a hit lands within 1 s whatever else happens;
+    whoever goes back to its characters is there within 15 s while the loop is busy up to 80 %, beyond that it may
+    take longer but always goes on. Measured in a fight of 2,500 that 500 leave at once, half of them without a
+    connection, the loop busy 51 to 69 %: the last hit after 0.2 to 0.4 s, the last one back at its characters after 9
+    to 12 s, the last one gone after 12 to 16 s. When all kinds took turns, the last hit came 6 to 9 s late.
   - Each piece asks again when its turn comes, since the player may have left. A stopping server does all of it before
     the last saves. A piece that belongs to a player is done before the player leaves, so nothing it was owed is lost.
   - Whoever brings or takes away a list of NPCs, flags or items does it through `InTurns`, one for each list
@@ -346,6 +354,9 @@ since a read-only table needs none; managers as slice services in the same step,
     pass are too many. A new change drops who has not come yet, never who has still to go. No test can find a loop over
     spawns, so this sentence is the rule.
   - `l2nx.mass.work.waiting{kind}` counts what waits; over a second is a warning.
+  - Rejected: all that is left of a pass up to a line of 30 or 40 ms instead of 5 ms of 10. Hits and exits are faster
+    still (0.1 s, 4 to 5 s), but a click waits 24 to 33 ms (p99) instead of 9 to 11 and timers are 44 to 69 ms late
+    instead of 14 to 20. The same line for the timers changed nothing that two machines agree on.
   - Rejected: a queue inside every teleport, since callers rely on where the player stands afterwards. A time budget for
     all inbox messages, since the next cast of a player would wait behind a crowd of logins, and input would overtake
     what waits, so an old queued skill would replace a newer click. The other messages are cheap: 2,500 answers of saves
