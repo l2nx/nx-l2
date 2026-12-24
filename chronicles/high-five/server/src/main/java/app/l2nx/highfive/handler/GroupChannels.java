@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.matching.ChannelRooms;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -77,6 +78,15 @@ class GroupChannels {
     ChatChannel matchRoomChannel(MatchingRooms rooms) {
         return ofGroup(ChatType.PARTYMATCH_ROOM)
                 .refusal(silentUnless(MatchingRooms::isInRoom))
+                .audience(speaker -> rooms.roomOf(speaker).members())
+                .factions(Factions.OWN)
+                .build();
+    }
+
+    @Bean
+    ChatChannel channelRoomChannel(ChannelRooms rooms) {
+        return ofGroup(ChatType.MPCC_ROOM)
+                .refusal(silentUnless(speaker -> rooms.roomOf(speaker) != null))
                 .audience(speaker -> rooms.roomOf(speaker).members())
                 .factions(Factions.OWN)
                 .build();

@@ -708,12 +708,12 @@ class P557AdapterTest {
 
     @Test
     void decode_shouldIgnoreAndCountAPacketWithoutACommand() {
-        final ByteBuf roomOfAChannel = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d05b00"));
+        final ByteBuf historyOfRooms = Unpooled.wrappedBuffer(HexFormat.of().parseHex("d01e01"));
 
-        assertThat(adapter.lookup(roomOfAChannel).decoder().decode(roomOfAChannel, connection))
+        assertThat(adapter.lookup(historyOfRooms).decoder().decode(historyOfRooms, connection))
                 .isSameAs(OpcodeTable.IGNORED);
         assertThat(meters.get("l2nx.network.unsupported")
-                        .tags("protocol", "p557", "direction", "in", "type", "0xD0:0x5B")
+                        .tags("protocol", "p557", "direction", "in", "type", "0xD0:0x11E")
                         .counter()
                         .count())
                 .isEqualTo(1);

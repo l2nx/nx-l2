@@ -137,12 +137,17 @@ import app.l2nx.highfive.manor.command.PlanCrops;
 import app.l2nx.highfive.manor.command.PlanSeeds;
 import app.l2nx.highfive.manor.command.SellCrops;
 import app.l2nx.highfive.matching.command.AnswerPartyRoomInvitation;
+import app.l2nx.highfive.matching.command.DismissChannelRoom;
 import app.l2nx.highfive.matching.command.DismissPartyRoom;
+import app.l2nx.highfive.matching.command.EnterChannelRoom;
 import app.l2nx.highfive.matching.command.InviteToPartyRoom;
+import app.l2nx.highfive.matching.command.LeaveChannelRoom;
 import app.l2nx.highfive.matching.command.LeavePartyRoom;
+import app.l2nx.highfive.matching.command.ListChannelLeaders;
 import app.l2nx.highfive.matching.command.ListChannelRooms;
 import app.l2nx.highfive.matching.command.ListPartyRooms;
 import app.l2nx.highfive.matching.command.ListPartySeekers;
+import app.l2nx.highfive.matching.command.OustFromChannelRoom;
 import app.l2nx.highfive.matching.command.OustFromPartyRoom;
 import app.l2nx.highfive.matching.command.StopSeekingParty;
 import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
@@ -158,6 +163,7 @@ import app.l2nx.highfive.network.protocol.AccountDecoders;
 import app.l2nx.highfive.network.protocol.AdminDecoders;
 import app.l2nx.highfive.network.protocol.BoardDecoders;
 import app.l2nx.highfive.network.protocol.BookmarkDecoders;
+import app.l2nx.highfive.network.protocol.ChannelRoomDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
@@ -519,6 +525,13 @@ final class P557Inbound {
     private static final int SKILL_LIST = 0x50;
     private static final int REENTRY_LOCKS = 0xBD;
     private static final int PARTY_ROOMS = 0x7F;
+    private static final int LIST_CHANNEL_ROOMS = 0x5A;
+    private static final int MANAGE_CHANNEL_ROOM = 0x5B;
+    private static final int ENTER_CHANNEL_ROOM = 0x5C;
+    private static final int OUST_FROM_CHANNEL_ROOM = 0x5D;
+    private static final int DISMISS_CHANNEL_ROOM = 0x5E;
+    private static final int LEAVE_CHANNEL_ROOM = 0x5F;
+    private static final int LIST_CHANNEL_LEADERS = 0x61;
     private static final int MANAGE_PARTY_ROOM = 0x80;
     private static final int ENTER_PARTY_ROOM = 0x81;
     private static final int DISMISS_PARTY_ROOM = 0x0A;
@@ -532,8 +545,6 @@ final class P557Inbound {
     private static final int ANSWER_CHANNEL_INVITATION = 0x07;
     private static final int DISMISS_FROM_CHANNEL = 0x08;
     private static final int SHOW_PARTY_OF_CHANNEL = 0x2D;
-    private static final int CHANNEL_ROOMS = 0x5A;
-    private static final int DISMISS_CHANNEL_ROOM = 0x5E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
     private static final int CANCEL_ENCHANT = 0x4B;
@@ -613,6 +624,7 @@ final class P557Inbound {
         map(table);
         party(table);
         matching(table);
+        channelRooms(table);
         commandChannel(table);
         friends(table);
         clan(table);
@@ -962,12 +974,19 @@ final class P557Inbound {
         table.exCommand(ANSWER_PARTY_ROOM_INVITATION, AnswerPartyRoomInvitation.class, MatchingDecoders::answer);
         table.exCommand(PARTY_SEEKERS, ListPartySeekers.class, MatchingDecoders::listSeekers);
         table.exCommand(STOP_SEEKING_PARTY, StopSeekingParty.class, MatchingDecoders::stopSeeking);
-        table.exCommand(CHANNEL_ROOMS, ListChannelRooms.class, (frame, connection) -> ListChannelRooms.INSTANCE);
-        // Sent again and again without a room.
-        table.exRoute(DISMISS_CHANNEL_ROOM, RouteKind.IGNORE, (frame, connection) -> OpcodeTable.IGNORED);
         // The server looks through every room, or everybody who seeks a party.
         table.extraCost(PARTY_ROOMS, COSTLY);
         table.extraCost(ENTER_PARTY_ROOM, COSTLY);
         table.exExtraCost(PARTY_SEEKERS, COSTLY);
+    }
+
+    private static void channelRooms(OpcodeTable.Builder table) {
+        table.exCommand(LIST_CHANNEL_ROOMS, ListChannelRooms.class, ChannelRoomDecoders::list);
+        table.exCommand(MANAGE_CHANNEL_ROOM, Command.class, ChannelRoomDecoders::manage);
+        table.exCommand(ENTER_CHANNEL_ROOM, EnterChannelRoom.class, ChannelRoomDecoders::enter);
+        table.exCommand(OUST_FROM_CHANNEL_ROOM, OustFromChannelRoom.class, ChannelRoomDecoders::oust);
+        table.exCommand(DISMISS_CHANNEL_ROOM, DismissChannelRoom.class, ChannelRoomDecoders::dismiss);
+        table.exCommand(LEAVE_CHANNEL_ROOM, LeaveChannelRoom.class, ChannelRoomDecoders::leave);
+        table.exCommand(LIST_CHANNEL_LEADERS, ListChannelLeaders.class, ChannelRoomDecoders::listLeaders);
     }
 }

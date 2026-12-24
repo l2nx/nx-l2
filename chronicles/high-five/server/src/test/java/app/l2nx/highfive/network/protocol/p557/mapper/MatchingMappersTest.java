@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.matching.view.ChannelRoomsListed;
 import app.l2nx.highfive.matching.view.RoomClosed;
 import app.l2nx.highfive.matching.view.RoomEvents;
 import app.l2nx.highfive.matching.view.RoomInvited;
@@ -46,7 +45,7 @@ class MatchingMappersTest {
                         RoomEvents.LISTED,
                         "9c1100000001000000070000004100000005000000020000000300000009000000420000000100000058000000420000000000000000000000"),
                 arguments(new RoomInvited("A", "B"), "fe35004100000042000000"),
-                arguments(RoomEvents.SEEKERS, "fe36004100000001000000420000005800000055000000050000000100000050000000"),
-                arguments(ChannelRoomsListed.INSTANCE, "fe9d000000000000000000"));
+                arguments(
+                        RoomEvents.SEEKERS, "fe36004100000001000000420000005800000055000000050000000100000050000000"));
     }
 }

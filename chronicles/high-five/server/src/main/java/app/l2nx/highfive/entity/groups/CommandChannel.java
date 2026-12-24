@@ -25,8 +25,10 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.ChannelWindows;
+import app.l2nx.highfive.party.PartyChanged;
 import app.l2nx.highfive.party.view.ChannelClosed;
 import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.ChannelPartyChanged;
@@ -55,6 +57,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         party.setCommandChannel(this);
         party.tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED));
         party.tell(ChannelOpened.INSTANCE);
+        tellOf(party);
     }
 
     @Override
@@ -133,6 +136,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         party.getMembers().forEach(RelationUpdates::changedBothWays);
         party.tell(MessageShown.of(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
         party.tell(ChannelOpened.INSTANCE);
+        tellOf(party);
     }
 
     public void removeParty(Party party) {
@@ -161,7 +165,10 @@ public class CommandChannel extends AbstractPlayerGroup {
             disbandChannel();
         } else {
             tell(new ChannelPartyChanged(ChannelWindows.party(party), false));
+            // The party that has gone names the channel no more.
+            tellOf(parties.getFirst());
         }
+        tellOf(party);
     }
 
     /** Every window closes at once: parties taken out one by one would be told of each other. */
@@ -171,8 +178,14 @@ public class CommandChannel extends AbstractPlayerGroup {
         tell(ChannelClosed.INSTANCE);
         // Hundreds, and each may have been something else to all of them.
         RelationUpdates.changedFor(getMembers());
+        final List<Party> former = List.copyOf(parties);
         parties.forEach(party -> party.setCommandChannel(null));
         parties.clear();
+        former.forEach(CommandChannel::tellOf);
+    }
+
+    private static void tellOf(Party party) {
+        DomainEvents.publish(new PartyChanged(party, party.getLeader()));
     }
 
     @Override

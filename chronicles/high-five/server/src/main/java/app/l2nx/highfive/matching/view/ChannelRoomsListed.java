@@ -5,8 +5,13 @@
 package app.l2nx.highfive.matching.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import java.util.List;
 
-/** The matching rooms of command channels: the game has none. */
-public record ChannelRoomsListed() implements ViewEvent {
-    public static final ChannelRoomsListed INSTANCE = new ChannelRoomsListed();
+/** @param page the number of the page, from 1 */
+public record ChannelRoomsListed(int page, List<Row> rooms) implements ViewEvent {
+    public ChannelRoomsListed {
+        rooms = List.copyOf(rooms);
+    }
+
+    public record Row(RoomShown room, String leaderName, int memberCount) {}
 }

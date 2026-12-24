@@ -31,15 +31,18 @@ public final class RoomWindows {
     }
 
     static RoomShown room(MatchingRoom room) {
-        final RoomSettings settings = room.settings();
+        return room(room.id(), room.settings(), room.region());
+    }
+
+    static RoomShown room(int id, RoomSettings settings, int region) {
         return RoomShown.builder()
-                .id(room.id())
+                .id(id)
                 .title(settings.title())
                 .lootType(settings.lootType())
                 .minLevel(settings.minLevel())
                 .maxLevel(settings.maxLevel())
                 .maxMembers(settings.maxMembers())
-                .region(room.region())
+                .region(region)
                 .build();
     }
 
@@ -71,7 +74,7 @@ public final class RoomWindows {
         return new RoomMembersShown.Member(member.getObjectId(), seeker(member), standing(room, member));
     }
 
-    private static SeekingPlayer seeker(Player player) {
+    static SeekingPlayer seeker(Player player) {
         return SeekingPlayer.builder()
                 .name(player.getName())
                 .classId(PlayerClasses.of(player).getActive())
