@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00157_RecoverSmuggledGoods;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Recover Smuggled Goods (157)
  * @author xban1x
  */
-public class Q00157_RecoverSmuggledGoods extends Quest {
+@RequiredArgsConstructor
+public final class Q00157_RecoverSmuggledGoods implements Script {
     // NPC
     private static final int WILFORD = 30005;
 
@@ -43,74 +46,44 @@ public class Q00157_RecoverSmuggledGoods extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 5;
+    private static final int REQUIRED_ORE = 20;
+    private static final double CHANCE = 0.4;
 
-    public Q00157_RecoverSmuggledGoods() {
-        super(157);
-        addStartNpc(WILFORD);
-        addTalkId(WILFORD);
-        addKillId(GIANT_TOAD);
-        registerQuestItems(ADAMANTITE_ORE);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30005-03.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "30005-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1) && (getRandom(10) < 4) && (getQuestItemsCount(killer, ADAMANTITE_ORE) < 20)) {
-            collectItems(killer, ADAMANTITE_ORE, 1);
-            if (getQuestItemsCount(killer, ADAMANTITE_ORE) >= 20) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 157).items(ADAMANTITE_ORE);
+
+        quest.start(WILFORD)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30005-01.htm")
+                .offer("30005-02.htm")
+                .pages("30005-03.htm")
+                .accept("30005-04.htm");
+        quest.talk(WILFORD).atStep(COLLECT).open("30005-05.html");
+        quest.talk(WILFORD).atStep(RETURN).run(this::reward);
+
+        quest.kill(GIANT_TOAD).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), ADAMANTITE_ORE, 1, REQUIRED_ORE, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30005-02.htm" : "30005-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2) && (getQuestItemsCount(player, ADAMANTITE_ORE) >= 20)) {
-                    giveItems(player, BUCKLER, 1);
-                    qs.exitQuest(false, true);
-                    htmltext = "30005-06.html";
-                } else {
-                    htmltext = "30005-05.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), ADAMANTITE_ORE) < REQUIRED_ORE) {
+            talk.open("30005-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), BUCKLER, 1);
+        talk.progress().finish();
+        talk.open("30005-06.html");
     }
 }

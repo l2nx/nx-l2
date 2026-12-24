@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00267_WrathOfVerdure;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Wrath of Verdure (267)
  * @author xban1x
  */
-public class Q00267_WrathOfVerdure extends Quest {
+@RequiredArgsConstructor
+public final class Q00267_WrathOfVerdure implements Script {
     // NPC
     private static final int TREANT_BREMEC = 31853;
 
@@ -40,84 +44,58 @@ public class Q00267_WrathOfVerdure extends Quest {
 
     // Monster
     private static final int GOBLIN_RAIDER = 20325;
+    private static final double CHANCE = 0.5;
 
     // Reward
     private static final int SILVERY_LEAF = 1340;
+    private static final int CLUBS_FOR_ADENA = 10;
 
     // Misc
     private static final int MIN_LEVEL = 4;
+    private static final int NO_LIMIT = 0;
 
-    public Q00267_WrathOfVerdure() {
-        super(267);
-        addStartNpc(TREANT_BREMEC);
-        addTalkId(TREANT_BREMEC);
-        addKillId(GOBLIN_RAIDER);
-        registerQuestItems(GOBLIN_CLUB);
-    }
+    private static final int COLLECT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "31853-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "31853-07.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-                case "31853-08.html": {
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 267).items(GOBLIN_CLUB);
 
-        return htmltext;
+        quest.start(TREANT_BREMEC)
+                .requires(player -> player.getRace() == Race.ELF, "31853-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31853-02.htm")
+                .offer("31853-03.htm")
+                .accept("31853-04.htm");
+        quest.talk(TREANT_BREMEC).atStep(COLLECT).run(this::exchangeTheClubs);
+        quest.link(TREANT_BREMEC, "31853-07.html").atStep(COLLECT).run(this::quit);
+        quest.link(TREANT_BREMEC, "31853-08.html").atStep(COLLECT).open();
+
+        quest.kill(GOBLIN_RAIDER).atStep(COLLECT).byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && (getRandom(10) < 5)) {
-            collectItems(killer, GOBLIN_CLUB, 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void collect(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), GOBLIN_CLUB, 1, NO_LIMIT, CHANCE);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "31853-03.htm" : "31853-02.htm"
-                        : "31853-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, GOBLIN_CLUB)) {
-                    final long count = getQuestItemsCount(player, GOBLIN_CLUB);
-                    rewardItems(player, SILVERY_LEAF, count);
-                    if (count >= 10) {
-                        giveAdena(player, 600, true);
-                    }
-
-                    takeItems(player, GOBLIN_CLUB, -1);
-                    htmltext = "31853-06.html";
-                } else {
-                    htmltext = "31853-05.html";
-                }
-                break;
-            }
+    private void exchangeTheClubs(QuestTalk talk) {
+        final long clubs = items.count(talk.player(), GOBLIN_CLUB);
+        if (clubs == 0) {
+            talk.open("31853-05.html");
+            return;
         }
 
-        return htmltext;
+        items.reward(talk.player(), SILVERY_LEAF, clubs);
+        if (clubs >= CLUBS_FOR_ADENA) {
+            items.rewardAdena(talk.player(), 600);
+        }
+        items.takeAll(talk.player(), GOBLIN_CLUB);
+        talk.open("31853-06.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31853-07.html");
     }
 }

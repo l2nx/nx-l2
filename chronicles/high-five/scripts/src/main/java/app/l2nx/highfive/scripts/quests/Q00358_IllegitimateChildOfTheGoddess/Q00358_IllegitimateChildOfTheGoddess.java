@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00358_IllegitimateChildOfTheGoddess;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Illegitimate Child of the Goddess (358)
  * @author Adry_85
  */
-public class Q00358_IllegitimateChildOfTheGoddess extends Quest {
+@RequiredArgsConstructor
+public final class Q00358_IllegitimateChildOfTheGoddess implements Script {
     // NPC
     private static final int OLTRAN = 30862;
 
@@ -53,72 +58,46 @@ public class Q00358_IllegitimateChildOfTheGoddess extends Quest {
         6339, // Recipe: Sealed Majestic Ring(70%)
     };
 
-    // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_SCALE = Map.of(
+            20672, 0.71, // trives
+            20673, 0.74); // falibati
 
-    static {
-        MOBS.put(20672, 0.71); // trives
-        MOBS.put(20673, 0.74); // falibati
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00358_IllegitimateChildOfTheGoddess() {
-        super(358);
-        addStartNpc(OLTRAN);
-        addTalkId(OLTRAN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(SNAKE_SCALE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 358).items(SNAKE_SCALE);
 
-        String htmltext = null;
-        switch (event) {
-            case "30862-02.htm":
-            case "30862-03.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30862-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(OLTRAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30862-05.html")
+                .offer("30862-01.htm")
+                .pages("30862-02.htm", "30862-03.htm")
+                .accept("30862-04.htm");
+        quest.talk(OLTRAN).atStep(COLLECT, RETURN).run(this::reward);
 
-        return htmltext;
+        CHANCES_OF_A_SCALE.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(), npc, SNAKE_SCALE, 1, SNAKE_SCALE_COUNT, MOBS.get(npc.getId()), true)) {
-            qs.setCond(2, true);
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), SNAKE_SCALE, 1, SNAKE_SCALE_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30862-01.htm" : "30862-05.html");
-        } else if (qs.isStarted()) {
-            if (getQuestItemsCount(player, SNAKE_SCALE) < SNAKE_SCALE_COUNT) {
-                htmltext = "30862-06.html";
-            } else {
-                rewardItems(player, getRandomEntry(REWARDS), 1);
-                qs.exitQuest(true, true);
-                htmltext = "30862-07.html";
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), SNAKE_SCALE) < SNAKE_SCALE_COUNT) {
+            talk.open("30862-06.html");
+            return;
         }
 
-        return htmltext;
+        items.reward(talk.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 1);
+        talk.progress().finishRepeatable();
+        talk.open("30862-07.html");
     }
 }

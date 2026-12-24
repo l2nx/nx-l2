@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00366_SilverHairedShaman;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Silver Haired Shaman (366)
  * @author Adry_85, jurchiks
  */
-public class Q00366_SilverHairedShaman extends Quest {
+@RequiredArgsConstructor
+public final class Q00366_SilverHairedShaman implements Script {
     // NPC
     private static final int DIETER = 30111;
 
@@ -39,77 +44,55 @@ public class Q00366_SilverHairedShaman extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 48;
+    private static final int NO_LIMIT = 0;
+    private static final long PRICE_OF_A_HAIR = 500;
+    private static final long BONUS = 29000;
 
-    // Mobs
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_HAIR = Map.of(
+            20986, 0.80, // saitnn
+            20987, 0.73, // saitnn_doll
+            20988, 0.80); // saitnn_puppet
 
-    static {
-        MOBS.put(20986, 80); // saitnn
-        MOBS.put(20987, 73); // saitnn_doll
-        MOBS.put(20988, 80); // saitnn_puppet
-    }
+    private static final int COLLECT = 1;
 
-    public Q00366_SilverHairedShaman() {
-        super(366);
-        addStartNpc(DIETER);
-        addTalkId(DIETER);
-        addKillId(MOBS.keySet());
-        registerQuestItems(SAIRONS_SILVER_HAIR);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 366).items(SAIRONS_SILVER_HAIR);
 
-        String htmltext = null;
-        switch (event) {
-            case "30111-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30111-05.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30111-06.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(DIETER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30111-03.html")
+                .offer("30111-01.htm")
+                .accept("30111-02.htm");
+        quest.talk(DIETER).atStep(COLLECT).run(this::buy);
+        quest.link(DIETER, "30111-05.html").atStep(COLLECT).run(this::leave);
+        quest.link(DIETER, "30111-06.html").atStep(COLLECT).open();
 
-        return htmltext;
+        CHANCES_OF_A_HAIR.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30111-01.htm" : "30111-03.html";
-        } else if (qs.isStarted()) {
-            if (hasQuestItems(player, SAIRONS_SILVER_HAIR)) {
-                final long itemCount = getQuestItemsCount(player, SAIRONS_SILVER_HAIR);
-                giveAdena(player, (itemCount * 500) + 29000, true);
-                takeItems(player, SAIRONS_SILVER_HAIR, -1);
-                htmltext = "30111-04.html";
-            } else {
-                htmltext = "30111-07.html";
-            }
+    private void buy(QuestTalk talk) {
+        final long hairs = items.count(talk.player(), SAIRONS_SILVER_HAIR);
+        if (hairs == 0) {
+            talk.open("30111-07.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), (hairs * PRICE_OF_A_HAIR) + BONUS);
+        items.takeAll(talk.player(), SAIRONS_SILVER_HAIR);
+        talk.open("30111-04.html");
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null) && (getRandom(100) < MOBS.get(npc.getId()))) {
-            giveItemRandomly(qs.getPlayer(), npc, SAIRONS_SILVER_HAIR, 1, 0, 1, true);
-        }
+    private void leave(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30111-05.html");
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), SAIRONS_SILVER_HAIR, 1, NO_LIMIT, chance);
     }
 }

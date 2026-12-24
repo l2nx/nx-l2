@@ -19,22 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00650_ABrokenDream;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00117_TheOceanOfDistantStars.Q00117_TheOceanOfDistantStars;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Broken Dream (650)
  * @author netvirus
  */
-public class Q00650_ABrokenDream extends Quest {
-    // Npc
+@RequiredArgsConstructor
+public final class Q00650_ABrokenDream implements Script {
+    // NPC
     private static final int GHOST_OF_A_RAILROAD_ENGINEER = 32054;
 
     // Item
@@ -44,85 +46,46 @@ public class Q00650_ABrokenDream extends Quest {
     private static final int MIN_LEVEL = 39;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTER_DROP_CHANCES = new HashMap<>();
+    private static final int NO_LIMIT = 0;
+    private static final Map<Integer, Double> CHANCES_OF_A_REMNANT = Map.of(
+            22027, 0.575, // Forgotten Crewman
+            22028, 0.515); // Vagabond of the Ruins
 
-    static {
-        MONSTER_DROP_CHANCES.put(22027, 575); // Forgotten Crewman
-        MONSTER_DROP_CHANCES.put(22028, 515); // Vagabond of the Ruins
-    }
+    private static final int COLLECT = 1;
 
-    public Q00650_ABrokenDream() {
-        super(650);
-        addStartNpc(GHOST_OF_A_RAILROAD_ENGINEER);
-        addTalkId(GHOST_OF_A_RAILROAD_ENGINEER);
-        addKillId(MONSTER_DROP_CHANCES.keySet());
-        registerQuestItems(REMNANTS_OF_OLD_DWARVES_DREAMS);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 650).items(REMNANTS_OF_OLD_DWARVES_DREAMS);
 
-        switch (event) {
-            case "32054-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32054-07.html":
-            case "32054-08.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32054-09.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(GHOST_OF_A_RAILROAD_ENGINEER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32054-02.htm")
+                .requires(
+                        player -> quests.of(player, Q00117_TheOceanOfDistantStars.class)
+                                .isCompleted(),
+                        "32054-04.htm")
+                .offer("32054-01.htm")
+                .accept("32054-03.htm");
+        quest.talk(GHOST_OF_A_RAILROAD_ENGINEER).atStep(COLLECT).run(this::greet);
+        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-07.html", "32054-08.html")
+                .atStep(COLLECT)
+                .open();
+        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-09.html").atStep(COLLECT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32054-09.html");
+        });
 
-        return htmltext;
+        CHANCES_OF_A_REMNANT.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "32054-02.htm";
-                } else {
-                    final QuestState q117 = player.getQuestState(Q00117_TheOceanOfDistantStars.class.getSimpleName());
-                    htmltext = (q117 != null) && q117.isCompleted() ? "32054-01.htm" : "32054-04.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                htmltext = hasQuestItems(player, REMNANTS_OF_OLD_DWARVES_DREAMS) ? "32054-05.html" : "32054-06.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    private void greet(QuestTalk talk) {
+        talk.open(items.has(talk.player(), REMNANTS_OF_OLD_DWARVES_DREAMS) ? "32054-05.html" : "32054-06.html");
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
-        if ((qs != null) && (getRandom(1000) < MONSTER_DROP_CHANCES.get(npc.getId()))) {
-            collectItems(qs.getPlayer(), REMNANTS_OF_OLD_DWARVES_DREAMS, 1);
-            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), REMNANTS_OF_OLD_DWARVES_DREAMS, 1, NO_LIMIT, chance);
     }
 }

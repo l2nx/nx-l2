@@ -22,100 +22,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00051_OFullesSpecialBait;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBait;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBaitCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * O'Fulle's Special Bait (51)<br>
  * Original Jython script by Kilkenny.
  * @author nonom
  */
-public class Q00051_OFullesSpecialBait extends Quest {
-    // NPCs
-    private static final int OFULLE = 31572;
-    private static final int FETTERED_SOUL = 20552;
+@RequiredArgsConstructor
+public final class Q00051_OFullesSpecialBait implements Script {
+    private static final SpecialBait BAIT = SpecialBait.builder()
+            .questId(51)
+            .fisherman(31572)
+            .minLevel(36)
+            .monster(20552) // Fettered Soul
+            .ingredient(7622) // Lost Bait Ingredient
+            .lure(7611) // Icy Air Fishing Lure
+            .offerPage("31572-01.htm")
+            .tooLowPage("31572-02.html")
+            .acceptPage("31572-03.htm")
+            .collectPage("31572-05.html")
+            .returnPage("31572-04.html")
+            .handOverLink("31572-07.html")
+            .notEnoughPage("31572-07.html")
+            .rewardPage("31572-06.htm")
+            .build();
 
-    // Items
-    private static final int LOST_BAIT = 7622;
-    private static final int ICY_AIR_LURE = 7611;
-
-    public Q00051_OFullesSpecialBait() {
-        super(51);
-        addStartNpc(OFULLE);
-        addTalkId(OFULLE);
-        addKillId(FETTERED_SOUL);
-        registerQuestItems(LOST_BAIT);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31572-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31572-07.html": {
-                if ((qs.isCond(2)) && (getQuestItemsCount(player, LOST_BAIT) >= 100)) {
-                    htmltext = "31572-06.htm";
-                    giveItems(player, ICY_AIR_LURE, 4);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final SpecialBaitCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
-            return;
-        }
-
-        final Player partyMember = qs.getPlayer();
-        if (getQuestItemsCount(partyMember, LOST_BAIT) < 100) {
-            if (getRandom(100) < 33) {
-                rewardItems(partyMember, LOST_BAIT, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-
-        if (getQuestItemsCount(partyMember, LOST_BAIT) >= 100) {
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 36) ? "31572-01.htm" : "31572-02.html";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31572-05.html" : "31572-04.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, BAIT);
     }
 }

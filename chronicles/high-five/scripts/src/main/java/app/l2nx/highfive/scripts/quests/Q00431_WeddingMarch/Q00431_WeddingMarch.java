@@ -19,27 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00431_WeddingMarch;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Wedding March (431)<br>
  * Original Jython script by CubicVirtuoso.
  * @author eyjine
  */
-public class Q00431_WeddingMarch extends Quest {
+@RequiredArgsConstructor
+public final class Q00431_WeddingMarch implements Script {
     // NPC
     private static final int KANTABILON = 31042;
 
     // Monsters
-    private static final int[] MOBS = {
-        20786, // Lienrik
-        20787, // Lienrik Lad
-    };
+    private static final int LIENRIK = 20786;
+    private static final int LIENRIK_LAD = 20787;
 
     // Items
     private static final int SILVER_CRYSTAL = 7540;
@@ -48,68 +49,44 @@ public class Q00431_WeddingMarch extends Quest {
     // Misc
     private static final int MIN_LEVEL = 38;
     private static final int CRYSTAL_COUNT = 50;
+    private static final double CHANCE = 0.5;
+    private static final int ECHO_CRYSTALS = 25;
 
-    public Q00431_WeddingMarch() {
-        super(431);
-        addStartNpc(KANTABILON);
-        addTalkId(KANTABILON);
-        addKillId(MOBS);
-        registerQuestItems(SILVER_CRYSTAL);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (event.equalsIgnoreCase("31042-02.htm")) {
-            qs.startQuest();
-            htmltext = event;
-        } else if (event.equalsIgnoreCase("31042-06.html")) {
-            if (getQuestItemsCount(player, SILVER_CRYSTAL) < CRYSTAL_COUNT) {
-                return "31042-05.html";
-            }
-
-            giveItems(player, WEDDING_ECHO_CRYSTAL, 25);
-            qs.exitQuest(true, true);
-            htmltext = event;
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if ((qs != null) && getRandomBoolean()) {
-            final Player member = qs.getPlayer();
-            collectItems(member, SILVER_CRYSTAL, 1);
-            if (getQuestItemsCount(member, SILVER_CRYSTAL) >= CRYSTAL_COUNT) {
-                qs.setCond(2, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 431).items(SILVER_CRYSTAL);
+
+        quest.start(KANTABILON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31042-00.htm")
+                .offer("31042-01.htm")
+                .accept("31042-02.htm");
+        quest.talk(KANTABILON).atStep(COLLECT).open("31042-03.html");
+        quest.talk(KANTABILON).atStep(RETURN).open("31042-04.html");
+        quest.link(KANTABILON, "31042-06.html").atAnyStep().run(this::reward);
+
+        quest.kill(LIENRIK, LIENRIK_LAD).atStep(COLLECT).byRandomMember().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), SILVER_CRYSTAL, 1, CRYSTAL_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "31042-01.htm" : "31042-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = qs.isCond(1) ? "31042-03.html" : "31042-04.html";
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), SILVER_CRYSTAL) < CRYSTAL_COUNT) {
+            click.open("31042-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), WEDDING_ECHO_CRYSTAL, ECHO_CRYSTALS);
+        click.progress().finishRepeatable();
+        click.open("31042-06.html");
     }
 }

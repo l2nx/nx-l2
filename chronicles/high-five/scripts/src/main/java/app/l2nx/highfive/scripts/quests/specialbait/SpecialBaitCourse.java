@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.scripts.quests.specialbait;
+
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** A fisherman makes lures from what the player collects from one kind of monster. */
+@Component
+@RequiredArgsConstructor
+public class SpecialBaitCourse {
+    private static final int INGREDIENTS = 100;
+    private static final double CHANCE = 0.33;
+    private static final int LURES = 4;
+
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
+
+    public void register(ScriptRegistration on, SpecialBait bait) {
+        final QuestRegistration quest = quests.define(on, bait.questId()).items(bait.ingredient());
+        final int fisherman = bait.fisherman();
+
+        quest.start(fisherman)
+                .requires(player -> player.getLevel() >= bait.minLevel(), bait.tooLowPage())
+                .offer(bait.offerPage())
+                .accept(bait.acceptPage());
+        quest.talk(fisherman).atStep(COLLECT).open(bait.collectPage());
+        quest.talk(fisherman).atStep(RETURN).open(bait.returnPage());
+        quest.link(fisherman, bait.handOverLink()).atStep(COLLECT, RETURN).run(click -> reward(click, bait));
+
+        quest.kill(bait.monster()).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, bait));
+    }
+
+    private void collect(QuestKill kill, SpecialBait bait) {
+        if (items.collect(kill.player(), kill.npc(), bait.ingredient(), 1, INGREDIENTS, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void reward(QuestClick click, SpecialBait bait) {
+        if (!click.progress().isAtStep(RETURN) || (items.count(click.player(), bait.ingredient()) < INGREDIENTS)) {
+            click.open(bait.notEnoughPage());
+            return;
+        }
+
+        items.give(click.player(), bait.lure(), LURES);
+        click.progress().finish();
+        click.open(bait.rewardPage());
+    }
+}
