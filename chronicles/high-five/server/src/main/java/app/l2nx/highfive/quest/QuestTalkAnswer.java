@@ -4,8 +4,10 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -15,6 +17,7 @@ public final class QuestTalkAnswer {
     private final ScriptRegistration on;
     private final QuestTalks talks;
     private final Steps steps;
+    private final Predicate<Player> who;
     private final Runnable finished;
 
     public void open(String page) {
@@ -24,6 +27,6 @@ public final class QuestTalkAnswer {
 
     public void run(Consumer<QuestTalk> handler) {
         finished.run();
-        talks.add(steps, handler);
+        talks.add(steps, who, handler);
     }
 }

@@ -215,6 +215,8 @@ public final class Q00402_PathOfTheHumanKnight implements Script {
                 .pages("30417-06.html", "30417-07.htm")
                 .requires(click -> INVITATION.equals(answer(click.player())), "30417-03.htm")
                 .accept("30417-08.htm", this::begin);
+        quest.talkAfterwards(SIR_KLAUS_VASPER, player -> items.has(player, SWORD_OF_RITUAL))
+                .open("30417-04.htm");
         quest.talk(SIR_KLAUS_VASPER).atStep(EARN_THE_COINS).run(this::countTheCoins);
         quest.link(SIR_KLAUS_VASPER, "30417-15.html").atStep(EARN_THE_COINS).open();
         quest.link(SIR_KLAUS_VASPER, "30417-13.html")

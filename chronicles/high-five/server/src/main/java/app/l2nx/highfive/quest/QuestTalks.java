@@ -4,12 +4,14 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +26,7 @@ final class QuestTalks {
     private QuestStart start;
 
     @Builder(toBuilder = true)
-    private record StepTalk(Steps steps, Consumer<QuestTalk> handler) {}
+    private record StepTalk(Steps steps, Predicate<Player> who, Consumer<QuestTalk> handler) {}
 
     void startWith(QuestStart start) {
         if (this.start != null) {
@@ -33,18 +35,18 @@ final class QuestTalks {
         this.start = start;
     }
 
-    void add(Steps steps, Consumer<QuestTalk> handler) {
+    void add(Steps steps, Predicate<Player> who, Consumer<QuestTalk> handler) {
         if (talks.stream().anyMatch(talk -> talk.steps().overlap(steps))) {
             on.mistake("two handlers for a talk with the NPC " + npcId + " at the same step");
         }
-        talks.add(new StepTalk(steps, handler));
+        talks.add(StepTalk.builder().steps(steps).who(who).handler(handler).build());
     }
 
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
         if (!progress.mayBegin()) {
             talks.stream()
-                    .filter(step -> step.steps().include(progress))
+                    .filter(step -> step.steps().include(progress) && step.who().test(talk.player()))
                     .findFirst()
                     .ifPresentOrElse(
                             step -> step.handler().accept(new QuestTalk(talk, progress)),

@@ -6,6 +6,7 @@ package app.l2nx.highfive.quest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -15,6 +16,7 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -53,6 +55,23 @@ class QuestTalkTest {
             play.click(player, GIVER, "start.htm");
 
             assertThat(play.pagesOf(player)).containsExactly("start.htm", "alreadycompleted.htm");
+        }
+    }
+
+    @Test
+    void talkAfterwards_shouldAnswerOnlyWhomItIsFor() {
+        try (ScriptPlay play = new ScriptPlay(new Farewell())) {
+            final Player holder = play.player();
+            final Player other = play.player();
+            when(holder.getLevel()).thenReturn(20);
+            for (Player player : List.of(holder, other)) {
+                play.click(player, GIVER, "start.htm");
+                play.talk(player, HELPER);
+                play.talk(player, GIVER);
+            }
+
+            assertThat(play.pagesOf(holder)).containsExactly("start.htm", "farewell.htm");
+            assertThat(play.pagesOf(other)).containsExactly("start.htm", "alreadycompleted.htm");
         }
     }
 
@@ -161,6 +180,16 @@ class QuestTalkTest {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finish());
+        }
+    }
+
+    private static final class Farewell implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finish());
+            quest.talkAfterwards(GIVER, player -> player.getLevel() == 20).open("farewell.htm");
         }
     }
 
