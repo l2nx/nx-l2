@@ -22,6 +22,7 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
+import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.network.bootstrap.NetworkServer;
 import app.l2nx.network.config.NetworkProperties;
 import app.l2nx.network.metrics.NetworkMetrics;
@@ -65,7 +66,8 @@ class GameServerTest {
                 properties,
                 new NetworkMetrics(registry),
                 sessionFactory,
-                mock(GameProtocolRegistry.class));
+                mock(GameProtocolRegistry.class),
+                new BannedAddresses());
     }
 
     @Nested
