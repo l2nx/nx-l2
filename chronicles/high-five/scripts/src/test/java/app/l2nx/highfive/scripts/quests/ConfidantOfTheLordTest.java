@@ -76,23 +76,26 @@ class ConfidantOfTheLordTest {
 
     static Stream<Arguments> quests() {
         return Stream.of(
-                Arguments.of(Q00708_PathToBecomingALordGludio.class, 2, "35100-08.html", 30298, "30298-01.html"),
-                Arguments.of(Q00709_PathToBecomingALordDion.class, 2, "35142-06.html", 31418, "31418-01.html"),
-                Arguments.of(Q00711_PathToBecomingALordInnadril.class, 2, "35316-08.html", 30969, "30969-01.html"),
-                Arguments.of(Q00716_PathToBecomingALordRune.class, 4, "35509-08.html", 31328, "31328-01.html"));
+                Arguments.of(Q00708_PathToBecomingALordGludio.class, 2, "35100-08.html", 3, 30298, "30298-01.html"),
+                Arguments.of(Q00709_PathToBecomingALordDion.class, 2, "35142-06.html", 3, 31418, "31418-01.html"),
+                Arguments.of(Q00711_PathToBecomingALordInnadril.class, 2, "35316-08.html", 3, 30969, "30969-01.html"),
+                Arguments.of(Q00711_PathToBecomingALordInnadril.class, 2, "35316-08.html", 4, 30969, "30969-03.html"),
+                Arguments.of(Q00716_PathToBecomingALordRune.class, 4, "35509-08.html", 5, 31328, "31328-01.html"));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "{0}, the lord at step {3}")
     @MethodSource("quests")
     void onTalk_shouldKnowTheChosenMember_afterARestartGaveEverybodyAnotherHandle(
-            Class<? extends Quest> type, int stepOfTheLord, String chooses, int nextNpc, String nextPage) {
+            Class<? extends Quest> type, int before, String chooses, int stepOfTheLord, int nextNpc, String nextPage) {
         final Quest quest = mock(type, CALLS_REAL_METHODS);
-        QuestProgress.of(lord).set("cond", stepOfTheLord);
+        final QuestProgress ofTheLord = QuestProgress.of(lord);
+        ofTheLord.set("cond", before);
         QuestProgress.of(chosen).set("cond", 0);
         QuestProgress.of(other).set("cond", 0);
         when(npc.getId()).thenReturn(nextNpc);
         WorldLoopExtension.runInPass(() -> quest.onEvent(chooses, npc, chosen));
 
+        ofTheLord.set("cond", stepOfTheLord);
         when(chosen.getObjectId()).thenReturn(3);
         when(other.getObjectId()).thenReturn(2);
 
