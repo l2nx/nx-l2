@@ -7,6 +7,7 @@ package app.l2nx.highfive.world.movement;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -21,6 +22,11 @@ public class Movements {
 
     public void teleport(Creature creature, Location place, int reflection) {
         creature.teleToLocation(place, reflection, 0);
+    }
+
+    /** Into the open world beside the place, so that players who come together do not stand in one another. */
+    public void teleportNear(Player player, Location place) {
+        player.teleToLocation(place, true);
     }
 
     public void moveTo(Npc npc, Location place) {
