@@ -567,6 +567,7 @@ final class CrashBot extends StoreClient {
             leavesWith = held(new HashSet<>(List.of(stack.templateId(), SeededItems.ADENA)));
             leavesWith.merge(stack.templateId(), -pieces, Long::sum);
             leavesWith.merge(SeededItems.ADENA, (long) -ItemLaws.WAREHOUSE_FEE, Long::sum);
+            journal.askedToPutIn(stack.templateId(), clanWarehouse);
             write(out -> out.writeByte(DEPOSIT)
                     .writeIntLE(1)
                     .writeIntLE(stack.objectId())
@@ -1000,7 +1001,7 @@ final class CrashBot extends StoreClient {
             });
         } else {
             errand.addAll(open(out));
-            errand.add(this::withdraw);
+            errand.add(() -> withdraw(shelfHolder));
         }
     }
 
@@ -1012,6 +1013,10 @@ final class CrashBot extends StoreClient {
         }
         final HeldItem stack = random.nextBoolean() ? stack(bag()) : null;
         requested(item.templateId(), to);
+        journal.askedToPutIn(item.templateId(), to);
+        if (stack != null) {
+            journal.askedToPutIn(stack.templateId(), to);
+        }
         deposit = new Deposit(item.templateId(), to);
         askedAt = System.nanoTime();
         write(out -> {
@@ -1023,10 +1028,11 @@ final class CrashBot extends StoreClient {
         });
     }
 
-    private void withdraw() {
+    private void withdraw(Holder from) {
         final HeldItem item = random.nextInt(3) == 0 ? stack(shelf()) : whole(shelf());
         if (item != null) {
             requested(item.templateId(), self);
+            journal.askedToTakeOut(item.templateId(), from);
             write(out -> out.writeByte(WITHDRAW)
                     .writeIntLE(1)
                     .writeIntLE(item.objectId())

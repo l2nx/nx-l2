@@ -364,6 +364,8 @@ class CrashRunTest {
     private int wholeDeaths;
     /** Not in every round. */
     private boolean premiumGiven;
+    /** By what the bots asked for, over all rounds. */
+    private long hiddenDeposits;
 
     /** The most points of the PC cafe anybody had. */
     private long cafePoints;
@@ -823,9 +825,15 @@ class CrashRunTest {
         assertThat(!premiumGiven || cafePoints > 0)
                 .as("points of the PC cafe for the premium")
                 .isTrue();
+        log.info(
+                "{} adena of warehouse fees without a line, {} deposits somebody took from at once",
+                laws.feesWithoutALine(),
+                hiddenDeposits);
         assertThat(laws.feesWithoutALine())
                 .as("warehouse fees nothing was put in for")
-                .isLessThanOrEqualTo(MAX_FEES_WITHOUT_A_LINE);
+                .isLessThanOrEqualTo(MAX_FEES_WITHOUT_A_LINE)
+                .as("warehouse fees no deposit explains that somebody took from at once")
+                .isLessThanOrEqualTo(hiddenDeposits * ItemLaws.WAREHOUSE_FEE);
         assertNoErrors(LAST.name());
     }
 
@@ -1695,6 +1703,8 @@ class CrashRunTest {
         // On the event loop, which may still hand the bots what the server sent before its end.
         final List<String> contradictions = loop.submit(() -> {
                     bots.forEach(CrashBot::stopPlaying);
+                    hiddenDeposits +=
+                            journal.hiddenDeposits(round.lateCommits() ? LATE_SAVES : SAVE_WINDOW.multipliedBy(2));
                     return journal.contradictions(stored, killedAt, LOSS_ALLOWANCE);
                 })
                 .get();
