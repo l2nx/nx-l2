@@ -102,9 +102,8 @@ public class ItemSkillsTemplate implements IItemHandler {
             }
         }
 
-        if (takenHere && !playable.useUp(ItemProcessType.NONE, item, 1)) {
-            playable.tell(MessageKey.INCORRECT_ITEM_COUNT);
-            return false;
+        if (takenHere) {
+            app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> playable.useUp(ItemProcessType.NONE, item, 1), 3, java.util.concurrent.TimeUnit.SECONDS);
         }
 
         return true;
