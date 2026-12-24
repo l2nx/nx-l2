@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.boot.architecture.ownership;
 
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -21,9 +20,9 @@ import java.util.List;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class SingleWriterArchitectureTest {
-    private static final int SINGLE_WRITER_TYPES = 420;
+    private static final int SINGLE_WRITER_TYPES = 422;
     private static final int UNANNOTATED_SUBCLASSES = 9;
-    private static final int OFF_LOOP_TYPES = 18;
+    private static final int OFF_LOOP_TYPES = 19;
 
     @ArchTest
     static final ArchRule noConcurrentState = SingleWriterRules.NO_CONCURRENT_STATE.allowEmptyShould(false);
@@ -45,10 +44,9 @@ class SingleWriterArchitectureTest {
     static final ArchRule subclassesAreSingleWriters =
             SingleWriterRules.SUBCLASSES_ARE_SINGLE_WRITERS.allowEmptyShould(false);
 
-    // TODO: unfreeze with #241, whose punishment manager and holder are the last frozen violations; the store only
-    // shrinks.
     @ArchTest
-    static final ArchRule noConcurrencyInGameCode = freeze(SingleWriterRules.NO_CONCURRENCY_IN_GAME_CODE);
+    static final ArchRule noConcurrencyInGameCode =
+            SingleWriterRules.NO_CONCURRENCY_IN_GAME_CODE.allowEmptyShould(false);
 
     @ArchTest
     static void offLoopTypes_shouldMatchThePin(JavaClasses classes) {

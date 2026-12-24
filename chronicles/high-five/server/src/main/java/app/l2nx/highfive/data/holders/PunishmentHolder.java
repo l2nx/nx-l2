@@ -19,24 +19,29 @@
  */
 package app.l2nx.highfive.data.holders;
 
+import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author UnAfraid
  */
+@SingleWriter
 public class PunishmentHolder {
-    private final Map<String, Map<PunishmentType, PunishmentTask>> holder = new ConcurrentHashMap<>();
+    private final Map<String, Map<PunishmentType, PunishmentTask>> holder = new HashMap<>();
 
     public void addPunishment(PunishmentTask task) {
-        holder.computeIfAbsent(String.valueOf(task.getKey()), _ -> new ConcurrentHashMap<>())
+        WorldPartition.assertOwner();
+        holder.computeIfAbsent(String.valueOf(task.getKey()), _ -> new HashMap<>())
                 .put(task.getType(), task);
     }
 
     public void remove(PunishmentTask task) {
+        WorldPartition.assertOwner();
         holder.computeIfPresent(String.valueOf(task.getKey()), (_, punishments) -> {
             punishments.remove(task.getType(), task);
             return punishments.isEmpty() ? null : punishments;
@@ -49,6 +54,7 @@ public class PunishmentHolder {
      * @return {@code true} if Map contains the current key and type, {@code false} otherwise.
      */
     public boolean hasPunishment(String key, PunishmentType type) {
+        WorldPartition.assertOwner();
         return getPunishment(key, type) != null;
     }
 
@@ -58,6 +64,7 @@ public class PunishmentHolder {
      * @return {@link PunishmentTask} by specified key and type if exists, null otherwise.
      */
     public PunishmentTask getPunishment(String key, PunishmentType type) {
+        WorldPartition.assertOwner();
         return holder.getOrDefault(key, Collections.emptyMap()).get(type);
     }
 }
