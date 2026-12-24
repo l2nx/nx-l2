@@ -10,9 +10,11 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The monsters of one run that go where they are called. Whoever hits one draws it into a fight; after it the monster
@@ -25,11 +27,15 @@ public final class Marches {
 
     private final List<March> marches = new ArrayList<>();
 
-    /**
-     * @param caller {@code null} when nobody calls it back
-     * @param prey what it attacks at the goal, {@code null} for nothing
-     */
-    private record March(Attackable walker, Location goal, Npc caller, Npc prey) {
+    @RequiredArgsConstructor
+    private static final class March {
+        private final Attackable walker;
+        private final Location goal;
+        private final Npc caller;
+        private final Npc prey;
+        private final String route;
+        private boolean onItsWay;
+
         /** To feed somebody it walks, to attack it runs. */
         void hurry() {
             if (prey == null) {
@@ -41,30 +47,32 @@ public final class Marches {
     }
 
     public void send(Attackable walker, Location goal) {
-        send(walker, goal, null, null);
-    }
-
-    public void send(Attackable walker, Npc prey, Npc caller) {
-        send(walker, prey.getLocation(), caller, prey);
-    }
-
-    private void send(Attackable walker, Location goal, Npc caller, Npc prey) {
         WorldPartition.assertOwner();
-        walker.setSleepless(true);
-        walker.setCanReturnToSpawnPoint(false);
-        final March march = new March(walker, goal, caller, prey);
+        send(new March(walker, goal, null, null, null));
+    }
+
+    /** @param route of {@code Routes.xml}, to a place from where the way to the prey is found in one search */
+    public void send(Attackable walker, Npc prey, Npc caller, String route) {
+        WorldPartition.assertOwner();
+        send(new March(walker, prey.getLocation(), caller, prey, route));
+    }
+
+    private void send(March march) {
+        march.walker.setSleepless(true);
+        march.walker.setCanReturnToSpawnPoint(false);
         marches.add(march);
         goOn(march);
     }
 
     public boolean includes(Attackable walker) {
         WorldPartition.assertOwner();
-        return marches.stream().anyMatch(march -> march.walker() == walker);
+        return marches.stream().anyMatch(march -> march.walker == walker);
     }
 
     /** At the end of the run. */
     public void clear() {
         WorldPartition.assertOwner();
+        marches.forEach(march -> release(march.walker));
         marches.clear();
     }
 
@@ -73,9 +81,9 @@ public final class Marches {
         WorldPartition.assertOwner();
         marches.removeIf(march -> {
             // Its spawn brings the same object back.
-            final boolean over = march.walker().isDead() || !march.walker().isSpawned();
+            final boolean over = march.walker.isDead() || !march.walker.isSpawned();
             if (over) {
-                release(march.walker());
+                release(march.walker);
             }
             return over;
         });
@@ -86,41 +94,58 @@ public final class Marches {
     public void callBack(Npc caller) {
         WorldPartition.assertOwner();
         marches.removeIf(march -> {
-            if (march.caller() != caller) {
+            if (march.caller != caller) {
                 return false;
             }
-            final Attackable walker = march.walker();
+            final Attackable walker = march.walker;
             release(walker);
-            walker.stopHating(march.prey());
+            walker.stopHating(march.prey);
             if (!walker.isDead() && (walker.getMostHated() == null)) {
-                walker.returnHome();
+                // The way back may be too long for one search, and then it would lead through the walls.
+                walker.teleToLocation(walker.getSpawn().getLocation());
             }
             return true;
         });
     }
 
     private static void release(Attackable walker) {
+        WalkingManager.getInstance().cancelMoving(walker);
         walker.setSleepless(false);
         walker.setCanReturnToSpawnPoint(true);
     }
 
     private static void goOn(March march) {
-        final Attackable walker = march.walker();
+        final Attackable walker = march.walker;
         final Creature enemy = walker.getMostHated();
-        if ((enemy != null) && (enemy != march.prey())) {
+        if ((enemy != null) && (enemy != march.prey)) {
             return;
         }
 
-        if ((march.prey() != null) && walker.isInsideRadius3D(march.prey(), SEES_ITS_PREY)) {
+        if ((march.prey != null) && walker.isInsideRadius3D(march.prey, SEES_ITS_PREY)) {
             if (enemy == null) {
-                walker.addDamageHate(march.prey(), 0, 1);
+                walker.addDamageHate(march.prey, 0, 1);
             }
             if (walker.getAI().getIntention() != Intention.ATTACK) {
-                walker.getAI().setIntentionAttack(march.prey());
+                walker.getAI().setIntentionAttack(march.prey);
             }
         } else if (!walker.isMoving()) {
+            walk(march);
+        }
+    }
+
+    private static void walk(March march) {
+        final Attackable walker = march.walker;
+        final WalkingManager routes = WalkingManager.getInstance();
+        if ((march.route != null) && !march.onItsWay) {
+            march.onItsWay = true;
+            // A route begins from there only.
+            walker.getAI().setIntentionActive();
+            routes.startMoving(walker, march.route);
+        } else if (routes.getRouteName(walker) != null) {
+            routes.resumeMoving(walker);
+        } else {
             march.hurry();
-            walker.getAI().setIntentionMoveTo(march.goal());
+            walker.getAI().setIntentionMoveTo(march.goal);
         }
     }
 }

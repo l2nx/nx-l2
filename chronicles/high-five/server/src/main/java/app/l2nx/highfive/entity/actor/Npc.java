@@ -1376,9 +1376,9 @@ public class Npc extends Creature {
         broadcastInfo();
     }
 
-    public void setWalker() {
+    public void setWalker(boolean value) {
         WorldPartition.assertOwner();
-        walker = true;
+        walker = value;
     }
 
     @Override
