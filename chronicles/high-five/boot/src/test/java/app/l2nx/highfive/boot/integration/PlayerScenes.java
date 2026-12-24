@@ -37,6 +37,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -51,9 +52,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
+import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper;
+import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -78,6 +82,7 @@ import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.item.Inventory;
@@ -106,10 +111,15 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.movement.Flights;
+import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.MoveTo;
+import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
@@ -1740,6 +1750,181 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 hero.setInsideZone(ZoneId.WATER, inside);
                 hero.revalidateZone(true);
             });
+        }
+    }
+
+    /** The server keeps the last place a player has come to by a free way, and leads or judges them by it. */
+    @Nested
+    @Order(3)
+    class PlaceOfThePlayer {
+        private static final int BEHIND_THE_FENCE = 120;
+        private static final int AURON = 30_010;
+        private static final String CORRECTED = " hero gets 79";
+
+        private List<String> played(Consumer<RecordedFight> scene) {
+            return onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.play(Duration.ofSeconds(1));
+                fight.record();
+                scene.accept(fight);
+            }));
+        }
+
+        private void report(RecordedFight fight, int x) {
+            fight.act(() -> handler(ReportPosition.class)
+                    .handle(
+                            fight.creature("hero"),
+                            ReportPosition.builder().x(x).y(1).z(0).build()));
+        }
+
+        private void click(RecordedFight fight, int x) {
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                handler(MoveTo.class)
+                        .handle(
+                                hero,
+                                MoveTo.builder()
+                                        .targetX(x)
+                                        .targetY(1)
+                                        .originX(hero.getX())
+                                        .originY(hero.getY())
+                                        .originZ(hero.getZ())
+                                        .input(MoveInput.MOUSE)
+                                        .build());
+            });
+        }
+
+        @SuppressWarnings("unchecked")
+        private <C extends Command> ContextCommandHandler<Player, C> handler(Class<C> command) {
+            return (ContextCommandHandler<Player, C>)
+                    context.getBean(command.getPackageName() + "." + command.getSimpleName() + "Handler");
+        }
+
+        private static boolean moves(RecordedFight fight) {
+            final boolean[] moves = new boolean[1];
+            fight.act(() -> moves[0] = fight.<Player>creature("hero").isMoving());
+            return moves[0];
+        }
+
+        private static int place(RecordedFight fight) {
+            final int[] x = new int[1];
+            fight.act(() -> x[0] = fight.<Player>creature("hero").getX());
+            return x[0];
+        }
+
+        /** Between the first place of the hero and the one behind it. */
+        private static void fenced(RecordedFight fight, Runnable scene) {
+            final Fence[] fence = new Fence[1];
+            fight.act(() -> fence[0] = FenceData.getInstance().spawnFence(60, 1, 0, 20, 400, 1, 0, FenceState.CLOSED));
+            try {
+                scene.run();
+            } finally {
+                fight.act(() -> {
+                    FenceData.getInstance().removeFence(fence[0]);
+                    fence[0].decayMe();
+                });
+            }
+        }
+
+        @Test
+        void click_shouldLeadBack_whoHasPassedAFenceSinceTheLastPlace() {
+            played(fight -> {
+                report(fight, 1);
+                fenced(fight, () -> {
+                    fight.act(() -> fight.<Player>creature("hero").setXYZ(BEHIND_THE_FENCE, 1, 0));
+
+                    click(fight, 400);
+
+                    assertThat(moves(fight)).isFalse();
+                    assertThat(place(fight)).isEqualTo(1);
+
+                    click(fight, -400);
+                    assertThat(moves(fight)).isTrue();
+                });
+            });
+        }
+
+        @Test
+        void click_shouldBeFollowed_whoHasComeBehindAFenceByATeleport() {
+            played(fight -> {
+                report(fight, 1);
+                fenced(fight, () -> {
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.teleToLocation(new Location(BEHIND_THE_FENCE, 1, 0));
+                        hero.onTeleported();
+                    });
+                    final int arrival = place(fight);
+                    assertThat(arrival).isGreaterThan(80);
+
+                    click(fight, 400);
+
+                    assertThat(moves(fight)).isTrue();
+                    assertThat(place(fight)).isGreaterThanOrEqualTo(arrival);
+                });
+            });
+        }
+
+        @Test
+        void whoIsOutOfTheWorld_shouldComeBackToTheLastPlace() {
+            played(fight -> {
+                report(fight, 1);
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.setXYZ(BEHIND_THE_FENCE, 1, 0);
+                    World.disposeOutOfBoundsObject(hero);
+                });
+
+                assertThat(place(fight)).isEqualTo(1);
+            });
+        }
+
+        @Test
+        void report_shouldNotBeJudged_whileTheClientStillFlies() {
+            final List<String> flying = played(fight -> {
+                fight.act(() ->
+                        Flights.show(fight.creature("hero"), new Location(BEHIND_THE_FENCE, 1, 0), FlyType.CHARGE));
+                report(fight, 900);
+            });
+            assertThat(flying).noneMatch(line -> line.contains(CORRECTED));
+
+            final List<String> landed = played(fight -> {
+                fight.act(() ->
+                        Flights.show(fight.creature("hero"), new Location(BEHIND_THE_FENCE, 1, 0), FlyType.CHARGE));
+                report(fight, 900);
+                fight.play(Duration.ofMillis(200));
+                report(fight, 900);
+            });
+            assertThat(landed).anyMatch(line -> line.contains(CORRECTED));
+        }
+
+        @Test
+        void click_shouldBeRefusedForAWhile_afterAWordWithAnNpc_whenTheServerWantsIt() {
+            final int asSet = PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME;
+            try {
+                PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME = 2_000;
+                played(fight -> {
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
+                        auron.spawnMe(20, 1, 0);
+                        hero.setTarget(auron);
+                        ActionClickHandler.getInstance()
+                                .getHandler(InstanceType.Npc)
+                                .onAction(hero, auron, true);
+                    });
+
+                    click(fight, 400);
+                    assertThat(moves(fight)).isFalse();
+
+                    fight.play(Duration.ofMillis(2_100));
+                    click(fight, 400);
+                    assertThat(moves(fight)).isTrue();
+                });
+            } finally {
+                PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME = asSet;
+            }
         }
     }
 
