@@ -66,15 +66,11 @@ public class ClassListData implements IXmlReader {
                 listNode -> forEach(listNode, "class", classNode -> {
                     final NamedNodeMap attrs = classNode.getAttributes();
                     final PlayerClass playerClass = PlayerClass.getPlayerClass(parseInteger(attrs, "classId"));
-                    final PlayerClass parentPlayerClass = parseInteger(attrs, "parentClassId", -1) > 0
-                            ? PlayerClass.getPlayerClass(parseInteger(attrs, "parentClassId"))
-                            : null;
                     final String className = parseString(attrs, "name");
                     loadingClassList.put(
                             playerClass,
                             ClassInfoHolder.builder()
                                     .playerClass(playerClass)
-                                    .parentClass(parentPlayerClass)
                                     .className(className)
                                     .build());
                 }));

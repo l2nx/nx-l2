@@ -30,4 +30,4 @@ import lombok.Builder;
  * @author Mobius
  */
 @Builder(toBuilder = true)
-public record ClassInfoHolder(PlayerClass playerClass, PlayerClass parentClass, String className) {}
+public record ClassInfoHolder(PlayerClass playerClass, String className) {}
