@@ -148,13 +148,7 @@ class QuestKillTest {
 
     @Test
     void byEveryRaidMember_shouldCreditEachOfAHundredOnce_inTurn_alsoWhoHasWalkedAway() {
-        final List<Player> raid = new ArrayList<>(List.of(killer, friend));
-        while (raid.size() < 100) {
-            final Player member = play.player();
-            play.click(member, GIVER, "start.htm");
-            raid.add(member);
-        }
-        joinAChannel(raid);
+        final List<Player> raid = raidOf(100);
 
         try (BusyMassWork crowd = new BusyMassWork()) {
             play.kill(killer, BY_EVERY_RAID_MEMBER);
@@ -167,10 +161,35 @@ class QuestKillTest {
     }
 
     @Test
+    void byEveryRaidMember_shouldPassOverWhoGaveTheQuestUp_beforeTheirTurn() {
+        final List<Player> raid = raidOf(10);
+
+        try (BusyMassWork crowd = new BusyMassWork()) {
+            play.kill(killer, BY_EVERY_RAID_MEMBER);
+            play.click(friend, GIVER, "give up");
+            crowd.end();
+        }
+
+        assertThat(credited).hasSize(9).doesNotContain(friend).isSubsetOf(raid);
+    }
+
+    @Test
     void byEveryRaidMember_shouldCreditTheParty_withoutAChannel() {
         play.kill(killer, BY_EVERY_RAID_MEMBER);
 
         assertThat(credited).containsExactly(killer, friend);
+    }
+
+    /** All of them on the quest. */
+    private List<Player> raidOf(int count) {
+        final List<Player> raid = new ArrayList<>(List.of(killer, friend));
+        while (raid.size() < count) {
+            final Player member = play.player();
+            play.click(member, GIVER, "start.htm");
+            raid.add(member);
+        }
+        joinAChannel(raid);
+        return raid;
     }
 
     private void joinAChannel(List<Player> members) {
@@ -188,6 +207,9 @@ class QuestKillTest {
         public void register(ScriptRegistration on) {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.link(GIVER, "give up")
+                    .atAnyStep()
+                    .run(click -> click.progress().drop());
             quest.kill(BY_KILLER).atStep(1).byKiller().run(kill -> credited.add(kill.player()));
             quest.kill(BY_RANDOM_MEMBER).atStep(1).byRandomMember().run(kill -> credited.add(kill.player()));
             quest.kill(BY_RANDOM_MEMBER_WITH_ONE_LOT)
