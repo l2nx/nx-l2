@@ -1,55 +1,119 @@
-# Rewriting a script for the script API
+---
+topic: Products
+checked: no
+---
 
-How to move one quest, boss, instanced zone or event from `Quest` and its subclasses to `Script`. The design and its reasons are in
-[spec 015](../specs/015-script-api.md); read §3 once before the first script. Models to copy from, in
-`chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts`:
+# How to rewrite a script for the script API
 
-| Script | Shows |
-| --- | --- |
-| `quests/Q00003_WillTheSealBeBroken` | a short quest: start, talks, kills |
-| `quests/Q00230_TestOfTheSummoner` | a long quest: equal parts as a table, state and timers of an NPC |
-| `instances/MithrilMine` | an instanced zone that belongs to a quest |
-| `events/MasterOfEnchanting` | a shop and an event with a period |
-| `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+**When you need it:** a quest, boss, instanced zone or event still extends `Quest` or one of its subclasses and has to move to `Script`.
 
-## What the API itself changes
+**Result:** the new class stands in place of the old file, and every difference between the two records has a reason.
 
-The same in every rewritten hunt, on purpose. A comparison of the records shows them again and again; anything else needs a reason of its own.
+**Who can do it:** anyone with a clone of this repository.
 
-| Part | Before | Now |
-| --- | --- | --- |
-| who gets the trophy | often also who had only talked to the NPC (`qs != null`) | who has taken the quest |
-| the killer | in some quests only within the range of a party | at any distance from the body, while in the game and in the same instance |
-| a member of the party | the range measured on the ground in some quests | with the height |
-| a raid of more than nine | all in one pass | player by player, settled at the death |
-| the number | in some quests by the rate of quest rewards | by the rate of quest items |
-| the limit | could be passed with a rate above 1 | never passed; who has it already moves on without a roll |
-| a champion | in some quests without effect | raises chance and count; of several trophies by one roll only the count |
-| a full bag | in some quests nothing, and no word | the trophy is given, and the player reads that the bag is full |
-| the last trophy | often two sounds | `quest_middle`, once; of several kinds the last one of them all, where the old script did so |
-| a completed quest | an empty answer in some quests | the NPC of the start says that it is completed |
-| a link outside its step | often did its work | does nothing |
+**Downtime:** not measured. **Time:** a recording run costs about two minutes for the build and the start of the server, and then about 100
+to 150 cases a second; the rewrite itself is not measured.
 
-## 1. Order of work
+## Before you start
+
+1. Read [spec 015](../specs/015-script-api.md) §3 once before the first script: the design and its reasons are there.
+2. Choose a model to copy from, in `chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts`:
+
+   | Script | Shows |
+   | --- | --- |
+   | `quests/Q00003_WillTheSealBeBroken` | a short quest: start, talks, kills |
+   | `quests/Q00230_TestOfTheSummoner` | a long quest: equal parts as a table, state and timers of an NPC |
+   | `instances/MithrilMine` | an instanced zone that belongs to a quest |
+   | `events/MasterOfEnchanting` | a shop and an event with a period |
+   | `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
+
+3. Read [the mistakes made before](#if-something-goes-wrong).
+
+In the commands `Q00010_.*` stands for the name of your quest.
+
+## Steps
 
 1. **Record the old quest** before you touch it, and keep the folder:
-   `./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*"`, result in `chronicles/high-five/boot/build/quest-records`.
-2. **Write down what the quest is,** not what the code does: who gives it, its steps in words, what each step needs, what it pays. The
-   steps become named constants.
-3. **Write the new class** over the old file, same name, same package. Remove it from `QuestMasterHandler`, and its `main`. It leaves
-   the frozen list of old scripts (`archunit-store`); a new script never joins it.
-4. **Play the same cases:** the same command with `"-Pquest.plans=<the kept folder>"`, then compare the two folders with `diff`.
-5. **Explain each difference** in one line: was, is, reason. A difference without a reason is a mistake.
-6. **Test what the record does not see** (§4), break the script once to see the test fail.
 
-**Record a whole batch in one run,** before the first rewrite and after the last: `"-Pquest.names=(Q00010|Q00011|Q00012)_.*"`. A run costs about
-two minutes for the build and the start of the server, and then about 100 to 150 cases a second: half a minute for a short quest (2,800 cases),
-three to four minutes for a long one (23,000). One run per quest would pay the two minutes twice for each.
+   ```sh
+   ./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*"
+   ```
 
-**A run that did not record every quest it was asked for is red** and names them; the others are recorded all the same. Never hide its exit code in a script or
-a CI step: a comparison with half a record finds nothing.
+   The result is in `chronicles/high-five/boot/build/quest-records`.
 
-## 2. Old and new
+   If you rewrite several quests, record the whole batch in one run, before the first rewrite and after the last:
+   `"-Pquest.names=(Q00010|Q00011|Q00012)_.*"`. One run per quest would pay the two minutes twice for each. The cases take half a minute
+   for a short quest (2,800 cases), three to four minutes for a long one (23,000).
+
+2. **Read "links and timers not reached" in `summary.txt`** before the rewrite. A page there is either dead in the old script, no page
+   links to it, or it needs a test.
+3. **Write down what the quest is,** not what the code does: who gives it, its steps in words, what each step needs, what it pays. The steps
+   become named constants.
+4. **Write the new class** over the old file, same name, same package. What replaces what: [Old and new](#old-and-new).
+
+   Remove it from `QuestMasterHandler`, and its `main`. It leaves the frozen list of old scripts (`archunit-store`); a new script never
+   joins it.
+
+5. **Play the same cases** with the kept folder, then compare the two folders with `diff`. Compare only runs that recorded every quest: a
+   run that did not is red, and half a record finds nothing.
+
+   ```sh
+   ./gradlew :chronicles:high-five:boot:recordQuests "-Pquest.names=Q00010_.*" "-Pquest.plans=<the kept folder>"
+   ```
+
+6. **Explain each difference** in one line: was, is, reason. A difference without a reason is a mistake. Differences that come from the API
+   itself: [What the API itself changes](#what-the-api-itself-changes).
+7. **Test what the record does not see** — [the list](#what-the-record-does-not-see) — and break the script once to see the test fail.
+
+## When the API lacks something
+
+1. Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
+2. Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place. A new method comes with the first script that
+   needs it.
+
+Known to be missing: input typed into a link, hooks for zones, links on a page without an NPC.
+
+## Verification
+
+- The run recorded every quest it was asked for. **A run that did not is red** and names them; the others are recorded all the same. Never
+  hide its exit code in a script or a CI step: a comparison with half a record finds nothing.
+- Every difference of the two folders has its line: was, is, reason.
+- The tests of what the record does not see pass, and failed when the script was broken.
+
+## Rollback
+
+The new class replaces the old file under the same name: revert the commit of the rewrite.
+
+## If something goes wrong
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| The recording run is red and names quests | they were not recorded, the others were | do not compare half a record; repeat the run for them |
+| The run fails, and still records the other quests | a quest takes longer than an hour, or it deals in items but no case gives or takes one | look at that quest |
+| `summary.txt` has a note with names of NPCs | no hit and no skill got an answer from them | test them: [What the record does not see](#what-the-record-does-not-see) |
+
+Mistakes made with the first five scripts and with the trial of 2026-12-24:
+
+- **Two registrations for one link.** A link belongs to an NPC once: name all its steps in one `atStep(..)`.
+- **A kill that counts later too.** The monster a player has called may die after the quest has moved on or back; ask at which
+  steps the old code still paid for it. The record shows it as a case that gives nothing any more.
+- **Progress outside a handler.** In a timer ask `quests.of(player, getClass())` with the player `World.getPlayer(id)` finds: the one of
+  the click may have left and come back as another object.
+- **The step went back.** A task that can be repeated ran after the last step and set an earlier one. Before `advanceTo`, ask whether the
+  player can be further already, and let what they hold decide the reward.
+- **A value with the wrong meaning.** An old call with ten numbers was read by position. Read the constructor, not the call.
+- **A name that lies.** The skills "regeneration" of Antharas slow its recovery down. Look at the data before you describe a change.
+- **`>` for a price.** The old code often asks for one adena more than the price; `exchange` takes the price.
+- **An event object in a timer.** Take the NPC and the player out of it first: `final Player player = talk.player();`.
+- **A world object in a state class.** Keep `getObjectId()`; a test refuses the object.
+- **`.htm` or `.html`.** The ending chooses the window: `.htm` is the quest window. Keep the names of the pages.
+- **A change of the game hidden in the rewrite.** A bug of the old code is fixed in a commit of its own, or in the rewrite with an issue
+  that says what the player saw before and sees now.
+- **A condition asked in the turn, not at the death.** A raid of more than nine is answered player by player, up to seconds after the kill.
+  Who was there and in the raid is settled by the choice of the credit (`byRaidOnly`), never by a question in the handler.
+- **A table of rewards in a `HashMap`.** With rising bounds it was not walked in order, and some rewards never came: use a `TreeMap`.
+
+## Old and new
 
 | Old | New |
 | --- | --- |
@@ -106,39 +170,41 @@ a CI step: a comparison with half a record finds nothing.
 | `new RadarControl(0, 2, x, y, z)` | `Radar.flag(player, x, y, z)`; with an arrow `Radar.mark` |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 
-## 3. Mistakes made with the first five and with the trial of 2026-12-24
+## What the API itself changes
 
-- **Two registrations for one link.** A link belongs to an NPC once: name all its steps in one `atStep(..)`.
-- **A kill that counts later too.** The monster a player has called may die after the quest has moved on or back; ask at which
-  steps the old code still paid for it. The record shows it as a case that gives nothing any more.
-- **Progress outside a handler.** In a timer ask `quests.of(player, getClass())` with the player `World.getPlayer(id)` finds: the one of
-  the click may have left and come back as another object.
-- **The step went back.** A task that can be repeated ran after the last step and set an earlier one. Before `advanceTo`, ask whether the
-  player can be further already, and let what they hold decide the reward.
-- **A value with the wrong meaning.** An old call with ten numbers was read by position. Read the constructor, not the call.
-- **A name that lies.** The skills "regeneration" of Antharas slow its recovery down. Look at the data before you describe a change.
-- **`>` for a price.** The old code often asks for one adena more than the price; `exchange` takes the price.
-- **An event object in a timer.** Take the NPC and the player out of it first: `final Player player = talk.player();`.
-- **A world object in a state class.** Keep `getObjectId()`; a test refuses the object.
-- **`.htm` or `.html`.** The ending chooses the window: `.htm` is the quest window. Keep the names of the pages.
-- **A change of the game hidden in the rewrite.** A bug of the old code is fixed in a commit of its own, or in the rewrite with an issue that
-  says what the player saw before and sees now.
-- **A condition asked in the turn, not at the death.** A raid of more than nine is answered player by player, up to seconds after the kill. Who was
-  there and in the raid is settled by the choice of the credit (`byRaidOnly`), never by a question in the handler.
-- **A table of rewards in a `HashMap`.** With rising bounds it was not walked in order, and some rewards never came: use a `TreeMap`.
+The same in every rewritten hunt, on purpose. A comparison of the records shows them again and again; anything else needs a reason of its
+own.
 
-## 4. What the record does not see
+| Part | Before | Now |
+| --- | --- | --- |
+| who gets the trophy | often also who had only talked to the NPC (`qs != null`) | who has taken the quest |
+| the killer | in some quests only within the range of a party | at any distance from the body, while in the game and in the same instance |
+| a member of the party | the range measured on the ground in some quests | with the height |
+| a raid of more than nine | all in one pass | player by player, settled at the death |
+| the number | in some quests by the rate of quest rewards | by the rate of quest items |
+| the limit | could be passed with a rate above 1 | never passed; who has it already moves on without a roll |
+| a champion | in some quests without effect | raises chance and count; of several trophies by one roll only the count |
+| a full bag | in some quests nothing, and no word | the trophy is given, and the player reads that the bag is full |
+| the last trophy | often two sounds | `quest_middle`, once; of several kinds the last one of them all, where the old script did so |
+| a completed quest | an empty answer in some quests | the NPC of the start says that it is completed |
+| a link outside its step | often did its work | does nothing |
 
-The run fails, and still records the other quests, when a quest takes longer than an hour, when it deals in items but no case gives or takes one. A rewritten quest is
-recorded without `-Pquest.plans` too: its plan comes from what the script registers and from the steps, items and levels its source names. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
-it, or it needs a test.
+## What the record does not see
 
-The record plays talks, links, double clicks on an item, kills, hits and skills cast at an NPC. Where the source asks for it, the quest is also begun by a clan of the levels around the
-limit, at the stage of the Seed of Infinity it names, and by a clan that holds the fort or the castle. It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
-screen it does not. A hit is played at 100, 75, 35, 25 and 5 % of health, with each weapon among the items and each skill the old source asks for, and with one skill it does not ask for. A note in `summary.txt` names the NPCs no hit and
-no skill got an answer from.
+A rewritten quest is recorded without `-Pquest.plans` too: its plan comes from what the script registers and from the steps, items and
+levels its source names.
 
-Not seen: a hit by a summon, what an NPC says that the script has just brought, an NPC that must have been brought by the script itself (the sagas), zones and ways. All of this needs a test with `ScriptPlay` (`server`, test fixtures):
+The record plays talks, links, double clicks on an item, kills, hits and skills cast at an NPC:
+
+- Where the source asks for it, the quest is also begun by a clan of the levels around the limit, at the stage of the Seed of Infinity it
+  names, and by a clan that holds the fort or the castle.
+- A hit is played at 100, 75, 35, 25 and 5 % of health, with each weapon among the items and each skill the old source asks for, and with
+  one skill it does not ask for.
+- It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it
+  is gone. Gestures and lines on the screen it does not.
+
+Not seen: a hit by a summon, what an NPC says that the script has just brought, an NPC that must have been brought by the script itself
+(the sagas), zones and ways. All of this needs a test with `ScriptPlay` (`server`, test fixtures):
 
 | Part | Test |
 | --- | --- |
@@ -151,10 +217,3 @@ Not seen: a hit by a summon, what an NPC says that the script has just brought, 
 | shop or event outside a quest | price, one adena less, a second click, outside the period |
 
 `Bag` stands for the items of the one player of a test.
-
-## 5. When the API lacks something
-
-Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
-Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
-it. Known to be missing: input typed into a link, hooks for
-zones, links on a page without an NPC.

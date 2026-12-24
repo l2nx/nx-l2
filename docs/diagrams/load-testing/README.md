@@ -31,7 +31,7 @@ The checks are those of the Zero-Tick generator plus a width check of every labe
 
 Palette, fonts and motion follow the [Zero-Tick generator](../zero-tick/README.md#design-decisions); the subsets are
 exposed under the neutral family names `LT Head` and `LT Text`. The chart values are the measured ones of
-[load-baseline.md](../../runbooks/load-baseline.md#results) and change only with a new measured run there. Colours:
+[load-baseline-log.md](../../runbooks/load-baseline-log.md#results) and change only with a new measured run there. Colours:
 grey is the earlier run, turquoise the later run and the load bots, amber the pass budget, violet the meters, green
 the capacity and a passed gate.
 

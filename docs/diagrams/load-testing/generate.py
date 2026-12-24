@@ -65,7 +65,7 @@ def pop(svg: Svg, at: float, gone: float) -> str:
 CAP_DUR = 9.0
 CAP_GONE = 8.3
 LEVELS = (500, 750, 1000, 1250, 1500, 1750, 2000)
-# Pass p99 of the world loop in ms per level, docs/runbooks/load-baseline.md, Results: the gate v2 capacity run of
+# Pass p99 of the world loop in ms per level, docs/runbooks/load-baseline-log.md: the gate v2 capacity run of
 # 2026-11-09 and the network hand-off capacity run of 2026-11-10 (which reports 1,000 to 1,500 only).
 BEFORE = (1.2, 2.3, 9.1, 46.0, 268, 2337, 3844)
 AFTER = {2: 5.5, 3: 24.4, 4: 304}

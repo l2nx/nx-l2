@@ -31,7 +31,7 @@ test server (stage 6) is what guards data and stability, and the rest waits unti
 | E5 | `GameClock` and RNG instead of the system clock and global random | done | [#102](https://github.com/l2nx/nx-l2/issues/102) gates for randomness and scheduled work |
 | E6 part 1 | cutover: world partition drains the sessions, `ThreadPool` replaced by the loop API | done | |
 | E6 part 2 | locks and concurrent collections removed under the ownership check | done | |
-| E6 gate | `load-crowd-pvp` keeps the world pass within budget | done | results: [load-baseline.md](../../runbooks/load-baseline.md#results) |
+| E6 gate | `load-crowd-pvp` keeps the world pass within budget | done | results: [load-baseline-log.md](../../runbooks/load-baseline-log.md#results) |
 | E7 | subsystems on deadlines and periodic systems: effects, combat, casting, AI, regeneration | in progress | [#31](https://github.com/l2nx/nx-l2/issues/31) |
 | E8 | replication phase, replicated world state as view events | in progress | the view events, [#307](https://github.com/l2nx/nx-l2/issues/307) |
 | E9 | global services, reflections and olympiad matches as their own partitions | frozen | trigger: a load run shows the world pass over budget |

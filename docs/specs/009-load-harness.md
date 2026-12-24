@@ -317,7 +317,8 @@ Steps of the lifecycle carry no timing of the game, so they are.
   used: raising the timer resolution of Windows, which measures a platform the server does not run on.
 - **E6 is accepted when `load-crowd-pvp` passes.** The first gate passed at 500 bots and failed both trust checks (§9):
   the loop was 5.5 % busy, and criterion 3 measured the timing of the game; hence input time at the size N.
-- Thresholds: `l2nx.load.gate.*`. Numbers and method: [load-baseline.md](../runbooks/load-baseline.md).
+- Thresholds: `l2nx.load.gate.*`. Method: [load-baseline.md](../runbooks/load-baseline.md), numbers:
+  [load-baseline-log.md](../runbooks/load-baseline-log.md).
 
 ## 9. Tests and trust
 
@@ -327,7 +328,7 @@ Steps of the lifecycle carry no timing of the game, so they are.
 - **Two tests run against the real servers** as processes of their own, from copies of their own: `ScenarioRunTest` and
   `CrashRunTest` (§9.1).
 
-**Before the gate is trusted,** with every new baseline, results in `load-baseline.md`:
+**Before the gate is trusted,** with every new baseline, results in `load-baseline-log.md`:
 
 1. A real client stands in the crowd: bots are visible, walk, hit and cast.
 2. Sensitivity: with a CPU quota of half its cores (`cpus` 2) the server must fail criteria 1 and 3 on measured values.
