@@ -9,8 +9,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -90,6 +92,7 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -124,6 +127,7 @@ import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.RaidBossPointsManager;
+import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -207,6 +211,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.DoubleSummaryStatistics;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -243,6 +248,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 import org.mockito.stubbing.Stubber;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -2450,6 +2456,102 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         assertThat(List.of(first, second)).allMatch(Creature::isDead);
                         after.accept(first, second);
                     })));
+        }
+    }
+
+    /** The points of a kill are those of the datapack. */
+    @Nested
+    @Order(3)
+    class RaidPoints {
+        private static final int GREYCLAW_KUTUS = 25_001;
+        private static final Pattern NPC = Pattern.compile("<npc id=\"(\\d+)\".*?</npc>", Pattern.DOTALL);
+        private static final Pattern POINTS = Pattern.compile("<acquire [^>]*raidPoints=\"(\\d+)");
+
+        @Test
+        void everyBoss_shouldGiveTheNumberOfItsData_andNothingWithoutOne() throws IOException {
+            final Map<Integer, Integer> data = pointsOfTheDatapack();
+            final List<NpcTemplate> bosses = NpcData.getInstance().getAllNpcOfClassType("RaidBoss", "GrandBoss");
+            final Map<Integer, Integer> expected = bosses.stream()
+                    .map(NpcTemplate::getId)
+                    .filter(data::containsKey)
+                    .collect(Collectors.toMap(Function.identity(), data::get));
+            assertThat(expected).isNotEmpty().hasSizeLessThan(bosses.size());
+
+            final Map<Integer, Integer> given = new HashMap<>();
+            kill(
+                    bosses,
+                    fight -> List.of(fight.player("killer", PlayerClass.WARRIOR, 1)),
+                    (_, points) -> given.putAll(points));
+
+            assertThat(given).isEqualTo(expected);
+        }
+
+        @Test
+        void everyMemberOfTheParty_shouldGetTheWholeNumber() throws IOException {
+            final int whole = pointsOfTheDatapack().get(GREYCLAW_KUTUS);
+
+            final Map<String, Map<Integer, Integer>> given = new HashMap<>();
+            kill(
+                    List.of(NpcData.getInstance().getTemplate(GREYCLAW_KUTUS)),
+                    fight -> {
+                        final Player killer = fight.player("killer", PlayerClass.WARRIOR, 1);
+                        final Player member = fight.player("member", PlayerClass.MAGE, 20);
+                        final Party party = new Party(killer, PartyDistributionType.FINDERS_KEEPERS);
+                        killer.setParty(party);
+                        member.joinParty(party);
+                        return List.of(killer, member);
+                    },
+                    (player, points) -> given.put(player.getName(), points));
+
+            assertThat(given)
+                    .isEqualTo(
+                            Map.of("killer", Map.of(GREYCLAW_KUTUS, whole), "member", Map.of(GREYCLAW_KUTUS, whole)));
+        }
+
+        /** The first of the players kills; the scripts and the respawn of the bosses hear nothing of it. */
+        private void kill(
+                List<NpcTemplate> bosses,
+                Function<RecordedFight, List<Player>> players,
+                BiConsumer<Player, Map<Integer, Integer>> points) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                try (MockedStatic<EventDispatcher> _ = mockStatic(EventDispatcher.class, RETURNS_MOCKS);
+                        MockedStatic<RaidBossSpawnManager> _ = mockStatic(RaidBossSpawnManager.class, RETURNS_MOCKS)) {
+                    fight.act(() -> {
+                        final List<Player> party = players.apply(fight);
+                        final RaidBossPointsManager manager = RaidBossPointsManager.getInstance();
+                        try {
+                            for (NpcTemplate template : bosses) {
+                                final Monster boss =
+                                        template.isType("RaidBoss") ? new RaidBoss(template) : new GrandBoss(template);
+                                fight.place("boss " + template.getId(), boss, 40)
+                                        .doDie(party.getFirst());
+                            }
+                            party.forEach(player -> points.accept(player, manager.getList(player)));
+                        } finally {
+                            // They are in no database, so their points must not be saved.
+                            party.forEach(
+                                    player -> manager.forgetCharacter(player.getObjectId(), player.getCharacterId()));
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static Map<Integer, Integer> pointsOfTheDatapack() throws IOException {
+            final Map<Integer, Integer> points = new HashMap<>();
+            try (Stream<Path> files =
+                    Files.walk(ServerConfig.DATAPACK_ROOT.toPath().resolve("data/stats/npcs"))) {
+                for (Path file :
+                        files.filter(path -> path.toString().endsWith(".xml")).toList()) {
+                    NPC.matcher(Files.readString(file))
+                            .results()
+                            .forEach(npc -> POINTS.matcher(npc.group())
+                                    .results()
+                                    .forEach(number -> points.put(
+                                            Integer.valueOf(npc.group(1)), Integer.valueOf(number.group(1)))));
+                }
+            }
+            return points;
         }
     }
 

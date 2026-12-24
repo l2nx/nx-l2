@@ -23,34 +23,21 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
-import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 
 @SingleWriter
-public class RaidBoss extends Monster {
+public class RaidBoss extends Boss {
     private RaidBossStatus raidStatus;
-
-    private boolean useRaidCurse = true;
 
     public RaidBoss(NpcTemplate template) {
         super(template);
         setInstanceType(InstanceType.RaidBoss);
-        setIsRaid(true);
-        setLethalable(false);
     }
 
     public RaidBossStatus getRaidStatus() {
@@ -63,18 +50,6 @@ public class RaidBoss extends Monster {
         this.raidStatus = raidStatus;
     }
 
-    public void setUseRaidCurse(boolean useRaidCurse) {
-        WorldPartition.assertOwner();
-        this.useRaidCurse = useRaidCurse;
-    }
-
-    @Override
-    public void onSpawn() {
-        WorldPartition.assertOwner();
-        setRandomWalking(false);
-        super.onSpawn();
-    }
-
     @Override
     protected boolean die(Creature killer) {
         WorldPartition.assertOwner();
@@ -82,57 +57,13 @@ public class RaidBoss extends Monster {
             return false;
         }
 
-        if ((killer != null) && killer.isPlayable()) {
-            final MessageShownBuilder msg = MessageShown.builder(MessageKey.CONGRATULATIONS_YOUR_RAID_WAS_SUCCESSFUL);
-            final Player player = killer.controller();
-            final Party party = player.getParty();
-            if (party != null) {
-                party.tell(msg.build());
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        RaidBossPointsManager.getInstance()
-                                .addPoints(
-                                        member,
-                                        getId(),
-                                        (getLevel() / 2) + ClockBridge.random().nextInt(-5, 6));
-                        if (member.isNoble()) {
-                            Hero.getInstance().setRBkilled(member.getObjectId(), getId());
-                        }
-                    }
-                }
-            } else {
-                player.tell(msg.build());
-                RaidBossPointsManager.getInstance()
-                        .addPoints(
-                                player,
-                                getId(),
-                                (getLevel() / 2) + ClockBridge.random().nextInt(-5, 6));
-                if (player.isNoble()) {
-                    Hero.getInstance().setRBkilled(player.getObjectId(), getId());
-                }
-            }
-        }
-
         RaidBossSpawnManager.getInstance().updateStatus(this, true);
         return true;
-    }
-
-    @Override
-    public float getVitalityPoints(int level, long damage, int maxHp) {
-        WorldPartition.assertOwner();
-        return -super.getVitalityPoints(level, damage, maxHp) / 100;
     }
 
     @Override
     public boolean useVitalityRate() {
         WorldPartition.assertOwner();
         return PlayerConfig.RAIDBOSS_USE_VITALITY;
-    }
-
-    @Override
-    public boolean giveRaidCurse() {
-        WorldPartition.assertOwner();
-        return useRaidCurse;
     }
 }
