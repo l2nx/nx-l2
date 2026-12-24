@@ -192,6 +192,23 @@ class LoopDeadlinesTest {
                             task -> assertThat(task).contains("slowest system 0.00 ms: none; slowest task 100.00 ms"));
         }
 
+        @Test
+        void overBudgetPass_shouldSayHowLateItBegan() {
+            final Duration cadence = Duration.ofMillis(50);
+            final HeavyTask heavy = new HeavyTask(monotonic, Duration.ofHours(1), "waits");
+            budgeted.addSystem("quick", cadence, (l, now) -> {});
+
+            budgeted.execute(heavy);
+            budgeted.runPass(T0 + cadence.toMillis() - 1);
+            budgeted.execute(heavy);
+            budgeted.runPass(T0 + cadence.toMillis() + 41);
+
+            assertThat(ownMessages())
+                    .satisfiesExactly(
+                            early -> assertThat(early).contains("; began 0 ms late;"),
+                            late -> assertThat(late).contains("; began 41 ms late;"));
+        }
+
         // The clock of the pass stands still but for the task, the one of the CPU goes on.
         @Test
         void overBudgetPass_shouldSayHowMuchOfItRanOnTheCpu() {
