@@ -403,18 +403,21 @@ What a real 557 client has confirmed and what not:
 What is tried on goes out for the first 19 slots of the paperdoll, up to the left bracelet: there the packet of High Five
 ends. How the 557 client wants the others (talismans, the belt) is not known, and no merchant lets a player try them on.
 
-**Layouts of `p557` that differ from High Five and that no real client confirms yet.** Each is an assumption until a client reads it, and is checked against recorded packets or a live client before the launch:
+**Layouts of `p557` that differ from High Five and are not wholly confirmed.** Each is an assumption until a client reads it, and is checked against a live client before the launch. Where the length is confirmed, the size of the place in question is right; what it means, and the order of fields of one size, is not known from it.
 
-| What | Packets |
-| --- | --- |
-| Party: a change of a member, the pet of a member | `52`, `FE:18`, `FE:19`, `FE:6B` |
-| Friends: a friend in the list, one removed, one who comes and goes, the request | `75`, `57`, `59`, `83` |
-| Clan: the invitation, the window, its members, a change of the clan or of its state, the window for a game master | `2C`, `5A`, `5B`, `5C`, `8E`, `CD`, `96` |
-| The invitation to an alliance | `BB` |
-| Hennas: the preview and the list, to draw and to erase | `E4`, `E7`, `EE`, `E6` |
-| Freight: the items that may be sent | `D2` |
-| Skills: the enchants, their price, the skills of the clan | `FE:2A`, `FE:5F`, `FE:3A` |
-| Augmentation: the stone, the gemstones and the item for the removal in their places | `FE:55`, `FE:56`, `FE:58` |
+| What | The length is confirmed by a real client | Nothing is confirmed |
+| --- | --- | --- |
+| Party: a change of a member, the pet of a member | `52`, `FE:18`, `FE:19`, `FE:6B` | |
+| Friends: a friend in the list, one removed, one who comes and goes, the request | `75`, `57`, `59`, `83` | |
+| Clan: the invitation, the window, its members, a change of the clan or of its state, the window for a game master | `5B`, `5C`, `8E`, `CD` | `2C`, `5A`, `96` |
+| The invitation to an alliance | | `BB` |
+| Hennas: the preview and the list, to draw and to erase | `E4`, `E7`, `EE`, `E6` | |
+| Freight: the items that may be sent | | `D2` |
+| Skills: the enchants, their price, the skills of the clan | `FE:5F` | `FE:2A`, `FE:3A` |
+| Augmentation: the item for the removal in its place, the gemstones in theirs | `FE:58` | `FE:56` |
+
+The 557 client puts nothing into the window of augmentation one by one: it sends the item and the life stone together (`D0:3E`), and the server checks all of it there and finds the gemstones itself. The requests `D0:26` to `D0:28`
+and their answers `FE:54` to `FE:56` stay for a client that sends them. The window itself (`FE:52`) has three fields the client reads: no event, and the whole of the gemstones and of the fee.
 
 A block of quest items is not told, since its layout would be a guess; the game refuses their use anyway.
 
