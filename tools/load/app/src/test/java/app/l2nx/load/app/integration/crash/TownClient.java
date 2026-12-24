@@ -7,6 +7,7 @@ package app.l2nx.load.app.integration.crash;
 import app.l2nx.load.app.integration.client.GameClient;
 import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.bot.intent.CreateCharacter;
+import app.l2nx.load.bot.model.Position;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -38,9 +39,11 @@ class TownClient extends GameClient {
     private static final int CLAN_KIND = 4;
 
     private final EventLoop loop;
-    private final Map<Integer, Integer> npcs = new ConcurrentHashMap<>();
+    private final Map<Integer, SeenNpc> npcs = new ConcurrentHashMap<>();
     private volatile Map<Integer, HeldItem> shelf = Map.of();
     private int depositKind;
+
+    private record SeenNpc(int objectId, Position at) {}
 
     TownClient(EventLoop loop, String account, CreateCharacter newCharacter, int slot) {
         super(loop, account, account, newCharacter, slot);
@@ -87,14 +90,14 @@ class TownClient extends GameClient {
     }
 
     void clickNpc(int npc) {
-        final Integer npcObjectId = npcs.get(npc);
-        if (npcObjectId != null) {
-            click(npcObjectId);
+        final SeenNpc seen = npcs.get(npc);
+        if (seen != null) {
+            click(seen.objectId());
         }
     }
 
     void follow(int npc, String link) {
-        followScript("npc_" + npcs.get(npc) + "_" + link);
+        followScript("npc_" + npcs.get(npc).objectId() + "_" + link);
     }
 
     /** The links of a script do not name the NPC. */
@@ -112,7 +115,11 @@ class TownClient extends GameClient {
         switch (opcode) {
             case NPC_INFO -> {
                 final int npcObjectId = own.readIntLE();
-                npcs.put(own.readIntLE() - NPC_TEMPLATE_BASE, npcObjectId);
+                final int npc = own.readIntLE() - NPC_TEMPLATE_BASE;
+                own.skipBytes(Integer.BYTES); // whether it may be attacked
+                final SeenNpc seen =
+                        new SeenNpc(npcObjectId, new Position(own.readIntLE(), own.readIntLE(), own.readIntLE()));
+                npcs.merge(npc, seen, this::nearer);
             }
             case DEPOSIT_LIST -> depositKind = own.readUnsignedShortLE();
             case WITHDRAW_LIST -> {
@@ -127,6 +134,15 @@ class TownClient extends GameClient {
             }
             default -> {}
         }
+    }
+
+    /** A town may have two of a kind. */
+    private SeenNpc nearer(SeenNpc known, SeenNpc seen) {
+        return known.objectId() != seen.objectId() && distanceTo(known) < distanceTo(seen) ? known : seen;
+    }
+
+    private double distanceTo(SeenNpc npc) {
+        return Math.hypot(npc.at().x() - position().x(), npc.at().y() - position().y());
     }
 
     enum Window {
