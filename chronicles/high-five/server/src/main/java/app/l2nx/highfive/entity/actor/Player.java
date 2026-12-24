@@ -255,7 +255,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
@@ -1396,14 +1395,10 @@ public class Player extends Playable {
                     object.getAI().setIntentionActive();
                 }
             });
-        } else if ((getKarma() > 0) && (karma == 0)) {
-            updateUserInfo();
         }
 
         super.setKarma(karma);
-        final StatusUpdate su = new StatusUpdate(this);
-        su.addAttribute(StatusUpdate.KARMA, getKarma());
-        sendPacket(su);
+        updateUserInfo();
 
         RelationUpdates.tellViewers(this);
     }
