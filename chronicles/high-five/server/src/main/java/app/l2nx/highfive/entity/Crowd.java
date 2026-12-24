@@ -73,7 +73,8 @@ public final class Crowd {
 
     public boolean isSeenBy(Player viewer) {
         WorldPartition.assertOwner();
-        return all.includes(viewer);
+        // One whose client goes is still in the list for some passes.
+        return !viewer.clientView().isClosing() && all.includes(viewer);
     }
 
     /** @param chosen viewers only, each once */
