@@ -84,8 +84,7 @@ public final class PvpFlag {
         }
     }
 
-    /** Until the time that is set already, which may be over. */
-    public static void raiseWithoutTime(Player player) {
+    private static void raiseWithoutTime(Player player) {
         set(player, STEADY);
         PvpFlagWatch.getInstance().add(player);
     }
