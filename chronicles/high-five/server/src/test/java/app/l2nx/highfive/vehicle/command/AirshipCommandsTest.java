@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.vehicle.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -11,18 +12,19 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.entity.actor.stat.VehicleStat;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirshipAction;
 import app.l2nx.highfive.vehicle.Steering;
+import app.l2nx.highfive.vehicle.Voyage;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +43,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class AirshipCommandsTest {
     private final Player player = mock(Player.class);
     private final AirShip ship = mock(AirShip.class);
-    private final CreatureAI ai = mock(CreatureAI.class);
+    private final Voyage voyage = new Voyage();
     private final FloodProtectors limits = mock(FloodProtectors.class);
 
     @BeforeEach
@@ -57,53 +59,56 @@ class AirshipCommandsTest {
         when(ship.canBeControlled()).thenReturn(true);
         when(ship.getX()).thenReturn(10);
         when(ship.getY()).thenReturn(20);
-        when(ship.getAI()).thenReturn(ai);
+        when(ship.voyage()).thenReturn(voyage);
+        final VehicleStat stat = mock(VehicleStat.class);
+        when(stat.getMoveSpeed()).thenReturn(280.0);
+        when(ship.getStat()).thenReturn(stat);
     }
 
     static Stream<Arguments> orders() {
         return Stream.of(
-                Arguments.of(new Steering.Course(-170_000, 250_000), 1_000, new Location(-170_000, 250_000, 1_000)),
-                Arguments.of(new Steering.Rise(), 1_000, new Location(10, 20, 1_300)),
-                Arguments.of(new Steering.Rise(), 6_000, new Location(10, 20, 6_105)),
-                Arguments.of(new Steering.Sink(), 1_000, new Location(10, 20, 700)),
-                Arguments.of(new Steering.Sink(), -800, new Location(10, 20, -895)));
+                Arguments.of(new Steering.Course(-170_000, 250_000), 1_000, new GeoPoint(-170_000, 250_000, 1_000)),
+                Arguments.of(new Steering.Rise(), 1_000, new GeoPoint(10, 20, 1_300)),
+                Arguments.of(new Steering.Rise(), 6_000, new GeoPoint(10, 20, 6_105)),
+                Arguments.of(new Steering.Sink(), 1_000, new GeoPoint(10, 20, 700)),
+                Arguments.of(new Steering.Sink(), -800, new GeoPoint(10, 20, -895)));
     }
 
     @ParameterizedTest(name = "{0} at a height of {1}")
     @MethodSource("orders")
-    void steer_shouldSendTheShipThere(Steering steering, int height, Location goal) {
+    void steer_shouldSendTheShipThere(Steering steering, int height, GeoPoint goal) {
         when(ship.getZ()).thenReturn(height);
 
         steer(steering);
 
-        verify(ai).setIntentionMoveTo(goal);
+        assertThat(WorldLoopExtension.callInPass(voyage::destination)).isEqualTo(goal);
     }
 
     @Test
     void steer_shouldLeaveTheShipOnItsWay_whenThePlayerIsNotTheCaptain() {
         when(ship.isCaptain(player)).thenReturn(false);
 
-        steer(new Steering.Stop());
+        steer(new Steering.Rise());
 
-        verify(ship, never()).getAI();
+        assertThat(WorldLoopExtension.callInPass(voyage::isUnderWay)).isFalse();
     }
 
     @Test
     void steer_shouldLeaveTheShipOnItsWay_whenItIsNotToBeControlled() {
         when(ship.canBeControlled()).thenReturn(false);
 
-        steer(new Steering.Stop());
+        steer(new Steering.Rise());
 
-        verify(ship, never()).getAI();
+        assertThat(WorldLoopExtension.callInPass(voyage::isUnderWay)).isFalse();
     }
 
     @Test
     void steer_shouldBeRefused_whenTheCaptainSteersTooOften() {
         when(limits.admits(PacketLimit.DECK)).thenReturn(false);
 
-        steer(new Steering.Stop());
+        steer(new Steering.Rise());
 
-        verify(ship, never()).getAI();
+        assertThat(WorldLoopExtension.callInPass(voyage::isUnderWay)).isFalse();
         verify(player).tell(ActionCancelled.INSTANCE);
     }
 
