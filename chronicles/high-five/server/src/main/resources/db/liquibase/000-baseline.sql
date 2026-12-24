@@ -103,6 +103,8 @@ CREATE TABLE characters (
     -- Which languages there are is a setting of the server; this is only their form.
     language                    text CHECK (language ~ '^[a-z]{2}$'),
     vitality_points             integer NOT NULL DEFAULT 0 CHECK (vitality_points >= 0),
+    -- The player refuses the experience of kills.
+    exp_gain_off                boolean NOT NULL DEFAULT false,
     death_penalty_level         integer NOT NULL DEFAULT 0 CHECK (death_penalty_level >= 0),
     bookmark_slots              integer NOT NULL DEFAULT 0 CHECK (bookmark_slots >= 0),
     pc_cafe_points              integer NOT NULL DEFAULT 0 CHECK (pc_cafe_points >= 0),
