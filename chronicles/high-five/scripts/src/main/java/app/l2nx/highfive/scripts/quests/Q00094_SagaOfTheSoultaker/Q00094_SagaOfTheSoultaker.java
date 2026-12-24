@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00094_SagaOfTheSoultaker;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Soultaker (94)
  * @author Emperorc
  */
-public class Q00094_SagaOfTheSoultaker extends AbstractSagaQuest {
-    public Q00094_SagaOfTheSoultaker() {
-        super(94);
-        npc = new int[] {30832, 31623, 31279, 31279, 31645, 31646, 31648, 31650, 31654, 31655, 31657, 31279};
-        items = new int[] {7080, 7533, 7081, 7509, 7292, 7323, 7354, 7385, 7416, 7447, 7085, 0};
-        mob = new int[] {27257, 27243, 27265};
-        classId = new int[] {95};
-        prevClass = new int[] {0x0d};
-        npcSpawnLocations = new Location[] {
-            new Location(191046, -40640, -3042), new Location(46066, -36396, -1685), new Location(46087, -36372, -1685)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00094_SagaOfTheSoultaker implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(94)
+            .classes(Map.of(PlayerClass.NECROMANCER, PlayerClass.SOULTAKER))
+            .firstLine(9450)
+            .master(30832)
+            .crystalSmith(31623)
+            .informant(31279)
+            .stoneReader(31279)
+            .hunter(31279)
+            .ally(31645)
+            .tablets(List.of(31646, 31648, 31650, 31654, 31655, 31657))
+            .letter(7085)
+            .crystal(7533)
+            .halishaMark(7509)
+            .amulets(List.of(7292, 7323, 7354, 7385, 7416, 7447))
+            .spectre(27257)
+            .archon(27243)
+            .rival(27265)
+            .spectrePlace(new Location(191046, -40640, -3042))
+            .rivalPlace(new Location(46066, -36396, -1685))
+            .allyPlace(new Location(46087, -36372, -1685))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

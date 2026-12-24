@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00080_SagaOfTheWindRider;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Wind Rider (80)
  * @author Emperorc
  */
-public class Q00080_SagaOfTheWindRider extends AbstractSagaQuest {
-    public Q00080_SagaOfTheWindRider() {
-        super(80);
-        npc = new int[] {31603, 31624, 31284, 31615, 31612, 31646, 31648, 31652, 31654, 31655, 31659, 31616};
-        items = new int[] {7080, 7517, 7081, 7495, 7278, 7309, 7340, 7371, 7402, 7433, 7103, 0};
-        mob = new int[] {27300, 27229, 27303};
-        classId = new int[] {101};
-        prevClass = new int[] {0x17};
-        npcSpawnLocations = new Location[] {
-            new Location(161719, -92823, -1893), new Location(124314, 82155, -2803), new Location(124355, 82155, -2803)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00080_SagaOfTheWindRider implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(80)
+            .classes(Map.of(PlayerClass.PLAINS_WALKER, PlayerClass.WIND_RIDER))
+            .firstLine(8050)
+            .master(31603)
+            .crystalSmith(31624)
+            .informant(31284)
+            .stoneReader(31615)
+            .hunter(31616)
+            .ally(31612)
+            .tablets(List.of(31646, 31648, 31652, 31654, 31655, 31659))
+            .letter(7103)
+            .crystal(7517)
+            .halishaMark(7495)
+            .amulets(List.of(7278, 7309, 7340, 7371, 7402, 7433))
+            .spectre(27300)
+            .archon(27229)
+            .rival(27303)
+            .spectrePlace(new Location(161719, -92823, -1893))
+            .rivalPlace(new Location(124314, 82155, -2803))
+            .allyPlace(new Location(124355, 82155, -2803))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }
