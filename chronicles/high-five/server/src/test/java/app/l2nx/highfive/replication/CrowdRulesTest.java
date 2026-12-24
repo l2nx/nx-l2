@@ -144,7 +144,7 @@ class CrowdRulesTest {
     @Test
     void attacked_shouldShowTheOwnerOfTheAttackerToTheOwnerOfTheTarget() {
         final Player victim = mock(Player.class);
-        when(victim.clientView()).thenReturn(new ClientView(victim));
+        when(victim.clientView()).thenReturn(new ClientView(victim, 0));
         final Summon attacker = mock(Summon.class);
         final Summon target = mock(Summon.class);
         when(attacker.controller()).thenReturn(player);

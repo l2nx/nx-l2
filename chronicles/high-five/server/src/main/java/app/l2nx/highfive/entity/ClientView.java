@@ -50,9 +50,9 @@ public final class ClientView {
     private static final int NOTHING_TOLD = -1;
 
     private final Player viewer;
-    private final ViewTables.Seen objects = new ViewTables.Seen();
+    private final ViewTables.Seen objects;
     // By the handle of a player or a summon in view: what the client was last told it is to its own player.
-    private final ViewTables.Told relations = new ViewTables.Told();
+    private final ViewTables.Told relations;
     // Of the one client a player has in its life: it loses that client before its view is emptied.
     private Lane lane;
     private ClientPort address;
@@ -72,8 +72,10 @@ public final class ClientView {
     private List<WorldObject> toLeave;
     private final List<Runnable> whenLeft = new ArrayList<>();
 
-    public ClientView(Player viewer) {
+    public ClientView(Player viewer, int viewerId) {
         this.viewer = viewer;
+        objects = new ViewTables.Seen(viewerId);
+        relations = new ViewTables.Told(viewerId);
         relations.defaultReturnValue(NOTHING_TOLD);
     }
 
