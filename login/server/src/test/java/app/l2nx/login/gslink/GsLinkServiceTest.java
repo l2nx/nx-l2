@@ -5,6 +5,7 @@
 package app.l2nx.login.gslink;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -47,7 +48,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -182,7 +182,7 @@ class GsLinkServiceTest {
         assertThat(actual.getGameServerLink()).isSameAs(live);
         assertThat(actual.isAuthed()).isTrue();
         first.requests().onNext(GameServerLinkTest.accountsEntered(ACCOUNT));
-        await(() -> live.hasAccountOnGameServer(ACCOUNT));
+        await().until(() -> live.hasAccountOnGameServer(ACCOUNT));
     }
 
     @Test
@@ -193,7 +193,7 @@ class GsLinkServiceTest {
         final GameServerInfo info = table.getRegisteredGameServerById(1);
 
         first.requests().onError(Status.CANCELLED.asRuntimeException());
-        await(() -> !info.isAuthed());
+        await().until(() -> !info.isAuthed());
         final Stream second = connect(SECRET);
         second.requests().onNext(GameServerLinkTest.register(1, GameServerLinkTest.HEX_ID, false, "high-five"));
 
@@ -303,13 +303,6 @@ class GsLinkServiceTest {
                                 .setPlayOk2(key.playOk2()))
                         .setRequestId("0192f0a0-0000-7000-8000-0000000000bb"))
                 .build();
-    }
-
-    private static void await(BooleanSupplier condition) throws InterruptedException {
-        for (int i = 0; (i < 50) && !condition.getAsBoolean(); i++) {
-            Thread.sleep(100);
-        }
-        assertThat(condition.getAsBoolean()).as("condition within 5 s").isTrue();
     }
 
     private record Stream(

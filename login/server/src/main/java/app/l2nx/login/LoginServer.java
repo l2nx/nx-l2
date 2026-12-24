@@ -48,6 +48,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
 import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -82,6 +83,7 @@ public class LoginServer implements SmartLifecycle {
     private final NetworkProperties networkProperties;
     private final NetworkMetrics networkMetrics;
     private final List<NetworkServer> clientServers = new ArrayList<>();
+    private final SecureRandom random = new SecureRandom();
     /** Shared by the client lanes and the GS-link database lanes; gRPC starts after it and stops before it. */
     private volatile BlockingTaskExecutor blockingTasks;
 
@@ -199,9 +201,8 @@ public class LoginServer implements SmartLifecycle {
                             networkProperties,
                             blockingTasks,
                             () -> new LoginKeys(
-                                    loginController.getScrambledRSAKeyPair(),
-                                    LoginKeys.newBlowfishKey(LoginController.SECURE_RANDOM)),
-                            LoginController.SECURE_RANDOM,
+                                    loginController.getScrambledRSAKeyPair(), LoginKeys.newBlowfishKey(random)),
+                            random,
                             loginController::removeAuthedLoginClientIfCurrent,
                             routes,
                             serverLists)));
