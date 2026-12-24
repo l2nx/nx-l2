@@ -28,6 +28,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -48,14 +49,15 @@ public final class Q00368_TrespassingIntoTheHolyGround implements Script {
 
     // Monsters
     private static final List<Stakato> STAKATOS = List.of(
-            new Stakato(20794, 3, 0.60), // Blade Stakato
-            new Stakato(20795, 1, 0.57), // Blade Stakato Worker
-            new Stakato(20796, 3, 0.61), // Blade Stakato Soldier
-            new Stakato(20797, 1, 0.93)); // Blade Stakato Drone
+            Stakato.builder().npcId(20794).lotsOfTheKiller(3).chance(0.60).build(), // Blade Stakato
+            Stakato.builder().npcId(20795).lotsOfTheKiller(1).chance(0.57).build(), // Blade Stakato Worker
+            Stakato.builder().npcId(20796).lotsOfTheKiller(3).chance(0.61).build(), // Blade Stakato Soldier
+            Stakato.builder().npcId(20797).lotsOfTheKiller(1).chance(0.93).build()); // Blade Stakato Drone
 
     private final Quests quests;
     private final Items items;
 
+    @Builder(toBuilder = true)
     private record Stakato(int npcId, int lotsOfTheKiller, double chance) {}
 
     @Override
@@ -73,7 +75,7 @@ public final class Q00368_TrespassingIntoTheHolyGround implements Script {
         for (Stakato stakato : STAKATOS) {
             quest.kill(stakato.npcId())
                     .atAnyStep()
-                    .byRandomMember(stakato.lotsOfTheKiller())
+                    .byRandomMemberWithKillerLots(stakato.lotsOfTheKiller())
                     .run(kill -> collect(kill, stakato.chance()));
         }
     }
