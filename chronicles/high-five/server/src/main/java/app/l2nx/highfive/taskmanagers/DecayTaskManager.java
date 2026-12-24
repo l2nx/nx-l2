@@ -27,13 +27,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -42,7 +39,7 @@ import java.util.concurrent.TimeUnit;
  */
 @SingleWriter
 public class DecayTaskManager implements Runnable {
-    private final Object2LongLinkedOpenHashMap<Creature> decaySchedules = new Object2LongLinkedOpenHashMap<>();
+    private final DueInTurns<Creature> corpses = new DueInTurns<>(Creature::onDecay);
 
     protected DecayTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -50,21 +47,7 @@ public class DecayTaskManager implements Runnable {
 
     @Override
     public void run() {
-        WorldPartition.assertOwner();
-        if (decaySchedules.isEmpty()) {
-            return;
-        }
-
-        final long currentTime = ClockBridge.gameMillis();
-        // Removed before the decay, so a decay the creature schedules again stays.
-        try (ScratchBuffers.Snapshot<Creature> creatures = ScratchBuffers.snapshot(decaySchedules.keySet())) {
-            for (Creature creature : creatures) {
-                if (currentTime > decaySchedules.getOrDefault(creature, Long.MAX_VALUE)) {
-                    decaySchedules.removeLong(creature);
-                    creature.onDecay();
-                }
-            }
-        }
+        corpses.run();
     }
 
     public void add(Creature creature) {
@@ -98,48 +81,19 @@ public class DecayTaskManager implements Runnable {
     }
 
     public void add(Creature creature, Duration delay) {
-        WorldPartition.assertOwner();
-        decaySchedules.put(creature, ClockBridge.gameMillis() + delay.toMillis());
+        corpses.put(creature, ClockBridge.gameMillis() + delay.toMillis());
     }
 
     public void cancel(Creature creature) {
-        WorldPartition.assertOwner();
-        decaySchedules.removeLong(creature);
+        corpses.cancel(creature);
     }
 
     /**
      * Returns {@code Long.MAX_VALUE} when no decay is scheduled.
      */
     public long getRemainingTime(Creature creature) {
-        WorldPartition.assertOwner();
-        return decaySchedules.containsKey(creature)
-                ? decaySchedules.getLong(creature) - ClockBridge.gameMillis()
-                : Long.MAX_VALUE;
-    }
-
-    @Override
-    public String toString() {
-        final StringBuilder ret = new StringBuilder();
-        ret.append("============= DecayTask Manager Report ============");
-        ret.append(System.lineSeparator());
-        ret.append("Tasks count: ");
-        ret.append(decaySchedules.size());
-        ret.append(System.lineSeparator());
-        ret.append("Tasks dump:");
-        ret.append(System.lineSeparator());
-
-        final long time = ClockBridge.gameMillis();
-        for (Object2LongMap.Entry<Creature> entry : decaySchedules.object2LongEntrySet()) {
-            ret.append("Class/Name: ");
-            ret.append(entry.getKey().getClass().getSimpleName());
-            ret.append('/');
-            ret.append(entry.getKey().getName());
-            ret.append(" decay timer: ");
-            ret.append(entry.getLongValue() - time);
-            ret.append(System.lineSeparator());
-        }
-
-        return ret.toString();
+        final long time = corpses.timeOf(creature);
+        return time == DueInTurns.NEVER ? Long.MAX_VALUE : time - ClockBridge.gameMillis();
     }
 
     public static DecayTaskManager getInstance() {
