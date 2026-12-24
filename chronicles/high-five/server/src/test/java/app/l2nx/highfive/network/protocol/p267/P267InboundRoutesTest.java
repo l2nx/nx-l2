@@ -264,9 +264,6 @@ class P267InboundRoutesTest {
                     .containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
                             Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT),
                             Map.entry("NEW_CHARACTER", GameContext.LOBBY),
-                            Map.entry("REQUEST_EX_2ND_PASSWORD_CHECK", GameContext.LOBBY),
-                            Map.entry("REQUEST_EX_2ND_PASSWORD_VERIFY", GameContext.LOBBY),
-                            Map.entry("REQUEST_EX_2ND_PASSWORD_REQ", GameContext.LOBBY),
                             Map.entry("REQUEST_KEY_MAPPING", GameContext.CHARACTER),
                             Map.entry("REQUEST_MANOR_LIST", GameContext.CHARACTER)));
         }

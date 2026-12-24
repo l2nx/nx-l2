@@ -79,6 +79,7 @@ class CommandCostArchitectureTest {
                     Reason.OWN_ANSWER,
                     Set.of(
                             "ApplyAugmentation",
+                            "AskSecondaryPassword",
                             "AskClanName",
                             "AskCrest",
                             "CheckCharacterName",
