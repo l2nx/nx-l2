@@ -23,6 +23,10 @@ the routing of events to the clients that know the object.
   GB heap. An unlinked set would save 60 MB and lose the deterministic order
   ([execution.md §7.2](execution.md#72-locks-removed-from-game-state-e6)); taken only if a run shows the heap as the
   limit. The viewers lie in arrays by event loop ([spec 008 §6](../008-network.md)).
+- **More than 16 viewers are also a row of bits,** one for the number of each view
+  ([#695](https://github.com/l2nx/nx-l2/issues/695)). Who sees at least one of 2,500 is asked when a siege begins: read
+  one by one that is 6.25 million viewers, half a second in one pass. Only a crowd had such a row, and it begins up to
+  2 s after its viewers have come. Rejected: a crowd at once, since it was prepared by the same walk.
 - **A crowd that is sent away vanishes first** (`Parting`, [#569](https://github.com/l2nx/nx-l2/issues/569),
   [#585](https://github.com/l2nx/nx-l2/issues/585)). One after another each would take itself out of the lists of all
   the others. So each gets at once an instance of its own, a number below every real one: every rule of reach compares
