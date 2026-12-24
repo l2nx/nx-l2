@@ -15,14 +15,23 @@ public final class OutboundGroup {
 
     /** @param queues at least one, all of one event loop */
     public OutboundGroup(List<OutboundQueue> queues) {
-        eventLoop = queues.getFirst().eventLoop();
-        receivers = new Members<>(
-                queues.stream().map(OutboundQueue::receiver).toArray(OutboundBatch.Receiver[]::new), queues.size());
+        this(
+                queues.getFirst().eventLoop(),
+                queues.stream().map(OutboundQueue::receiver).toArray(OutboundBatch.Receiver[]::new));
+    }
+
+    OutboundGroup(EventExecutor eventLoop, OutboundBatch.Receiver... receivers) {
+        this.eventLoop = eventLoop;
+        this.receivers = new Members<>(receivers, receivers.length);
     }
 
     /** @param queue of the same event loop */
     public void add(OutboundQueue queue) {
-        receivers.add(queue.receiver());
+        add(queue.receiver());
+    }
+
+    void add(OutboundBatch.Receiver receiver) {
+        receivers.add(receiver);
     }
 
     /** @param index the last one takes it */
@@ -36,6 +45,6 @@ public final class OutboundGroup {
      * @param handoff an open one: outside a pass there is no batch, and each queue takes the frame by itself
      */
     public void send(ByteBuf frame, OutboundHandoff handoff) {
-        handoff.add(eventLoop, receivers.handOver(), receivers.size(), frame, false);
+        receivers.lentUntil(handoff.add(eventLoop, receivers.array(), receivers.size(), frame, false));
     }
 }

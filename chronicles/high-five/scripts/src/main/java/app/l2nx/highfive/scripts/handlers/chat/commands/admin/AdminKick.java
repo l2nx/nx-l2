@@ -27,8 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.StringTokenizer;
 
 public class AdminKick implements IAdminCommandHandler {
@@ -54,9 +52,7 @@ public class AdminKick implements IAdminCommandHandler {
             for (Player player : World.getPlayers()) {
                 if (!player.isGM()) {
                     counter++;
-                    MassWork.run(
-                            Kind.PLAYER,
-                            () -> Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET));
+                    Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET);
                 }
             }
 

@@ -299,11 +299,13 @@ public class Disconnection {
             try {
                 WorldPartition.loop()
                         .schedule(
-                                () -> {
+                                // To end a connection costs less than to leave, so the ends of this time come faster
+                                // than the exits.
+                                () -> MassWork.run(Kind.PLAYER, () -> {
                                     if (player.isOnline()) {
                                         storeAndDelete();
                                     }
-                                },
+                                }),
                                 AttackStanceTaskManager.COMBAT_TIME,
                                 TimeUnit.MILLISECONDS);
             } catch (RejectedExecutionException e) {

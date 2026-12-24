@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# exits.sh <summons> <sent|quiet> <new|old>...
+# exits.sh race <ok|broken> | units | <summons> <sent|quiet> <n>
 set -u
-export CROWD=2500 SUMMONS=$1 GC=gc SENT=$2; shift 2
-W="chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/Viewers.java chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/GameClientGroup.java libs/network/src/main/java/app/l2nx/network/channel/outbound/OutboundGroup.java"
-for FORM in "$@"; do export CODE=$SENT-$FORM
-git checkout -q HEAD -- $W; [ $FORM = new ] || git checkout -q d6126be9a5 -- $W
+show() { grep -E "FAILED|BUILD|tests completed|Expecting|AssertionError|error:|Exception" /tmp/t.log | cut -c1-220 | sed "s/^ */TEST $1 /" | head -40; }
+if [ $1 = race ]; then
+  [ $2 = ok ] || sed -i 's/if (readToTheEnd != null \&\& !readToTheEnd.getAsBoolean()) {/if (size < 0) {/' libs/network/src/main/java/app/l2nx/network/channel/outbound/Members.java
+  git diff --stat
+  ./gradlew :libs:network:test --tests '*OutboundGroupConcurrencyTest' --tests '*MembersTest' --tests '*Outbound*' > /tmp/t.log 2>&1; show "race-$2"; exit 0
+fi
+if [ $1 = units ]; then
+  ./gradlew :chronicles:high-five:server:test --tests '*ViewersTest' --tests '*DisconnectionTest' --tests '*SelectCharacterHandlerTest' --tests '*Crowd*Test' --tests '*GameClientAdapterTest' --tests '*ClientViewTest' > /tmp/t.log 2>&1; show units; exit 0
+fi
+export CROWD=2500 SUMMONS=$1 GC=gc SENT=$2 CODE=$2
 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
-grep -E "^ *(CROWD (some|in|end)|LEAVE |LOST |PASS us)|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-420 | sed "s/^ */FORM $FORM /"
+grep -E "^ *(CROWD (some|in|end)|LEAVE |LOST |PASS us)|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-420 | sed "s/^ */FORM new /"
 grep -q "BUILD SUCCESSFUL" /tmp/t.log || { grep -A9 -m3 -E "Exception|error:" /tmp/t.log | cut -c1-250; exit 1; }
-done

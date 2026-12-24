@@ -5,6 +5,7 @@
 package app.l2nx.network.channel.outbound;
 
 import java.util.Arrays;
+import java.util.function.BooleanSupplier;
 
 /**
  * An array without an order: the last one takes the place of one that leaves. To move the others up would read a
@@ -14,8 +15,8 @@ import java.util.Arrays;
 public final class Members<T> {
     private T[] array;
     private int size;
-    // Somebody still reads the array, so only what lies behind its members may change.
-    private boolean read;
+    // Null when nobody else reads the array. Until it is true, only what lies behind the members may change.
+    private BooleanSupplier readToTheEnd;
 
     /** @param array filled up to {@code size}; it belongs to the members from now on */
     public Members(T[] array, int size) {
@@ -35,24 +36,29 @@ public final class Members<T> {
         if (size == array.length) {
             // By a quarter: in a crowd of n there are n of these, and half empty they would be a third of its memory.
             array = Arrays.copyOf(array, size + size / 4 + 1);
-            read = false;
+            readToTheEnd = null;
         }
         array[size++] = member;
     }
 
     public void remove(int index) {
-        if (read) {
+        // A copy reads all of them, so only if it must be.
+        if (readToTheEnd != null && !readToTheEnd.getAsBoolean()) {
             array = array.clone();
-            read = false;
         }
+        readToTheEnd = null;
         array[index] = array[--size];
         array[size] = null;
     }
 
-    /** @return the array to read later: its first {@link #size()} do not change any more */
-    public T[] handOver() {
-        read = true;
+    /** The first {@link #size()} are the members. To read it later, say so by {@link #lentUntil}. */
+    public T[] array() {
         return array;
+    }
+
+    /** @param readToTheEnd true once nobody reads the {@link #array()} of now any more */
+    public void lentUntil(BooleanSupplier readToTheEnd) {
+        this.readToTheEnd = readToTheEnd;
     }
 
     public T[] copy() {

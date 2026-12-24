@@ -37,7 +37,10 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
@@ -284,6 +287,42 @@ class SelectCharacterHandlerTest {
             verify(loader, never()).load(any(), any(), any());
             verify(session, never()).release();
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().release(characterId, previous));
+        }
+
+        /** A game master throws out so many that its turn has not come when its owner is back: there must not be two of it. */
+        @Test
+        void handle_shouldLoadTheCharacterOnce_whenItStillWaitsForItsTurnToLeave() {
+            final Player previous = mock(Player.class);
+            final boolean[] online = {true};
+            when(previous.getObjectId()).thenReturn(registry.handleOf(characterId));
+            when(previous.clientView()).thenReturn(mock(ClientView.class));
+            when(previous.isOnline()).thenAnswer(_ -> online[0]);
+            doAnswer(_ -> online[0] = false).when(previous).leaveWorld();
+            when(client.port()).thenReturn(mock(ClientPort.class));
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            new IdManager(registry);
+
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+                    MockedStatic<AttackStanceTaskManager> fighters = mockStatic(AttackStanceTaskManager.class);
+                    BusyMassWork others = new BusyMassWork()) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+                fighters.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loadedCharacters().loaded(characterId, previous);
+                    Disconnection.throwOut(previous, LeaveWorld.STATIC_PACKET);
+                });
+                verify(previous, never()).leaveWorld();
+
+                WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+                verify(previous).leaveWorld();
+                verify(loader).load(eq(characterId), eq(client), any());
+
+                others.end();
+            }
+
+            verify(previous).leaveWorld();
+            verify(loader).load(eq(characterId), eq(client), any());
         }
 
         @Test

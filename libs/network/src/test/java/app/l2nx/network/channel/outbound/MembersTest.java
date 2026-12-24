@@ -27,8 +27,9 @@ class MembersTest {
 
     /** An event loop reads it after the world loop has gone on. */
     @Test
-    void handOver_shouldGiveAnArrayWhoseMembersStay_whoeverComesOrGoesLater() {
-        final String[] read = members.handOver();
+    void lentUntil_shouldKeepTheMembersOfTheArray_whoeverComesOrGoesMeanwhile() {
+        final String[] read = members.array();
+        members.lentUntil(() -> false);
 
         members.add("d");
         members.remove(0);
@@ -36,5 +37,16 @@ class MembersTest {
 
         assertThat(read).startsWith("a", "b", "c");
         assertThat(members.copy()).containsExactly("d", "b", "c", "e");
+    }
+
+    /** A copy would read a reference to each of them. */
+    @Test
+    void remove_shouldCopyNothing_onceTheArrayIsRead() {
+        final String[] read = members.array();
+        members.lentUntil(() -> true);
+
+        members.remove(0);
+
+        assertThat(members.array()).isSameAs(read);
     }
 }
