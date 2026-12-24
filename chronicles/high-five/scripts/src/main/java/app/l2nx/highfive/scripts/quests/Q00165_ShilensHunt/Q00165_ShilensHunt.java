@@ -19,33 +19,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00165_ShilensHunt;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Shilen's Hunt (165)
  * @author xban1x
  */
-public class Q00165_ShilensHunt extends Quest {
+@RequiredArgsConstructor
+public final class Q00165_ShilensHunt implements Script {
     // NPC
     private static final int NELSYA = 30348;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20456, 3); // Ashen Wolf
-        MONSTERS.put(20529, 1); // Young Brown Keltir
-        MONSTERS.put(20532, 1); // Brown Keltir
-        MONSTERS.put(20536, 2); // Elder Brown Keltir
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_BEZOAR = Map.of(
+            20456, 1.0, // Ashen Wolf
+            20529, 1.0 / 3, // Young Brown Keltir
+            20532, 1.0 / 3, // Brown Keltir
+            20536, 2.0 / 3); // Elder Brown Keltir
 
     // Items
     private static final int LESSER_HEALING_POTION = 1060;
@@ -55,66 +54,43 @@ public class Q00165_ShilensHunt extends Quest {
     private static final int MIN_LEVEL = 3;
     private static final int REQUIRED_COUNT = 13;
 
-    public Q00165_ShilensHunt() {
-        super(165);
-        addStartNpc(NELSYA);
-        addTalkId(NELSYA);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(DARK_BEZOAR);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30348-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 165).items(DARK_BEZOAR);
 
-        return null;
+        quest.start(NELSYA)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30348-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30348-01.htm")
+                .offer("30348-02.htm")
+                .accept("30348-03.htm");
+        quest.talk(NELSYA).atStep(COLLECT).open("30348-04.html");
+        quest.talk(NELSYA).atStep(RETURN).run(this::reward);
+
+        CHANCES_OF_A_BEZOAR.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1) && (getRandom(3) < MONSTERS.get(npc.getId()))) {
-            collectItems(killer, DARK_BEZOAR, 1);
-            if (getQuestItemsCount(killer, DARK_BEZOAR) < REQUIRED_COUNT) {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                qs.setCond(2, true);
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), DARK_BEZOAR, 1, REQUIRED_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30348-02.htm" : "30348-01.htm"
-                        : "30348-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2) && (getQuestItemsCount(player, DARK_BEZOAR) >= REQUIRED_COUNT)) {
-                    giveItems(player, LESSER_HEALING_POTION, 5);
-                    addExpAndSp(player, 1000, 0);
-                    qs.exitQuest(false, true);
-                    htmltext = "30348-05.html";
-                } else {
-                    htmltext = "30348-04.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), DARK_BEZOAR) < REQUIRED_COUNT) {
+            talk.open("30348-04.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), LESSER_HEALING_POTION, 5);
+        quests.rewardExperience(talk.player(), 1000, 0);
+        talk.progress().finish();
+        talk.open("30348-05.html");
     }
 }

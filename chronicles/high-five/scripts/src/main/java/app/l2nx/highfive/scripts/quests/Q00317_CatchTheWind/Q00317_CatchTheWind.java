@@ -19,16 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00317_CatchTheWind;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Catch The Wind (317)
  * @author ivantotov
  */
-public class Q00317_CatchTheWind extends Quest {
+@RequiredArgsConstructor
+public final class Q00317_CatchTheWind implements Script {
     // NPC
     private static final int RIZRAELL = 30361;
 
@@ -37,76 +43,61 @@ public class Q00317_CatchTheWind extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int NO_LIMIT = 0;
     private static final double DROP_CHANCE = 0.5;
+    private static final long PRICE_OF_A_SHARD = 40;
+    private static final long SHARDS_FOR_THE_BONUS = 10;
+    private static final long BONUS = 2988;
 
     // Monsters
-    private static final int[] MONSTERS = {
-        20036, // Lirein
-        20044, // Lirein Elder
-    };
+    private static final int LIREIN = 20036;
+    private static final int LIREIN_ELDER = 20044;
 
-    public Q00317_CatchTheWind() {
-        super(317);
-        addStartNpc(RIZRAELL);
-        addTalkId(RIZRAELL);
-        addKillId(MONSTERS);
-        registerQuestItems(WIND_SHARD);
-    }
+    private static final int COLLECT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 317).items(WIND_SHARD);
 
-        switch (event) {
-            case "30361-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30361-08.html":
-            case "30361-09.html": {
-                final long shardCount = getQuestItemsCount(player, WIND_SHARD);
-                if (shardCount > 0) {
-                    giveAdena(player, ((shardCount * 40) + (shardCount >= 10 ? 2988 : 0)), true);
-                    takeItems(player, WIND_SHARD, -1);
-                }
+        quest.start(RIZRAELL)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30361-02.htm")
+                .offer("30361-03.htm")
+                .accept("30361-04.htm");
+        quest.talk(RIZRAELL).atStep(COLLECT).run(this::greet);
+        quest.link(RIZRAELL, "30361-08.html").atStep(COLLECT).run(this::sellAndLeave);
+        quest.link(RIZRAELL, "30361-09.html").atStep(COLLECT).run(this::sellAndStay);
 
-                if (event.equals("30361-08.html")) {
-                    qs.exitQuest(true, true);
-                }
-
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(LIREIN, LIREIN_ELDER).atStep(COLLECT).byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, WIND_SHARD, 1, 0, DROP_CHANCE, true);
+    private void greet(QuestTalk talk) {
+        talk.open(items.has(talk.player(), WIND_SHARD) ? "30361-07.html" : "30361-05.html");
+    }
+
+    private void sellAndLeave(QuestClick click) {
+        sell(click);
+        click.progress().finishRepeatable();
+        click.open("30361-08.html");
+    }
+
+    private void sellAndStay(QuestClick click) {
+        sell(click);
+        click.open("30361-09.html");
+    }
+
+    private void sell(QuestClick click) {
+        final long shards = items.count(click.player(), WIND_SHARD);
+        if (shards > 0) {
+            final long bonus = shards >= SHARDS_FOR_THE_BONUS ? BONUS : 0;
+            items.rewardAdena(click.player(), (shards * PRICE_OF_A_SHARD) + bonus);
+            items.takeAll(click.player(), WIND_SHARD);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30361-03.htm" : "30361-02.htm");
-        } else if (qs.isStarted()) {
-            htmltext = (hasQuestItems(player, WIND_SHARD) ? "30361-07.html" : "30361-05.html");
-        }
-
-        return htmltext;
+    private void collect(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), WIND_SHARD, 1, NO_LIMIT, DROP_CHANCE);
     }
 }

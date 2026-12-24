@@ -22,101 +22,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00050_LanoscosSpecialBait;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBait;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBaitCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lanosco's Special Bait (50)<br>
  * Original Jython script by Kilkenny.
  * @author nonom
  */
-public class Q00050_LanoscosSpecialBait extends Quest {
-    // NPCs
-    private static final int LANOSCO = 31570;
-    private static final int SINGING_WIND = 21026;
+@RequiredArgsConstructor
+public final class Q00050_LanoscosSpecialBait implements Script {
+    private static final SpecialBait BAIT = SpecialBait.builder()
+            .questId(50)
+            .fisherman(31570)
+            .minLevel(27)
+            .monster(21026) // Singing Wind
+            .ingredient(7621) // Essence of Wind
+            .lure(7610) // Wind Fishing Lure
+            .offerPage("31570-01.htm")
+            .tooLowPage("31570-02.html")
+            .acceptPage("31570-03.htm")
+            .collectPage("31570-05.html")
+            .returnPage("31570-04.html")
+            .handOverLink("31570-07.html")
+            .notEnoughPage("31570-07.html")
+            .rewardPage("31570-06.htm")
+            .build();
 
-    // Items
-    private static final int ESSENCE_OF_WIND = 7621;
-    private static final int WIND_FISHING_LURE = 7610;
-
-    public Q00050_LanoscosSpecialBait() {
-        super(50);
-        addStartNpc(LANOSCO);
-        addTalkId(LANOSCO);
-        addKillId(SINGING_WIND);
-        registerQuestItems(ESSENCE_OF_WIND);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-
-        switch (event) {
-            case "31570-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31570-07.html": {
-                if ((qs.isCond(2)) && (getQuestItemsCount(player, ESSENCE_OF_WIND) >= 100)) {
-                    htmltext = "31570-06.htm";
-                    giveItems(player, WIND_FISHING_LURE, 4);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final SpecialBaitCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
-            return;
-        }
-
-        final Player partyMember = qs.getPlayer();
-        if (getQuestItemsCount(partyMember, ESSENCE_OF_WIND) < 100) {
-            if (getRandom(100) < 33) {
-                rewardItems(partyMember, ESSENCE_OF_WIND, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-
-        if (getQuestItemsCount(partyMember, ESSENCE_OF_WIND) >= 100) {
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 27) ? "31570-01.htm" : "31570-02.html";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31570-05.html" : "31570-04.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, BAIT);
     }
 }

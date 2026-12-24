@@ -19,22 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00240_ImTheOnlyOneYouCanTrust;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * I'm the Only One You Can Trust (240)
  * @author malyelfik
  */
-public class Q00240_ImTheOnlyOneYouCanTrust extends Quest {
+@RequiredArgsConstructor
+public final class Q00240_ImTheOnlyOneYouCanTrust implements Script {
     // NPC
     private static final int KINTAIJIN = 32640;
 
-    // Monster
+    // Monsters
     private static final int[] MOBS = {
         22617, 22618, 22619, 22620, 22621, 22622, 22623, 22624, 22625, 22626, 22627, 22628, 22629, 22630, 22631, 22632,
         22633
@@ -43,78 +46,52 @@ public class Q00240_ImTheOnlyOneYouCanTrust extends Quest {
     // Item
     private static final int STAKATO_FANG = 14879;
 
-    public Q00240_ImTheOnlyOneYouCanTrust() {
-        super(240);
-        addStartNpc(KINTAIJIN);
-        addTalkId(KINTAIJIN);
-        addKillId(MOBS);
-        registerQuestItems(STAKATO_FANG);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 81;
+    private static final int REQUIRED_FANGS = 25;
+
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 240).items(STAKATO_FANG);
 
-        if (event.equalsIgnoreCase("32640-3.htm")) {
-            qs.startQuest();
-        }
+        quest.start(KINTAIJIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32640-0.htm")
+                .offer("32640-1.htm")
+                .pages("32640-2.htm", "32640-4.htm", "32640-5.html", "32640-6.html", "32640-7.html")
+                .accept("32640-3.htm");
+        quest.talk(KINTAIJIN).atStep(COLLECT).run(this::askForFangs);
+        quest.talk(KINTAIJIN).atStep(RETURN).run(this::reward);
+        quest.talkAfterwards(KINTAIJIN).open("32640-11.html");
 
-        return event;
+        quest.kill(MOBS).atStep(COLLECT).byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), STAKATO_FANG, 1, REQUIRED_FANGS)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void askForFangs(QuestTalk talk) {
+        talk.open(items.has(talk.player(), STAKATO_FANG) ? "32640-9.html" : "32640-8.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), STAKATO_FANG) < REQUIRED_FANGS) {
+            talk.openNothingHere();
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        collectItems(partyMember, STAKATO_FANG, 1);
-        if (getQuestItemsCount(partyMember, STAKATO_FANG) >= 25) {
-            qs.setCond(2, true);
-        } else {
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 81) ? "32640-1.htm" : "32640-0.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = !hasQuestItems(player, STAKATO_FANG) ? "32640-8.html" : "32640-9.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, STAKATO_FANG) >= 25) {
-                            giveAdena(player, 147200, true);
-                            takeItems(player, STAKATO_FANG, -1);
-                            addExpAndSp(player, 589542, 36800);
-                            qs.exitQuest(false, true);
-                            htmltext = "32640-10.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "32640-11.html";
-                break;
-            }
-        }
-
-        return htmltext;
+        items.rewardAdena(talk.player(), 147200);
+        items.takeAll(talk.player(), STAKATO_FANG);
+        quests.rewardExperience(talk.player(), 589542, 36800);
+        talk.progress().finish();
+        talk.open("32640-10.html");
     }
 }

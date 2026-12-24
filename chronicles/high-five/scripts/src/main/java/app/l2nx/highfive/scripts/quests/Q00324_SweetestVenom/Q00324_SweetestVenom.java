@@ -19,97 +19,68 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00324_SweetestVenom;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sweetest Venom (324)
  * @author xban1x
  */
-public class Q00324_SweetestVenom extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00324_SweetestVenom implements Script {
+    // NPC
     private static final int ASTARON = 30351;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20034, 26);
-        MONSTERS.put(20038, 29);
-        MONSTERS.put(20043, 30);
-    }
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            20034, 0.26, // Prowler
+            20038, 0.29, // Venomous Spider
+            20043, 0.3); // Arachnid Tracker
 
     // Items
     private static final int VENOM_SAC = 1077;
 
     // Misc
     private static final int MIN_LEVEL = 18;
-    private static final int REQUIRED_COUNT = 10;
-    private static final int ADENA_COUNT = 5810;
+    private static final int REQUIRED_SACS = 10;
 
-    public Q00324_SweetestVenom() {
-        super(324);
-        addStartNpc(ASTARON);
-        addTalkId(ASTARON);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(VENOM_SAC);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if ((qs != null) && event.equals("30351-04.htm")) {
-            qs.startQuest();
-            htmltext = event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 324).items(VENOM_SAC);
 
-        return htmltext;
+        quest.start(ASTARON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30351-02.html")
+                .offer("30351-03.htm")
+                .accept("30351-04.htm");
+        quest.talk(ASTARON).atStep(COLLECT).open("30351-05.html");
+        quest.talk(ASTARON).atStep(RETURN).run(this::reward);
+
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() < MIN_LEVEL ? "30351-02.html" : "30351-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2)) {
-                    giveAdena(player, ADENA_COUNT, true);
-                    qs.exitQuest(true, true);
-                    htmltext = "30351-06.html";
-                } else {
-                    htmltext = "30351-05.html";
-                }
-                break;
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), VENOM_SAC, 1, REQUIRED_SACS, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
-
-        return htmltext;
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            long sacs = getQuestItemsCount(player, VENOM_SAC);
-            if ((sacs < REQUIRED_COUNT) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
-                collectItems(player, VENOM_SAC, 1);
-                if ((++sacs) < REQUIRED_COUNT) {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else {
-                    qs.setCond(2, true);
-                }
-            }
-        }
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 5810);
+        talk.progress().finishRepeatable();
+        talk.open("30351-06.html");
     }
 }
