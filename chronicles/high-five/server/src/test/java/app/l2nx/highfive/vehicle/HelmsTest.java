@@ -44,6 +44,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.CombatFlags;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.function.Consumer;
@@ -130,7 +131,7 @@ class HelmsTest {
                         player -> when(player.isTransformed()).thenReturn(true)),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG,
-                        player -> when(player.isCombatFlagEquipped()).thenReturn(true)),
+                        player -> WorldLoopExtension.runInPass(() -> CombatFlags.take(player))),
                 refusal(MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_DUEL, _ -> {}));
     }
 

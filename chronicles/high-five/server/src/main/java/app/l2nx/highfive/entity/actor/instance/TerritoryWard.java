@@ -41,6 +41,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
 import lombok.extern.slf4j.Slf4j;
@@ -86,7 +87,7 @@ public class TerritoryWard extends Attackable implements DamageRule {
             return false;
         }
 
-        if (actingPlayer.isCombatFlagEquipped()) {
+        if (CombatFlags.isHeldBy(actingPlayer)) {
             return false;
         }
 
@@ -119,7 +120,7 @@ public class TerritoryWard extends Attackable implements DamageRule {
                 TerritoryWarManager.getInstance().getTerritoryWard(getId() - 36491);
         if (killer instanceof Player player) {
             if ((TerritoryWarManager.getInstance().getRegisteredTerritoryId(player) > 0)
-                    && !player.isCombatFlagEquipped()) {
+                    && !CombatFlags.isHeldBy(player)) {
                 ward.activate(player, ItemTransfers.give(ItemProcessType.PICKUP, player, getId() - 23012, 1, null));
             } else {
                 ward.spawnMe();

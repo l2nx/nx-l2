@@ -134,6 +134,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Skills;
@@ -2460,7 +2461,7 @@ public abstract non-sealed class Creature extends Damageable {
         if (TerritoryWarManager.getInstance().canPlayerWithWardBeKilledInPeaceZone()
                 && TerritoryWarManager.getInstance().isTWInProgress()
                 && (target instanceof Player targetPlayer)
-                && targetPlayer.isCombatFlagEquipped()) {
+                && CombatFlags.isHeldBy(targetPlayer)) {
             return false;
         }
 

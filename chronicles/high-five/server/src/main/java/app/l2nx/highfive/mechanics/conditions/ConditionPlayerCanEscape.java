@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.siege.CombatFlags;
 
 /**
  * Player Can Escape condition implementation.
@@ -50,7 +51,7 @@ public class ConditionPlayerCanEscape extends Condition {
             canTeleport = false;
         } else if (player.isControlBlocked()) {
             canTeleport = false;
-        } else if (player.isCombatFlagEquipped()) {
+        } else if (CombatFlags.isHeldBy(player)) {
             canTeleport = false;
         } else if (player.isFlying() || player.isFlyingMounted()) {
             canTeleport = false;
