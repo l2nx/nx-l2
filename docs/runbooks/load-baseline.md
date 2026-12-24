@@ -51,7 +51,9 @@ After every change of the servers or the harness; `up` does not rebuild, and an 
 docker compose --profile load build
 ```
 
-Geodata lies in the repository root `geodata/`; a worktree without it sets `L2NX_GEODATA_DIR`.
+Geodata lies in the repository root `geodata/`; a worktree without it sets `L2NX_GEODATA_DIR`. Every Compose command needs
+the password of the database roles from `.env`: `cp .env.example .env`, once in each worktree. A server started on the
+host takes it from the environment: `set -a; . ./.env; set +a`.
 
 ## Prepare
 

@@ -11,11 +11,20 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.postgresql.Driver;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 
 class DatabaseSchemaCheckTest {
     private static final DataSource OWNER = PostgresDatabase.createSchema("schema_check_owner");
     private static final DataSource STRANGER = PostgresDatabase.createSchema("schema_check_stranger");
+
+    private static DataSource ownerWith(String password) {
+        return new SimpleDriverDataSource(
+                new Driver(), PostgresDatabase.container().getJdbcUrl(), "schema_check_owner", password);
+    }
 
     @Nested
     class Check {
@@ -37,6 +46,21 @@ class DatabaseSchemaCheckTest {
             assertThatThrownBy(() -> new DatabaseSchemaCheck("schema_check_owner").check(STRANGER))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("ALTER SCHEMA schema_check_owner OWNER TO schema_check_stranger");
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void check_shouldNameTheSetting_whenThereIsNoPassword(String password) {
+            assertThatThrownBy(() -> new DatabaseSchemaCheck("schema_check_owner").check(ownerWith(password)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("spring.datasource.password")
+                    .hasMessageContaining("SPRING_DATASOURCE_PASSWORD");
+        }
+
+        @Test
+        void check_shouldLeaveTheAnswerOfTheDatabase_whenThePasswordIsWrong() {
+            assertThatThrownBy(() -> new DatabaseSchemaCheck("schema_check_owner").check(ownerWith("wrong")))
+                    .isInstanceOf(CannotGetJdbcConnectionException.class);
         }
 
         @ParameterizedTest(name = "{0}")

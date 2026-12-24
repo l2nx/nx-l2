@@ -138,6 +138,10 @@ and `systemctl stop` are not restarted.
   `libs/boot/src/main/resources/l2nx-defaults.yaml`. An `EnvironmentPostProcessor` of `libs/boot`
   (`DefaultsEnvironmentPostProcessor`, registered in `META-INF/spring.factories`) adds it as the lowest-priority
   property source, so a server needs no `spring.config.import`; each server's `application.yaml` adds only its own keys (`spring.application.name`, `server.port`, pool size).
+- **The database password has no default.** One in the sources is known to everybody, and an operator who forgets to set
+  another would run with it without a word. `.env.example` holds the one for development, on a database only the machine
+  itself reaches. A password is not demanded as such, since a database may let the server in by certificate: only when it
+  asks for one and there is none, the start fails with the name of the setting (`DatabaseSchemaCheck`).
 - **Moved to `application.yaml` at stage 2:** `spring.datasource.*`, `server.*`, `management.*`, `logging.*`. `Database.ini` and `DatabaseConfig` are removed.
 - **Login settings are `application.yaml`:** `@ConfigurationProperties` under `l2nx.login.*` (client endpoints,
   game server registration, ban, scheduled restart, `auto-create-accounts`). `Server.ini`, `Network.ini` and `Threads.ini` are removed from the login distribution and Dockerfile.
