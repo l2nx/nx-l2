@@ -85,6 +85,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.PremiumItemsWaiting;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -218,7 +219,7 @@ public final class PlayerWorldEntry {
         if (PlayerConfig.NEVIT_ENABLED) {
             Recommendations.show(player);
         }
-        player.tell(new MailContactsShown(player.getContactList().getAllContacts()));
+        player.tell(new MailContactsShown(ContactList.of(player).getAllContacts()));
     }
 
     private static void greet(Player player) {

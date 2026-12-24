@@ -21,10 +21,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.entity.actor.holders.player;
+package app.l2nx.highfive.mail;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -49,6 +50,7 @@ import java.util.UUID;
 @SingleWriter
 public class ContactList {
     private static final int MAX_CONTACTS = 100;
+    private static final ComponentKey<Kept> KEPT = ComponentKey.of(Kept.class);
 
     private final Player player;
     // Insertion order is the order of the client's contact list.
@@ -56,6 +58,19 @@ public class ContactList {
 
     public ContactList(Player player) {
         this.player = player;
+    }
+
+    private record Kept(ContactList contacts) {}
+
+    public static ContactList of(Player player) {
+        WorldPartition.assertOwner();
+        final Kept kept = KEPT.get(player);
+        if (kept != null) {
+            return kept.contacts();
+        }
+        final ContactList empty = new ContactList(player);
+        KEPT.attach(player, new Kept(empty));
+        return empty;
     }
 
     public List<String> getAllContacts() {

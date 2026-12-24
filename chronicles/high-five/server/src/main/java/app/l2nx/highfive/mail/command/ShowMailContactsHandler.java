@@ -7,6 +7,7 @@ package app.l2nx.highfive.mail.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.session.GameContexts;
@@ -22,7 +23,7 @@ class ShowMailContactsHandler implements ContextCommandHandler<Player, ShowMailC
     @Override
     public void handle(Player player, ShowMailContacts command) {
         if (WorldMail.getInstance().enabled()) {
-            player.tell(new MailContactsShown(player.getContactList().getAllContacts()));
+            player.tell(new MailContactsShown(ContactList.of(player).getAllContacts()));
         }
     }
 }

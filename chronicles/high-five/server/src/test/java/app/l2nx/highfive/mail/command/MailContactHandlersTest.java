@@ -14,11 +14,12 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.ContactList;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.view.MailContactAdded;
 import app.l2nx.highfive.mail.view.MailContactsShown;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,12 +29,18 @@ import org.mockito.MockedStatic;
 class MailContactHandlersTest {
     private final Player player = mock(Player.class);
     private final ContactList contacts = mock(ContactList.class);
+    private final MockedStatic<ContactList> books = mockStatic(ContactList.class);
     private final WorldMail mail = mock(WorldMail.class);
 
     @BeforeEach
     void aPlayerWithContacts() {
         when(mail.enabled()).thenReturn(true);
-        when(player.getContactList()).thenReturn(contacts);
+        books.when(() -> ContactList.of(player)).thenReturn(contacts);
+    }
+
+    @AfterEach
+    void closeBooks() {
+        books.close();
     }
 
     private void withMail(Runnable handled) {
