@@ -20,6 +20,8 @@ public enum StreamMark {
     ENCHANTER_STORED,
     /** What the character who augments weapons and enchants a skill begins with is there. */
     SMITH_STORED,
+    /** What those who bid at the auctions of items begin with is there, and the auctions have begun. */
+    BIDDERS_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
