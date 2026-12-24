@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.scripts.quests;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -24,10 +25,11 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuriosity;
 import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
@@ -204,12 +206,12 @@ class ChosenPartyMemberTest {
         when(member.getX()).thenReturn(x);
         when(member.getInstanceId()).thenReturn(instanceId);
 
-        try (MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
-            final GlobalVariablesManager stored = mock(GlobalVariablesManager.class);
-            variables.when(GlobalVariablesManager::getInstance).thenReturn(stored);
-            kill(mock(Q00307_ControlDeviceOfTheGiants.class, CALLS_REAL_METHODS), HEKATON_PRIME);
-            verify(stored).set(eq("GiantsControlDeviceRespawn"), anyString());
-        }
+        ServerValuesFixture.startEmpty();
+        kill(mock(Q00307_ControlDeviceOfTheGiants.class, CALLS_REAL_METHODS), HEKATON_PRIME);
+
+        assertThat(WorldLoopExtension.<Long>callInPass(
+                        ServerValue.named("Q00307_ControlDeviceOfTheGiants", "againAt")::get))
+                .isPositive();
 
         verify(ofTheKiller).setCond(2, true);
         verify(progress, times(isThere ? 1 : 0)).setCond(2, true);

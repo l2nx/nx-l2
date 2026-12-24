@@ -27,13 +27,13 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.script.ServerValue;
 
 /**
  * Control Device of the Giants (307)
@@ -41,6 +41,7 @@ import app.l2nx.highfive.quest.PartyDraw;
  */
 public class Q00307_ControlDeviceOfTheGiants extends Quest {
     // NPC
+    private static final ServerValue AGAIN_AT = ServerValue.named("Q00307_ControlDeviceOfTheGiants", "againAt");
     private static final int DROPH = 32711;
 
     // RB
@@ -105,9 +106,7 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
                     return "32711-09.html";
                 }
 
-                if ((GlobalVariablesManager.getInstance().getLong("GiantsControlDeviceRespawn", 0)
-                                - ClockBridge.wallMillis())
-                        > 0) {
+                if ((AGAIN_AT.get() - ClockBridge.wallMillis()) > 0) {
                     return "32711-09a.html";
                 }
 
@@ -185,8 +184,7 @@ public class Q00307_ControlDeviceOfTheGiants extends Quest {
         }
 
         if (isForTheQuest) {
-            GlobalVariablesManager.getInstance()
-                    .set("GiantsControlDeviceRespawn", Long.toString(ClockBridge.wallMillis() + RESPAWN_DELAY));
+            AGAIN_AT.set(ClockBridge.wallMillis() + RESPAWN_DELAY);
         }
     }
 

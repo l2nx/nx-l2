@@ -28,10 +28,10 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -40,6 +40,7 @@ import app.l2nx.highfive.util.LocationUtil;
  */
 public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     // NPCs
+    private static final ServerValue COMES_AT = ServerValue.named("Q00604_DaimonTheWhiteEyedPart2", "comesAt");
     private static final int DAIMONS_ALTAR = 31541;
     private static final int EYE_OF_ARGOS = 31683;
 
@@ -63,7 +64,6 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     private static final Location DAIMON_THE_WHITE_EYED_LOC = new Location(186320, -43904, -3175);
 
     // Misc
-    private static final String DAIMON_THE_WHITE_EYED_RESPAWN_TIME = "DAIMON_THE_WHITE_EYED_RESPAWN_TIME";
     private static final int MIN_LEVEL = 73;
 
     public Q00604_DaimonTheWhiteEyedPart2() {
@@ -217,8 +217,7 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
         final int respawnMinDelay = (int) (43200000 * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
         final int respawnMaxDelay = (int) (129600000 * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
         final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
-        GlobalVariablesManager.getInstance()
-                .set(DAIMON_THE_WHITE_EYED_RESPAWN_TIME, ClockBridge.wallMillis() + respawnDelay);
+        COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
     }
 
     @Override
@@ -240,8 +239,7 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     }
 
     private static boolean isDaimonSpawned() {
-        if (ClockBridge.wallMillis()
-                > GlobalVariablesManager.getInstance().getLong(DAIMON_THE_WHITE_EYED_RESPAWN_TIME, 0)) {
+        if (ClockBridge.wallMillis() > COMES_AT.get()) {
             return World.getNpc(DAIMON_THE_WHITE_EYED) != null;
         }
 
