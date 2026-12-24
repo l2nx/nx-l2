@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -21,17 +25,19 @@ package app.l2nx.highfive.scripts.ai.others.CastleSiegeManager;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 
 /**
- * Castle Siege Manager AI.
+ * The siege managers of the castles and of two clan halls register clans for the siege.
+ *
  * @author St3eT
  */
-public class CastleSiegeManager extends Script {
-    // NPCs
-    private static final int[] SIEGE_MANAGER = {
+public final class CastleSiegeManager implements Script {
+    private static final int[] SIEGE_MANAGERS = {
         35104, // Gludio Castle
         35146, // Dion Castle
         35188, // Giran Castle
@@ -45,21 +51,18 @@ public class CastleSiegeManager extends Script {
         35420, // Devastated Castle
     };
 
-    private CastleSiegeManager() {
-        addFirstTalkId(SIEGE_MANAGER);
+    @Override
+    public void register(ScriptRegistration on) {
+        on.npc(SIEGE_MANAGERS).firstTalk(this::welcome);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
+    private void welcome(Talk talk) {
+        final Player player = talk.player();
+        final Npc npc = talk.npc();
         if (player.isClanLeader() && (player.getClanId() == npc.getCastle().getOwnerId())) {
-            if (isInSiege(npc)) {
-                htmltext = "CastleSiegeManager.html";
-            } else {
-                htmltext = "CastleSiegeManager-01.html";
-            }
+            talk.open(isInSiege(npc) ? "CastleSiegeManager.html" : "CastleSiegeManager-01.html");
         } else if (isInSiege(npc)) {
-            htmltext = "CastleSiegeManager-02.html";
+            talk.open("CastleSiegeManager-02.html");
         } else if (npc.getConquerableHall() != null) {
             NpcServices.open(player, NpcService.HALL_SIEGE_REGISTRATION, npc);
             npc.getConquerableHall().showSiegeInfo(player);
@@ -67,21 +70,10 @@ public class CastleSiegeManager extends Script {
             NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
             npc.getCastle().getSiege().listRegisterClan(player);
         }
-
-        return htmltext;
     }
 
-    private boolean isInSiege(Npc npc) {
-        if ((npc.getConquerableHall() != null) && npc.getConquerableHall().isInSiege()) {
-            return true;
-        } else if (npc.getCastle().getSiege().isInProgress()) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public static void main(String[] args) {
-        new CastleSiegeManager();
+    private static boolean isInSiege(Npc npc) {
+        return ((npc.getConquerableHall() != null) && npc.getConquerableHall().isInSiege())
+                || npc.getCastle().getSiege().isInProgress();
     }
 }

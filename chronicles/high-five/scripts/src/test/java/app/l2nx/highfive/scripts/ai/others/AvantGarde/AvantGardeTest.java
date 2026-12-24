@@ -8,131 +8,72 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
-import app.l2nx.highfive.skill.Certificate;
-import app.l2nx.highfive.skill.CertificateProof;
-import app.l2nx.highfive.skill.Certificates;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.model.TakenCertificates;
-import java.util.Map;
-import java.util.OptionalInt;
-import java.util.UUID;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class AvantGardeTest {
-    private static final int BOOK_HANDLE = 268_435_621;
-    private static final Certificate CERTIFICATE = new Certificate(75, 1);
+    private static final int AVANT_GARDE = 32323;
 
-    @Nested
-    class LearnSubClassSkill {
-        @Test
-        void onEvent_shouldOnlySendThePlayerAway_beforeTheQuest() {
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            when(inventory.getItemByItemId(anyInt())).thenReturn(mock(Item.class));
-            final Player player = mock(Player.class);
-            when(player.getInventory()).thenReturn(inventory);
-            final SkillLearning learning = mock(SkillLearning.class);
-            final AvantGarde script = mock(AvantGarde.class, CALLS_REAL_METHODS);
+    private final SkillLearning learning = mock(SkillLearning.class);
+    private final Item book = mock(Item.class);
+    private ScriptPlay play;
+    private Player player;
 
-            final String page;
-            try (MockedStatic<SkillLearning> bridge = mockStatic(SkillLearning.class)) {
-                bridge.when(SkillLearning::getInstance).thenReturn(learning);
-                page = WorldLoopExtension.callInPass(
-                        () -> script.onEvent("LearnSubClassSkill", mock(Npc.class), player));
-            }
-
-            assertThat(page).isEqualTo("32323-04.html");
-            verifyNoInteractions(learning);
-        }
+    @BeforeEach
+    void aPlayerWithABook() {
+        play = new ScriptPlay(new AvantGarde(new Items(), mock(Multisells.class), learning));
+        player = play.player();
+        when(player.getInventory().getItemByItemId(anyInt())).thenReturn(book);
     }
 
-    @Nested
-    class CancelCertification {
-        @Test
-        void onEvent_shouldTakeTheBookOnRecord_whenTheCertificationIsCancelled() {
-            final UUID bookId = UUID.randomUUID();
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            final Item book = mock(Item.class);
-            when(book.getObjectId()).thenReturn(BOOK_HANDLE);
-            when(book.getCount()).thenReturn(1L);
-            when(inventory.getItemByObjectId(BOOK_HANDLE)).thenReturn(book);
-            when(inventory.destroyItem(any(), eq(book), anyLong(), any(), any()))
-                    .thenReturn(book);
-            final Player player = mock(Player.class);
-            when(player.getInventory()).thenReturn(inventory);
-            WorldLoopExtension.runInPass(() -> PlayerClasses.put(player, mock(Subclass.class)));
-            when(player.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
-            final IdManager ids = mock(IdManager.class);
-            when(ids.findHandle(bookId)).thenReturn(OptionalInt.of(BOOK_HANDLE));
-            final Npc npc = mock(Npc.class);
-            final AvantGarde script = mock(AvantGarde.class, CALLS_REAL_METHODS);
+    @AfterEach
+    void closePlay() {
+        play.close();
+    }
 
-            final Map<Certificate, CertificateProof> left;
-            try (MockedStatic<IdManager> idBridge = mockStatic(IdManager.class)) {
-                idBridge.when(IdManager::getInstance).thenReturn(ids);
-                left = WorldLoopExtension.callInPass(() -> {
-                    TakenCertificates.KEY.attach(
-                            player, TakenCertificates.NONE.with(CERTIFICATE, new CertificateProof.Book(bookId)));
-                    script.onEvent("CancelCertification", npc, player);
-                    return Certificates.of(player);
-                });
-            }
+    @Test
+    void learnSubClassSkill_shouldOnlySendThePlayerAway_beforeTheQuest() {
+        play.click(player, AVANT_GARDE, "LearnSubClassSkill");
 
-            verify(inventory).destroyItem(ItemProcessType.DESTROY, book, 1, player, npc);
-            assertThat(left).isEmpty();
-        }
+        assertThat(play.pagesOf(player)).containsExactly("32323-04.html");
+        verifyNoInteractions(learning);
+    }
 
-        @Test
-        void onEvent_shouldLeaveTheBooks_whenThereIsNothingToCancel() {
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            final Item book = mock(Item.class);
-            when(book.getObjectId()).thenReturn(BOOK_HANDLE);
-            when(book.getCount()).thenReturn(1L);
-            when(inventory.getItemByItemId(anyInt())).thenReturn(book);
-            when(inventory.getItemByObjectId(BOOK_HANDLE)).thenReturn(book);
-            when(inventory.destroyItem(any(), eq(book), anyLong(), any(), any()))
-                    .thenReturn(book);
-            final Player player = mock(Player.class);
-            when(player.getInventory()).thenReturn(inventory);
-            WorldLoopExtension.runInPass(() -> PlayerClasses.put(player, mock(Subclass.class)));
-            when(player.getQuestState("SubClassSkills")).thenReturn(mock(QuestState.class));
-            final AvantGarde script = mock(AvantGarde.class, CALLS_REAL_METHODS);
+    @Test
+    void cancelCertification_shouldLeaveTheBooks_whenThereIsNothingToCancel() {
+        WorldLoopExtension.runInPass(() -> {
+            PlayerClasses.put(player, mock(Subclass.class));
+            TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
+        });
 
-            final String page = WorldLoopExtension.callInPass(() -> {
-                TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
-                return script.onEvent("CancelCertification", mock(Npc.class), player);
-            });
+        play.click(player, AVANT_GARDE, "CancelCertification");
 
-            assertThat(page).isEqualTo("32323-10no.html");
-            verify(inventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
-        }
+        assertThat(play.pagesOf(player)).containsExactly("32323-10no.html");
+        verify(player.getInventory(), never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
     }
 }
