@@ -20,12 +20,15 @@ final class MallClient extends DialogClient<HeldPurchases> {
     private static final List<Integer> DAYS = List.of(1, 3, 7);
 
     private final SplittableRandom random;
+    private final boolean paysWithCoins;
     private boolean buysPremium;
     private int days;
 
-    MallClient(EventLoop loop, SplittableRandom random) {
+    /** @param paysWithCoins whether the item mall of this server takes them */
+    MallClient(EventLoop loop, SplittableRandom random, boolean paysWithCoins) {
         super(loop, NAME);
         this.random = random;
+        this.paysWithCoins = paysWithCoins;
     }
 
     @Override
@@ -41,13 +44,15 @@ final class MallClient extends DialogClient<HeldPurchases> {
             openTheBoard(List.of("_bbstop;premium/main.html"));
         } else {
             final int count = 1 + random.nextInt(MOST_AT_ONCE);
+            final long price = count * MallLaws.PRICE_OF_THE_PRODUCT;
             askAtOnce(
                     () -> write(out -> out.writeByte(EXTENDED_REQUEST)
                             .writeShortLE(BUY)
                             .writeIntLE(MallLaws.PRODUCT)
                             .writeIntLE(count)),
                     has().toBuilder()
-                            .points(has().points() - count * MallLaws.POINTS_OF_THE_PRODUCT)
+                            .points(has().points() - (paysWithCoins ? 0 : price))
+                            .coins(has().coins() - (paysWithCoins ? price : 0))
                             .pieces(has().pieces() + count)
                             .build());
         }
@@ -70,7 +75,9 @@ final class MallClient extends DialogClient<HeldPurchases> {
     @Override
     protected void waitsForAnAnswer() {
         final HeldPurchases after = asked().getFirst();
-        if (adena() == after.adena() && count(MallLaws.PIECE) == after.pieces()) {
+        if (adena() == after.adena()
+                && count(MallLaws.COIN) == after.coins()
+                && count(MallLaws.PIECE) == after.pieces()) {
             agreed();
         }
     }
