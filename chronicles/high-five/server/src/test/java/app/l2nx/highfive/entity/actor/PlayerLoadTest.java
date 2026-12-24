@@ -92,6 +92,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PremiumManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.Rebirths;
@@ -2029,9 +2030,9 @@ class PlayerLoadTest {
                 final Player player = Player.load(stored(StoredCharacter.WorldEntry.builder()
                         .premiumEndsAt(endsAt)
                         .build()));
-                final Object loaded = player.premiumRow();
-                player.setPremiumEndsAt(null);
-                return List.of(loaded, player.premiumRow());
+                final Object loaded = Premiums.rowOf(player);
+                Premiums.setEnd(player, null);
+                return List.of(loaded, Premiums.rowOf(player));
             });
 
             assertThat(actual)

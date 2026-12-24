@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
@@ -68,7 +69,7 @@ public final class OfflinePlays {
 
     /** The player leaves, the character stays. Refused when too many of one address have stayed already. */
     public static void leave(Player player) {
-        if (player.hasPremiumStatus()
+        if (Premiums.isOn(player)
                 && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
                 && !AntiFeedManager.getInstance()
                         .tryAddPlayer(

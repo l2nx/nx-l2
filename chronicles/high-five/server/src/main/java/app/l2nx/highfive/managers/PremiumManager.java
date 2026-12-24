@@ -93,8 +93,12 @@ public class PremiumManager {
         final Player player = event.player();
         final long now = ClockBridge.wallMillis();
         final long premiumExpiration = getPremiumExpiration(player);
-        player.setPremiumStatus(premiumExpiration > now);
-        if (player.hasPremiumStatus()) {
+        if (premiumExpiration > now) {
+            Premiums.begin(player);
+        } else {
+            Premiums.end(player);
+        }
+        if (Premiums.isOn(player)) {
             startExpireTask(player, premiumExpiration - now);
         } else if (premiumExpiration > 0) {
             deletePremium(player);
@@ -162,7 +166,7 @@ public class PremiumManager {
                         .schedule(
                                 () -> {
                                     expireTasks.remove(player.getObjectId());
-                                    player.setPremiumStatus(false);
+                                    Premiums.end(player);
                                 },
                                 delay,
                                 TimeUnit.MILLISECONDS));
@@ -187,7 +191,7 @@ public class PremiumManager {
         WorldPartition.assertOwner();
         return PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
                 ? accountExpiration(player.getAccountId())
-                : epochMillis(player.getPremiumEndsAt());
+                : epochMillis(Premiums.endOf(player));
     }
 
     /**
@@ -208,7 +212,7 @@ public class PremiumManager {
         OfflineRows.whenSettled(objectId, () -> {
             final Player player = World.getPlayer(objectId);
             if (player != null) {
-                onAnswer.accept(epochMillis(player.getPremiumEndsAt()));
+                onAnswer.accept(epochMillis(Premiums.endOf(player)));
                 return;
             }
             IdManager.getInstance()
@@ -245,8 +249,8 @@ public class PremiumManager {
                 objectId,
                 player -> {
                     final long settledAt = ClockBridge.wallMillis();
-                    final long endsAt = Math.max(settledAt, epochMillis(player.getPremiumEndsAt())) + duration;
-                    player.setPremiumEndsAt(Instant.ofEpochMilli(endsAt));
+                    final long endsAt = Math.max(settledAt, epochMillis(Premiums.endOf(player))) + duration;
+                    Premiums.setEnd(player, Instant.ofEpochMilli(endsAt));
                     premiumUntil(player, endsAt, settledAt);
                 },
                 characterId -> {
@@ -275,7 +279,7 @@ public class PremiumManager {
 
     private void premiumUntil(Player player, long endsAt, long now) {
         startExpireTask(player, endsAt - now);
-        player.setPremiumStatus(true);
+        Premiums.begin(player);
     }
 
     public void removePremiumStatus(int objectId) {
@@ -286,7 +290,7 @@ public class PremiumManager {
                     accountId -> accountId.ifPresent(id -> {
                         accountPremiums.remove(id);
                         for (Player player : onlineHolders(id)) {
-                            player.setPremiumStatus(false);
+                            Premiums.end(player);
                             stopExpireTask(player);
                         }
                     }));
@@ -295,9 +299,9 @@ public class PremiumManager {
         persistence.applyToCharacter(
                 objectId,
                 player -> {
-                    player.setPremiumStatus(false);
+                    Premiums.end(player);
                     stopExpireTask(player);
-                    player.setPremiumEndsAt(null);
+                    Premiums.setEnd(player, null);
                 },
                 characterPremiumRepository::deleteById);
     }
@@ -306,7 +310,7 @@ public class PremiumManager {
         if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
             accountPremiums.remove(player.getAccountId());
         } else {
-            player.setPremiumEndsAt(null);
+            Premiums.setEnd(player, null);
         }
     }
 
