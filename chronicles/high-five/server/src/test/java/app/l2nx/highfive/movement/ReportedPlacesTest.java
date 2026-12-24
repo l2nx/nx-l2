@@ -5,6 +5,7 @@
 package app.l2nx.highfive.movement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -50,6 +51,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -79,13 +81,13 @@ class ReportedPlacesTest {
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
         when(zones.getZones(player)).thenReturn(List.of(sea));
         when(sea.getWaterZ()).thenReturn(10_000);
-        when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(
-                        call.getArgument(3),
-                        call.getArgument(4),
+                        whole(call, 3),
+                        whole(call, 4),
                         Math.max(
                                 call.<Integer>getArgument(5),
-                                geo.height(call.getArgument(3), call.getArgument(4), call.getArgument(2)))));
+                                geo.height(whole(call, 3), whole(call, 4), call.getArgument(2)))));
     }
 
     @AfterEach
@@ -507,7 +509,14 @@ class ReportedPlacesTest {
             when(player.isInsideZone(ZoneId.WATER)).thenReturn(true);
             doReturn(new GeoPoint(START, 0, 0))
                     .when(geo)
-                    .swim(anyInt(), anyInt(), anyInt(), eq(START + 100), anyInt(), anyInt(), anyInt());
+                    .swim(
+                            anyDouble(),
+                            anyDouble(),
+                            anyInt(),
+                            eq((double) START + 100),
+                            anyDouble(),
+                            anyInt(),
+                            anyInt());
 
             assertThat(reports(START + 100, 0, 0)).isFalse();
 
@@ -890,7 +899,7 @@ class ReportedPlacesTest {
             final int led = x;
             doReturn(new GeoPoint(led, 0, -80))
                     .when(geo)
-                    .swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+                    .swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt());
 
             fallsBack(led - 60, 0, 0);
 
@@ -964,5 +973,10 @@ class ReportedPlacesTest {
             assertThat(reports(to, 0, z)).as("step %s to %s", step, to).isTrue();
             assertThat(x).isEqualTo(to);
         }
+    }
+
+    /** Places on a way are exact. */
+    private static int whole(InvocationOnMock call, int argument) {
+        return (int) Math.floor(call.<Double>getArgument(argument));
     }
 }
