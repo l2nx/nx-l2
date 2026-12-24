@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.view.FriendSaid;
@@ -44,7 +45,9 @@ class SayToFriendHandler implements ContextCommandHandler<Player, SayToFriend> {
             return;
         }
         final Player friend = World.getPlayer(command.receiverName());
-        if ((friend == null) || !FriendLists.isFriend(friend, player.getObjectId())) {
+        if ((friend == null)
+                || HiddenGameMasters.isHidden(friend)
+                || !FriendLists.isFriend(friend, player.getObjectId())) {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);
             return;
         }

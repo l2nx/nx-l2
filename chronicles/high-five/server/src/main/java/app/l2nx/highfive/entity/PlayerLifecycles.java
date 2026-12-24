@@ -60,6 +60,10 @@ public class PlayerLifecycles implements WorldSystem {
         forEachGuarded("leaving", player, slice -> slice.leaving(player));
     }
 
+    public void hidingChanged(Player player) {
+        forEachGuarded("hidingChanged", player, slice -> slice.hidingChanged(player));
+    }
+
     /** Does nothing while the character is being read: the load repairs a class that does not fit, {@link #loaded} follows. */
     public void classChanged(Player player) {
         if (STEP.get(player) == null) {
