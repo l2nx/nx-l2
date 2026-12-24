@@ -1,0 +1,89 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.shop.command;
+
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.PrimeShopData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.ItemTransfers.Refusal;
+import app.l2nx.highfive.item.ItemTransfers.Transfer;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.managers.PrimeShopManager;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shop.view.GamePointsShown;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+@Component
+class BuyMallProductHandler implements ContextCommandHandler<Player, BuyMallProduct> {
+    private static final int MOST_AT_ONCE = 99;
+
+    @Override
+    public ContextResolver<Player> context() {
+        return GameContexts.WORLD;
+    }
+
+    @Override
+    public void handle(Player player, BuyMallProduct command) {
+        final int count = command.count();
+        if ((count <= 0) || (count > MOST_AT_ONCE)) {
+            return;
+        }
+        final PrimeShopProductHolder product = PrimeShopData.getInstance().getProduct(command.productId());
+        if (product == null) {
+            player.tell(new MallPurchaseEnded(Result.NO_SUCH_PRODUCT));
+            return;
+        }
+        final long totalPoints = (long) product.getPrice() * count;
+        final boolean paidWithPoints = GeneralConfig.PRIME_SHOP_ITEM_ID == -1;
+        if (paidWithPoints && (totalPoints > player.getGamePoints())) {
+            player.tell(new MallPurchaseEnded(Result.NOT_ENOUGH_POINTS));
+            return;
+        }
+        if (ItemData.getInstance().getTemplate(product.getItemId()) == null) {
+            player.tell(new MallPurchaseEnded(Result.NO_SUCH_PRODUCT));
+            return;
+        }
+
+        final PlayerInventory inventory = player.getInventory();
+        final long pieces = (long) product.getItemCount() * count;
+        final List<Transfer> deal = new ArrayList<>(2);
+        deal.add(Transfer.give(product.getItemId(), pieces, inventory));
+        if (!paidWithPoints && (totalPoints > 0)) {
+            deal.add(Transfer.take(GeneralConfig.PRIME_SHOP_ITEM_ID, totalPoints, inventory));
+        }
+        // One move: the points or the items paid, what was bought and its record commit together.
+        final Refusal refusal = WorldPartition.writeBehind().move(() -> {
+            final Refusal refused = ItemTransfers.transfer(ItemProcessType.BUY, deal, player, null);
+            if (refused == null) {
+                if (paidWithPoints) {
+                    player.setGamePoints(player.getGamePoints() - totalPoints);
+                }
+                PrimeShopManager.getInstance().recordPurchase(player.getObjectId(), product.getProductId(), count);
+            }
+            return refused;
+        });
+        if (refusal != null) {
+            player.tell(new MallPurchaseEnded(refusal == Refusal.NOT_HELD ? Result.NOT_ENOUGH_POINTS : Result.NO_ROOM));
+            return;
+        }
+
+        player.tell(Items.earned(product.getItemId(), pieces));
+        player.tell(GamePointsShown.of(player));
+        player.tell(new MallPurchaseEnded(Result.BOUGHT));
+        player.broadcastUserInfo();
+    }
+}
