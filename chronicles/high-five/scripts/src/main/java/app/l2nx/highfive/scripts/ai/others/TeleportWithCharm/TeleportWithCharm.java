@@ -51,7 +51,7 @@ public final class TeleportWithCharm implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(WHIRPY).talk(talk -> teleportFor(talk, DWARF_GATEKEEPER_TOKEN, "30540-01.htm"));
+        on.npc(WHIRPY).talk(talk -> teleportFor(talk, ORC_GATEKEEPER_CHARM, "30540-01.htm"));
         on.npc(TAMIL).talk(talk -> teleportFor(talk, ORC_GATEKEEPER_CHARM, "30576-01.htm"));
     }
 

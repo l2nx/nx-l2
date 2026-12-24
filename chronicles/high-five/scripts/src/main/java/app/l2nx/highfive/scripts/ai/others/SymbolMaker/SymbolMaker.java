@@ -60,12 +60,12 @@ public final class SymbolMaker implements Script {
     }
 
     private static void draw(Click click) {
-        NpcServices.open(click.player(), NpcService.HENNA_DRAW, click.npc());
-        HennaMerchant.showOffers(click.player());
+        NpcServices.open(click.player(), NpcService.HENNA_ERASE, click.npc());
+        HennaMerchant.showDrawn(click.player());
     }
 
     private static void remove(Click click) {
-        NpcServices.open(click.player(), NpcService.HENNA_ERASE, click.npc());
-        HennaMerchant.showDrawn(click.player());
+        NpcServices.open(click.player(), NpcService.HENNA_DRAW, click.npc());
+        HennaMerchant.showOffers(click.player());
     }
 }

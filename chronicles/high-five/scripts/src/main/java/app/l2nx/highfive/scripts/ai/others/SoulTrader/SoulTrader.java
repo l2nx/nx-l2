@@ -51,6 +51,6 @@ public final class SoulTrader implements Script {
     }
 
     private void welcome(Talk talk) {
-        talk.open(items.has(talk.player(), MARK_OF_KEUCEREUS_STAGE_2) ? "32546-02.html" : "32546-01.html");
+        talk.open(items.has(talk.player(), MARK_OF_KEUCEREUS_STAGE_2) ? "32546-01.html" : "32546-02.html");
     }
 }

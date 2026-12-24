@@ -75,7 +75,7 @@ public final class TeleportToRaceTrack implements Script {
     private void leadBack(Click click) {
         final Player player = click.player();
         final int returnId = (int) CAME_FROM.of(player);
-        if (returnId > 30000) {
+        if (returnId > 31000) {
             movements.teleport(player, RETURN_TO.get(returnId), 0);
             CAME_FROM.set(player, 0);
         } else {

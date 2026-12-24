@@ -108,7 +108,7 @@ public final class WeaverOlf implements Script {
         final int drawn = ClockBridge.random().nextInt(ROLL);
         if (drawn <= TOP_GRADE_UP_TO) {
             items.give(player, unseal.topGrade(), 1);
-        } else if (drawn <= HIGH_GRADE_UP_TO) {
+        } else if (drawn < HIGH_GRADE_UP_TO) {
             items.give(player, unseal.highGrade(), 1);
         } else if (drawn <= MID_GRADE_UP_TO) {
             items.give(player, unseal.midGrade(), 1);

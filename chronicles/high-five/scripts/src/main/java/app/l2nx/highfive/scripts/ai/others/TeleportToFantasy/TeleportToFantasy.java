@@ -83,7 +83,7 @@ public final class TeleportToFantasy implements Script {
             movements.teleport(player, GatekeeperPlaces.BY_NPC_ID.get(returnId), 0);
             CAME_FROM.set(player, 0);
         } else {
-            speech.sayInGeneralChat(
+            speech.say(
                     click.npc(),
                     NpcStringId
                             .IF_YOUR_MEANS_OF_ARRIVAL_WAS_A_BIT_UNCONVENTIONAL_THEN_I_LL_BE_SENDING_YOU_BACK_TO_RUNE_TOWNSHIP_WHICH_IS_THE_NEAREST_TOWN);

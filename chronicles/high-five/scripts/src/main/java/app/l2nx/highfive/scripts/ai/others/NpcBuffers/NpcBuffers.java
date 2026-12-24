@@ -87,8 +87,8 @@ public final class NpcBuffers implements Script {
             }
         } else if (buff.object() == AffectObject.FRIEND) {
             neighbours.forEach(npc, range, Creature.class, target -> {
-                if (isFriend(owner, target) && !target.isDead()) {
-                    casting.strike(target, target, buff.skill());
+                if ((owner == target) && !target.isDead()) {
+                    casting.strike(owner, target, buff.skill());
                 }
             });
         } else {

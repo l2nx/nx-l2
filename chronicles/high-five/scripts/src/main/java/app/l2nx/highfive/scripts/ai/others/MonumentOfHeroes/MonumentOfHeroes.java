@@ -56,7 +56,6 @@ public final class MonumentOfHeroes implements Script {
         6621, // Infinity Spear
         9388, // Infinity Rapier
         9389, // Infinity Sword
-        9390, // Infinity Shooter
     };
 
     private final Items items;
