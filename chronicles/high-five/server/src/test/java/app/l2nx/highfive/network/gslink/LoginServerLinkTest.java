@@ -515,14 +515,13 @@ class LoginServerLinkTest {
 
         final FakeLoginServer.Connection connection = loginServer.nextConnection();
         final List<GameServerMessage.MessageCase> received = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 7; i++) {
             received.add(connection.received().next().getMessageCase());
         }
         assertThat(received)
                 .containsExactly(
                         GameServerMessage.MessageCase.REGISTER,
                         GameServerMessage.MessageCase.ACCOUNTS_ENTERED,
-                        GameServerMessage.MessageCase.REPORT_ROUTE,
                         GameServerMessage.MessageCase.ACCOUNT_LEFT,
                         GameServerMessage.MessageCase.CHARACTER_REPORT,
                         GameServerMessage.MessageCase.PUBLISH_LISTING,
@@ -543,6 +542,45 @@ class LoginServerLinkTest {
         final FakeLoginServer.Connection connection = loginServer.nextConnection();
         assertThat(connection.received().next().hasRegister()).isTrue();
         assertThat(connection.received().next().hasPublishListing()).isTrue();
+    }
+
+    @Nested
+    class ReportRoute {
+        /** The first stream opens towards a login server that ends it without an answer. */
+        @Test
+        void reportRoute_shouldArriveAfterTheRegistration_whenThePlayerEnteredWhileTheLinkWasDown() throws Exception {
+            link.reportRoute(FIRST, List.of("10.0.0.1"));
+            link.start(GAME_PORT);
+            final FakeLoginServer.Connection first = loginServer.nextConnection();
+            assertThat(first.received().next().hasRegister()).isTrue();
+            link.reportRoute(FIRST, List.of("10.0.0.7", "10.0.0.8"));
+            link.reportRoute(SECOND, List.of("10.0.0.9"));
+            link.accountLeft(SECOND);
+            assertThat(first.received().next().hasAccountLeft()).isTrue();
+            first.responses().fail(Status.UNAVAILABLE.withDescription("The login server is shutting down."));
+
+            final FakeLoginServer.Connection second = loginServer.nextConnection();
+            assertThat(second.received().next().hasRegister()).isTrue();
+            register(second);
+
+            final GsLinkProto.ReportRoute route = second.received().next().getReportRoute();
+            assertThat(route.getAccountId()).isEqualTo(FIRST.toString());
+            assertThat(route.getClientAddress()).isEqualTo("10.0.0.7");
+            assertThat(route.getHopsList()).containsExactly("10.0.0.8");
+            link.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, 250));
+            assertThat(second.received().next().hasPublishListing())
+                    .as("nothing of who has left, and nothing twice")
+                    .isTrue();
+        }
+
+        private static void register(FakeLoginServer.Connection connection) {
+            connection
+                    .responses()
+                    .send(LoginServerMessage.newBuilder()
+                            .setRegistrationResult(
+                                    GsLinkProto.RegistrationResult.newBuilder().setServerId(1))
+                            .build());
+        }
     }
 
     @Nested
