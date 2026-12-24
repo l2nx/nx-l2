@@ -88,6 +88,11 @@ public class Items {
         return itemIds.length > 0;
     }
 
+    /** With the quest items. Above the limit, where a reward may have filled it, it does not count as full. */
+    public boolean isBagFull(Player player) {
+        return player.getInventory().getSize() == player.getInventoryLimit();
+    }
+
     /** In the inventory, the warehouse or with the servitor. What waits in the mail only {@code WorldMail} knows. */
     public boolean owns(Player player, int itemId) {
         if (has(player, itemId) || (player.getWarehouse().getItemByItemId(itemId) != null)) {
