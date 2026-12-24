@@ -228,6 +228,7 @@ import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -3857,23 +3858,43 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
-    /** The clan that has hurt Gustav most gets the hall, whoever strikes the last blow. */
+    /** Three halls have a lord: the clan that has hurt him most gets the hall, whoever strikes the last blow. */
     @Nested
     @Order(3)
-    class SiegeOfTheDevastatedCastle {
-        private static final int GUSTAV = 35_410;
+    class SiegesOfHallsWithALord {
+        private enum Hall {
+            DEVASTATED_CASTLE(ClanHallSiege.DEVASTATED_CASTLE, 35_410, true),
+            /** Its siege waits for the night. */
+            FORTRESS_OF_THE_DEAD(ClanHallSiege.FORTRESS_OF_DEAD, 35_629, true),
+            /** Nobody registers, and Nurka comes to one of three places. */
+            FORTRESS_OF_RESISTANCE(ClanHallSiege.FORTRESS_OF_RESISTANCE, 35_375, false);
 
-        /** Registered, but for the last one. */
+            private final int id;
+            private final int lord;
+            private final boolean registers;
+
+            Hall(int id, int lord, boolean registers) {
+                this.id = id;
+                this.lord = lord;
+                this.registers = registers;
+            }
+        }
+
+        /** All but the last one take part; that has another hall. */
         private static final List<String> CLANS = List.of("Strong", "Weak", "Stranger");
 
+        private static final int ANOTHER_HALL = 22;
         private static final Duration UNTIL_THE_SIEGE = Duration.ofHours(1);
+
+        private Hall hall;
 
         @Autowired
         JdbcClient jdbc;
 
-        @Test
-        void clan_shouldWin_withMoreDamageThanTheOneThatKills() {
-            stage(fight -> {
+        @ParameterizedTest
+        @EnumSource(Hall.class)
+        void clan_shouldWin_withMoreDamageThanTheOneThatKills(Hall hall) {
+            stage(hall, fight -> {
                 begin(fight);
                 fight.act(() -> strike(fight, "Strong", 0.7));
                 fight.act(() -> kill(fight, "Weak"));
@@ -3883,9 +3904,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** Nobody who takes part has hurt him. */
-        @Test
-        void siege_shouldEndInADraw_whenAStrangerKillsGustav() {
-            stage(fight -> {
+        @ParameterizedTest
+        @EnumSource(Hall.class)
+        void siege_shouldEndInADraw_whenAStrangerKillsTheLord(Hall hall) {
+            stage(hall, fight -> {
                 begin(fight);
                 fight.act(() -> kill(fight, "Stranger"));
                 requireTheEnd(fight);
@@ -3894,15 +3916,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** The damage from before is not stored: with it the strong one would have won. */
-        @Test
-        void clan_shouldWin_withTheDamageAfterARestart() {
-            stage(fight -> {
+        @ParameterizedTest
+        @EnumSource(Hall.class)
+        void clan_shouldWin_withTheDamageAfterARestart(Hall hall) {
+            stage(hall, fight -> {
                 begin(fight);
                 fight.act(() -> strike(fight, "Strong", 0.7));
                 fight.act(() -> strike(fight, "Weak", 0.1));
                 restart(fight, Duration.ofMinutes(20));
                 fight.require("the siege goes on", () -> hall().isInSiege());
-                fight.require("Gustav stands whole", () -> gustav().getCurrentHp() == gustav().getMaxHp());
+                fight.require("the lord stands whole", () -> lord().getCurrentHp() == lord().getMaxHp());
 
                 fight.act(() -> strike(fight, "Weak", 0.7));
                 fight.act(() -> kill(fight, "Strong"));
@@ -3911,9 +3934,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
-        @Test
-        void siege_shouldGoOnAfterARestart_untilItsUsualEnd() {
-            stage(fight -> {
+        @ParameterizedTest
+        @EnumSource(Hall.class)
+        void siege_shouldGoOnAfterARestart_untilItsUsualEnd(Hall hall) {
+            stage(hall, fight -> {
                 begin(fight);
                 restart(fight, Duration.ofMinutes(59));
                 fight.play(Duration.ofSeconds(30));
@@ -3921,8 +3945,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         "it goes on",
                         () -> hall().isInSiege()
                                 && hall().getSiegeZone().isActive()
-                                && siege().checkIsAttacker(clan(fight, "Weak")));
-                fight.require("with Gustav", () -> gustav() != null);
+                                && (siege().checkIsAttacker(clan(fight, "Weak")) == hall.registers));
+                fight.require("with the lord", () -> lord() != null);
 
                 fight.play(Duration.ofSeconds(30));
                 requireTheEnd(fight);
@@ -3930,7 +3954,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
-        private void stage(Consumer<RecordedFight> play) {
+        private void stage(Hall hall, Consumer<RecordedFight> play) {
+            this.hall = hall;
             final Map<String, UUID> rows = CLANS.stream().collect(Collectors.toMap(name -> name, _ -> insertClan()));
             StatCalculation.onLoop(() -> {
                 try {
@@ -3938,6 +3963,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         fight.act(() -> {
                             siege().cancelSiegeTask();
                             CLANS.forEach(name -> found(fight, name, rows.get(name)));
+                            // They have not joined their clans as players do, so nobody has been told of it.
+                            SiegeSides.tell(CLANS.stream()
+                                    .map(name -> leader(fight, name))
+                                    .toList());
                         });
                         try {
                             play.accept(fight);
@@ -3957,37 +3986,48 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
-        private static void begin(RecordedFight fight) {
+        private void begin(RecordedFight fight) {
             fight.act(() -> {
-                for (String name : List.of("Strong", "Weak")) {
-                    CHSiegeManager.getInstance().registerClan(clan(fight, name), hall(), leader(fight, name));
+                if (hall.registers) {
+                    for (String name : List.of("Strong", "Weak")) {
+                        CHSiegeManager.getInstance().registerClan(clan(fight, name), hall(), leader(fight, name));
+                    }
                 }
+                clan(fight, "Stranger").setHideoutId(ANOTHER_HALL);
                 siege().prepareOwner();
             });
             fight.require("the registration is over", () -> hall().isWaitingBattle());
             fight.skip(UNTIL_THE_SIEGE);
-            fight.play(Duration.ofSeconds(2));
+            fight.play(Duration.ofSeconds(1));
+            final Duration[] putOff = {Duration.ZERO};
+            fight.act(() -> {
+                if (!hall().isInSiege()) {
+                    putOff[0] = Duration.ofMillis(hall().getNextSiegeTime() - ClockBridge.wallMillis());
+                }
+            });
+            fight.skip(putOff[0]);
+            fight.play(Duration.ofSeconds(1));
             fight.require("the siege has begun", () -> hall().isInSiege());
-            fight.require("Gustav holds the castle", () -> gustav() != null);
-            fight.require("two clans take part", () -> siege().getAttackerCount() == 2);
+            fight.require("the lord holds the castle", () -> lord() != null);
+            fight.require("the clans take part", () -> siege().getAttackerCount() == (hall.registers ? 2 : 0));
         }
 
-        private static void strike(RecordedFight fight, String clan, double partOfHisHealth) {
-            gustav().reduceCurrentHp(gustav().getMaxHp() * partOfHisHealth, leader(fight, clan), null);
+        private void strike(RecordedFight fight, String clan, double partOfHisHealth) {
+            lord().reduceCurrentHp(lord().getMaxHp() * partOfHisHealth, leader(fight, clan), null);
         }
 
-        private static void kill(RecordedFight fight, String clan) {
-            gustav().reduceCurrentHp(gustav().getCurrentHp() + 1, leader(fight, clan), null);
+        private void kill(RecordedFight fight, String clan) {
+            lord().reduceCurrentHp(lord().getCurrentHp() + 1, leader(fight, clan), null);
         }
 
-        private static void requireTheEnd(RecordedFight fight) {
+        private void requireTheEnd(RecordedFight fight) {
             fight.play(Duration.ofSeconds(8));
             fight.require(
                     "the siege is over",
                     () -> hall().isRegistering()
                             && hall().stateRows().getFirst().siegeBeganAt() == null
                             && (siege().getAttackerCount() == 0));
-            fight.require("Gustav is gone", () -> gustav() == null);
+            fight.require("the lord is gone", () -> lord() == null);
             fight.require(
                     "the next one is some days ahead",
                     () -> Duration.ofMillis(hall().getNextSiegeTime() - ClockBridge.wallMillis())
@@ -3997,7 +4037,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         /** What is left of the siege is its rows: the clans, and its begin. */
         @SuppressWarnings("unchecked")
-        private static void restart(RecordedFight fight, Duration afterTheBegin) {
+        private void restart(RecordedFight fight, Duration afterTheBegin) {
             final CHSiegeManager[] halls = new CHSiegeManager[1];
             final StoredSiegableHall[] rows = new StoredSiegableHall[1];
             fight.act(() -> {
@@ -4014,11 +4054,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 siege().cancelSiegeTask();
             });
             fight.play(Duration.ofSeconds(1));
-            fight.require("nothing is left in memory", () -> (gustav() == null) && (siege().getAttackerCount() == 0));
+            fight.require("nothing is left in memory", () -> (lord() == null) && (siege().getAttackerCount() == 0));
             fight.act(() -> {
                 final Map<Integer, StoredSiegableHall> stored = new HashMap<>(
                         (Map<Integer, StoredSiegableHall>) ReflectionTestUtils.getField(halls[0], "stored"));
-                stored.put(ClanHallSiege.DEVASTATED_CASTLE, rows[0]);
+                stored.put(hall.id, rows[0]);
                 ReflectionTestUtils.setField(halls[0], "stored", stored);
                 final ClanHallSiege<?> siege = siege();
                 hall().setSiege(null);
@@ -4058,13 +4098,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return leader(fight, name).getClan();
         }
 
-        private static boolean owns(RecordedFight fight, String clan) {
+        private boolean owns(RecordedFight fight, String clan) {
             return hall().getOwnerId() == clan(fight, clan).getId();
         }
 
         /** {@code null} while he is not there. */
-        private static Npc gustav() {
-            return World.getNpc(GUSTAV);
+        private Npc lord() {
+            return World.getNpc(hall.lord);
         }
 
         @SuppressWarnings("unchecked")
@@ -4072,11 +4112,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return (Map<Integer, Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
         }
 
-        private static SiegableHall hall() {
-            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiege.DEVASTATED_CASTLE);
+        private SiegableHall hall() {
+            return CHSiegeManager.getInstance().getSiegableHall(hall.id);
         }
 
-        private static ClanHallSiege<?> siege() {
+        private ClanHallSiege<?> siege() {
             return hall().getSiege();
         }
     }
