@@ -16,6 +16,9 @@ import lombok.RequiredArgsConstructor;
 /** What a kill does for each player who gets its credit. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class QuestKillAnswer {
+    /** A command channel has hundreds: too many to answer in one pass. */
+    private static final int FULL_PARTY = 9;
+
     private final QuestRegistration quest;
     private final ScriptRegistration on;
     private final int[] npcIds;
@@ -24,9 +27,18 @@ public final class QuestKillAnswer {
 
     public void run(Consumer<QuestKill> handler) {
         finished.run();
-        on.npc(npcIds)
-                .kill(kill -> credited.apply(kill)
-                        .forEach(
-                                player -> handler.accept(new QuestKill(player, kill.npc(), quest.progressOf(player)))));
+        on.npc(npcIds).kill(kill -> {
+            // Decided at the death: who walks away before their turn has earned it all the same.
+            final List<Player> players = credited.apply(kill);
+            for (Player player : players) {
+                final Runnable answer =
+                        () -> handler.accept(new QuestKill(player, kill.npc(), quest.progressOf(player)));
+                if (players.size() > FULL_PARTY) {
+                    on.runInTurn("kill", player, answer);
+                } else {
+                    answer.run();
+                }
+            }
+        });
     }
 }
