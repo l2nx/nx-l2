@@ -6,13 +6,17 @@ package app.l2nx.load.app.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.load.bot.intent.AcceptRaise;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
+import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
+import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.LoadBehaviour;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.Nested;
@@ -22,6 +26,10 @@ class MarchBehaviourTest {
     private static final Position CAMP = at(0);
     private static final Position FRONT = at(4_500);
     private static final Position INSIDE = at(6_000);
+    private static final Intent HEADQUARTERS = new UseSkill(247);
+
+    /** Longer than anybody lies there, 40 s. */
+    private static final int A_MINUTE = 120;
 
     /** 120 units a second and two steps a second, as the fake load bot walks. */
     private static final int UNITS_PER_STEP = 60;
@@ -31,7 +39,8 @@ class MarchBehaviourTest {
     private final Ground around = (here, _) -> here;
     private final LoadBehaviour part = new WalkBehaviour(around, Duration.ofMillis(500));
     private boolean open = true;
-    private final MarchBehaviour march = new MarchBehaviour(List.of(FRONT, INSIDE), () -> open, part);
+    private final MarchBehaviour march =
+            MarchBehaviour.attacker(List.of(FRONT, INSIDE), HEADQUARTERS, () -> open, part);
 
     @Nested
     class Next {
@@ -41,7 +50,7 @@ class MarchBehaviourTest {
             assertThat(stepsUntilTheNext()).isEqualTo(MarchBehaviour.LEG / UNITS_PER_STEP);
             assertThat(bot.position).isEqualTo(FRONT);
             assertThat(stepsUntilTheNext()).isEqualTo((FRONT.x() - MarchBehaviour.LEG) / UNITS_PER_STEP);
-            assertThat(bot.position).isEqualTo(INSIDE);
+            assertThat(step()).as("the errand is done").isEqualTo(new MoveTo(INSIDE));
         }
 
         @Test
@@ -76,17 +85,77 @@ class MarchBehaviourTest {
         }
 
         @Test
-        void next_shouldGetUpAndGoOn_whenItDiesOnTheWay() {
-            step();
+        void next_shouldDoItsErrandOnce_atTheFront() {
+            open = false;
+            final List<Intent> actual = steps(1_000);
+
+            assertThat(actual).filteredOn(HEADQUARTERS::equals).hasSize(1);
+            assertThat(actual.getLast()).isNull();
+        }
+    }
+
+    @Nested
+    class Death {
+        @Test
+        void dead_shouldLieThere_thenComeBackAtTheHeadquarters_andWalkInAgain() {
+            steps(1_000);
             bot.dead = true;
-            assertThat(step()).isEqualTo(new ResurrectInPlace());
-            bot.waiting.add(IntentKind.RESURRECT_IN_PLACE);
+
+            assertThat(steps(20)).as("ten seconds").containsOnlyNulls();
+            assertThat(steps(A_MINUTE)).contains(new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS));
+            bot.dead = false;
+            bot.position = FRONT;
+
+            assertThat(step()).isEqualTo(new MoveTo(INSIDE));
+        }
+
+        @Test
+        void dead_shouldAcceptARaise_andGoOnWhereItLies() {
+            steps(1_000);
+            bot.dead = true;
+            step();
+            bot.raiseOffered = true;
+
+            assertThat(step()).isEqualTo(new AcceptRaise());
+            bot.waiting.add(IntentKind.ACCEPT_RAISE);
             assertThat(step()).as("the server has not answered yet").isNull();
             bot.dead = false;
-            bot.position = at(1_000);
+            bot.raiseOffered = false;
 
-            assertThat(step()).isEqualTo(new MoveTo(at(1_000 + MarchBehaviour.LEG)));
+            assertThat(step()).as("a walk of its part").isEqualTo(new MoveTo(INSIDE));
         }
+
+        @Test
+        void dead_shouldGetUpInPlace_whenTheServerLetsNobodyGoToTheHeadquarters() {
+            steps(1_000);
+            bot.dead = true;
+            assertThat(steps(20 + A_MINUTE))
+                    .contains(new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS));
+            bot.failed.put(IntentKind.REVIVE_AT_RESTART_POINT, 1L);
+
+            assertThat(step()).isEqualTo(new ResurrectInPlace());
+        }
+
+        @Test
+        void dead_shouldGetUpInPlace_whenItDefends() {
+            final MarchBehaviour defender = MarchBehaviour.defender(part);
+            bot.dead = true;
+
+            final List<Intent> actual = new ArrayList<>();
+            for (int i = 0; i < 20 + A_MINUTE; i++) {
+                actual.add(defender.next(bot, random));
+            }
+
+            assertThat(actual).contains(new ResurrectInPlace()).noneMatch(ReviveAtRestartPoint.class::isInstance);
+        }
+    }
+
+    private List<Intent> steps(int count) {
+        final List<Intent> intents = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            intents.add(step());
+        }
+        return intents;
     }
 
     private int stepsUntilTheNext() {

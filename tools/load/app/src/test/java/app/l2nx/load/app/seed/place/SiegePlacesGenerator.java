@@ -29,7 +29,8 @@ final class SiegePlacesGenerator {
             .inside(new Area(113_700, 143_700, 116_700, 146_700, -2_632, 200, 60))
             // West of the ground of the siege, which begins at 109,026.
             .camp(new Area(104_600, 143_400, 108_600, 147_000, -3_300, 400, 60))
-            .front(new Area(110_200, 143_400, 112_000, 147_000, -2_824, 150, 60))
+            // Inside the zone giran_castle_headquarter_territory1, where a clan may put up its headquarters.
+            .front(new Area(110_200, 143_400, 111_890, 147_000, -2_824, 150, 60))
             .way(List.of(at(107_500, 145_000, -3_450), at(109_500, 145_000, -2_900), at(111_500, 145_000, -2_824)))
             // Behind the outer gate, past the stairs that stand right in the way.
             .entrance(at(114_000, 144_200, -2_784))

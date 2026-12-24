@@ -110,24 +110,27 @@ public record LoadProperties(
      * @param defendingEvery of so many alliances one defends, the first among them, and the others attack
      * @param fightPercent of 100 load bots of {@code load-siege} so many fight and {@code walkPercent} walk about; the
      *     others stand
+     * @param healPercent of 100 so many are healers, in the snapshot too
      */
     public record Siege(
             String castle,
             @Min(2) int defendingEvery,
             @PositiveOrZero int fightPercent,
-            @PositiveOrZero int walkPercent) {
+            @PositiveOrZero int walkPercent,
+            @PositiveOrZero int healPercent) {
         public Siege {
             castle = StringUtils.trimToNull(castle);
         }
 
-        @AssertTrue(message = "l2nx.load.siege.fight-percent and walk-percent must not exceed 100 together")
+        @AssertTrue(
+                message = "l2nx.load.siege.fight-percent, walk-percent and heal-percent must not exceed 100 together")
         public boolean isShareValid() {
-            return fightPercent + walkPercent <= 100;
+            return fightPercent + walkPercent + healPercent <= 100;
         }
 
         /** @return {@code null} when no castle is set */
         SiegeArmy army(int bots) {
-            return castle == null ? null : new SiegeArmy(castle, defendingEvery, bots);
+            return castle == null ? null : new SiegeArmy(castle, defendingEvery, healPercent, bots);
         }
     }
 

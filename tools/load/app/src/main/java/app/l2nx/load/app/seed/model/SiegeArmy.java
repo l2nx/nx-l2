@@ -27,18 +27,28 @@ public final class SiegeArmy {
     /** {@code AltMaxNumOfClansInAlly} of the server. */
     static final int ALLIANCE = 3;
 
+    private static final int PERCENT = 100;
+
+    /** Prime to 100, so that no part falls on one kit, one clan or one side. */
+    private static final int SPREAD = 37;
+
     /** Two alliances, one for each side, even with a handful of load bots. */
     private static final int LEAST_CLANS = 2 * ALLIANCE;
 
     private final SiegePlaces places;
     private final int defendingEvery;
+    private final int healPercent;
     private final int bots;
     private final int clanSize;
 
-    /** @param defendingEvery the first alliance and then one of so many defend, the others attack */
-    public SiegeArmy(String castle, int defendingEvery, int bots) {
+    /**
+     * @param defendingEvery the first alliance and then one of so many defend, the others attack
+     * @param healPercent so many of 100 are healers
+     */
+    public SiegeArmy(String castle, int defendingEvery, int healPercent, int bots) {
         places = SiegePlaces.of(castle);
         this.defendingEvery = defendingEvery;
+        this.healPercent = healPercent;
         this.bots = bots;
         clanSize = Math.clamp(Math.ceilDiv(bots - FIRST_SOLDIER, LEAST_CLANS), 1, CLAN);
     }
@@ -49,6 +59,19 @@ public final class SiegeArmy {
 
     public String characterName(String accountPrefix, int index) {
         return accountPrefix + "s" + index;
+    }
+
+    /** A number from 0 to 99 that says which part a load bot plays: those of a share lie evenly in every clan. */
+    public static int placeOf(int index) {
+        return index % PERCENT * SPREAD % PERCENT;
+    }
+
+    public boolean heals(int index) {
+        return index != MARSHAL && placeOf(index) >= PERCENT - healPercent;
+    }
+
+    public CharacterKit kitOf(int index) {
+        return heals(index) ? CharacterKit.HEALER : CharacterKit.of(index);
     }
 
     public int clanOf(int index) {
