@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -49,6 +53,7 @@ import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.SubclassDialog;
 import java.util.List;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * @version $Revision: 1.4.2.3.2.8 $ $Date: 2005/03/29 23:15:15 $
@@ -112,7 +117,7 @@ public class VillageMaster extends Folk {
                 return;
             }
 
-            ClanSubunitManagement.rename(player, Integer.parseInt(cmdParams), cmdParams2);
+            ClanSubunitManagement.rename(player, NumberUtils.toInt(cmdParams), cmdParams2);
         } else if (actualCommand.equalsIgnoreCase("create_royal")) {
             if (cmdParams.isEmpty()) {
                 return;

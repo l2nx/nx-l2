@@ -7,6 +7,8 @@ package app.l2nx.highfive.clan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -18,6 +20,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.VillageMaster;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
@@ -53,6 +56,7 @@ class ClanSubunitManagementTest {
     private final Pattern namesBefore = ServerConfig.CLAN_NAME_TEMPLATE_PATTERN;
     private final int guardCostBefore = FeatureConfig.ROYAL_GUARD_COST;
     private final int knightCostBefore = FeatureConfig.KNIGHT_UNIT_COST;
+    private final int reinforcementCostBefore = FeatureConfig.KNIGHT_REINFORCE_COST;
     private MockedStatic<ClanTable> table;
 
     private static ClanMember member(int handle) {
@@ -67,6 +71,7 @@ class ClanSubunitManagementTest {
         ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = Pattern.compile("[A-Za-z]+");
         FeatureConfig.ROYAL_GUARD_COST = 5_000;
         FeatureConfig.KNIGHT_UNIT_COST = 10_000;
+        FeatureConfig.KNIGHT_REINFORCE_COST = 5_000;
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
         when(bobsMembership.getName()).thenReturn("Bob");
@@ -89,6 +94,7 @@ class ClanSubunitManagementTest {
         ServerConfig.CLAN_NAME_TEMPLATE_PATTERN = namesBefore;
         FeatureConfig.ROYAL_GUARD_COST = guardCostBefore;
         FeatureConfig.KNIGHT_UNIT_COST = knightCostBefore;
+        FeatureConfig.KNIGHT_REINFORCE_COST = reinforcementCostBefore;
     }
 
     private void found(int kind, String name, String captain) {
@@ -102,6 +108,17 @@ class ClanSubunitManagementTest {
     private List<Integer> types() {
         return WorldLoopExtension.callInPass(
                 () -> subunits.getAll().stream().map(ClanSubunit::getType).toList());
+    }
+
+    private void reinforce(int type) {
+        WorldLoopExtension.runInPass(() -> ClanSubunitManagement.reinforce(leader, type));
+    }
+
+    private List<Integer> reinforced() {
+        return WorldLoopExtension.callInPass(() -> subunits.getAll().stream()
+                .filter(ClanSubunit::isReinforced)
+                .map(ClanSubunit::getType)
+                .toList());
     }
 
     private int ledByBob() {
@@ -167,6 +184,76 @@ class ClanSubunitManagementTest {
 
         assertThat(types()).containsExactly(Clan.SUBUNIT_KNIGHT1);
         verify(leader).tell(refusal);
+    }
+
+    @Test
+    void reinforce_shouldChargeForEachOrder_andOnlyOnce() {
+        when(clan.getLevel()).thenReturn(9);
+        has(Clan.SUBUNIT_KNIGHT1, "First", 0);
+        has(Clan.SUBUNIT_KNIGHT2, "Second", 0);
+        has(Clan.SUBUNIT_KNIGHT3, "Third", 0);
+
+        reinforce(Clan.SUBUNIT_KNIGHT1);
+        reinforce(Clan.SUBUNIT_KNIGHT3);
+        reinforce(Clan.SUBUNIT_KNIGHT1);
+
+        assertThat(reinforced()).containsExactly(Clan.SUBUNIT_KNIGHT1, Clan.SUBUNIT_KNIGHT3);
+        verify(clan, times(2)).takeReputationScore(5_000);
+        verify(leader, times(2)).tell(ServerText.KNIGHTS_REINFORCED);
+        verify(leader).tell(ServerText.KNIGHTS_REINFORCED_ALREADY);
+    }
+
+    @Test
+    void reinforce_shouldTakeOneOfTwoOrders_whenTheReputationIsEnoughForOne() {
+        when(clan.getReputationScore()).thenReturn(5_000);
+        doAnswer(_ -> when(clan.getReputationScore()).thenReturn(0)).when(clan).takeReputationScore(5_000);
+        has(Clan.SUBUNIT_KNIGHT1, "First", 0);
+        has(Clan.SUBUNIT_KNIGHT2, "Second", 0);
+
+        WorldLoopExtension.runInPass(() -> {
+            ClanSubunitManagement.reinforce(leader, Clan.SUBUNIT_KNIGHT1);
+            ClanSubunitManagement.reinforce(leader, Clan.SUBUNIT_KNIGHT2);
+        });
+
+        assertThat(reinforced()).containsExactly(Clan.SUBUNIT_KNIGHT1);
+        verify(clan).takeReputationScore(anyInt());
+        verify(leader).tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
+    }
+
+    @Test
+    void rename_shouldBeRefused_whenTheCommandNamesNoSubunitByNumber() {
+        final String command = "rename_pledge first Shield";
+        final VillageMaster master = mock(VillageMaster.class);
+        doCallRealMethod().when(master).onBypassFeedback(leader, command);
+        has(Clan.SUBUNIT_KNIGHT1, "Knights", 0);
+
+        WorldLoopExtension.runInPass(() -> master.onBypassFeedback(leader, command));
+
+        verify(leader).tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
+    }
+
+    @ParameterizedTest(name = "leader {0}, clan level {1}, reputation {2}, type {3}")
+    @CsvSource({
+        "false, 11, 10000, 1001",
+        "true, 8, 10000, 1001",
+        "true, 11, 4999, 1001",
+        "true, 11, 10000, 1002",
+        "true, 11, 10000, 100",
+        "true, 11, 10000, -1",
+        "true, 11, 10000, 0"
+    })
+    void reinforce_shouldBeRefused(boolean byTheLeader, int level, int reputation, int type) {
+        when(leader.isClanLeader()).thenReturn(byTheLeader);
+        when(clan.getLevel()).thenReturn(level);
+        when(clan.getReputationScore()).thenReturn(reputation);
+        has(Clan.SUBUNIT_KNIGHT1, "Knights", 0);
+        has(Clan.SUBUNIT_ROYAL1, "Guard", 0);
+        has(Clan.SUBUNIT_ACADEMY, "Academy", 0);
+
+        reinforce(type);
+
+        assertThat(reinforced()).isEmpty();
+        verify(clan, never()).takeReputationScore(anyInt());
     }
 
     @ParameterizedTest(name = "{0}")
