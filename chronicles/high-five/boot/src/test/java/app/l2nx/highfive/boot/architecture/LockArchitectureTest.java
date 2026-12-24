@@ -46,8 +46,6 @@ class LockArchitectureTest {
             "app.l2nx.engine.core.identity.WireHandleAllocator",
             "app.l2nx.engine.core.session.SessionFactory",
             "app.l2nx.engine.core.session.Session",
-            // The same: which saves are open. The world loop takes it after each save.
-            "app.l2nx.engine.core.persistence.aggregate.AggregateWriter",
             // A broadcast belongs to the thread that sends it.
             "app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket");
 
