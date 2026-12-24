@@ -27,17 +27,22 @@ public final class Alliances {
 
     private Alliances() {}
 
-    public static void create(Player player, String name) {
+    public static void create(Player leader, String name) {
+        create(leader, name, leader);
+    }
+
+    /** @param told hears of the alliance, or why there is none: a game master may ask for the leader */
+    public static void create(Player leader, String name, Player told) {
         WorldPartition.assertOwner();
-        final Clan clan = player.getClan();
-        final MessageKey refusal = refusalToCreate(player, clan, name);
+        final Clan clan = leader.getClan();
+        final MessageKey refusal = refusalToCreate(leader, clan, name);
         if (refusal != null) {
-            player.tell(refusal);
+            told.tell(refusal);
             return;
         }
         enter(clan, clan.getId(), name, 0);
         // TODO: replace with the system message when its id is known
-        player.tell(
+        told.tell(
                 ServerTextShown.builder(ServerText.ALLIANCE_CREATED).text(name).build());
     }
 
