@@ -52,6 +52,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -247,7 +248,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     // @formatter:on
 
     public RainbowSpringsChateau() {
-        super(RAINBOW_SPRINGS);
+        super(ClanHallSiege.RAINBOW_SPRINGS);
 
         addFirstTalkId(MESSENGER);
         addFirstTalkId(CARETAKER);

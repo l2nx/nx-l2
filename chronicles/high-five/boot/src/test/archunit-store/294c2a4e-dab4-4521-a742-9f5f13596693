@@ -225,7 +225,6 @@ Class <app.l2nx.highfive.scripts.ai.others.WastedCorpse> is assignable to app.l2
 Class <app.l2nx.highfive.scripts.ai.others.WeaverOlf.WeaverOlf> is assignable to app.l2nx.highfive.mechanics.script.Quest in (WeaverOlf.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.WyvernManager.WyvernManager> is assignable to app.l2nx.highfive.mechanics.script.Quest in (WyvernManager.java:0)
 Class <app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold.BanditStronghold> is assignable to app.l2nx.highfive.mechanics.script.Quest in (BanditStronghold.java:0)
-Class <app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle.DevastatedCastle> is assignable to app.l2nx.highfive.mechanics.script.Quest in (DevastatedCastle.java:0)
 Class <app.l2nx.highfive.scripts.conquerablehalls.FlagWar> is assignable to app.l2nx.highfive.mechanics.script.Quest in (FlagWar.java:0)
 Class <app.l2nx.highfive.scripts.conquerablehalls.FortressOfResistance.FortressOfResistance> is assignable to app.l2nx.highfive.mechanics.script.Quest in (FortressOfResistance.java:0)
 Class <app.l2nx.highfive.scripts.conquerablehalls.FortressOfTheDead.FortressOfTheDead> is assignable to app.l2nx.highfive.mechanics.script.Quest in (FortressOfTheDead.java:0)
