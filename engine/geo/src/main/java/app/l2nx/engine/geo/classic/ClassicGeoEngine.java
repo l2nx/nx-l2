@@ -251,13 +251,30 @@ public final class ClassicGeoEngine implements GeoEngine {
     }
 
     @Override
-    public GeoPoint swim(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-        final GeoPoint start = new GeoPoint(x, y, z);
-        if (!isLine(x, y, z, targetX, targetY, targetZ)
-                || obstacles.blockMovement(x, y, z, targetX, targetY, targetZ, instanceId)) {
-            return start;
+    public GeoPoint swim(double x, double y, int z, double targetX, double targetY, int targetZ, int instanceId) {
+        final int fromX = (int) Math.floor(x);
+        final int fromY = (int) Math.floor(y);
+        int toX = (int) Math.floor(targetX);
+        int toY = (int) Math.floor(targetY);
+        if (!isLine(fromX, fromY, z, toX, toY, targetZ)
+                || obstacles.blockMovement(fromX, fromY, z, toX, toY, targetZ, instanceId)) {
+            return new GeoPoint(fromX, fromY, z);
         }
-        return new StraightSwim(geodata, start).to(new GeoPoint(targetX, targetY, targetZ));
+
+        final StraightSwim swim = new StraightSwim(geodata);
+        if (swim.leads(x, y, z, targetX, targetY, targetZ)) {
+            return new GeoPoint(toX, toY, swim.z());
+        }
+        // As for a walk: the end lies on the line of the swim, and in whole numbers has to be free itself.
+        for (int turn = 0; (turn < MOST_TURNS) && (swim.middle() > 0); turn++) {
+            toX = (int) Math.floor(x + ((toX - x) * swim.middle()));
+            toY = (int) Math.floor(y + ((toY - y) * swim.middle()));
+            // No higher than it got: on a shorter line it would rise earlier, over a deck it is held under.
+            if (swim.leads(x, y, z, toX, toY, swim.z())) {
+                return new GeoPoint(toX, toY, swim.z());
+            }
+        }
+        return new GeoPoint(fromX, fromY, swim.z());
     }
 
     // Reaching the cell on another layer, for example below a bridge, is not reaching the target.
