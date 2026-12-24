@@ -4768,6 +4768,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int ALARM = 18_474;
         private static final int DETECT_TRAP = 470;
         private static final int DEFUSE_TRAP = 471;
+        private static final int TEARS = 25_534;
+        private static final int GOLEM = 32_328;
+        private static final int CRYSTAL_FRAGMENT = 9_693;
+        private static final int SCALE_OF_A_DRAGON = 2_369;
         private static final int LEVEL = 82;
         /** The secret rooms behind a door each; the first is behind the trap. */
         private static final List<Location> SECRET_ROOMS = List.of(
@@ -4954,6 +4958,96 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
                         both(fight)
                                 .forEach(player -> InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE));
+                    });
+                }
+            }));
+        }
+
+        /** Two golems that eat their way to a door each, and Tears, who has to be cured of her invulnerability. */
+        @Test
+        void party_shouldFeedTheGolems_andSlayTears_byTheWayOfTheCoralGarden() {
+            inTheCaverns((fight, run) -> {
+                fight.act(() -> script().onEvent("CoralGarden", run.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                fight.require(
+                        "the way to the garden is open", () -> isOpen(run, 24_220_024) && isOpen(run, 24_220_025));
+                clear(fight, run);
+                fight.require("Tears waits behind a door", () -> (alive(run, TEARS) == 1) && !isOpen(run, 24_220_026));
+                fight.require("two golems stand in the empty garden", () -> alive(run, GOLEM) == 2);
+
+                final List<Npc> golems = new ArrayList<>();
+                fight.act(() -> run.getAliveNpcs(GOLEM).stream()
+                        .sorted(Comparator.comparingInt(Npc::getX))
+                        .forEach(golems::add));
+                feed(fight, golems.getFirst(), 139_494);
+                fight.require("one golem at its place opens nothing", () -> !isOpen(run, 24_220_026));
+                feed(fight, golems.getLast(), 142_999);
+                fight.require("two do", () -> isOpen(run, 24_220_026));
+
+                final Npc tears = ask(fight, () -> run.getNpc(TEARS));
+                fight.act(() -> {
+                    both(fight).forEach(player -> bring(player, tears.getLocation(), run.getInstanceId()));
+                    tears.reduceCurrentHp(tears.getMaxHp() * 0.95, hero(fight), null);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.require("near her death nothing harms her", tears::isInvul);
+                for (int time = 0; (time < 20) && ask(fight, tears::isInvul); time++) {
+                    fight.act(() -> both(fight).forEach(player -> see(tears, player, SCALE_OF_A_DRAGON)));
+                    fight.play(Duration.ofSeconds(4));
+                }
+                fight.require("until everybody uses a dragon's scale at once", () -> !tears.isInvul());
+                strikeDown(fight, run, TEARS);
+                requireTheCrystal(fight, run, CLEAR_CRYSTAL);
+            });
+        }
+
+        /** It goes to the nearest fragment within 300, and to the next one from there. */
+        private static void feed(RecordedFight fight, Npc golem, int to) {
+            for (int time = 0; (time < 8) && ask(fight, () -> Math.abs(golem.getX() - to) > 90); time++) {
+                fight.act(() -> {
+                    final int step = Math.clamp((long) to - golem.getX(), -250, 250);
+                    GroundItems.dropAt(
+                            golem, hero(fight), CRYSTAL_FRAGMENT, 1, golem.getX() + step, golem.getY(), golem.getZ());
+                });
+                fight.play(Duration.ofSeconds(20));
+            }
+            fight.require("the golem has come to its place", () -> Math.abs(golem.getX() - to) <= 90);
+        }
+
+        private static <T> T ask(RecordedFight fight, Supplier<T> question) {
+            final List<T> answer = new ArrayList<>(1);
+            fight.act(() -> answer.add(question.get()));
+            return answer.getFirst();
+        }
+
+        private static void see(Npc npc, Player caster, int skill) {
+            script().onSkillSee(npc, caster, SkillData.getInstance().getSkill(skill, 1), List.of(npc), false);
+        }
+
+        private static void requireTheCrystal(RecordedFight fight, InstanceWorld run, int crystal) {
+            fight.require(
+                    "each has the crystal of this way for the contaminated one",
+                    () -> both(fight).stream()
+                            .allMatch(player ->
+                                    (count(player, crystal) == 1) && (count(player, CONTAMINATED_CRYSTAL) == 0)));
+            fight.require("a guide stands there", () -> alive(run, GUIDE_BEHIND_A_BOSS) == 1);
+        }
+
+        private void inTheCaverns(BiConsumer<RecordedFight, InstanceWorld> way) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight);
+                    run[0] = enter(fight);
+                });
+                try {
+                    way.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight).forEach(player -> {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        });
                     });
                 }
             }));
