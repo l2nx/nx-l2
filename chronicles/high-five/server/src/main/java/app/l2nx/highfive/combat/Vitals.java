@@ -19,6 +19,10 @@ public final class Vitals {
     private double cp;
     private boolean dead;
     private boolean playingDead;
+    // Null while nobody has begun it: it counts as moved whenever somebody asks then.
+    private BarSteps hpBar;
+    private BarSteps mpBar;
+    private BarSteps cpBar;
 
     public double hp() {
         WorldPartition.assertOwner();
@@ -75,5 +79,35 @@ public final class Vitals {
     public void setPlayingDead(boolean playingDead) {
         WorldPartition.assertOwner();
         this.playingDead = playingDead;
+    }
+
+    public void beginHpBar(double maxHp) {
+        WorldPartition.assertOwner();
+        hpBar = new BarSteps(maxHp);
+    }
+
+    public void beginBars(double maxHp, double maxMp, double maxCp) {
+        WorldPartition.assertOwner();
+        beginHpBar(maxHp);
+        mpBar = new BarSteps(maxMp);
+        cpBar = new BarSteps(maxCp);
+    }
+
+    /** Whether a client would draw the bar differently than after the last {@code true}. */
+    public boolean hasHpBarMoved(double maxHp) {
+        WorldPartition.assertOwner();
+        return hpBar == null || hpBar.moveTo(hp, maxHp);
+    }
+
+    /** As {@link #hasHpBarMoved}. */
+    public boolean hasMpBarMoved(double maxMp) {
+        WorldPartition.assertOwner();
+        return mpBar == null || mpBar.moveTo(mp, maxMp);
+    }
+
+    /** As {@link #hasHpBarMoved}. */
+    public boolean hasCpBarMoved(double maxCp) {
+        WorldPartition.assertOwner();
+        return cpBar == null || cpBar.moveTo(cp, maxCp);
     }
 }

@@ -7,6 +7,9 @@ package app.l2nx.highfive.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -46,5 +49,69 @@ class VitalsTest {
             vitals.setDead(true);
             assertThat(vitals.isLying()).isTrue();
         });
+    }
+
+    /** 1,000 HP on a bar of 352 pixels: a step is 2.84 HP. */
+    @Nested
+    class Bar {
+        @Test
+        void hasMoved_shouldBeAskedOfEachStepOnce() {
+            WorldLoopExtension.runInPass(() -> {
+                vitals.beginBars(1000, 1000, 1000);
+
+                assertThat(moves(1000, 1000, 998, 997, 996, 995, 994.4, 994.3, 994.2))
+                        .containsExactly(true, false, false, true, false, false, false, true, false);
+            });
+        }
+
+        @Test
+        void hasMoved_shouldAnswerForTheWayUpToo() {
+            WorldLoopExtension.runInPass(() -> {
+                vitals.beginBars(1000, 1000, 1000);
+
+                assertThat(moves(500, 501, 502, 503, 999, 1000, 1000))
+                        .containsExactly(true, false, false, true, true, true, false);
+            });
+        }
+
+        @ParameterizedTest(name = "{0} of {1}")
+        @CsvSource({"1, 1000", "0, 1000", "300, 351"})
+        void hasMoved_shouldAlwaysHold_nearDeathAndOnAShortBar(double value, double max) {
+            WorldLoopExtension.runInPass(() -> {
+                vitals.beginBars(max, max, max);
+                vitals.setHp(value, max);
+
+                assertThat(List.of(vitals.hasHpBarMoved(max), vitals.hasHpBarMoved(max)))
+                        .containsOnly(true);
+            });
+        }
+
+        @Test
+        void hasMoved_shouldAlwaysHold_whenTheBarWasNeverBegun() {
+            WorldLoopExtension.runInPass(
+                    () -> assertThat(moves(1000, 1000, 999)).containsOnly(true));
+        }
+
+        @Test
+        void bars_shouldNotMoveEachOther() {
+            WorldLoopExtension.runInPass(() -> {
+                vitals.beginBars(1000, 1000, 1000);
+                vitals.setHp(500, 1000);
+                vitals.setMp(999, 1000);
+                vitals.setCp(999, 1000);
+
+                assertThat(List.of(vitals.hasHpBarMoved(1000), vitals.hasMpBarMoved(1000), vitals.hasCpBarMoved(1000)))
+                        .containsExactly(true, false, false);
+            });
+        }
+
+        private List<Boolean> moves(double... values) {
+            return Arrays.stream(values)
+                    .mapToObj(value -> {
+                        vitals.setHp(value, 1000);
+                        return vitals.hasHpBarMoved(1000);
+                    })
+                    .toList();
+        }
     }
 }

@@ -166,7 +166,7 @@ class StateViewsTest {
         @ValueSource(booleans = {true, false})
         void send_shouldTellThoseWhoHaveTheCreatureAsTarget_whenTheHpBarMoved(boolean moved) {
             final Creature monster = mock(Creature.class);
-            when(monster.vitals()).thenReturn(new Vitals());
+            when(monster.vitals()).thenReturn(vitals(moved));
             final CreatureStatus status = new CreatureStatus(monster);
             final Player selecting = mock(Player.class);
             final RecordingPort port = new RecordingPort();
@@ -174,15 +174,14 @@ class StateViewsTest {
             when(monster.getStatus()).thenReturn(status);
             when(monster.getObjectId()).thenReturn(7);
             when(monster.getCurrentHp()).thenReturn(150.7);
-            when(monster.getMaxHp()).thenReturn(300);
-            when(monster.needHpUpdate()).thenReturn(moved);
+            when(monster.getMaxHp()).thenReturn(1000);
 
             WorldLoopExtension.runInPass(() -> {
                 status.addStatusListener(selecting);
                 packets.send(monster, Set.of(StateChange.STATUS));
             });
 
-            assertThat(port.events()).isEqualTo(moved ? List.of(new HealthShown(7, 150, 300)) : List.of());
+            assertThat(port.events()).isEqualTo(moved ? List.of(new HealthShown(7, 150, 1000)) : List.of());
         }
     }
 
@@ -198,12 +197,31 @@ class StateViewsTest {
             final Party party = mock(Party.class);
             when(player.getParty()).thenReturn(party);
             PartyTestObjects.shownInAParty(player);
-            when(player.needHpUpdate()).thenReturn(moved);
+            when(player.vitals()).thenReturn(vitals(moved));
+            when(player.getMaxHp()).thenReturn(1000);
+            when(player.getMaxMp()).thenReturn(1000);
+            when(player.getMaxCp()).thenReturn(1000);
 
             WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.STATUS)));
 
             verify(port).emit(argThat(event -> (event instanceof OwnVitalsShown shown) && (shown.handle() == 7)));
             verify(party, times(moved ? 1 : 0)).broadcastToPartyMembers(eq(player), any(PartyMemberChanged.class));
         }
+    }
+
+    /** Everything is full but for the HP, which have fallen by half or by less than a step of the bar. */
+    private static Vitals vitals(boolean hpBarMoved) {
+        return WorldLoopExtension.callInPass(() -> {
+            final Vitals vitals = new Vitals();
+            vitals.beginBars(1000, 1000, 1000);
+            vitals.setHp(1000, 1000);
+            vitals.setMp(1000, 1000);
+            vitals.setCp(1000, 1000);
+            vitals.hasHpBarMoved(1000);
+            vitals.hasMpBarMoved(1000);
+            vitals.hasCpBarMoved(1000);
+            vitals.setHp(hpBarMoved ? 500 : 999, 1000);
+            return vitals;
+        });
     }
 }
