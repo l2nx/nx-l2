@@ -875,7 +875,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
     }
 
     private static void addUnchanged(List<OlympiadInfo> result, Participant[] team, int size, int damage) {
-        for (int i = size; --i >= 0; ) {
+        for (int i = 0; i < size; i++) {
             result.add(resultOf(team[i], damage, 0));
         }
     }
