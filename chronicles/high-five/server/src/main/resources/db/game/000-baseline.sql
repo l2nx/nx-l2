@@ -80,7 +80,6 @@ CREATE TABLE characters (
     sp                          bigint NOT NULL DEFAULT 0 CHECK (sp >= 0),
     max_hp                      integer NOT NULL CHECK (max_hp >= 0),
     current_hp                  integer NOT NULL CHECK (current_hp >= 0),
-    max_cp                      integer NOT NULL CHECK (max_cp >= 0),
     current_cp                  integer NOT NULL CHECK (current_cp >= 0),
     max_mp                      integer NOT NULL CHECK (max_mp >= 0),
     current_mp                  integer NOT NULL CHECK (current_mp >= 0),
@@ -95,8 +94,6 @@ CREATE TABLE characters (
     access_level                integer NOT NULL DEFAULT 0,
     online_status               text NOT NULL DEFAULT 'OFFLINE' CHECK (online_status IN ('OFFLINE', 'ONLINE', 'DETACHED')),
     online_time_s               bigint NOT NULL DEFAULT 0 CHECK (online_time_s >= 0),
-    -- Bit mask of one-time newbie rewards already given.
-    newbie_flags                integer NOT NULL DEFAULT 1,
     noble                       boolean NOT NULL DEFAULT false,
     in_seven_signs_dungeon      boolean NOT NULL DEFAULT false,
     faction                     text CHECK (faction IN ('GOOD', 'EVIL')),

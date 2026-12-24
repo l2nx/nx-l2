@@ -144,9 +144,9 @@ abstract class HighFiveServerTest extends BootSmokeTest {
         jdbc.sql("""
                 INSERT INTO characters (
                     id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
-                    character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
+                    character_level, max_hp, current_hp, current_cp, max_mp, current_mp,
                     x, y, z, created_at, last_access_at)
-                VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, now(), now())
+                VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 30, 30, 0, 0, 0, now(), now())
                 """)
                 .params(
                         id,
