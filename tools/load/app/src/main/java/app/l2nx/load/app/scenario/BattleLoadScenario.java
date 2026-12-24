@@ -92,6 +92,9 @@ public final class BattleLoadScenario implements LoadScenario {
             case NOBODY -> _ -> false;
         };
         return new BattleBehaviour(
-                CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, CharacterKit.of(index), rates, attacked);
+                Ground.ring(CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS),
+                CharacterKit.of(index),
+                rates,
+                attacked);
     }
 }

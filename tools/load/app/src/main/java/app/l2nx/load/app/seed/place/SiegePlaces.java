@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -22,9 +23,17 @@ import lombok.Builder;
  * @param inside between the walls
  * @param camp outside the ground of the siege: an attacker who enters the game on it is sent to a town
  * @param front before the wall, reached from the camp
+ * @param entrance behind the outer gate, reached from the front; every place inside is reached from it
+ * @param gates the doors on the way from the front to the inside, by their ids
  */
 @Builder
-public record SiegePlaces(String castle, List<Position> inside, List<Position> camp, List<Position> front) {
+public record SiegePlaces(
+        String castle,
+        List<Position> inside,
+        List<Position> camp,
+        List<Position> front,
+        Position entrance,
+        List<Integer> gates) {
     /** Made by the Gradle task {@code siegePlaces}: a line per list, the castle and the name of the list first. */
     public static final String RESOURCE = "/siege-places.txt";
 
@@ -45,15 +54,19 @@ public record SiegePlaces(String castle, List<Position> inside, List<Position> c
             return lines
                     .lines()
                     .map(line -> line.split(" "))
-                    .collect(Collectors.groupingBy(
-                            line -> line[0], Collectors.toMap(line -> line[1], line -> Points.parse(line[2]))))
+                    .collect(Collectors.groupingBy(line -> line[0], Collectors.toMap(line -> line[1], line -> line[2])))
                     .entrySet()
                     .stream()
                     .map(castle -> SiegePlaces.builder()
                             .castle(castle.getKey())
-                            .inside(castle.getValue().get("inside"))
-                            .camp(castle.getValue().get("camp"))
-                            .front(castle.getValue().get("front"))
+                            .inside(Points.parse(castle.getValue().get("inside")))
+                            .camp(Points.parse(castle.getValue().get("camp")))
+                            .front(Points.parse(castle.getValue().get("front")))
+                            .entrance(Points.parse(castle.getValue().get("entrance"))
+                                    .getFirst())
+                            .gates(Arrays.stream(castle.getValue().get("gates").split(";"))
+                                    .map(Integer::valueOf)
+                                    .toList())
                             .build())
                     .collect(Collectors.toUnmodifiableMap(SiegePlaces::castle, Function.identity()));
         } catch (IOException e) {
