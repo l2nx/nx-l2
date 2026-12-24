@@ -76,4 +76,5 @@ with the identifier the upstream header states (`MIT` or `GPL-3.0-or-later`).
 - **Deferred work is a GitHub issue,** listed in one line in [docs/TODO.md](docs/TODO.md).
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <subject>`.
 - **Moves and renames** go through `git mv`, in a commit separate from content changes, so history follows the file.
+  A move into a new module carries the lines of `settings.gradle.kts` and its `build.gradle.kts`: every commit builds.
 - **Language:** English for code, comments and docs.

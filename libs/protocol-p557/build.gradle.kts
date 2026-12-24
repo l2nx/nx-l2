@@ -5,6 +5,4 @@ plugins {
 
 dependencies {
     api(libs.l2.protocol.game.p557.packet)
-
-    testImplementation(libs.spring.boot.starter.test)
 }
