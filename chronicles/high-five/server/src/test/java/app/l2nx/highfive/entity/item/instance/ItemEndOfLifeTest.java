@@ -69,7 +69,8 @@ class ItemEndOfLifeTest {
         WAREHOUSE(ItemLocation.WAREHOUSE),
         FREIGHT(ItemLocation.FREIGHT),
         WAREHOUSE_OF_THE_CLAN(ItemLocation.CLANWH),
-        BAG_OF_A_PET_THAT_IS_NOT_CALLED(ItemLocation.PET);
+        BAG_OF_A_PET_THAT_IS_NOT_CALLED(ItemLocation.PET),
+        GROUND(ItemLocation.VOID);
 
         private final ItemLocation location;
 
@@ -106,13 +107,21 @@ class ItemEndOfLifeTest {
                         call -> inTheGame && (call.<Integer>getArgument(0) == player.getObjectId()) ? player : null);
     }
 
+    private int ownerOfWhatLiesIn(Place place) {
+        return switch (place) {
+            case WAREHOUSE_OF_THE_CLAN -> clanId;
+            case GROUND -> 0;
+            default -> player.getObjectId();
+        };
+    }
+
     private Item loaded(Place place, Duration left) {
         return WorldLoopExtension.callInPass(() -> {
             final Item item = Item.restore(
                     held.registry().handleOf(EntityIds.next()),
                     ItemRow.builder()
                             .itemTemplateId(template.getId())
-                            .ownerId(place == Place.WAREHOUSE_OF_THE_CLAN ? clanId : player.getObjectId())
+                            .ownerId(ownerOfWhatLiesIn(place))
                             .count(1)
                             .location(place.location)
                             .mana(-1)
@@ -127,6 +136,10 @@ class ItemEndOfLifeTest {
                 case FREIGHT -> freight.addItem(ItemProcessType.NONE, item, null, null);
                 case WAREHOUSE_OF_THE_CLAN -> clan.getWarehouse().addItem(ItemProcessType.NONE, item, null, null);
                 case BAG_OF_A_PET_THAT_IS_NOT_CALLED -> KeptPetItems.keep(player, List.of(item));
+                case GROUND -> {
+                    World.init();
+                    GroundItem.lay(item, null, 0, 0, 0);
+                }
             }
             return item;
         });
@@ -152,13 +165,16 @@ class ItemEndOfLifeTest {
 
         assertThat(isThere(item)).isFalse();
         passes(Duration.ofSeconds(1));
-        verify(player, times(place == Place.WAREHOUSE_OF_THE_CLAN ? 0 : 1))
+        verify(player, times(ownerOfWhatLiesIn(place) == player.getObjectId() ? 1 : 0))
                 .tell(MessageKey.THE_LIMITED_TIME_ITEM_HAS_DISAPPEARED_BECAUSE_THE_REMAINING_TIME_RAN_OUT);
     }
 
     /** While the server was down, or its owner away. The character is loaded before it enters. */
     @ParameterizedTest(name = "{0}")
-    @EnumSource(value = Place.class, mode = EnumSource.Mode.EXCLUDE, names = "WAREHOUSE_OF_THE_CLAN")
+    @EnumSource(
+            value = Place.class,
+            mode = EnumSource.Mode.EXCLUDE,
+            names = {"WAREHOUSE_OF_THE_CLAN", "GROUND"})
     void item_shouldGo_whenItsOwnerEnters_andItsTimeWasOverBefore(Place place) {
         entered(false);
         final Item item = loaded(place, LEFT.negated());
