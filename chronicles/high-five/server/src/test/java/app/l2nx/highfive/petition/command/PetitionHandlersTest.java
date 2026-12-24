@@ -130,6 +130,15 @@ class PetitionHandlersTest {
         }
 
         @Test
+        void handle_shouldCutALongComment() {
+            rate(4, "m".repeat(1_000));
+
+            final ArgumentCaptor<PetitionFeedback> saved = ArgumentCaptor.forClass(PetitionFeedback.class);
+            verify(feedbacks).save(saved.capture());
+            assertThat(saved.getValue().message()).hasSize(255);
+        }
+
+        @Test
         void handle_shouldSaveNothing_whenTheRatingIsNoneOrNobodyWasConsulted() {
             rate(5, null);
             rate(-1, null);
