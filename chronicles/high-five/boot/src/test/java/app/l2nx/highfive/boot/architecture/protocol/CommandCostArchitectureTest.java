@@ -67,6 +67,8 @@ class CommandCostArchitectureTest {
             Map.entry(
                     Reason.OWN_STATE,
                     Set.of(
+                            "AddMailContact",
+                            "RemoveMailContact",
                             "CancelEnchant",
                             "PlaceShortcut",
                             "PutEnchantItem",
@@ -107,6 +109,7 @@ class CommandCostArchitectureTest {
                             "ShowFortressMap",
                             "ShowFortresses",
                             "ShowLinkedItem",
+                            "ShowMailContacts",
                             "ShowMember",
                             "ShowMemberRank",
                             "ShowPartyOfChannel",
@@ -152,6 +155,7 @@ class CommandCostArchitectureTest {
                             "LeaveParty",
                             "LeavePartyRoom",
                             "Recommend",
+                            "RecolorTitle",
                             "ReturnToRestartPoint",
                             "SwitchAutoShots",
                             "UseSkill")),

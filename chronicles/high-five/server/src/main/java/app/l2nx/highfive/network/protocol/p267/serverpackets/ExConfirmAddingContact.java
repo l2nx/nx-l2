@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.mail.view.MailContactAdded;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -26,18 +27,16 @@ import app.l2nx.network.codec.PacketWriter;
  * @author mrTJO, UnAfraid
  */
 public class ExConfirmAddingContact extends ServerPacket {
-    private final String charName;
-    private final boolean added;
+    private final MailContactAdded event;
 
-    public ExConfirmAddingContact(String charName, boolean added) {
-        this.charName = charName;
-        this.added = added;
+    public ExConfirmAddingContact(MailContactAdded event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_CONFIRM_ADDING_POST_FRIEND.writeId(this, buffer);
-        buffer.writeString(charName);
-        buffer.writeInt(added);
+        buffer.writeString(event.name());
+        buffer.writeInt(event.added());
     }
 }
