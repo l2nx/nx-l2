@@ -77,6 +77,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class FortSiege implements Siegable {
+    /** The first clan that registers pays it. */
+    private static final long REGISTRATION_FEE = 250_000;
+
     /** Seconds before the siege, from the first registration on. */
     private static final int[] COUNTDOWN = {3_600, 600, 300, 60, 30, 10, 5, 1, 0};
 
@@ -597,7 +600,7 @@ public class FortSiege implements Siegable {
         }
 
         if (checkConditions) {
-            if (attackers.isEmpty() && (player.getInventory().getAdena() < 250000)) {
+            if (attackers.isEmpty() && (player.getInventory().getAdena() < REGISTRATION_FEE)) {
                 return 1; // Player does not havee enough adena to register.
             } else if ((ClockBridge.wallMillis()
                             < TerritoryWarManager.getInstance().getTWStartTimeInMillis())
@@ -628,14 +631,14 @@ public class FortSiege implements Siegable {
     private int payAndRegister(Player player, Clan clan, boolean checkConditions) {
         // The first attacker pays before registering, so a fee that cannot be taken registers nothing.
         final boolean paid = checkConditions && attackers.isEmpty();
-        if (paid && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, 250000, null)) {
+        if (paid && !Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, REGISTRATION_FEE, null)) {
             return 1;
         }
 
         saveSiegeClan(clan);
         if (getAttackerClan(clan.getId()) == null) {
             if (paid) {
-                Items.grant(ItemProcessType.REFUND, player, Inventory.ADENA_ID, 250000, null);
+                Items.grant(ItemProcessType.REFUND, player, Inventory.ADENA_ID, REGISTRATION_FEE, null);
             }
 
             return 3;
