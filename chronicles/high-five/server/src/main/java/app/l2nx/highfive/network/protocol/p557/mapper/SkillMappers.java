@@ -23,6 +23,7 @@ import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.HealingPotionShown;
+import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillLearned;
@@ -46,6 +47,7 @@ import app.l2nx.protocol.game.p557.wire.SExEnchantSkillInfoDetail;
 import app.l2nx.protocol.game.p557.wire.SExEnchantSkillResult;
 import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
+import app.l2nx.protocol.game.p557.wire.SExRegenMax;
 import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
@@ -67,6 +69,13 @@ final class SkillMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        HpRecoveryShown.class,
+                        event -> SExRegenMax.builder()
+                                .seconds(event.seconds())
+                                .interval(event.interval())
+                                .power(event.power())
+                                .build()),
                 shared(AbnormalsShown.class, event -> new SAbnormalStatusUpdate(EffectIcons.of(event.icons(), skills))),
                 shared(
                         HealingPotionShown.class,
