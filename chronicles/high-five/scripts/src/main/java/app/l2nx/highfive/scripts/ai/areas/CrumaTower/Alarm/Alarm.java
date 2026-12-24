@@ -88,7 +88,7 @@ public final class Alarm implements Script {
     /** A player who has left the world meanwhile may touch the device again. */
     private void crush(Npc alarm) {
         final Ringing ringing = DeviceAlarm.RINGING.of(alarm);
-        final Player player = World.getInstance().getPlayer(ringing.playerId);
+        final Player player = World.getPlayer(ringing.playerId);
         if ((player != null) && isSearching(player, ringing)) {
             speech.say(alarm, NpcStringId.RECORDER_CRUSHED);
             progressOf(player, ringing).set(DeviceAlarm.OUTCOME, DeviceAlarm.CRUSHED);
