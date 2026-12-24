@@ -4437,37 +4437,11 @@ public class Player extends Playable {
         }
     }
 
-    /** Hiding means invisible, invulnerable and silenced; applies to GMs only. */
-    public boolean setHiding(boolean hide) {
+    @Override
+    public void setInvisible(boolean invisible) {
         WorldPartition.assertOwner();
-        if (!isGM()) {
-            return false;
-        }
-
-        if (hasEnteredWorld()) {
-            if (isInvisible() && hide) {
-                return false;
-            }
-
-            if (!isInvisible() && !hide) {
-                return false;
-            }
-        }
-
-        setSilenceMode(hide);
-        setInvul(hide);
-        setInvisible(hide);
-
-        if (hide && hasEnteredWorld()) {
-            World.forEachVisibleObject(this, Player.class, player -> {
-                if (player.getTarget() == this) {
-                    player.setTarget(null);
-                }
-            });
-        }
-
-        broadcastUserInfo();
-        return true;
+        super.setInvisible(invisible);
+        HiddenGameMasters.refresh(this);
     }
 
     public void enterObserverMode(Location loc) {
