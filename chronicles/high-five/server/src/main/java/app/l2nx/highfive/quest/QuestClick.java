@@ -28,6 +28,11 @@ public final class QuestClick {
         return progress;
     }
 
+    /** The page of an NPC that has nothing for the player. */
+    public void openNothingHere() {
+        click.openNothingHere();
+    }
+
     public void open(String page) {
         click.open(page);
     }

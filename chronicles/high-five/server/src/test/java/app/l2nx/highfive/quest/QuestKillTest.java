@@ -42,6 +42,7 @@ class QuestKillTest {
     private static final int BY_EVERY_RAID_MEMBER = 5;
     private static final int BY_RANDOM_MEMBER_WITH_ONE_LOT = 6;
     private static final int BY_RAID_ONLY = 7;
+    private static final int BY_A_FRIEND_WITH_ONE_LOT = 8;
     private static final int REACH = 8_000;
 
     private final List<Player> credited = new ArrayList<>();
@@ -121,6 +122,15 @@ class QuestKillTest {
 
         assertThat(withThreeLots).isBetween(700L, 800L);
         assertThat(credited.stream().filter(killer::equals).count()).isBetween(450L, 550L);
+    }
+
+    @Test
+    void byRandomMemberWithKillerLots_shouldDrawOnlyAmongThoseWhoMeetTheCondition() {
+        for (int i = 0; i < 20; i++) {
+            play.kill(killer, BY_A_FRIEND_WITH_ONE_LOT);
+        }
+
+        assertThat(credited).hasSize(20).containsOnly(friend);
     }
 
     @Test
@@ -246,6 +256,10 @@ class QuestKillTest {
             quest.kill(BY_RANDOM_MEMBER_WITH_ONE_LOT)
                     .atStep(1)
                     .byRandomMemberWithKillerLots(1)
+                    .run(kill -> credited.add(kill.player()));
+            quest.kill(BY_A_FRIEND_WITH_ONE_LOT)
+                    .atStep(1)
+                    .byRandomMemberWithKillerLots(1, member -> member != killer)
                     .run(kill -> credited.add(kill.player()));
             quest.kill(BY_RAID_ONLY).atAnyStep().byRaidOnly(REACH).run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_RAID_MEMBER).atAnyStep().byEveryRaidMember().run(kill -> credited.add(kill.player()));
