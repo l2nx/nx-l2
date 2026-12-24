@@ -69,6 +69,11 @@ public final class QuestProgress {
         state().setCond(step, true);
     }
 
+    /** Without the sound of a new step: {@code Items.collect} has played it with the last trophy. */
+    public void advanceQuietlyTo(int step) {
+        state().setCond(step, false);
+    }
+
     /** Takes the quest items away and marks the quest completed: for good, or a {@link QuestStart#daily} one until 6:30. */
     public void finish() {
         state().exitQuest(daily ? QuestType.DAILY : QuestType.ONE_TIME, true);

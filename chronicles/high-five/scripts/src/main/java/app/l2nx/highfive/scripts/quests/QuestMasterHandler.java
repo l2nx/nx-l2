@@ -272,7 +272,6 @@ import app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand.Q00273_Inva
 import app.l2nx.highfive.scripts.quests.Q00274_SkirmishWithTheWerewolves.Q00274_SkirmishWithTheWerewolves;
 import app.l2nx.highfive.scripts.quests.Q00275_DarkWingedSpies.Q00275_DarkWingedSpies;
 import app.l2nx.highfive.scripts.quests.Q00276_TotemOfTheHestui.Q00276_TotemOfTheHestui;
-import app.l2nx.highfive.scripts.quests.Q00277_GatekeepersOffering.Q00277_GatekeepersOffering;
 import app.l2nx.highfive.scripts.quests.Q00278_HomeSecurity.Q00278_HomeSecurity;
 import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_TargetOfOpportunity;
 import app.l2nx.highfive.scripts.quests.Q00280_TheFoodChain.Q00280_TheFoodChain;
@@ -294,7 +293,6 @@ import app.l2nx.highfive.scripts.quests.Q00297_GatekeepersFavor.Q00297_Gatekeepe
 import app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy.Q00298_LizardmensConspiracy;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00300_HuntingLetoLizardman.Q00300_HuntingLetoLizardman;
-import app.l2nx.highfive.scripts.quests.Q00303_CollectArrowheads.Q00303_CollectArrowheads;
 import app.l2nx.highfive.scripts.quests.Q00306_CrystalOfFireAndIce.Q00306_CrystalOfFireAndIce;
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00308_ReedFieldMaintenance.Q00308_ReedFieldMaintenance;
@@ -306,7 +304,6 @@ import app.l2nx.highfive.scripts.quests.Q00313_CollectSpores.Q00313_CollectSpore
 import app.l2nx.highfive.scripts.quests.Q00316_DestroyPlagueCarriers.Q00316_DestroyPlagueCarriers;
 import app.l2nx.highfive.scripts.quests.Q00317_CatchTheWind.Q00317_CatchTheWind;
 import app.l2nx.highfive.scripts.quests.Q00319_ScentOfDeath.Q00319_ScentOfDeath;
-import app.l2nx.highfive.scripts.quests.Q00320_BonesTellTheFuture.Q00320_BonesTellTheFuture;
 import app.l2nx.highfive.scripts.quests.Q00324_SweetestVenom.Q00324_SweetestVenom;
 import app.l2nx.highfive.scripts.quests.Q00325_GrimCollector.Q00325_GrimCollector;
 import app.l2nx.highfive.scripts.quests.Q00326_VanquishRemnants.Q00326_VanquishRemnants;
@@ -794,7 +791,6 @@ public class QuestMasterHandler {
         Q00274_SkirmishWithTheWerewolves.class,
         Q00275_DarkWingedSpies.class,
         Q00276_TotemOfTheHestui.class,
-        Q00277_GatekeepersOffering.class,
         Q00278_HomeSecurity.class,
         Q00279_TargetOfOpportunity.class,
         Q00280_TheFoodChain.class,
@@ -816,7 +812,6 @@ public class QuestMasterHandler {
         Q00298_LizardmensConspiracy.class,
         Q00299_GatherIngredientsForPie.class,
         Q00300_HuntingLetoLizardman.class,
-        Q00303_CollectArrowheads.class,
         Q00306_CrystalOfFireAndIce.class,
         Q00307_ControlDeviceOfTheGiants.class,
         Q00308_ReedFieldMaintenance.class,
@@ -828,7 +823,6 @@ public class QuestMasterHandler {
         Q00316_DestroyPlagueCarriers.class,
         Q00317_CatchTheWind.class,
         Q00319_ScentOfDeath.class,
-        Q00320_BonesTellTheFuture.class,
         Q00324_SweetestVenom.class,
         Q00325_GrimCollector.class,
         Q00326_VanquishRemnants.class,

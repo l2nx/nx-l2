@@ -211,7 +211,12 @@ public class Items {
      * @return whether the player has as many as the limit now; {@code false} while some are missing, though one was given
      */
     public boolean collect(Player player, Npc from, int itemId, int count, int limit) {
-        return collect(player, from, itemId, count, count, limit, 1, true);
+        return collect(player, from, itemId, count, limit, 1);
+    }
+
+    /** @param chance 1 for always; a champion raises it */
+    public boolean collect(Player player, Npc from, int itemId, int count, int limit, double chance) {
+        return collect(player, from, itemId, count, count, limit, chance, true);
     }
 
     /**
