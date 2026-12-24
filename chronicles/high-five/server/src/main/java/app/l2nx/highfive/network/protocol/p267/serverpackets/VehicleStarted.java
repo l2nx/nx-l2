@@ -19,36 +19,22 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-/**
- * @author Kerberos
- */
-public class VehicleStarted extends ServerPacket implements CrowdEvent {
-    private final int objectId;
-    private final int state;
+public class VehicleStarted extends ServerPacket {
+    private final int handle;
+    private final boolean running;
 
-    /**
-     * @param boat
-     * @param state
-     */
-    public VehicleStarted(Creature boat, int state) {
-        objectId = boat.getObjectId();
-        this.state = state;
+    public VehicleStarted(int handle, boolean running) {
+        this.handle = handle;
+        this.running = running;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.VEHICLE_START.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(state);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.MOVEMENT;
+        buffer.writeInt(handle);
+        buffer.writeInt(running ? 1 : 0);
     }
 }

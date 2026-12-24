@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
@@ -101,97 +99,8 @@ public class BoatGludinRune extends Script implements Runnable {
     private int cycle = 0;
     private int shoutCount = 0;
 
-    private final CreatureSay ARRIVED_AT_GLUDIN;
-    private final CreatureSay ARRIVED_AT_GLUDIN_2;
-    private final CreatureSay LEAVE_GLUDIN5;
-    private final CreatureSay LEAVE_GLUDIN1;
-    private final CreatureSay LEAVE_GLUDIN0;
-    private final CreatureSay LEAVING_GLUDIN;
-    private final CreatureSay ARRIVED_AT_RUNE;
-    private final CreatureSay ARRIVED_AT_RUNE_2;
-    private final CreatureSay LEAVE_RUNE5;
-    private final CreatureSay LEAVE_RUNE1;
-    private final CreatureSay LEAVE_RUNE0;
-    private final CreatureSay LEAVING_RUNE;
-    private final CreatureSay BUSY_GLUDIN;
-    private final CreatureSay BUSY_RUNE;
-
-    private final CreatureSay ARRIVAL_RUNE15;
-    private final CreatureSay ARRIVAL_RUNE10;
-    private final CreatureSay ARRIVAL_RUNE5;
-    private final CreatureSay ARRIVAL_RUNE1;
-    private final CreatureSay ARRIVAL_GLUDIN15;
-    private final CreatureSay ARRIVAL_GLUDIN10;
-    private final CreatureSay ARRIVAL_GLUDIN5;
-    private final CreatureSay ARRIVAL_GLUDIN1;
-
     private SoundPlayedAt gludinSound;
     private SoundPlayedAt runeSound;
-
-    public BoatGludinRune() {
-
-        ARRIVED_AT_GLUDIN = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_GLUDIN_HARBOR);
-        ARRIVED_AT_GLUDIN_2 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_AFTER_ANCHORING_FOR_TEN_MINUTES);
-        LEAVE_GLUDIN5 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
-        LEAVE_GLUDIN1 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
-        LEAVE_GLUDIN0 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY_2);
-        LEAVING_GLUDIN = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
-        ARRIVED_AT_RUNE = new CreatureSay(ChatType.BOAT, 801, MessageKey.WELCOME_TO_RUNE_HARBOR);
-        ARRIVED_AT_RUNE_2 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
-        LEAVE_RUNE5 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
-        LEAVE_RUNE1 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
-        LEAVE_RUNE0 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY);
-        LEAVING_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
-        BUSY_GLUDIN = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_RUNE_HARBOR_TO_GLUDIN_HARBOR_HAS_BEEN_DELAYED);
-        BUSY_RUNE = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
-
-        ARRIVAL_RUNE15 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-        ARRIVAL_RUNE10 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-        ARRIVAL_RUNE5 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-        ARRIVAL_RUNE1 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_1_MINUTE);
-        ARRIVAL_GLUDIN15 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-        ARRIVAL_GLUDIN10 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-        ARRIVAL_GLUDIN5 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-        ARRIVAL_GLUDIN1 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
-    }
 
     @Override
     public void onActivate() {
@@ -210,23 +119,39 @@ public class BoatGludinRune extends Script implements Runnable {
         try {
             switch (cycle) {
                 case 0: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 1: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
                     boat.runEngine(40000);
                     break;
                 }
                 case 2: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVE_GLUDIN0);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY_2);
                     boat.runEngine(20000);
                     break;
                 }
                 case 3: {
                     BoatManager.getInstance().releaseDock(boat);
-                    BoatManager.getInstance().broadcastPackets(GLUDIN_DOCK[0], RUNE_DOCK[0], LEAVING_GLUDIN);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, gludinSound);
                     boat.payForRide(7905, 1, -90015, 150422, -3610);
                     boat.executePath(GLUDIN_TO_RUNE);
@@ -234,28 +159,52 @@ public class BoatGludinRune extends Script implements Runnable {
                     break;
                 }
                 case 4: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE15);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_15_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 5: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE10);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_10_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 6: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_5_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 7: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVAL_RUNE1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_1_MINUTE);
                     break;
                 }
                 case 8: {
                     if (BoatManager.getInstance().dockBusy(BoatManager.RUNE_HARBOR)) {
                         if (shoutCount == 0) {
-                            BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], BUSY_RUNE);
+                            BoatManager.getInstance()
+                                    .announce(
+                                            RUNE_DOCK[0],
+                                            GLUDIN_DOCK[0],
+                                            MessageKey.THE_FERRY_FROM_GLUDIN_HARBOR_TO_RUNE_HARBOR_HAS_BEEN_DELAYED);
                         }
 
                         shoutCount++;
@@ -273,29 +222,49 @@ public class BoatGludinRune extends Script implements Runnable {
                 case 9: {
                     BoatManager.getInstance().holdDock(boat, BoatManager.RUNE_HARBOR);
                     BoatManager.getInstance()
-                            .broadcastPackets(RUNE_DOCK[0], GLUDIN_DOCK[0], ARRIVED_AT_RUNE, ARRIVED_AT_RUNE_2);
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey.WELCOME_TO_RUNE_HARBOR,
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, runeSound);
                     boat.runEngine(300000);
                     break;
                 }
                 case 10: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 11: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
                     boat.runEngine(40000);
                     break;
                 }
                 case 12: {
-                    BoatManager.getInstance().broadcastPacket(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVE_RUNE0);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY);
                     boat.runEngine(20000);
                     break;
                 }
                 case 13: {
                     BoatManager.getInstance().releaseDock(boat);
-                    BoatManager.getInstance().broadcastPackets(RUNE_DOCK[0], GLUDIN_DOCK[0], LEAVING_RUNE);
+                    BoatManager.getInstance()
+                            .announce(
+                                    RUNE_DOCK[0],
+                                    GLUDIN_DOCK[0],
+                                    MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, runeSound);
                     boat.payForRide(7904, 1, 34513, -38009, -3640);
                     boat.executePath(RUNE_TO_GLUDIN);
@@ -303,28 +272,52 @@ public class BoatGludinRune extends Script implements Runnable {
                     break;
                 }
                 case 14: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN15);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 15: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN10);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 16: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 17: {
-                    BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVAL_GLUDIN1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
                     break;
                 }
                 case 18: {
                     if (BoatManager.getInstance().dockBusy(BoatManager.GLUDIN_HARBOR)) {
                         if (shoutCount == 0) {
-                            BoatManager.getInstance().broadcastPacket(GLUDIN_DOCK[0], RUNE_DOCK[0], BUSY_GLUDIN);
+                            BoatManager.getInstance()
+                                    .announce(
+                                            GLUDIN_DOCK[0],
+                                            RUNE_DOCK[0],
+                                            MessageKey.THE_FERRY_FROM_RUNE_HARBOR_TO_GLUDIN_HARBOR_HAS_BEEN_DELAYED);
                         }
 
                         shoutCount++;
@@ -342,7 +335,12 @@ public class BoatGludinRune extends Script implements Runnable {
                 case 19: {
                     BoatManager.getInstance().holdDock(boat, BoatManager.GLUDIN_HARBOR);
                     BoatManager.getInstance()
-                            .broadcastPackets(GLUDIN_DOCK[0], RUNE_DOCK[0], ARRIVED_AT_GLUDIN, ARRIVED_AT_GLUDIN_2);
+                            .announce(
+                                    GLUDIN_DOCK[0],
+                                    RUNE_DOCK[0],
+                                    MessageKey.THE_FERRY_HAS_ARRIVED_AT_GLUDIN_HARBOR,
+                                    MessageKey
+                                            .DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, gludinSound);
                     boat.runEngine(300000);
                     break;

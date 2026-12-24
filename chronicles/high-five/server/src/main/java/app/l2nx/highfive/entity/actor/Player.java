@@ -249,10 +249,8 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOnVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
@@ -313,6 +311,7 @@ import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
@@ -5818,9 +5817,9 @@ public class Player extends Playable {
 
         Replication.tell(this, seeing, PlayerShown.of(this));
         if (inBoat) {
-            new GetOnVehicle(getObjectId(), getBoat().getObjectId(), inVehiclePosition).sendToAll(seeing);
+            Replication.tell(seeing, PassengerBoarded.of(this, getBoat()));
         } else if (isInAirShip()) {
-            new ExGetOnAirShip(this, getAirShip()).sendToAll(seeing);
+            Replication.tell(seeing, PassengerBoarded.of(this, getAirShip()));
         }
 
         RelationUpdates.tellIfChanged(this, seeing);
