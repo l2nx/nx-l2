@@ -60,7 +60,6 @@ public enum ClientPackets {
     REQUEST_PETITION(0x89, RequestPetition::new),
     REQUEST_PETITION_CANCEL(0x8A, RequestPetitionCancel::new),
     REQUEST_GM_LIST(0x8B, RequestGmList::new),
-    REQUEST_CHANGE_PET_NAME(0x93, RequestChangePetName::new),
     SEND_TIME_CHECK_PACKET(0xA0, null),
     REQUEST_SIEGE_INFO(0xAA, RequestSiegeInfo::new),
     REQUEST_SIEGE_ATTACKER_LIST(0xAB, RequestSiegeAttackerList::new),
