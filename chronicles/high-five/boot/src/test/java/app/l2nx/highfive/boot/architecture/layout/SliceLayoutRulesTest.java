@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,6 +40,21 @@ class SliceLayoutRulesTest {
             Map.entry("networkUsesSliceApi", SliceLayoutRules::networkUsesSliceApi),
             Map.entry("legacyUsesSliceApi", SliceLayoutRules::legacyUsesSliceApi));
 
+    /** The class of the broken fixture that each rule is there to find. */
+    private static final Map<String, String> BROKEN_CLASSES = Map.ofEntries(
+            Map.entry("subpackages", "login.util.Strings"),
+            Map.entry("handlers", "login.command.BanHandler"),
+            Map.entry("handlerConstructors", "login.command.BanHandler"),
+            Map.entry("commands", "login.command.Kick"),
+            Map.entry("commandPackages", "login.command.KickReasons"),
+            Map.entry("viewEvents", "login.AccountShown"),
+            Map.entry("ports", "login.AccountPort"),
+            Map.entry("repositories", "login.system.AccountRepository"),
+            Map.entry("noImplOrGateway", "login.model.AccountImpl"),
+            Map.entry("slicesWithoutNetwork", "login.model.AccountImpl"),
+            Map.entry("networkUsesSliceApi", "network.AccountAdapter"),
+            Map.entry("legacyUsesSliceApi", "network.AccountAdapter"));
+
     static Set<String> rules() {
         return RULES.keySet();
     }
@@ -59,7 +76,20 @@ class SliceLayoutRulesTest {
 
         final ArchRule actual = RULES.get(rule).apply(new SliceLayoutRules(BROKEN, List.of("login")));
 
-        assertThat(actual.evaluate(classes).hasViolation()).isTrue();
+        assertThat(actual.evaluate(classes).getFailureReport().getDetails())
+                .anyMatch(violation ->
+                        violation.matches(".*\\b" + Pattern.quote(BROKEN + "." + BROKEN_CLASSES.get(rule)) + "\\b.*"));
+    }
+
+    @Test
+    void legacyNetworkFacades_shouldOnlyShrink() {
+        assertThat(SliceLayoutRules.LEGACY_NETWORK_FACADES).hasSizeLessThanOrEqualTo(2);
+    }
+
+    @Test
+    void packages_shouldBeNamedOnce() {
+        assertThat(Stream.concat(SliceLayoutRules.MIGRATED.stream(), SliceLayoutRules.OUTSIDE_SLICES.stream()))
+                .doesNotHaveDuplicates();
     }
 
     @ParameterizedTest(name = "{1}")
