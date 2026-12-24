@@ -41,11 +41,12 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.Calendar;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -288,8 +289,7 @@ public abstract class Chamber extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (world.getInstanceId() == partyMember.getInstanceId()) {
-                    partyMember.sendPacket(
-                            new Earthquake(partyMember.getX(), partyMember.getY(), partyMember.getZ(), 20, 10));
+                    partyMember.tell(EarthquakeFelt.at(partyMember, 20, Duration.ofSeconds(10)));
                 }
             }
         }

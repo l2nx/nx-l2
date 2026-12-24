@@ -70,7 +70,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.movement.Flights;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -1006,7 +1006,7 @@ public class CrystalCaverns extends InstanceScript {
 
         // maybe is need force set X,Y,Z
         effected.setXYZ(destination);
-        effected.broadcastPacket(new ValidateLocation(effected));
+        Replication.emit(effected, PositionCorrected.of(effected));
     }
 
     @Override
@@ -2190,11 +2190,11 @@ public class CrystalCaverns extends InstanceScript {
                     if (pet != null) {
                         pet.teleToLocation(new Location(153571 + x, 142075 + y, -12737), true);
                         pet.setInstanceId(world.getInstanceId());
-                        pet.broadcastPacket(new ValidateLocation(pet));
+                        Replication.emit(pet, PositionCorrected.of(pet));
                     }
 
                     p.setParalyzed(true);
-                    p.broadcastPacket(new ValidateLocation(p));
+                    Replication.emit(p, PositionCorrected.of(p));
                 }
 
                 startQuestTimer("Baylor", 30000, npc, null);

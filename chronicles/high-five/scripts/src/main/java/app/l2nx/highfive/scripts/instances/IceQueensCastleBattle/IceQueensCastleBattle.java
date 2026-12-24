@@ -58,7 +58,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -362,7 +362,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                                 players.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DESTROYED);
 
                                 for (int emmiterId : EMMITERS) {
-                                    players.sendPacket(new OnEventTrigger(emmiterId, true));
+                                    players.tell(new EmitterSwitched(emmiterId, true));
                                 }
                             }
                         }
@@ -1157,7 +1157,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     players.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
 
                     for (int emmiterId : EMMITERS) {
-                        players.sendPacket(new OnEventTrigger(emmiterId, false));
+                        players.tell(new EmitterSwitched(emmiterId, false));
                     }
                 }
             }

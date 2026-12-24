@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -32,18 +33,19 @@ import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import java.time.Duration;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -164,8 +166,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 final int intensity = Integer.parseInt(val1);
                 final String val2 = st.nextToken();
                 final int duration = Integer.parseInt(val2);
-                activeChar.broadcastPacket(
-                        new Earthquake(activeChar.getX(), activeChar.getY(), activeChar.getZ(), intensity, duration));
+                tellAround(activeChar, EarthquakeFelt.at(activeChar, intensity, Duration.ofSeconds(duration)));
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //earthquake <intensity> <duration>");
             }
@@ -441,9 +442,7 @@ public class AdminEffects implements IAdminCommandHandler {
             try {
                 final int triggerId = Integer.parseInt(st.nextToken());
                 final boolean enable = Boolean.parseBoolean(st.nextToken());
-                World.forEachVisibleObject(
-                        activeChar, Player.class, player -> player.sendPacket(new OnEventTrigger(triggerId, enable)));
-                activeChar.sendPacket(new OnEventTrigger(triggerId, enable));
+                tellAround(activeChar, new EmitterSwitched(triggerId, enable));
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //event_trigger id [true | false]");
             }
@@ -539,6 +538,11 @@ public class AdminEffects implements IAdminCommandHandler {
         if (packet != null) {
             World.broadcastToAllOnlinePlayers(packet);
         }
+    }
+
+    private static void tellAround(Player activeChar, ViewEvent event) {
+        activeChar.tell(event);
+        World.forEachVisibleObject(activeChar, Player.class, player -> player.tell(event));
     }
 
     private void playAdminSound(Player activeChar, String sound) {
