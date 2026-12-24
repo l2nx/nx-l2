@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -73,7 +74,7 @@ public class BeastSpiritShot implements IItemHandler {
         }
 
         if (!ItemTransfers.take(ItemProcessType.NONE, activeOwner, item, shotConsumption, null)) {
-            if (!activeOwner.disableAutoShot(itemId)) {
+            if (!AutoShots.giveUp(activeOwner, itemId)) {
                 activeOwner.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SPIRITSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             }
 

@@ -7,7 +7,6 @@ package app.l2nx.highfive.entity.actor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -19,8 +18,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -29,11 +26,7 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.entity.item.type.ActionType;
-import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -43,7 +36,6 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -62,7 +54,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 // A real Player needs the static data and the database; a mock running the real methods has its constructor and field
@@ -90,194 +81,6 @@ class PlayerTest {
 
             assertThat(actual).isSameAs(first);
             verify(other, never()).addPartyMember(any());
-        }
-    }
-
-    @Nested
-    class AutoSoulShots {
-        /** The client keeps a shot in use until it is told. */
-        @Test
-        void removeAutoSoulShot_shouldTellTheClient_onlyOfAShotInUse() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            doNothing().when(player).tell(any(ViewEvent.class));
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                player.addAutoSoulShot(1835);
-                return List.of(player.removeAutoSoulShot(1835), player.removeAutoSoulShot(1835));
-            });
-
-            assertThat(actual).containsExactly(true, false);
-            assertThat(told()).containsExactly(new AutoShotsSwitched(1835, false));
-        }
-
-        @Test
-        void showAutoSoulShots_shouldTellTheClientOfEachShotInUse() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            doNothing().when(player).tell(any(ViewEvent.class));
-
-            WorldLoopExtension.runInPass(() -> {
-                player.addAutoSoulShot(1835);
-                player.addAutoSoulShot(2509);
-                player.showAutoSoulShots();
-            });
-
-            assertThat(told()).containsExactly(new AutoShotsSwitched(1835, true), new AutoShotsSwitched(2509, true));
-        }
-
-        private List<ViewEvent> told() {
-            final ArgumentCaptor<ViewEvent> events = ArgumentCaptor.forClass(ViewEvent.class);
-            verify(player, atLeast(0)).tell(events.capture());
-            return events.getAllValues();
-        }
-
-        @Test
-        void hasAutoSoulShot_shouldAnswerFromTheLiveSet() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                final boolean before = player.hasAutoSoulShot(1835);
-                player.addAutoSoulShot(1835);
-                return List.of(before, player.hasAutoSoulShot(1835));
-            });
-
-            assertThat(actual).containsExactly(false, true);
-        }
-    }
-
-    @Nested
-    class ChargeAutoShots {
-        @Test
-        void chargeAutoShots_shouldUseOnlyTheShotsOfTheGivenActions() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            install("inventory", inventory);
-            final Item soulshot = shot(ActionType.SOULSHOT);
-            final Item spiritshot = shot(ActionType.SPIRITSHOT);
-            final Item summonSoulshot = shot(ActionType.SUMMON_SOULSHOT);
-            when(inventory.getItemByItemId(1835)).thenReturn(soulshot);
-            when(inventory.getItemByItemId(2509)).thenReturn(spiritshot);
-            when(inventory.getItemByItemId(6645)).thenReturn(summonSoulshot);
-            final RecordingShotHandler handler = new RecordingShotHandler();
-            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
-
-            try {
-                WorldLoopExtension.runInPass(() -> {
-                    player.addAutoSoulShot(1835);
-                    player.addAutoSoulShot(2509);
-                    player.addAutoSoulShot(6645);
-                    player.chargeAutoShots(ActionType.SOULSHOT, null);
-                });
-            } finally {
-                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
-            }
-
-            assertThat(handler.used).containsExactly(soulshot);
-        }
-
-        @Test
-        void chargeAutoShots_shouldUseNoShot_whenTheKindOfItsActionIsNotCharged() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            install("inventory", inventory);
-            // No default action stubbed, so a null kind would match it if null were compared as a kind.
-            final Item withoutAction = shot(null);
-            when(inventory.getItemByItemId(1835)).thenReturn(withoutAction);
-            final RecordingShotHandler handler = new RecordingShotHandler();
-            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
-
-            try {
-                WorldLoopExtension.runInPass(() -> {
-                    player.addAutoSoulShot(1835);
-                    player.chargeAutoShots(null, null);
-                });
-            } finally {
-                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
-            }
-
-            assertThat(handler.used).isEmpty();
-        }
-
-        @Test
-        void chargeAutoShots_shouldDropAShot_whenItIsNoLongerInTheInventory() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            install("inventory", mock(PlayerInventory.class));
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                player.addAutoSoulShot(1835);
-                player.chargeAutoShots(ActionType.SOULSHOT, ActionType.SPIRITSHOT);
-                return player.hasAutoSoulShot(1835);
-            });
-
-            assertThat(actual).isFalse();
-        }
-
-        @Test
-        void chargeAutoShots_shouldKeepAShotAndUseNone_whenItsStackIsPending() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            final PlayerInventory inventory = mock(PlayerInventory.class);
-            install("inventory", inventory);
-            final Item soulshot = shot(ActionType.SOULSHOT);
-            when(inventory.getItemByItemIdIncludingPending(1835)).thenReturn(soulshot);
-            final RecordingShotHandler handler = new RecordingShotHandler();
-            WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().registerHandler(handler));
-
-            final boolean actual;
-            try {
-                actual = WorldLoopExtension.callInPass(() -> {
-                    player.addAutoSoulShot(1835);
-                    player.chargeAutoShots(ActionType.SOULSHOT, null);
-                    return player.hasAutoSoulShot(1835);
-                });
-            } finally {
-                WorldLoopExtension.runInPass(() -> ItemHandler.getInstance().removeHandler(handler));
-            }
-
-            assertThat(actual).isTrue();
-            assertThat(handler.used).isEmpty();
-        }
-
-        private static Item shot(ActionType action) {
-            final EtcItem template = mock(EtcItem.class);
-            when(template.getDefaultAction()).thenReturn(action);
-            when(template.getHandlerName()).thenReturn(RecordingShotHandler.class.getSimpleName());
-            final Item item = mock(Item.class);
-            when(item.getTemplate()).thenReturn(template);
-            when(item.getEtcItem()).thenReturn(template);
-            return item;
-        }
-    }
-
-    @Nested
-    class DisableAutoShots {
-        @Test
-        void disableAutoShots_shouldOfferEveryShotInAddingOrder() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-            final List<Integer> actual = new ArrayList<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                player.addAutoSoulShot(2509);
-                player.addAutoSoulShot(1835);
-                player.disableAutoShots(itemId -> {
-                    actual.add(itemId);
-                    return false;
-                });
-            });
-
-            assertThat(actual).containsExactly(2509, 1835);
-        }
-
-        @Test
-        void disableAutoShots_shouldKeepTheShots_whenTheFilterRejectsThem() {
-            install("autoSoulShot", new IntLinkedOpenHashSet());
-
-            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
-                player.addAutoSoulShot(2509);
-                player.addAutoSoulShot(1835);
-                player.disableAutoShots(itemId -> false);
-                return List.of(player.hasAutoSoulShot(2509), player.hasAutoSoulShot(1835));
-            });
-
-            assertThat(actual).containsExactly(true, true);
         }
     }
 
@@ -471,16 +274,6 @@ class PlayerTest {
             });
 
             assertThat(actual).isFalse();
-        }
-    }
-
-    private static final class RecordingShotHandler implements IItemHandler {
-        private final List<Item> used = new ArrayList<>();
-
-        @Override
-        public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
-            used.add(item);
-            return true;
         }
     }
 

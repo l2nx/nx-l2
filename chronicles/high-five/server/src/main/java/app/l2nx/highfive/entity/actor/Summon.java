@@ -28,6 +28,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.SummonAI;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
@@ -480,7 +481,7 @@ public abstract class Summon extends Playable {
 
             setTarget(null);
             if (owner != null) {
-                owner.disableAutoShots(itemId -> {
+                AutoShots.giveUp(owner, itemId -> {
                     final String handler = ((EtcItem) ItemData.getInstance().getTemplate(itemId)).getHandlerName();
                     return (handler != null) && handler.contains("Beast");
                 });
@@ -1024,8 +1025,8 @@ public abstract class Summon extends Playable {
     @Override
     public void rechargeShots(boolean physical, boolean magic) {
         WorldPartition.assertOwner();
-        owner.chargeAutoShots(
-                physical ? ActionType.SUMMON_SOULSHOT : null, magic ? ActionType.SUMMON_SPIRITSHOT : null);
+        AutoShots.charge(
+                owner, physical ? ActionType.SUMMON_SOULSHOT : null, magic ? ActionType.SUMMON_SPIRITSHOT : null);
     }
 
     @Override

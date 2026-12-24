@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -58,7 +59,7 @@ public class SpiritShot implements IItemHandler {
         final int itemId = item.getId();
 
         if ((weaponInst == null) || (weaponItem.getSpiritShotCount() == 0)) {
-            if (!player.hasAutoSoulShot(itemId)) {
+            if (!AutoShots.isOn(player, itemId)) {
                 player.tell(MessageKey.YOU_MAY_NOT_USE_SPIRITSHOTS);
             }
 
@@ -74,7 +75,7 @@ public class SpiritShot implements IItemHandler {
                 && (weaponInst.getTemplate().getCrystalTypePlus()
                         == item.getTemplate().getCrystalTypePlus());
         if (!gradeCheck) {
-            if (!player.hasAutoSoulShot(itemId)) {
+            if (!AutoShots.isOn(player, itemId)) {
                 player.tell(MessageKey.YOUR_SPIRITSHOT_DOES_NOT_MATCH_THE_WEAPON_S_GRADE);
             }
 
@@ -82,7 +83,7 @@ public class SpiritShot implements IItemHandler {
         }
 
         if (!ItemTransfers.take(ItemProcessType.NONE, player, item, weaponItem.getSpiritShotCount(), null)) {
-            if (!player.disableAutoShot(itemId)) {
+            if (!AutoShots.giveUp(player, itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SPIRITSHOT_FOR_THAT);
             }
 
