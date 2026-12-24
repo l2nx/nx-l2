@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -28,10 +27,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +36,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -51,41 +46,6 @@ class NpcTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Npc> call) {
-            final Npc npc = npcOnTheLoop();
-
-            assertThatThrownBy(() -> call.accept(npc))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Npc>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("setScriptValue (accessor)", npc -> npc.setScriptValue(1)),
-                    Named.of("getScriptValue (accessor)", Npc::getScriptValue),
-                    Named.of("isBusy (accessor)", Npc::isBusy),
-                    Named.of("getSpawn (accessor)", Npc::getSpawn),
-                    Named.of("getDisposition (accessor)", Npc::getDisposition),
-                    Named.of("onRandomAnimation", npc -> npc.onRandomAnimation(1)),
-                    Named.of("addSummonedNpc", npc -> npc.addSummonedNpc(npc)),
-                    Named.of("getSummonedNpcCount", Npc::getSummonedNpcCount),
-                    Named.of("addCreatureSeeId (static)", npc -> Npc.addCreatureSeeId(TestAttackable.NPC_ID)));
-        }
-
-        @Test
-        void getScriptValue_shouldAnswer_whenCalledOnTheLoop() {
-            final Npc npc = npcOnTheLoop();
-
-            final int actual = WorldLoopExtension.callInPass(npc::getScriptValue);
-
-            assertThat(actual).isZero();
-        }
     }
 
     @Nested

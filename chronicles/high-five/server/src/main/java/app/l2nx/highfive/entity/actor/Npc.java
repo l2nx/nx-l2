@@ -167,7 +167,7 @@ public class Npc extends Creature {
 
     private boolean walker = false;
 
-    private boolean talkable = getTemplate().isTalkable();
+    private final boolean talkable = getTemplate().isTalkable();
 
     private final boolean questMonster = getTemplate().isQuestMonster();
 
@@ -288,11 +288,6 @@ public class Npc extends Creature {
     public boolean isTalkable() {
         WorldPartition.assertOwner();
         return talkable;
-    }
-
-    public void setTalkable(boolean talkable) {
-        WorldPartition.assertOwner();
-        this.talkable = talkable;
     }
 
     public boolean isQuestMonster() {
@@ -1173,13 +1168,6 @@ public class Npc extends Creature {
     public void setRHandId(int newWeaponId) {
         WorldPartition.assertOwner();
         rightHandItem = newWeaponId;
-        updateAbnormalEffect();
-    }
-
-    public void setLRHandId(int newLWeaponId, int newRWeaponId) {
-        WorldPartition.assertOwner();
-        rightHandItem = newRWeaponId;
-        leftHandItem = newLWeaponId;
         updateAbnormalEffect();
     }
 

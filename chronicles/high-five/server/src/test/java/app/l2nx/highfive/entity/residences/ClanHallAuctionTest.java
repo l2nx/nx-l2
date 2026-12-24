@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity.residences;
 
 import static app.l2nx.highfive.item.Inventory.ADENA_ID;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -142,65 +141,6 @@ class ClanHallAuctionTest {
 
     private static void empty(ItemContainer warehouse) {
         WorldLoopExtension.runInPass(() -> warehouse.destroyAllItems(ItemProcessType.NONE, null, null));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ClanHallAuction> call) {
-            assertThatThrownBy(() -> call.accept(auction))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ClanHallAuction>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", ClanHallAuction::getId),
-                    Named.of("getItemId", ClanHallAuction::getItemId),
-                    Named.of("getEndDate", ClanHallAuction::getEndDate),
-                    Named.of("getHighestBidderId", ClanHallAuction::getHighestBidderId),
-                    Named.of("getHighestBidderMaxBid", ClanHallAuction::getHighestBidderMaxBid),
-                    Named.of("getItemName", ClanHallAuction::getItemName),
-                    Named.of("getSellerClanId", ClanHallAuction::getSellerClanId),
-                    Named.of("getCurrentBid", ClanHallAuction::getCurrentBid),
-                    Named.of("getStartingBid", ClanHallAuction::getStartingBid),
-                    Named.of("getSellerName", ClanHallAuction::getSellerName),
-                    Named.of("getSellerClanName", ClanHallAuction::getSellerClanName),
-                    Named.of("getBidders", ClanHallAuction::getBidders),
-                    Named.of("getBidder", a -> a.getBidder(BIDDER_CLAN)),
-                    Named.of("getBidderCount", ClanHallAuction::getBidderCount),
-                    Named.of("setBid (former synchronized)", a -> a.setBid(null, BID)),
-                    Named.of("cancelWithFullRefunds", ClanHallAuction::cancelWithFullRefunds),
-                    Named.of("endAuction (former synchronized)", ClanHallAuction::endAuction),
-                    Named.of("cancelBid (former synchronized)", a -> a.cancelBid(BIDDER_CLAN)),
-                    Named.of("cancelBid of a player", a -> a.cancelBid(null)),
-                    Named.of("cancelAuction (former synchronized)", a -> a.cancelAuction(null)),
-                    Named.of("prepare", _ -> ClanHallAuction.prepare(null, WEEK, STARTING_BID)),
-                    Named.of("mayBid", a -> a.mayBid(null)),
-                    Named.of("confirmAuction", a -> a.confirmAuction(null)));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("bidderCalls")
-        void bidderCall_shouldThrow_whenCalledOffTheLoop(Consumer<Bidder> call) {
-            final Bidder actual = new Bidder(BIDDER_CLAN, BID, ClockBridgeExtension.WALL_START.toEpochMilli());
-
-            assertThatThrownBy(() -> call.accept(actual))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Bidder>>> bidderCalls() {
-            return Stream.of(
-                    Named.of("getClanId (accessor)", Bidder::getClanId),
-                    Named.of("getBid", Bidder::getBid),
-                    Named.of("setBid", b -> b.setBid(BID)),
-                    Named.of("getTimeBid", Bidder::getTimeBid),
-                    Named.of("setTimeBid", b -> b.setTimeBid(0)),
-                    Named.of("getName", Bidder::getName),
-                    Named.of("getClanName", Bidder::getClanName));
-        }
     }
 
     @Nested

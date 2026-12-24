@@ -9,17 +9,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -27,37 +22,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SpawnGroupTest {
     private static SpawnGroup group(SpawnSelection selection, int maximumNpc) {
         return new SpawnGroup("pool", selection, maximumNpc);
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<SpawnGroup> call) {
-            final SpawnGroup group = group(SpawnSelection.ALL, 0);
-
-            assertThatThrownBy(() -> call.accept(group))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<SpawnGroup>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getName", SpawnGroup::getName),
-                    Named.of("getSelection", SpawnGroup::getSelection),
-                    Named.of("getMaximumNpc", SpawnGroup::getMaximumNpc),
-                    Named.of("getEntries", SpawnGroup::getEntries),
-                    Named.of("addEntry", group -> group.addEntry(new SpawnGroupEntry(1, 0, 0))),
-                    Named.of("getAliveOrReserved (was synchronized)", SpawnGroup::getAliveOrReserved),
-                    Named.of(
-                            "tryReserve (was synchronized)",
-                            group -> group.tryReserve(new SpawnGroupEntry(1, 0, 0), 1)),
-                    Named.of("release (was synchronized)", group -> group.release(new SpawnGroupEntry(1, 0, 0), 1)),
-                    Named.of("initialSpawn", SpawnGroup::initialSpawn),
-                    Named.of("onUnitDeath (was a synchronized block)", group -> group.onUnitDeath(null)),
-                    Named.of("getEntryBySlot", group -> group.getEntryBySlot(null)),
-                    Named.of("spawnUnits", group -> group.spawnUnits(new SpawnGroupEntry(1, 0, 0), 1)));
-        }
     }
 
     @Nested

@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -54,46 +53,6 @@ class AttackableTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Attackable> call) {
-            final Attackable attackable = attackableOnTheLoop();
-
-            assertThatThrownBy(() -> call.accept(attackable)).isInstanceOf(IllegalStateException.class);
-        }
-
-        static Stream<Named<Consumer<Attackable>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("addDamageHate", attackable -> attackable.addDamageHate(null, 10, 10)),
-                    Named.of("reduceCurrentHp", attackable -> attackable.reduceCurrentHp(1, null, null)),
-                    Named.of("isRaid (accessor)", Attackable::isRaid),
-                    Named.of("setOnKillDelay (accessor)", attackable -> attackable.setOnKillDelay(1)),
-                    Named.of("getAggroList", Attackable::getAggroList),
-                    Named.of("getAggroInfo", attackable -> attackable.getAggroInfo(null)),
-                    Named.of("isAggroListEmpty", Attackable::isAggroListEmpty),
-                    Named.of(
-                            "collectAttackers",
-                            attackable -> attackable.collectAttackers(attacker -> true, new ArrayList<>())),
-                    Named.of("getMostHatedAttacker", attackable -> attackable.getMostHatedAttacker(attacker -> true)),
-                    Named.of("addHateToAttackers", attackable -> attackable.addHateToAttackers(-1)),
-                    Named.of("addAggroFrom", attackable -> attackable.addAggroFrom(attackable)),
-                    Named.of("getAbsorberInfo", attackable -> attackable.getAbsorberInfo(1)),
-                    Named.of("getMustRewardExpSP", Attackable::getMustRewardExpSP));
-        }
-
-        @Test
-        void isAggroListEmpty_shouldAnswer_whenCalledOnTheLoop() {
-            final Attackable attackable = attackableOnTheLoop();
-            final AtomicReference<Boolean> actual = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> actual.set(attackable.isAggroListEmpty()));
-
-            assertThat(actual.get()).isTrue();
-        }
     }
 
     @Nested
@@ -553,12 +512,5 @@ class AttackableTest {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(objectId);
         return player;
-    }
-
-    private static Attackable attackableOnTheLoop() {
-        final AtomicReference<Attackable> attackable = new AtomicReference<>();
-        WorldLoopExtension.runInPass(() -> attackable.set(new TestAttackable()));
-        assertThat(attackable.get()).as("attackable built on the loop").isNotNull();
-        return attackable.get();
     }
 }

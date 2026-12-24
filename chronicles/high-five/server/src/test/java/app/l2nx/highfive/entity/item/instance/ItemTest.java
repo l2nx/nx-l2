@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.item.instance;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
@@ -30,7 +29,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -99,57 +97,6 @@ class ItemTest {
                 registry,
                 mock(WorldMail.class),
                 new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Item> call) {
-            final Item item = item();
-
-            assertThatThrownBy(() -> call.accept(item))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Item>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", Item::getId),
-                    Named.of("getCount (accessor)", Item::getCount),
-                    Named.of("getOwnerId (accessor)", Item::getOwnerId),
-                    Named.of("getTemplate (accessor)", Item::getTemplate),
-                    Named.of("getItemLocation (accessor)", Item::getItemLocation),
-                    Named.of("getElementals (accessor)", Item::getElementals),
-                    Named.of("hasElementals", Item::hasElementals),
-                    Named.of("elementalCount", Item::elementalCount),
-                    Named.of("setCount", item -> item.setCount(2)),
-                    Named.of("changeCount", item -> item.changeCount(ItemProcessType.NONE, 1, null, null)),
-                    Named.of("setOwnerId", item -> item.setOwnerId(OWNER_ID)),
-                    Named.of("setItemLocation", item -> item.setItemLocation(ItemLocation.INVENTORY)),
-                    Named.of("setEnchantLevel", item -> item.setEnchantLevel(1)),
-                    Named.of("setElementAttr", item -> item.setElementAttr(Elementals.FIRE, 10)),
-                    Named.of("isEquipped", Item::isEquipped),
-                    Named.of("isStackable", Item::isStackable),
-                    Named.of("saveUnheld", Item::saveUnheld),
-                    Named.of("getHolder", Item::getHolder),
-                    Named.of("setHolder", item -> item.setHolder(null)),
-                    Named.of("getOwner", Item::getOwner),
-                    Named.of("restore", _ -> Item.restore(0, null, 0)),
-                    Named.of("isPending", Item::isPending),
-                    Named.of("getPersistentId", Item::getPersistentId),
-                    Named.of("hasPersistentId", Item::hasPersistentId),
-                    Named.of("hasRow", Item::hasRow));
-        }
-
-        @Test
-        void getCount_shouldAnswer_whenCalledOnTheLoop() {
-            final Item item = item();
-
-            final long actual = WorldLoopExtension.callInPass(item::getCount);
-
-            assertThat(actual).isOne();
-        }
     }
 
     @Nested

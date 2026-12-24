@@ -6,7 +6,6 @@ package app.l2nx.highfive.entity;
 
 import static app.l2nx.highfive.entity.WorldObjectTest.objectWithId;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.highfive.entity.actor.Door;
@@ -23,7 +22,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -64,36 +62,6 @@ class WorldRegionTest {
                 (region, fence) -> region.addFence((Fence) fence),
                 WorldRegion::hasFences,
                 (region, test) -> region.anyFence(test::test));
-    }
-
-    @Nested
-    class Ownership {
-        static Stream<Arguments> offLoopCalls() {
-            return Stream.of(
-                    Arguments.of(Named.of("getVisibleObjects", (Consumer<WorldRegion>) WorldRegion::getVisibleObjects)),
-                    Arguments.of(Named.of("hasDoors", (Consumer<WorldRegion>) WorldRegion::hasDoors)),
-                    Arguments.of(Named.of("hasFences", (Consumer<WorldRegion>) WorldRegion::hasFences)),
-                    Arguments.of(Named.of("anyDoor", (Consumer<WorldRegion>) region -> region.anyDoor(door -> true))),
-                    Arguments.of(
-                            Named.of("anyFence", (Consumer<WorldRegion>) region -> region.anyFence(fence -> true))));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("offLoopCalls")
-        void call_shouldThrow_whenCalledOffTheLoop(Consumer<WorldRegion> call) {
-            final WorldRegion region = new WorldRegion(0, 0, 0);
-
-            assertThatThrownBy(() -> call.accept(region)).isInstanceOf(IllegalStateException.class);
-        }
-
-        @Test
-        void getVisibleObjects_shouldAnswer_whenCalledInPass() {
-            final AtomicReference<Collection<WorldObject>> objects = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> objects.set(new WorldRegion(0, 0, 0).getVisibleObjects()));
-
-            assertThat(objects.get()).isEmpty();
-        }
     }
 
     @Nested

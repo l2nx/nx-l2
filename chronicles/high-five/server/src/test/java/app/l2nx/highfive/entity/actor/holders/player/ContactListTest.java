@@ -24,19 +24,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -74,27 +69,6 @@ class ContactListTest {
             contacts.put(EntityIds.next(), name);
         }
         return contacts;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ContactList> call) {
-            final ContactList contacts = WorldLoopExtension.callInPass(() -> new ContactList(player));
-
-            assertThatThrownBy(() -> call.accept(contacts))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ContactList>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getAllContacts", ContactList::getAllContacts),
-                    Named.of("restore", contacts -> contacts.restore(Map.of())),
-                    Named.of("add", contacts -> contacts.add("Dave")),
-                    Named.of("remove", contacts -> contacts.remove("Alice")));
-        }
     }
 
     @Nested

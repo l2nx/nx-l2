@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.stat;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -323,13 +322,6 @@ public class PlayerStat extends PlayableStat {
     public long getStartingExp() {
         WorldPartition.assertOwner();
         return startingExp;
-    }
-
-    public void setStartingExp(long value) {
-        WorldPartition.assertOwner();
-        if (GeneralConfig.BOTREPORT_ENABLE) {
-            startingExp = value;
-        }
     }
 
     public int getMaxCubicCount() {
