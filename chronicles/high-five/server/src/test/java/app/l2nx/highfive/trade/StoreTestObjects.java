@@ -6,6 +6,7 @@ package app.l2nx.highfive.trade;
 
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -29,7 +30,7 @@ public final class StoreTestObjects {
     /** A buying store the owner has left, its rows in the order given. */
     public static void leaveOpen(Player owner, OfflineTrade trade, List<OfflineTradeItem> rows) {
         when(owner.getCharacterId()).thenReturn(trade.characterId());
-        when(owner.getOfflineStartTime()).thenReturn(trade.startedAt().toEpochMilli());
+        OfflineStores.begin(owner, trade.startedAt().toEpochMilli());
         PrivateStores.open(owner, PrivateStoreType.BUY);
         StoreLists.buyListOf(owner).setTitle(trade.title());
         rows.forEach(row -> askFor(owner, row.id().targetId(), row.itemCount(), row.price()));
