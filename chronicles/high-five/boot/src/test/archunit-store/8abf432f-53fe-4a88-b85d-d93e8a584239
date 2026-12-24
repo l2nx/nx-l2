@@ -4,10 +4,7 @@ Field <app.l2nx.highfive.mechanics.script.Quest.customQuest> is set after the st
 Field <app.l2nx.highfive.mechanics.script.Quest.handlers> is a collection that is changed after the start
 Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the start
 Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
-Field <app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine.attackers> is a collection that is changed after the start
-Field <app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine.guards> is set after the start
 Field <app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine.missionAccomplished> is set after the start
-Field <app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine.siegeTask> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.BeastFarm.FEED_INFO> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.FeedableBeasts.FEED_INFO> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.cleanTask> is set after the start
@@ -138,7 +135,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Valakas.Valakas.valakas> is set after
 Field <app.l2nx.highfive.scripts.ai.others.Epidos.lastHp> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame.rooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.others.NevitsHerald.NevitsHerald.SPAWNS> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle.DevastatedCastle.damageToGustav> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar.firstPhase> is set after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar.participants> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar.winner> is set after the start

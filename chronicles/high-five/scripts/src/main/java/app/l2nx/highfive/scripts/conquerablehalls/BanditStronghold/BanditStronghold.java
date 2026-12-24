@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWar;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWarHall;
@@ -40,7 +41,7 @@ import java.util.List;
 public class BanditStronghold extends FlagWar {
     public BanditStronghold() {
         super(FlagWarHall.builder()
-                .hallId(BANDIT_STRONGHOLD)
+                .hallId(ClanHallSiege.BANDIT_STRONGHOLD)
                 .messenger(35_437)
                 .firstTeleporter(35_560)
                 .flagOfTheOwner(35_422)
