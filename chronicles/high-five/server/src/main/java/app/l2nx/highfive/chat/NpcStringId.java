@@ -1066,6 +1066,7 @@ public enum NpcStringId {
     WE_RAISE_OUR_BLADES_FOR_THE_GLORY_OF_SOLINA(60_016, "We raise our blades for the glory of Solina."),
     HEY_DON_T_GO_SO_FAST(60_018, "Hey, don't go so fast."),
     IT_S_HARD_TO_FOLLOW(60_019, "It's hard to follow."),
+    TOO_FAST_TO_FOLLOW(60_020, "You are too fast, I follow you no more."),
     AH_I_THINK_I_REMEMBER_THIS_PLACE(60_021, "Ah... I think I remember this place."),
     AH_FRESH_AIR(60_022, "Ah! Fresh air!"),
     WHAT_WERE_YOU_DOING_HERE(60_023, "What were you doing here?"),
