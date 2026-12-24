@@ -452,6 +452,12 @@ public class Attackable extends Npc {
         WorldPartition.loop().schedule(killNews, onKillDelay, TimeUnit.MILLISECONDS);
     }
 
+    /** It is dead, but the scripts have still to answer the kill. */
+    public boolean isKillUntold() {
+        WorldPartition.assertOwner();
+        return killNews != null;
+    }
+
     /** What the scripts keep on this NPC goes with the body, and they need it to answer the kill. */
     @Override
     public void onDecay() {
