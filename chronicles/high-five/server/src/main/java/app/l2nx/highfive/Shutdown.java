@@ -31,6 +31,7 @@ import app.l2nx.engine.core.loop.timer.TimerEntry;
 import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.highfive.character.view.ServerClosed;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
@@ -214,8 +215,8 @@ public class Shutdown {
             PrecautionaryRestartManager.getInstance().restartAborted();
         }
 
-        World.broadcastToAllOnlinePlayers(
-                "Server aborts " + MODE_TEXT[aborted] + " and continues normal operation!", false);
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(
+                aborted == GM_RESTART ? ServerText.RESTART_CALLED_OFF : ServerText.SHUTDOWN_CALLED_OFF));
     }
 
     private static String issuer(Player player) {

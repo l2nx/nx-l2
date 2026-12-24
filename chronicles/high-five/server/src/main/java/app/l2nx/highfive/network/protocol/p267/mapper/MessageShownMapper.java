@@ -74,6 +74,8 @@ public final class MessageShownMapper implements SharedMapper<MessageShown> {
             case MessageParam.Place place -> message.addZoneName(place.x(), place.y(), place.z());
             case MessageParam.Element element -> message.addElemental(element.id());
             case MessageParam.ClientString string -> message.addSystemString(string.id());
+            case MessageParam.OwnText own ->
+                throw new IllegalArgumentException("A message of the client has no place for " + own.key());
         }
     }
 
