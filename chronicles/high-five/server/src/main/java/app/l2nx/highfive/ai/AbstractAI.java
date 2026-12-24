@@ -192,12 +192,12 @@ public abstract class AbstractAI {
                 return;
             }
 
-            if (actor.isPlayer() && (pawn instanceof Door door)) {
+            if (pawn instanceof Door door) {
                 final GeoPoint here = new GeoPoint(actor.getX(), actor.getY(), actor.getZ());
                 final GeoPoint place = ClosedDoor.placeBefore(
                         door, here, offset + actor.getTemplate().getCollisionRadius() + door.bodyRadius());
                 // Another door may stand between, and not on the straight way to this one.
-                if ((place != null) && !Geo.obstructed(here, place, actor.getInstanceId())) {
+                if ((place != null) && isOpenWay(here, place)) {
                     if (walk(pawn, place.x(), place.y(), place.z(), 0)) {
                         actor.broadcastMoveToLocation();
                     }
@@ -231,6 +231,13 @@ public abstract class AbstractAI {
         } else {
             clientActionFailed();
         }
+    }
+
+    /** Only a player attacks without a search for a way; anybody else would stand before what bars the straight one. */
+    private boolean isOpenWay(GeoPoint here, GeoPoint place) {
+        return actor.isPlayer()
+                ? !Geo.obstructed(here, place, actor.getInstanceId())
+                : Geo.canMove(actor, place.x(), place.y(), place.z());
     }
 
     public void moveTo(ILocational loc) {
