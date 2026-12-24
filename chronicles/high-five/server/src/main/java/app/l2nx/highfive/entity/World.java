@@ -298,7 +298,7 @@ public class World {
         final List<Player> viewers = new ArrayList<>();
         for (Player player : getPlayers()) {
             final int number = player.clientView().number();
-            if (number >= 0 && numbers.get(number)) {
+            if (number >= 0 && numbers.get(number) && !player.clientView().isClosing()) {
                 viewers.add(player);
             }
         }
