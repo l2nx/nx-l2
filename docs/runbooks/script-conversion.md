@@ -74,7 +74,7 @@ In the commands `Q00010_.*` stands for the name of your quest.
 2. Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place. A new method comes with the first script that
    needs it.
 
-Known to be missing: input typed into a link, hooks for zones, links on a page without an NPC.
+Known to be missing: input typed into a link, links on a page without an NPC.
 
 ## Verification
 
@@ -160,7 +160,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `GlobalVariablesManager` | `ServerValue.named("<Script>", "<value>")` |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
-| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
+| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
 | `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |

@@ -6,7 +6,6 @@ package app.l2nx.highfive.reflection;
 
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -18,22 +17,20 @@ import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
+import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 /** @param <R> what the script keeps for one reflection */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReflectionScope<R> {
-    private final ScriptRegistration on;
     private final int templateId;
     private final ScriptState<R> states;
 
-    public NpcHooks npc(int... npcIds) {
+    /** The script hears of these NPCs only inside. */
+    public NpcHooks npc(ScriptRegistration on, int... npcIds) {
         return on.npcWhen(this::isInside, npcIds);
     }
 
@@ -54,14 +51,12 @@ public final class ReflectionScope<R> {
         return reflectionOf(inside).getNpc(npcId);
     }
 
-    /** Those who are in the reflection now, not who has left it and may come back. */
-    public List<Player> players(WorldObject inside) {
-        final IntList handles = new IntArrayList();
-        reflectionOf(inside).collectPlayers(handles);
-        return handles.intStream()
-                .mapToObj(World::getPlayer)
-                .filter(Objects::nonNull)
-                .toList();
+    /**
+     * Those who were let in and have not left for good, in the order of their entry: who is outside for now is one of them, who is
+     * offline is not.
+     */
+    public List<Player> members(WorldObject inside) {
+        return InstanceManager.getInstance().getWorld(inside.getInstanceId()).getAllowed();
     }
 
     public void openDoor(WorldObject inside, int doorId) {
@@ -76,7 +71,12 @@ public final class ReflectionScope<R> {
 
     /** Into the reflection the player already belongs to, or into a new one. */
     public void enter(Player player, Location place) {
-        ReflectionEntry.enter(player, templateId, _ -> true, (entering, world, first) -> {
+        enter(player, place, _ -> true);
+    }
+
+    /** @param mayBegin asked before a new one is made, not of who comes back; it tells the player what is missing */
+    public void enter(Player player, Location place, Predicate<Player> mayBegin) {
+        ReflectionEntry.enter(player, templateId, mayBegin, (entering, world, first) -> {
             if (first) {
                 world.addAllowed(entering);
             }
@@ -86,11 +86,16 @@ public final class ReflectionScope<R> {
 
     /** For good: the player may enter a new one. */
     public void leave(Player player, Location place) {
+        release(player);
+        player.teleToLocation(place, 0, 0);
+    }
+
+    /** No member any more, wherever the player is: it stays there and may enter a new one. */
+    public void release(Player player) {
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             world.removeAllowed(player);
         }
-        player.teleToLocation(place, 0, 0);
     }
 
     /** The players inside are told how long they may stay; whoever is left then is put out. */
