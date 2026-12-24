@@ -133,6 +133,11 @@ public final class ScriptPlay implements AutoCloseable {
         });
     }
 
+    public int stepOf(Player player, String quest) {
+        return WorldLoopExtension.callInPass(
+                () -> QuestLog.stateOf(player, quest).getCond());
+    }
+
     public void talk(Player player, int npcId) {
         talk(player, npc(npcId));
     }
