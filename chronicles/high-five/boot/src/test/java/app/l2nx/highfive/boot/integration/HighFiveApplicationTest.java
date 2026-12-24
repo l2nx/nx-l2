@@ -3301,6 +3301,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
     /** Nobody looks different for the sake of a border, so a click would go by the answer from before. */
     @Nested
+    @Order(3)
     class BorderOfAZone {
         private record Crossing(Consumer<Pair> before, Consumer<Pair> happens) {}
 
