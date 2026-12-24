@@ -31,6 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -239,16 +240,18 @@ public abstract class ClanHall {
     public void free() {
         WorldPartition.assertOwner();
         final Clan owner = ClanTable.getInstance().getClan(ownerId);
+        ownerId = 0;
+        free = true;
         if ((owner != null) && (owner.getHideoutId() == id)) {
-            owner.setHideoutId(0);
+            // Some clans have two from the time when the auction sold to the winner of a siege.
+            final ClanHall other = ClanHallTable.getInstance().getAbstractHallByOwner(owner);
+            owner.setHideoutId(other == null ? 0 : other.getId());
             ClanWindows.tellChanged(owner);
         }
         if (owner != null) {
             owner.saveWithResidence(getPersistentId());
         }
 
-        ownerId = 0;
-        free = true;
         functions.forEachType(this::removeFunction);
         WorldPartition.writeBehind().join(getPersistentId());
     }

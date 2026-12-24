@@ -42,7 +42,8 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     static final int RANK = 5;
 
-    final OwnClans own = new OwnClans(DATA, JDBC);
+    // In the transaction of the save: a row written beside it would wait for ever for one the save has locked.
+    final OwnClans own = new OwnClans(data, jdbc);
     ClanTable table;
     ClanDepartures departures;
     ClanMemberPairs pairs;

@@ -18,15 +18,20 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -34,6 +39,7 @@ import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -64,14 +70,19 @@ class ClanHallTest {
     private final Clan owner = mock(Clan.class);
     private final Player member = mock(Player.class);
 
+    private final ClanTable clans = mock(ClanTable.class);
+    private final CHSiegeManager sieges = mock(CHSiegeManager.class);
+
     private MockedStatic<ClanTable> clanTable;
+    private MockedStatic<CHSiegeManager> siegeManager;
 
     @BeforeEach
     void bindBridges() {
-        final ClanTable clans = mock(ClanTable.class);
         when(clans.getClan(OWNER)).thenReturn(owner);
         clanTable = mockStatic(ClanTable.class);
         clanTable.when(ClanTable::getInstance).thenReturn(clans);
+        siegeManager = mockStatic(CHSiegeManager.class);
+        siegeManager.when(CHSiegeManager::getInstance).thenReturn(sieges);
         new ClanHallTable(
                 mock(ClanHallStateRepository.class),
                 mock(ClanHallFunctionRepository.class),
@@ -79,8 +90,9 @@ class ClanHallTest {
     }
 
     @AfterEach
-    void releaseClanTable() {
+    void releaseBridges() {
         clanTable.close();
+        siegeManager.close();
     }
 
     private static StatSet hallOwnedBy(int ownerId) {
@@ -218,6 +230,92 @@ class ClanHallTest {
             WorldLoopExtension.runInPass(() -> new AuctionableHall(hallOwnedBy(OWNER), List.of()).free());
 
             verify(owner, times(times)).setHideoutId(0);
+        }
+    }
+
+    /** A clan could get a second hall at the auction before that was forbidden, and keeps both until it loses one. */
+    @Nested
+    class TwoHalls {
+        private static final int WON_HALL = 34;
+
+        private final Clan clan = new Clan(OWNER, UUID.randomUUID(), "Clan");
+
+        private ClanHallTable table;
+        private SiegableHall won;
+
+        @BeforeEach
+        void loadBoth() {
+            when(clans.getClan(OWNER)).thenReturn(clan);
+            table = WorldLoopExtension.callInPass(ClanHallTable::getInstance);
+            final ClanHallData data = mock(ClanHallData.class);
+            when(data.getClanHalls())
+                    .thenReturn(List.of(ClanHallTemplate.builder()
+                            .id(HALL)
+                            .name("Moonstone Hall")
+                            .description("Auctionable hall")
+                            .location("Gludio")
+                            .lease(100_000)
+                            .grade(1)
+                            .build()));
+            try (MockedStatic<ClanHallData> hallData = mockStatic(ClanHallData.class);
+                    MockedStatic<ClanHallAuctionManager> auctions = mockStatic(ClanHallAuctionManager.class)) {
+                hallData.when(ClanHallData::getInstance).thenReturn(data);
+                auctions.when(ClanHallAuctionManager::getInstance).thenReturn(mock(ClanHallAuctionManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    table.load();
+                    table.setOwner(HALL, clan);
+                    won = new SiegableHall(wonHall(), List.of());
+                });
+            }
+            when(sieges.getConquerableHalls()).thenReturn(Map.of(WON_HALL, won));
+            assertThat(hideout()).isEqualTo(WON_HALL);
+        }
+
+        // Loaded, it would be saved with whatever the next tests link it to.
+        @AfterEach
+        void unregisterTheHall() {
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
+                    .unregister(table.getClanHallById(HALL).getPersistentId()));
+        }
+
+        private static StatSet wonHall() {
+            final StatSet set = new StatSet();
+            set.set("id", WON_HALL);
+            set.set("name", "Devastated Castle");
+            set.set("ownerId", OWNER);
+            set.set("desc", "Siegable hall");
+            set.set("location", "Aden");
+            set.set("nextSiege", ClockBridgeExtension.WALL_START.toEpochMilli() + 7 * RATE);
+            set.set("siegeLength", 3_600_000L);
+            set.set("scheduleDays", 14);
+            set.set("scheduleMonths", 0);
+            set.set("scheduleYears", 0);
+            set.set("siegeHour", 20);
+            set.set("siegeMinute", 0);
+            return set;
+        }
+
+        private int hideout() {
+            return WorldLoopExtension.callInPass(clan::getHideoutId);
+        }
+
+        @Test
+        void free_shouldLeaveTheClanItsOtherHall_untilThatIsLostToo() {
+            WorldLoopExtension.runInPass(won::free);
+            assertThat(hideout()).as("the hall it has bought").isEqualTo(HALL);
+
+            WorldLoopExtension.runInPass(() -> table.setFree(HALL));
+            assertThat(hideout()).isZero();
+        }
+
+        @Test
+        void free_shouldLeaveTheClanTheHallItHasWon_whenItLosesTheOneItHasBought() {
+            WorldLoopExtension.runInPass(() -> {
+                clan.setHideoutId(HALL);
+                table.setFree(HALL);
+            });
+
+            assertThat(hideout()).isEqualTo(WON_HALL);
         }
     }
 
