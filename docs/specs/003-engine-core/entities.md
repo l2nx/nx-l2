@@ -103,9 +103,10 @@ flowchart LR
 - **Why slots.** With a field per feature `Player` and every slice depend on each other. The `ComponentKey` is private
   to the root of its slice, so nobody else reaches the state, and the layout behind the key can change without touching
   a slice.
-- **A missing component costs as much as a field.** A player in a fight has 30 to 38 of them (load bots, 2026-12-24), and
-  most questions are about one it lacks. A bit mask on the entity answers those in 1.5 to 4.3 ns, where the walk over 4 to
-  24 slots took 16 to 46 (`AbsentComponentBenchmark`); a component the entity has is found by the walk.
+- **A component costs about as much as a field, there or not.** A player in a fight has 30 to 38 of them, nearly every NPC
+  has one (load bots, 2026-12-24). Each key takes a number with its first component, the entity has one bit for each number
+  that is there, and the bits below tell the place in the array: no walk (`ComponentBenchmark`). A single one is kept
+  without an array. A test of the build holds the number of keys below the number of bits.
 - **Why not slots for everything:** `target.vitals()` is checked by the compiler and cannot be `null`.
 - **Why not a map in the system:** each slice would have to clean up at every way out of the world, and a forgotten one
   leaks a player. A component leaves memory with its entity.
