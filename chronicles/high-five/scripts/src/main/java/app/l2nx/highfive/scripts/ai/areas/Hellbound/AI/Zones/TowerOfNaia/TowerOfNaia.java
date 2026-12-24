@@ -491,7 +491,7 @@ public class TowerOfNaia extends Script {
             ZoneManager.getInstance().getZoneById(200100).setEnabled(true);
 
             for (int i = 0; i < 10; i++) {
-                addSpawn(SPORE_BASIC, -45464, 246768, -14210, 49152, false, 0, false);
+                spawnSpore(SPORE_BASIC, -45464, 246768, -14210);
             }
         } else if ((npcId == SPORE_BASIC) && (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)) {
             sporeSpawn.remove(npc);
@@ -570,7 +570,6 @@ public class TowerOfNaia extends Script {
             ZoneManager.getInstance().getZoneById(200101).setEnabled(false);
         } else if (((npcId == SPORE_BASIC) || ((npcId >= SPORE_FIRE) && (npcId <= SPORE_EARTH)))
                 && (challengeState == STATE_SPORE_CHALLENGE_IN_PROGRESS)) {
-            sporeSpawn.add(npc);
             npc.setWalking();
             final int[] coord = getRandomEntry(SPORES_MOVE_POINTS);
             npc.getSpawn().setXYZ(coord[0], coord[1], coord[2]);
@@ -667,13 +666,20 @@ public class TowerOfNaia extends Script {
         }
     }
 
-    private Npc spawnRandomSpore() {
-        return addSpawn(getRandom(SPORE_FIRE, SPORE_EARTH), -45474, 247450, -13994, 49152, false, 0, false);
+    private void spawnRandomSpore() {
+        spawnSpore(getRandom(SPORE_FIRE, SPORE_EARTH), -45474, 247450, -13994);
     }
 
-    private Npc spawnOppositeSpore(int srcSporeId) {
+    private void spawnOppositeSpore(int srcSporeId) {
         final int idx = Arrays.binarySearch(ELEMENTS, srcSporeId);
-        return idx >= 0 ? addSpawn(OPPOSITE_ELEMENTS[idx], -45474, 247450, -13994, 49152, false, 0, false) : null;
+        if (idx >= 0) {
+            spawnSpore(OPPOSITE_ELEMENTS[idx], -45474, 247450, -13994);
+        }
+    }
+
+    /** Kept at once: its spawn is told later, when the challenge may be over, and nobody would remove it. */
+    private void spawnSpore(int npcId, int x, int y, int z) {
+        sporeSpawn.add(addSpawn(npcId, x, y, z, 49152, false, 0, false));
     }
 
     private void startRoom(int managerId) {
