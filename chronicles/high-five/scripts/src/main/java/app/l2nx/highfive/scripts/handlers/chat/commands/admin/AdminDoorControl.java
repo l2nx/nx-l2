@@ -32,9 +32,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -81,25 +84,9 @@ public class AdminDoorControl implements IAdminCommandHandler {
                     }
                 }
             } else if (command.equals("admin_closeall")) {
-                for (Door door : DoorData.getInstance().getDoors()) {
-                    Doors.close(door);
-                }
-
-                for (Castle castle : CastleManager.getInstance().getCastles()) {
-                    for (Door door : castle.getDoors()) {
-                        Doors.close(door);
-                    }
-                }
+                Crowd.each(Kind.CROWD, everyDoor(), Doors::close, () -> {});
             } else if (command.equals("admin_openall")) {
-                for (Door door : DoorData.getInstance().getDoors()) {
-                    Doors.open(door);
-                }
-
-                for (Castle castle : CastleManager.getInstance().getCastles()) {
-                    for (Door door : castle.getDoors()) {
-                        Doors.open(door);
-                    }
-                }
+                Crowd.each(Kind.CROWD, everyDoor(), Doors::open, () -> {});
             } else if (command.equals("admin_open")) {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isDoor()) {
@@ -263,6 +250,14 @@ public class AdminDoorControl implements IAdminCommandHandler {
         }
 
         return true;
+    }
+
+    private static List<Door> everyDoor() {
+        final List<Door> doors = new ArrayList<>(DoorData.getInstance().getDoors());
+        for (Castle castle : CastleManager.getInstance().getCastles()) {
+            doors.addAll(castle.getDoors());
+        }
+        return doors;
     }
 
     @Override

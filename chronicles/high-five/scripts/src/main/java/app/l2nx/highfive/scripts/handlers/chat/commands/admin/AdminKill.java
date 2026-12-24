@@ -32,10 +32,12 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Consumer;
 
 /**
  * This class handles following admin commands: - kill = kills target Creature - kill_monster = kills target non-player - kill <radius> = If radius is specified, then ALL players only in that radius will be killed. - kill_monster <radius> = If radius is specified, then ALL non-players only in that
@@ -61,7 +63,6 @@ public class AdminKill implements IAdminCommandHandler {
                             final int radius = Integer.parseInt(st.nextToken());
                             killAround(activeChar, plyr, radius);
 
-                            activeChar.sendSysMessage("Killed all characters within a " + radius + " unit radius.");
                             return true;
                         } catch (NumberFormatException e) {
                             activeChar.sendSysMessage("Invalid radius.");
@@ -76,7 +77,6 @@ public class AdminKill implements IAdminCommandHandler {
                         final int radius = Integer.parseInt(firstParam);
                         killAround(activeChar, activeChar, radius);
 
-                        activeChar.sendSysMessage("Killed all characters within a " + radius + " unit radius.");
                         return true;
                     } catch (NumberFormatException e) {
                         activeChar.sendSysMessage("Usage: //kill <player_name | radius>");
@@ -109,19 +109,28 @@ public class AdminKill implements IAdminCommandHandler {
     }
 
     private void killAround(Player activeChar, Creature centre, int radius) {
-        final List<String> players = new ArrayList<>();
-        try {
-            World.forEachVisibleObjectInRange(centre, Creature.class, radius, near -> {
-                if (near != activeChar) {
-                    if (near.isPlayer()) {
-                        players.add(near.getName());
+        final Consumer<String> audit = ValueDeed.answerLater();
+        final List<String> dead = new ArrayList<>();
+        Crowd.<Creature>each(
+                Kind.CROWD,
+                World.getVisibleObjectsInRange(centre, Creature.class, radius),
+                near -> {
+                    if ((near == activeChar) || near.isDead()) {
+                        return;
                     }
                     kill(activeChar, near);
-                }
-            });
-        } finally {
-            ValueDeed.add("players killed: " + players + "; what monsters give is given later, by the rules of a kill");
-        }
+                    if (near.isDead() && (near.controller() != null)) {
+                        dead.add(
+                                near.isPlayer()
+                                        ? near.getName()
+                                        : "the pet of " + near.controller().getName());
+                    }
+                },
+                () -> {
+                    activeChar.sendSysMessage("Killed all characters within a " + radius + " unit radius.");
+                    audit.accept("killed of the players and their pets: " + dead
+                            + "; what monsters give is given later, by the rules of a kill");
+                });
     }
 
     private void kill(Player activeChar, Creature target) {
