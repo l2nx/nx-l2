@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.util.LocationUtil;
@@ -177,7 +178,7 @@ public final class SoldiersMountedTroop extends InstanceScript {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -185,7 +186,7 @@ public final class SoldiersMountedTroop extends InstanceScript {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -196,7 +197,7 @@ public final class SoldiersMountedTroop extends InstanceScript {
 
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
