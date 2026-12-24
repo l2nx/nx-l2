@@ -5,6 +5,8 @@
 package app.l2nx.highfive.combat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -25,6 +27,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
@@ -34,10 +38,13 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,7 +52,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -54,6 +63,7 @@ import org.mockito.MockedStatic;
 class AttacksTest {
     private final Player attacker = WorldTestObjects.player(1);
     private final Player enemy = WorldTestObjects.player(2);
+    private boolean inSight = true;
 
     @BeforeEach
     void bothStandSideBySide() {
@@ -179,11 +189,104 @@ class AttacksTest {
                 .isEqualTo(strikes);
     }
 
+    static Stream<Arguments> refusals() {
+        return Stream.of(
+                refusal(
+                        "the attacker may not attack now",
+                        test -> when(test.attacker.isAttackDisabled()).thenReturn(true)),
+                refusal(
+                        "the target cannot be chosen",
+                        test -> when(test.enemy.isTargetable()).thenReturn(false)),
+                refusal(
+                        "the target is not near",
+                        test -> when(test.attacker.isInSurroundingRegion(test.enemy))
+                                .thenReturn(false)),
+                refusal("the target is dead", test -> when(test.enemy.isDead()).thenReturn(true)),
+                refusal("the target is behind a wall", test -> test.inSight = false),
+                refusal(
+                        "the attacker watches a fight from outside",
+                        test -> when(test.attacker.inObserverMode()).thenReturn(true)),
+                refusal("the attacker holds a fishing rod", test -> {
+                    final Weapon rod = mock(Weapon.class);
+                    when(rod.getItemType()).thenReturn(WeaponType.FISHINGROD);
+                    when(test.attacker.getActiveWeaponItem()).thenReturn(rod);
+                }),
+                refusal("the shape of the attacker cannot fight", test -> {
+                    when(test.attacker.isTransformed()).thenReturn(true);
+                    when(test.attacker.getTransformation()).thenReturn(mock(Transform.class));
+                }));
+    }
+
+    private static Arguments refusal(String name, Consumer<AttacksTest> given) {
+        return arguments(named(name, given));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refusals")
+    void start_shouldNotStrike(Consumer<AttacksTest> given) {
+        given.accept(this);
+
+        attack(enemy);
+
+        assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
+                .isFalse();
+        verify(attacker, never()).updatePvPStatus(any());
+    }
+
+    /** The bow of the client is drawn as long as the server takes to reload it. */
+    @Test
+    void start_shouldTakeTheMpOfOneShot_andReloadBeforeTheNext() {
+        final PlayerStatus status = takeABow();
+        when(attacker.checkAndEquipArrows()).thenReturn(true);
+
+        attack(enemy);
+        verify(status).reduceMp(5);
+
+        WorldLoopExtension.passAfter(Duration.ofMillis(2_400));
+        attack(enemy);
+        verify(status).reduceMp(5);
+
+        WorldLoopExtension.passAfter(Duration.ofMillis(100));
+        attack(enemy);
+        verify(status, times(2)).reduceMp(5);
+    }
+
+    @Test
+    void start_shouldStop_whenTheArcherHasNoArrows() {
+        final PlayerStatus status = takeABow();
+
+        attack(enemy);
+
+        assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
+                .isFalse();
+        verify(status, never()).reduceMp(anyDouble());
+        verify(attacker.getAI()).setIntentionIdle();
+        verify(attacker).tell(MessageKey.YOU_HAVE_RUN_OUT_OF_ARROWS);
+    }
+
+    /** A second for the shot and a second and a half to reload. */
+    private PlayerStatus takeABow() {
+        final Weapon bow = mock(Weapon.class);
+        when(bow.isAttackWeapon()).thenReturn(true);
+        when(bow.isRange()).thenReturn(true);
+        when(bow.isBow()).thenReturn(true);
+        when(bow.getReuseDelay()).thenReturn(1_500);
+        final PlayerStatus status = mock(PlayerStatus.class);
+        when(attacker.getStatus()).thenReturn(status);
+        when(attacker.getStat().getPAtkSpd()).thenReturn(333.0);
+        when(attacker.getActiveWeaponItem()).thenReturn(bow);
+        when(attacker.getAttackType()).thenReturn(WeaponType.BOW);
+        when(attacker.getCurrentMp()).thenReturn(100.0);
+        when(attacker.calcStat(eq(Stat.BOW_MP_CONSUME_RATE), anyDouble(), any(), any()))
+                .thenReturn(5.0);
+        return status;
+    }
+
     private void attack(Creature target) {
         try (MockedStatic<Geo> geo = mockStatic(Geo.class);
                 MockedStatic<Formulas> formulas = mockStatic(Formulas.class);
                 MockedStatic<AttackStanceTaskManager> stances = mockStatic(AttackStanceTaskManager.class)) {
-            geo.when(() -> Geo.canSee(attacker, target)).thenReturn(true);
+            geo.when(() -> Geo.canSee(attacker, target)).thenReturn(inSight);
             stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
             WorldLoopExtension.runInPass(() -> Attacks.start(attacker, target));
         }
