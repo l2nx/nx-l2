@@ -695,12 +695,13 @@ class CharacterPartsTest {
     class OfflinePlaySettings {
         @Test
         void changes_shouldDeleteTheSavedRowWithoutTarget_whenMemoryDroppedIt() {
-            final CharacterOfflinePlaySetting skill = setting(OfflinePlayEntryType.AUTO_SKILL, 1177);
+            final CharacterOfflinePlaySetting soulshot = setting(OfflinePlayEntryType.ACTIVE_SOULSHOT, 1835);
             final CharacterOfflinePlaySetting potions = setting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null);
-            when(player.offlinePlaySettingRows()).thenReturn(List.of(skill));
+            when(player.offlinePlaySettingRows()).thenReturn(List.of(soulshot));
 
             final RowChanges<?, ?> actual = changes(
-                    stored().offlinePlaySettings(List.of(skill, potions)).build(), "character_offline_play_settings");
+                    stored().offlinePlaySettings(List.of(soulshot, potions)).build(),
+                    "character_offline_play_settings");
 
             assertThat(actual.inserts()).isEmpty();
             assertThat(actual.updates()).isEmpty();
