@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.custom.events.Race;
 
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -51,6 +52,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class Race extends Event {
+    private static final String EVENT_NAME = "Race";
+
     // Event NPCs list
     private final Set<Npc> npcs = new LinkedHashSet<>();
 
@@ -159,9 +162,9 @@ public class Race extends Event {
         npc = recordSpawn(START_NPC, 18429, 145861, -3090, 35000, false, 0);
 
         // Announce event start
-        World.broadcastToAllOnlinePlayers("* Race Event started! *");
-        World.broadcastToAllOnlinePlayers("Visit Event Manager in Dion village and signup, you have " + REGISTER_TIME
-                + " min before Race Start...");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RACE_REGISTRATION)
+                .number(REGISTER_TIME)
+                .build());
 
         // Schedule Event end
         eventTask = WorldPartition.loop().schedule(this::StartRace, REGISTER_TIME * 60 * 1000, TimeUnit.MILLISECONDS);
@@ -171,7 +174,9 @@ public class Race extends Event {
     protected void StartRace() {
         // Abort race if no players signup.
         if (players.isEmpty()) {
-            World.broadcastToAllOnlinePlayers("Race aborted, nobody signup.");
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_LACKS_PARTICIPANTS)
+                    .text(EVENT_NAME)
+                    .build());
             eventStop();
             return;
         }
@@ -180,7 +185,7 @@ public class Race extends Event {
         raceStarted = true;
 
         // Announce
-        World.broadcastToAllOnlinePlayers("Race started!");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RACE_STARTED));
 
         // Get random Finish
         final int location = getRandom(0, locations.length - 1);
@@ -193,15 +198,13 @@ public class Race extends Event {
         for (Player player : List.copyOf(players)) {
             if (player.isOnline()) {
                 if (player.isInsideRadius2D(npc, 500)) {
-                    sendMessage(
-                            player,
-                            "Race started! Go find Finish NPC as fast as you can... He is located near "
-                                    + locations[location]);
+                    player.tell(toRacer(ScriptText.RACE_FIND_FINISH)
+                            .text(locations[location])
+                            .build());
                     transformPlayer(player);
                     Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
                 } else {
-                    sendMessage(
-                            player, "I told you stay near me right? Distance was too high, you are excluded from race");
+                    player.tell(toRacer(ScriptText.RACE_TOO_FAR).build());
                     players.remove(player);
                 }
             }
@@ -247,7 +250,9 @@ public class Race extends Event {
         npcs.clear();
 
         // Announce event end
-        World.broadcastToAllOnlinePlayers("* Race Event finished *");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_OVER)
+                .text(EVENT_NAME)
+                .build());
         return true;
     }
 
@@ -361,8 +366,8 @@ public class Race extends Event {
         SkillData.getInstance().getSkill(skill, 1).applyEffects(player, player);
     }
 
-    private void sendMessage(Player player, String text) {
-        npc.sayTo(player, ChatType.BATTLEFIELD, new NpcLine.Text(text));
+    private ServerLineShown.ServerLineShownBuilder toRacer(TextKey key) {
+        return ServerLineShown.saying(ChatType.BATTLEFIELD, npc.getName(), key);
     }
 
     private void showMenu(Player player) {
@@ -373,14 +378,16 @@ public class Race extends Event {
     }
 
     protected void timeUp() {
-        World.broadcastToAllOnlinePlayers("Time up, nobody wins!");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RACE_NOBODY_WINS));
         eventStop();
     }
 
     private void winRace(Player player) {
         final int[] reward = rewards[getRandom(rewards.length - 1)];
         Items.grant(ItemProcessType.REWARD, player, reward[0], reward[1], npc);
-        World.broadcastToAllOnlinePlayers(player.getName() + " is a winner!");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RACE_WINNER)
+                .player(player.getName())
+                .build());
         eventStop();
     }
 

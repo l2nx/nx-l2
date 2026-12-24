@@ -20,7 +20,8 @@ public record ScreenTextShown(
         @Singular List<MessageParam> params,
         Duration duration,
         ScreenLineShown.Position position,
-        boolean fade)
+        boolean fade,
+        boolean effect)
         implements ViewEvent {
     public ScreenTextShown {
         params = List.copyOf(params);
@@ -38,7 +39,8 @@ public record ScreenTextShown(
     /** The line it is once it has words. */
     public ScreenLineShown line(String text) {
         final ScreenLineShown line = ScreenLineShown.of(text, duration).at(position);
-        return fade ? line.fading() : line;
+        final ScreenLineShown faded = fade ? line.fading() : line;
+        return effect ? faded.withEffect() : faded;
     }
 
     public static class ScreenTextShownBuilder implements ParamSteps<ScreenTextShownBuilder> {}

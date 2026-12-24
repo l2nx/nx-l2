@@ -32,6 +32,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
@@ -69,6 +70,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
@@ -92,6 +94,8 @@ import java.util.Set;
  * @author Mobius
  */
 public class TvT extends Event {
+    private static final String EVENT_NAME = "TvT";
+
     enum EventState {
         INACTIVE,
         PARTICIPATING,
@@ -280,7 +284,9 @@ public class TvT extends Event {
 
                 // Check if there are enough players to start the event.
                 if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) {
-                    World.broadcastToAllOnlinePlayers("TvT Event: Event was canceled, not enough participants.");
+                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_LACKS_PARTICIPANTS)
+                            .text(EVENT_NAME)
+                            .build());
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
                         participant.setRegisteredOnEvent(false);
@@ -430,7 +436,8 @@ public class TvT extends Event {
                 }
 
                 // Send message.
-                broadcastScreenMessageWithEffect("The fight has began!", 5);
+                PVP_WORLD.tell(
+                        onScreen(ScriptText.EVENT_FIGHT_BEGINS, 5).effect(true).build());
 
                 // Schedule finish.
                 startQuestTimer("10", (FIGHT_TIME * 60000) - 10000, null, null);
@@ -476,8 +483,13 @@ public class TvT extends Event {
                     Set<Player> teamWinner = (BLUE_TEAM.isEmpty() && !RED_TEAM.isEmpty() ? RED_TEAM : BLUE_TEAM);
 
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect(
-                            "Team " + (teamWinner == BLUE_TEAM ? "Blue" : "Red") + " won the event by forfeit!", 7);
+                    PVP_WORLD.tell(onScreen(
+                                    teamWinner == BLUE_TEAM
+                                            ? ScriptText.EVENT_BLUE_WINS_BY_FORFEIT
+                                            : ScriptText.EVENT_RED_WINS_BY_FORFEIT,
+                                    7)
+                            .effect(true)
+                            .build());
                     for (Player participant : teamWinner) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -492,7 +504,8 @@ public class TvT extends Event {
                 // Team Blue wins.
                 else if ((BLUE_SCORE > RED_SCORE) && (!TEAM_FORFEIT)) {
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect("Team Blue won the event!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_BLUE_WINS, 7).effect(true).build());
                     for (Player participant : BLUE_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -507,7 +520,8 @@ public class TvT extends Event {
                 // Team Red wins.
                 else if ((RED_SCORE > BLUE_SCORE) && (!TEAM_FORFEIT)) {
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect("Team Red won the event!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_RED_WINS, 7).effect(true).build());
                     for (Player participant : RED_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -521,7 +535,8 @@ public class TvT extends Event {
                 }
                 // Tie.
                 else {
-                    broadcastScreenMessageWithEffect("The event ended with a tie!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_TIE, 7).effect(true).build());
                     for (Player participant : PLAYER_LIST) {
                         participant.broadcastSocialAction(13);
                     }
@@ -632,7 +647,7 @@ public class TvT extends Event {
                 && (player != null)
                 && (player.getInstanceId() == PVP_WORLD.getInstanceId())) {
             if (event.contains("Warning")) {
-                sendScreenMessage(player, "You have been marked as inactive!", 10);
+                player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
             } else {
                 player.setTeam(Team.NONE);
                 PVP_WORLD.ejectPlayer(player);
@@ -650,8 +665,10 @@ public class TvT extends Event {
                             (RED_TEAM.isEmpty() && !BLUE_TEAM.isEmpty())) {
                         manageForfeit();
                     } else {
-                        broadcastScreenMessageWithEffect(
-                                "Player " + player.getName() + " was kicked for been inactive!", 7);
+                        PVP_WORLD.tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
+                                .player(player.getName())
+                                .effect(true)
+                                .build());
                     }
                 }
 
@@ -662,7 +679,10 @@ public class TvT extends Event {
 
         if (event.startsWith("RegistrationWarn:")) {
             final int minutesLeft = Integer.parseInt(event.split(":")[1]);
-            World.broadcastToAllOnlinePlayers("TvT Event: Registration opened for " + minutesLeft + " minutes.");
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                    .text(EVENT_NAME)
+                    .number(minutesLeft)
+                    .build());
         }
 
         return htmltext;
@@ -699,12 +719,14 @@ public class TvT extends Event {
                 // Kick enemy players.
                 if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
                     creature.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
-                    sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 10);
+                    player.tell(
+                            onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 10).build());
                 }
 
                 if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
                     creature.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
-                    sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 10);
+                    player.tell(
+                            onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 10).build());
                 }
 
                 // Start inactivity check.
@@ -816,18 +838,12 @@ public class TvT extends Event {
         return true;
     }
 
-    private void sendScreenMessage(Player player, String message, int duration) {
-        player.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
+    private static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
+        return ScreenTextShown.builder(key, Duration.ofSeconds(seconds)).fade(true);
     }
 
     private void broadcastScreenMessage(String message, int duration) {
         PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
-    }
-
-    private void broadcastScreenMessageWithEffect(String message, int duration) {
-        PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration))
-                .fading()
-                .withEffect());
     }
 
     private void broadcastScoreMessage() {
@@ -892,7 +908,7 @@ public class TvT extends Event {
         cancelQuestTimer("1", null, null);
         cancelQuestTimer("EndFight", null, null);
         startQuestTimer("EndFight", 10000, null, null);
-        broadcastScreenMessageWithEffect("Enemy team forfeit!", 7);
+        PVP_WORLD.tell(onScreen(ScriptText.EVENT_ENEMY_GIVES_UP, 7).effect(true).build());
     }
 
     @RegisterEvent(EventType.ON_PLAYER_LOGOUT)
@@ -974,8 +990,13 @@ public class TvT extends Event {
         startQuestTimer("TeleportToArena", REGISTRATION_TIME * 60000, null, null);
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers("TvT Event: Registration opened for " + REGISTRATION_TIME + " minutes.");
-        World.broadcastToAllOnlinePlayers("TvT Event: You can register at Giran TvT Event Manager.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                .text(EVENT_NAME)
+                .number(REGISTRATION_TIME)
+                .build());
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTER_IN_GIRAN)
+                .text(EVENT_NAME)
+                .build());
 
         // @formatter:off
         final int[] warnings = {10, 5, 4, 3, 2, 1};
@@ -1029,7 +1050,9 @@ public class TvT extends Event {
         }
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers("TvT Event: Event was canceled.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_CANCELED)
+                .text(EVENT_NAME)
+                .build());
 
         // Set state PARTICIPATING
         setState(EventState.INACTIVE);

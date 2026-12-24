@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Rabbits;
 
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -41,6 +43,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class Rabbits extends Event {
+    private static final String EVENT_NAME = "Rabbits";
+
     // NPCs
     private static final int NPC_MANAGER = 900101;
     private static final int CHEST = 900102;
@@ -134,10 +138,9 @@ public class Rabbits extends Event {
         }
 
         // Announce event start
-        World.broadcastToAllOnlinePlayers("Rabbits Event: Chests spawned!");
-        World.broadcastToAllOnlinePlayers("Rabbits Event: Go to Fantasy Isle and grab some rewards!");
-        World.broadcastToAllOnlinePlayers("Rabbits Event: You have " + EVENT_TIME + " minutes!");
-        World.broadcastToAllOnlinePlayers("Rabbits Event: After that time all chests will disappear...");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.RABBITS_CHESTS)
+                .number(EVENT_TIME)
+                .build());
 
         // Schedule event end
         startQuestTimer("END_RABBITS_EVENT", EVENT_TIME * 60000, null, eventMaker);
@@ -173,7 +176,9 @@ public class Rabbits extends Event {
         players.clear();
 
         // Announce event end
-        World.broadcastToAllOnlinePlayers("Rabbits Event: Event has finished.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_OVER)
+                .text(EVENT_NAME)
+                .build());
         return true;
     }
 
@@ -195,7 +200,9 @@ public class Rabbits extends Event {
                 break;
             }
             case "END_RABBITS_EVENT": {
-                World.broadcastToAllOnlinePlayers("Rabbits Event: Time up!");
+                World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_TIME_UP)
+                        .text(EVENT_NAME)
+                        .build());
                 eventStop();
                 break;
             }
@@ -218,7 +225,7 @@ public class Rabbits extends Event {
                 npcs.remove(npc);
 
                 if (npcs.isEmpty()) {
-                    World.broadcastToAllOnlinePlayers("Rabbits Event: No more chests...");
+                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RABBITS_NO_CHESTS));
                     eventStop();
                 }
             }

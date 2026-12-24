@@ -34,6 +34,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
@@ -73,6 +74,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
@@ -102,6 +104,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class CtF extends Event {
+    private static final String EVENT_NAME = "CtF";
+
     enum EventState {
         INACTIVE,
         PARTICIPATING,
@@ -318,7 +322,9 @@ public class CtF extends Event {
 
                 // Check if there are enough players to start the event.
                 if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) {
-                    World.broadcastToAllOnlinePlayers("CtF Event: Event was canceled, not enough participants.");
+                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_LACKS_PARTICIPANTS)
+                            .text(EVENT_NAME)
+                            .build());
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
                         participant.setRegisteredOnEvent(false);
@@ -486,7 +492,7 @@ public class CtF extends Event {
                 }
 
                 // Send message.
-                broadcastScreenMessageWithEffect("Capture The Flag Event Started - Go to flags!", 5);
+                PVP_WORLD.tell(onScreen(ScriptText.CTF_STARTED, 5).effect(true).build());
 
                 // Schedule finish.
                 startQuestTimer("10", (FIGHT_TIME * 60000) - 10000, null, null);
@@ -553,8 +559,13 @@ public class CtF extends Event {
                     Set<Player> teamWinner = (BLUE_TEAM.isEmpty() && !RED_TEAM.isEmpty() ? RED_TEAM : BLUE_TEAM);
 
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect(
-                            "Team " + (teamWinner == BLUE_TEAM ? "Blue" : "Red") + " won the event by forfeit!", 7);
+                    PVP_WORLD.tell(onScreen(
+                                    teamWinner == BLUE_TEAM
+                                            ? ScriptText.EVENT_BLUE_WINS_BY_FORFEIT
+                                            : ScriptText.EVENT_RED_WINS_BY_FORFEIT,
+                                    7)
+                            .effect(true)
+                            .build());
                     for (Player participant : teamWinner) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -569,7 +580,8 @@ public class CtF extends Event {
                 // Team Blue wins.
                 else if ((BLUE_SCORE > RED_SCORE) && (!TEAM_FORFEIT)) {
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect("Team Blue won the event!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_BLUE_WINS, 7).effect(true).build());
                     for (Player participant : BLUE_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -584,7 +596,8 @@ public class CtF extends Event {
                 // Team Red wins.
                 else if ((RED_SCORE > BLUE_SCORE) && (!TEAM_FORFEIT)) {
                     final Skill skill = CommonSkill.FIREWORK.getSkill();
-                    broadcastScreenMessageWithEffect("Team Red won the event!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_RED_WINS, 7).effect(true).build());
                     for (Player participant : RED_TEAM) {
                         if ((participant != null) && (participant.getInstanceId() == PVP_WORLD.getInstanceId())) {
                             Replication.emit(
@@ -598,7 +611,8 @@ public class CtF extends Event {
                 }
                 // Tie.
                 else {
-                    broadcastScreenMessageWithEffect("The event ended with a tie!", 7);
+                    PVP_WORLD.tell(
+                            onScreen(ScriptText.EVENT_TIE, 7).effect(true).build());
                     for (Player participant : PLAYER_LIST) {
                         participant.broadcastSocialAction(13);
                     }
@@ -711,7 +725,7 @@ public class CtF extends Event {
                 && (player != null)
                 && (player.getInstanceId() == PVP_WORLD.getInstanceId())) {
             if (event.contains("Warning")) {
-                sendScreenMessage(player, "You have been marked as inactive!", 10);
+                player.tell(onScreen(ScriptText.EVENT_YOU_ARE_INACTIVE, 10).build());
             } else {
                 // Before it leaves its team, which tells whose flag it carries.
                 returnTheFlagOf(player);
@@ -731,8 +745,10 @@ public class CtF extends Event {
                             (RED_TEAM.isEmpty() && !BLUE_TEAM.isEmpty())) {
                         manageForfeit();
                     } else {
-                        broadcastScreenMessageWithEffect(
-                                "Player " + player.getName() + " was kicked for been inactive!", 7);
+                        PVP_WORLD.tell(onScreen(ScriptText.EVENT_INACTIVE_PLAYER_OUT, 7)
+                                .player(player.getName())
+                                .effect(true)
+                                .build());
                     }
                 }
 
@@ -743,7 +759,10 @@ public class CtF extends Event {
 
         if (event.startsWith("RegistrationWarn:")) {
             int minutesLeft = Integer.parseInt(event.split(":")[1]);
-            World.broadcastToAllOnlinePlayers("CtF Event: Registration opened for " + minutesLeft + " minutes.");
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                    .text(EVENT_NAME)
+                    .number(minutesLeft)
+                    .build());
         }
 
         return htmltext;
@@ -878,13 +897,13 @@ public class CtF extends Event {
                 if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
                     creature.teleToLocation(
                             zone(RED_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
-                    sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 7);
+                    player.tell(onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 7).build());
                 }
 
                 if ((RED_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.BLUE)) {
                     creature.teleToLocation(
                             zone(BLUE_TEAM_SPAWN).getZone().getRandomPoint(), PVP_WORLD.getInstanceId(), 50);
-                    sendScreenMessage(player, "Entering the enemy headquarters is prohibited!", 7);
+                    player.tell(onScreen(ScriptText.EVENT_ENEMY_HEADQUARTERS, 7).build());
                 }
 
                 // Start inactivity check.
@@ -907,18 +926,14 @@ public class CtF extends Event {
                     for (Player activeChar : getParticipantEnemyTeam(player)) {
                         WorldPartition.loop()
                                 .schedule(
-                                        () -> sendScreenMessage(
-                                                activeChar,
-                                                activeChar.getName() + " The enemy has entered your zone with the flag",
-                                                4),
+                                        () -> activeChar.tell(onScreen(ScriptText.CTF_ENEMY_BRINGS_FLAG, 4)
+                                                .build()),
                                         1000,
                                         TimeUnit.MILLISECONDS);
                         WorldPartition.loop()
                                 .schedule(
-                                        () -> sendScreenMessage(
-                                                activeChar,
-                                                activeChar.getName() + " Your flag returned to your base!",
-                                                3),
+                                        () -> activeChar.tell(onScreen(ScriptText.CTF_FLAG_BACK, 3)
+                                                .build()),
                                         4000,
                                         TimeUnit.MILLISECONDS);
                     }
@@ -1153,18 +1168,12 @@ public class CtF extends Event {
         }
     }
 
-    private void sendScreenMessage(Player player, String message, int duration) {
-        player.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
+    private static ScreenTextShown.ScreenTextShownBuilder onScreen(TextKey key, int seconds) {
+        return ScreenTextShown.builder(key, Duration.ofSeconds(seconds)).fade(true);
     }
 
     private void broadcastScreenMessage(String message, int duration) {
         PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration)).fading());
-    }
-
-    private void broadcastScreenMessageWithEffect(String message, int duration) {
-        PVP_WORLD.tell(ScreenLineShown.of(message, Duration.ofSeconds(duration))
-                .fading()
-                .withEffect());
     }
 
     private static void broadcastScoreMessage() {
@@ -1239,7 +1248,7 @@ public class CtF extends Event {
         cancelQuestTimer("1", null, null);
         cancelQuestTimer("EndFight", null, null);
         startQuestTimer("EndFight", 10000, null, null);
-        broadcastScreenMessageWithEffect("Enemy team forfeit!", 7);
+        PVP_WORLD.tell(onScreen(ScriptText.EVENT_ENEMY_GIVES_UP, 7).effect(true).build());
     }
 
     @RegisterEvent(EventType.ON_PLAYER_LOGOUT)
@@ -1248,7 +1257,9 @@ public class CtF extends Event {
 
         // Before it leaves its team, which tells whose flag it carries.
         if (returnTheFlagOf(player)) {
-            broadcastScreenMessage(player.getName() + " has logout, Flag returned to base", 7);
+            PVP_WORLD.tell(onScreen(ScriptText.CTF_CARRIER_LEFT, 7)
+                    .player(player.getName())
+                    .build());
         }
         PLAYER_LIST.remove(player);
         PLAYER_SCORES.remove(player);
@@ -1295,8 +1306,10 @@ public class CtF extends Event {
             if (playerIsCarrier(killedPlayer)) {
                 removeFlagCarrier(killedPlayer);
                 enemyTeamFlag(killedPlayer);
-                broadcastScreenMessage(
-                        killer.getName() + " has killed " + killedPlayer.getName() + " Flag returned to base!", 7);
+                PVP_WORLD.tell(onScreen(ScriptText.CTF_CARRIER_KILLED, 7)
+                        .player(killer.getName())
+                        .player(killedPlayer.getName())
+                        .build());
             }
 
             // Auto release after 10 seconds.
@@ -1334,8 +1347,13 @@ public class CtF extends Event {
         startQuestTimer("TeleportToArena", REGISTRATION_TIME * 60000, null, null);
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers("CtF Event: Registration opened for " + REGISTRATION_TIME + " minutes.");
-        World.broadcastToAllOnlinePlayers("CtF Event: You can register at Giran CtF Event Manager.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTRATION_OPEN)
+                .text(EVENT_NAME)
+                .number(REGISTRATION_TIME)
+                .build());
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTER_IN_GIRAN)
+                .text(EVENT_NAME)
+                .build());
 
         // @formatter:off
         final int[] warnings = {10, 5, 4, 3, 2, 1};
@@ -1410,7 +1428,9 @@ public class CtF extends Event {
         }
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers("CtF Event: Event was canceled.");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_CANCELED)
+                .text(EVENT_NAME)
+                .build());
 
         // Set state PARTICIPATING
         setState(EventState.INACTIVE);
