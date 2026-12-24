@@ -1114,7 +1114,18 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require(
                             "so are the chests", () -> !inside(REWARD_CHEST).isEmpty());
 
-                    fight.play(Duration.ofMinutes(50));
+                    for (int minute = 0; minute <= 50; minute++) {
+                        final int now = minute;
+                        if (minute % 5 == 0 || minute > 40) {
+                            fight.act(() -> PARTY.forEach(name -> {
+                                final Player m = fight.creature(name);
+                                System.out.println("MEASURE " + now + " min " + (ClockBridge.wallMillis() / 60_000 % 60) + " " + name + " " + m.getLocation() + " in "
+                                        + sepulcher().isCharacterInZone(m) + " inside " + sepulcher().isInsideZone(m) + " tele " + m.isTeleporting() + " spawned " + m.isSpawned() + " online " + m.isOnline() + " dead " + m.isDead() + " invul " + m.isInvul()
+                                        + " party " + (m.getParty() == null ? 0 : m.getParty().getMemberCount()));
+                            }));
+                        }
+                        fight.play(Duration.ofMinutes(1));
+                    }
                     fight.require(
                             "the time is over for everybody", () -> !sepulcher().hasPlayersInside());
                     fight.act(() -> gather(fight));
