@@ -142,7 +142,8 @@ class TownClient extends GameClient {
     }
 
     private double distanceTo(SeenNpc npc) {
-        return Math.hypot(npc.at().x() - position().x(), npc.at().y() - position().y());
+        return Math.hypot(
+                npc.at().x() - position().x(), npc.at().y() - position().y());
     }
 
     enum Window {
