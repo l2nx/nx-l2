@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.instance.Fence;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
-import java.awt.geom.Rectangle2D;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +44,6 @@ import org.w3c.dom.Node;
 public class FenceData implements IXmlReader {
 
     private static final int MAX_Z_DIFF = 100;
-    private static final double LINE = 0.01;
 
     private final Map<Integer, Fence> fences = new HashMap<>();
 
@@ -126,29 +124,98 @@ public class FenceData implements IXmlReader {
     public boolean checkIfFenceBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {
         WorldPartition.assertOwner();
         final WorldRegion region = World.findRegion(x, y, z);
-        return (region != null) && region.anyFence(fence -> blocks(fence, x, y, z, tx, ty, instanceId));
+        return (region != null) && region.anyFence(fence -> blocks(fence, x, y, z, tx, ty, tz, instanceId));
     }
 
-    private static boolean blocks(Fence fence, int x, int y, int z, int tx, int ty, int instanceId) {
-        if (!fence.getState().isGeodataEnabled()
-                || (fence.getInstanceId() != instanceId)
-                || (Math.abs(z - fence.getZ()) >= MAX_Z_DIFF)) {
+    private boolean blocks(Fence fence, int x, int y, int z, int tx, int ty, int tz, int instanceId) {
+        if (!fence.getState().isGeodataEnabled()) {
             return false;
         }
 
-        final Rectangle2D inside = insideOf(fence);
-        return inside.intersectsLine(x, y, tx, ty) && !(inside.contains(x, y) && inside.contains(tx, ty));
+        if (fence.getInstanceId() != instanceId) {
+            return false;
+        }
+
+        final int xMin = fence.getXMin();
+        if ((x < xMin) && (tx < xMin)) {
+            return false;
+        }
+
+        final int xMax = fence.getXMax();
+        if ((x > xMax) && (tx > xMax)) {
+            return false;
+        }
+
+        final int yMin = fence.getYMin();
+        if ((y < yMin) && (ty < yMin)) {
+            return false;
+        }
+
+        final int yMax = fence.getYMax();
+        if ((y > yMax) && (ty > yMax)) {
+            return false;
+        }
+
+        if ((x > xMin)
+                && (tx > xMin)
+                && (x < xMax)
+                && (tx < xMax)
+                && (y > yMin)
+                && (ty > yMin)
+                && (y < yMax)
+                && (ty < yMax)) {
+            return false;
+        }
+
+        return (crossLinePart(xMin, yMin, xMax, yMin, x, y, tx, ty, xMin, yMin, xMax, yMax)
+                        || crossLinePart(xMax, yMin, xMax, yMax, x, y, tx, ty, xMin, yMin, xMax, yMax)
+                        || crossLinePart(xMax, yMax, xMin, yMax, x, y, tx, ty, xMin, yMin, xMax, yMax)
+                        || crossLinePart(xMin, yMax, xMin, yMin, x, y, tx, ty, xMin, yMin, xMax, yMax))
+                && (z > (fence.getZ() - MAX_Z_DIFF))
+                && (z < (fence.getZ() + MAX_Z_DIFF));
     }
 
-    /** Without the sides, so that whoever stands at one may walk along it and away. A fence may be a mere line. */
-    private static Rectangle2D insideOf(Fence fence) {
-        final double width = Math.max(fence.getXMax() - fence.getXMin() - 1, LINE);
-        final double length = Math.max(fence.getYMax() - fence.getYMin() - 1, LINE);
-        return new Rectangle2D.Double(
-                (fence.getXMin() + fence.getXMax() - width) / 2,
-                (fence.getYMin() + fence.getYMax() - length) / 2,
-                width,
-                length);
+    private boolean crossLinePart(
+            double x1,
+            double y1,
+            double x2,
+            double y2,
+            double x3,
+            double y3,
+            double x4,
+            double y4,
+            double xMin,
+            double yMin,
+            double xMax,
+            double yMax) {
+        final double[] result = intersection(x1, y1, x2, y2, x3, y3, x4, y4);
+        if (result == null) {
+            return false;
+        }
+
+        final double xCross = result[0];
+        if ((xCross <= xMax) && (xCross >= xMin)) {
+            return true;
+        }
+
+        final double yCross = result[1];
+        if ((yCross <= yMax) && (yCross >= yMin)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private double[] intersection(
+            double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4) {
+        final double d = ((x1 - x2) * (y3 - y4)) - ((y1 - y2) * (x3 - x4));
+        if (d == 0) {
+            return null;
+        }
+
+        final double xi = (((x3 - x4) * ((x1 * y2) - (y1 * x2))) - ((x1 - x2) * ((x3 * y4) - (y3 * x4)))) / d;
+        final double yi = (((y3 - y4) * ((x1 * y2) - (y1 * x2))) - ((y1 - y2) * ((x3 * y4) - (y3 * x4)))) / d;
+        return new double[] {xi, yi};
     }
 
     public static FenceData getInstance() {
