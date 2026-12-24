@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -78,6 +79,27 @@ class TakePremiumItemHandlerTest {
         assertThat(actual).isEqualTo(after);
         verify(player, times(fits ? 1 : 0)).deletePremiumItem(ENTRY);
         verify(player, fits ? never() : times(1)).tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
+    }
+
+    /** The client keeps the window open after the last item, so a second click is no trick. */
+    @Test
+    void handle_shouldOnlySaySo_whenNothingIsLeft() {
+        final Player player = items.player(80, 80, 1_000);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(player.getClient()).thenReturn(client);
+
+        try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
+                MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+            services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+            WorldLoopExtension.runInPass(() ->
+                    new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, player.getObjectId(), 1)));
+
+            punishments.verifyNoInteractions();
+        }
+        verify(player).tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
     }
 
     @Test

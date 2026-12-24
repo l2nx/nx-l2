@@ -47,7 +47,8 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
             return;
         }
         if (!player.hasPremiumItems()) {
-            punish(player, " takes an item from an empty list");
+            // The window stays open after the last one.
+            player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
             return;
         }
         if ((player.getWeightPenalty() >= 3) || !player.isInventoryUnder90(false)) {

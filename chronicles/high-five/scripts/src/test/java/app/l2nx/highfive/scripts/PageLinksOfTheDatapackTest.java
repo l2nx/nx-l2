@@ -7,6 +7,7 @@ package app.l2nx.highfive.scripts;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.html.DialogAction;
+import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
 import app.l2nx.highfive.html.DialogAction.OpenPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
@@ -83,6 +84,14 @@ class PageLinksOfTheDatapackTest {
         assertThat(OFFERS)
                 .filteredOn(offer -> offer.action() instanceof Unparsed)
                 .hasSize(UNPARSED);
+    }
+
+    @Test
+    void theDimensionalMerchant_shouldOfferTheItemsThatWait() {
+        assertThat(OFFERS)
+                .filteredOn(offer -> offer.action() instanceof ListPremiumItems)
+                .extracting(Offer::page)
+                .containsExactly("html/warehouse/32478.htm");
     }
 
     @Test

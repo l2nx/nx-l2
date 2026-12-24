@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
+import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
 import app.l2nx.highfive.html.DialogAction.OpenBoardPage;
 import app.l2nx.highfive.html.DialogAction.OpenMultisell;
@@ -47,6 +48,7 @@ class DialogLinksTest {
                 Arguments.of("npc_7_Buy 382", new OpenShop(382)),
                 Arguments.of("npc_7_multisell 2010", new OpenMultisell(2010, false)),
                 Arguments.of("npc_7_exc_multisell 90002004", new OpenMultisell(90002004, true)),
+                Arguments.of("npc_7_ReceivePremium", new ListPremiumItems()),
                 Arguments.of("npc_7_SkillList", new LearnSkills(null)),
                 Arguments.of("npc_7_SkillList 88", new LearnSkills(PlayerClass.getPlayerClass(88))),
                 Arguments.of("_bbsclan_clanlist;2", new OpenBoardPage("_bbsclan_clanlist;2")),

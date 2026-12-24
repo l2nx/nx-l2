@@ -82,7 +82,6 @@ import app.l2nx.highfive.scripts.handlers.bypass.npc.PlayerHelp;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.QuestList;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rebirth;
-import app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.ReleaseAttribute;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.RentPet;
 import app.l2nx.highfive.scripts.handlers.bypass.npc.Rift;
@@ -419,7 +418,6 @@ public class MasterHandler {
             PlayerHelp.class,
             PrivateWarehouse.class,
             QuestList.class,
-            ReceivePremium.class,
             ReleaseAttribute.class,
             RentPet.class,
             Rift.class,
