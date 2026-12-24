@@ -23,25 +23,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal;
 
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughts;
+import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, The Sacred Book of Seal (197)
  * @author Adry_85
  */
-public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
+@RequiredArgsConstructor
+public final class Q00197_SevenSignsTheSacredBookOfSeal implements Script {
     // NPCs
-    private static final int SHILENS_EVIL_THOUGHTS = 27396;
     private static final int ORVEN = 30857;
     private static final int WOOD = 32593;
     private static final int LEOPARD = 32594;
@@ -54,241 +57,136 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private final CalledNpc evilThoughts = new CalledNpc();
 
-    public Q00197_SevenSignsTheSacredBookOfSeal() {
-        super(197);
-        addStartNpc(WOOD);
-        addTalkId(WOOD, ORVEN, LEOPARD, LAWRENCE, SOPHIA);
-        addKillId(SHILENS_EVIL_THOUGHTS);
-        registerQuestItems(MYSTERIOUS_HAND_WRITTEN_TEXT, SCULPTURE_OF_DOUBT);
+    private static final int ASK_ORVEN = 1;
+    private static final int ASK_LEOPARD = 2;
+    private static final int ASK_LAWRENCE = 3;
+    private static final int HEAR_THE_ANSWER = 4;
+    private static final int GET_THE_TEXT = 5;
+    private static final int BRING_THE_TEXT = 6;
+
+    private static final EvilThoughts EVIL_THOUGHTS = EvilThoughts.builder()
+            .npcId(27396)
+            .place(new Location(152520, -57502, -3408))
+            .step(ASK_LAWRENCE)
+            .sculpture(SCULPTURE_OF_DOUBT)
+            .build();
+
+    private final Quests quests;
+    private final Items items;
+    private final EvilThoughtsFight fight;
+
+    /** Nobody comes past Lawrence without having got the sculpture: who has destroyed it since is not held up for it. */
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 197).items(MYSTERIOUS_HAND_WRITTEN_TEXT, SCULPTURE_OF_DOUBT);
+
+        quest.start(WOOD)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00196_SevenSignsSealOfTheEmperor.class)
+                                        .isCompleted(),
+                        "32593-05.html")
+                .offer("32593-01.htm")
+                .pages("32593-02.htm", "32593-03.htm")
+                .accept("32593-04.html");
+        quest.talk(WOOD)
+                .atStep(ASK_ORVEN, ASK_LEOPARD, ASK_LAWRENCE, HEAR_THE_ANSWER, GET_THE_TEXT)
+                .open("32593-06.html");
+        quest.talk(WOOD).atStep(BRING_THE_TEXT).run(this::askForTheText);
+        quest.link(WOOD, "32593-08.html").atStep(BRING_THE_TEXT).open();
+        quest.link(WOOD, "32593-09.html").atStep(BRING_THE_TEXT).run(this::reward);
+
+        quest.talk(ORVEN).atStep(ASK_ORVEN).open("30857-01.html");
+        quest.link(ORVEN, "30857-02.html", "30857-03.html").atStep(ASK_ORVEN).open();
+        quest.link(ORVEN, "30857-04.html").atStep(ASK_ORVEN).run(click -> {
+            click.progress().advanceTo(ASK_LEOPARD);
+            click.open("30857-04.html");
+        });
+        quest.talk(ORVEN)
+                .atStep(ASK_LEOPARD, ASK_LAWRENCE, HEAR_THE_ANSWER, GET_THE_TEXT, BRING_THE_TEXT)
+                .open("30857-05.html");
+
+        quest.talk(LEOPARD).atStep(ASK_LEOPARD).open("32594-01.html");
+        quest.link(LEOPARD, "32594-02.html").atStep(ASK_LEOPARD).open();
+        quest.link(LEOPARD, "32594-03.html").atStep(ASK_LEOPARD).run(click -> {
+            click.progress().advanceTo(ASK_LAWRENCE);
+            click.open("32594-03.html");
+        });
+        quest.talk(LEOPARD)
+                .atStep(ASK_LAWRENCE, HEAR_THE_ANSWER, GET_THE_TEXT, BRING_THE_TEXT)
+                .open("32594-04.html");
+
+        registerLawrence(quest);
+
+        quest.talk(SOPHIA).atStep(GET_THE_TEXT).open("32596-01.html");
+        quest.link(SOPHIA, "32596-02.html", "32596-03.html")
+                .atStep(GET_THE_TEXT)
+                .open();
+        quest.link(SOPHIA, "32596-04.html").atStep(GET_THE_TEXT).run(click -> {
+            items.give(click.player(), MYSTERIOUS_HAND_WRITTEN_TEXT, 1);
+            click.progress().advanceTo(BRING_THE_TEXT);
+            click.open("32596-04.html");
+        });
+        quest.talk(SOPHIA).atStep(BRING_THE_TEXT).open("32596-05.html");
+        quest.giveAgain(items, SOPHIA, MYSTERIOUS_HAND_WRITTEN_TEXT, BRING_THE_TEXT);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
-            if (!npc.isDead()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
-                npc.deleteMe();
-            }
+    private void registerLawrence(QuestRegistration quest) {
+        quest.talk(LAWRENCE)
+                .atStep(ASK_LAWRENCE)
+                .run(talk -> talk.open(fight.isOnAt(talk.npc()) ? "32595-05.html" : "32595-01.html"));
+        quest.link(LAWRENCE, "32595-02.html", "32595-03.html")
+                .atStep(ASK_LAWRENCE)
+                .open();
+        quest.link(LAWRENCE, "32595-04.html").atStep(ASK_LAWRENCE).run(this::nameTheBook);
+        fight.whenWon(quest, EVIL_THOUGHTS, this::leaveTheSculpture);
 
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32593-02.htm":
-            case "32593-03.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32593-04.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32593-08.html": {
-                if (qs.isCond(6) && hasQuestItems(player, MYSTERIOUS_HAND_WRITTEN_TEXT, SCULPTURE_OF_DOUBT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32593-09.html": {
-                if (qs.isCond(6)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        addExpAndSp(player, 52518015, 5817677);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "level_check.html";
-                    }
-                }
-                break;
-            }
-            case "30857-02.html":
-            case "30857-03.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30857-04.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32594-02.html": {
-                if (qs.isCond(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32594-03.html": {
-                if (qs.isCond(2)) {
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32595-02.html":
-            case "32595-03.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32595-04.html": {
-                if (evilThoughts.isThere()) {
-                    htmltext = "32595-05.html";
-                } else if (qs.isCond(3)) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
-                            player.getName());
-                    final Monster monster = addSpawn(SHILENS_EVIL_THOUGHTS, 152520, -57502, -3408, 0, false, 0, false)
-                            .asMonster();
-                    monster.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_NOT_THE_OWNER_OF_THAT_ITEM);
-                    monster.setRunning();
-                    monster.addDamageHate(player, 0, 999);
-                    monster.getAI().setIntentionAttack(player);
-                    evilThoughts.set(monster, player);
-                    startQuestTimer("despawn", 300000, monster, null);
-                }
-                break;
-            }
-            case "32595-06.html":
-            case "32595-07.html":
-            case "32595-08.html": {
-                if (qs.isCond(4) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32595-09.html": {
-                if (qs.isCond(4) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32596-02.html":
-            case "32596-03.html": {
-                if (qs.isCond(5) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32596-04.html": {
-                if (qs.isCond(5) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                    giveItems(player, MYSTERIOUS_HAND_WRITTEN_TEXT, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(LAWRENCE).atStep(HEAR_THE_ANSWER).open("32595-06.html");
+        quest.link(LAWRENCE, "32595-07.html", "32595-08.html")
+                .atStep(HEAR_THE_ANSWER)
+                .open();
+        quest.link(LAWRENCE, "32595-09.html").atStep(HEAR_THE_ANSWER).run(click -> {
+            click.progress().advanceTo(GET_THE_TEXT);
+            click.open("32595-09.html");
+        });
+        quest.talk(LAWRENCE).atStep(GET_THE_TEXT, BRING_THE_TEXT).open("32595-10.html");
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
-        if (qs == null) {
+    private void nameTheBook(QuestClick click) {
+        if (fight.isOnAt(click.npc())) {
+            click.open("32595-05.html");
+        } else {
+            fight.begin(click, EVIL_THOUGHTS);
+            click.open("32595-04.html");
+        }
+    }
+
+    private void leaveTheSculpture(QuestKill kill) {
+        kill.player().tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
+        kill.progress().advanceQuietlyTo(HEAR_THE_ANSWER);
+        fight.sayGoodbye(kill);
+    }
+
+    private void askForTheText(QuestTalk talk) {
+        if (items.has(talk.player(), MYSTERIOUS_HAND_WRITTEN_TEXT)) {
+            talk.open("32593-07.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.has(click.player(), MYSTERIOUS_HAND_WRITTEN_TEXT)) {
+            return;
+        }
+        if (click.player().getLevel() < MIN_LEVEL) {
+            click.open("level_check.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
-        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FINISH);
-        qs.setCond(4);
-
-        npc.say(
-                ChatType.NPC_GENERAL,
-                NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
-                partyMember.getName());
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == WOOD) {
-                    qs = player.getQuestState(Q00196_SevenSignsSealOfTheEmperor.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "32593-01.htm"
-                            : "32593-05.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case WOOD: {
-                        if ((qs.getCond() > 0) && (qs.getCond() < 6)) {
-                            htmltext = "32593-06.html";
-                        } else if (qs.isCond(6)
-                                && hasQuestItems(player, MYSTERIOUS_HAND_WRITTEN_TEXT, SCULPTURE_OF_DOUBT)) {
-                            htmltext = "32593-07.html";
-                        }
-                        break;
-                    }
-                    case ORVEN: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30857-01.html";
-                        } else if (qs.getCond() >= 2) {
-                            htmltext = "30857-05.html";
-                        }
-                        break;
-                    }
-                    case LEOPARD: {
-                        if (qs.isCond(2)) {
-                            htmltext = "32594-01.html";
-                        } else if (qs.getCond() >= 3) {
-                            htmltext = "32594-04.html";
-                        }
-                        break;
-                    }
-                    case LAWRENCE: {
-                        if (qs.isCond(3)) {
-                            htmltext = evilThoughts.isThere() ? "32595-05.html" : "32595-01.html";
-                        } else if (qs.isCond(4)) {
-                            if (hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                                htmltext = "32595-06.html";
-                            }
-                        } else if ((qs.getCond() >= 5) && hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                            htmltext = "32595-10.html";
-                        }
-                        break;
-                    }
-                    case SOPHIA: {
-                        if (qs.isCond(5)) {
-                            if (hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
-                                htmltext = "32596-01.html";
-                            }
-                        } else if ((qs.getCond() >= 6)
-                                && hasQuestItems(player, SCULPTURE_OF_DOUBT, MYSTERIOUS_HAND_WRITTEN_TEXT)) {
-                            htmltext = "32596-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quests.rewardExperience(click.player(), 52_518_015, 5_817_677);
+        click.progress().finish();
+        click.open("32593-09.html");
     }
 }

@@ -285,12 +285,11 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                 case "DIALOG": {
                     final QuestState qs10294 =
                             player.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
-                    final QuestState qs10295 = player.getQuestState(Q10295_SevenSignsSolinasTomb.class.getSimpleName());
                     if ((qs10294 != null) && qs10294.isStarted()) {
                         npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010294));
                     }
 
-                    if ((qs10295 != null) && qs10295.isMemoState(1)) {
+                    if (Q10295_SevenSignsSolinasTomb.isAtTheSeal(player)) {
                         npc.say(ChatType.NPC_GENERAL, getRandomEntry(ELCADIA_DIALOGS_Q010295));
                     }
 
@@ -461,10 +460,7 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                     world.setParameter("deadTombGuardianCount", deadTombGuardianCount);
                     if (deadTombGuardianCount == 4) {
                         world.openDoor(TOMB_DOOR);
-                        final QuestState qs = player.getQuestState(Q10295_SevenSignsSolinasTomb.class.getSimpleName());
-                        if ((qs != null) && qs.isMemoState(2)) {
-                            qs.setMemoState(3);
-                        }
+                        Q10295_SevenSignsSolinasTomb.openTheTomb(player);
                     }
                     break;
                 }
@@ -476,10 +472,7 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                     world.setParameter("deadSolinaGuardianCount", deadSolinaGuardianCount);
                     if (deadSolinaGuardianCount == 4) {
                         playMovie(player, Movie.SSQ2_SOLINA_TOMB_CLOSING);
-                        final QuestState qs = player.getQuestState(Q10295_SevenSignsSolinasTomb.class.getSimpleName());
-                        if ((qs != null) && qs.isMemoState(1)) {
-                            qs.setMemoState(2);
-                        }
+                        Q10295_SevenSignsSolinasTomb.breakTheSeal(player);
                     }
                     break;
                 }
@@ -489,11 +482,7 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                     elcadia.teleToLocation(ELCADIA_LOC, world.getInstanceId(), 0);
                     // Not with Etis, whose corpse is gone long before.
                     startQuestTimer("TELEPORT_TO_PLAYER", 63000, elcadia, player);
-                    final QuestState qs =
-                            player.getQuestState(Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class.getSimpleName());
-                    if ((qs != null) && qs.isMemoState(2)) {
-                        qs.setMemoState(3);
-                    }
+                    Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.defeatEtis(player);
                     break;
                 }
             }
