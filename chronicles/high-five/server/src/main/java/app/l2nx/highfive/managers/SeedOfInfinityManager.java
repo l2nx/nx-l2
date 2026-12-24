@@ -33,6 +33,9 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.gracia.GraciaSeed;
+import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -44,7 +47,6 @@ import org.apache.commons.lang3.time.DateFormatUtils;
 @Slf4j
 public class SeedOfInfinityManager {
 
-    private static final String NEXT_CYCLE = "SoI_nextCycle";
     private static final long SOI_OPEN_TIME = 24 * 60 * 60 * 1000;
 
     private static final Location[] openSeedTeleportLocs = {
@@ -82,26 +84,30 @@ public class SeedOfInfinityManager {
 
     /** The start of the server makes up for a day it was down at. */
     private static void keepTheCycle() {
-        final GlobalVariablesManager variables = GlobalVariablesManager.getInstance();
-        final long next = variables.getLong(NEXT_CYCLE, 0);
+        final long next = state().cycleEndsAt();
         if (next <= ClockBridge.wallMillis()) {
             if (next > 0) {
                 setCurrentStage(1);
             }
-            variables.set(
-                    NEXT_CYCLE,
-                    Reentries.nextReset(new InstanceReenterTimeHolder(
-                            GraciaSeedsConfig.SOI_CYCLE_DAY, GraciaSeedsConfig.SOI_CYCLE_HOUR, 0)));
+            final long cycleEndsAt = Reentries.nextReset(new InstanceReenterTimeHolder(
+                    GraciaSeedsConfig.SOI_CYCLE_DAY, GraciaSeedsConfig.SOI_CYCLE_HOUR, 0));
+            GraciaSeeds.set(
+                    GraciaSeed.INFINITY,
+                    state().toBuilder().cycleEndsAt(cycleEndsAt).build());
         }
         WorldPartition.loop()
                 .schedule(
                         SeedOfInfinityManager::keepTheCycle,
-                        variables.getLong(NEXT_CYCLE, 0) - ClockBridge.wallMillis(),
+                        state().cycleEndsAt() - ClockBridge.wallMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
+    private static SeedState state() {
+        return GraciaSeeds.of(GraciaSeed.INFINITY);
+    }
+
     public static int getCurrentStage() {
-        return GlobalVariablesManager.getInstance().getInt("SoI_stage", 1);
+        return state().stage();
     }
 
     public static long getOpenedTime() {
@@ -109,7 +115,7 @@ public class SeedOfInfinityManager {
             return 0;
         }
 
-        return (GlobalVariablesManager.getInstance().getLong("SoI_opened", 0) * 1000) - ClockBridge.wallMillis();
+        return state().stageBeganAt() + SOI_OPEN_TIME - ClockBridge.wallMillis();
     }
 
     public static void setCurrentStage(int stage) {
@@ -123,10 +129,13 @@ public class SeedOfInfinityManager {
             closeSeed();
         }
 
-        GlobalVariablesManager.getInstance().set("SoI_stage", stage);
-        setCohemenesCount(0);
-        setEkimusCount(0);
-        setHoEDefCount(0);
+        GraciaSeeds.set(
+                GraciaSeed.INFINITY,
+                state().toBuilder()
+                        .stage(stage)
+                        .kills(0)
+                        .stageBeganAt(ClockBridge.wallMillis())
+                        .build());
         EventDispatcher.getInstance().notifyEvent(new OnSeedOfInfinityStage(stage));
         log.info("Seed of Infinity Manager: Set to stage {}", stage);
     }
@@ -141,7 +150,6 @@ public class SeedOfInfinityManager {
         }
 
         final long closeTime = ClockBridge.wallMillis() + time;
-        GlobalVariablesManager.getInstance().set("SoI_opened", closeTime / 1000);
         log.info(
                 "Seed of Infinity Manager: Opening the seed until {}",
                 DateFormatUtils.format(closeTime, "dd/MM/yyyy HH:mm:ss"));
@@ -162,7 +170,6 @@ public class SeedOfInfinityManager {
 
     public static void closeSeed() {
         log.info("Seed of Infinity Manager: Closing the seed.");
-        GlobalVariablesManager.getInstance().remove("SoI_opened");
 
         Doors.close(DoorData.getInstance().getDoor(14240102));
         for (Player ch : ZoneManager.getInstance().getZoneById(60010).getPlayersInside()) {
@@ -173,53 +180,38 @@ public class SeedOfInfinityManager {
     }
 
     public static void notifyCohemenesKill() {
-        count(1, "SoI_CohemenesCount", GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT);
+        count(1, GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT);
     }
 
     public static void notifyEkimusKill() {
-        count(2, "SoI_EkimusCount", GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT);
+        count(2, GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT);
     }
 
     public static void notifyHoEDefSuccess() {
-        count(4, "SoI_hoedefkillcount", GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT);
+        count(4, GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT);
     }
 
     /** The last one needed ends the stage. */
-    private static void count(int stage, String counter, int needed) {
+    private static void count(int stage, int needed) {
         if (getCurrentStage() != stage) {
             return;
         }
 
-        final int count = GlobalVariablesManager.getInstance().getInt(counter, 0) + 1;
+        final int count = state().kills() + 1;
         if (count < needed) {
-            GlobalVariablesManager.getInstance().set(counter, count);
+            GraciaSeeds.set(
+                    GraciaSeed.INFINITY, state().toBuilder().kills(count).build());
         } else {
             setCurrentStage(stage + 1);
         }
     }
 
-    public static void setCohemenesCount(int i) {
-        GlobalVariablesManager.getInstance().set("SoI_CohemenesCount", i);
-    }
-
-    public static void setEkimusCount(int i) {
-        GlobalVariablesManager.getInstance().set("SoI_EkimusCount", i);
-    }
-
-    public static void setHoEDefCount(int i) {
-        GlobalVariablesManager.getInstance().set("SoI_hoedefkillcount", i);
-    }
-
     public static int getCohemenesCount() {
-        return GlobalVariablesManager.getInstance().getInt("SoI_CohemenesCount", 0);
+        return getCurrentStage() == 1 ? state().kills() : 0;
     }
 
     public static int getEkimusCount() {
-        return GlobalVariablesManager.getInstance().getInt("SoI_EkimusCount", 0);
-    }
-
-    public static int getHoEDefCount() {
-        return GlobalVariablesManager.getInstance().getInt("SoI_hoedefkillcount", 0);
+        return getCurrentStage() == 2 ? state().kills() : 0;
     }
 
     public static void teleportInSeed(Player player) {
