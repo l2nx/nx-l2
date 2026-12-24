@@ -27,7 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * AI for mobs in Plains of Dion (near Floran Village).
@@ -68,7 +68,7 @@ public class PlainsOfDion extends Script {
 
             World.forEachVisibleObjectInRange(
                     npc, Monster.class, npc.getTemplate().getClanHelpRange(), obj -> {
-                        if (ArrayUtil.contains(DELU_LIZARDMEN, obj.getId())
+                        if (ArrayUtils.contains(DELU_LIZARDMEN, obj.getId())
                                 && !obj.isAttackingNow()
                                 && !obj.isDead()
                                 && Geo.canSee(npc, obj)) {

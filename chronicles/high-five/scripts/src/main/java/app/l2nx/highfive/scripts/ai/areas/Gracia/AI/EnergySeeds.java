@@ -59,13 +59,13 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00692_HowtoOpposeEvil.Q00692_HowtoOpposeEvil;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Energy Seeds AI.
@@ -258,7 +258,7 @@ public class EnergySeeds extends Script {
         void show() {
             final List<Npc> showing = standing;
             for (int[] npc : NPCS_OF_THE_OPEN_SEED_OF_INFINITY) {
-                if (!ArrayUtil.contains(SEED_IDS, npc[0])) {
+                if (!ArrayUtils.contains(SEED_IDS, npc[0])) {
                     MassWork.run(Kind.HOUR, () -> {
                         if (showing == standing) {
                             standing.add(addSpawn(npc[0], npc[1], npc[2], npc[3], npc[4]));
@@ -577,7 +577,7 @@ public class EnergySeeds extends Script {
     private void addSpawnsToList() {
         for (int i = 0; i < NPCS_OF_THE_OPEN_SEED_OF_INFINITY.length; i++) {
             final int[] npc = NPCS_OF_THE_OPEN_SEED_OF_INFINITY[i];
-            if (ArrayUtil.contains(SEED_IDS, npc[0])) {
+            if (ArrayUtils.contains(SEED_IDS, npc[0])) {
                 // The same after a reload of the script, which fills the list again.
                 final int id = FIRST_SPAWN_OF_INFINITY + i;
                 SPAWNS.put(id, new ESSpawn(id, GraciaSeeds.INFINITY, new Location(npc[1], npc[2], npc[3]), new int[] {

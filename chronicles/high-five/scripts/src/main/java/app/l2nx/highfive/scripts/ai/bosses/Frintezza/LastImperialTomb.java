@@ -58,7 +58,6 @@ import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -66,6 +65,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Last Imperial Tomb AI (reworked from L2J version)
@@ -824,7 +824,7 @@ public class LastImperialTomb extends InstanceScript {
     public void onSkillSee(Npc npc, Player attacker, Skill skill, List<WorldObject> targets, boolean isSummon) {
         if (skill != null) {
             // When Dewdrop of Destruction is used on Portraits they suicide.
-            if (ArrayUtil.contains(PORTRAITS, npc.getId()) && (skill.getId() == DEWDROP_OF_DESTRUCTION_SKILL_ID)) {
+            if (ArrayUtils.contains(PORTRAITS, npc.getId()) && (skill.getId() == DEWDROP_OF_DESTRUCTION_SKILL_ID)) {
                 npc.doDie(attacker);
             }
         }
@@ -860,14 +860,14 @@ public class LastImperialTomb extends InstanceScript {
             later("FINISH_CAMERA_1", 500, world);
             killPortraitsAndDemons(world);
             InstanceManager.getInstance().getInstance(world.getInstanceId()).setDuration(300000);
-        } else if (ArrayUtil.contains(DEMONS, npc.getId())) {
+        } else if (ArrayUtils.contains(DEMONS, npc.getId())) {
             final List<Monster> demons = world.getParameters().getList("demons", Monster.class);
             if (demons != null) {
                 final List<Monster> newDemons = new ArrayList<>(demons);
                 newDemons.remove(npc);
                 world.setParameter("demons", newDemons);
             }
-        } else if (ArrayUtil.contains(PORTRAITS, npc.getId())) {
+        } else if (ArrayUtils.contains(PORTRAITS, npc.getId())) {
             final Map<Npc, Integer> portraits = world.getParameters().getMap("portraits", Npc.class, Integer.class);
             if (portraits != null) {
                 final Map<Npc, Integer> newPortraits = new HashMap<>(portraits);

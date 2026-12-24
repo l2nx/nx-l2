@@ -48,7 +48,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -64,6 +63,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Main class for game instances.
@@ -357,7 +357,7 @@ public class Instance {
 
     private <T> void collect(Class<T> type, int[] ids, boolean aliveOnly, List<? super T> target) {
         for (Npc npc : npcs) {
-            if (((ids == null) || ArrayUtil.contains(ids, npc.getId()))
+            if (((ids == null) || ArrayUtils.contains(ids, npc.getId()))
                     && (!aliveOnly || (npc.getCurrentHp() > 0))
                     && type.isInstance(npc)) {
                 target.add(type.cast(npc));
