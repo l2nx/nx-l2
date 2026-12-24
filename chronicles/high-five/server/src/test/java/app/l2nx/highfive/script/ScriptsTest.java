@@ -7,14 +7,17 @@ package app.l2nx.highfive.script;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
@@ -115,6 +118,23 @@ class ScriptsTest {
         });
 
         assertThat(heard).containsSubsequence("Q00003", "Q00020", "A", "B");
+    }
+
+    /** Its client waits for that, also when it is shown a page. */
+    @Test
+    void firstTalk_shouldAnswerTheClick() {
+        final Player player = mock(Player.class);
+        final Scripts several = new Scripts(new ScriptGuard(meters));
+
+        WorldLoopExtension.runInPass(() -> {
+            several.register(on -> on.npc(NPC).firstTalk(_ -> heard.add("talk")), "", new ArrayList<>());
+            several.react();
+            template.getListeners(EventType.ON_NPC_FIRST_TALK)
+                    .forEach(listener -> listener.executeEvent(new OnNpcFirstTalk(mock(Npc.class), player), null));
+        });
+
+        assertThat(heard).containsExactly("talk");
+        verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     private void click(int npcId, String event) {
