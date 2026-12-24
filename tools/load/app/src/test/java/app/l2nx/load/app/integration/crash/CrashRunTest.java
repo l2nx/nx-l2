@@ -190,6 +190,16 @@ class CrashRunTest {
     private static final List<Round> WAR = List.of(WAR_BEGINS, WAR_GOES_ON, WAR_ENDS);
 
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
+    private static final Round FORT_BEGINS =
+            Round.builder().name("fort-begins").goodsOnlySold(true).build();
+    /** The fortress is won, and the server is killed during that commit. */
+    private static final Round FORT_WON =
+            Round.builder().name("fort-won").goodsOnlySold(true).build();
+    /** The war of the flags runs out of time, and the server is killed during that commit. */
+    private static final Round FLAG_WAR_ENDS =
+            Round.builder().name("flag-war-ends").goodsOnlySold(true).build();
+
+    private static final List<Round> FORT = List.of(FORT_BEGINS, FORT_WON, FLAG_WAR_ENDS);
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
 
@@ -344,6 +354,7 @@ class CrashRunTest {
     private CurseScenes cursing;
     private SiegeScenes siege;
     private WarScenes territories;
+    private FortScenes fortress;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -357,6 +368,8 @@ class CrashRunTest {
 
     private int castlesTaken;
     private int warsEnded;
+    private int fortSiegesEnded;
+    private int flagWarsEnded;
     private int skillsOfCertificates;
     private int cancelledCertificates;
 
@@ -506,6 +519,13 @@ class CrashRunTest {
     }
 
     @Test
+    @Tag("crash-fort-siege")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherBeginNorEndASiegeTwice_ofAFortressOrAHall() throws Exception {
+        killAfterEach(FORT);
+    }
+
+    @Test
     @Tag("crash-late-commits")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenCommitsAreLate() throws Exception {
@@ -608,6 +628,7 @@ class CrashRunTest {
         halls.install(AuctionScenes.HELD_END);
         siege.install();
         territories.install();
+        fortress.install();
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
@@ -640,6 +661,12 @@ class CrashRunTest {
                 territories.letItBegin();
             } else if (round == WAR_ENDS) {
                 territories.letItEnd(servers.longestStart());
+            } else if (round == FORT_BEGINS) {
+                fortress.letThemBegin();
+            } else if (round == FORT_WON) {
+                fortress.holdTheEndOfTheSiege();
+            } else if (round == FLAG_WAR_ENDS) {
+                fortress.letTheWarEnd();
             }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
@@ -652,6 +679,8 @@ class CrashRunTest {
                 playSiege(connection, round);
             } else if (WAR.contains(round)) {
                 playWar(connection, round);
+            } else if (FORT.contains(round)) {
+                playFort(connection, round);
             } else {
                 playAndKill(connection, loop, round);
             }
@@ -696,6 +725,9 @@ class CrashRunTest {
         }
         if (rounds.contains(WAR_ENDS)) {
             territories.assertOver();
+        }
+        if (rounds.contains(FLAG_WAR_ENDS)) {
+            fortress.assertOver();
         }
         if (rounds.contains(CASTLE_LORD)) {
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -757,6 +789,14 @@ class CrashRunTest {
         }
         if (rounds.contains(WAR_ENDS)) {
             assertThat(warsEnded).as("ends of one war over all servers").isOne();
+        }
+        if (rounds.contains(FLAG_WAR_ENDS)) {
+            assertThat(fortSiegesEnded)
+                    .as("ends of one fortress siege over all servers")
+                    .isOne();
+            assertThat(flagWarsEnded)
+                    .as("ends of one war of the flags over all servers")
+                    .isOne();
         }
         log.info("The most points of the PC cafe anybody had are {}", cafePoints);
         assertThat(!premiumGiven || cafePoints > 0)
@@ -821,6 +861,7 @@ class CrashRunTest {
         others.addAll(CurseScenes.NAMES);
         others.addAll(SiegeScenes.NAMES);
         others.addAll(WarScenes.NAMES);
+        others.addAll(FortScenes.NAMES);
         final List<GameClient> first = new ArrayList<>();
         names.forEach(name -> first.add(newcomer(loop, name, name)));
         others.forEach(name -> first.add(newcomer(loop, name, name)));
@@ -910,6 +951,9 @@ class CrashRunTest {
         connection.commit();
         territories = new WarScenes(loop, connection, random.split());
         territories.store();
+        connection.commit();
+        fortress = new FortScenes(loop, connection);
+        fortress.store();
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -1155,6 +1199,7 @@ class CrashRunTest {
         cursing.place();
         siege.place();
         territories.place();
+        fortress.place();
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1285,6 +1330,22 @@ class CrashRunTest {
             siege.letTheEndCommit();
         } else {
             killGame(connection);
+        }
+        assertLawsAndNoErrors(connection, round);
+    }
+
+    private void playFort(Connection connection, Round round) throws Exception {
+        if (round == FORT_BEGINS) {
+            fortress.playTheBeginning(protocol(servers.loginPort(), servers.serverId()));
+            killGame(connection);
+        } else if (round == FORT_WON) {
+            fortress.playTheVictory(protocol(servers.loginPort(), servers.serverId()));
+            servers.killGame();
+            fortress.letTheVictoryCommit();
+        } else {
+            fortress.awaitTheHeldEnd();
+            servers.killGame();
+            fortress.letTheEndOfTheWarCommit();
         }
         assertLawsAndNoErrors(connection, round);
     }
@@ -3437,6 +3498,7 @@ class CrashRunTest {
         return !round.lateCommits()
                 && !SIEGE.contains(round)
                 && !WAR.contains(round)
+                && !FORT.contains(round)
                 && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS, CASTLE_LORD).contains(round);
     }
 
@@ -3562,6 +3624,8 @@ class CrashRunTest {
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
+        final FortSiegeLaws storming = new FortSiegeLaws(FortScenes.FORT);
+        final FlagWarLaws flags = new FlagWarLaws(FortScenes.HALL);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
@@ -3574,6 +3638,8 @@ class CrashRunTest {
             cafe.accept(commit);
             besieging.accept(commit);
             fighting.accept(commit);
+            storming.accept(commit);
+            flags.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -3663,6 +3729,11 @@ class CrashRunTest {
         assertThat(fighting.violation()).as("the laws of a territory war").isEmpty();
         warsEnded = fighting.ends();
         log.info("{} territory wars have ended", warsEnded);
+        assertThat(storming.violation()).as("the laws of a fortress siege").isEmpty();
+        fortSiegesEnded = storming.ends();
+        assertThat(flags.violation()).as("the laws of a war of the flags").isEmpty();
+        flagWarsEnded = flags.ends();
+        log.info("{} sieges of a fortress and {} wars of the flags have ended", fortSiegesEnded, flagWarsEnded);
         return laws;
     }
 

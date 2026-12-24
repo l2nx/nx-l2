@@ -48,6 +48,7 @@ final class FortSiegeLaws {
         final String beganBefore = beganAt;
         final String ownerBefore = owner;
         final Set<String> ruinsBefore = Set.copyOf(ruins);
+        final Set<String> headquartersBefore = Set.copyOf(headquarters);
         final Set<String> registeredBefore = Set.copyOf(registered);
         commit.changes().forEach(this::apply);
         if (violation != null) {
@@ -63,6 +64,12 @@ final class FortSiegeLaws {
         }
         if ((beganBefore != null) && (beganAt != null) && !ruins.containsAll(ruinsBefore)) {
             broken(commit, "what had fallen stands again: %s became %s".formatted(ruinsBefore, ruins));
+        }
+        // Nobody in the test fells one.
+        if ((beganBefore != null) && (beganAt != null) && !headquarters.containsAll(headquartersBefore)) {
+            broken(
+                    commit,
+                    "headquarters are gone before the end: %s became %s".formatted(headquartersBefore, headquarters));
         }
         if (over) {
             ends++;

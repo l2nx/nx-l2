@@ -53,6 +53,14 @@ class FlagWarLawsTest {
         assertThat(laws.owner()).isEqualTo(SECOND);
     }
 
+    @Test
+    void accept_shouldLetTheTestMakeTheWarOlder() {
+        commit(hall(OWNER, "today", "morning"));
+
+        assertThat(laws.violation()).isEmpty();
+        assertThat(laws.begins()).isEqualTo(1);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("broken")
     void accept_shouldNameTheBrokenLaw(List<RowChange[]> transactions) {

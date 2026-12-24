@@ -31,14 +31,14 @@ class FortSiegeLawsTest {
     void aSiegeWithAFallenGate() {
         commit(fort(OWNER, "today"), registered(Kind.INSERT));
         commit(siege(Kind.INSERT, "noon"), fort(OWNER, null));
-        commit(gate(Kind.INSERT));
+        commit(gate(Kind.INSERT), headquarters(Kind.INSERT));
     }
 
     /** The clans and the date come some passes later, once everybody has been sent out. */
     @Test
     void accept_shouldCountAnEnd_andLetTheNextSiegeCome() {
         commit(siege(Kind.UPDATE, "noon"));
-        commit(siege(Kind.DELETE, "noon"), gate(Kind.DELETE), fort(ATTACKER, null));
+        commit(siege(Kind.DELETE, "noon"), gate(Kind.DELETE), headquarters(Kind.DELETE), fort(ATTACKER, null));
         commit(registered(Kind.DELETE), fort(ATTACKER, "in four hours"));
 
         assertThat(laws.violation()).isEmpty();
@@ -57,16 +57,24 @@ class FortSiegeLawsTest {
     static Stream<Named<List<RowChange[]>>> broken() {
         return Stream.of(
                 of("the gate stands again", new RowChange[] {gate(Kind.DELETE)}),
+                of("the headquarters do not stand again", new RowChange[] {headquarters(Kind.DELETE)}),
                 of("the siege begins again", new RowChange[] {siege(Kind.UPDATE, "one o'clock")}),
                 of("a new owner before the end", new RowChange[] {fort(ATTACKER, null)}),
                 of(
                         "a new owner after the end",
-                        new RowChange[] {siege(Kind.DELETE, "noon"), gate(Kind.DELETE)},
+                        new RowChange[] {siege(Kind.DELETE, "noon"), gate(Kind.DELETE), headquarters(Kind.DELETE)},
                         new RowChange[] {fort(ATTACKER, null)}),
-                of("an end that leaves the gate in ruins", new RowChange[] {siege(Kind.DELETE, "noon")}),
                 of(
-                        "the next siege with the clans of this one",
-                        new RowChange[] {siege(Kind.DELETE, "noon"), gate(Kind.DELETE), fort(OWNER, "in four hours")}));
+                        "an end that leaves the gate in ruins",
+                        new RowChange[] {siege(Kind.DELETE, "noon"), headquarters(Kind.DELETE)}),
+                of("an end that leaves the headquarters", new RowChange[] {siege(Kind.DELETE, "noon"), gate(Kind.DELETE)
+                }),
+                of("the next siege with the clans of this one", new RowChange[] {
+                    siege(Kind.DELETE, "noon"),
+                    gate(Kind.DELETE),
+                    headquarters(Kind.DELETE),
+                    fort(OWNER, "in four hours")
+                }));
     }
 
     private static Named<List<RowChange[]>> of(String name, RowChange[]... transactions) {
@@ -93,6 +101,22 @@ class FortSiegeLawsTest {
 
     private static RowChange registered(Kind kind) {
         return row("game.fort_siege_clans", kind, "fort_id", SHANTY, "clan_id", ATTACKER);
+    }
+
+    private static RowChange headquarters(Kind kind) {
+        return row(
+                "game.fort_siege_headquarters",
+                kind,
+                "fort_id",
+                SHANTY,
+                "clan_id",
+                ATTACKER,
+                "x",
+                "1",
+                "y",
+                "2",
+                "z",
+                "3");
     }
 
     private static RowChange gate(Kind kind) {

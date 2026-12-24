@@ -52,7 +52,8 @@ final class FlagWarLaws {
         }
 
         final boolean over = (beganBefore != null) && (beganAt == null);
-        if ((beganAt != null) && !beganAt.equals(beganBefore)) {
+        // The test makes a war older while no server runs, and one that begins again is younger.
+        if ((beganAt != null) && (beganBefore == null || beganAt.compareTo(beganBefore) > 0)) {
             begins++;
             if (begins > 1) {
                 broken(commit, "the war has begun again");
