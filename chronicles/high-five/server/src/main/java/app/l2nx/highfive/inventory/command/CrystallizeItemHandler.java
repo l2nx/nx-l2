@@ -101,8 +101,7 @@ class CrystallizeItemHandler implements ContextCommandHandler<Player, Crystalliz
         final Refusal refusal = ItemTransfers.transfer(
                 ItemProcessType.COMPENSATE,
                 List.of(
-                        Transfer.of(item, count, player.getInventory(), null),
-                        Transfer.give(crystalId, crystals, player.getInventory())),
+                        Transfer.of(item, count, player.getInventory(), null)),
                 player,
                 null);
         if (refusal != null) {
@@ -123,6 +122,7 @@ class CrystallizeItemHandler implements ContextCommandHandler<Player, Crystalliz
         player.tell(MessageShown.builder(MessageKey.S1_HAS_BEEN_CRYSTALLIZED)
                 .item(item.getId())
                 .build());
+        app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> ItemTransfers.give(ItemProcessType.COMPENSATE, player, crystalId, crystals, null), 3, java.util.concurrent.TimeUnit.SECONDS);
         player.tell(Items.earned(crystalId, crystals));
         player.broadcastUserInfo();
     }
