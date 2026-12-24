@@ -26,6 +26,7 @@ package app.l2nx.highfive.inventory.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
@@ -93,7 +94,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
                         != player.getActiveWeaponItem().getCrystalTypePlus())) {
             player.tell(otherGrade);
         }
-        player.addAutoSoulShot(shots.getId());
+        AutoShots.turnOn(player, shots.getId());
         tellActivated(player, shots);
         player.rechargeShots(true, true);
     }
@@ -111,7 +112,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
             player.tell(MessageKey.YOU_DON_T_HAVE_ENOUGH_SOULSHOTS_NEEDED_FOR_A_PET_SERVITOR);
             return;
         }
-        player.addAutoSoulShot(shots.getId());
+        AutoShots.turnOn(player, shots.getId());
         tellActivated(player, shots);
         player.rechargeShots(true, true);
         player.getSummon().rechargeShots(true, true);
@@ -124,7 +125,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
 
     private static void turnOff(Player player, Item shots) {
         // The client marks them as in use until it is told, even when they were not.
-        if (!player.removeAutoSoulShot(shots.getId())) {
+        if (!AutoShots.turnOff(player, shots.getId())) {
             player.tell(new AutoShotsSwitched(shots.getId(), false));
         }
         player.tell(about(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED, shots));

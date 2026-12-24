@@ -27,6 +27,7 @@
 package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.StartupPass;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.WorldLeft;
@@ -103,7 +104,7 @@ public class OfflinePlayTable {
                         switch (setting.id().entryType()) {
                             case PLAYING -> {}
                             case ACTIVE_SOULSHOT ->
-                                player.addAutoSoulShot(setting.id().targetId());
+                                AutoShots.turnOn(player, setting.id().targetId());
                             case CUSTOM_AUTO_POTION_SYSTEM -> {
                                 if (AutoPotionsConfig.AUTO_POTIONS_ENABLED) {
                                     AutoPotionTaskManager.getInstance().add(player);

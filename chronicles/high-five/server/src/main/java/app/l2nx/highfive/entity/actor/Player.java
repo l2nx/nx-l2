@@ -41,7 +41,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.character.BreakAdvice;
@@ -97,7 +97,6 @@ import app.l2nx.highfive.entity.LateLeavers;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -154,8 +153,6 @@ import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
-import app.l2nx.highfive.handler.IItemHandler;
-import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -319,7 +316,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
@@ -466,7 +462,6 @@ public class Player extends Playable {
     private int expertisePenaltyBonus = 0;
 
     protected boolean inventoryDisabled = false;
-    private final IntLinkedOpenHashSet autoSoulShot = new IntLinkedOpenHashSet(1);
 
     private boolean registeredOnEvent = false;
 
@@ -873,11 +868,6 @@ public class Player extends Playable {
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
-    }
-
-    public boolean hasAutoSoulShot(int itemId) {
-        WorldPartition.assertOwner();
-        return autoSoulShot.contains(itemId);
     }
 
     public void setRegisteredOnEvent(boolean registeredOnEvent) {
@@ -2550,8 +2540,8 @@ public class Player extends Playable {
         }
         final List<CharacterOfflinePlaySetting> rows = new ArrayList<>();
         rows.add(offlinePlaySetting(OfflinePlayEntryType.PLAYING, null));
-        autoSoulShot.forEach(
-                (int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
+        AutoShots.of(this)
+                .forEach((int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
         if (AutoPotionsConfig.AUTO_POTIONS_ENABLED
                 && AutoPotionTaskManager.getInstance().hasPlayer(this)) {
             rows.add(offlinePlaySetting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null));
@@ -2929,105 +2919,10 @@ public class Player extends Playable {
         return SevenSignsFestival.getInstance().isParticipant(this);
     }
 
-    public void addAutoSoulShot(int itemId) {
-        WorldPartition.assertOwner();
-        autoSoulShot.add(itemId);
-    }
-
-    public boolean removeAutoSoulShot(int itemId) {
-        WorldPartition.assertOwner();
-        if (!autoSoulShot.remove(itemId)) {
-            return false;
-        }
-
-        tell(new AutoShotsSwitched(itemId, false));
-        return true;
-    }
-
-    /** After a new list of shortcuts, with which the client gives them up. */
-    public void showAutoSoulShots() {
-        WorldPartition.assertOwner();
-        for (int itemId : autoSoulShot) {
-            tell(new AutoShotsSwitched(itemId, true));
-        }
-    }
-
     @Override
     public void rechargeShots(boolean physical, boolean magic) {
         WorldPartition.assertOwner();
-        chargeAutoShots(physical ? ActionType.SOULSHOT : null, magic ? ActionType.SPIRITSHOT : null);
-    }
-
-    void chargeAutoShots(ActionType soulshot, ActionType spiritshot) {
-        WorldPartition.assertOwner();
-        if (autoSoulShot.isEmpty()) {
-            return;
-        }
-
-        // A shot handler may drop its shot from the set, so the walk runs over a copy.
-        try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
-            for (int i = 0; i < shots.size(); i++) {
-                final int itemId = shots.getInt(i);
-                final Item item = inventory.getItemByItemId(itemId);
-                if (item == null) {
-                    if (inventory.getItemByItemIdIncludingPending(itemId) == null) {
-                        autoSoulShot.remove(itemId);
-                    }
-
-                    continue;
-                }
-
-                final ActionType action = item.getTemplate().getDefaultAction();
-                if (((soulshot != null) && (action == soulshot)) || ((spiritshot != null) && (action == spiritshot))) {
-                    final IItemHandler handler = ItemHandler.getInstance().getHandler(item.getEtcItem());
-                    if (handler != null) {
-                        handler.onItemUse(this, item, false);
-                    }
-                }
-            }
-        }
-    }
-
-    void disableAutoShots(IntPredicate filter) {
-        WorldPartition.assertOwner();
-        // Disabling a shot drops it from the set, so the walk runs over a copy.
-        try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
-            for (int i = 0; i < shots.size(); i++) {
-                final int itemId = shots.getInt(i);
-                if (filter.test(itemId)) {
-                    disableAutoShot(itemId);
-                }
-            }
-        }
-    }
-
-    public boolean disableAutoShot(int itemId) {
-        WorldPartition.assertOwner();
-        if (removeAutoSoulShot(itemId)) {
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
-            sm.item(itemId);
-            tell(sm.build());
-            return true;
-        }
-
-        return false;
-    }
-
-    public void disableAutoShotsAll() {
-        WorldPartition.assertOwner();
-        try (IntSnapshot shots = ScratchBuffers.intSnapshot(autoSoulShot)) {
-            for (int i = 0; i < shots.size(); i++) {
-                final int itemId = shots.getInt(i);
-                tell(new AutoShotsSwitched(itemId, false));
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED);
-                sm.item(itemId);
-                tell(sm.build());
-            }
-        }
-
-        autoSoulShot.clear();
+        AutoShots.charge(this, physical ? ActionType.SOULSHOT : null, magic ? ActionType.SPIRITSHOT : null);
     }
 
     public boolean hasAccess(ClanAccess access) {
