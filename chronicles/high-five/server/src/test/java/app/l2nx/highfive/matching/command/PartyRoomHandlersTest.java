@@ -7,10 +7,12 @@ package app.l2nx.highfive.matching.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.matching.MatchingRoom;
 import app.l2nx.highfive.matching.MatchingRooms;
@@ -276,6 +278,18 @@ class PartyRoomHandlersTest {
         assertThat(seekersFor(owner, wanted.toBuilder().name("Eve").build())).isEmpty();
 
         run(() -> new StopSeekingPartyHandler(seekers).handle(outsider, StopSeekingParty.INSTANCE));
+        assertThat(seekersFor(owner)).isEmpty();
+    }
+
+    @Test
+    void listSeekers_shouldLeaveOutAHiddenGameMaster() {
+        run(() -> {
+            seekers.add(outsider);
+            when(outsider.isGM()).thenReturn(true);
+            when(outsider.isInvisible()).thenReturn(true);
+            HiddenGameMasters.refresh(outsider);
+        });
+
         assertThat(seekersFor(owner)).isEmpty();
     }
 

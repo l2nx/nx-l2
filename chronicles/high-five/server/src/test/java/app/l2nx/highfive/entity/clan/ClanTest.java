@@ -27,6 +27,7 @@ import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSubunit;
+import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -36,6 +37,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -395,6 +397,24 @@ class ClanTest {
             final int actual = WorldLoopExtension.callInPass(restored::getOnlineMembersCount);
 
             assertThat(actual).isEqualTo(1);
+        }
+
+        @Test
+        void hiddenGameMaster_shouldBeAwayForTheClan() {
+            final Clan restored = restoredClan(10, 10, 20, 30);
+            final Player gameMaster = online(restored, 20);
+            when(gameMaster.isGM()).thenReturn(true);
+            when(gameMaster.isInvisible()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> HiddenGameMasters.refresh(gameMaster));
+
+            assertThat(WorldLoopExtension.callInPass(restored::getOnlineMembersCount))
+                    .isZero();
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> ClanMemberView.of(restored.getClanMember(20)).online()))
+                    .isFalse();
+            assertThat(WorldLoopExtension.callInPass(() -> restored.getOnlineMembers(0)))
+                    .as("still hears the clan")
+                    .containsExactly(gameMaster);
         }
 
         @Test
