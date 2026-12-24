@@ -19,6 +19,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -637,6 +638,12 @@ public final class RecordedFight {
     public boolean read(String name, String words) {
         final String hex = ByteBufUtil.hexDump(words.getBytes(StandardCharsets.UTF_16LE));
         return lines.stream().anyMatch(line -> line.contains(" " + name + " gets ") && line.contains(hex));
+    }
+
+    /** An NPC has said it: the client is sent the number of the line and has the words itself. */
+    public boolean heard(String name, NpcStringId line) {
+        final String number = "%08x".formatted(Integer.reverseBytes(line.getId()));
+        return lines.stream().anyMatch(sent -> sent.contains(" " + name + " gets 30") && sent.contains(number));
     }
 
     List<Creature> creatures() {
