@@ -188,6 +188,7 @@ public class WorldLoader {
     private final ServerValues serverValues;
     private final ServerPeriods serverPeriods;
     private final GraciaSeeds graciaSeeds;
+    private final SeedOfInfinity seedOfInfinity;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
 
@@ -333,7 +334,7 @@ public class WorldLoader {
         BoatManager.getInstance();
         AirShipManager.getInstance().load();
         SeedOfDestructionManager.getInstance();
-        SeedOfInfinity.getInstance();
+        seedOfInfinity.resume();
         TerritoryWarManager.getInstance().load();
 
         try {
