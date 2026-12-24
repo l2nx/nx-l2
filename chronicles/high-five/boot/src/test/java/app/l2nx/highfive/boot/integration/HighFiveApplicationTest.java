@@ -82,6 +82,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -271,6 +272,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
@@ -3554,6 +3556,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     /** Nobody looks different for the sake of a border, so a click would go by the answer from before. */
     @Nested
     class BorderOfAZone {
+        private static final int KAT = 14_111;
+
         private record Crossing(Consumer<Pair> before, Consumer<Pair> happens) {}
 
         private record Pair(Player hero, Player rival) {
@@ -3645,14 +3649,79 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
+        /** The summon stands where it stands: in peace it is safe, whatever a click on its master does. */
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(names = {"PEACE", "NO_PVP"})
+        void clients_shouldKnowWhetherAClickAttacksASummon_whenItCrossesAlone(ZoneId peace) {
+            withASummon((fight, pair, summon) -> {
+                fight.act(() -> summon.setInsideZone(peace, true));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> assertThatItIsKnown(pair.rival, summon, false));
+
+                fight.act(() -> summon.setInsideZone(peace, false));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> assertThatItIsKnown(pair.rival, summon, true));
+            });
+        }
+
+        @Test
+        void clients_shouldKnowThatASummonIsSafe_whenItsMasterIsShownAnew() {
+            withASummon((fight, pair, summon) -> {
+                fight.act(() -> summon.setInsideZone(ZoneId.PEACE, true));
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> pair.hero.setKarma(1_000));
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> {
+                    assertThat(isKnown(pair.rival, pair.hero)).as("the master").isTrue();
+                    assertThatItIsKnown(pair.rival, summon, false);
+                });
+            });
+        }
+
+        private interface SceneWithASummon {
+            void play(RecordedFight fight, Pair pair, Servitor summon);
+        }
+
+        private void withASummon(SceneWithASummon scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                final Pair[] pair = new Pair[1];
+                final Servitor[] summon = new Servitor[1];
+                fight.act(() -> {
+                    pair[0] = new Pair(
+                            fight.player("hero", PlayerClass.WARRIOR, 1),
+                            fight.player("rival", PlayerClass.WARRIOR, 40));
+                    summon[0] = new Servitor(NpcData.getInstance().getTemplate(KAT), pair[0].hero);
+                    summon[0].setLifeTime((int) Duration.ofHours(1).toMillis());
+                    Health.fillHpMp(summon[0]);
+                    pair[0].hero.setPet(summon[0]);
+                    fight.place("kat", summon[0], 20);
+                    pair[0].hero.updatePvPFlag(1);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> assertThatItIsKnown(pair[0].rival, summon[0], true));
+
+                scene.play(fight, pair[0], summon[0]);
+            }));
+        }
+
+        private static void assertThatItIsKnown(Player viewer, Servitor summon, boolean attackable) {
+            assertThat(Hostility.attacksOnClick(viewer, summon))
+                    .as("a click attacks the summon")
+                    .isEqualTo(attackable);
+            assertThat(isKnown(viewer, summon)).as("the client knows").isTrue();
+        }
+
         private static List<Boolean> answers(Pair pair) {
             return List.of(
                     Hostility.attacksOnClick(pair.hero, pair.rival), Hostility.attacksOnClick(pair.rival, pair.hero));
         }
 
-        private static boolean isKnown(Player viewer, Player shown) {
+        private static boolean isKnown(Player viewer, Playable shown) {
             return !viewer.clientView()
-                    .learnRelation(shown, Relations.of(shown, viewer), Hostility.attacksOnClick(viewer, shown));
+                    .learnRelation(
+                            shown, Relations.of(shown.controller(), viewer), Hostility.attacksOnClick(viewer, shown));
         }
     }
 

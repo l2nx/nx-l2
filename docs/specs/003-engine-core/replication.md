@@ -83,11 +83,11 @@ changes the state marks it; the inventory marks every change of equipment itself
 | `TARGET` | whom a player has selected, or nobody | the viewers; whoever is selected learns it at once |
 | `SPEED` | attack and cast speed | the viewers; `APPEARANCE` covers it |
 | `APPEARANCE` | what others see of it | the viewers |
-| `RELATION_TO_VIEWERS` | what a player is to each of its viewers, where it changed | the viewers; an appearance asks for no relation, whatever changes one says so itself |
+| `RELATION_TO_VIEWERS` | what a player or a summon is to each of its viewers, where it changed; a summon answers by its own place | the viewers; an appearance asks for no relation, whatever changes one says so itself |
 | `OWN_STATE` | a player's own full state | the player |
 | `EFFECTS` | effect icons | the player, its party, the observers of an olympiad match; for a summon its owner and the party |
 | `PARTY_EFFECTS` | effect icons | the same without the player; `EFFECTS` covers it |
-| `RELATIONS` | what every player in its view is to a player | the player alone; marked for many at once, a siege that begins or ends |
+| `RELATIONS` | what every player and summon in its view is to a player | the player alone; marked for many at once, a siege that begins or ends |
 
 - **A throttle with a leading edge,** per creature and queue ([#42](https://github.com/l2nx/nx-l2/issues/42)): the first
   change leaves in the replication phase of its pass, further ones when the interval is over
