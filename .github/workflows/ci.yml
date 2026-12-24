@@ -35,6 +35,10 @@ jobs:
       # --continue: one run reports every failing module, not only the first.
       # The tests with real servers wait for minutes: the job servers plays them on machines of its own.
       - run: ./gradlew build -x :tools:load:app:serverTest ${{ env.COVERED == 'true' && '-Pcoverage' || '' }} --continue
+      - if: always()
+        run: |
+          grep -rhoE '<testsuite name="[^"]*" tests="[0-9]+" skipped="[0-9]+" failures="[0-9]+" errors="[0-9]+"' --include='TEST-*.xml' tools/load/app/build/test-results | sort | sed 's/^/PLAYED /'
+          grep -rhoE '<testsuite name="[^"]*" tests="[0-9]+" skipped="[0-9]+"' --include='TEST-*.xml' . | sed -E 's/.*tests="([0-9]+)" skipped="([0-9]+)"/\1 \2/' | awk '{t+=$1; k+=$2} END {print "ALLTESTS " t " skipped " k}'
       - if: env.COVERED == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -78,6 +82,10 @@ jobs:
           # Only the job build of main writes: a job without an entry of its own restores the newest one, and that has to have every jar.
           cache-read-only: true
       - run: ./gradlew :tools:load:app:serverTest -PserverTest.lane=${{ matrix.lane }} ${{ env.COVERED == 'true' && '-Pcoverage' || '' }} --continue
+      - if: always()
+        run: |
+          grep -rhoE '<testsuite name="[^"]*" tests="[0-9]+" skipped="[0-9]+" failures="[0-9]+" errors="[0-9]+"' --include='TEST-*.xml' tools/load/app/build/test-results | sort | sed 's/^/PLAYED /'
+          grep -rhoE '<testsuite name="[^"]*" tests="[0-9]+" skipped="[0-9]+"' --include='TEST-*.xml' . | sed -E 's/.*tests="([0-9]+)" skipped="([0-9]+)"/\1 \2/' | awk '{t+=$1; k+=$2} END {print "ALLTESTS " t " skipped " k}'
       - if: env.COVERED == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
