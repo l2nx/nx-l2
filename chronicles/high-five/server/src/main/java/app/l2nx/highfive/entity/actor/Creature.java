@@ -2950,15 +2950,6 @@ public abstract non-sealed class Creature extends Damageable {
         makeTriggerCast(skill, target, false);
     }
 
-    public boolean canRevive() {
-        WorldPartition.assertOwner();
-        return true;
-    }
-
-    public void setCanRevive(boolean value) {
-        WorldPartition.assertOwner();
-    }
-
     public boolean isSweepActive() {
         WorldPartition.assertOwner();
         return false;

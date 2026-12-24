@@ -35,6 +35,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.combat.RestartPoints;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -2923,7 +2925,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
             played(fight -> {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.setCharmOfCourage(true);
+                    Resurrections.takeCharm(hero);
                     assertThat(StatusIconsShown.of(hero).charmOfCourage()).isTrue();
 
                     hero.doDie(null);
@@ -2936,7 +2938,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         @Test
         void fallen_shouldHaveNoWayToAVillage_whereTheirMatchBringsThemBack() {
             played(fight -> {
-                fight.act(() -> fight.<Player>creature("hero").setCanRevive(false));
+                fight.act(() -> RestartPoints.close(fight.<Player>creature("hero")));
                 fight.act(() -> fight.<Player>creature("hero").doDie(null));
                 fight.send("hero", "7d 00000000");
                 fight.play(Duration.ofSeconds(1));
@@ -2947,7 +2949,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
                     hero.teleToLocation(new Location(WATCHED, 1, 0));
-                    hero.setCanRevive(true);
+                    RestartPoints.reopen(hero);
                     hero.onTeleported();
                 });
                 fight.send("hero", "7d 00000000");
