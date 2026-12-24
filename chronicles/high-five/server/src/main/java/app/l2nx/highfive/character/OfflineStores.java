@@ -7,6 +7,7 @@ package app.l2nx.highfive.character;
 import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.recipe.WorkshopOffer;
@@ -26,7 +27,20 @@ import java.util.UUID;
 
 /** What is saved of a store whose owner has left, so that it is open again after a restart. */
 public final class OfflineStores {
+    private static final ComponentKey<Left> LEFT = ComponentKey.of(Left.class);
+
     private OfflineStores() {}
+
+    /** @param since on the clock of the wall: the days a store may stay open are counted through restarts */
+    private record Left(long since) {}
+
+    public static void begin(Player owner, long since) {
+        LEFT.attach(owner, new Left(since));
+    }
+
+    public static boolean isLeft(Player owner) {
+        return LEFT.get(owner) != null;
+    }
 
     /** @return empty while the character runs no store offline */
     public static Optional<OfflineTrade> rowOf(Player owner) {
@@ -40,7 +54,7 @@ public final class OfflineStores {
         };
         return Optional.of(OfflineTrade.builder()
                 .characterId(owner.getCharacterId())
-                .startedAt(Instant.ofEpochMilli(owner.getOfflineStartTime()))
+                .startedAt(Instant.ofEpochMilli(LEFT.require(owner).since()))
                 .storeType(BuffSales.isOpen(owner) ? PrivateStoreType.SELL_BUFFS : PrivateStores.kindOf(owner))
                 .title(textOrNull(title))
                 .build());
@@ -80,7 +94,7 @@ public final class OfflineStores {
     }
 
     private static boolean isRunning(Player owner) {
-        return (owner.getOfflineStartTime() != 0) && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(owner));
+        return isLeft(owner) && OfflineTraderTable.isStoreKept(PrivateStores.kindOf(owner));
     }
 
     private static OfflineTradeItem item(

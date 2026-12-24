@@ -28,6 +28,7 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.ServerClosed;
@@ -122,7 +123,7 @@ public class OfflineTraderTable {
                     }
 
                     player = characterLoader.restore(stored);
-                    player.setOfflineStartTime(time);
+                    OfflineStores.begin(player, time);
                     PlayTimes.stop(player);
 
                     player.spawnMe(player.getX(), player.getY(), player.getZ());
@@ -294,8 +295,8 @@ public class OfflineTraderTable {
             player.broadcastUserInfo();
         }
 
-        if (player.getOfflineStartTime() == 0) {
-            player.setOfflineStartTime(ClockBridge.wallMillis());
+        if (!OfflineStores.isLeft(player)) {
+            OfflineStores.begin(player, ClockBridge.wallMillis());
             PlayTimes.stop(player);
         }
 
