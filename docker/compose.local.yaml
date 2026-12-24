@@ -1,0 +1,25 @@
+# Temporary: the stand of l2_1 beside those of the others on one machine. Names, network, data and images of its own.
+services:
+  prometheus: { container_name: l2nx-boss-prometheus, ports: !reset [] }
+  load-db: { container_name: l2nx-boss-db, ports: !reset [] }
+  login-server:
+    container_name: l2nx-boss-login
+    image: l2nx/boss-login
+    networks: { load: { ipv4_address: 10.89.8.10, aliases: [game-server] } }
+  game-server:
+    container_name: l2nx-boss-game
+    image: l2nx/boss-game:${L2NX_BOSS_BUILD:-n}
+    volumes:
+      - ./build/ipconfig-boss.xml:/opt/game-server/config/ipconfig.xml:ro
+  harness: { image: l2nx/boss-load }
+networks:
+  load:
+    name: l2nx-boss
+    ipam: !override
+      config: [{ subnet: 10.89.8.0/24, ip_range: 10.89.8.128/25, gateway: 10.89.8.1 }]
+volumes:
+  # Not used here, and not to be touched by mistake.
+  l2nx-db-data: { name: l2nx-boss-unused }
+  l2nx-prometheus-data: { name: l2nx-boss-prometheus }
+  l2nx-load-db-data: { name: l2nx-boss-db }
+  l2nx-load-game-state: { name: l2nx-boss-state }
