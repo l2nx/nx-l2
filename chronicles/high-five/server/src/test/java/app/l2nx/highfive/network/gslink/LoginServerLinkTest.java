@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.gslink;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -878,13 +879,11 @@ class LoginServerLinkTest {
         };
     }
 
-    private void awaitCommands(int count) throws InterruptedException {
-        for (int i = 0; i < 50; i++) {
+    // On this thread, which owns the loop.
+    private void awaitCommands(int count) {
+        await().pollInSameThread().until(() -> {
             WorldLoopExtension.passAfter(Duration.ZERO);
-            if (commands.size() >= count) {
-                return;
-            }
-            Thread.sleep(100);
-        }
+            return commands.size() >= count;
+        });
     }
 }
