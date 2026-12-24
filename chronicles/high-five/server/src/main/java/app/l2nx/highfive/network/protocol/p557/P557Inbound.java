@@ -156,6 +156,7 @@ import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.protocol.AccountDecoders;
 import app.l2nx.highfive.network.protocol.AdminDecoders;
 import app.l2nx.highfive.network.protocol.BoardDecoders;
+import app.l2nx.highfive.network.protocol.BookmarkDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
@@ -423,6 +424,7 @@ final class P557Inbound {
     private static final int REMOVE_MAIL_CONTACT = 0x85;
     private static final int SHOW_MAIL_CONTACTS = 0x86;
     private static final int SHOW_MAIL_FRIENDS = 0x87;
+    private static final int BOOKMARK = 0x4E;
     private static final int CLOSE_SHOP = 0x76;
     private static final int INSPECT_PLAYER = 0x7E;
     private static final int RESEND_SURROUNDINGS = 0x6E;
@@ -840,6 +842,7 @@ final class P557Inbound {
         table.exCommand(REMOVE_MAIL_CONTACT, RemoveMailContact.class, AccountDecoders::removeContact);
         table.exCommand(SHOW_MAIL_CONTACTS, ShowMailContacts.class, AccountDecoders::contacts);
         table.exCommand(SHOW_MAIL_FRIENDS, ShowMailFriends.class, AccountDecoders::mailFriends);
+        table.exCommand(BOOKMARK, Command.class, BookmarkDecoders::bookmark);
         // What was sold or bought is not in the inventory the client shows until it asks.
         table.exCommand(CLOSE_SHOP, ShowInventory.class, InventoryDecoders::list);
         table.command(INSPECT_PLAYER, InspectPlayer.class, AdminDecoders::inspect);

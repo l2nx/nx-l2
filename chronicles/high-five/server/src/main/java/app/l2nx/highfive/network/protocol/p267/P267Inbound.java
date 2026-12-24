@@ -148,10 +148,10 @@ import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.movement.command.StartTurn;
-import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.AccountDecoders;
 import app.l2nx.highfive.network.protocol.AdminDecoders;
 import app.l2nx.highfive.network.protocol.BoardDecoders;
+import app.l2nx.highfive.network.protocol.BookmarkDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
@@ -172,12 +172,6 @@ import app.l2nx.highfive.network.protocol.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ExClientPackets;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.AugmentationDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.BlockDecoders;
@@ -303,10 +297,8 @@ import app.l2nx.highfive.vehicle.command.WalkOnBoat;
 import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
-import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
-import io.netty.buffer.ByteBuf;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -545,7 +537,6 @@ public final class P267Inbound {
     private static final int REQUEST_PRIVATE_STORE_SELL = 0x9F;
     private static final int BOOKMARK = 0x51;
     private static final int ANSWER_COUPLE_ACTION = 0x7A;
-    private static final int BOOKMARK_PACKETS = 6;
     private static final int REQUEST_ACTION_USE = 0x56;
     private static final int BOARD_BOAT = 0x53;
     private static final int LEAVE_BOAT = 0x54;
@@ -581,10 +572,7 @@ public final class P267Inbound {
             if (packet.getContext() == GameContext.LOGIN) {
                 throw new IllegalStateException(packet + ": an extended packet is never read before authentication");
             }
-            if (packet.getPacketId() == BOOKMARK) {
-                // No supplier of its own: six packets hide behind a third id, each one a packet to migrate.
-                table.exLegacy(packet.getPacketId(), P267Inbound::bookmark, BOOKMARK_PACKETS);
-            } else if (packet.implemented()) {
+            if (packet.implemented()) {
                 table.exRoute(packet.getPacketId(), RouteKind.LEGACY, legacy(packet::newPacket));
             } else {
                 table.exRoute(packet.getPacketId(), RouteKind.IGNORE, unimplemented(packet.name()));
@@ -771,6 +759,7 @@ public final class P267Inbound {
         table.exCommand(REMOVE_MAIL_CONTACT, RemoveMailContact.class, AccountDecoders::removeContact);
         table.exCommand(SHOW_MAIL_CONTACTS, ShowMailContacts.class, AccountDecoders::contacts);
         table.exCommand(SHOW_MAIL_FRIENDS, ShowMailFriends.class, AccountDecoders::mailFriends);
+        table.exCommand(BOOKMARK, Command.class, BookmarkDecoders::bookmark);
         // What was sold or bought is not in the inventory the client shows until it asks.
         table.exCommand(CLOSE_SHOP, ShowInventory.class, InventoryDecoders::list);
         table.command(INSPECT_PLAYER, InspectPlayer.class, AdminDecoders::inspect);
@@ -940,23 +929,6 @@ public final class P267Inbound {
             }
             return OpcodeTable.IGNORED;
         };
-    }
-
-    private static Object bookmark(ByteBuf frame, GameConnection connection) {
-        final ClientPacket packet = switch (Bodies.parse("Bookmark packet", frame, ByteBuf::readIntLE)) {
-            case 0 -> new RequestBookMarkSlotInfo();
-            case 1 -> new RequestSaveBookMarkSlot();
-            case 2 -> new RequestModifyBookMarkSlot();
-            case 3 -> new RequestDeleteBookMarkSlot();
-            case 4 -> new RequestTeleportBookMark();
-            case 5 -> new RequestChangeBookMarkSlot();
-            default -> null;
-        };
-        if (packet == null) {
-            return OpcodeTable.UNKNOWN;
-        }
-        packet.decode(connection.client(), frame);
-        return packet;
     }
 
     private static void commandChannel(OpcodeTable.Builder table) {

@@ -52,8 +52,7 @@ public final class OpcodeTable {
         exPrefix = builder.exPrefix;
         main = freeze(builder.main, 256);
         ex = freeze(builder.ex, builder.maxEx + 1);
-        legacyCount = builder.legacyMain.cardinality()
-                + builder.legacyEx.values().stream().mapToInt(Integer::intValue).sum();
+        legacyCount = builder.legacyMain.cardinality() + builder.legacyEx.cardinality();
         routes = List.copyOf(builder.routes);
     }
 
@@ -107,8 +106,7 @@ public final class OpcodeTable {
         private final Map<Integer, Entry> main = new HashMap<>();
         private final Map<Integer, Entry> ex = new HashMap<>();
         private final BitSet legacyMain = new BitSet(256);
-        // Packets behind each legacy extended opcode: more than one when a third id dispatches (bookmarks).
-        private final Map<Integer, Integer> legacyEx = new HashMap<>();
+        private final BitSet legacyEx = new BitSet();
         private final List<Route> routes = new ArrayList<>();
         private int maxEx;
 
@@ -134,16 +132,11 @@ public final class OpcodeTable {
         }
 
         public Builder exCommand(int exOpcode, Class<? extends Command> type, InboundDecoder decoder) {
-            return addEx(exOpcode, RouteKind.COMMAND, type, decoder, 0);
+            return addEx(exOpcode, RouteKind.COMMAND, type, decoder);
         }
 
         public Builder exRoute(int exOpcode, RouteKind kind, InboundDecoder decoder) {
-            return addEx(exOpcode, notCommand(kind), null, decoder, kind == RouteKind.LEGACY ? 1 : 0);
-        }
-
-        /** A legacy route that picks one of {@code legacyPackets} packets by a further id; the gate counts each. */
-        public Builder exLegacy(int exOpcode, InboundDecoder decoder, int legacyPackets) {
-            return addEx(exOpcode, RouteKind.LEGACY, null, decoder, legacyPackets);
+            return addEx(exOpcode, notCommand(kind), null, decoder);
         }
 
         /** Charges {@code cost} rate-limit packets on top of the frame's one; the opcode must already be routed. */
@@ -196,20 +189,15 @@ public final class OpcodeTable {
             return this;
         }
 
-        private Builder addEx(
-                int exOpcode,
-                RouteKind kind,
-                Class<? extends Command> type,
-                InboundDecoder decoder,
-                int legacyPackets) {
+        private Builder addEx(int exOpcode, RouteKind kind, Class<? extends Command> type, InboundDecoder decoder) {
             if ((exOpcode < 0) || (exOpcode > 0xFFFF)) {
                 throw new IllegalArgumentException(
                         "Extended opcode 0x" + Integer.toHexString(exOpcode) + " is out of range");
             }
             put(ex, exOpcode, newEntry(kind, decoder, false), "ex 0x" + Integer.toHexString(exOpcode));
             maxEx = Math.max(maxEx, exOpcode);
-            if (legacyPackets > 0) {
-                legacyEx.put(exOpcode, legacyPackets);
+            if (kind == RouteKind.LEGACY) {
+                legacyEx.set(exOpcode);
             }
             record(exPrefix, exOpcode, kind, type, false);
             return this;

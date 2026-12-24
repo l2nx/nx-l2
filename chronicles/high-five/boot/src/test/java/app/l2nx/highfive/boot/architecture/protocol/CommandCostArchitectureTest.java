@@ -70,10 +70,13 @@ class CommandCostArchitectureTest {
                             "AddMailContact",
                             "RemoveMailContact",
                             "CancelEnchant",
+                            "ChangeBookmark",
+                            "DeleteBookmark",
                             "PlaceShortcut",
                             "PutEnchantItem",
                             "PutEnchantScroll",
                             "PutEnchantSupport",
+                            "SaveBookmark",
                             "SetHeroWords",
                             "SetWorkshopTitle",
                             "StopSeekingParty",
@@ -100,6 +103,7 @@ class CommandCostArchitectureTest {
                             "PressTutorialMark",
                             "PreviewHennaErasure",
                             "ReportTutorialEvent",
+                            "ShowBookmarks",
                             "ShowCastles",
                             "ShowClanHalls",
                             "ShowCooldowns",
@@ -162,6 +166,7 @@ class CommandCostArchitectureTest {
                             "RecolorTitle",
                             "ReturnToRestartPoint",
                             "SwitchAutoShots",
+                            "TeleportToBookmark",
                             "UseSkill")),
             Map.entry(
                     Reason.GATHERED,
@@ -177,7 +182,17 @@ class CommandCostArchitectureTest {
 
     /** The commands of the routes that decode one of several. */
     private static final Set<String> OF_SHARED_ROUTES = Set.of(
-            "ChangePartyRoom", "EnterAnyPartyRoom", "EnterPartyRoom", "OpenPartyRoom", "OrderSummon", "UseAction");
+            "ChangeBookmark",
+            "ChangePartyRoom",
+            "DeleteBookmark",
+            "EnterAnyPartyRoom",
+            "EnterPartyRoom",
+            "OpenPartyRoom",
+            "OrderSummon",
+            "SaveBookmark",
+            "ShowBookmarks",
+            "TeleportToBookmark",
+            "UseAction");
 
     /** Where the limit of a command stands when its handler does not ask itself. */
     private static final Map<Class<?>, Set<String>> LIMITED_IN = Map.of(

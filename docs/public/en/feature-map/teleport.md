@@ -93,7 +93,7 @@ Sub-features: save · rename/modify · delete · teleport (item/skill) · slot c
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/teleport/Bookmarks.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{RequestTeleportBookMark,RequestSaveBookMarkSlot,RequestModifyBookMarkSlot,RequestDeleteBookMarkSlot,RequestBookMarkSlotInfo,RequestChangeBookMarkSlot}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/TeleportBookmark.java`, `nx-l2:chronicles/high-five/datapack/data/zones/no_bookmark.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/teleport/Bookmarks.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/BookmarkDecoders.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/teleport/command/{ShowBookmarks,SaveBookmark,ChangeBookmark,DeleteBookmark,TeleportToBookmark}Handler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/TeleportBookmark.java`, `nx-l2:chronicles/high-five/datapack/data/zones/no_bookmark.xml`
 - `mobius-ess:dist/game/data/scripts/handlers/actions/user/TeleportBookmark.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/AddTeleportBookmarkSlot.java`, `mobius-ess:dist/game/data/zones/no_bookmark.xml`, `mobius-ess:dist/db_installer/sql/game/character_tpbookmark.sql`
 
 Packets
