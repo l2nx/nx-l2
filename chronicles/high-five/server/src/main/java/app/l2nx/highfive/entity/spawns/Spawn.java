@@ -84,7 +84,8 @@ public class Spawn extends Location {
     private Constructor<? extends Npc> constructor;
     private boolean respawnEnabled = true;
     private final ObjectArrayList<Npc> spawnedNpcs = new ObjectArrayList<>(1);
-    private boolean randomWalking = false;
+    // It only forbids: the template of the NPC has its say as well.
+    private boolean randomWalking = true;
     private int npcSpawnTemplateId = 0;
     private Location spawnLocation = null;
     /** Spawn group this spawn is a slot of, null for regular spawns */
@@ -277,8 +278,6 @@ public class Spawn extends Location {
         if (npc.hasVariables()) {
             npc.getVariables().clear();
         }
-
-        npc.setRandomWalking(randomWalking);
 
         if (randomHeading) {
             npc.setHeading(ClockBridge.random().nextInt(61794));
@@ -485,6 +484,11 @@ public class Spawn extends Location {
     public boolean isRespawnEnabled() {
         WorldPartition.assertOwner();
         return respawnEnabled;
+    }
+
+    public boolean isRandomWalking() {
+        WorldPartition.assertOwner();
+        return randomWalking;
     }
 
     public void setRandomWalking(boolean randomWalking) {

@@ -9262,6 +9262,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    @Nested
+    @Order(3)
+    class WandersInAnInstance {
+        /** The guards of the Sanctum of the Lords of Dawn stand still or walk a round; the first Pailaka forbids nothing. */
+        @ParameterizedTest(name = "template {0}: somebody wanders {2}")
+        @CsvSource({"111, save_point1, false", "43, general, true"})
+        void monstersAndGuards_shouldWanderOnlyWhereTheTemplateLetsThem(int template, String group, boolean wander) {
+            final List<Boolean> wandering = StatCalculation.onLoop(() -> {
+                final Instance instance = InstanceManager.getInstance().createDynamicInstance(template);
+                try {
+                    return instance.spawnGroup(group).stream()
+                            .filter(Npc::isAttackable)
+                            .map(Npc::isRandomWalkingEnabled)
+                            .toList();
+                } finally {
+                    InstanceManager.getInstance().destroyInstance(instance.getId());
+                }
+            });
+
+            assertThat(wandering).as("a check of the check").isNotEmpty();
+            assertThat(wandering.contains(true)).isEqualTo(wander);
+        }
+    }
+
     /**
      * Whom a skill of each target type picks. A line that turns red means other targets. After a wanted change take the
      * file from the temporary directory.
