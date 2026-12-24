@@ -57,8 +57,11 @@ class MassWorkTest {
     }
 
     private void runInOnePass(int pieces) {
-        WorldLoopExtension.runInPass(() ->
-                IntStream.range(0, pieces).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number))));
+        WorldLoopExtension.runInPass(() -> ask(Kind.CROWD, pieces));
+    }
+
+    private void ask(Kind kind, int pieces) {
+        IntStream.range(0, pieces).forEach(number -> MassWork.run(kind, () -> piece(number)));
     }
 
     @Test
@@ -137,6 +140,25 @@ class MassWorkTest {
         }
 
         assertThat(done).containsExactly(0, 1, 2, 3, 4, 5);
+    }
+
+    /** Or five hundred would all begin to leave, and the first of them be gone last. */
+    @Test
+    void goOnLeaving_shouldEndOneExitBeforeTheNext_whateverKindItIsOf() {
+        WorldLoopExtension.runInPass(() -> {
+            ask(Kind.CROWD, 2);
+            for (int number : List.of(10, 20)) {
+                MassWork.run(Kind.PLAYER, () -> {
+                    piece(number);
+                    MassWork.goOnLeaving(() -> piece(number + 1));
+                });
+            }
+        });
+        for (int i = 0; i < 4; i++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        assertThat(done).containsExactly(0, 1, 10, 11, 20, 21);
     }
 
     @Test

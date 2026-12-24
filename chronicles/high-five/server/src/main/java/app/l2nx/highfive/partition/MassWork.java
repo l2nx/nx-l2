@@ -39,7 +39,7 @@ public final class MassWork {
     public enum Kind {
         /** One player on its own who looks at a screen meanwhile: arrives, goes to a village or back to its characters. */
         PLAYER,
-        /** One player whose connection is gone, and the lists of viewers that anybody who leaves still stands in. */
+        /** One player whose connection is gone: nobody waits for the end of it. */
         LEAVING,
         /** A character read from the database is built: after a restart everybody comes back at once. */
         LOGIN,
@@ -92,6 +92,8 @@ public final class MassWork {
     private long caughtUpAt = Long.MIN_VALUE;
     private final RateLimitedLog rate = RateLimitedLog.everyTenSeconds();
     private boolean running;
+    // The kind of the piece that runs now, null between them.
+    private Kind runs;
     private boolean wakeUpDue;
     private boolean stopping;
 
@@ -158,6 +160,15 @@ public final class MassWork {
     }
 
     /**
+     * The rest of the exit that runs now, before all others of its kind: whoever is waited for at a screen is gone before the next one
+     * begins. Outside of a piece it is of {@link Kind#LEAVING}.
+     */
+    public static void goOnLeaving(Runnable rest) {
+        WorldPartition.assertOwner();
+        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, rest);
+    }
+
+    /**
      * Gives the player what is due before something that would cost it: its death, its leaving.
      *
      * @param of {@code null} for nobody
@@ -173,7 +184,7 @@ public final class MassWork {
                 own.stream().sorted(Comparator.comparing(piece -> piece.kind)).toList()) {
             if (!piece.done) {
                 installed.leave(piece);
-                runOne(piece);
+                installed.runOne(piece);
             }
         }
     }
@@ -425,11 +436,15 @@ public final class MassWork {
         }
     }
 
-    private static void runOne(Piece piece) {
+    private void runOne(Piece piece) {
+        final Kind before = runs;
+        runs = piece.kind;
         try {
             piece.work.run();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("A piece of mass work failed", e);
+        } finally {
+            runs = before;
         }
     }
 
