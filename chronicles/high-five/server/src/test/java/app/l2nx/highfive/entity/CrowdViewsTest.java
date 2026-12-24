@@ -238,6 +238,23 @@ class CrowdViewsTest {
         assertThat(looks.values()).containsOnly(1);
     }
 
+    /** One more search would walk over the whole crowd to find nobody, for every client of it. */
+    @Test
+    void newcomer_shouldNoLongerWait_whenItHasGotTheLastOnes() {
+        final List<Player> crowd = crowd(CROWD);
+        final Player newcomer = player();
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+        assertThat(WorldLoopExtension.callInPass(() -> newcomer.clientView().isWaiting()))
+                .isTrue();
+
+        while (seenBy(newcomer).size() < crowd.size()) {
+            passIntervals(1);
+        }
+
+        assertThat(WorldLoopExtension.callInPass(() -> newcomer.clientView().isWaiting()))
+                .isFalse();
+    }
+
     @Test
     void showTo_shouldReachOnlyThoseItIsFor_whenOthersSeeThePlayerAlready() {
         final List<Player> crowd = crowd(5);
