@@ -22,19 +22,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00381_LetsBecomeARoyalMember;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Let's Become a Royal Member! (381)
  * @author Mobius
  */
-public class Q00381_LetsBecomeARoyalMember extends Quest {
+@RequiredArgsConstructor
+public final class Q00381_LetsBecomeARoyalMember implements Script {
     // NPCs
     private static final int SANDRA = 30090;
     private static final int SORINT = 30232;
@@ -55,113 +59,77 @@ public class Q00381_LetsBecomeARoyalMember extends Quest {
     // Misc
     private static final int MIN_LEVEL = 55;
 
-    public Q00381_LetsBecomeARoyalMember() {
-        super(381);
-        addStartNpc(SORINT);
-        addTalkId(SORINT, SANDRA);
-        addKillId(ANCIENT_GARGOYLE, FALLEN_CHIEF_VERGUS);
-        registerQuestItems(KAILS_COIN, FOUR_LEAF_COIN);
-    }
+    private static final int COLLECT = 1;
+
+    /** Set when the player has agreed to bring Sandra her coin; the step of the client does not change. */
+    private static final QuestCounter HELPS_SANDRA = QuestCounter.named("helpsSandra");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 381).items(KAILS_COIN, FOUR_LEAF_COIN);
 
-        switch (event) {
-            case "30232-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = event;
-                }
-                break;
+        quest.start(SORINT)
+                .onlyFor(player -> !isQualified(player) || !items.has(player, ROYAL_MEMBERSHIP))
+                .requires(this::isQualified, "30232-02.html")
+                .offer("30232-01.htm")
+                .accept("30232-03.htm");
+        quest.talk(SORINT).atStep(COLLECT).run(this::handIn);
+        quest.talk(SANDRA).atStep(COLLECT).run(this::talkToSandra);
+        quest.link(SANDRA, "30090-02.html").atStep(COLLECT).run(click -> {
+            if ((click.progress().get(HELPS_SANDRA) == 0) && !items.has(click.player(), COIN_ALBUM)) {
+                click.progress().set(HELPS_SANDRA, 1);
+                quests.playMilestone(click.player());
+                click.open("30090-02.html");
             }
-            case "30090-02.html": {
-                if (qs.isMemoState(1) && !hasQuestItems(player, COIN_ALBUM)) {
-                    qs.setMemoState(2);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        });
 
-        return htmltext;
+        quest.kill(ANCIENT_GARGOYLE)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), KAILS_COIN, 1, 1, 0.05));
+        quest.kill(FALLEN_CHIEF_VERGUS).atStep(COLLECT).byKiller().run(this::takeClover);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case SORINT: {
-                if (qs.isCreated()) {
-                    if ((talker.getLevel() < MIN_LEVEL) || !hasQuestItems(talker, COLLECTOR_MEMBERSHIP_1)) {
-                        htmltext = "30232-02.html";
-                    } else if (!hasQuestItems(talker, ROYAL_MEMBERSHIP)) {
-                        htmltext = "30232-01.htm";
-                    }
-
-                    // TODO this quest is not visible in quest list if neither of these IF blocks are true
-                } else if (qs.isStarted()) {
-                    final boolean hasAlbum = hasQuestItems(talker, COIN_ALBUM);
-                    final boolean hasCoin = hasQuestItems(talker, KAILS_COIN);
-                    if (hasAlbum && hasCoin) {
-                        takeItems(talker, 1, KAILS_COIN, COIN_ALBUM);
-                        giveItems(talker, ROYAL_MEMBERSHIP, 1);
-                        qs.exitQuest(false, true);
-                        htmltext = "30232-06.html";
-                    } else {
-                        htmltext = hasAlbum || hasCoin ? "30232-05.html" : "30232-04.html";
-                    }
-                } else {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
-            case SANDRA: {
-                switch (qs.getMemoState()) {
-                    case 1: {
-                        htmltext = "30090-01.html";
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(talker, COIN_ALBUM)) {
-                            htmltext = "30090-05.html";
-                        } else if (hasQuestItems(talker, FOUR_LEAF_COIN)) {
-                            takeItems(talker, FOUR_LEAF_COIN, 1);
-                            giveItems(talker, COIN_ALBUM, 1);
-                            playSound(talker, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            htmltext = "30090-04.html";
-                        } else {
-                            htmltext = "30090-03.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private boolean isQualified(Player player) {
+        return (player.getLevel() >= MIN_LEVEL) && items.has(player, COLLECTOR_MEMBERSHIP_1);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            if (npc.getId() == ANCIENT_GARGOYLE) {
-                giveItemRandomly(killer, npc, KAILS_COIN, 1, 1, 0.05, true);
-            } else if (qs.isMemoState(2) && !hasQuestItems(killer, FOUR_LEAF_COIN)) {
-                giveItems(killer, FOUR_LEAF_COIN, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            }
+    private void takeClover(QuestKill kill) {
+        if ((kill.progress().get(HELPS_SANDRA) > 0) && !items.has(kill.player(), FOUR_LEAF_COIN)) {
+            items.give(kill.player(), FOUR_LEAF_COIN, 1);
+            quests.playMilestone(kill.player());
         }
+    }
+
+    private void talkToSandra(QuestTalk talk) {
+        if (talk.progress().get(HELPS_SANDRA) == 0) {
+            talk.open("30090-01.html");
+        } else if (items.has(talk.player(), COIN_ALBUM)) {
+            talk.open("30090-05.html");
+        } else if (items.has(talk.player(), FOUR_LEAF_COIN)) {
+            items.take(talk.player(), FOUR_LEAF_COIN, 1);
+            items.give(talk.player(), COIN_ALBUM, 1);
+            quests.playMilestone(talk.player());
+            talk.open("30090-04.html");
+        } else {
+            talk.open("30090-03.html");
+        }
+    }
+
+    private void handIn(QuestTalk talk) {
+        final boolean hasAlbum = items.has(talk.player(), COIN_ALBUM);
+        final boolean hasCoin = items.has(talk.player(), KAILS_COIN);
+        if (!hasAlbum || !hasCoin) {
+            talk.open(hasAlbum || hasCoin ? "30232-05.html" : "30232-04.html");
+            return;
+        }
+
+        items.take(talk.player(), COIN_ALBUM, 1);
+        items.give(talk.player(), ROYAL_MEMBERSHIP, 1);
+        talk.progress().finish();
+        talk.open("30232-06.html");
     }
 }

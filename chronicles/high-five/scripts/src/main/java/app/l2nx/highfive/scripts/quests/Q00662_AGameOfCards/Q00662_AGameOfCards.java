@@ -19,614 +19,282 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00662_AGameOfCards;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Game of Cards (662)
  * @author Zoey76
  */
-public class Q00662_AGameOfCards extends Quest {
+@RequiredArgsConstructor
+public final class Q00662_AGameOfCards implements Script {
     // NPC
     private static final int KLUMP = 30845;
 
     // Items
     private static final int RED_GEM = 8765;
     private static final int ZIGGOS_GEMSTONE = 8868;
+    private static final int ENCHANT_WEAPON_S = 959;
+    private static final int ENCHANT_WEAPON_A = 729;
+    private static final int ENCHANT_WEAPON_B = 947;
+    private static final int ENCHANT_WEAPON_C = 951;
+    private static final int ENCHANT_WEAPON_D = 955;
+    private static final int ENCHANT_ARMOR_D = 956;
 
     // Misc
     private static final int MIN_LEVEL = 61;
-    private static final int REQUIRED_CHIP_COUNT = 50;
+    private static final int BET = 50;
+    private static final int NO_LIMIT = 0;
 
-    // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    /** The chance of a gem, out of 1000. */
+    private static final Map<Integer, Integer> MONSTERS = Map.ofEntries(
+            Map.entry(20672, 357), // Trives
+            Map.entry(20673, 357), // Falibati
+            Map.entry(20674, 583), // Doom Knight
+            Map.entry(20677, 435), // Tulben
+            Map.entry(20955, 358), // Ghostly Warrior
+            Map.entry(20958, 283), // Death Agent
+            Map.entry(20959, 455), // Dark Guard
+            Map.entry(20961, 365), // Bloody Knight
+            Map.entry(20962, 348), // Bloody Priest
+            Map.entry(20965, 457), // Chimera Piece
+            Map.entry(20966, 493), // Changed Creation
+            Map.entry(20968, 418), // Nonexistent Man
+            Map.entry(20972, 350), // Shaman of Ancient Times
+            Map.entry(20973, 453), // Forgotten Ancient People
+            Map.entry(21002, 315), // Doom Scout
+            Map.entry(21004, 320), // Dismal Pole
+            Map.entry(21006, 335), // Doom Servant
+            Map.entry(21008, 462), // Doom Archer
+            Map.entry(21010, 397), // Doom Warrior
+            Map.entry(21109, 507), // Hames Orc Scout
+            Map.entry(21112, 552), // Hames Orc Footman
+            Map.entry(21114, 587), // Cursed Guardian
+            Map.entry(21116, 812), // Hames Orc Overlord
+            Map.entry(21278, 483), // Antelope
+            Map.entry(21279, 483), // Antelope
+            Map.entry(21280, 483), // Antelope
+            Map.entry(21286, 515), // Buffalo
+            Map.entry(21287, 515), // Buffalo
+            Map.entry(21288, 515), // Buffalo
+            Map.entry(21508, 493), // Splinter Stakato
+            Map.entry(21510, 527), // Splinter Stakato Soldier
+            Map.entry(21513, 562), // Needle Stakato
+            Map.entry(21515, 598), // Needle Stakato Soldier
+            Map.entry(21520, 458), // Eye of Splendor
+            Map.entry(21526, 552), // Wisdom of Splendor
+            Map.entry(21530, 488), // Victory of Splendor
+            Map.entry(21535, 573), // Signet of Splendor
+            Map.entry(18001, 232)); // Blood Queen
 
-    static {
-        MONSTERS.put(20672, 357); // Trives
-        MONSTERS.put(20673, 357); // Falibati
-        MONSTERS.put(20674, 583); // Doom Knight
-        MONSTERS.put(20677, 435); // Tulben
-        MONSTERS.put(20955, 358); // Ghostly Warrior
-        MONSTERS.put(20958, 283); // Death Agent
-        MONSTERS.put(20959, 455); // Dark Guard
-        MONSTERS.put(20961, 365); // Bloody Knight
-        MONSTERS.put(20962, 348); // Bloody Priest
-        MONSTERS.put(20965, 457); // Chimera Piece
-        MONSTERS.put(20966, 493); // Changed Creation
-        MONSTERS.put(20968, 418); // Nonexistent Man
-        MONSTERS.put(20972, 350); // Shaman of Ancient Times
-        MONSTERS.put(20973, 453); // Forgotten Ancient People
-        MONSTERS.put(21002, 315); // Doom Scout
-        MONSTERS.put(21004, 320); // Dismal Pole
-        MONSTERS.put(21006, 335); // Doom Servant
-        MONSTERS.put(21008, 462); // Doom Archer
-        MONSTERS.put(21010, 397); // Doom Warrior
-        MONSTERS.put(21109, 507); // Hames Orc Scout
-        MONSTERS.put(21112, 552); // Hames Orc Footman
-        MONSTERS.put(21114, 587); // Cursed Guardian
-        MONSTERS.put(21116, 812); // Hames Orc Overlord
-        MONSTERS.put(21278, 483); // Antelope
-        MONSTERS.put(21279, 483); // Antelope
-        MONSTERS.put(21280, 483); // Antelope
-        MONSTERS.put(21286, 515); // Buffalo
-        MONSTERS.put(21287, 515); // Buffalo
-        MONSTERS.put(21288, 515); // Buffalo
-        MONSTERS.put(21508, 493); // Splinter Stakato
-        MONSTERS.put(21510, 527); // Splinter Stakato Soldier
-        MONSTERS.put(21513, 562); // Needle Stakato
-        MONSTERS.put(21515, 598); // Needle Stakato Soldier
-        MONSTERS.put(21520, 458); // Eye of Splendor
-        MONSTERS.put(21526, 552); // Wisdom of Splendor
-        MONSTERS.put(21530, 488); // Victory of Splendor
-        MONSTERS.put(21535, 573); // Signet of Splendor
-        MONSTERS.put(18001, 232); // Blood Queen
-    }
+    private static final int PLAY_CARDS = 1;
 
-    public Q00662_AGameOfCards() {
-        super(662);
-        addStartNpc(KLUMP);
-        addTalkId(KLUMP);
-        addKillId(MONSTERS.keySet());
-    }
+    /** The characters of a suit, the first one is card 1. */
+    private static final String CHARACTERS = "!=TVOPSEHARDIN";
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    private static final int SUITS = 5;
+    private static final String FACE_UP = "FF6F6F";
+    private static final String FACE_DOWN = "FFFF00";
 
-        switch (event) {
-            case "30845-03.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    if (qs.isCreated()) {
-                        qs.startQuest();
-                    }
+    /** 0 while no round is open. */
+    private static final List<QuestCounter> CARDS = Stream.of("card1", "card2", "card3", "card4", "card5")
+            .map(QuestCounter::named)
+            .toList();
+    /** One bit for each card that lies face up. */
+    private static final QuestCounter TURNED = QuestCounter.named("turned");
 
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30845-06.html":
-            case "30845-08.html":
-            case "30845-09.html":
-            case "30845-09a.html":
-            case "30845-09b.html":
-            case "30845-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "30845-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "return": {
-                htmltext =
-                        getQuestItemsCount(player, RED_GEM) < REQUIRED_CHIP_COUNT ? "30845-04.html" : "30845-05.html";
-                break;
-            }
-            case "30845-11.html": {
-                if (getQuestItemsCount(player, RED_GEM) >= REQUIRED_CHIP_COUNT) {
-                    int i1 = 0;
-                    int i2 = 0;
-                    int i3 = 0;
-                    int i4 = 0;
-                    int i5 = 0;
-                    while ((i1 == i2)
-                            || (i1 == i3)
-                            || (i1 == i4)
-                            || (i1 == i5)
-                            || (i2 == i3)
-                            || (i2 == i4)
-                            || (i2 == i5)
-                            || (i3 == i4)
-                            || (i3 == i5)
-                            || (i4 == i5)) {
-                        i1 = getRandom(70) + 1;
-                        i2 = getRandom(70) + 1;
-                        i3 = getRandom(70) + 1;
-                        i4 = getRandom(70) + 1;
-                        i5 = getRandom(70) + 1;
-                    }
+    private static final int ALL_TURNED = (1 << CARDS.size()) - 1;
 
-                    if (i1 >= 57) {
-                        i1 -= 56;
-                    } else if (i1 >= 43) {
-                        i1 -= 42;
-                    } else if (i1 >= 29) {
-                        i1 -= 28;
-                    } else if (i1 >= 15) {
-                        i1 -= 14;
-                    }
+    /** By the number of pairs among the five cards that show the same character: three of a kind are three pairs. */
+    private static final Map<Integer, Hand> HANDS = Map.of(
+            10, // five of a kind
+            Hand.builder()
+                    .page("30845-13.html")
+                    .prizes(List.of(
+                            Items.item(ZIGGOS_GEMSTONE, 43),
+                            Items.item(ENCHANT_WEAPON_S, 3),
+                            Items.item(ENCHANT_WEAPON_A, 1)))
+                    .build(),
+            6, // four of a kind
+            Hand.builder()
+                    .page("30845-14.html")
+                    .prizes(List.of(Items.item(ENCHANT_WEAPON_S, 2), Items.item(ENCHANT_WEAPON_C, 2)))
+                    .build(),
+            4, // full house
+            Hand.builder()
+                    .page("30845-15.html")
+                    .prizes(List.of(
+                            Items.item(ENCHANT_WEAPON_A, 1),
+                            Items.item(ENCHANT_WEAPON_B, 2),
+                            Items.item(ENCHANT_WEAPON_D, 1)))
+                    .build(),
+            3, // three of a kind
+            Hand.builder()
+                    .page("30845-16.html")
+                    .prizes(List.of(Items.item(ENCHANT_WEAPON_C, 2)))
+                    .build(),
+            2, // two pairs
+            Hand.builder()
+                    .page("30845-17.html")
+                    .prizes(List.of(Items.item(ENCHANT_WEAPON_C, 1)))
+                    .build(),
+            1, // one pair
+            Hand.builder()
+                    .page("30845-18.html")
+                    .prizes(List.of(Items.item(ENCHANT_ARMOR_D, 2)))
+                    .build(),
+            0, // no pair
+            Hand.builder().page("30845-19.html").prizes(List.of()).build());
 
-                    if (i2 >= 57) {
-                        i2 -= 56;
-                    } else if (i2 >= 43) {
-                        i2 -= 42;
-                    } else if (i2 >= 29) {
-                        i2 -= 28;
-                    } else if (i2 >= 15) {
-                        i2 -= 14;
-                    }
+    @Builder(toBuilder = true)
+    private record Hand(String page, List<ItemHolder> prizes) {}
 
-                    if (i3 >= 57) {
-                        i3 -= 56;
-                    } else if (i3 >= 43) {
-                        i3 -= 42;
-                    } else if (i3 >= 29) {
-                        i3 -= 28;
-                    } else if (i3 >= 15) {
-                        i3 -= 14;
-                    }
-
-                    if (i4 >= 57) {
-                        i4 -= 56;
-                    } else if (i4 >= 43) {
-                        i4 -= 42;
-                    } else if (i4 >= 29) {
-                        i4 -= 28;
-                    } else if (i4 >= 15) {
-                        i4 -= 14;
-                    }
-
-                    if (i5 >= 57) {
-                        i5 -= 56;
-                    } else if (i5 >= 43) {
-                        i5 -= 42;
-                    } else if (i5 >= 29) {
-                        i5 -= 28;
-                    } else if (i5 >= 15) {
-                        i5 -= 14;
-                    }
-
-                    qs.set("v1", (i4 * 1000000) + (i3 * 10000) + (i2 * 100) + i1);
-                    qs.set("ExMemoState", i5);
-                    takeItems(player, RED_GEM, REQUIRED_CHIP_COUNT);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "turncard1":
-            case "turncard2":
-            case "turncard3":
-            case "turncard4":
-            case "turncard5": {
-                final int cond = qs.getInt("v1");
-                int i1 = qs.getInt("ExMemoState");
-                final int i5 = i1 % 100;
-                int i9 = i1 / 100;
-                i1 = cond % 100;
-                final int i2 = (cond % 10000) / 100;
-                final int i3 = (cond % 1000000) / 10000;
-                final int i4 = (cond % 100000000) / 1000000;
-                switch (event) {
-                    case "turncard1": {
-                        if ((i9 % 2) < 1) {
-                            i9 += 1;
-                        }
-
-                        if ((i9 % 32) < 31) {
-                            qs.set("ExMemoState", (i9 * 100) + i5);
-                        }
-                        break;
-                    }
-                    case "turncard2": {
-                        if ((i9 % 4) < 2) {
-                            i9 += 2;
-                        }
-
-                        if ((i9 % 32) < 31) {
-                            qs.set("ExMemoState", (i9 * 100) + i5);
-                        }
-                        break;
-                    }
-                    case "turncard3": {
-                        if ((i9 % 8) < 4) {
-                            i9 += 4;
-                        }
-
-                        if ((i9 % 32) < 31) {
-                            qs.set("ExMemoState", (i9 * 100) + i5);
-                        }
-                        break;
-                    }
-                    case "turncard4": {
-                        if ((i9 % 16) < 8) {
-                            i9 += 8;
-                        }
-
-                        if ((i9 % 32) < 31) {
-                            qs.set("ExMemoState", (i9 * 100) + i5);
-                        }
-                        break;
-                    }
-                    case "turncard5": {
-                        if ((i9 % 32) < 16) {
-                            i9 += 16;
-                        }
-
-                        if ((i9 % 32) < 31) {
-                            qs.set("ExMemoState", (i9 * 100) + i5);
-                        }
-                        break;
-                    }
-                }
-
-                if ((i9 % 32) < 31) {
-                    htmltext = getHtm(player, "30845-12.html");
-                } else if ((i9 % 32) == 31) {
-                    int i6 = 0;
-                    int i8 = 0;
-                    if ((i1 >= 1)
-                            && (i1 <= 14)
-                            && (i2 >= 1)
-                            && (i2 <= 14)
-                            && (i3 >= 1)
-                            && (i3 <= 14)
-                            && (i4 >= 1)
-                            && (i4 <= 14)
-                            && (i5 >= 1)
-                            && (i5 <= 14)) {
-                        if (i1 == i2) {
-                            i6 += 10;
-                            i8 += 8;
-                        }
-
-                        if (i1 == i3) {
-                            i6 += 10;
-                            i8 += 4;
-                        }
-
-                        if (i1 == i4) {
-                            i6 += 10;
-                            i8 += 2;
-                        }
-
-                        if (i1 == i5) {
-                            i6 += 10;
-                            i8 += 1;
-                        }
-
-                        if ((i6 % 100) < 10) {
-                            if ((i8 % 16) < 8) {
-                                if (((i8 % 8) < 4) && (i2 == i3)) {
-                                    i6 += 10;
-                                    i8 += 4;
-                                }
-
-                                if (((i8 % 4) < 2) && (i2 == i4)) {
-                                    i6 += 10;
-                                    i8 += 2;
-                                }
-
-                                if (((i8 % 2) < 1) && (i2 == i5)) {
-                                    i6 += 10;
-                                    i8 += 1;
-                                }
-                            }
-                        } else if (((i6 % 10) == 0) && ((i8 % 16) < 8)) {
-                            if (((i8 % 8) < 4) && (i2 == i3)) {
-                                i6 += 1;
-                                i8 += 4;
-                            }
-
-                            if (((i8 % 4) < 2) && (i2 == i4)) {
-                                i6 += 1;
-                                i8 += 2;
-                            }
-
-                            if (((i8 % 2) < 1) && (i2 == i5)) {
-                                i6 += 1;
-                                i8 += 1;
-                            }
-                        }
-
-                        if ((i6 % 100) < 10) {
-                            if ((i8 % 8) < 4) {
-                                if (((i8 % 4) < 2) && (i3 == i4)) {
-                                    i6 += 10;
-                                    i8 += 2;
-                                }
-
-                                if (((i8 % 2) < 1) && (i3 == i5)) {
-                                    i6 += 10;
-                                    i8 += 1;
-                                }
-                            }
-                        } else if (((i6 % 10) == 0) && ((i8 % 8) < 4)) {
-                            if (((i8 % 4) < 2) && (i3 == i4)) {
-                                i6 += 1;
-                                i8 += 2;
-                            }
-
-                            if (((i8 % 2) < 1) && (i3 == i5)) {
-                                i6 += 1;
-                                i8 += 1;
-                            }
-                        }
-
-                        if ((i6 % 100) < 10) {
-                            if (((i8 % 4) < 2) && ((i8 % 2) < 1) && (i4 == i5)) {
-                                i6 += 10;
-                                i8 += 1;
-                            }
-                        } else if (((i6 % 10) == 0) && ((i8 % 4) < 2) && ((i8 % 2) < 1) && (i4 == i5)) {
-                            i6 += 1;
-                            i8 += 1;
-                        }
-                    }
-
-                    if (i6 == 40) {
-                        rewardItems(player, ZIGGOS_GEMSTONE, 43);
-                        rewardItems(player, 959, 3);
-                        rewardItems(player, 729, 1);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-13.html");
-                    } else if (i6 == 30) {
-                        rewardItems(player, 959, 2);
-                        rewardItems(player, 951, 2);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-14.html");
-                    } else if ((i6 == 21) || (i6 == 12)) {
-                        rewardItems(player, 729, 1);
-                        rewardItems(player, 947, 2);
-                        rewardItems(player, 955, 1);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-15.html");
-                    } else if (i6 == 20) {
-                        rewardItems(player, 951, 2);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-16.html");
-                    } else if (i6 == 11) {
-                        rewardItems(player, 951, 1);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-17.html");
-                    } else if (i6 == 10) {
-                        rewardItems(player, 956, 2);
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-18.html");
-                    } else if (i6 == 0) {
-                        qs.set("ExMemoState", 0);
-                        qs.set("v1", 0);
-                        htmltext = getHtm(player, "30845-19.html");
-                    }
-                }
-
-                if (htmltext != null) {
-                    if ((i9 % 2) < 1) {
-                        htmltext = htmltext.replace("FontColor1", "FFFF00");
-                        htmltext = htmltext.replace("Cell1", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor1", "FF6F6F");
-                        htmltext = setHtml(htmltext, i1, "Cell1");
-                    }
-
-                    if ((i9 % 4) < 2) {
-                        htmltext = htmltext.replace("FontColor2", "FFFF00");
-                        htmltext = htmltext.replace("Cell2", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor2", "FF6F6F");
-                        htmltext = setHtml(htmltext, i2, "Cell2");
-                    }
-
-                    if ((i9 % 8) < 4) {
-                        htmltext = htmltext.replace("FontColor3", "FFFF00");
-                        htmltext = htmltext.replace("Cell3", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor3", "FF6F6F");
-                        htmltext = setHtml(htmltext, i3, "Cell3");
-                    }
-
-                    if ((i9 % 16) < 8) {
-                        htmltext = htmltext.replace("FontColor4", "FFFF00");
-                        htmltext = htmltext.replace("Cell4", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor4", "FF6F6F");
-                        htmltext = setHtml(htmltext, i4, "Cell4");
-                    }
-
-                    if ((i9 % 32) < 16) {
-                        htmltext = htmltext.replace("FontColor5", "FFFF00");
-                        htmltext = htmltext.replace("Cell5", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor5", "FF6F6F");
-                        htmltext = setHtml(htmltext, i5, "Cell5");
-                    }
-                }
-                break;
-            }
-            case "playagain": {
-                htmltext =
-                        getQuestItemsCount(player, RED_GEM) < REQUIRED_CHIP_COUNT ? "30845-21.html" : "30845-20.html";
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() < MIN_LEVEL ? "30845-02.html" : "30845-01.htm";
-                break;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 662);
+
+        quest.start(KLUMP)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30845-02.html")
+                .offer("30845-01.htm")
+                .accept("30845-03.htm");
+        quest.talk(KLUMP).atStep(PLAY_CARDS).run(this::greet);
+        quest.link(
+                        KLUMP,
+                        "30845-06.html",
+                        "30845-08.html",
+                        "30845-09.html",
+                        "30845-09a.html",
+                        "30845-09b.html",
+                        "30845-10.html")
+                .atStep(PLAY_CARDS)
+                .open();
+        quest.link(KLUMP, "30845-07.html").atStep(PLAY_CARDS).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30845-07.html");
+        });
+        quest.link(KLUMP, "return")
+                .atStep(PLAY_CARDS)
+                .run(click -> openTableOr(click, hasBet(click.player()) ? "30845-05.html" : "30845-04.html"));
+        quest.link(KLUMP, "playagain")
+                .atStep(PLAY_CARDS)
+                .run(click -> openTableOr(click, hasBet(click.player()) ? "30845-20.html" : "30845-21.html"));
+        quest.link(KLUMP, "30845-11.html").atStep(PLAY_CARDS).run(this::deal);
+        for (int card = 0; card < CARDS.size(); card++) {
+            final int turned = card;
+            quest.link(KLUMP, "turncard" + (card + 1)).atStep(PLAY_CARDS).run(click -> turn(click, turned));
+        }
+
+        MONSTERS.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(PLAY_CARDS)
+                .byRandomMember()
+                .run(kill -> items.collect(kill.player(), kill.npc(), RED_GEM, 1, NO_LIMIT, chance / 1000.0)));
+    }
+
+    private void greet(QuestTalk talk) {
+        if (isRoundOpen(talk.progress())) {
+            talk.open("30845-11a.html", table(talk.progress()));
+        } else {
+            talk.open(hasBet(talk.player()) ? "30845-05.html" : "30845-04.html");
+        }
+    }
+
+    private static void openTableOr(QuestClick click, String page) {
+        if (isRoundOpen(click.progress())) {
+            click.open("30845-11a.html", table(click.progress()));
+        } else {
+            click.open(page);
+        }
+    }
+
+    private void deal(QuestClick click) {
+        final QuestProgress progress = click.progress();
+        if (!isRoundOpen(progress)) {
+            if (!items.take(click.player(), RED_GEM, BET)) {
+                return;
             }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = getQuestItemsCount(player, RED_GEM) < REQUIRED_CHIP_COUNT
-                            ? "30845-04.html"
-                            : "30845-05.html";
-                } else if (qs.getInt("ExMemoState") != 0) {
-                    final int i0 = qs.getInt("v1");
-                    int i1 = qs.getInt("ExMemoState");
-                    final int i5 = i1 % 100;
-                    final int i9 = i1 / 100;
-                    i1 = i0 % 100;
-                    final int i2 = (i0 % 10000) / 100;
-                    final int i3 = (i0 % 1000000) / 10000;
-                    final int i4 = (i0 % 100000000) / 1000000;
-                    htmltext = getHtm(player, "30845-11a.html");
-                    if ((i9 % 2) < 1) {
-                        htmltext = htmltext.replace("FontColor1", "FFFF00");
-                        htmltext = htmltext.replace("Cell1", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor1", "FF6F6F");
-                        htmltext = setHtml(htmltext, i1, "Cell1");
-                    }
 
-                    if ((i9 % 4) < 2) {
-                        htmltext = htmltext.replace("FontColor2", "FFFF00");
-                        htmltext = htmltext.replace("Cell2", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor2", "FF6F6F");
-                        htmltext = setHtml(htmltext, i2, "Cell2");
-                    }
+            final int[] drawn = ClockBridge.random()
+                    .ints(0, SUITS * CHARACTERS.length())
+                    .distinct()
+                    .limit(CARDS.size())
+                    .toArray();
+            for (int card = 0; card < drawn.length; card++) {
+                progress.set(CARDS.get(card), (drawn[card] % CHARACTERS.length()) + 1);
+            }
+            progress.set(TURNED, 0);
+            click.open("30845-11.html");
+        } else {
+            click.open("30845-11a.html", table(progress));
+        }
+    }
 
-                    if ((i9 % 8) < 4) {
-                        htmltext = htmltext.replace("FontColor3", "FFFF00");
-                        htmltext = htmltext.replace("Cell3", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor3", "FF6F6F");
-                        htmltext = setHtml(htmltext, i3, "Cell3");
-                    }
+    private void turn(QuestClick click, int card) {
+        final QuestProgress progress = click.progress();
+        if (!isRoundOpen(progress)) {
+            return;
+        }
 
-                    if ((i9 % 16) < 8) {
-                        htmltext = htmltext.replace("FontColor4", "FFFF00");
-                        htmltext = htmltext.replace("Cell4", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor4", "FF6F6F");
-                        htmltext = setHtml(htmltext, i4, "Cell4");
-                    }
+        progress.set(TURNED, progress.get(TURNED) | (1 << card));
+        final Map<String, String> table = table(progress);
+        if (progress.get(TURNED) != ALL_TURNED) {
+            click.open("30845-12.html", table);
+            return;
+        }
 
-                    if ((i9 % 32) < 16) {
-                        htmltext = htmltext.replace("FontColor5", "FFFF00");
-                        htmltext = htmltext.replace("Cell5", "?");
-                    } else {
-                        htmltext = htmltext.replace("FontColor5", "FF6F6F");
-                        htmltext = setHtml(htmltext, i5, "Cell5");
-                    }
+        final Hand hand = HANDS.get(equalPairs(progress));
+        CARDS.forEach(shown -> progress.set(shown, 0));
+        hand.prizes().forEach(prize -> items.reward(click.player(), prize.getId(), prize.getCount()));
+        click.open(hand.page(), table);
+    }
+
+    private boolean hasBet(Player player) {
+        return items.count(player, RED_GEM) >= BET;
+    }
+
+    private static boolean isRoundOpen(QuestProgress progress) {
+        return progress.get(CARDS.getFirst()) > 0;
+    }
+
+    private static int equalPairs(QuestProgress progress) {
+        int pairs = 0;
+        for (int card = 0; card < CARDS.size(); card++) {
+            for (int other = card + 1; other < CARDS.size(); other++) {
+                if (progress.get(CARDS.get(card)) == progress.get(CARDS.get(other))) {
+                    pairs++;
                 }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
             }
         }
-
-        return htmltext;
+        return pairs;
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player player = PartyDraw.draw(killer, npc, member -> getQuestState(member, false) != null);
-        if ((player != null) && (MONSTERS.get(npc.getId()) < getRandom(1000))) {
-            giveItemRandomly(player, npc, RED_GEM, 1, 0, MONSTERS.get(npc.getId()), true);
+    /** What the page shows of the five cards. */
+    private static Map<String, String> table(QuestProgress progress) {
+        final Map<String, String> values = new HashMap<>();
+        for (int card = 0; card < CARDS.size(); card++) {
+            final boolean turned = (progress.get(TURNED) & (1 << card)) != 0;
+            final int character = progress.get(CARDS.get(card)) - 1;
+            values.put("color" + (card + 1), turned ? FACE_UP : FACE_DOWN);
+            values.put("card" + (card + 1), turned ? String.valueOf(CHARACTERS.charAt(character)) : "?");
         }
-    }
-
-    private static String setHtml(String htmltext, int var, String regex) {
-        String replacement = null;
-        switch (var) {
-            case 1: {
-                replacement = "!";
-                break;
-            }
-            case 2: {
-                replacement = "=";
-                break;
-            }
-            case 3: {
-                replacement = "T";
-                break;
-            }
-            case 4: {
-                replacement = "V";
-                break;
-            }
-            case 5: {
-                replacement = "O";
-                break;
-            }
-            case 6: {
-                replacement = "P";
-                break;
-            }
-            case 7: {
-                replacement = "S";
-                break;
-            }
-            case 8: {
-                replacement = "E";
-                break;
-            }
-            case 9: {
-                replacement = "H";
-                break;
-            }
-            case 10: {
-                replacement = "A";
-                break;
-            }
-            case 11: {
-                replacement = "R";
-                break;
-            }
-            case 12: {
-                replacement = "D";
-                break;
-            }
-            case 13: {
-                replacement = "I";
-                break;
-            }
-            case 14: {
-                replacement = "N";
-                break;
-            }
-            default: {
-                replacement = "ERROR";
-                break;
-            }
-        }
-
-        return htmltext.replaceAll(regex, replacement);
+        return values;
     }
 }

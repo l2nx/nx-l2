@@ -19,21 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00365_DevilsLegacy;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.HashMap;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Devil's Legacy (365)
  * @author Adry_85
  */
-public class Q00365_DevilsLegacy extends Quest {
+@RequiredArgsConstructor
+public final class Q00365_DevilsLegacy implements Script {
     // NPCs
     private static final int COLLOB = 30092;
     private static final int RANDOLF = 30095;
@@ -56,151 +64,123 @@ public class Q00365_DevilsLegacy extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int KEY_PRICE = 600;
+    private static final int NO_LIMIT = 0;
 
     // Skill
     private static final SkillHolder POISON = new SkillHolder(4035, 2);
 
     // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            20836, 0.47, // pirates_zombie
+            20845, 0.40, // pirates_zombie_captain
+            21629, 0.40, // pirates_zombie_captain_1
+            21630, 0.40); // pirates_zombie_captain_2
 
-    static {
-        MOBS.put(20836, 0.47); // pirates_zombie
-        MOBS.put(20845, 0.40); // pirates_zombie_captain
-        MOBS.put(21629, 0.40); // pirates_zombie_captain_1
-        MOBS.put(21630, 0.40); // pirates_zombie_captain_2
-    }
+    private static final int COLLECT = 1;
 
-    public Q00365_DevilsLegacy() {
-        super(365);
-        addStartNpc(RANDOLF);
-        addTalkId(RANDOLF, COLLOB);
-        addKillId(MOBS.keySet());
-        registerQuestItems(PIRATES_TREASURE_CHEST);
-    }
+    /** Collob opens no more chests for who has received the curse. */
+    private static final QuestCounter CURSED = QuestCounter.named("cursed");
+
+    private final Quests quests;
+    private final Items items;
+    private final Casting casting;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 365).items(PIRATES_TREASURE_CHEST);
 
-        switch (event) {
-            case "30095-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "30095-05.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30095-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "REWARD": {
-                if (!qs.isMemoState(1)) {
-                    htmltext = "30092-04.html";
-                } else if (!hasQuestItems(player, PIRATES_TREASURE_CHEST)) {
-                    htmltext = "30092-02.html";
-                } else if (player.getAdena() < 600) {
-                    htmltext = "30092-03.html";
-                } else {
-                    final int itemId;
-                    final int chance;
-                    if (getRandom(100) < 80) {
-                        chance = getRandom(100);
-                        if (chance < 1) {
-                            itemId = ENCHANT_WEAPON_D;
-                        } else if (chance < 4) {
-                            itemId = ENCHANT_ARMOR_D;
-                        } else if (chance < 36) {
-                            itemId = THREAD;
-                        } else if (chance < 68) {
-                            itemId = CORD;
-                        } else {
-                            itemId = ANIMAL_BONE;
-                        }
+        quest.start(RANDOLF)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30095-03.html")
+                .offer("30095-01.htm")
+                .accept("30095-02.htm");
+        quest.talk(RANDOLF).atStep(COLLECT).run(this::buyChests);
+        quest.talk(COLLOB)
+                .atStep(COLLECT)
+                .run(talk -> talk.open(talk.progress().get(CURSED) > 0 ? "30092-07.html" : "30092-01.html"));
+        quest.link(RANDOLF, "30095-05.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30095-05.html");
+        });
+        quest.link(RANDOLF, "30095-06.html").atAnyStep().open();
+        quest.link(COLLOB, "REWARD").atAnyStep().run(this::openChest);
 
-                        htmltext = "30092-05.html";
-                    } else {
-                        chance = getRandom(1000);
-                        if (chance < 10) {
-                            itemId = ENCHANT_WEAPON_C;
-                        } else if (chance < 40) {
-                            itemId = ENCHANT_ARMOR_C;
-                        } else if (chance < 60) {
-                            itemId = ENCHANT_WEAPON_D;
-                        } else if (chance < 260) {
-                            itemId = ENCHANT_ARMOR_D;
-                        } else if (chance < 445) {
-                            itemId = COKES;
-                        } else if (chance < 630) {
-                            itemId = STEEL;
-                        } else if (chance < 815) {
-                            itemId = LEATHER;
-                        } else {
-                            itemId = COARSE_BONE_POWDER;
-                        }
-
-                        npc.setTarget(player);
-                        npc.doCast(POISON.getSkill());
-                        Health.setMp(npc, npc.getMaxMp());
-                        qs.setMemoState(2);
-                        htmltext = "30092-06.html";
-                    }
-
-                    takeItems(player, PIRATES_TREASURE_CHEST, 1);
-                    takeItems(player, Inventory.ADENA_ID, 600);
-                    rewardItems(player, itemId, 1);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> items.collect(kill.player(), kill.npc(), PIRATES_TREASURE_CHEST, 1, NO_LIMIT, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, PIRATES_TREASURE_CHEST, 1, 0, MOBS.get(npc.getId()), true);
+    private void buyChests(QuestTalk talk) {
+        final long chests = items.count(talk.player(), PIRATES_TREASURE_CHEST);
+        if (chests == 0) {
+            talk.open("30095-07.html");
+            return;
+        }
+
+        items.rewardAdena(talk.player(), (chests * 400) + 19800);
+        items.takeAll(talk.player(), PIRATES_TREASURE_CHEST);
+        talk.open("30095-04.html");
+    }
+
+    private void openChest(QuestClick click) {
+        if (click.progress().get(CURSED) > 0) {
+            click.open("30092-04.html");
+        } else if (!items.has(click.player(), PIRATES_TREASURE_CHEST)) {
+            click.open("30092-02.html");
+        } else if (click.player().getAdena() < KEY_PRICE) {
+            click.open("30092-03.html");
+        } else if (ClockBridge.random().nextInt(100) < 80) {
+            pay(click, plainContent());
+            click.open("30092-05.html");
+        } else {
+            final int content = cursedContent();
+            casting.cast(click.npc(), click.player(), POISON);
+            Health.setMp(click.npc(), click.npc().getMaxMp());
+            click.progress().set(CURSED, 1);
+            pay(click, content);
+            click.open("30092-06.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case RANDOLF: {
-                if (qs.isCreated()) {
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30095-01.htm" : "30095-03.html");
-                } else if (qs.isStarted()) {
-                    if (hasQuestItems(player, PIRATES_TREASURE_CHEST)) {
-                        final long chestCount = getQuestItemsCount(player, PIRATES_TREASURE_CHEST);
-                        giveAdena(player, (chestCount * 400) + 19800, true);
-                        takeItems(player, PIRATES_TREASURE_CHEST, -1);
-                        htmltext = "30095-04.html";
-                    } else {
-                        htmltext = "30095-07.html";
-                    }
-                }
-                break;
-            }
-            case COLLOB: {
-                if (qs.isStarted()) {
-                    htmltext = (qs.isMemoState(1) ? "30092-01.html" : "30092-07.html");
-                }
-                break;
-            }
-        }
+    private void pay(QuestClick click, int content) {
+        items.take(
+                click.player(),
+                List.of(Items.item(PIRATES_TREASURE_CHEST, 1), Items.item(Inventory.ADENA_ID, KEY_PRICE)));
+        items.reward(click.player(), content, 1);
+    }
 
-        return htmltext;
+    private static int plainContent() {
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll < 1) {
+            return ENCHANT_WEAPON_D;
+        } else if (roll < 4) {
+            return ENCHANT_ARMOR_D;
+        } else if (roll < 36) {
+            return THREAD;
+        } else if (roll < 68) {
+            return CORD;
+        }
+        return ANIMAL_BONE;
+    }
+
+    private static int cursedContent() {
+        final int roll = ClockBridge.random().nextInt(1000);
+        if (roll < 10) {
+            return ENCHANT_WEAPON_C;
+        } else if (roll < 40) {
+            return ENCHANT_ARMOR_C;
+        } else if (roll < 60) {
+            return ENCHANT_WEAPON_D;
+        } else if (roll < 260) {
+            return ENCHANT_ARMOR_D;
+        } else if (roll < 445) {
+            return COKES;
+        } else if (roll < 630) {
+            return STEEL;
+        } else if (roll < 815) {
+            return LEATHER;
+        }
+        return COARSE_BONE_POWDER;
     }
 }

@@ -19,147 +19,112 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00691_MatrasSuspiciousRequest;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Matras' Suspicious Request (691)
  * @author GKR
  */
-public class Q00691_MatrasSuspiciousRequest extends Quest {
+@RequiredArgsConstructor
+public final class Q00691_MatrasSuspiciousRequest implements Script {
     // NPC
     private static final int MATRAS = 32245;
 
     // Items
-    private static final int RED_GEM = 10372;
-    private static final int DYNASTY_SOUL_II = 10413;
+    private static final int RED_STONE = 10372;
+    private static final int DYNASTIC_ESSENCE_II = 10413;
 
-    // Reward
-    private static final Map<Integer, Integer> REWARD_CHANCES = new HashMap<>();
-
-    static {
-        REWARD_CHANCES.put(22363, 890);
-        REWARD_CHANCES.put(22364, 261);
-        REWARD_CHANCES.put(22365, 560);
-        REWARD_CHANCES.put(22366, 560);
-        REWARD_CHANCES.put(22367, 190);
-        REWARD_CHANCES.put(22368, 129);
-        REWARD_CHANCES.put(22369, 210);
-        REWARD_CHANCES.put(22370, 787);
-        REWARD_CHANCES.put(22371, 257);
-        REWARD_CHANCES.put(22372, 656);
-    }
+    /** The chance of a stone, out of 1000. */
+    private static final Map<Integer, Integer> MONSTERS = Map.of(
+            22363, 890, // Body Destroyer
+            22364, 261, // Soul Dominator
+            22365, 560, // Labyrinth Watchman
+            22366, 560, // Labyrinth Watchman
+            22367, 190, // Labyrinth Mystic
+            22368, 129, // Labyrinth Captain
+            22369, 210, // Labyrinth Seer
+            22370, 787, // Passageway Captain
+            22371, 257, // Passageway Guards
+            22372, 656); // Passageway Mystic
 
     // Misc
     private static final int MIN_LEVEL = 76;
+    private static final int STONES_FOR_THE_ESSENCE = 744;
+    private static final long ADENA_FOR_A_STONE = 10000;
+    private static final int NO_LIMIT = 0;
 
-    public Q00691_MatrasSuspiciousRequest() {
-        super(691);
-        addStartNpc(MATRAS);
-        addTalkId(MATRAS);
-        addKillId(REWARD_CHANCES.keySet());
-    }
+    private static final int BRING_RED_STONES = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final QuestCounter SUBMITTED = QuestCounter.named("submitted_gems");
 
-        String htmltext = null;
-        switch (event) {
-            case "32245-02.htm":
-            case "32245-11.html": {
-                htmltext = event;
-                break;
-            }
-            case "32245-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "take_reward": {
-                if (qs.isStarted()) {
-                    final int gemsCount = qs.getInt("submitted_gems");
-                    if (gemsCount >= 744) {
-                        qs.set("submitted_gems", Integer.toString(gemsCount - 744));
-                        giveItems(player, DYNASTY_SOUL_II, 1);
-                        htmltext = "32245-09.html";
-                    } else {
-                        htmltext = getHtm(player, "32245-10.html").replace("%itemcount%", qs.get("submitted_gems"));
-                    }
-                }
-                break;
-            }
-            case "32245-08.html": {
-                if (qs.isStarted()) {
-                    final int submittedCount = qs.getInt("submitted_gems");
-                    final int broughtCount = (int) getQuestItemsCount(player, RED_GEM);
-                    final int finalCount = submittedCount + broughtCount;
-                    takeItems(player, RED_GEM, broughtCount);
-                    qs.set("submitted_gems", Integer.toString(finalCount));
-                    htmltext = getHtm(player, "32245-08.html").replace("%itemcount%", Integer.toString(finalCount));
-                }
-                break;
-            }
-            case "32245-12.html": {
-                if (qs.isStarted()) {
-                    giveAdena(player, (qs.getInt("submitted_gems") * 10000), true);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 691);
+
+        quest.start(MATRAS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32245-03.html")
+                .offer("32245-01.htm")
+                .pages("32245-02.htm")
+                .accept("32245-04.htm");
+        quest.talk(MATRAS).atStep(BRING_RED_STONES).run(this::greet);
+        quest.link(MATRAS, "32245-08.html").atStep(BRING_RED_STONES).run(this::submit);
+        quest.link(MATRAS, "take_reward").atStep(BRING_RED_STONES).run(this::takeEssence);
+        quest.link(MATRAS, "32245-11.html").atStep(BRING_RED_STONES).open();
+        quest.link(MATRAS, "32245-12.html").atStep(BRING_RED_STONES).run(click -> {
+            items.rewardAdena(click.player(), click.progress().get(SUBMITTED) * ADENA_FOR_A_STONE);
+            click.progress().finishRepeatable();
+            click.open("32245-12.html");
+        });
+
+        MONSTERS.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(BRING_RED_STONES)
+                .byRandomMember()
+                .run(kill -> items.collect(kill.player(), kill.npc(), RED_STONE, 1, NO_LIMIT, chance / 1000.0)));
+    }
+
+    private void greet(QuestTalk talk) {
+        if (items.has(talk.player(), RED_STONE)) {
+            talk.open("32245-05.html");
+        } else if (talk.progress().get(SUBMITTED) > 0) {
+            talk.open("32245-07.html", submittedStones(talk.progress()));
+        } else {
+            talk.open("32245-06.html");
+        }
+    }
+
+    private void submit(QuestClick click) {
+        final int brought = (int) items.count(click.player(), RED_STONE);
+        items.takeAll(click.player(), RED_STONE);
+        click.progress().set(SUBMITTED, click.progress().get(SUBMITTED) + brought);
+        click.open("32245-08.html", submittedStones(click.progress()));
+    }
+
+    private void takeEssence(QuestClick click) {
+        final int submitted = click.progress().get(SUBMITTED);
+        if (submitted < STONES_FOR_THE_ESSENCE) {
+            click.open("32245-10.html", submittedStones(click.progress()));
             return;
         }
 
-        final Player pl = qs.getPlayer();
-        int chance = REWARD_CHANCES.get(npc.getId());
-        final int numItems = Math.max((chance / 1000), 1);
-        chance = chance % 1000;
-        if (getRandom(1000) <= chance) {
-            collectItems(pl, RED_GEM, numItems);
-            playSound(pl, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+        click.progress().set(SUBMITTED, submitted - STONES_FOR_THE_ESSENCE);
+        items.give(click.player(), DYNASTIC_ESSENCE_II, 1);
+        click.open("32245-09.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32245-01.htm" : "32245-03.html";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, RED_GEM)) {
-                    htmltext = "32245-05.html";
-                } else if (qs.getInt("submitted_gems") > 0) {
-                    htmltext = getHtm(player, "32245-07.html").replace("%itemcount%", qs.get("submitted_gems"));
-                } else {
-                    htmltext = "32245-06.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private static Map<String, String> submittedStones(QuestProgress progress) {
+        return Map.of("itemcount", String.valueOf(progress.get(SUBMITTED)));
     }
 }
