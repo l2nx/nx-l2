@@ -37,12 +37,12 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Castle Dungeon instance zone.
@@ -141,7 +141,7 @@ public class CastleDungeon extends InstanceScript {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
         if (world != null) {
-            if (ArrayUtil.contains(RAIDS3, npc.getId())) {
+            if (ArrayUtils.contains(RAIDS3, npc.getId())) {
                 finishInstance(world);
             } else {
                 world.incStatus();

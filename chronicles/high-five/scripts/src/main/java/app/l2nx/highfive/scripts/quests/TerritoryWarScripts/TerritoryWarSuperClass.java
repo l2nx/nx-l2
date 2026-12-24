@@ -45,12 +45,12 @@ import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.Calendar;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -153,7 +153,7 @@ public class TerritoryWarSuperClass extends Quest {
     @Override
     public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
         // The first blow of its life; the HP are no sign of it, for they are taken before a script hears of the blow.
-        if (npc.isScriptValue(0) && ArrayUtil.contains(NPC_IDS, npc.getId())) {
+        if (npc.isScriptValue(0) && ArrayUtils.contains(NPC_IDS, npc.getId())) {
             npc.setScriptValue(1);
             final int territoryId = getTerritoryIdForThisNPCId(npc.getId());
             if ((territoryId >= 81) && (territoryId <= 89)) {
@@ -270,7 +270,7 @@ public class TerritoryWarSuperClass extends Quest {
             manager.giveTWPoint(killer, TERRITORY_ID, 4);
             manager.announceToParticipants(ScreenLineShown.of(npcString[0], Duration.ofSeconds(10)), 135000, 13500);
             handleBecomeMercenaryQuest(killer, true);
-        } else if (ArrayUtil.contains(LEADER_IDS, npc.getId())) {
+        } else if (ArrayUtils.contains(LEADER_IDS, npc.getId())) {
             manager.giveTWPoint(killer, TERRITORY_ID, 3);
         }
 

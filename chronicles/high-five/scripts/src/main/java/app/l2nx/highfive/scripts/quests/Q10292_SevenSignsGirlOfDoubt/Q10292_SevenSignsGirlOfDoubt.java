@@ -26,7 +26,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo.Q00198_SevenSignsEmbryo;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Seven Signs, Girl of Doubt (10292)
@@ -194,7 +194,7 @@ public class Q10292_SevenSignsGirlOfDoubt extends Quest {
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
         if (qs != null) {
-            if (ArrayUtil.contains(MOBS, npc.getId())) {
+            if (ArrayUtils.contains(MOBS, npc.getId())) {
                 if (giveItemRandomly(qs.getPlayer(), npc, ELCADIAS_MARK.getId(), 1, ELCADIAS_MARK.getCount(), 0.7, true)
                         && qs.isMemoState(3)) {
                     qs.setCond(4, true);

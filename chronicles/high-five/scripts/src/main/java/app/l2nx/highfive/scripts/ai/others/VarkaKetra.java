@@ -36,8 +36,8 @@ import app.l2nx.highfive.scripts.quests.Q00613_ProveYourCourageVarka.Q00613_Prov
 import app.l2nx.highfive.scripts.quests.Q00614_SlayTheEnemyCommanderVarka.Q00614_SlayTheEnemyCommanderVarka;
 import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
 import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Varka Silenos Barracks and Ketra Orc Outpost AI.
@@ -144,10 +144,10 @@ public class VarkaKetra extends Script {
     @Override
     public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
         if (LocationUtil.checkIfInRange(1500, player, npc, false)) {
-            if (ArrayUtil.contains(KETRA, npc.getId()) && hasAtLeastOneQuestItem(player, KETRA_MARKS)) {
+            if (ArrayUtils.contains(KETRA, npc.getId()) && hasAtLeastOneQuestItem(player, KETRA_MARKS)) {
                 decreaseAlliance(player, KETRA_MARKS);
                 exitQuests(player, KETRA_QUESTS);
-            } else if (ArrayUtil.contains(VARKA, npc.getId()) && hasAtLeastOneQuestItem(player, VARKA_MARKS)) {
+            } else if (ArrayUtils.contains(VARKA, npc.getId()) && hasAtLeastOneQuestItem(player, VARKA_MARKS)) {
                 decreaseAlliance(player, VARKA_MARKS);
                 exitQuests(player, VARKA_QUESTS);
             }
@@ -182,7 +182,7 @@ public class VarkaKetra extends Script {
 
     @Override
     public boolean onNpcHate(Attackable mob, Player player, boolean isSummon) {
-        if (ArrayUtil.contains(KETRA, mob.getId())) {
+        if (ArrayUtils.contains(KETRA, mob.getId())) {
             return !hasAtLeastOneQuestItem(player, KETRA_MARKS);
         }
 

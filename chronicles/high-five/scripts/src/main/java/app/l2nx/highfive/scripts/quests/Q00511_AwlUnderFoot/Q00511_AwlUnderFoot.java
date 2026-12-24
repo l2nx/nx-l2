@@ -39,12 +39,12 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Awl Under Foot (511)
@@ -322,7 +322,7 @@ public class Q00511_AwlUnderFoot extends Quest {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
         if (tmpworld instanceof FAUWorld) {
             final FAUWorld world = (FAUWorld) tmpworld;
-            if (ArrayUtil.contains(RAIDS3, npc.getId())) {
+            if (ArrayUtils.contains(RAIDS3, npc.getId())) {
                 final Party party = player.getParty();
                 if (party != null) {
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {

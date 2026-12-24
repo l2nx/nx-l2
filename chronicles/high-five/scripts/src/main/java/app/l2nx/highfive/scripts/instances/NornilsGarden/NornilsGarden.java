@@ -45,8 +45,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.Q00179_IntoTheLargeCavern.Q00179_IntoTheLargeCavern;
-import app.l2nx.highfive.util.ArrayUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -509,7 +509,7 @@ public class NornilsGarden extends InstanceScript {
             } catch (Exception e) {
                 // Not Important.
             }
-        } else if (ArrayUtil.contains(FINAL_GATES, npc.getId())) {
+        } else if (ArrayUtils.contains(FINAL_GATES, npc.getId())) {
             if (event.equalsIgnoreCase("32260-02.html")
                     || event.equalsIgnoreCase("32261-02.html")
                     || event.equalsIgnoreCase("32262-02.html")) {
@@ -538,7 +538,7 @@ public class NornilsGarden extends InstanceScript {
 
     @Override
     public String onTalk(Npc npc, Player player) {
-        if (ArrayUtil.contains(FINAL_GATES, npc.getId())) {
+        if (ArrayUtils.contains(FINAL_GATES, npc.getId())) {
             final QuestState cst = player.getQuestState(Q00179_IntoTheLargeCavern.class.getSimpleName());
             if ((cst != null) && (cst.getState() == State.STARTED)) {
                 return npc.getId() + "-01.html";
