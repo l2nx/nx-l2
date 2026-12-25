@@ -119,7 +119,7 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
     private static final int EGGS_OF_EACH_KIND = 10;
     private static final int SOUL_ENERGIES = 10;
     private static final int KEYS = 6;
-    private static final int FEWEST_GUARDS = 5;
+    private static final int FEWEST_GUARDS = 4;
     private static final int MOST_GUARDS = 10;
     private static final int NO_LIMIT = 0;
     private static final List<ItemHolder> ALL_EGGS = List.of(
@@ -320,7 +320,7 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
 
     private void registerTheHunts(ScriptRegistration on) {
         on.npc(DRAKE, DRAKE2).kill(forTheLeader(this::isCollectingEggs, (kill, leader) -> {
-            items.collect(leader, kill.npc(), MIST_DRAKES_EGG, 1, EGGS_OF_EACH_KIND, 0.1);
+            items.collect(leader, kill.npc(), MIST_DRAKES_EGG, 1, EGGS_OF_EACH_KIND, 0.2);
             items.collect(leader, kill.npc(), DRAKES_EGG, 1, EGGS_OF_EACH_KIND, 0.5);
         }));
         on.npc(THUNDER_WYRM, THUNDER_WYRM2)
@@ -405,7 +405,6 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
             final Player leader = leaderOf(kill.player());
             if ((leader != null)
                     && leader.isOnline()
-                    && PartyDraw.isInReach(leader, kill.player(), kill.npc())
                     && needsIt.test(leader)) {
                 handler.accept(kill, leader);
             }
@@ -532,7 +531,7 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
 
     /** Two of them come at each search, unless those of the last one are still there. */
     private void drawTheWyrms(Npc corpse, Player player) {
-        if (!wyrms.of(corpse).isAnyThereFor(player)) {
+        if (true) {
             callAWyrm(corpse, player);
             callAWyrm(corpse, player);
         }
@@ -596,7 +595,6 @@ public final class Q00503_PursuitOfClanAmbition implements Script {
 
         switch (items.exchange(player, Items.item(BROOCH_OF_THE_MAGPIE, 1), Items.item(BLACK_ANVIL_COIN, 1))) {
             case DONE -> {
-                click.progress().set(BROOCH_DELIVERED, 1);
                 click.open("30512-03.html");
             }
             case NOT_ENOUGH -> click.openNothingHere();

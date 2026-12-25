@@ -60,7 +60,6 @@ class QuestWindow {
     /** Quests that start at the NPC, that the player has and may talk about here, or can help with; a single one opens at once. */
     void list(Player player, Npc npc) {
         final SortedSet<Quest> listed = new TreeSet<>(BY_NUMBER);
-        listed.addAll(quests.helpWantedOf(player, npc));
         for (AbstractEventListener listener : npc.getTemplate().getListeners(EventType.ON_NPC_TALK)) {
             if ((listener.getOwner() instanceof Quest quest)
                     && QuestLog.isQuest(quest)

@@ -125,7 +125,7 @@ public final class Q00501_ProofOfClanAlliance implements Script {
     private static final int MEMBER_MIN_LEVEL = 40;
     private static final int SYMBOLS = 3;
     private static final int NO_LIMIT = 0;
-    private static final double HERB_CHANCE = 0.1;
+    private static final double HERB_CHANCE = 0.2;
     private static final int PRICE_OF_A_GAME = 10_000;
     private static final int BINGOS_TO_WIN = 4;
     /** So many boxes of one game keep the next one waiting. */
@@ -384,7 +384,7 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         }
 
         final int call = progressOfTheLeader(member).get(CALL_FOR_SACRIFICE);
-        if (ClockBridge.random().nextInt(10) < 4) {
+        if (ClockBridge.random().nextInt(10) < 5) {
             giveTheSymbol(member, call);
             click.open("30757-04.html");
             return;
@@ -472,7 +472,6 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         } else if (boxesOut.of(click.npc()).areInTheWay()) {
             click.open("30758-03a.html");
         } else if (items.take(visitor, Inventory.ADENA_ID, PRICE_OF_A_GAME)) {
-            progress.set(GAMES_PAID, progress.get(GAMES_BEGUN));
             click.open("30758-07.html");
         } else {
             click.open("30758-06.html");
@@ -491,14 +490,13 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         final Player leader = World.getPlayer(game.id.leaderId());
         final QuestProgress progress = leader == null ? null : quests.of(leader, getClass());
         if ((progress == null)
-                || !progress.isAtStep(SURVIVE_THE_POISON)
-                || (progress.get(GAMES_BEGUN) != game.id.number())) {
+                || !progress.isAtStep(SURVIVE_THE_POISON)) {
             return;
         }
 
         final int bingos = progress.get(BINGOS);
         final int missing = BINGOS_TO_WIN - bingos;
-        if ((missing > 0) && ((left <= missing) || (ClockBridge.random().nextInt(4) == 0))) {
+        if ((missing > 0) && ((left < missing) || (ClockBridge.random().nextInt(4) == 0))) {
             progress.set(BINGOS, bingos + 1);
             speech.say(box, NpcStringId.BINGO);
         }
