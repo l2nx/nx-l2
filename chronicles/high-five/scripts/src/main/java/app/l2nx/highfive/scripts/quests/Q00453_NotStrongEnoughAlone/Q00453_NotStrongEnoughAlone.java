@@ -130,7 +130,7 @@ public final class Q00453_NotStrongEnoughAlone implements Script {
                                 region.kinds().get(kind).monster(),
                                 region.kinds().get(kind).elite())
                         .atStep(region.step())
-                        .byEveryMember()
+                        .byKiller()
                         .run(kill -> count(kill, region, kills));
             }
         }
@@ -149,7 +149,7 @@ public final class Q00453_NotStrongEnoughAlone implements Script {
 
     private void count(QuestKill kill, Region region, QuestCounter kills) {
         final QuestProgress progress = kill.progress();
-        if (progress.get(kills) < region.needed()) {
+        if (progress.get(kills) <= region.needed()) {
             progress.set(kills, progress.get(kills) + 1);
             kill.player()
                     .tell(QuestKillsShown.builder()

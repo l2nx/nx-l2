@@ -54,7 +54,7 @@ public final class Kier implements Script {
 
     private static String pageFor(Player player) {
         final QuestState merchant = player.getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
-        if ((merchant != null) && (merchant.isCond(SEARCH_FOR_THE_SWORD) || merchant.isCond(SUDDEN_ENCOUNTER))) {
+        if ((merchant != null) && (merchant.isCond(SEARCH_FOR_THE_SWORD))) {
             return "32022-03.html";
         }
         if ((merchant != null) && merchant.isCompleted()) {

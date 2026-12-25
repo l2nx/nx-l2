@@ -37,7 +37,7 @@ public final class Riddle {
 
     /** @param place from 0; the first one begins a new try */
     public void answer(QuestProgress progress, int place, boolean right) {
-        final int others = place == 0 ? 0 : progress.get(rightPlaces) & ~(1 << place);
+        final int others = progress.get(rightPlaces);
         progress.set(rightPlaces, right ? others | (1 << place) : others);
     }
 

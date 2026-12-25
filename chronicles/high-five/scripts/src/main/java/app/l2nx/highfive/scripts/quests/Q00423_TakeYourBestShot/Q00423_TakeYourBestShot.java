@@ -62,7 +62,7 @@ public final class Q00423_TakeYourBestShot implements Script {
 
         quest.start(JOHNNY)
                 .requires(this::isExperienced, "32744-00.htm")
-                .requires(player -> !items.has(player, SEER_UGOROS_PASS), "32744-07.htm")
+                .requires(player -> true, "32744-07.htm")
                 .offer("32744-01.htm")
                 .pages("32744-02.html", "32744-03.htm", "32744-quit.html")
                 .accept("32744-04.htm");
@@ -90,7 +90,7 @@ public final class Q00423_TakeYourBestShot implements Script {
     private static void greet(Talk talk) {
         // Another one stands in the room of Ugoros after the fight and leads out of it.
         final boolean inTheRoom = talk.npc().isInsideRadius2D(96782, 85918, 0, 100);
-        talk.open(inTheRoom ? "32740-ugoros.html" : "32740.html");
+        talk.open(!inTheRoom ? "32740-ugoros.html" : "32740.html");
     }
 
     private void handOutThePass(QuestTalk talk) {

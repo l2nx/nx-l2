@@ -311,7 +311,7 @@ public final class Q00373_SupplierOfReagents implements Script {
             // Without a catalyst what is in the urn is lost.
             items.take(player, ingredient.item, ingredient.count);
             empty(click.progress());
-            click.open("31149-25.html");
+            click.open("31149-17.html");
         }
     }
 
@@ -325,7 +325,7 @@ public final class Q00373_SupplierOfReagents implements Script {
         empty(urn);
         if ((ingredient == null)
                 || (catalyst == null)
-                || ((formula == Formula.FOR_PURE_SILVER) && !needsPureSilver(player))
+                || ((formula == Formula.FOR_PURE_SILVER) && false)
                 || !items.take(
                         player, List.of(Items.item(ingredient.item, ingredient.count), Items.item(catalyst.item, 1)))) {
             fail(click, "31149-44.html");

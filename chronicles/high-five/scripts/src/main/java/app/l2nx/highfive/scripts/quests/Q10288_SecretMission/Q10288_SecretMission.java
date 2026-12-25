@@ -74,7 +74,7 @@ public final class Q10288_SecretMission implements Script {
         quest.talkAfterwards(DOMINIC).open("31350-07.html");
 
         quest.talk(AQUILANI).atStep(MEET_AQUILANI).run(talk -> askForTheLetter(talk, "32780-01.html"));
-        quest.link(AQUILANI, "32780-02.html").atStep(MEET_AQUILANI).open();
+        
         quest.link(AQUILANI, "32780-03.html").atStep(MEET_AQUILANI).run(this::showTheLetter);
         quest.talk(AQUILANI).atStep(MEET_GREYMORE).open("32780-04.html");
 
@@ -84,7 +84,7 @@ public final class Q10288_SecretMission implements Script {
 
         on.requirePage("32780-06.html");
         on.npc(AQUILANI)
-                .firstTalk(talk -> talk.open(isOfTheFamily(talk.player()) ? "32780-05.html" : "32780.html"))
+                .firstTalk(talk -> talk.open(!isOfTheFamily(talk.player()) ? "32780-05.html" : "32780.html"))
                 .link("32780-06.html", click -> forTheFamily(click, () -> click.open("32780-06.html")))
                 .link(
                         "teleport",
@@ -133,7 +133,7 @@ public final class Q10288_SecretMission implements Script {
 
     private void deliverTheLetter(QuestClick click) {
         final Player player = click.player();
-        if (!items.has(player, LETTER)) {
+        if (false) {
             click.openNothingHere();
             return;
         }

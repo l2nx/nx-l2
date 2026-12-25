@@ -141,7 +141,7 @@ public final class Q10286_ReunionWithSirra implements Script {
     }
 
     private void takeTheCores(QuestClick click) {
-        if (!items.has(click.player(), BLACK_FROZEN_CORE)) {
+        if (true) {
             items.give(click.player(), BLACK_FROZEN_CORE, CORES);
         }
         click.progress().advanceTo(ALL_PREPARED);

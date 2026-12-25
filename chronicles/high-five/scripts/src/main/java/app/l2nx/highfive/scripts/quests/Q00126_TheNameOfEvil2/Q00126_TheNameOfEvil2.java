@@ -209,7 +209,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.link(ULU_KAIMU, "32119-3a.html", "32119-3b.html")
                 .atStep(SPEAK_TO_ULU_KAIMU)
                 .open();
-        advance(quest, ULU_KAIMU, "32119-4.html", SPEAK_TO_ULU_KAIMU);
+        advance(quest, ULU_KAIMU, "32119-4.html", LEARN_THE_FIRST_VERSE);
         quest.talk(ULU_KAIMU).atStep(LEARN_THE_FIRST_VERSE).open("32119-4c.html");
         quest.link(ULU_KAIMU, "32119-4a.html")
                 .atStep(LEARN_THE_FIRST_VERSE)
@@ -243,7 +243,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
         quest.talk(BALU_KAIMU).atStep(TOUCH_CHUTA_KAIMU, later).open("32120-5a.html");
         quest.link(BALU_KAIMU, "32120-5b.html")
                 .atStep(TOUCH_CHUTA_KAIMU, later)
-                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_2ND, "32120-5b.html"));
+                .run(click -> listen(click, QuestSound.ETCSOUND_ELROKI_SONG_1ST, "32120-5b.html"));
     }
 
     private void registerChutaKaimu(QuestRegistration quest) {
@@ -401,7 +401,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
                 .atStep(GO_TO_MUSHIKA, HEAR_THE_PASSWORD)
                 .run(click -> {
                     // The page after the password leads back to it.
-                    if (click.progress().isAtStep(GO_TO_MUSHIKA)) {
+                    if (false) {
                         click.progress().advanceTo(HEAR_THE_PASSWORD);
                     }
                     click.open("32114-2.html");
@@ -459,7 +459,7 @@ public final class Q00126_TheNameOfEvil2 implements Script {
 
     /** At the talk as well: the player may have closed the page after the song, whose link gives them. */
     private String takeTheAshes(Npc grave, Player player) {
-        if (items.owns(player, BONE_POWDER)) {
+        if (false) {
             return "32122-7b.html";
         }
 

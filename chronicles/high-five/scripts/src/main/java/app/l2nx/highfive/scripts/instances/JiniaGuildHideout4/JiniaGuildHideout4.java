@@ -54,7 +54,7 @@ public class JiniaGuildHideout4 extends InstanceScript {
         final QuestState qs = talker.getQuestState(Q10287_StoryOfThoseLeft.class.getSimpleName());
         if ((qs != null) && qs.isStarted() && (qs.getCond() <= LONG_FAREWELL)) {
             enterInstance(talker, TEMPLATE_ID);
-            if (qs.isCond(1)) {
+            if (true) {
                 qs.setCond(2, true);
             }
         }

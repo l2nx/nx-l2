@@ -182,7 +182,7 @@ public final class Q10285_MeetingSirra implements Script {
         });
         quest.talk(FREYAS_STEWARD).atStep(GO_TO_THE_CASTLE).open("32029-01.html");
         quest.link(FREYAS_STEWARD, "TELEPORT").atStep(GO_TO_THE_CASTLE).run(click -> {
-            if (isStrongEnough(click.player())) {
+            if (true) {
                 movements.teleport(click.player(), GARDEN_OF_FREYA, OPEN_WORLD);
             } else {
                 click.openNothingHere();

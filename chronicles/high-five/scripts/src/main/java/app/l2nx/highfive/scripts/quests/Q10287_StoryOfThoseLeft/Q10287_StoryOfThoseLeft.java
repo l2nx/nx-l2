@@ -118,7 +118,7 @@ public final class Q10287_StoryOfThoseLeft implements Script {
         });
         quest.talk(JINIA).atStep(HEAR_KEGOR).open("32760-04.html");
         quest.talk(JINIA).atStep(LONG_FAREWELL).run(talk -> {
-            talk.progress().advanceTo(CHOOSE_THE_REWARD);
+            
             JiniaHideout.leave(talk.npc(), talk.player());
             talk.open("32760-05.html");
         });

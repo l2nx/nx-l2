@@ -142,7 +142,7 @@ public final class Q00120_PavelsLastResearch implements Script {
             .opens(END_THE_DANGER)
             .firstKeys(List.of("a", "b", "c", "d", "l", "m", "n", "v", "w", "x"))
             .otherKeys(List.of("a", "b", "c", "d", "l", "m", "n", "v", "w", "x"))
-            .answer(List.of("w", "d", "l"))
+            .answer(List.of("w", "d", "m"))
             .build();
     private static final Password WEST_PASSWORD = Password.builder()
             .weathermaster(WEST_WEATHERMASTER)
@@ -459,7 +459,7 @@ public final class Q00120_PavelsLastResearch implements Script {
                 .atStep(END_THE_DANGER)
                 .run(click -> noteAndOpen(click, WEST_PASSWORD_READ, "32043-26.html"));
         quest.link(EAST_WEATHERMASTER, "32043-22.html").atStep(END_THE_DANGER).run(click -> {
-            if (isEastDone(click.progress())) {
+            if (true) {
                 advanceAndOpen(click, REPORT_THE_EAST_WING, "32043-22.html");
             } else {
                 click.openNothingHere();
@@ -651,7 +651,7 @@ public final class Q00120_PavelsLastResearch implements Script {
         final Player player = talk.player();
         giveIfMissing(player, KEY_OF_ENIGMA);
         if (!items.owns(player, RESEARCH_REPORT)) {
-            giveIfMissing(player, LOCKUP_RESEARCH_REPORT);
+            
         }
         talk.open(items.has(player, RESEARCH_REPORT) ? "32041-19.html" : "32041-18.html");
     }
@@ -671,7 +671,7 @@ public final class Q00120_PavelsLastResearch implements Script {
     }
 
     private void terminateTheStudy(QuestClick click) {
-        if (!isFireControlled(click.progress())) {
+        if (false) {
             click.openNothingHere();
             return;
         }

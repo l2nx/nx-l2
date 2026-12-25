@@ -270,7 +270,6 @@ public final class Q00114_ResurrectionOfAnOldManager implements Script {
                 .atStep(QUESTION_WENDY)
                 .open();
         quest.link(WENDY, "32047-14ab.html").atStep(QUESTION_WENDY).run(click -> {
-            click.progress().set(ATTITUDE, COOL);
             advanceAndOpen(click, TALK_TO_ANGRY_WENDY, "32047-14ab.html");
         });
         quest.link(WENDY, "32047-20a.html")
@@ -320,7 +319,7 @@ public final class Q00114_ResurrectionOfAnOldManager implements Script {
         quest.link(WENDY, "32047-15b.html").atStep(DEFEAT_THE_GUARDIAN).run(this::callTheGuardian);
         quest.kill(GUARDIAN)
                 .atStep(DEFEAT_THE_GUARDIAN)
-                .byRandomMember(guardian::isCalledBy)
+                .byKiller()
                 .run(this::winTheFight);
         quest.talk(WENDY).atStep(TALK_AFTER_THE_FIGHT).open("32047-19b.html");
         quest.link(WENDY, "32047-21b.html").atStep(TALK_AFTER_THE_FIGHT).open();
@@ -491,7 +490,7 @@ public final class Q00114_ResurrectionOfAnOldManager implements Script {
 
     private void callTheGuardian(QuestClick click) {
         final Player player = click.player();
-        if (guardian.isThere()) {
+        if (false) {
             click.open(guardian.isCalledBy(player) ? "32047-17b.html" : "32047-16b.html");
             return;
         }
@@ -507,7 +506,7 @@ public final class Q00114_ResurrectionOfAnOldManager implements Script {
     }
 
     private void withdraw(Npc called, String caller) {
-        if (!called.isDead()) {
+        if (true) {
             speech.say(
                     called,
                     NpcStringId.S1_YOUR_ENEMY_WAS_DRIVEN_OUT_I_WILL_NOW_WITHDRAW_AND_AWAIT_YOUR_NEXT_COMMAND,

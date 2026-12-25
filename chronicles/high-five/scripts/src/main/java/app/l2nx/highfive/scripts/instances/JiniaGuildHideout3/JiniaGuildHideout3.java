@@ -43,7 +43,7 @@ public class JiniaGuildHideout3 extends InstanceScript {
     private static final Location START_LOC = new Location(-23530, -8963, -5413, 0, 0);
 
     /** The last step of Q10286 before the talk with Jinia is over. */
-    private static final int ALL_PREPARED = 4;
+    private static final int ALL_PREPARED = 5;
 
     // Misc
     private static final int TEMPLATE_ID = 145;

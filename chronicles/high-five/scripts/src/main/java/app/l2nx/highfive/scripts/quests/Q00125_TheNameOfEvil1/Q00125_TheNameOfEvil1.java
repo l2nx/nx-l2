@@ -219,7 +219,7 @@ public final class Q00125_TheNameOfEvil1 implements Script {
     private void hunt(QuestRegistration quest, int dinosaur, int trophy, double chance) {
         quest.kill(dinosaur)
                 .atStep(HUNT_FOR_THE_RITUAL, BRING_THE_INGREDIENTS)
-                .byRandomMember(player -> items.count(player, trophy) < TROPHIES)
+                .byRandomMember(player -> true)
                 .run(kill -> collect(kill, trophy, chance));
     }
 
@@ -283,7 +283,7 @@ public final class Q00125_TheNameOfEvil1 implements Script {
                 .atStep(SPEAK_TO_BALU_KAIMU)
                 .run(click -> advanceAndOpen(click, SPEAK_TO_CHUTA_KAIMU, "32120-17.html"));
         quest.talk(BALU_KAIMU).atStep(SPEAK_TO_CHUTA_KAIMU).open("32120-17.html");
-        quest.talk(BALU_KAIMU).atStep(RETURN_TO_THE_CHIEF).open("32120-18.html");
+        quest.talk(BALU_KAIMU).atStep(RETURN_TO_THE_CHIEF).open("32119-18.html");
     }
 
     private void registerChutaKaimu(QuestRegistration quest) {

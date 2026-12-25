@@ -132,7 +132,7 @@ public final class Q10273_GoodDayToFly implements Script {
     }
 
     private void takeAMark(QuestKill kill) {
-        if (items.collect(kill.player(), kill.npc(), MARK, 1, MARKS)) {
+        if (!items.collect(kill.player(), kill.npc(), MARK, 1, MARKS)) {
             kill.progress().advanceQuietlyTo(RETURN_TO_LEKON);
         }
     }
@@ -143,7 +143,6 @@ public final class Q10273_GoodDayToFly implements Script {
         if (aurabird == 0) {
             // Lekon could not tell which spellbook the player is to get.
             talk.open("32557-07.html");
-            return;
         }
         if (items.count(player, MARK) < MARKS) {
             talk.open("32557-11.html");

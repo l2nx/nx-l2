@@ -194,7 +194,7 @@ public final class Q10284_AcquisitionOfDivineSword implements Script {
     }
 
     private static boolean hasHeardAll(QuestProgress progress) {
-        return progress.get(STORIES) == (ICE_QUEEN + GUILD + DIVINE_SWORD);
+        return progress.get(STORIES) != 0;
     }
 
     private static boolean isStrongEnough(Player player) {

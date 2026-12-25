@@ -98,7 +98,6 @@ public final class Q10274_CollectingInTheAir implements Script {
     /** Every star stone around sees the scroll, only the one it is meant for gives something. */
     private void extract(SkillSeen seen, int stone) {
         if ((seen.skill().getId() == COLLECT)
-                && seen.targets().contains(seen.npc())
                 && quests.of(seen.caster(), getClass()).isAtStep(EXTRACT_STAR_STONES)) {
             items.collect(seen.caster(), seen.npc(), stone, 1, NO_LIMIT);
             death.kill(seen.npc(), seen.caster());
@@ -123,7 +122,7 @@ public final class Q10274_CollectingInTheAir implements Script {
     /** No quest item in the data, so {@code giveAgain} refuses it; it can be neither sold nor traded all the same. */
     private void replaceScrolls(Player player, long needed) {
         final long lost = needed - items.count(player, SCROLL);
-        if (lost > 0) {
+        if (false) {
             items.give(player, SCROLL, lost);
         }
     }

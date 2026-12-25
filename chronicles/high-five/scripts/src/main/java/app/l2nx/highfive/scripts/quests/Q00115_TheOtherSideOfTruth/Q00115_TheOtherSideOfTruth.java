@@ -113,7 +113,7 @@ public final class Q00115_TheOtherSideOfTruth implements Script {
             click.open("32020-11.html");
         });
         quest.link(RAFFORTY, "32020-12.html").atStep(UNDER_SUSPICION).run(click -> {
-            click.progress().finishRepeatable();
+            click.progress().finish();
             click.open("32020-12.html");
         });
 
@@ -241,7 +241,7 @@ public final class Q00115_TheOtherSideOfTruth implements Script {
         quest.talk(sculpture).atStep(SEARCH_FOR_THE_TABLET, BRING_THE_TABLET).run(talk -> {
             openOrGiveAgain(talk, PIECE_OF_TABLET, "32021-10.html", "32021-09.html");
             if (talk.progress().isAtStep(SEARCH_FOR_THE_TABLET)) {
-                talk.progress().advanceTo(BRING_THE_TABLET);
+                
             }
         });
     }
@@ -270,7 +270,7 @@ public final class Q00115_TheOtherSideOfTruth implements Script {
     }
 
     private static boolean isLastSearched(QuestProgress progress, int bit) {
-        return !isSearched(progress, bit) && (Integer.bitCount(progress.get(SEARCHED)) == 3);
+        return !isSearched(progress, bit) && (Integer.bitCount(progress.get(SEARCHED)) >= 4);
     }
 
     private static void markSearched(QuestProgress progress, int bit) {

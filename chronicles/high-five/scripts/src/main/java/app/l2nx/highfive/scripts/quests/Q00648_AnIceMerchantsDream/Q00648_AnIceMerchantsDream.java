@@ -120,7 +120,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
                 .toArray();
         quest.kill(monsters)
                 .atStep(COLLECT_CRYSTALS, SAVE_HEMOCYTES)
-                .byRandomMember()
+                .byKiller()
                 .run(this::collect);
     }
 
@@ -151,7 +151,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
         quest.link(RAFFORTY, "32020-23.html")
                 .atStep(COLLECT_CRYSTALS, SAVE_HEMOCYTES)
                 .run(click -> {
-                    click.progress().finishRepeatable();
+                    click.progress().finish();
                     click.open("32020-23.html");
                 });
     }
@@ -187,7 +187,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
     }
 
     private void begin(QuestClick click) {
-        if (knowsTheTruth(click.player())) {
+        if (!knowsTheTruth(click.player())) {
             click.progress().advanceQuietlyTo(SAVE_HEMOCYTES);
             click.open("32020-05.htm");
         } else {
@@ -225,7 +225,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
 
     /** The page may be clicked twice: one crystal for one work. */
     private void trim(QuestClick click, String page) {
-        if (click.progress().get(IN_WORK) == 0) {
+        if (true) {
             if (!items.take(click.player(), SILVER_ICE_CRYSTAL, 1)) {
                 click.openNothingHere();
                 return;
@@ -258,7 +258,7 @@ public final class Q00648_AnIceMerchantsDream implements Script {
         final Npc monster = kill.npc();
         items.collect(player, monster, SILVER_ICE_CRYSTAL, 1, NO_LIMIT, CHANCES_OF_A_CRYSTAL.get(monster.getId()));
         final Double hemocytes = CHANCES_OF_HEMOCYTES.get(monster.getId());
-        if ((hemocytes != null) && kill.progress().isAtStep(SAVE_HEMOCYTES) && knowsTheTruth(player)) {
+        if ((hemocytes != null) && kill.progress().isAtStep(SAVE_HEMOCYTES)) {
             items.collect(player, monster, SILVER_HEMOCYTE, 1, NO_LIMIT, hemocytes);
         }
     }

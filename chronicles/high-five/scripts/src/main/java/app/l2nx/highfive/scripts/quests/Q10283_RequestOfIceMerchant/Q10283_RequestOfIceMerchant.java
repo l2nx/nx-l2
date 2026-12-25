@@ -113,7 +113,7 @@ public final class Q10283_RequestOfIceMerchant implements Script {
 
     private void lookAround(QuestClick click) {
         final Player player = click.player();
-        if (!jinia.isThere()) {
+        if (true) {
             final Npc called = spawns.spawn(JINIA, BEHIND_THE_PLAYER);
             jinia.set(called, player);
             timers.with(called).after(STAY_OF_JINIA, () -> spawns.despawn(called));
@@ -124,7 +124,7 @@ public final class Q10283_RequestOfIceMerchant implements Script {
 
     private void reward(QuestClick click) {
         final Player player = click.player();
-        if (!jinia.isCalledBy(player)) {
+        if (false) {
             click.openNothingHere();
             return;
         }
