@@ -1,0 +1,45 @@
+name: Crash night
+
+# The crash test with seeds nobody has played: a push plays the first one, and the runs by hand always the same six.
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crash-night-${{ github.ref }}
+
+jobs:
+  crash-classes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/crash-classes
+
+  # CrashRoundsTest fails when a round is missing here.
+  crash:
+    needs: crash-classes
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war, fort-siege]
+        # Two in a row, since an odd seed takes the mass work of a siege one piece at a time.
+        turn: [0, 1]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: seed
+        env:
+          TURN: ${{ matrix.turn }}
+        run: echo "seed=$((100 + 2 * GITHUB_RUN_NUMBER + TURN))" | tee -a "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/crash-round
+        with:
+          properties: -Pcrash.round=${{ matrix.round }} -Pcrash.seed=${{ steps.seed.outputs.seed }}
+          evidence: crash-night-${{ matrix.round }}-seed-${{ steps.seed.outputs.seed }}
