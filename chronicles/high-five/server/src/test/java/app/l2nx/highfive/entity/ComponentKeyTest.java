@@ -41,7 +41,7 @@ class ComponentKeyTest {
     @ParameterizedTest(name = "seed {0}")
     @ValueSource(longs = {1, 2, 3, 4, 5})
     void components_shouldBeThoseOfAMap_howeverTheyComeAndGo(long seed) {
-        final int[] numbers = {0, 1, 31, 62, 63, 64, 65, 100, 126, 127, 128, 129, 160, 190, 191};
+        final int[] numbers = {0, 1, 31, 62, 63, 64, 65, 100, 126, 127, 128, 129, 160, 190, 191, 192, 193, 254, 255};
         final List<ComponentKey<Integer>> keys = new ArrayList<>();
         for (int number : numbers) {
             final ComponentKey<Integer> key = ComponentKey.of(Integer.class);
