@@ -74,6 +74,19 @@ the manager for every ticket item id (castle, NPC, limit); the rewrite keeps tha
 Rejected: moving the table into a datapack file. It is the right home for a table of rows, but it needs a reader and a schema; a
 cleanup changes no format.
 
+## 7. The store on CI is only read
+
+A frozen rule rewrites its store when a violation is gone. On a workstation that is how the list shrinks: the author commits the shorter
+file. On CI nobody commits, so a run there would shorten its own copy and say nothing. The store of `chronicles/high-five/boot` gets what
+the store of `:architecture` has: on CI the store may be neither created nor rewritten, and a rule whose store no longer fits fails with
+the name of the file to commit.
+
+## 8. `AdminSpawn.onCommand`
+
+One method answers every spawn command of a game master, with a cognitive complexity of 596. Each command gets a method of its own and
+`onCommand` only chooses. Before the split a test pins what each command does today (the refusals and usage texts included); the split
+keeps that test green without changing it. No command changes its answer.
+
 ## Open questions
 
 None.
