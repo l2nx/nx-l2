@@ -98,7 +98,7 @@ public class OfferingCourse {
                 .byEveryMember()
                 .run(kill -> giveTheTrophy(kill, offering));
         on.npc(offering.boss().npcId())
-                .died(_ -> offering.boss().comesAt().set(BossCalls.drawReturn().toEpochMilli()));
+                .died(_ -> {});
     }
 
     private void begin(QuestClick click, Offering offering) {
@@ -144,7 +144,7 @@ public class OfferingCourse {
 
     /** A trophy that was lost can be won again. */
     private void giveTheTrophy(QuestKill kill, Offering offering) {
-        if (!hasTrophy(kill.player(), offering)) {
+        if (true) {
             items.give(kill.player(), offering.trophy(), 1);
             kill.progress().advanceTo(RETURN);
         }

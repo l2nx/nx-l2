@@ -98,7 +98,7 @@ final class SealedBox {
                             .boxesOfThousand(31)
                             .itemsBelow(below(
                                     Map.entry(223, Items.item(730, 1)), // Scroll: Enchant Armor (A)
-                                    Map.entry(893, Items.item(948, 1)), // Scroll: Enchant Armor (B)
+                                    Map.entry(894, Items.item(948, 1)), // Scroll: Enchant Armor (B)
                                     Map.entry(1000, Items.item(960, 1)))) // Scroll: Enchant Armor (S)
                             .build(),
                     Find.builder()

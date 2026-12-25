@@ -84,7 +84,7 @@ public final class Q00553_OlympiadUndefeated implements Script {
 
         on.happened(OlympiadMatchFought.class, match -> {
             match.winners().forEach(this::countAWin);
-            match.losers().forEach(player -> beginAnewAfterADefeat(player, quests.of(player, getClass())));
+            match.tied().forEach(player -> beginAnewAfterADefeat(player, quests.of(player, getClass())));
         });
 
         quest.talk(MANAGER).atStep(CONSECUTIVE_WINS).run(this::showTheWins);

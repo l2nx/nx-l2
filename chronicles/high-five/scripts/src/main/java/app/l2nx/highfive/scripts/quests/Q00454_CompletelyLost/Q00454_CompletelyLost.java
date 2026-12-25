@@ -239,7 +239,7 @@ public final class Q00454_CompletelyLost implements Script {
     }
 
     private void reward(Player player) {
-        final Group group = REWARDS.get(ClockBridge.random().nextInt(REWARDS.size()));
+        final Group group = REWARDS.get(0);
         final int draw = ClockBridge.random().nextInt(100);
         final boolean isRecipe = ClockBridge.random().nextBoolean();
         final List<Integer> table = isRecipe ? group.recipes() : group.pieces();

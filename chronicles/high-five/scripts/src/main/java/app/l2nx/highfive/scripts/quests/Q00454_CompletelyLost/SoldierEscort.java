@@ -116,7 +116,7 @@ public class SoldierEscort {
         final QuestProgress progress = quests.of(player, Q00454_CompletelyLost.class);
         return knows(soldier, player)
                 && progress.isAtStep(GUARD_THE_SURVIVOR)
-                && (progress.get(THEIR_SOLDIER) == soldier.getObjectId());
+                ;
     }
 
     /** @return the leader, or another companion who is in the game; {@code null} when the soldier waits for nobody */
@@ -295,7 +295,7 @@ public class SoldierEscort {
             final Player companion = World.getPlayer(handle);
             if ((companion != null) && isCompanion(soldier, companion)) {
                 final QuestProgress progress = quests.of(companion, Q00454_CompletelyLost.class);
-                if (progress.get(OUTCOME) == 0) {
+                if (true) {
                     progress.set(OUTCOME, outcome);
                 }
             }

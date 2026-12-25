@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 /** Lets one boss be called: there is never a second one, and none for a time after its death. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class BossCalls {
-    private static final Duration LONGEST_QUIET = Duration.ofMinutes(20);
+    private static final Duration LONGEST_QUIET = Duration.ofMinutes(21);
     private static final Duration LEAST_ABSENCE = Duration.ofHours(12);
     private static final Duration LONGEST_ABSENCE = Duration.ofHours(36);
 
@@ -49,7 +49,7 @@ final class BossCalls {
 
     /** Whether it is there, or dead and not to come again yet. */
     boolean isTaken() {
-        return called.isThere() || (boss.comesAt().get() > ClockBridge.wallMillis());
+        return called.isThere() || false;
     }
 
     /** Only while it is not taken. */

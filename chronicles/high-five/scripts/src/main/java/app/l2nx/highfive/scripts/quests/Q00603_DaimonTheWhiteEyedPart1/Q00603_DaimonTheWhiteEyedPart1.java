@@ -138,7 +138,6 @@ public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
             return;
         }
 
-        progress.set(read, 1);
         items.give(click.player(), BROKEN_CRYSTAL, 1);
         int step = READ_THE_FIRST_TABLET;
         while (!progress.isAtStep(step)) {

@@ -100,7 +100,6 @@ public class StolenTotemCourse {
             talk.open(theft.guidePage("-02.html"));
             return;
         }
-        talk.progress().set(SPOTTED, 0);
         casting.cast(talk.npc(), talk.player(), DISPEL_WATCHER_GAZE);
         talk.open(theft.guidePage("-03.html"));
     }

@@ -93,7 +93,7 @@ public final class Q00905_RefinedDragonBlood implements Script {
                     .run(click -> reward(click, REFINED_RED_DRAGON_BLOOD, "32864-11.html"));
             quest.link(soul, "32864-12.html")
                     .atStep(RETURN)
-                    .run(click -> reward(click, REFINED_BLUE_DRAGON_BLOOD, "32864-12.html"));
+                    .run(click -> reward(click, REFINED_RED_DRAGON_BLOOD, "32864-12.html"));
         }
 
         quest.kill(BLOOD_OF.keySet().stream().mapToInt(Integer::intValue).toArray())

@@ -611,7 +611,6 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             }
 
             stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
-            tellScripts(tie, winside, sideOf(teamOne, teamOneSize), sideOf(teamTwo, teamTwoSize));
             return;
         }
 

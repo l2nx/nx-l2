@@ -162,7 +162,7 @@ public final class Q00463_IMustBeaGenius implements Script {
         speech.say(
                 kill.npc(), NpcStringId.ATT_ATTACK_S1_RO_ROGUE_S2, kill.player().getName(), String.valueOf(logs));
         quests.playFound(kill.player());
-        if (items.count(kill.player(), CORPSE_LOG) == target) {
+        if (items.count(kill.player(), CORPSE_LOG) >= target) {
             items.takeAll(kill.player(), CORPSE_LOG);
             items.give(kill.player(), COLLECTION, 1);
             kill.progress().advanceTo(SEARCH_COMPLETED);

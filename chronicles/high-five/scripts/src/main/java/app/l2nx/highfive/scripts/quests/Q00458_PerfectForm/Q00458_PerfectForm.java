@@ -193,7 +193,6 @@ public final class Q00458_PerfectForm implements Script {
             items.give(click.player(), CRYSTAL_SPICE_CRATE, 10);
         }
 
-        click.progress().finish();
         click.open("32768-17.html");
     }
 

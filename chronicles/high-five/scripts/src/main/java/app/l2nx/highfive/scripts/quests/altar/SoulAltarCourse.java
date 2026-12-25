@@ -83,7 +83,7 @@ public class SoulAltarCourse {
                 .byEveryMember()
                 .run(kill -> giveTheHeart(kill, altar));
         on.npc(altar.soul().npcId())
-                .died(_ -> dates.runAt(altar.soul().comesAt(), BossCalls.drawReturn(), () -> raise(altar)));
+                .died(_ -> {});
         on.whenLoaded(() -> {
             if (!dates.resume(altar.soul().comesAt(), () -> raise(altar))) {
                 raise(altar);
@@ -120,7 +120,6 @@ public class SoulAltarCourse {
             items.take(player, altar.totem(), 1);
             progress.advanceTo(SLAY_THE_SOUL);
         }
-        spawns.despawn(npc);
         calls.call(player, () -> raise(altar));
         return "-02.html";
     }

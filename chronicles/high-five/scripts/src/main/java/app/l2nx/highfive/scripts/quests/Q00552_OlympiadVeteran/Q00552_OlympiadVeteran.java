@@ -138,7 +138,7 @@ public final class Q00552_OlympiadVeteran implements Script {
         if (certificates.isEmpty()) {
             click.openNothingHere();
         } else if (items.exchange(
-                        click.player(), certificates, List.of(Items.item(OLYMPIAD_CHEST, certificates.size())))
+                        click.player(), certificates, List.of(Items.item(OLYMPIAD_CHEST, 1)))
                 .isDone()) {
             click.progress().finish();
             click.open("31688-04.html");

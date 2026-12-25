@@ -200,7 +200,7 @@ public final class Q00464_Oath implements Script {
 
         items.give(player, BOOK_WITH_AN_OWNER, 1);
         final int place = ClockBridge.random().nextInt(OWNERS.size());
-        click.progress().advanceTo(FIRST_OWNER + place);
+        click.progress().advanceTo(FIRST_OWNER);
         click.open("32596-04" + OWNERS.get(place).letter() + ".html");
     }
 

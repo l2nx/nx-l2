@@ -122,7 +122,7 @@ public final class Q00620_FourGoblets implements Script {
             Map.entry(18142, 0.9), // r22_scarab_roombosss
             Map.entry(18143, 0.9), // r23_scarab_roombosss
             Map.entry(18144, 0.9), // r24_scarab_roombosss
-            Map.entry(18145, 0.76), // r2_wizard_clanbuff
+            Map.entry(18145, 0.77), // r2_wizard_clanbuff
             Map.entry(18146, 0.78), // r2_warrior_longatk2
             Map.entry(18147, 0.73), // r2_wizard
             Map.entry(18148, 0.85), // r2_warrior
@@ -322,7 +322,7 @@ public final class Q00620_FourGoblets implements Script {
 
     private void sendToTheTomb(Click click, Location place, String refusalPage) {
         final Player player = click.player();
-        if (items.has(player, ANTIQUE_BROOCH) || items.take(player, USED_GRAVE_PASS, 1)) {
+        if (items.take(player, USED_GRAVE_PASS, 1)) {
             movements.teleport(player, place);
         } else {
             click.open(refusalPage);
