@@ -23,208 +23,239 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Anomic Foundry.
+ * Evils come to the foundry through its entrances and go down, from hall to hall, to its heart. Laborers who are struck call them for
+ * help and make them come faster; laborers who die slow them down.
+ *
  * @author GKR
  */
-public class AnomicFoundry extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
+@RequiredArgsConstructor
+public final class AnomicFoundry implements Script {
+    private static final int LABORER = 22396;
+    private static final int FOREMAN = 22397;
+    private static final int LESSER_EVIL = 22398;
+    private static final int GREATER_EVIL = 22399;
+    private static final int[] HELPERS = {FOREMAN, LESSER_EVIL, GREATER_EVIL};
 
-    // NPCs
-    private static int LABORER = 22396;
-    private static int FOREMAN = 22397;
-    private static int LESSER_EVIL = 22398;
-    private static int GREATER_EVIL = 22399;
+    private static final List<Post> ENTRANCES = List.of(
+            new Post(0, LESSER_EVIL, new Location(27883, 248613, -3209, -13248), 5),
+            new Post(1, LESSER_EVIL, new Location(26142, 246442, -3216, 7064), 5),
+            new Post(2, LESSER_EVIL, new Location(27335, 246217, -3668, -7992), 5));
+    private static final Post HALL = new Post(3, LESSER_EVIL, new Location(28486, 245913, -3698, 0), 10);
+    private static final Post HEART = new Post(4, GREATER_EVIL, new Location(28684, 244118, -3700, -22560), 10);
+    private static final int POSTS = 5;
 
-    // Misc
-    private final Map<Integer, Integer> atkIndex = new HashMap<>();
+    private static final int LEVEL_OF_THE_FOUNDRY = 10;
+    private static final Duration USUAL_PACE = Duration.ofMinutes(1);
+    private static final Duration FASTEST = Duration.ofSeconds(20);
+    private static final Duration SLOWEST = Duration.ofMinutes(5);
+    private static final Duration FASTER = Duration.ofSeconds(5);
+    private static final Duration SLOWER = Duration.ofSeconds(10);
+    private static final Duration UNTIL_THE_USUAL_PACE = Duration.ofMinutes(10);
+    private static final Duration FRIGHT = Duration.ofMinutes(1);
+    private static final Duration ON_THE_WAY = Duration.ofMillis(100);
 
-    // npcId, x, y, z, heading, max count
-    // @formatter:off
-    private static int[][] SPAWNS = {
-        {LESSER_EVIL, 27883, 248613, -3209, -13248, 5},
-        {LESSER_EVIL, 26142, 246442, -3216, 7064, 5},
-        {LESSER_EVIL, 27335, 246217, -3668, -7992, 5},
-        {LESSER_EVIL, 28486, 245913, -3698, 0, 10},
-        {GREATER_EVIL, 28684, 244118, -3700, -22560, 10},
-    };
-    // @formatter:on
+    /** Of ten. */
+    private static final int CHANCE_TO_RUN = 1;
 
-    private int respawnTime = 60000;
-    private static final int respawnMin = 20000;
-    private static final int respawnMax = 300000;
+    /** Of ten thousand. */
+    private static final int CHANCE_TO_CALL = 2_000;
 
-    private final int[] spawned = {0, 0, 0, 0, 0};
+    private static final int CHANCE_TO_SLOW = 8_000;
+    private static final int EARSHOT = 1_000;
+    private static final int SIGHT = 500;
+    private static final int RUNS_AWAY = 800;
 
-    public AnomicFoundry() {
-        addAggroRangeEnterId(LABORER);
-        addAttackId(LABORER);
-        addKillId(LABORER, LESSER_EVIL, GREATER_EVIL);
-        addSpawnId(LABORER, LESSER_EVIL, GREATER_EVIL);
-        addTeleportId(LABORER, LESSER_EVIL, GREATER_EVIL);
-        startQuestTimer("make_spawn_1", respawnTime, null, null);
+    private final Hellbound hellbound;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final Life world = Lives.begin();
+    private final ScriptState<Works> works = ScriptState.of(Works.class, Works::new);
+    private final ScriptState<Labor> labors = ScriptState.of(Labor.class, Labor::new);
+    private final ScriptState<Duty> duties = ScriptState.of(Duty.class, Duty::new);
+
+    /** @param most of them at a time */
+    private record Post(int number, int npcId, Location place, int most) {}
+
+    private static final class Works {
+        private Duration pace = USUAL_PACE;
+        private TimerScope untilTheUsualPace;
+        private final int[] evils = new int[POSTS];
+    }
+
+    private static final class Labor {
+        private int calls;
+        private TimerScope fright;
+    }
+
+    private static final class Duty {
+        /** {@code null} for one that this script has not brought, or that has left it. */
+        private Post post;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("make_spawn_1")) {
-            if (HELLBOUND.level() >= 10) {
-                final int idx = getRandom(3);
-                if (spawned[idx] < SPAWNS[idx][5]) {
-                    addSpawn(
-                            SPAWNS[idx][0],
-                            SPAWNS[idx][1],
-                            SPAWNS[idx][2],
-                            SPAWNS[idx][3],
-                            SPAWNS[idx][4],
-                            false,
-                            0,
-                            false);
-                    respawnTime += 10000;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(this::awaitTheNextEvil);
+        on.npc(LABORER)
+                .spawn(laborer -> ai.letWander(laborer, false))
+                .aggroRange(this::notice)
+                .attack(this::struck)
+                .kill(this::slain);
+        on.npc(LESSER_EVIL, GREATER_EVIL).died(this::leaveThePost).teleported(this::goDown);
+    }
+
+    private void awaitTheNextEvil() {
+        timers.with(world).after(works().pace, () -> {
             // Also below that level: Hellbound may still grow.
-            startQuestTimer("make_spawn_1", respawnTime, null, null);
-        } else if (event.equalsIgnoreCase("make_spawn_2")) {
-            if (spawned[4] < SPAWNS[4][5]) {
-                addSpawn(SPAWNS[4][0], SPAWNS[4][1], SPAWNS[4][2], SPAWNS[4][3], SPAWNS[4][4], false, 0, false);
-            }
-        } else if (event.equalsIgnoreCase("return_laborer")) {
-            if ((npc != null) && !npc.isDead()) {
-                npc.asAttackable().returnHome();
-            }
-        } else if (event.equalsIgnoreCase("reset_respawn_time")) {
-            respawnTime = 60000;
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (getRandom(10000) < 2000) {
-            requestHelp(npc, player, 500, FOREMAN);
-            requestHelp(npc, player, 500, LESSER_EVIL);
-            requestHelp(npc, player, 500, GREATER_EVIL);
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        int atkIndex = this.atkIndex.containsKey(npc.getObjectId()) ? this.atkIndex.get(npc.getObjectId()) : 0;
-        if (atkIndex == 0) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.ENEMY_INVASION_HURRY_UP);
-            cancelQuestTimer("return_laborer", npc, null);
-            startQuestTimer("return_laborer", 60000, npc, null);
-            if (respawnTime > respawnMin) {
-                respawnTime -= 5000;
-            } else if ((respawnTime <= respawnMin) && (getQuestTimer("reset_respawn_time", null, null) == null)) {
-                startQuestTimer("reset_respawn_time", 600000, null, null);
-            }
-        }
-
-        if (!npc.isDead() && (getRandom(10000) < 2000)) {
-            atkIndex++;
-            this.atkIndex.put(npc.getObjectId(), atkIndex);
-            requestHelp(npc, attacker, 1000 * atkIndex, FOREMAN);
-            requestHelp(npc, attacker, 1000 * atkIndex, LESSER_EVIL);
-            requestHelp(npc, attacker, 1000 * atkIndex, GREATER_EVIL);
-            if (getRandom(10) < 1) {
-                npc.getAI()
-                        .setIntentionMoveTo(new Location(
-                                (npc.getX() + getRandom(-800, 800)),
-                                (npc.getY() + getRandom(-800, 800)),
-                                npc.getZ(),
-                                npc.getHeading()));
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (getSpawnGroup(npc) >= 0) {
-            spawned[getSpawnGroup(npc)]--;
-            SpawnTable.getInstance().removeSpawn(npc.getSpawn());
-        } else if (npc.getId() == LABORER) {
-            if (getRandom(10000) < 8000) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.PROCESS_SHOULDN_T_BE_DELAYED_BECAUSE_OF_ME);
-                if (respawnTime < respawnMax) {
-                    respawnTime += 10000;
-                } else if ((respawnTime >= respawnMax) && (getQuestTimer("reset_respawn_time", null, null) == null)) {
-                    startQuestTimer("reset_respawn_time", 600000, null, null);
+            if (hellbound.level() >= LEVEL_OF_THE_FOUNDRY) {
+                final Post entrance = ENTRANCES.get(ClockBridge.random().nextInt(ENTRANCES.size()));
+                if (bringTo(entrance)) {
+                    works().pace = works().pace.plus(SLOWER);
                 }
             }
+            awaitTheNextEvil();
+        });
+    }
 
-            atkIndex.remove(npc.getObjectId());
+    private Works works() {
+        return works.of(world);
+    }
+
+    private boolean bringTo(Post post) {
+        if (works().evils[post.number] >= post.most) {
+            return false;
+        }
+        works().evils[post.number]++;
+        duties.of(spawns.spawn(post.npcId, post.place)).post = post;
+        return true;
+    }
+
+    private Post leaveThePost(Npc evil) {
+        final Duty duty = duties.of(evil);
+        final Post left = duty.post;
+        duty.post = null;
+        if (left != null) {
+            works().evils[left.number]--;
+        }
+        return left;
+    }
+
+    /** Its route ends in a gate to the next hall, where another one goes on in its place. */
+    private void goDown(Npc evil) {
+        final Post left = leaveThePost(evil);
+        if ((left == null) || (left == HEART)) {
+            return;
+        }
+        timers.with(evil).after(ON_THE_WAY, () -> spawns.despawn(evil));
+        if (left == HALL) {
+            timers.with(world).after(works().pace.multipliedBy(2), () -> bringTo(HEART));
+        } else {
+            bringTo(HALL);
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        SpawnTable.getInstance().addSpawn(npc.getSpawn());
-        if (getSpawnGroup(npc) >= 0) {
-            spawned[getSpawnGroup(npc)]++;
-        }
-
-        if (npc.getId() == LABORER) {
-            npc.setRandomWalking(false);
+    private void notice(Approach approach) {
+        if (ClockBridge.random().nextInt(10_000) < CHANCE_TO_CALL) {
+            callForHelp(approach.npc(), approach.player(), SIGHT);
         }
     }
 
-    @Override
-    protected void onTeleport(Npc npc) {
-        if ((getSpawnGroup(npc) >= 0) && (getSpawnGroup(npc) <= 2)) {
-            spawned[getSpawnGroup(npc)]--;
-            SpawnTable.getInstance().removeSpawn(npc.getSpawn());
-            npc.scheduleDespawn(100);
-            if (spawned[3] < SPAWNS[3][5]) {
-                addSpawn(SPAWNS[3][0], SPAWNS[3][1], SPAWNS[3][2], SPAWNS[3][3], SPAWNS[3][4], false, 0, false);
+    private void struck(Attack attack) {
+        final Npc laborer = attack.npc();
+        final Labor labor = labors.of(laborer);
+        if (labor.calls == 0) {
+            speech.say(laborer, NpcStringId.ENEMY_INVASION_HURRY_UP);
+            goBackLater(laborer, labor);
+            changePace(FASTER.negated());
+        }
+
+        final RandomGenerator random = ClockBridge.random();
+        if (laborer.isDead() || (random.nextInt(10_000) >= CHANCE_TO_CALL)) {
+            return;
+        }
+        labor.calls++;
+        callForHelp(laborer, attack.player(), EARSHOT * labor.calls);
+        if (random.nextInt(10) < CHANCE_TO_RUN) {
+            movements.moveTo(
+                    laborer,
+                    new Location(
+                            laborer.getX() + random.nextInt(-RUNS_AWAY, RUNS_AWAY + 1),
+                            laborer.getY() + random.nextInt(-RUNS_AWAY, RUNS_AWAY + 1),
+                            laborer.getZ(),
+                            laborer.getHeading()));
+        }
+    }
+
+    private void goBackLater(Npc laborer, Labor labor) {
+        if (labor.fright != null) {
+            labor.fright.cancelAll();
+        }
+        labor.fright = timers.with(laborer);
+        labor.fright.after(FRIGHT, () -> {
+            if (!laborer.isDead()) {
+                movements.goHome(laborer);
             }
-        } else if (getSpawnGroup(npc) == 3) {
-            startQuestTimer("make_spawn_2", respawnTime * 2, null, null);
-            spawned[3]--;
-            SpawnTable.getInstance().removeSpawn(npc.getSpawn());
-            npc.scheduleDespawn(100);
+        });
+    }
+
+    private void slain(Kill kill) {
+        if (ClockBridge.random().nextInt(10_000) < CHANCE_TO_SLOW) {
+            speech.say(kill.npc(), NpcStringId.PROCESS_SHOULDN_T_BE_DELAYED_BECAUSE_OF_ME);
+            changePace(SLOWER);
         }
     }
 
-    private static int getSpawnGroup(Npc npc) {
-        final int coordX = npc.getSpawn().getX();
-        final int coordY = npc.getSpawn().getY();
-        final int npcId = npc.getId();
-        for (int i = 0; i < 5; i++) {
-            if ((SPAWNS[i][0] == npcId) && (SPAWNS[i][1] == coordX) && (SPAWNS[i][2] == coordY)) {
-                return i;
-            }
+    /** At either end of the scale it stays for a while and then is the usual one again. */
+    private void changePace(Duration by) {
+        final Works now = works();
+        final boolean mayChange =
+                by.isNegative() ? now.pace.compareTo(FASTEST) > 0 : now.pace.compareTo(SLOWEST) < 0;
+        if (mayChange) {
+            now.pace = now.pace.plus(by);
+        } else if ((now.untilTheUsualPace == null) || !now.untilTheUsualPace.isRunning()) {
+            now.untilTheUsualPace = timers.with(world);
+            now.untilTheUsualPace.after(UNTIL_THE_USUAL_PACE, () -> now.pace = USUAL_PACE);
         }
-
-        return -1;
     }
 
-    // Zoey76: TODO: This should be done with onFactionCall(..)
-    private void requestHelp(Npc requester, Player agressor, int range, int helperId) {
-        for (Spawn spawn : SpawnTable.getInstance().getSpawns(helperId)) {
-            final Monster monster = spawn.getLastSpawn().asMonster();
-            if ((monster != null)
-                    && (agressor != null)
-                    && !monster.isDead()
-                    && monster.isInsideRadius3D(requester, range)
-                    && !agressor.isDead()) {
-                monster.addDamageHate(agressor, 0, 1000);
+    private void callForHelp(Npc laborer, Player enemy, int radius) {
+        if (enemy.isDead()) {
+            return;
+        }
+        for (int helperId : HELPERS) {
+            for (Npc helper : spawns.findAll(helperId)) {
+                if (!helper.isDead() && helper.isInsideRadius3D(laborer, radius)) {
+                    ai.hate(helper, enemy);
+                }
             }
         }
     }

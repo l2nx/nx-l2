@@ -24,336 +24,374 @@
 package app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
-import java.util.List;
-import org.apache.commons.lang3.ArrayUtils;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Heard;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptEvent;
+import app.l2nx.highfive.script.ScriptEvents;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Sel Mahum Training Ground AI for squads and chefs.
+ * The squads of the Sel Mahum gather at a fire that burns and sleep there; where a chef passes one, they come to eat. A chef who is
+ * struck soon lets nobody hurt him for a while.
+ *
  * @author GKR
  */
-public class SelMahumSquad extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class SelMahumSquad implements Script {
     private static final int CHEF = 18908;
     private static final int FIRE = 18927;
     private static final int STOVE = 18933;
+    private static final int[] LEADERS = {22786, 22787, 22788};
 
-    private static final int OHS_WEAPON = 15280;
-    private static final int THS_WEAPON = 15281;
+    private static final int ONE_HAND = 15280;
+    private static final int TWO_HANDS = 15281;
+    private static final int PORRIDGE = 15492;
 
-    // Sel Mahum Squad Leaders
-    private static final int[] SQUAD_LEADERS = {22786, 22787, 22788};
+    private static final int FIRE_BURNS = 1;
+    private static final int FIRE_IS_OUT = 2;
+    private static final int LEADER_EATS = 1;
+    private static final int LEADER_SLEEPS = 2;
+    private static final int LEADER_IS_AWAKE = 3;
 
-    private static final NpcStringId[] CHEF_FSTRINGS = {NpcStringId.I_BROUGHT_THE_FOOD, NpcStringId.COME_AND_EAT};
+    private static final SkillHolder PORRIDGE_ATTACK = new SkillHolder(6330, 1);
+    private static final SkillHolder SLEEP = new SkillHolder(6331, 1);
+    private static final SkillHolder MEAL = new SkillHolder(6332, 1);
+    private static final SkillHolder SOUP_OF_FAILURE = new SkillHolder(6688, 1);
+    private static final int AWFUL_SOUP = 9075;
 
-    private static final int FIRE_EFFECT_BURN = 1;
-    private static final int FIRE_EFFECT_NONE = 2;
+    private static final Duration FIRST_LOOK_AT_THE_FIRE = Duration.ofSeconds(1);
+    private static final int NIGHTS_WITH_A_FIRE = 2;
+    private static final int DAYS_WITH_A_FIRE = 4;
+    private static final int LIGHT_OF_A_FIRE = 600;
+    private static final int SMELL_OF_THE_SOUP = 300;
+    private static final int VOICE_OF_THE_CHEF = 1_250;
+    private static final int NEAREST_SEAT = 100;
+    private static final int FARTHEST_SEAT = 200;
 
-    private static final int MAHUM_EFFECT_EAT = 1;
-    private static final int MAHUM_EFFECT_SLEEP = 2;
-    private static final int MAHUM_EFFECT_NONE = 3;
+    private static final Duration COOKING = Duration.ofSeconds(2);
+    private static final Duration SITTING_DOWN = Duration.ofSeconds(3);
+    private static final Duration REST = Duration.ofMinutes(5);
+    private static final Duration BEFORE_THE_WAY_HOME = Duration.ofSeconds(3);
 
-    private SelMahumSquad() {
-        addAttackId(CHEF);
-        addAttackId(SQUAD_LEADERS);
-        addEventReceivedId(CHEF, FIRE, STOVE);
-        addEventReceivedId(SQUAD_LEADERS);
-        addFactionCallId(SQUAD_LEADERS);
-        addKillId(CHEF);
-        addMoveFinishedId(SQUAD_LEADERS);
-        addNodeArrivedId(CHEF);
-        addSkillSeeId(STOVE);
-        addSpawnId(CHEF, FIRE);
-        addSpawnId(SQUAD_LEADERS);
-        addSpellFinishedId(CHEF);
+    private static final Duration FIRST_ANSWER = Duration.ofSeconds(1);
+    private static final Duration UNTIL_HE_IS_UNHURT = Duration.ofMinutes(1);
+    private static final Duration TIME_TO_WIN_THE_PORRIDGE = Duration.ofMinutes(1);
+    private static final Duration UNTIL_HE_FORGETS = Duration.ofMinutes(3);
+
+    private final Casting casting;
+    private final Death death;
+    private final Drops drops;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Scenes scenes;
+    private final ScriptEvents events;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<Anger> angers = ScriptState.of(Anger.class, Anger::new);
+    private final ScriptState<Break> breaks = ScriptState.of(Break.class, Break::new);
+    private final ScriptState<Kettle> kettles = ScriptState.of(Kettle.class, Kettle::new);
+
+    private record SoupComes() implements ScriptEvent {}
+
+    private record SoupIsReady() implements ScriptEvent {}
+
+    private record FireBurns() implements ScriptEvent {}
+
+    private record FireIsOut() implements ScriptEvent {}
+
+    /** Of a chef. */
+    private static final class Anger {
+        private boolean isAnswering;
+        private boolean hasBegun;
+        private boolean isPorridgeLost;
+        private int enemyHandle;
+        private TimerScope untilUnhurt;
+        private TimerScope untilForgotten;
+        private TimerScope untilThePorridgeIsLost;
+    }
+
+    /** Of a leader. */
+    private static final class Break {
+        private boolean eats;
+        private int seatX;
+        private int seatY;
+        private TimerScope rest;
+    }
+
+    private static final class Kettle {
+        private int fireHandle;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "chef_disable_reward": {
-                npc.getVariables().set("REWARD_TIME_GONE", 1);
-                break;
-            }
-            case "chef_heal_player": {
-                healPlayer(npc, player);
-                break;
-            }
-            case "chef_remove_invul": {
-                if (npc.isMonster()) {
-                    npc.setInvul(false);
-                    npc.getVariables().remove("INVUL_REMOVE_TIMER_STARTED");
-                    npc.getVariables().remove("REWARD_TIME_GONE");
-                    final Player disturber = World.getPlayer(npc.getVariables().getInt("disturber", 0));
-                    if ((disturber != null) && !disturber.isDead() && npc.isInSurroundingRegion(disturber)) {
-                        addAttackDesire(npc, disturber);
+    public void register(ScriptRegistration on) {
+        on.npc(FIRE)
+                .spawn(fire -> timers.with(fire).after(FIRST_LOOK_AT_THE_FIRE, () -> tend(fire)))
+                .hears(SoupComes.class, this::cook);
+        on.npc(STOVE).skillSeen(this::spill).hears(FireIsOut.class, this::cool);
+        on.npc(CHEF)
+                .spawn(death::allow)
+                .nodeReached(chef -> events.send(chef, SMELL_OF_THE_SOUP, new SoupComes()))
+                .attack(this::angerTheChef)
+                .castFinished(cast -> {
+                    if (cast.skill().getId() == PORRIDGE_ATTACK.getSkillId()) {
+                        answer(cast.npc(), cast.target());
                     }
-                }
-                break;
-            }
-            case "chef_set_invul": {
-                if (!npc.isDead()) {
-                    npc.setInvul(true);
-                }
-                break;
-            }
-            case "fire": {
-                startQuestTimer("fire", 30000 + getRandom(5000), npc, null);
-                npc.setDisplayEffect(FIRE_EFFECT_NONE);
-
-                if (getRandom(GameTimeTaskManager.getInstance().isNight() ? 2 : 4) < 1) {
-                    npc.setDisplayEffect(FIRE_EFFECT_BURN); // fire burns
-                    npc.broadcastEvent("SCE_CAMPFIRE_START", 600, null);
-                } else {
-                    npc.setDisplayEffect(FIRE_EFFECT_NONE); // fire goes out
-                    npc.broadcastEvent("SCE_CAMPFIRE_END", 600, null);
-                }
-                break;
-            }
-            case "fire_arrived": {
-                // myself.i_quest0 = 1;
-                npc.setWalking();
-                npc.setTarget(npc);
-
-                if (!npc.isRandomWalkingEnabled()) {
-                    npc.doCast(SkillData.getInstance().getSkill(6331, 1));
-                    npc.setDisplayEffect(MAHUM_EFFECT_SLEEP);
-                }
-
-                if (npc.getVariables().getInt("BUSY_STATE") == 1) // Eating
-                {
-                    npc.doCast(SkillData.getInstance().getSkill(6332, 1));
-                    npc.setDisplayEffect(MAHUM_EFFECT_EAT);
-                }
-
-                startQuestTimer("remove_effects", 300000, npc, null);
-                break;
-            }
-            case "notify_dinner": {
-                npc.broadcastEvent("SCE_DINNER_EAT", 600, null);
-                break;
-            }
-            case "remove_effects": {
-                // myself.i_quest0 = 0;
-                npc.setRunning();
-                npc.setDisplayEffect(MAHUM_EFFECT_NONE);
-                break;
-            }
-            case "reset_full_bottle_prize": {
-                npc.getVariables().remove("FULL_BARREL_REWARDING_PLAYER");
-                break;
-            }
-            case "return_from_fire": {
-                if (npc.isMonster() && !npc.isDead()) {
-                    npc.asMonster().returnHome();
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+                })
+                .kill(this::winThePorridge);
+        on.npc(LEADERS)
+                .spawn(this::begin)
+                .attack(attack -> endTheBreak(attack.npc()))
+                .calledForHelp(call -> endTheBreak(call.npc()))
+                .hears(FireBurns.class, this::goToSleep)
+                .hears(SoupIsReady.class, this::goToEat)
+                .hears(FireIsOut.class, this::goBack)
+                .moveFinished(this::sitDown);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if ((npc.getId() == CHEF) && (npc.getVariables().getInt("BUSY_STATE") == 0)) {
-            if (npc.getVariables().getInt("INVUL_REMOVE_TIMER_STARTED") == 0) {
-                // Without the attacker, whose logout would leave the chef invulnerable.
-                npc.getVariables().set("disturber", attacker.getObjectId());
-                startQuestTimer("chef_remove_invul", 180000, npc, null);
-                startQuestTimer("chef_disable_reward", 60000, npc, null);
-                npc.getVariables().set("INVUL_REMOVE_TIMER_STARTED", 1);
-            }
+    // The fire and the stove
 
-            startQuestTimer("chef_heal_player", 1000, npc, attacker);
-            startQuestTimer("chef_set_invul", 60000, npc, null);
-            npc.getVariables().set("BUSY_STATE", 1);
-        } else if (ArrayUtils.contains(SQUAD_LEADERS, npc.getId())) {
-            handlePreAttackMotion(npc);
-        }
-    }
-
-    @Override
-    public void onFactionCall(Npc npc, Npc caller, Player attacker, boolean isSummon) {
-        handlePreAttackMotion(npc);
-    }
-
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        switch (eventName) {
-            case "SCE_DINNER_CHECK": {
-                if (receiver.getId() == FIRE) {
-                    receiver.setDisplayEffect(FIRE_EFFECT_BURN);
-                    final Npc stove =
-                            addSpawn(STOVE, receiver.getX(), receiver.getY(), receiver.getZ() + 100, 0, false, 0);
-                    stove.setSummoner(receiver);
-                    startQuestTimer("notify_dinner", 2000, receiver, null); // @SCE_DINNER_EAT
-                    sender.sayInRange(1250, ChatType.NPC_GENERAL, NpcLine.localized(CHEF_FSTRINGS[getRandom(2)]));
-                }
-                break;
-            }
-            case "SCE_CAMPFIRE_START": {
-                if (receiver.isRandomWalkingEnabled()
-                        && !receiver.isDead()
-                        && (receiver.getAI().getIntention() != Intention.ATTACK)
-                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
-                    receiver.setRandomWalking(false); // Moving to fire - i_ai0 = 1
-                    receiver.setRunning();
-                    final Location loc = sender.getPointInRange(100, 200);
-                    loc.setHeading(receiver.getHeading());
-                    receiver.stopMove(null);
-                    receiver.getVariables().set("DESTINATION_X", loc.getX());
-                    receiver.getVariables().set("DESTINATION_Y", loc.getY());
-                    receiver.getAI().setIntentionMoveTo(loc);
-                }
-                break;
-            }
-            case "SCE_CAMPFIRE_END": {
-                if ((receiver.getId() == STOVE) && (receiver.getSummoner() == sender)) {
-                    receiver.deleteMe();
-                } else if ((receiver.getAI().getIntention() != Intention.ATTACK)
-                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
-                    receiver.setRandomWalking(true);
-                    receiver.getVariables().remove("BUSY_STATE");
-                    receiver.setRHandId(THS_WEAPON);
-                    startQuestTimer("return_from_fire", 3000, receiver, null);
-                }
-                break;
-            }
-            case "SCE_DINNER_EAT": {
-                if (!receiver.isDead()
-                        && (receiver.getAI().getIntention() != Intention.ATTACK)
-                        && (receiver.getVariables().getInt("BUSY_STATE", 0) == 0)
-                        && ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
-                    if (!receiver.isRandomWalkingEnabled()) // i_ai0 == 1
-                    {
-                        receiver.setRHandId(THS_WEAPON);
-                    }
-
-                    receiver.setRandomWalking(false); // Moving to fire - i_ai0 = 1
-                    receiver.getVariables().set("BUSY_STATE", 1); // Eating - i_ai3 = 1
-                    receiver.setRunning();
-                    receiver.say(
-                            ChatType.NPC_GENERAL,
-                            (getRandom(3) < 1) ? NpcStringId.LOOKS_DELICIOUS : NpcStringId.LET_S_GO_EAT);
-                    final Location loc = sender.getPointInRange(100, 200);
-                    loc.setHeading(receiver.getHeading());
-                    receiver.stopMove(null);
-                    receiver.getVariables().set("DESTINATION_X", loc.getX());
-                    receiver.getVariables().set("DESTINATION_Y", loc.getY());
-                    receiver.getAI().setIntentionMoveTo(loc);
-                }
-                break;
-            }
-            case "SCE_SOUP_FAILURE": {
-                if (ArrayUtils.contains(SQUAD_LEADERS, receiver.getId())) {
-                    receiver.getVariables()
-                            .set("FULL_BARREL_REWARDING_PLAYER", reference.getObjectId()); // TODO: Use it in 289 quest
-                    startQuestTimer("reset_full_bottle_prize", 180000, receiver, null);
-                }
-                break;
-            }
-        }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.isMonster() && (npc.getVariables().getInt("REWARD_TIME_GONE") == 0)) {
-            npc.asMonster().dropItem(killer, 15492, 1);
-        }
-
-        cancelQuestTimer("chef_remove_invul", npc, null);
-        cancelQuestTimer("chef_disable_reward", npc, null);
-        cancelQuestTimer("chef_heal_player", npc, null);
-        cancelQuestTimer("chef_set_invul", npc, null);
-    }
-
-    @Override
-    public void onMoveFinished(Npc npc) {
-        // NPC moves to fire
-        if (!npc.isRandomWalkingEnabled()
-                && (npc.getX() == npc.getVariables().getInt("DESTINATION_X"))
-                && (npc.getY() == npc.getVariables().getInt("DESTINATION_Y"))) {
-            npc.setRHandId(OHS_WEAPON);
-            startQuestTimer("fire_arrived", 3000, npc, null);
-        }
-    }
-
-    @Override
-    public void onNodeArrived(Npc npc) {
-        npc.broadcastEvent("SCE_DINNER_CHECK", 300, null);
-    }
-
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if ((npc.getId() == STOVE) && (skill.getId() == 9075) && targets.contains(npc)) {
-            npc.doCast(SkillData.getInstance().getSkill(6688, 1));
-            npc.broadcastEvent("SCE_SOUP_FAILURE", 600, caster);
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() == CHEF) {
-            npc.setInvul(false);
-        } else if (npc.getId() == FIRE) {
-            cancelQuestTimer("fire", npc, null);
-            startQuestTimer("fire", 1000, npc, null);
-        } else if (ArrayUtils.contains(SQUAD_LEADERS, npc.getId())) {
-            npc.setDisplayEffect(3);
-            npc.setRandomWalking(true);
-        }
-    }
-
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if ((skill != null) && (skill.getId() == 6330)) {
-            healPlayer(npc, player);
-        }
-    }
-
-    private void healPlayer(Npc npc, Player player) {
-        if ((player != null)
-                && !player.isDead()
-                && (npc.getVariables().getInt("INVUL_REMOVE_TIMER_STARTED") != 1)
-                && ((npc.getAI().getIntention() == Intention.ATTACK)
-                        || (npc.getAI().getIntention() == Intention.CAST))) {
-            npc.setTarget(player);
-            npc.doCast(SkillData.getInstance().getSkill(6330, 1));
+    private void tend(Npc fire) {
+        final RandomGenerator random = ClockBridge.random();
+        timers.with(fire).after(Duration.ofMillis(30_000 + random.nextInt(5_000)), () -> tend(fire));
+        if (random.nextInt(GameTime.isNight() ? NIGHTS_WITH_A_FIRE : DAYS_WITH_A_FIRE) == 0) {
+            scenes.changeLook(fire, FIRE_BURNS);
+            events.send(fire, LIGHT_OF_A_FIRE, new FireBurns());
         } else {
-            cancelQuestTimer("chef_set_invul", npc, null);
-            npc.getVariables().remove("BUSY_STATE");
-            npc.getVariables().remove("INVUL_REMOVE_TIMER_STARTED");
-            npc.setWalking();
+            scenes.changeLook(fire, FIRE_IS_OUT);
+            events.send(fire, LIGHT_OF_A_FIRE, new FireIsOut());
         }
     }
 
-    private void handlePreAttackMotion(Npc attacked) {
-        cancelQuestTimer("remove_effects", attacked, null);
-        attacked.getVariables().remove("BUSY_STATE");
-        attacked.setRandomWalking(true);
-        attacked.setDisplayEffect(MAHUM_EFFECT_NONE);
-        if (attacked.getRightHandItem() == OHS_WEAPON) {
-            attacked.setRHandId(THS_WEAPON);
-        }
-
-        // TODO: Check about i_quest0
+    private void cook(Heard<SoupComes> heard) {
+        final Npc fire = heard.npc();
+        scenes.changeLook(fire, FIRE_BURNS);
+        final Npc stove = spawns.spawn(STOVE, new Location(fire.getX(), fire.getY(), fire.getZ() + 100));
+        kettles.of(stove).fireHandle = fire.getObjectId();
+        timers.with(fire).after(COOKING, () -> events.send(fire, LIGHT_OF_A_FIRE, new SoupIsReady()));
+        heard.sender()
+                .ifPresent(chef -> speech.sayWithin(
+                        chef,
+                        VOICE_OF_THE_CHEF,
+                        ClockBridge.random().nextInt(2) == 0
+                                ? NpcStringId.I_BROUGHT_THE_FOOD
+                                : NpcStringId.COME_AND_EAT));
     }
 
-    public static void main(String[] args) {
-        new SelMahumSquad();
+    private void cool(Heard<FireIsOut> heard) {
+        if (kettles.of(heard.npc()).fireHandle == heard.senderHandle()) {
+            spawns.despawn(heard.npc());
+        }
+    }
+
+    private void spill(SkillSeen seen) {
+        if ((seen.skill().getId() == AWFUL_SOUP) && seen.targets().contains(seen.npc())) {
+            casting.cast(seen.npc(), SOUP_OF_FAILURE);
+        }
+    }
+
+    // The leaders
+
+    private void begin(Npc leader) {
+        scenes.changeLook(leader, LEADER_IS_AWAKE);
+        ai.letWander(leader, true);
+    }
+
+    private void goToSleep(Heard<FireBurns> heard) {
+        final Npc leader = heard.npc();
+        if (leader.isRandomWalkingEnabled() && !isFighting(leader)) {
+            movements.run(leader);
+            goToTheFire(leader, heard);
+        }
+    }
+
+    private void goToEat(Heard<SoupIsReady> heard) {
+        final Npc leader = heard.npc();
+        final Break pause = breaks.of(leader);
+        if (isFighting(leader) || pause.eats) {
+            return;
+        }
+        pause.eats = true;
+        if (!leader.isRandomWalkingEnabled()) {
+            scenes.arm(leader, TWO_HANDS);
+        }
+        movements.run(leader);
+        speech.say(
+                leader,
+                ClockBridge.random().nextInt(3) == 0 ? NpcStringId.LOOKS_DELICIOUS : NpcStringId.LET_S_GO_EAT);
+        goToTheFire(leader, heard);
+    }
+
+    private void goToTheFire(Npc leader, Heard<?> heard) {
+        ai.letWander(leader, false);
+        heard.sender().ifPresent(fire -> {
+            final Location seat = fire.getPointInRange(NEAREST_SEAT, FARTHEST_SEAT);
+            final Break pause = breaks.of(leader);
+            pause.seatX = seat.getX();
+            pause.seatY = seat.getY();
+            movements.halt(leader);
+            movements.moveTo(
+                    leader, new Location(seat.getX(), seat.getY(), seat.getZ(), leader.getHeading()));
+        });
+    }
+
+    private void sitDown(Npc leader) {
+        final Break pause = breaks.of(leader);
+        if (leader.isRandomWalkingEnabled() || (leader.getX() != pause.seatX) || (leader.getY() != pause.seatY)) {
+            return;
+        }
+        scenes.arm(leader, ONE_HAND);
+        timers.with(leader).after(SITTING_DOWN, () -> rest(leader));
+    }
+
+    private void rest(Npc leader) {
+        final Break pause = breaks.of(leader);
+        movements.walk(leader);
+        ai.aimAt(leader, leader);
+        if (!leader.isRandomWalkingEnabled()) {
+            casting.cast(leader, SLEEP);
+            scenes.changeLook(leader, LEADER_SLEEPS);
+        }
+        if (pause.eats) {
+            casting.cast(leader, MEAL);
+            scenes.changeLook(leader, LEADER_EATS);
+        }
+        pause.rest = unlessRunning(pause.rest, leader, REST, () -> {
+            movements.run(leader);
+            scenes.changeLook(leader, LEADER_IS_AWAKE);
+        });
+    }
+
+    private void goBack(Heard<FireIsOut> heard) {
+        final Npc leader = heard.npc();
+        if (isFighting(leader)) {
+            return;
+        }
+        ai.letWander(leader, true);
+        breaks.of(leader).eats = false;
+        scenes.arm(leader, TWO_HANDS);
+        timers.with(leader).after(BEFORE_THE_WAY_HOME, () -> {
+            if (!leader.isDead()) {
+                movements.goHome(leader);
+            }
+        });
+    }
+
+    private void endTheBreak(Npc leader) {
+        final Break pause = breaks.of(leader);
+        if (pause.rest != null) {
+            pause.rest.cancelAll();
+        }
+        pause.eats = false;
+        begin(leader);
+        if (leader.getRightHandItem() == ONE_HAND) {
+            scenes.arm(leader, TWO_HANDS);
+        }
+    }
+
+    private boolean isFighting(Npc leader) {
+        return ai.intentionOf(leader) == Intention.ATTACK;
+    }
+
+    // The chef
+
+    private void angerTheChef(Attack attack) {
+        final Npc chef = attack.npc();
+        final Anger anger = angers.of(chef);
+        if (anger.isAnswering) {
+            return;
+        }
+        anger.isAnswering = true;
+        if (!anger.hasBegun) {
+            anger.hasBegun = true;
+            anger.enemyHandle = attack.player().getObjectId();
+            // Without the enemy, whose logout would leave him unhurt for good.
+            anger.untilForgotten =
+                    unlessRunning(anger.untilForgotten, chef, UNTIL_HE_FORGETS, () -> forget(chef, anger));
+            anger.untilThePorridgeIsLost = unlessRunning(
+                    anger.untilThePorridgeIsLost, chef, TIME_TO_WIN_THE_PORRIDGE, () -> anger.isPorridgeLost = true);
+        }
+        timers.with(chef, attack.player()).after(FIRST_ANSWER, () -> answer(chef, attack.player()));
+        anger.untilUnhurt = unlessRunning(anger.untilUnhurt, chef, UNTIL_HE_IS_UNHURT, () -> {
+            if (!chef.isDead()) {
+                death.prevent(chef);
+            }
+        });
+    }
+
+    /** One that runs is neither replaced nor begun anew. */
+    private TimerScope unlessRunning(TimerScope last, Npc npc, Duration time, Runnable code) {
+        if ((last != null) && last.isRunning()) {
+            return last;
+        }
+        final TimerScope timer = timers.with(npc);
+        timer.after(time, code);
+        return timer;
+    }
+
+    private void forget(Npc chef, Anger anger) {
+        if (chef.isDead()) {
+            return;
+        }
+        death.allow(chef);
+        anger.hasBegun = false;
+        anger.isPorridgeLost = false;
+        final Player enemy = World.getPlayer(anger.enemyHandle);
+        if ((enemy != null) && !enemy.isDead() && chef.isInSurroundingRegion(enemy)) {
+            ai.attack(chef, enemy);
+        }
+    }
+
+    private void answer(Npc chef, Player enemy) {
+        if (chef.isDead()) {
+            return;
+        }
+        final Anger anger = angers.of(chef);
+        final Intention intention = ai.intentionOf(chef);
+        if ((enemy != null)
+                && !enemy.isDead()
+                && !anger.hasBegun
+                && ((intention == Intention.ATTACK) || (intention == Intention.CAST))) {
+            casting.cast(chef, enemy, PORRIDGE_ATTACK);
+            return;
+        }
+        if (anger.untilUnhurt != null) {
+            anger.untilUnhurt.cancelAll();
+        }
+        anger.isAnswering = false;
+        anger.hasBegun = false;
+        movements.walk(chef);
+    }
+
+    private void winThePorridge(Kill kill) {
+        if (!angers.of(kill.npc()).isPorridgeLost) {
+            drops.drop(kill.npc(), kill.player(), PORRIDGE, 1);
+        }
     }
 }

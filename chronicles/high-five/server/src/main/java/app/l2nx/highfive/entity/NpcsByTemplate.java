@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.util.List;
 
 /** The NPCs of the world, those of its instances included, in the order they have come. */
 final class NpcsByTemplate {
@@ -30,6 +31,11 @@ final class NpcsByTemplate {
     Npc first(int npcId) {
         final ReferenceLinkedOpenHashSet<Npc> alike = npcs.get(npcId);
         return alike == null ? null : alike.getFirst();
+    }
+
+    List<Npc> all(int npcId) {
+        final ReferenceLinkedOpenHashSet<Npc> alike = npcs.get(npcId);
+        return alike == null ? List.of() : List.copyOf(alike);
     }
 
     Int2IntMap counts() {

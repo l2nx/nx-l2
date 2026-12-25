@@ -18,6 +18,10 @@ public class Speech {
         npc.say(ChatType.NPC_GENERAL, line, parameters);
     }
 
+    public void sayWithin(Npc npc, int range, NpcStringId line) {
+        npc.sayInRange(range, ChatType.NPC_GENERAL, NpcLine.localized(line));
+    }
+
     /** In the chat channel of players, not in that of NPCs. */
     public void sayInGeneralChat(Npc npc, NpcStringId line) {
         npc.say(ChatType.GENERAL, line);

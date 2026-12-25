@@ -20,108 +20,99 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.SavedDates;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ServerValue;
-import java.util.Calendar;
-import java.util.HashMap;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Seed Of Annihilation AI.
+ * Each region of the seed gives those inside one of three blessings, which its furnaces show. Every Monday they are dealt anew.
+ *
  * @author Gigiikun
  */
-public class SeedOfAnnihilation extends Script {
-    private static final Map<Integer, Location> TELEPORT_ZONES = new HashMap<>();
+@RequiredArgsConstructor
+public final class SeedOfAnnihilation implements Script {
+    private static final int BOMONA = 32739;
+    private static final int FURNACE = 18928;
+    private static final SkillHolder SOUL_WEAKNESS = new SkillHolder(6408, 1);
+    private static final SkillHolder TREYKAN_TRANSFORMATION = new SkillHolder(6649, 1);
 
-    static {
-        TELEPORT_ZONES.put(60002, new Location(-213175, 182648, -10992));
-        TELEPORT_ZONES.put(60003, new Location(-181217, 186711, -10528));
-        TELEPORT_ZONES.put(60004, new Location(-180211, 182984, -15152));
-        TELEPORT_ZONES.put(60005, new Location(-179275, 186802, -10720));
-    }
+    private static final Map<Integer, Location> WAY_BEHIND_A_GATE = Map.of(
+            60002, new Location(-213175, 182648, -10992),
+            60003, new Location(-181217, 186711, -10528),
+            60004, new Location(-180211, 182984, -15152),
+            60005, new Location(-179275, 186802, -10720));
 
-    private static final int ANNIHILATION_FURNACE = 18928;
-
-    // Strength, Agility, Wisdom
-    private static final int[] ZONE_BUFFS = {0, 6443, 6444, 6442};
-
-    // @formatter:off
-    /** An index of {@link #ZONE_BUFFS_LIST}. */
+    /** An index of {@link #DEALS}. */
     private static final ServerValue BUFFS_NOW = ServerValue.named("SeedOfAnnihilation", "buffsNow");
 
     private static final ServerValue NEXT_CHANGE_AT = ServerValue.named("SeedOfAnnihilation", "nextChangeAt");
+    private static final LocalTime TIME_OF_THE_CHANGE = LocalTime.of(13, 0);
 
-    private static final int[][] ZONE_BUFFS_LIST = {
-        {1, 2, 3},
-        {1, 3, 2},
-        {2, 1, 3},
-        {2, 3, 1},
-        {3, 2, 1},
-        {3, 1, 2}
-    };
-    // @formatter:on
+    /** What {@link Region#values()} get. */
+    private static final List<List<Blessing>> DEALS = List.of(
+            List.of(Blessing.STRENGTH, Blessing.AGILITY, Blessing.WISDOM),
+            List.of(Blessing.STRENGTH, Blessing.WISDOM, Blessing.AGILITY),
+            List.of(Blessing.AGILITY, Blessing.STRENGTH, Blessing.WISDOM),
+            List.of(Blessing.AGILITY, Blessing.WISDOM, Blessing.STRENGTH),
+            List.of(Blessing.WISDOM, Blessing.AGILITY, Blessing.STRENGTH),
+            List.of(Blessing.WISDOM, Blessing.STRENGTH, Blessing.AGILITY));
 
-    // 0: Bistakon, 1: Reptilikon, 2: Cokrakon
-    private final SeedRegion[] regionsData = new SeedRegion[3];
-    private Long seedsNextStatusChange;
+    private final Casting casting;
+    private final Movements movements;
+    private final SavedDates dates;
+    private final Scenes scenes;
+    private final Spawns spawns;
 
-    public SeedOfAnnihilation() {
-        loadSeedRegionData();
-        for (int i : TELEPORT_ZONES.keySet()) {
-            addEnterZoneId(i);
-        }
+    @RequiredArgsConstructor
+    private enum Blessing {
+        STRENGTH(1, new SkillHolder(6443, 1)),
+        AGILITY(2, new SkillHolder(6444, 1)),
+        WISDOM(3, new SkillHolder(6442, 1));
 
-        for (SeedRegion element : regionsData) {
-            for (int eliteMobId : element.elite_mob_ids) {
-                addSpawnId(eliteMobId);
-            }
-        }
-
-        addStartNpc(32739);
-        addTalkId(32739);
+        private final int look;
+        private final SkillHolder skill;
     }
 
-    @Override
-    public void onActivate() {
-        loadSeedsStatus();
-        startEffectZonesControl();
-    }
-
-    public void loadSeedRegionData() {
-        // Bistakon data
-        regionsData[0] = new SeedRegion(
+    /** Its elite monsters come with one of the escorts. */
+    @RequiredArgsConstructor
+    private enum Region {
+        BISTAKON(
+                60006,
+                List.of(new Location(-180450, 185507, -10544, 11632), new Location(-180005, 185489, -10544, 11632)),
                 new int[] {22750, 22751, 22752, 22753},
                 new int[][] {
                     {22746, 22746, 22746},
                     {22747, 22747, 22747},
                     {22748, 22748, 22748},
                     {22749, 22749, 22749}
-                },
-                60006,
-                new int[][] {
-                    {-180450, 185507, -10544, 11632},
-                    {-180005, 185489, -10544, 11632}
-                });
-
-        // Reptilikon data
-        regionsData[1] = new SeedRegion(
-                new int[] {22757, 22758, 22759}, new int[][] {{22754, 22755, 22756}}, 60007, new int[][] {
-                    {-179600, 186998, -10704, 11632},
-                    {-179295, 186444, -10704, 11632}
-                });
-
-        // Cokrakon data
-        regionsData[2] = new SeedRegion(
+                }),
+        REPTILIKON(
+                60007,
+                List.of(new Location(-179600, 186998, -10704, 11632), new Location(-179295, 186444, -10704, 11632)),
+                new int[] {22757, 22758, 22759},
+                new int[][] {{22754, 22755, 22756}}),
+        COKRAKON(
+                60008,
+                List.of(new Location(-180971, 186361, -10528, 11632), new Location(-180758, 186739, -10528, 11632)),
                 new int[] {22763, 22764, 22765},
                 new int[][] {
                     {22760, 22760, 22761},
@@ -130,138 +121,80 @@ public class SeedOfAnnihilation extends Script {
                     {22761, 22761, 22762},
                     {22762, 22762, 22760},
                     {22762, 22762, 22761}
-                },
-                60008,
-                new int[][] {
-                    {-180971, 186361, -10528, 11632},
-                    {-180758, 186739, -10528, 11632}
                 });
+
+        private final int zoneId;
+        private final List<Location> furnaces;
+        private final int[] elites;
+        private final int[][] escorts;
     }
 
-    private void loadSeedsStatus() {
-        int buffsNow = 0;
-        final long var = NEXT_CHANGE_AT.get();
-        if (var < ClockBridge.wallMillis()) {
-            buffsNow = getRandom(ZONE_BUFFS_LIST.length);
-            BUFFS_NOW.set(buffsNow);
-            seedsNextStatusChange = getNextSeedsStatusChangeTime();
-            NEXT_CHANGE_AT.set(seedsNextStatusChange);
+    @Override
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(this::lightTheFurnaces);
+        for (Region region : Region.values()) {
+            on.npc(region.elites).spawn(elite -> escort(elite, region));
+        }
+        WAY_BEHIND_A_GATE.forEach(
+                (gate, place) -> on.zone(gate).enter(visit -> movements.teleport(visit.creature(), place)));
+        on.npc(BOMONA).link("transform", this::transform);
+    }
+
+    private void lightTheFurnaces() {
+        final Map<Region, List<Npc>> furnaces = new EnumMap<>(Region.class);
+        for (Region region : Region.values()) {
+            furnaces.put(
+                    region,
+                    region.furnaces.stream()
+                            .map(place -> spawns.spawn(FURNACE, place))
+                            .toList());
+        }
+        if (dates.resume(NEXT_CHANGE_AT, () -> deal(furnaces))) {
+            bless(furnaces);
         } else {
-            seedsNextStatusChange = var;
-            buffsNow = (int) BUFFS_NOW.get();
-        }
-
-        for (int i = 0; i < regionsData.length; i++) {
-            regionsData[i].activeBuff = ZONE_BUFFS_LIST[buffsNow][i];
+            deal(furnaces);
         }
     }
 
-    private Long getNextSeedsStatusChangeTime() {
-        final Calendar reenter = ClockBridge.calendar();
-        reenter.set(Calendar.SECOND, 0);
-        reenter.set(Calendar.MINUTE, 0);
-        reenter.set(Calendar.HOUR_OF_DAY, 13);
-        reenter.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-        if (reenter.getTimeInMillis() <= ClockBridge.wallMillis()) {
-            reenter.add(Calendar.DAY_OF_MONTH, 7);
-        }
-
-        return reenter.getTimeInMillis();
+    private void deal(Map<Region, List<Npc>> furnaces) {
+        BUFFS_NOW.set(ClockBridge.random().nextInt(DEALS.size()));
+        bless(furnaces);
+        dates.runAt(
+                NEXT_CHANGE_AT,
+                changeAfter(ZonedDateTime.now(ClockBridge.wallClock())).toInstant(),
+                () -> deal(furnaces));
     }
 
-    private void startEffectZonesControl() {
-        for (SeedRegion aRegionsData : regionsData) {
-            for (int j = 0; j < aRegionsData.af_spawns.length; j++) {
-                aRegionsData.af_npcs[j] = addSpawn(
-                        ANNIHILATION_FURNACE,
-                        aRegionsData.af_spawns[j][0],
-                        aRegionsData.af_spawns[j][1],
-                        aRegionsData.af_spawns[j][2],
-                        aRegionsData.af_spawns[j][3],
-                        false,
-                        0);
-                aRegionsData.af_npcs[j].setDisplayEffect(aRegionsData.activeBuff);
-            }
-
-            ZoneManager.getInstance()
-                    .getZoneById(aRegionsData.buff_zone, EffectZone.class)
-                    .addSkill(ZONE_BUFFS[aRegionsData.activeBuff], 1);
-        }
-
-        startQuestTimer("ChangeSeedsStatus", seedsNextStatusChange - ClockBridge.wallMillis(), null, null);
+    static ZonedDateTime changeAfter(ZonedDateTime moment) {
+        final ZonedDateTime change =
+                moment.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).with(TIME_OF_THE_CHANGE);
+        return change.isAfter(moment) ? change : change.plusWeeks(1);
     }
 
-    private void spawnGroupOfMinion(Monster npc, int[] mobIds) {
-        for (int mobId : mobIds) {
-            addMinion(npc, mobId);
+    private void bless(Map<Region, List<Npc>> furnaces) {
+        final List<Blessing> deal = DEALS.get((int) BUFFS_NOW.get());
+        furnaces.forEach((region, ofTheRegion) -> {
+            final Blessing blessing = deal.get(region.ordinal());
+            ofTheRegion.forEach(furnace -> scenes.changeLook(furnace, blessing.look));
+            final EffectZone zone = ZoneManager.getInstance().getZoneById(region.zoneId, EffectZone.class);
+            zone.clearSkills();
+            zone.addSkill(blessing.skill.getSkillId(), blessing.skill.getSkillLevel());
+        });
+    }
+
+    private void escort(Npc elite, Region region) {
+        for (int minionId : region.escorts[ClockBridge.random().nextInt(region.escorts.length)]) {
+            spawns.spawnMinion(elite, minionId);
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        for (SeedRegion element : regionsData) {
-            if (ArrayUtils.contains(element.elite_mob_ids, npc.getId())) {
-                spawnGroupOfMinion(npc.asMonster(), getRandomEntry(element.minion_lists));
-            }
+    private void transform(Click click) {
+        if (click.player().isAffectedBySkill(SOUL_WEAKNESS.getSkillId())) {
+            click.open("32739-2.htm");
+            return;
         }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("ChangeSeedsStatus")) {
-            final int buffsNow = getRandom(ZONE_BUFFS_LIST.length);
-            BUFFS_NOW.set(buffsNow);
-            seedsNextStatusChange = getNextSeedsStatusChangeTime();
-            NEXT_CHANGE_AT.set(seedsNextStatusChange);
-            for (int i = 0; i < regionsData.length; i++) {
-                regionsData[i].activeBuff = ZONE_BUFFS_LIST[buffsNow][i];
-
-                for (Npc af : regionsData[i].af_npcs) {
-                    af.setDisplayEffect(regionsData[i].activeBuff);
-                }
-
-                final EffectZone zone =
-                        ZoneManager.getInstance().getZoneById(regionsData[i].buff_zone, EffectZone.class);
-                zone.clearSkills();
-                zone.addSkill(ZONE_BUFFS[regionsData[i].activeBuff], 1);
-            }
-
-            startQuestTimer("ChangeSeedsStatus", seedsNextStatusChange - ClockBridge.wallMillis(), null, null);
-        } else if (event.equalsIgnoreCase("transform")) {
-            if (player.isAffectedBySkill(6408)) {
-                npc.showChatWindow(player, 2);
-            } else {
-                npc.setTarget(player);
-                npc.doCast(SkillData.getInstance().getSkill(6408, 1));
-                npc.doCast(SkillData.getInstance().getSkill(6649, 1));
-                npc.showChatWindow(player, 1);
-            }
-        }
-
-        return null;
-    }
-
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (TELEPORT_ZONES.containsKey(zone.getId())) {
-            final Location teleLoc = TELEPORT_ZONES.get(zone.getId());
-            creature.teleToLocation(teleLoc, false);
-        }
-    }
-
-    private static class SeedRegion {
-        public int[] elite_mob_ids;
-        public int[][] minion_lists;
-        public int buff_zone;
-        public int[][] af_spawns;
-        public Npc[] af_npcs = new Npc[2];
-        public int activeBuff = 0;
-
-        public SeedRegion(int[] emi, int[][] ml, int bz, int[][] as) {
-            elite_mob_ids = emi;
-            minion_lists = ml;
-            buff_zone = bz;
-            af_spawns = as;
-        }
+        casting.cast(click.npc(), click.player(), SOUL_WEAKNESS);
+        casting.cast(click.npc(), click.player(), TREYKAN_TRANSFORMATION);
+        click.open("32739-1.htm");
     }
 }
