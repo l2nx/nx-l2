@@ -289,7 +289,8 @@ class GameClientTest {
 
         @ParameterizedTest(name = "deleted: {0}")
         @ValueSource(booleans = {true, false})
-        void deleteCharByObjId_shouldForgetTheName_onlyWhenTheCharacterIsDeleted(boolean deleted) {
+        void deleteCharByObjId_shouldForgetTheNameAndTellIt_onlyWhenTheCharacterIsDeleted(boolean deleted) {
+            final Runnable gone = mock(Runnable.class);
             doAnswer(invocation -> {
                         invocation.<Consumer<Boolean>>getArgument(1).accept(deleted);
                         return null;
@@ -302,10 +303,11 @@ class GameClientTest {
                 persistence.when(PlayerPersistenceManager::getInstance).thenReturn(manager);
                 table.when(CharInfoTable::getInstance).thenReturn(names);
 
-                GameClient.deleteCharByObjId(OBJECT_ID);
+                GameClient.deleteCharByObjId(OBJECT_ID, gone);
             }
 
             verify(names, times(deleted ? 1 : 0)).removeName(OBJECT_ID);
+            verify(gone, times(deleted ? 1 : 0)).run();
         }
     }
 }
