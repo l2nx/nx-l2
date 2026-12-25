@@ -24,13 +24,13 @@ package app.l2nx.highfive.scripts.ai.areas.PaganTemple.AltarGatekeeper;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
-import app.l2nx.highfive.world.Neighbours;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Four gatekeepers appear together when the door to the altar of the Pagan Temple opens; the first of them says so.
+ * Four gatekeepers appear together when the door to the altar of the Pagan Temple opens; one of them says so.
  *
  * @author Altur
  */
@@ -38,16 +38,17 @@ import lombok.RequiredArgsConstructor;
 public final class AltarGatekeeper implements Script {
     private static final int ALTAR_GATEKEEPER = 32051;
 
-    /** Each of them stands within it from one that has appeared before. */
-    private static final int BESIDE_ONE_ANOTHER = 2_000;
+    /** The first of the four places {@code AndreasVanHalter} brings them to: whoever hears of its spawn sees all four. */
+    private static final Location PLACE_OF_THE_SPEAKER = new Location(-17248, -54832, -10424);
 
-    private final Neighbours neighbours;
+    private static final int AT_THE_PLACE = 100;
+
     private final Speech speech;
 
     @Override
     public void register(ScriptRegistration on) {
         on.npc(ALTAR_GATEKEEPER).spawn(gatekeeper -> {
-            if (neighbours.of(gatekeeper, BESIDE_ONE_ANOTHER, ALTAR_GATEKEEPER).isEmpty()) {
+            if (gatekeeper.isInsideRadius2D(PLACE_OF_THE_SPEAKER, AT_THE_PLACE)) {
                 speech.say(gatekeeper, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
             }
         });
