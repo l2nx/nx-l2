@@ -23,7 +23,6 @@
 package app.l2nx.highfive.entity.item;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -572,7 +571,7 @@ public abstract class ItemTemplate extends ListenersContainer {
     }
 
     public boolean checkCondition(Creature creature, WorldObject object, boolean sendMessage) {
-        if (creature.isGM() && !GeneralConfig.GM_ITEM_RESTRICTION) {
+        if (creature.isGM() && !GameSettings.ADMIN.get().itemConditions()) {
             return true;
         }
 

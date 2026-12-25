@@ -109,7 +109,8 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
     }
 
     private static boolean mayDiscard(Player player, Item item, DropItem command) {
-        final boolean restrictionsLifted = player.isGM() && GeneralConfig.GM_TRADE_RESTRICTED_ITEMS;
+        final boolean restrictionsLifted =
+                player.isGM() && GameSettings.ADMIN.get().boundItems();
         if ((item == null)
                 || (command.count() == 0)
                 || !player.validateItemManipulation(command.itemHandle(), ItemProcessType.DROP)

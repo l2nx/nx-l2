@@ -26,8 +26,8 @@ import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -93,6 +93,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.CLAN")
 @ResourceLock("PremiumSystemConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ADMIN")
 class AdminValueLinesTest {
     private static final int WOLVES = 7;
     private static final int BEARS = 9;
@@ -462,8 +463,8 @@ class AdminValueLinesTest {
     /** What {@code //setskill} has given goes with it. */
     @Test
     void switchGmBuffs_shouldTellWhichSkillsComeAndGo() {
-        final boolean oneTarget = GeneralConfig.GM_GIVE_SPECIAL_SKILLS;
-        final boolean aura = GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS;
+        final ChangedSetting<AdminSettings> configured =
+                ChangedSetting.of(GameSettings.ADMIN, "target-skills=true", "aura-skills=false");
         final Skill given = skill(4);
         final Skill special = skill(7_029);
         final SkillTreeData trees = mock(SkillTreeData.class);
@@ -472,12 +473,9 @@ class AdminValueLinesTest {
         bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
         WorldLoopExtension.runInPass(() -> Skills.grant(admin, SkillSource.GAME_MASTER, List.of(given)));
         try {
-            GeneralConfig.GM_GIVE_SPECIAL_SKILLS = true;
-            GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS = false;
             run(new AdminBuffs(), "admin_switch_gm_buffs");
         } finally {
-            GeneralConfig.GM_GIVE_SPECIAL_SKILLS = oneTarget;
-            GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS = aura;
+            configured.close();
         }
 
         assertLine("Gm [0]", "GAME_MASTER skill 4: 1 -> -; GAME_MASTER skill 7029: - -> 1");

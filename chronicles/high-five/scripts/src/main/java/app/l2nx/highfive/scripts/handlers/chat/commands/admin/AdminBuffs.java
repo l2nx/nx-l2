@@ -23,6 +23,8 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.config.AdminSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -261,7 +263,8 @@ public class AdminBuffs implements IAdminCommandHandler {
                 return false;
             }
         } else if (command.startsWith("admin_switch_gm_buffs")) {
-            if (GeneralConfig.GM_GIVE_SPECIAL_SKILLS != GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS) {
+            final AdminSettings settings = GameSettings.ADMIN.get();
+            if (settings.targetSkills() != settings.auraSkills()) {
                 final boolean toAuraSkills = activeChar.getKnownSkill(7041) != null;
                 ValueDeed.changes(activeChar);
                 switchSkills(activeChar, toAuraSkills);

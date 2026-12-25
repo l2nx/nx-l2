@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -49,7 +49,7 @@ public class AdminGmSpeed implements IAdminCommandHandler {
             final String token = st.nextToken();
 
             // Rollback feature for old custom way, in order to make everyone happy.
-            if (GeneralConfig.USE_SUPER_HASTE_AS_GM_SPEED) {
+            if (GameSettings.ADMIN.get().speedByHaste()) {
                 AdminCommandHandler.getInstance()
                         .onCommand(player, AdminSuperHaste.ADMIN_COMMANDS[0] + " " + token, false);
                 return true;

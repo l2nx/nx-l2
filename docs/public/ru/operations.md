@@ -90,7 +90,7 @@ Rate (`l2nx.rates`) может быть дробным. У `quest.item-drop` (п
 | Игрок, потерявший связь, возвращается в instance                    | `General.ini`: `RestorePlayerInstance`                                  | обрыв связи никого не выкидывает из рейда |
 | Между личными лавками расстояние не меньше 50, до NPC не меньше 100 | `l2nx.trade.private-store-distance`: `from-player`, `from-npc`          | по городам можно ходить                   |
 | Четыре языка: вопрос при первом входе, смена через `.lang`          | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | меняют тексты, а не правила               |
-| Инструменты для персонала, например баны чата голосовыми командами  | `l2nx.chat.moderation.commands`, `GMStartup*` в `General.ini`           | игрокам недоступны                        |
+| Инструменты для персонала, например баны чата голосовыми командами  | `l2nx.chat.moderation.commands`, `l2nx.admin.entry`           | игрокам недоступны                        |
 
 Матчу олимпиады нужны 11 записавшихся, как в официальной игре. На маленьком сервере уменьшите `l2nx.olympiad.participants.classed` и
 `non-classed`, иначе он не начнётся.

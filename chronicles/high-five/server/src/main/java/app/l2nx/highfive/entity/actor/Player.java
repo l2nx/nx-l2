@@ -1306,7 +1306,7 @@ public class Player extends Playable {
     @Override
     public AccessLevel getAccessLevel() {
         WorldPartition.assertOwner();
-        if (GeneralConfig.EVERYBODY_HAS_ADMIN_RIGHTS) {
+        if (GameSettings.ADMIN.get().rightsForEverybody()) {
             return AdminData.getInstance().getMasterAccessLevel();
         }
 
@@ -1387,7 +1387,7 @@ public class Player extends Playable {
                 .fame(Fame.of(this))
                 .pvpKills(Kills.won(this))
                 .pkKills(Kills.murders(this))
-                // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
+                // Persists the character's own level, not what rights-for-everybody shows.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
                 .noble(Ranks.isNoble(this))
@@ -1763,7 +1763,7 @@ public class Player extends Playable {
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(this)
-                && !(isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
+                && !(isGM() && GameSettings.ADMIN.get().leavingFights())) {
             getPort().emit(MessageShown.of(MessageKey.CANNOT_LOGOUT_IN_COMBAT));
             RefusalLog.note(this, LeaveRefusal.IN_COMBAT, "leaving the world");
             return false;
@@ -1885,7 +1885,7 @@ public class Player extends Playable {
     /** With the GM startup builder-hide config enabled the message goes out as a chat line. */
     public void sendSysMessage(String message) {
         WorldPartition.assertOwner();
-        if (GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
+        if (GameSettings.ADMIN.get().entry().hidden()) {
             ChatService.notice(this, ChatType.GENERAL, "SYS", message);
         } else {
             sendMessage(message);
@@ -1917,7 +1917,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         BreakAdvice.begin(this);
 
-        if (isGM() && !GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
+        if (isGM() && !GameSettings.ADMIN.get().entry().hidden()) {
             if (isInvul()) {
                 sendMessage("Entering world in Invulnerable mode.");
             }

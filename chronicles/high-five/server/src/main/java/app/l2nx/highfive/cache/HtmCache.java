@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
@@ -121,7 +120,7 @@ public class HtmCache {
             newPath = path;
         }
 
-        if ((player != null) && player.isGM() && GeneralConfig.GM_DEBUG_HTML_PATHS) {
+        if ((player != null) && player.isGM() && GameSettings.ADMIN.get().dialogPaths()) {
             ChatService.notice(player, ChatType.GENERAL, "HTML", newPath.substring(5));
         }
 

@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.exchange;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.World;
@@ -176,7 +176,7 @@ public class Exchanges implements PlayerLifecycle {
     }
 
     private static boolean mayGiveUntradeable(Player player) {
-        return player.isGM() && GeneralConfig.GM_TRADE_RESTRICTED_ITEMS;
+        return player.isGM() && GameSettings.ADMIN.get().boundItems();
     }
 
     private static void settle(Exchange exchange, Player player, Player partner) {

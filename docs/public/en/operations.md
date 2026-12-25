@@ -90,7 +90,7 @@ Four additions are on, each for a reason:
 | Whoever lost the connection comes back into the instance                 | `General.ini`: `RestorePlayerInstance`                                  | a broken line throws nobody out of a raid |
 | Private stores keep a distance of 50 from each other and 100 from an NPC | `l2nx.trade.private-store-distance`: `from-player`, `from-npc`          | the towns stay passable                   |
 | Four languages, asked for at the first login and changed with `.lang`    | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | they change texts and no rule             |
-| Tools for the staff, as chat bans by voiced commands                     | `l2nx.chat.moderation.commands`, `GMStartup*` in `General.ini`          | no player can use them                    |
+| Tools for the staff, as chat bans by voiced commands                     | `l2nx.chat.moderation.commands`, `l2nx.admin.entry`                       | no player can use them                    |
 
 A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `l2nx.olympiad.participants.classed` and
 `non-classed`, or it never begins.

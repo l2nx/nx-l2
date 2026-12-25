@@ -32,7 +32,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.view.RestartAnswered;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -97,7 +97,7 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)
-                && !(player.isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
+                && !(player.isGM() && GameSettings.ADMIN.get().leavingFights())) {
             player.getPort().emit(MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT));
             refuse(player, LeaveRefusal.IN_COMBAT);
             return;
