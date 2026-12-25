@@ -19,202 +19,57 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ServerValue;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.scripts.quests.altar.AltarBoss;
+import app.l2nx.highfive.scripts.quests.altar.SoulAltar;
+import app.l2nx.highfive.scripts.quests.altar.SoulAltarCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Magical Power of Fire - Part 2 (616)
  * @author Joxit
  */
-public class Q00616_MagicalPowerOfFirePart2 extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00616_MagicalPowerOfFirePart2 implements Script {
     private static final ServerValue COMES_AT = ServerValue.named("Q00616_MagicalPowerOfFirePart2", "comesAt");
-    private static final int UDAN = 31379;
-    private static final int KETRA_TOTEM = 31558;
 
-    // Monster
-    private static final int NASTRON = 25306;
+    // NPCs
+    private static final int UDAN = 31379;
+    private static final int KETRAS_HOLY_ALTAR = 31558;
+
+    // Raid Boss
+    private static final AltarBoss NASTRON = AltarBoss.builder()
+            .npcId(25306)
+            .place(new Location(142528, -82528, -6496))
+            .greeting(
+                    NpcStringId
+                            .THE_MAGICAL_POWER_OF_FIRE_IS_ALSO_THE_POWER_OF_FLAMES_AND_LAVA_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU)
+            .farewell(NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED)
+            .comesAt(COMES_AT)
+            .build();
 
     // Items
     private static final int RED_TOTEM = 7243;
-    private static final int NASTRON_HEART = 7244;
+    private static final int FIRE_HEART_OF_NASTRON = 7244;
 
-    // Misc
-    private static final int MIN_LEVEL = 75;
+    private static final SoulAltar ALTAR = SoulAltar.builder()
+            .questId(616)
+            .guide(UDAN)
+            .altar(KETRAS_HOLY_ALTAR)
+            .altarPlace(new Location(142368, -82512, -6487, 58000))
+            .soul(NASTRON)
+            .totem(RED_TOTEM)
+            .heart(FIRE_HEART_OF_NASTRON)
+            .build();
 
-    public Q00616_MagicalPowerOfFirePart2() {
-        super(616);
-        addStartNpc(UDAN);
-        addTalkId(UDAN, KETRA_TOTEM);
-        addKillId(NASTRON);
-        registerQuestItems(RED_TOTEM, NASTRON_HEART);
-    }
-
-    @Override
-    public void onActivate() {
-        final long test = COMES_AT.get();
-        final long remain = test != 0 ? test - ClockBridge.wallMillis() : 0;
-        if (remain > 0) {
-            startQuestTimer("spawn_npc", remain, null, null);
-        } else {
-            addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
-        }
-    }
+    private final SoulAltarCourse course;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
-            if (npc.getId() == NASTRON) {
-                switch (qs.getCond()) {
-                    case 1: // take the item and give the heart
-                    {
-                        takeItems(player, RED_TOTEM, 1);
-                        // break; fallthrough
-                    }
-                    case 2: {
-                        if (!hasQuestItems(player, NASTRON_HEART)) {
-                            giveItems(player, NASTRON_HEART, 1);
-                        }
-
-                        qs.setCond(3, true);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (player != null) {
-            final QuestState qs = getQuestState(player, false);
-            if (qs == null) {
-                return null;
-            }
-
-            switch (event) {
-                case "31379-02.html": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "give_heart": {
-                    if (hasQuestItems(player, NASTRON_HEART)) {
-                        addExpAndSp(player, 10000, 0);
-                        qs.exitQuest(true, true);
-                        htmltext = "31379-06.html";
-                    } else {
-                        htmltext = "31379-07.html";
-                    }
-                    break;
-                }
-                case "spawn_totem": {
-                    htmltext = (hasQuestItems(player, RED_TOTEM)) ? spawnNastron(npc, qs) : "31558-04.html";
-                    break;
-                }
-            }
-        } else {
-            if (event.equals("despawn_nastron")) {
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.THE_POWER_OF_CONSTRAINT_IS_GETTING_WEAKER_YOUR_RITUAL_HAS_FAILED);
-                npc.deleteMe();
-                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
-            } else if (event.equals("spawn_npc")) {
-                addSpawn(KETRA_TOTEM, 142368, -82512, -6487, 58000, false, 0, true);
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final RaidBossSettings.Respawn respawn = GameSettings.RAID_BOSS.get().respawn();
-        final int respawnMinDelay = (int) (43200000 * respawn.shortest());
-        final int respawnMaxDelay = (int) (129600000 * respawn.longest());
-        final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
-        cancelQuestTimer("despawn_nastron", npc, null);
-        COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
-        startQuestTimer("spawn_npc", respawnDelay, null, null);
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case UDAN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL)
-                                ? (hasQuestItems(player, RED_TOTEM)) ? "31379-01.htm" : "31379-00a.html"
-                                : "31379-00b.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = (qs.isCond(1))
-                                ? "31379-03.html"
-                                : (hasQuestItems(player, NASTRON_HEART)) ? "31379-04.html" : "31379-05.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case KETRA_TOTEM: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "31558-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = spawnNastron(npc, qs);
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "31558-05.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private String spawnNastron(Npc npc, QuestState qs) {
-        if (getQuestTimer("spawn_npc", null, null) != null) {
-            return "31558-03.html";
-        }
-
-        if (qs.isCond(1)) {
-            takeItems(qs.getPlayer(), RED_TOTEM, 1);
-            qs.setCond(2, true);
-        }
-
-        npc.deleteMe();
-        final Npc nastron = addSpawn(NASTRON, 142528, -82528, -6496, 0, false, 0);
-        nastron.say(
-                ChatType.NPC_GENERAL,
-                NpcStringId
-                        .THE_MAGICAL_POWER_OF_FIRE_IS_ALSO_THE_POWER_OF_FLAMES_AND_LAVA_IF_YOU_DARE_TO_CONFRONT_IT_ONLY_DEATH_WILL_AWAIT_YOU);
-        startQuestTimer("despawn_nastron", 1200000, nastron, null);
-        return "31558-02.html";
+    public void register(ScriptRegistration on) {
+        course.register(on, ALTAR);
     }
 }
