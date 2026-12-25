@@ -405,7 +405,7 @@ public final class Antharas implements Script, BossFight {
             spawns.spawnNear(random().nextBoolean() ? BEHEMOTH : TERASQUE, boss.getLocation());
             fight.minions++;
         }
-        if ((fight.wave < MAX_WAVE) && (random().nextInt(100) > 10)) {
+        if ((fight.wave < MAX_WAVE) && (random().nextInt(100) >= 11)) {
             fight.wave++;
         }
     }
