@@ -12,12 +12,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
+import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -42,7 +44,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.SILENCE")
 class WhispersTest {
     private static final int SPEAKER = 268_435_456;
     private static final int RECEIVER = 268_435_457;
@@ -52,18 +54,18 @@ class WhispersTest {
     private final Player speaker = player(SPEAKER, "Alice");
     private final Player receiver = player(RECEIVER, "Bob");
     private final boolean jailDisablesChat = GeneralConfig.JAIL_DISABLE_CHAT;
-    private final boolean silenceExcludes = PlayerConfig.SILENCE_MODE_EXCLUDE;
+    private final ChangedSetting<SilenceSettings> silenceExcludes =
+            ChangedSetting.of(GameSettings.SILENCE, "admits-answers=true");
 
     @BeforeEach
     void configure() {
         GeneralConfig.JAIL_DISABLE_CHAT = true;
-        PlayerConfig.SILENCE_MODE_EXCLUDE = true;
     }
 
     @AfterEach
     void restore() {
         GeneralConfig.JAIL_DISABLE_CHAT = jailDisablesChat;
-        PlayerConfig.SILENCE_MODE_EXCLUDE = silenceExcludes;
+        silenceExcludes.close();
     }
 
     @Test

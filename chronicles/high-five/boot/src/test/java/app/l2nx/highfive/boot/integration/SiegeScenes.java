@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
@@ -20,7 +21,9 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.RespawnSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -779,8 +782,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
                 final CastleZone castle =
                         CastleManager.getInstance().getCastleById(GIRAN).getResidenceZone();
                 final Player player = StatScenario.player(PlayerClass.DUELIST, 80);
-                final boolean anyPoint = PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED;
-                PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED = false;
+                final ChangedSetting<RespawnSettings> anyPoint = ChangedSetting.of(GameSettings.RESPAWN, "anywhere-in-town=false");
                 try {
                     final Location sentTo = castle.getBanishSpawnLoc();
                     Location inside = castle.getZone().getRandomPoint();
@@ -807,7 +809,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
                             .as("is saved so far from where it was sent")
                             .isLessThan(FAR);
                 } finally {
-                    PlayerConfig.RANDOM_RESPAWN_IN_TOWN_ENABLED = anyPoint;
+                    anyPoint.close();
                 }
                 return null;
             });

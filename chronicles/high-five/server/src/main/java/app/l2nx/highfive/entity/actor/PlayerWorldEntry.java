@@ -449,7 +449,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (PlayerConfig.PETITIONING_ALLOWED) {
+        if (GameSettings.PETITION.get().enabled()) {
             PetitionManager.getInstance().checkPetitionMessages(player);
         }
 

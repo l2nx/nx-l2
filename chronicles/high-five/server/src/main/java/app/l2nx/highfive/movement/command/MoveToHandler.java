@@ -26,7 +26,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
@@ -116,7 +116,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             }
             KeyboardMovement.end(player);
         } else {
-            if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !Observers.isObserver(player)) {
+            if (!GameSettings.KEYBOARD.get().enabled() && !Observers.isObserver(player)) {
                 player.getPort().emit(ActionCancelled.INSTANCE);
                 return;
             }
@@ -163,7 +163,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
 
     /** The steps this one stands for, as if each had come alone; {@code false} when a door has stopped the player. */
     private boolean walkSteps(Player player, Steps steps) {
-        if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT || !isLedByItsClient(player)) {
+        if (!GameSettings.KEYBOARD.get().enabled() || !isLedByItsClient(player)) {
             return true;
         }
         if (stoppedAtADoor(player)) {

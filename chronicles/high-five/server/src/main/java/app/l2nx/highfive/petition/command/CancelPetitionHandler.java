@@ -24,7 +24,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
@@ -53,7 +53,7 @@ class CancelPetitionHandler implements ContextCommandHandler<Player, CancelPetit
             player.tell(MessageKey.YOU_HAVE_NOT_SUBMITTED_A_PETITION);
         } else {
             petitions.cancelActivePetition(player);
-            final int left = PlayerConfig.MAX_PETITIONS_PER_PLAYER - petitions.getPlayerTotalPetitionCount(player);
+            final int left = GameSettings.PETITION.get().perDay() - petitions.getPlayerTotalPetitionCount(player);
             player.tell(
                     MessageShown.builder(MessageKey.THE_PETITION_WAS_CANCELED_YOU_MAY_SUBMIT_S1_MORE_PETITION_S_TODAY)
                             .text(String.valueOf(left))

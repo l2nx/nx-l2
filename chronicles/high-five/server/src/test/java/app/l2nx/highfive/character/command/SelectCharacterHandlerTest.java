@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
@@ -53,6 +55,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -83,6 +86,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.GRADE_PENALTY")
 class SelectCharacterHandlerTest {
     private static final int SLOT = 0;
 
@@ -101,6 +105,8 @@ class SelectCharacterHandlerTest {
     private final Session session = mock(Session.class);
     private final UUID characterId = EntityIds.next();
     private final SecondaryAuthData secondaryAuth = mock(SecondaryAuthData.class);
+    private final ChangedSetting<GradePenaltySettings> gradePenalty =
+            ChangedSetting.of(GameSettings.GRADE_PENALTY, "enabled=false");
     private MockedStatic<SecondaryAuthData> secondaryAuths;
 
     @BeforeEach
@@ -120,6 +126,7 @@ class SelectCharacterHandlerTest {
     @AfterEach
     void tearDown() {
         secondaryAuths.close();
+        gradePenalty.close();
     }
 
     private static final class FailingOnceWriter implements PartWriter<Integer> {

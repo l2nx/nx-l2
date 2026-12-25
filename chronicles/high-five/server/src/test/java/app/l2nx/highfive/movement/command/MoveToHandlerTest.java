@@ -13,11 +13,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.GameMasterStates.ClickMove;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.KeyboardMovement;
+import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -52,7 +54,7 @@ import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.KEYBOARD")
 class MoveToHandlerTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -136,7 +138,8 @@ class MoveToHandlerTest {
         void handle_shouldCancelAKeyboardMove_whenKeyboardMovementIsOff() {
             final MoveTo move = MOUSE_MOVE.toBuilder().input(MoveInput.KEYBOARD).build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
+                    ChangedSetting<KeyboardSettings> _ = ChangedSetting.of(GameSettings.KEYBOARD, "enabled=false")) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
 
                 WorldLoopExtension.runInPass(() -> handler.handle(player, move));
@@ -194,8 +197,7 @@ class MoveToHandlerTest {
                     .originZ(0)
                     .input(MoveInput.KEYBOARD)
                     .build();
-            final boolean keyboard = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
-            PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
+            final ChangedSetting<KeyboardSettings> keyboard = ChangedSetting.of(GameSettings.KEYBOARD, "enabled=true");
 
             try (MockedStatic<ZoneBuildManager> zones = mockStatic(ZoneBuildManager.class)) {
                 zones.when(ZoneBuildManager::getInstance).thenReturn(mock(ZoneBuildManager.class));
@@ -208,7 +210,7 @@ class MoveToHandlerTest {
                     }
                 });
             } finally {
-                PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = keyboard;
+                keyboard.close();
             }
 
             verify(player, times(takenOver ? 1 : 0)).setSyncedXYZ(away, 0, 0);

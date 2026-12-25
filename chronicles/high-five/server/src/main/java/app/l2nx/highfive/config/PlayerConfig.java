@@ -198,33 +198,22 @@ public class PlayerConfig {
     public static int LOOT_RAIDS_PRIVILEGE_INTERVAL;
     public static int LOOT_RAIDS_PRIVILEGE_CC_SIZE;
     public static Set<Integer> AUTO_LOOT_ITEM_IDS;
-    public static boolean ENABLE_KEYBOARD_MOVEMENT;
     public static int UNSTUCK_INTERVAL;
     public static int TELEPORT_WATCHDOG_TIMEOUT;
     public static int PLAYER_SPAWN_PROTECTION;
     public static int PLAYER_TELEPORT_PROTECTION;
-    public static boolean RANDOM_RESPAWN_IN_TOWN_ENABLED;
     public static boolean OFFSET_ON_TELEPORT_ENABLED;
     public static int MAX_OFFSET_ON_TELEPORT;
     public static boolean TELEPORT_WHILE_SIEGE_IN_PROGRESS;
-    public static boolean PETITIONING_ALLOWED;
-    public static int MAX_PETITIONS_PER_PLAYER;
-    public static int MAX_PETITIONS_PENDING;
     public static int MAX_FREE_TELEPORT_LEVEL;
     public static int DELETE_DAYS;
-    public static boolean DISCONNECT_AFTER_DEATH;
     public static PartyExpType PARTY_XP_CUTOFF_METHOD;
     public static double PARTY_XP_CUTOFF_PERCENT;
     public static int PARTY_XP_CUTOFF_LEVEL;
     public static int[][] PARTY_XP_CUTOFF_GAPS;
     public static int[] PARTY_XP_CUTOFF_GAP_PERCENTS;
-    public static boolean DISABLE_TUTORIAL;
-    public static boolean EXPERTISE_PENALTY;
     public static boolean STORE_RECIPE_SHOPLIST;
-    public static boolean STORE_UI_SETTINGS;
     public static String[] FORBIDDEN_NAMES;
-    public static boolean SILENCE_MODE_EXCLUDE;
-    public static boolean ALT_VALIDATE_TRIGGER_SKILLS;
     public static int PLAYER_MOVEMENT_BLOCK_TIME;
     public static boolean RANDOMIZE_AUTO_ATTACK_DAMAGE;
     public static boolean RANDOMIZE_PHYSICAL_SKILL_DAMAGE;
@@ -458,21 +447,15 @@ public class PlayerConfig {
                 config.badValue("AutoLootItemIds", item);
             }
         }
-        ENABLE_KEYBOARD_MOVEMENT = config.getBoolean("KeyboardMovement", true);
         UNSTUCK_INTERVAL = config.getInt("UnstuckInterval", 300);
         TELEPORT_WATCHDOG_TIMEOUT = config.getInt("TeleportWatchdogTimeout", 120);
         PLAYER_SPAWN_PROTECTION = config.getInt("PlayerSpawnProtection", 0);
         PLAYER_TELEPORT_PROTECTION = config.getInt("PlayerTeleportProtection", 0);
-        RANDOM_RESPAWN_IN_TOWN_ENABLED = config.getBoolean("RandomRespawnInTownEnabled", true);
         OFFSET_ON_TELEPORT_ENABLED = config.getBoolean("OffsetOnTeleportEnabled", true);
         MAX_OFFSET_ON_TELEPORT = config.getInt("MaxOffsetOnTeleport", 50);
         TELEPORT_WHILE_SIEGE_IN_PROGRESS = config.getBoolean("TeleportWhileSiegeInProgress", true);
-        PETITIONING_ALLOWED = config.getBoolean("PetitioningAllowed", true);
-        MAX_PETITIONS_PER_PLAYER = config.getInt("MaxPetitionsPerPlayer", 5);
-        MAX_PETITIONS_PENDING = config.getInt("MaxPetitionsPending", 25);
         MAX_FREE_TELEPORT_LEVEL = config.getInt("MaxFreeTeleportLevel", 40);
         DELETE_DAYS = config.getInt("DeleteCharAfterDays", 1);
-        DISCONNECT_AFTER_DEATH = config.getBoolean("DisconnectAfterDeath", true);
         PARTY_XP_CUTOFF_METHOD = Enum.valueOf(
                 PartyExpType.class,
                 config.getString("PartyXpCutoffMethod", "HIGHFIVE").toUpperCase(Locale.ROOT));
@@ -491,13 +474,8 @@ public class PlayerConfig {
         for (int i = 0; i < percents.length; i++) {
             PARTY_XP_CUTOFF_GAP_PERCENTS[i] = Integer.parseInt(percents[i]);
         }
-        DISABLE_TUTORIAL = config.getBoolean("DisableTutorial", false);
-        EXPERTISE_PENALTY = config.getBoolean("ExpertisePenalty", true);
         STORE_RECIPE_SHOPLIST = config.getBoolean("StoreRecipeShopList", false);
-        STORE_UI_SETTINGS = config.getBoolean("StoreCharUiSettings", true);
         FORBIDDEN_NAMES = config.getString("ForbiddenNames", "").split(",");
-        SILENCE_MODE_EXCLUDE = config.getBoolean("SilenceModeExclude", false);
-        ALT_VALIDATE_TRIGGER_SKILLS = config.getBoolean("AltValidateTriggerSkills", false);
         PLAYER_MOVEMENT_BLOCK_TIME = config.getInt("NpcTalkBlockingTime", 0) * 1000;
         RANDOMIZE_AUTO_ATTACK_DAMAGE = config.getBoolean("RandomizeAutoAttackDamage", true);
         RANDOMIZE_PHYSICAL_SKILL_DAMAGE = config.getBoolean("RandomizePhysicalSkillDamage", true);

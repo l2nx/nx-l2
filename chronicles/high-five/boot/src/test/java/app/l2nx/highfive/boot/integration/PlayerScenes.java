@@ -16,6 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
@@ -23,6 +24,7 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
+import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -43,6 +45,7 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -3153,8 +3156,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
         private void withAGameMaster(boolean answersAreTaken, Consumer<RecordedFight> scene) {
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
-                final boolean before = PlayerConfig.SILENCE_MODE_EXCLUDE;
-                PlayerConfig.SILENCE_MODE_EXCLUDE = answersAreTaken;
+                final ChangedSetting<SilenceSettings> before = ChangedSetting.of(GameSettings.SILENCE);
+                before.to("admits-answers=" + answersAreTaken);
                 fight.act(() -> {
                     for (String name : List.of("master", "asker", "stranger")) {
                         CharInfoTable.getInstance().addName(fight.player(name, PlayerClass.WARRIOR, 1));
@@ -3164,7 +3167,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 try {
                     scene.accept(fight);
                 } finally {
-                    PlayerConfig.SILENCE_MODE_EXCLUDE = before;
+                    before.close();
                     fight.act(() -> {
                         for (String name : List.of("master", "asker", "stranger")) {
                             CharInfoTable.getInstance()
