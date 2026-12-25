@@ -6,7 +6,9 @@ package app.l2nx.highfive.raidboss;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.time.Duration;
+import java.util.List;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -18,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param strength in percent of what their data say
  * @param respawn of those that are no grand bosses
  * @param patience of a boss and its minions with who fights them
+ * @param ranking what the players with the most points of the week bring their clans
  */
 @Validated
 @ConfigurationProperties("l2nx.raid-boss")
@@ -25,6 +28,7 @@ public record RaidBossSettings(
         @DefaultValue Strength strength,
         @DefaultValue Respawn respawn,
         @DefaultValue Patience patience,
+        @DefaultValue Ranking ranking,
         @DefaultValue Antharas antharas,
         @DefaultValue Valakas valakas,
         @DefaultValue Baium baium,
@@ -72,6 +76,30 @@ public record RaidBossSettings(
             @DefaultValue("30") @PositiveOrZero int raidBoss,
             @DefaultValue("30") @PositiveOrZero int grandBoss,
             @DefaultValue("30") @PositiveOrZero int minion) {}
+
+    /**
+     * Points of reputation, given every Monday.
+     *
+     * @param topTen for the first place, the second and so on, ten numbers
+     * @param topFifty for each place from the eleventh on
+     * @param topHundred for each place from the fifty-first on
+     */
+    public record Ranking(
+            @DefaultValue({"1250", "900", "700", "600", "450", "350", "300", "200", "150", "100"})
+            @NotNull
+            @Size(min = 10, max = 10)
+            List<@PositiveOrZero Integer> topTen,
+
+            @DefaultValue("25") @PositiveOrZero int topFifty,
+            @DefaultValue("12") @PositiveOrZero int topHundred) {
+        /** @param place from 1 to 100 */
+        int reputationFor(int place) {
+            if (place <= topTen.size()) {
+                return topTen.get(place - 1);
+            }
+            return place <= 50 ? topFifty : topHundred;
+        }
+    }
 
     /**
      * @param gathering between the first one who enters and the boss, for the others to come in

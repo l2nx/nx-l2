@@ -35,6 +35,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.FortSpawn;
 import app.l2nx.highfive.data.holders.FortTemplate;
@@ -656,9 +657,9 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         if (owner != null) {
             if (removePoints) {
-                owner.takeReputationScore(FeatureConfig.LOOSE_FORT_POINTS);
+                owner.takeReputationScore(GameSettings.CLAN.get().reputation().fortressLost());
             } else {
-                owner.addReputationScore(FeatureConfig.TAKE_FORT_POINTS);
+                owner.addReputationScore(GameSettings.CLAN.get().reputation().fortressTaken());
             }
         }
     }

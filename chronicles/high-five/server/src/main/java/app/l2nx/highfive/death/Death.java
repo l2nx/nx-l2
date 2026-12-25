@@ -26,7 +26,6 @@ package app.l2nx.highfive.death;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.combat.LostExp;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -189,10 +188,10 @@ public final class Death {
         // Stored for both clans or for none. Only these two are in it: the players have saves of their own.
         WorldPartition.writeBehind().move(() -> {
             if (loser.getReputationScore() > 0) {
-                winner.addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                winner.addReputationScore(GameSettings.CLAN.get().reputation().kill());
             }
             if (winner.getReputationScore() > 0) {
-                loser.takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+                loser.takeReputationScore(GameSettings.CLAN.get().reputation().kill());
             }
         });
     }

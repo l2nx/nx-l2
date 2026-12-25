@@ -11,10 +11,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -58,6 +61,7 @@ import org.springframework.transaction.support.DefaultTransactionStatus;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("FeatureConfig")
+@ResourceLock("GameSettings.CLAN")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TakenResidenceWriteTest extends RepositoryTest {
@@ -71,12 +75,9 @@ class TakenResidenceWriteTest extends RepositoryTest {
             new CharacterRepository(JDBC, registry, DATA.template()), registry, mock(PlayerPersistenceManager.class));
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final List<TransactionStatus> refused = new ArrayList<>();
-    private final List<Integer> configured = List.of(
-            FeatureConfig.TAKE_CASTLE_POINTS,
-            FeatureConfig.LOOSE_CASTLE_POINTS,
-            FeatureConfig.TAKE_FORT_POINTS,
-            FeatureConfig.LOOSE_FORT_POINTS,
-            FeatureConfig.FS_UPDATE_FRQ);
+    private final ChangedSetting<ClanSettings> points =
+            ChangedSetting.of(GameSettings.CLAN, "reputation.fortress-lost=400");
+    private final int updatedBefore = FeatureConfig.FS_UPDATE_FRQ;
 
     private UUID formerId;
     private UUID winnerId;
@@ -86,10 +87,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
     @BeforeEach
     void storeClans() {
         new IdManager(registry);
-        FeatureConfig.TAKE_CASTLE_POINTS = 1_500;
-        FeatureConfig.LOOSE_CASTLE_POINTS = 3_000;
-        FeatureConfig.TAKE_FORT_POINTS = 200;
-        FeatureConfig.LOOSE_FORT_POINTS = 400;
         FeatureConfig.FS_UPDATE_FRQ = 360;
         bind(ItemManager.class, ItemManager::getInstance, mock(ItemManager.class));
         bind(CharSummonTable.class, CharSummonTable::getInstance, mock(CharSummonTable.class));
@@ -129,11 +126,8 @@ class TakenResidenceWriteTest extends RepositoryTest {
         JDBC.sql("DELETE FROM clans WHERE id IN (?, ?)")
                 .params(foreignId, foreignEnemyId)
                 .update();
-        FeatureConfig.TAKE_CASTLE_POINTS = configured.get(0);
-        FeatureConfig.LOOSE_CASTLE_POINTS = configured.get(1);
-        FeatureConfig.TAKE_FORT_POINTS = configured.get(2);
-        FeatureConfig.LOOSE_FORT_POINTS = configured.get(3);
-        FeatureConfig.FS_UPDATE_FRQ = configured.get(4);
+        points.close();
+        FeatureConfig.FS_UPDATE_FRQ = updatedBefore;
     }
 
     @Test

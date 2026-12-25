@@ -29,7 +29,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -156,62 +156,11 @@ public class RaidBossPointsManager implements CharacterRowHolder {
     private void rewardRanksAndReset() {
         final Map<Integer, Integer> rankList =
                 RaidBossPointsManager.getInstance().getRankList();
+        final RaidBossSettings.Ranking ranking = GameSettings.RAID_BOSS.get().ranking();
         for (Clan clan : ClanTable.getInstance().getClans()) {
             for (Entry<Integer, Integer> entry : rankList.entrySet()) {
                 if ((entry.getValue() <= 100) && clan.isMember(entry.getKey())) {
-                    int reputation = 0;
-                    switch (entry.getValue()) {
-                        case 1: {
-                            reputation = FeatureConfig.RAID_RANKING_1ST;
-                            break;
-                        }
-                        case 2: {
-                            reputation = FeatureConfig.RAID_RANKING_2ND;
-                            break;
-                        }
-                        case 3: {
-                            reputation = FeatureConfig.RAID_RANKING_3RD;
-                            break;
-                        }
-                        case 4: {
-                            reputation = FeatureConfig.RAID_RANKING_4TH;
-                            break;
-                        }
-                        case 5: {
-                            reputation = FeatureConfig.RAID_RANKING_5TH;
-                            break;
-                        }
-                        case 6: {
-                            reputation = FeatureConfig.RAID_RANKING_6TH;
-                            break;
-                        }
-                        case 7: {
-                            reputation = FeatureConfig.RAID_RANKING_7TH;
-                            break;
-                        }
-                        case 8: {
-                            reputation = FeatureConfig.RAID_RANKING_8TH;
-                            break;
-                        }
-                        case 9: {
-                            reputation = FeatureConfig.RAID_RANKING_9TH;
-                            break;
-                        }
-                        case 10: {
-                            reputation = FeatureConfig.RAID_RANKING_10TH;
-                            break;
-                        }
-                        default: {
-                            if (entry.getValue() <= 50) {
-                                reputation = FeatureConfig.RAID_RANKING_UP_TO_50TH;
-                            } else {
-                                reputation = FeatureConfig.RAID_RANKING_UP_TO_100TH;
-                            }
-                            break;
-                        }
-                    }
-
-                    clan.addReputationScore(reputation);
+                    clan.addReputationScore(ranking.reputationFor(entry.getValue()));
                 }
             }
         }
