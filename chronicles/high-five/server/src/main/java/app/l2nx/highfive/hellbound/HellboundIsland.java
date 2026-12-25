@@ -105,8 +105,9 @@ public class HellboundIsland {
             return;
         }
 
-        // The one whose death has raised the level leaves its body to the hunters and comes back by its spawn.
-        if (npc.isDead()) {
+        // Who lives here at the new level too is left alone. The one whose death has raised the level leaves its body to the
+        // hunters and comes back by its spawn.
+        if (npc.isDead() || npc.isSpawned()) {
             return;
         }
 
@@ -114,10 +115,7 @@ public class HellboundIsland {
             npc.setDecayed(false);
         }
 
-        if (!npc.isSpawned()) {
-            npc.spawnMe();
-        }
-
+        npc.spawnMe();
         Health.fillHpMp(npc);
     }
 

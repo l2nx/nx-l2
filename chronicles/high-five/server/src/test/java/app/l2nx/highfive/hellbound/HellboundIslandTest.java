@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.hellbound;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.hellbound.HellboundSpawns.Inhabitant;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.ServerValuesFixture;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,7 @@ class HellboundIslandTest {
     private final Spawn upToFour = mock(Spawn.class);
     private final Spawn fromFive = mock(Spawn.class);
     private final Npc standing = mock(Npc.class);
+    private final List<Npc> healed = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -94,6 +97,15 @@ class HellboundIslandTest {
     }
 
     @Test
+    void level_shouldNotHealThose_whoLiveAtItToo() {
+        change(3);
+
+        verify(standing, never()).spawnMe();
+        verify(standing, never()).deleteMe();
+        assertThat(healed).isEmpty();
+    }
+
+    @Test
     void level_shouldBringBackThoseOfTheFirstLevel_whenItChangesTwiceBeforeTheirTurn() {
         change(5, 4);
 
@@ -109,7 +121,7 @@ class HellboundIslandTest {
                 MockedStatic<Health> health = mockStatic(Health.class);
                 BusyMassWork work = new BusyMassWork()) {
             doors.when(DoorData::getInstance).thenReturn(mock(DoorData.class));
-            health.when(() -> Health.fillHpMp(any())).thenAnswer(_ -> null);
+            health.when(() -> Health.fillHpMp(any())).thenAnswer(call -> healed.add(call.getArgument(0)));
             WorldLoopExtension.runInPass(() -> {
                 for (int level : levels) {
                     new Hellbound().setLevel(level);
