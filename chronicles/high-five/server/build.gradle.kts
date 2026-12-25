@@ -36,6 +36,8 @@ dependencies {
     testImplementation(libs.grpc.inprocess)
     testImplementation(libs.liquibase.core)
     testRuntimeOnly(libs.postgresql)
+    annotationProcessor(platform(libs.spring.boot.dependencies))
+    annotationProcessor(libs.spring.boot.configuration.processor)
 
     testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesImplementation(testFixtures(project(":engine:core")))

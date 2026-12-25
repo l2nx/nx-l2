@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "l2nx.game.handle-quarantine",
+      "type": "java.time.Duration",
+      "description": "How long the object id of something that is gone is not given to another."
+    }
+  ]
+}

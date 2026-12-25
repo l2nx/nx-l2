@@ -7,6 +7,7 @@ package app.l2nx.boot.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -17,10 +18,16 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.slf4j.Logger;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Extended by each server's {@code boot} module, the only one that sees every module of the server on one classpath.
@@ -80,6 +87,24 @@ public abstract class JavaConventionsTest {
                 .orShould()
                 .callMethod(String.class, "toUpperCase")
                 .check(classes);
+    }
+
+    /** Without it the start takes every setting of the class for a misspelt one: the module lacks the processor. */
+    @Test
+    void settingsAreDescribedInTheirJar() throws IOException {
+        final StringBuilder described = new StringBuilder();
+        for (URL metadata : Collections.list(
+                getClass().getClassLoader().getResources("META-INF/spring-configuration-metadata.json"))) {
+            try (InputStream json = metadata.openStream()) {
+                described.append(new String(json.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+
+        assertThat(classes.stream()
+                        .filter(type -> type.isAnnotatedWith(ConfigurationProperties.class))
+                        .map(JavaClass::getName))
+                .isNotEmpty()
+                .allSatisfy(type -> assertThat(described).contains('"' + type + '"'));
     }
 
     /** Else two equal objects are in one hash set. */
