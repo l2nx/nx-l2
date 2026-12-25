@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
+import app.l2nx.highfive.hellbound.HellboundSpawns;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop;

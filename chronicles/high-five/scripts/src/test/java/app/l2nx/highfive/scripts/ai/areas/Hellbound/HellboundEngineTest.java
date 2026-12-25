@@ -16,6 +16,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.hellbound.Hellbound;
+import app.l2nx.highfive.hellbound.HellboundSpawns;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
