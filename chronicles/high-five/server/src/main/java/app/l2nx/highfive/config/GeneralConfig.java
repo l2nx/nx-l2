@@ -37,14 +37,6 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean LOG_CHAT;
-    public static boolean LOG_ITEMS;
-    public static boolean LOG_ITEMS_SMALL_LOG;
-    public static boolean LOG_ITEMS_IDS_ONLY;
-    public static Set<Integer> LOG_ITEMS_IDS_LIST;
-    public static boolean LOG_ITEM_ENCHANTS;
-    public static boolean LOG_SKILL_ENCHANTS;
-    public static boolean GMAUDIT;
     public static boolean SKILL_CHECK_ENABLE;
     public static boolean SKILL_CHECK_REMOVE;
     public static boolean SKILL_CHECK_GM;
@@ -167,18 +159,6 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        LOG_CHAT = config.getBoolean("LogChat", false);
-        LOG_ITEMS = config.getBoolean("LogItems", false);
-        LOG_ITEMS_SMALL_LOG = config.getBoolean("LogItemsSmallLog", false);
-        LOG_ITEMS_IDS_ONLY = config.getBoolean("LogItemsIdsOnly", false);
-        final String[] splitItemIds = config.getString("LogItemsIdsList", "0").split(",");
-        LOG_ITEMS_IDS_LIST = new HashSet<>(splitItemIds.length);
-        for (String id : splitItemIds) {
-            LOG_ITEMS_IDS_LIST.add(Integer.parseInt(id));
-        }
-        LOG_ITEM_ENCHANTS = config.getBoolean("LogItemEnchants", false);
-        LOG_SKILL_ENCHANTS = config.getBoolean("LogSkillEnchants", false);
-        GMAUDIT = config.getBoolean("GMAudit", false);
         SKILL_CHECK_ENABLE = config.getBoolean("SkillCheckEnable", false);
         SKILL_CHECK_REMOVE = config.getBoolean("SkillCheckRemove", false);
         SKILL_CHECK_GM = config.getBoolean("SkillCheckGM", true);

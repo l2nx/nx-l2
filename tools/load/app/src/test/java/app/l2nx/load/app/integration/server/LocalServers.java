@@ -94,7 +94,7 @@ public final class LocalServers implements AutoCloseable {
     /** Every change of an item with its reason. Takes effect at the next start. */
     public void enableItemLog() throws IOException {
         Files.deleteIfExists(itemLog());
-        configureGame("General.ini", Map.of("LogItems", "True"));
+        setGame("l2nx.audit.items", "all");
     }
 
     public Path itemLog() {

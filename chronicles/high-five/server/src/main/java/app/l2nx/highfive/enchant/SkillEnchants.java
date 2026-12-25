@@ -22,6 +22,7 @@ package app.l2nx.highfive.enchant;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
@@ -326,7 +327,7 @@ public final class SkillEnchants {
     }
 
     private static void write(Player player, SkillEnchantKind kind, int skillId, int before, int after, int chance) {
-        if (GeneralConfig.LOG_SKILL_ENCHANTS) {
+        if (GameSettings.AUDIT.get().skillEnchants()) {
             ENCHANT_SKILLS_LOG.info(
                     "{}, character {} [{}], account {}, IP {}, skill {} from {} to {}, chance {}",
                     kind,

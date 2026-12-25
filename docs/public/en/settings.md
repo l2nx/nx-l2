@@ -53,6 +53,21 @@ What monsters do by themselves.
 | --------------- | ------- | -------------------------------------------------- |
 | `think-cadence` | `1s`    | how often each of them thinks, a multiple of 50 ms |
 
+## l2nx.audit
+
+`//reload config` changes these while the server runs.
+
+What the server writes to the files of `log` besides what it always writes.
+
+| Setting          | Default | Meaning                                                                                                                                                                 |
+| ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat`           | `false` | what players say, to `chat.log`                                                                                                                                         |
+| `items`          | `none`  | the items whose every change goes to `item.log`; valuable are Adena and what can be worn (`none`, `valuable`, `all`)                                                    |
+| `listed-items`   | none    | ids of items whose changes go there as well                                                                                                                             |
+| `item-enchants`  | `false` | every scroll used on an item, to `enchant-items.log`                                                                                                                    |
+| `skill-enchants` | `false` | every enchantment of a skill, to `enchant-skills.log`                                                                                                                   |
+| `game-masters`   | `false` | every command of a game master and every item one makes, changes or destroys, to `gmaudit.log`; commands that give or take values are always written, to `gmvalues.log` |
+
 ## l2nx.character.creation
 
 `//reload config` changes these while the server runs.

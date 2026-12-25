@@ -19,9 +19,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * One run of a game master's command that gives or takes values. It is always written down, whatever {@code GMAudit} says:
- * who, whom, the command and what has changed, with a tab between them. One line for each player the command names, and one
- * for whatever it tells besides. A command that could not do its work leaves a line as well.
+ * One run of a game master's command that gives or takes values. It is always written down, whatever {@code
+ * l2nx.audit.game-masters} says: who, whom, the command and what has changed, with a tab between them. One line for each
+ * player the command names, and one for whatever it tells besides. A command that could not do its work leaves a line as
+ * well.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ValueDeed {

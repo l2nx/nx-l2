@@ -638,3 +638,11 @@ General.ini | GMGiveSpecialSkills | l2nx.admin.target-skills | False
 General.ini | GMGiveSpecialAuraSkills | l2nx.admin.aura-skills | False
 General.ini | GMDebugHtmlPaths | l2nx.admin.dialog-paths | True
 General.ini | UseSuperHasteAsGMSpeed | l2nx.admin.speed-by-haste | False
+General.ini | LogChat | l2nx.audit.chat | False
+General.ini | LogItemEnchants | l2nx.audit.item-enchants | False
+General.ini | LogSkillEnchants | l2nx.audit.skill-enchants | False
+General.ini | GMAudit | l2nx.audit.game-masters | False
+General.ini | LogItems | (write l2nx.audit.items: all for every item) | False
+General.ini | LogItemsSmallLog | (write l2nx.audit.items: valuable for Adena and what can be worn) | False
+General.ini | LogItemsIdsOnly | (write the ids of LogItemsIdsList under l2nx.audit.listed-items) | False
+General.ini | LogItemsIdsList | (only where LogItemsIdsOnly was True: l2nx.audit.listed-items) | 4356

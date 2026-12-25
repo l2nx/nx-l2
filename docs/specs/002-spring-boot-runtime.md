@@ -245,7 +245,7 @@ and `systemctl stop` are not restarted.
   out when there are none. It used to open and write a file per Game Master on the world loop for every action. Rejected: a file per Game Master through a `RoutingAppender`; the name
   is in the line, and one ordered file shows what several of them did together.
 - **A command that gives or takes values is written to `gmvalues`** (`ValueDeed`,
-  [#755](https://github.com/l2nx/nx-l2/issues/755)), whatever the setting `GMAudit` says. The handler lists these
+  [#755](https://github.com/l2nx/nx-l2/issues/755)), whatever the setting `l2nx.audit.game-masters` says. The handler lists these
   commands in `valueCommands()` and names the player where it changes them (`ValueDeed.changes`): what they hold is
   taken at that moment and again when the command is over (`Holdings`), and the difference is the line. Rejected:
   guessing the player from the target of the Game Master. Some commands change the Game Master, the owner of an item or

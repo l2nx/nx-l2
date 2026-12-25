@@ -275,12 +275,12 @@ Sub-features: chat log · item log (small/ids only/list) · enchant logs · GM a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/GMAudit.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`LogChat:106`, `LogItems:111`, `LogItemEnchants:131`, `GMAudit:141`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/GMAudit.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/AuditSettings.java`
 - `mobius-il:java/org/l2jmobius/log/filter/GMAuditFilter.java`
 
 Packets: none.
 
-Notes: nx-l2 defaults: `LogChat = False`, `LogItems = False`, `GMAudit = False`.
+Notes: nx-l2 writes none of it unless `l2nx.audit` says so.
 
 ### server.remote-admin — Remote administration
 

@@ -6,6 +6,7 @@ package app.l2nx.highfive.friend.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.HiddenGameMasters;
@@ -51,7 +52,7 @@ class SayToFriendHandler implements ContextCommandHandler<Player, SayToFriend> {
             player.tell(MessageKey.PLAYER_NOT_ONLINE);
             return;
         }
-        if (GeneralConfig.LOG_CHAT) {
+        if (GameSettings.AUDIT.get().chat()) {
             CHAT_LOG.info("PRIV_MSG [{} to {}] {}", player, friend, text);
         }
         friend.tell(new FriendSaid(player.getName(), command.receiverName(), text));

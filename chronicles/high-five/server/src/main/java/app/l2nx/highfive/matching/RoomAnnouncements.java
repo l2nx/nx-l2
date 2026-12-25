@@ -9,7 +9,7 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.chat.ChatBans;
 import app.l2nx.highfive.chat.ChatRules;
 import app.l2nx.highfive.chat.WordFilter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
@@ -98,7 +98,7 @@ public class RoomAnnouncements {
         final Player owner = room.owner();
         final RoomShown shown = RoomWindows.room(room);
         final String title = CONTROL_CHARACTERS.matcher(shown.title()).replaceAll("");
-        if (GeneralConfig.LOG_CHAT) {
+        if (GameSettings.AUDIT.get().chat()) {
             CHAT_LOG.info("ROOM ANNOUNCEMENT [{}] {}", owner, title);
         }
         final PartyRoomAnnounced event = new PartyRoomAnnounced(
