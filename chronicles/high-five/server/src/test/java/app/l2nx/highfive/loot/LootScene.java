@@ -33,6 +33,7 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -77,6 +78,7 @@ final class LootScene implements AutoCloseable {
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, cursedWeapons);
         usePickUpRules(cursedWeapons);
         bind(MercTicketManager.class, MercTicketManager::getInstance, mock(MercTicketManager.class));
+        bind(ItemsOnGroundManager.class, ItemsOnGroundManager::getInstance, mock(ItemsOnGroundManager.class));
         final MockedStatic<Geo> geo = bridge(Geo.class);
         geo.when(() -> Geo.reachable(any(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new Location(call.getArgument(1), call.getArgument(2), call.getArgument(3)));
@@ -104,14 +106,17 @@ final class LootScene implements AutoCloseable {
 
     @Override
     public void close() {
-        WorldLoopExtension.runInPass(() -> onTheGround().forEach(GroundItem::decayMe));
-        usePickUpRules();
-        bridges.forEach(MockedStatic::close);
-        held.close();
-        maxAdena.close();
-        loot.close();
-        GeneralConfig.MULTIPLE_ITEM_DROP = multipleItemDrop;
-        GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+        try {
+            WorldLoopExtension.runInPass(() -> onTheGround().forEach(GroundItem::decayMe));
+        } finally {
+            usePickUpRules();
+            bridges.forEach(MockedStatic::close);
+            held.close();
+            maxAdena.close();
+            loot.close();
+            GeneralConfig.MULTIPLE_ITEM_DROP = multipleItemDrop;
+            GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+        }
     }
 
     /** Where the items of the template are and how many, then what was told, in its order. */
