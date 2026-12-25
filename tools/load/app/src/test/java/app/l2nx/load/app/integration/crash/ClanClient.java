@@ -96,7 +96,7 @@ final class ClanClient extends DialogClient<HeldClan> {
         return new Deed(
                 CONTROLLER_OF_AIRSHIPS,
                 List.of(),
-                "Script KeucereusNorthController register",
+                "Script ClanAirships register",
                 LICENCE_ENTERED,
                 has().toBuilder()
                         .airship(true)

@@ -646,7 +646,7 @@ Every live scene behind these points has only held points, or its other points a
 | `OutboundBufferTest` | `append_shouldOnlyReadTheFrame` |
 | `OutboundQueueTest` | `send_shouldCountASharedFrameOnce_andKeepTheOrderOfEachConnection` |
 | `AirShipManagerTest` | `isFree_shouldBeTrue_onceTheAirshipIsPutAwayOnItsWay` |
-| `AirShipControllerTest` | `summon_shouldPayInOneMove`, `summon_shouldTakeNothing_whileAnotherAirshipIsOnItsWayToTheDock` |
+| `ClanAirshipsTest`, `AirShipManagerTest` | all of the first; `paySummon_shouldTakeThePriceOnce_untilTheAirshipIsPutAway` |
 | `BoatPeaceTest` | `boat_shouldKeepNoPeaceAshore_howeverOftenTheClientSaysThatItBoards` |
 | `BookmarksTest` | `save_shouldTakeOneFlag_whenTheServerAsksForIt`, `teleport_shouldTakeAScroll_andThePlayerToThePlace` |
 | `CharacterTeleportBookmarkRepositoryTest` | `findAllByCharacterId_shouldReadEveryColumn_inBookmarkOrder` |

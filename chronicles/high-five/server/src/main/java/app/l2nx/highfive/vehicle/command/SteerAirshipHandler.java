@@ -34,9 +34,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.AirshipDock;
 import app.l2nx.highfive.vehicle.Helms;
 import app.l2nx.highfive.vehicle.Steering;
-import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import org.springframework.stereotype.Component;
 
@@ -101,12 +101,13 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         }
 
         final AirShipManager airships = AirShipManager.getInstance();
-        final VehiclePathPoint[] way = airships.getTeleportDestination(ship.getDockId(), number);
-        if (way == null) {
+        final AirshipDock.Destination destination =
+                airships.destination(ship.getDockId(), number).orElse(null);
+        if (destination == null) {
             return;
         }
 
-        final int fuel = airships.getFuelConsumption(ship.getDockId(), number);
+        final int fuel = destination.fuel();
         if (fuel > ship.helm().fuel()) {
             captain.tell(MessageKey.YOUR_SHIP_CANNOT_TELEPORT_BECAUSE_IT_DOES_NOT_HAVE_ENOUGH_FUEL_FOR_THE_TRIP);
             return;
@@ -115,6 +116,6 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         if (fuel > 0) {
             Helms.setFuel(ship, ship.helm().fuel() - fuel);
         }
-        Voyages.follow(ship, way);
+        Voyages.follow(ship, airships.wayTo(ship.getDockId(), destination));
     }
 }

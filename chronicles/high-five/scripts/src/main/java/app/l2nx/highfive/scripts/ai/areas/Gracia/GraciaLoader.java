@@ -25,11 +25,6 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusNorthController.KeucereusNorthController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.KeucereusSouthController.KeucereusSouthController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoDController.SoDController;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoIController.SoIController;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -39,14 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 public class GraciaLoader {
 
     private static final Class<?>[] SCRIPTS = {
-        Maguen.class,
-        Nemo.class,
-        ZealotOfShilen.class,
-        AirShipGludioGracia.class,
-        KeucereusNorthController.class,
-        KeucereusSouthController.class,
-        SoIController.class,
-        SoDController.class,
+        Maguen.class, Nemo.class, ZealotOfShilen.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

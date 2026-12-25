@@ -32,11 +32,16 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -51,10 +56,10 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -75,34 +80,19 @@ public class AirShipManager {
     private static final int LOOK_MILLIS = 10_000;
     private static final int LOOKS_A_MINUTE = 6;
 
+    /** In the protocol: of the destination for an airship that only leaves. */
+    private static final int FIRST_NUMBER = -1;
+
     private static AirShipManager instance;
-
-    private static class AirShipTeleportList {
-        @Getter
-        private final int location;
-
-        @Getter
-        private final int[] fuel;
-
-        @Getter
-        private final VehiclePathPoint[][] route;
-
-        public AirShipTeleportList(int locationValue, int[] fuelValue, VehiclePathPoint[][] routesValue) {
-            location = locationValue;
-            fuel = fuelValue;
-            route = routesValue;
-        }
-    }
 
     // Of each clan with a licence; the fuel in the tank is the fuel of the licence.
     private final Int2ObjectMap<Helm> licences = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Vehicle> airShips = new Int2ObjectLinkedOpenHashMap<>();
-    private final Int2ObjectMap<DockKeeper> docks = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<DockedAirship> docks = new Int2ObjectLinkedOpenHashMap<>();
     // By dock, until an airship leaves it: one may be put away before it gets there.
     private final Int2ObjectMap<Vehicle> summoned = new Int2ObjectLinkedOpenHashMap<>();
     // Of the airships of clans that are in the world.
     private final Map<Vehicle, ScheduledFuture<?>> watches = new Reference2ObjectOpenHashMap<>();
-    private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
 
     private final AirshipRepository airshipRepository;
     private final JdbcAggregateOperations template;
@@ -186,21 +176,42 @@ public class AirShipManager {
         });
     }
 
-    /** @param zoneId a {@code ScriptZone}: an airship lies in the dock while it is inside */
-    public void registerDock(int zoneId, DockKeeper keeper) {
+    public void openDock(AirshipDock dock) {
         WorldPartition.assertOwner();
-        docks.put(zoneId, keeper);
+        docks.put(dock.zoneId(), new DockedAirship(dock, this::putAway));
     }
 
-    /** Whether an airship may be summoned to it: not to an unknown one, nor while the last one summoned is on its way. */
-    public boolean isFree(int dockId) {
+    /** @return {@code null} while the dock is empty */
+    public Vehicle lyingIn(AirshipDock dock) {
         WorldPartition.assertOwner();
-        return docks.containsKey(dockId) && !summoned.containsKey(dockId);
+        return docks.get(dock.zoneId()).getAirship();
     }
 
-    public void expect(int dockId, Vehicle airship) {
+    /** Whether an airship may be summoned to it: not while the last one summoned is on its way or lies there. */
+    public boolean isFree(AirshipDock dock) {
         WorldPartition.assertOwner();
-        summoned.put(dockId, airship);
+        return !summoned.containsKey(dock.zoneId());
+    }
+
+    /** The airship of a clan with a licence comes into a free dock. */
+    public Vehicle summon(AirshipDock dock, int clanId) {
+        WorldPartition.assertOwner();
+        final Location at = dock.summonedAt();
+        final Vehicle airship = getNewAirShip(at.getX(), at.getY(), at.getZ(), 0, clanId);
+        summoned.put(dock.zoneId(), airship);
+        Voyages.follow(airship, dock.arrivalWay());
+        return airship;
+    }
+
+    /** For an airship with a timetable: it lies there until it casts off. */
+    public void moor(Vehicle airship, int dockId) {
+        WorldPartition.assertOwner();
+        airship.setInDock(dockId);
+    }
+
+    public void castOff(Vehicle airship) {
+        WorldPartition.assertOwner();
+        airship.setInDock(0);
     }
 
     /** At every step of the airship of a clan. */
@@ -220,7 +231,7 @@ public class AirShipManager {
     private void leaveDock(Vehicle airship) {
         if (airship.isInDock()) {
             final int dockId = airship.getDockId();
-            docks.get(dockId).left(airship);
+            docks.get(dockId).left();
             summoned.remove(dockId);
         }
     }
@@ -236,6 +247,18 @@ public class AirShipManager {
         return licences.containsKey(ownerId);
     }
 
+    /** One move: the clan has the licence in the commit that takes its price. */
+    public boolean buyLicense(Player leader, ItemHolder price, Npc seller) {
+        WorldPartition.assertOwner();
+        return WorldPartition.writeBehind().move(() -> {
+            if (!Items.chargeAll(ItemProcessType.FEE, leader, List.of(price), seller)) {
+                return false;
+            }
+            registerLicense(leader.getClanId());
+            return true;
+        });
+    }
+
     /** Commits with the licence the move takes for it. */
     public void registerLicense(int ownerId) {
         WorldPartition.assertOwner();
@@ -247,17 +270,21 @@ public class AirShipManager {
         WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
-    /** Whether the last airship the clan has paid for was lost with the server. */
-    public boolean isSummonPaid(int clanId) {
+    /**
+     * One move: the summon is paid in the commit that takes its price. Nothing is taken when the last airship the clan
+     * has paid for was lost with the server.
+     */
+    public boolean paySummon(Player player, ItemHolder price, Npc controller) {
         WorldPartition.assertOwner();
-        final Helm helm = licences.get(clanId);
-        return (helm != null) && helm.isSummonPaid();
-    }
-
-    /** Commits with the stones the move takes for it. */
-    public void summonPaid(int clanId) {
-        WorldPartition.assertOwner();
-        keepSummonPaid(licences.get(clanId), true);
+        final Helm helm = licences.get(player.getClanId());
+        return helm.isSummonPaid()
+                || WorldPartition.writeBehind().move(() -> {
+                    if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(price), controller)) {
+                        return false;
+                    }
+                    keepSummonPaid(helm, true);
+                    return true;
+                });
     }
 
     private static void keepSummonPaid(Helm helm, boolean paid) {
@@ -282,16 +309,6 @@ public class AirShipManager {
         return (ship != null) && ship.isSpawned();
     }
 
-    public void registerAirShipTeleportList(
-            int dockId, int locationId, VehiclePathPoint[][] tp, int[] fuelConsumption) {
-        WorldPartition.assertOwner();
-        if (tp.length != fuelConsumption.length) {
-            return;
-        }
-
-        teleports.put(dockId, new AirShipTeleportList(locationId, fuelConsumption, tp));
-    }
-
     public void sendAirShipTeleportList(Player player) {
         WorldPartition.assertOwner();
         final Vehicle ship = Vehicle.of(player);
@@ -299,35 +316,31 @@ public class AirShipManager {
             return;
         }
 
-        final AirShipTeleportList all = teleports.get(ship.getDockId());
-        if (all == null) {
-            return;
-        }
-
-        final List<Destination> destinations = new ArrayList<>(all.getRoute().length);
-        for (int i = 0; i < all.getRoute().length; i++) {
-            final VehiclePathPoint end = all.getRoute()[i][all.getRoute()[i].length - 1];
-            destinations.add(Destination.builder()
-                    .number(i - 1)
-                    .fuel(all.getFuel()[i])
-                    .x(end.getX())
-                    .y(end.getY())
-                    .z(end.getZ())
+        final AirshipDock dock = docks.get(ship.getDockId()).getDock();
+        final List<Destination> shown = new ArrayList<>(dock.destinations().size());
+        for (AirshipDock.Destination destination : dock.destinations()) {
+            shown.add(Destination.builder()
+                    .number(shown.size() + FIRST_NUMBER)
+                    .fuel(destination.fuel())
+                    .x(destination.goal().getX())
+                    .y(destination.goal().getY())
+                    .z(destination.goal().getZ())
                     .build());
         }
-        player.tell(new AirshipDestinationsShown(all.getLocation(), destinations));
+        player.tell(new AirshipDestinationsShown(dock.mapId(), shown));
     }
 
-    public VehiclePathPoint[] getTeleportDestination(int dockId, int index) {
+    /** @param number as shown to the captain */
+    public Optional<AirshipDock.Destination> destination(int dockId, int number) {
         WorldPartition.assertOwner();
-        final AirShipTeleportList all = teleports.get(dockId);
-        return (all == null) || (index < -1) || (index >= all.getRoute().length - 1) ? null : all.getRoute()[index + 1];
+        final List<AirshipDock.Destination> all = docks.get(dockId).getDock().destinations();
+        final int index = number - FIRST_NUMBER;
+        return (index < 0) || (index >= all.size()) ? Optional.empty() : Optional.of(all.get(index));
     }
 
-    public int getFuelConsumption(int dockId, int index) {
+    public VehiclePathPoint[] wayTo(int dockId, AirshipDock.Destination destination) {
         WorldPartition.assertOwner();
-        final AirShipTeleportList all = teleports.get(dockId);
-        return (all == null) || (index < -1) || (index >= all.getFuel().length - 1) ? 0 : all.getFuel()[index + 1];
+        return docks.get(dockId).getDock().wayTo(destination);
     }
 
     public List<AirshipLicense> licenseRows() {

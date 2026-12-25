@@ -16,8 +16,8 @@ final class CaptainClient extends DialogClient<HeldAirship> {
     static final String NAME = "crashpilot";
     static final int CONTROLLER = 32_605;
 
-    private static final String SUMMON = "Script SoDController summon";
-    private static final String BOARD = "Script SoDController board";
+    private static final String SUMMON = "Script ClanAirships summon";
+    private static final String BOARD = "Script ClanAirships board";
 
     private static final int EXTENDED = 0xFE;
     private static final int AIRSHIP_INFO = 0x60;

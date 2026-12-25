@@ -90,6 +90,12 @@ public final class Passengers {
         return true;
     }
 
+    /** Where whoever gets off, or is taken off, comes to from now on. */
+    public static void landAt(Vehicle vehicle, Location ashore) {
+        WorldPartition.assertOwner();
+        vehicle.setOustLoc(ashore);
+    }
+
     /** @param then when the last one has gone */
     public static void putAllAshore(Vehicle vehicle, Runnable then) {
         WorldPartition.assertOwner();
