@@ -136,26 +136,3 @@ Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.rewardedPlayers>
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.santaFree> is set after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.specialTrees> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.waitingForPlayerSkill> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.boat> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.giranSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.shoutCount> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.talkingSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGludinRune.boat> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGludinRune.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGludinRune.gludinSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGludinRune.runeSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatGludinRune.shoutCount> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatInnadrilTour.boat> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatInnadrilTour.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatInnadrilTour.innadrilSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval.boat> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval.primevalSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval.runeSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatRunePrimeval.shoutCount> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin.boat> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin.cycle> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin.gludinSound> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin.shoutCount> is set after the start
-Field <app.l2nx.highfive.scripts.vehicles.BoatTalkingGludin.talkingSound> is set after the start

@@ -19,12 +19,12 @@ global switch (`l2nx.vehicle.boats`).
 | Chronicle | Present | Builds (evidence)                  | Difference                                                                                                |
 | --------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, hellas | Mobius IL: 5 route scripts; aCis keeps routes as `itinerary` data; L2jFrozen as `boat.csv`/`boatpath.csv` |
-| High Five | yes     | nx-l2, l2j-server, sunrise         | baseline: 5 route scripts + `Routes.xml`                                                                  |
+| High Five | yes     | nx-l2, l2j-server, sunrise         | baseline: 5 lines in one script + `Routes.xml`                                                            |
 | Essence   | differs | mobius-ess                         | `Boat`, `BoatManager`, `BoatAI` present; no route scripts under `ai/areas`/`vehicles`                     |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Voyages,Boarding,Passengers}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{BoatGiranTalking,BoatGludinRune,BoatInnadrilTour,BoatRunePrimeval,BoatTalkingGludin}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`l2nx.vehicle.boats`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Voyages,Boarding,Passengers}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{Ferries,FerryLine}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`l2nx.vehicle.boats`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`, `mobius-il:dist/game/data/scripts/vehicles/Boat*.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`
 

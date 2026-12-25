@@ -20,11 +20,11 @@ import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.FerryDock;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.Voyages;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Ships of a scene. They sail in an instance of their own, or the scene would meet the ships of the server on the same
@@ -56,8 +57,10 @@ final class VoyageStage {
 
     static void sail(RecordedFight fight, Consumer<VoyageStage> scene) {
         final MovementSystems ofTheServer = (MovementSystems) read(Movement.class, null, "systems");
-        final Int2IntMap docks = (Int2IntMap) read(BoatManager.class, manager(fight), "heldDocks");
-        final Int2IntMap heldByTheServer = new Int2IntOpenHashMap(docks);
+        @SuppressWarnings("unchecked")
+        final Int2ObjectMap<FerryDock> docks =
+                (Int2ObjectMap<FerryDock>) read(BoatManager.class, manager(fight), "heldDocks");
+        final Int2ObjectMap<FerryDock> heldByTheServer = new Int2ObjectOpenHashMap<>(docks);
         final int[] instance = new int[1];
         final ChangedSetting<TeleportSettings> offset = ChangedSetting.of(GameSettings.TELEPORT, "spread=0");
         fight.act(() -> {
@@ -124,6 +127,29 @@ final class VoyageStage {
         Health.setCp(player, player.getMaxCp());
         travellers.add(player);
         return player;
+    }
+
+    /**
+     * A ferry of its own: the one of the server is somewhere on its way. Inside a pass.
+     *
+     * @param line the method of the script that sends it out
+     */
+    Vehicle ferry(String line) {
+        try {
+            final Object ferries = Class.forName("app.l2nx.highfive.scripts.vehicles.Ferries")
+                    .getConstructor(BoatManager.class)
+                    .newInstance(BoatManager.getInstance());
+            return take(ReflectionTestUtils.invokeMethod(ferries, line));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** At the beginning of its timetable, as after the last step of a round. */
+    static boolean beginsItsRound(Vehicle ferry) {
+        final Object voyage = ReflectionTestUtils.invokeMethod(ferry, "voyage");
+        final Object timetable = ReflectionTestUtils.invokeMethod(voyage, "timetable");
+        return (int) ReflectionTestUtils.getField(timetable, "next") == 0;
     }
 
     /** The script of a route, begun anew: the one of the server is somewhere on its way. Inside a pass. */
