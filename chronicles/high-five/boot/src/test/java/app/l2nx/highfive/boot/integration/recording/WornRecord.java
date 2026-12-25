@@ -5,6 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -12,6 +13,8 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
+import app.l2nx.highfive.mechanics.options.SkillTriggers;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.skill.Cooldowns;
 import java.time.Duration;
@@ -222,7 +225,7 @@ public final class WornRecord {
                 noteUnlessZero(seen, "attack " + name, hero.getAttackElementValue(element));
                 noteUnlessZero(seen, "defence " + name, hero.getDefenseElementValue(element));
             }
-            triggers().keySet().forEach(id -> seen.put("trigger " + id, "yes"));
+            triggers().forEach(trigger -> seen.put("trigger " + trigger.skill().getId(), "yes"));
             for (int slot = 0; slot < Inventory.PAPERDOLL_TOTALSLOTS; slot++) {
                 final Item worn = hero.getInventory().getPaperdollItem(slot);
                 if (worn != null) {
@@ -240,8 +243,10 @@ public final class WornRecord {
     }
 
     // Nothing in the game asks for them but the hit that casts them.
-    private Map<?, ?> triggers() {
-        return (Map<?, ?>) ReflectionTestUtils.getField(hero, "triggerSkills");
+    @SuppressWarnings("unchecked")
+    private List<OptionSkillHolder> triggers() {
+        final Object worn = ((ComponentKey<?>) ReflectionTestUtils.getField(SkillTriggers.class, "WORN")).get(hero);
+        return worn == null ? List.of() : (List<OptionSkillHolder>) ReflectionTestUtils.getField(worn, "triggers");
     }
 
     private static String difference(SortedMap<String, String> before, SortedMap<String, String> after) {

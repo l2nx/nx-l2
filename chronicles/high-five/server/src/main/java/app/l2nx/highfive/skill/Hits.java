@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
+import app.l2nx.highfive.mechanics.options.SkillTriggers;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -191,7 +192,7 @@ public final class Hits {
             if ((activeWeapon != null) && !target.isDead()) {
                 activeWeapon.castOnMagicSkill(caster, target, skill);
             }
-            caster.castTriggersOfASkill(skill, target);
+            SkillTriggers.castWithASkill(caster, skill, target);
         }
     }
 
