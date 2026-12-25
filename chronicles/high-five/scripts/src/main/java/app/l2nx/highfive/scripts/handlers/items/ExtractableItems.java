@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -112,8 +112,9 @@ public class ExtractableItems implements IItemHandler {
 
     private static void extract(Player player, Item from, ExtractableProduct product, Map<Item, Long> extractedItems) {
         final RandomGenerator random = ClockBridge.random();
-        final long min = (long) (product.getMin() * RatesConfig.RATE_EXTRACTABLE);
-        final long max = (long) (product.getMax() * RatesConfig.RATE_EXTRACTABLE);
+        final float extractable = GameSettings.RATES.get().extractable();
+        final long min = (long) (product.getMin() * extractable);
+        final long max = (long) (product.getMax() * extractable);
         final long amount = (max > min) ? random.nextLong(min, max + 1) : min;
         final ItemTemplate template = ItemData.getInstance().getTemplate(product.getId());
         if (template == null) {

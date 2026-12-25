@@ -65,6 +65,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.NAMES")
 class ClanSubunitManagementTest {
     private static final int LEADER = 1;
     private static final int BOB = 2;

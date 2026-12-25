@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.shop;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
@@ -38,7 +38,7 @@ public final class ShopPrices {
         final double tax = 1 + (taxPercent / 100.0);
         // The posting tickets of mercenaries.
         return product.getItem().getItemType() == EtcItemType.CASTLE_GUARD
-                ? (long) (product.getPrice() * RatesConfig.RATE_SIEGE_GUARDS_PRICE * tax)
+                ? (long) (product.getPrice() * GameSettings.RATES.get().siegeGuardPrice() * tax)
                 : (long) (product.getPrice() * tax);
     }
 

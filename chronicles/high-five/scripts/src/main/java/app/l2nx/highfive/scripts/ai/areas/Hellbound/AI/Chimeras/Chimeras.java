@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.hellbound.Hellbound;
@@ -72,7 +72,7 @@ public final class Chimeras implements Script {
         on.npc(CELTUS).spawn(this::goSomewhereElse).skillSeen(seen -> {
             if (isCaught(seen)) {
                 drops.drop(seen.npc(), seen.caster(), CONTAINED_LIFE_FORCE, Math.max(1, (int)
-                        RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER));
+                        GameSettings.RATES.get().drop().amount().monster()));
                 carryAway(seen.npc());
             }
         });

@@ -63,7 +63,7 @@ variable, the port is `L2NX_GAME_CLIENT_PORT`.
 
 ### Rates and additions
 
-A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
+A rate (`l2nx.rates`) may be a fraction. For `quest.item-drop`, the items a monster drops for a quest, the
 fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
 `0` gives none, and nobody gets more than the quest asks for. The rate multiplies quest items only: what a hunt gives that can be
 sold comes as written.

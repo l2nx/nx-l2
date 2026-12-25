@@ -4,7 +4,8 @@
  */
 package app.l2nx.highfive.hellbound;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.script.ServerValue;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +69,8 @@ public class Hellbound {
 
     /** By the rates of the server. A locked island trusts nobody. @param points negative for a loss */
     public void addTrust(long points) {
-        final double rate = points > 0 ? RatesConfig.RATE_HB_TRUST_INCREASE : RatesConfig.RATE_HB_TRUST_DECREASE;
+        final RatesSettings.Hellbound hellbound = GameSettings.RATES.get().hellbound();
+        final double rate = points > 0 ? hellbound.trustGained() : hellbound.trustLost();
         addTrustUnrated((long) (points * rate));
     }
 

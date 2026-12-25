@@ -23,8 +23,9 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -135,9 +136,9 @@ public class Quests {
         final boolean premium = Premiums.isOn(player);
         final long ratedExp = premium ? (long) (exp * PremiumSystemConfig.PREMIUM_RATE_QUEST_XP) : exp;
         final int ratedSp = premium ? (int) (sp * PremiumSystemConfig.PREMIUM_RATE_QUEST_SP) : sp;
-        player.addExpAndSp(
-                (long) player.calcStat(Stat.EXPSP_RATE, ratedExp * RatesConfig.RATE_QUEST_REWARD_XP, null, null),
-                (int) player.calcStat(Stat.EXPSP_RATE, ratedSp * RatesConfig.RATE_QUEST_REWARD_SP, null, null));
-        PcCafePointsManager.givePcCafePoint(player, (long) (ratedExp * RatesConfig.RATE_QUEST_REWARD_XP));
+        final RatesSettings.Quest quest = GameSettings.RATES.get().quest();
+        player.addExpAndSp((long) player.calcStat(Stat.EXPSP_RATE, ratedExp * quest.xp(), null, null), (int)
+                player.calcStat(Stat.EXPSP_RATE, ratedSp * quest.sp(), null, null));
+        PcCafePointsManager.givePcCafePoint(player, (long) (ratedExp * quest.xp()));
     }
 }

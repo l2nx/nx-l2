@@ -13,7 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * What a client is shown of a player that very many clients see.
  *
- * @param nearViewers so many of the nearest viewers see a player whole; with no more viewers than that, all do
+ * @param nearViewers so many of the nearest viewers see a player whole; with no more viewers than that, all do. More
+ *     than there are players online switches the rules for crowds off
  * @param nearRefresh longest time until they are chosen again
  */
 @Builder(toBuilder = true)

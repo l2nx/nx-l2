@@ -24,7 +24,8 @@
 package app.l2nx.highfive.item;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -203,7 +204,7 @@ public class Items {
 
     /** Only for quest items: what a hunt gives to sell or to use comes as written. */
     private static double questItemRate(ItemTemplate template) {
-        return template.isQuestItem() ? RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER : 1;
+        return template.isQuestItem() ? GameSettings.RATES.get().quest().itemDrop() : 1;
     }
 
     /**
@@ -218,22 +219,23 @@ public class Items {
     }
 
     private static long atRewardRate(ItemTemplate template, long count) {
+        final RatesSettings.Quest quest = GameSettings.RATES.get().quest();
         if (template.getId() == Inventory.ADENA_ID) {
-            return (long) (count * RatesConfig.RATE_QUEST_REWARD_ADENA);
+            return (long) (count * quest.adena());
         }
-        if (!RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS) {
-            return (long) (count * RatesConfig.RATE_QUEST_REWARD);
+        if (!quest.byKind()) {
+            return (long) (count * quest.reward());
         }
         if (!(template instanceof EtcItem goods)) {
             return count;
         }
         return (long) (count
                 * switch (goods.getItemType()) {
-                    case POTION -> RatesConfig.RATE_QUEST_REWARD_POTION;
-                    case SCRL_ENCHANT_WP, SCRL_ENCHANT_AM, SCROLL -> RatesConfig.RATE_QUEST_REWARD_SCROLL;
-                    case RECIPE -> RatesConfig.RATE_QUEST_REWARD_RECIPE;
-                    case MATERIAL -> RatesConfig.RATE_QUEST_REWARD_MATERIAL;
-                    default -> RatesConfig.RATE_QUEST_REWARD;
+                    case POTION -> quest.potion();
+                    case SCRL_ENCHANT_WP, SCRL_ENCHANT_AM, SCROLL -> quest.scroll();
+                    case RECIPE -> quest.recipe();
+                    case MATERIAL -> quest.material();
+                    default -> quest.reward();
                 });
     }
 

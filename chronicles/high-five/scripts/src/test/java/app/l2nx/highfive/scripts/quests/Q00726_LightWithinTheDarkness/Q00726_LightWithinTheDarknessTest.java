@@ -18,8 +18,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -53,14 +55,14 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class Q00726_LightWithinTheDarknessTest {
     private static final int WARDEN = 35666;
     private static final int FORTRESS = 101;
     private static final int LAST_GUIDE = 25661;
     private static final int KNIGHTS_EPAULETTE = 9912;
 
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
     private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
@@ -79,7 +81,6 @@ class Q00726_LightWithinTheDarknessTest {
     void enterTheDungeon() {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         managers.when(InstanceManager::getInstance).thenReturn(manager);
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
         items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
         when(guide.getId()).thenReturn(LAST_GUIDE);
         when(manager.getInstance(anyInt())).thenReturn(dungeon);
@@ -114,7 +115,7 @@ class Q00726_LightWithinTheDarknessTest {
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+        rateSettings.close();
         items.close();
         managers.close();
         pages.close();

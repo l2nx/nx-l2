@@ -22,7 +22,7 @@ Sub-features: drop groups · ungrouped drops · rate overrides by item id · pre
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java` (`calculateDrops`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java` (`doItemDrop`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/npc/{DropHolder,DropGroupHolder}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/RatesConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java` (`calculateDrops`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java` (`doItemDrop`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/npc/{DropHolder,DropGroupHolder}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/RatesSettings.java` (`l2nx.rates.drop`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`, `mobius-ess:java/org/l2jmobius/gameserver/config/RatesConfig.java`
 - `acis:**/DropCategory.java` (found by file name)

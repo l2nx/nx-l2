@@ -79,6 +79,7 @@ import org.mockito.MockedStatic;
 /** Several groups play a hall at the same time or one after the other: what happens in one run is nothing to the others. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.GRACIA")
 class RunsSideBySideTest {
     private static final int LIVING_TUMOR = 18708;
     private static final int COHEMENES = 25634;

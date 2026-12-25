@@ -73,6 +73,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<OlympiadSettings> OLYMPIAD = Setting.of(OlympiadSettings.class);
 
+    public static final Setting<RatesSettings> RATES = Setting.of(RatesSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -100,7 +102,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             RAID_BOSS,
             GRACIA,
             RAID_BOSS_SUPPORT,
-            OLYMPIAD);
+            OLYMPIAD,
+            RATES);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

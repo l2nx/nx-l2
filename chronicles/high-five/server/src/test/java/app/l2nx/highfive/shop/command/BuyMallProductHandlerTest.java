@@ -69,6 +69,7 @@ import org.springframework.scheduling.TaskScheduler;
 @ResourceLock("GeneralConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.FLOOD_PROTECTION")
 class BuyMallProductHandlerTest {
     private static final int PRODUCT_ID = 1_080_001;
     private static final int ITEM_ID = 20_000_070;

@@ -30,9 +30,9 @@ import app.l2nx.highfive.ai.SiegeGuardAI;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -1362,9 +1362,9 @@ public class Attackable extends Npc {
         final int levelDiff = charLevel - getLevel();
         double xp = 0;
         double sp = 0;
+        final int monsterLevelGap = GameSettings.RATES.get().monsterLevelGap();
 
-        if ((levelDiff < RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE)
-                && (levelDiff > -RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE)) {
+        if ((levelDiff < monsterLevelGap) && (levelDiff > -monsterLevelGap)) {
             xp = Math.max(0, (getExpReward(charLevel) * damage) / totalDamage);
             sp = Math.max(0, (getSpReward(charLevel) * damage) / totalDamage);
 
@@ -1532,7 +1532,8 @@ public class Attackable extends Npc {
             count += diff;
         }
 
-        harvestItem = new ItemHolder(seed.getCropId(), count * RatesConfig.RATE_DROP_MANOR);
+        harvestItem = new ItemHolder(
+                seed.getCropId(), count * GameSettings.RATES.get().manor());
     }
 
     public void setSeeded(Seed seed, Player seeder) {

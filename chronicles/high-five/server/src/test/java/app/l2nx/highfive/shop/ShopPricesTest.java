@@ -8,7 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.mechanics.buylist.Product;
@@ -18,18 +20,18 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class ShopPricesTest {
-    private final float ticketRate = RatesConfig.RATE_SIEGE_GUARDS_PRICE;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
     @BeforeEach
     void doubleTheTickets() {
-        RatesConfig.RATE_SIEGE_GUARDS_PRICE = 2;
+        rateSettings.to("siege-guard-price=2");
     }
 
     @AfterEach
     void restore() {
-        RatesConfig.RATE_SIEGE_GUARDS_PRICE = ticketRate;
+        rateSettings.close();
     }
 
     @ParameterizedTest(name = "{0} for {1}, tax {2} %")

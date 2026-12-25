@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GameSettings.PLAYERS_PER_ADDRESS")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PVP")
 class AntiFeedManagerTest {
     private static final String IP = "10.0.0.1";
 

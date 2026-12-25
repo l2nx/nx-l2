@@ -9,14 +9,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.CastleManager;
@@ -49,7 +51,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("GeneralConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class CastleManorAggregateWriteTest extends RepositoryTest {
@@ -66,14 +68,12 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private boolean allowManor;
-    private int manorRate;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
 
     @BeforeEach
     void storeManor() {
         allowManor = GeneralConfig.ALLOW_MANOR;
         GeneralConfig.ALLOW_MANOR = true;
-        manorRate = RatesConfig.RATE_DROP_MANOR;
-        RatesConfig.RATE_DROP_MANOR = 1;
         final Castle castle = mock(Castle.class);
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
         final CastleManager castles = mock(CastleManager.class);
@@ -109,7 +109,7 @@ class CastleManorAggregateWriteTest extends RepositoryTest {
     void releaseBridges() {
         bridges.forEach(MockedStatic::close);
         GeneralConfig.ALLOW_MANOR = allowManor;
-        RatesConfig.RATE_DROP_MANOR = manorRate;
+        rateSettings.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {

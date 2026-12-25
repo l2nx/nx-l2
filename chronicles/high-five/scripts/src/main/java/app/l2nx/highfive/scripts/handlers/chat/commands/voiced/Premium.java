@@ -27,7 +27,9 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.Rates;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -47,6 +49,7 @@ public class Premium implements IVoicedCommandHandler {
             final HtmlDialog msg = new HtmlDialog(5);
             final StringBuilder html = new StringBuilder();
             final String entityType = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM ? "Account" : "Player";
+            final RatesSettings.Drop drop = GameSettings.RATES.get().drop();
             if (endDate == 0) {
                 html.append("<html><body><title>");
                 html.append(entityType);
@@ -55,36 +58,32 @@ public class Premium implements IVoicedCommandHandler {
                 html.append("<tr><td><center>");
                 html.append(entityType);
                 html.append(" Status: <font color=\"LEVEL\">Normal<br></font></td></tr>");
-                html.append(
-                        "<tr><td>Rate XP: <font color=\"LEVEL\"> x" + RatesConfig.RATE_XP + "<br1></font></td></tr>");
-                html.append(
-                        "<tr><td>Rate SP: <font color=\"LEVEL\"> x" + RatesConfig.RATE_SP + "<br1></font></td></tr>");
+                html.append("<tr><td>Rate XP: <font color=\"LEVEL\"> x" + Rates.xp() + "<br1></font></td></tr>");
+                html.append("<tr><td>Rate SP: <font color=\"LEVEL\"> x" + Rates.sp() + "<br1></font></td></tr>");
                 html.append("<tr><td>Drop Chance: <font color=\"LEVEL\"> x"
-                        + RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER + "<br1></font></td></tr><br>");
+                        + drop.chance().monster() + "<br1></font></td></tr><br>");
                 html.append("<tr><td>Drop Amount: <font color=\"LEVEL\"> x"
-                        + RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER + "<br1></font></td></tr><br>");
-                html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\"> x"
-                        + RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER + "<br1></font></td></tr><br>");
+                        + drop.amount().monster() + "<br1></font></td></tr><br>");
+                html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\"> x" + Rates.spoilChance()
+                        + "<br1></font></td></tr><br>");
                 html.append("<tr><td>Spoil Amount: <font color=\"LEVEL\"> x"
-                        + RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER + "<br><br></font></td></tr><br>");
+                        + drop.amount().spoil() + "<br><br></font></td></tr><br>");
                 html.append("<tr><td><center>Premium Info & Rules<br></td></tr>");
                 html.append("<tr><td>Rate XP: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_XP * PremiumSystemConfig.PREMIUM_RATE_XP) + "<br1></font></td></tr>");
+                        + (Rates.xp() * PremiumSystemConfig.PREMIUM_RATE_XP) + "<br1></font></td></tr>");
                 html.append("<tr><td>Rate SP: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_SP * PremiumSystemConfig.PREMIUM_RATE_SP) + "<br1></font></td></tr>");
+                        + (Rates.sp() * PremiumSystemConfig.PREMIUM_RATE_SP) + "<br1></font></td></tr>");
                 html.append("<tr><td>Drop Chance: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
+                        + (drop.chance().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Drop Amount: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
+                        + (drop.amount().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER
-                                * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
+                        + (Rates.spoilChance() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
                         + "<br1></font></td></tr>");
                 html.append("<tr><td>Spoil Amount: <font color=\"LEVEL\"> x"
-                        + (RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER
-                                * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
+                        + (drop.amount().spoil() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
                         + "<br1></font></td></tr>");
                 html.append(
                         "<tr><td> <font color=\"70FFCA\">1. Premium benefits CAN NOT BE TRANSFERED.<br1></font></td></tr>");
@@ -103,22 +102,20 @@ public class Premium implements IVoicedCommandHandler {
                 html.append(entityType);
                 html.append(" Status: <font color=\"LEVEL\">Premium<br></font></td></tr>");
                 html.append("<tr><td>Rate XP: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_XP * PremiumSystemConfig.PREMIUM_RATE_XP) + " <br1></font></td></tr>");
+                        + (Rates.xp() * PremiumSystemConfig.PREMIUM_RATE_XP) + " <br1></font></td></tr>");
                 html.append("<tr><td>Rate SP: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_SP * PremiumSystemConfig.PREMIUM_RATE_SP) + "  <br1></font></td></tr>");
+                        + (Rates.sp() * PremiumSystemConfig.PREMIUM_RATE_SP) + "  <br1></font></td></tr>");
                 html.append("<tr><td>Drop Chance: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
+                        + (drop.chance().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE)
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Drop Amount: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
+                        + (drop.amount().monster() * PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT)
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Spoil Chance: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER
-                                * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
+                        + (Rates.spoilChance() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE)
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Spoil Amount: <font color=\"LEVEL\">x"
-                        + (RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER
-                                * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
+                        + (drop.amount().spoil() * PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT)
                         + " <br1></font></td></tr>");
                 html.append("<tr><td>Expires: <font color=\"00A5FF\">"
                         + DATE_FORMAT.format(Instant.ofEpochMilli(endDate)

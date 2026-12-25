@@ -90,6 +90,10 @@ class GameSettingsTest {
                     "l2nx.raid-boss.beleth.min-players=-1",
                     "l2nx.raid-boss.core.respawn=-1h",
                     "l2nx.raid-boss.orfen.respawn-spread=-1h",
+                    "l2nx.rates.xp=-1",
+                    "l2nx.rates.karma-lost=0",
+                    "l2nx.rates.drop.adena-gap.from=15",
+                    "l2nx.rates.murderer-loss.chance=101",
                     "l2nx.underground-coliseum.length=0",
                     "l2nx.underground-coliseum.resurrection-delay=-1s"
                 })
