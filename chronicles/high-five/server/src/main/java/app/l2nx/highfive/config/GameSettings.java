@@ -35,6 +35,7 @@ import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
 import app.l2nx.highfive.skill.SkillLearningSettings;
+import app.l2nx.highfive.skill.SkillTimesSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
 import app.l2nx.highfive.subclass.SubclassSettings;
 import app.l2nx.highfive.teleport.TeleportSettings;
@@ -136,6 +137,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<CombatSettings> COMBAT = Setting.of(CombatSettings.class);
 
+    public static final Setting<SkillTimesSettings> SKILL_TIMES = Setting.of(SkillTimesSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -197,7 +200,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(SiegeSettings.class),
             FORT_SIEGE,
             Setting.of(TerritoryWarSettings.class),
-            TUTORIAL);
+            TUTORIAL,
+            SKILL_TIMES);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

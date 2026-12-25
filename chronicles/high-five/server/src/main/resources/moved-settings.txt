@@ -545,3 +545,5 @@ Player.ini | CalculateMagicSuccessBySkillMagicLevel | l2nx.combat.magic-success-
 Player.ini | AltShieldBlocks | l2nx.combat.shield-takes-from-damage | False
 Player.ini | AltPerfectShieldBlockRate | l2nx.combat.perfect-block | 10
 Player.ini | DistanceBowDamage | l2nx.combat.bow-by-distance | False
+Player.ini | EnableModifySkillDuration | (no switch any more, write the skills of SkillDurationList under l2nx.skill.times.durations as "264: 61m") | False
+Player.ini | EnableModifySkillReuse | (no switch any more, write the skills of SkillReuseList under l2nx.skill.times.cooldowns as "264: 10s") | False

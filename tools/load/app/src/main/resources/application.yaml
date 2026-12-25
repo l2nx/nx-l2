@@ -50,7 +50,7 @@ l2nx:
       fight-percent: 50
       walk-percent: 20
       heal-percent: 10
-      # Buffs, songs and dances, in the seed too; the servers of both need L2NX_LOAD_LONG_BUFFS=true.
+      # Buffs, songs and dances, in the seed too; the servers of both need the profile long-buffs.
       buffed: false
       # Then the gates open, if blows have not broken the outer one before.
       gates-stand: 3m

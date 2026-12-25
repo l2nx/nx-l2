@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.skill;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -60,10 +61,12 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.SkillImmunities;
+import app.l2nx.highfive.skill.SkillTimesSettings;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.CastRules;
 import app.l2nx.highfive.world.combat.Hostility;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -320,13 +323,14 @@ public class Skill {
         abnormalLevel = set.getInt("abnormalLevel", 0);
         abnormalType = set.getEnum("abnormalType", AbnormalType.class, AbnormalType.NONE);
         int abnormalTime = set.getInt("abnormalTime", 0);
-        if (PlayerConfig.ENABLE_MODIFY_SKILL_DURATION
-                && PlayerConfig.SKILL_DURATION_LIST.containsKey(id)
-                && (operateType != SkillOperateType.T)) {
+        final SkillTimesSettings times = GameSettings.SKILL_TIMES.get();
+        final Duration duration = times.durations().get(id);
+        if ((duration != null) && (operateType != SkillOperateType.T)) {
+            final int seconds = (int) duration.toSeconds();
             if ((level < 100) || (level > 140)) {
-                abnormalTime = PlayerConfig.SKILL_DURATION_LIST.get(id);
-            } else if ((level >= 100) && (level < 140)) {
-                abnormalTime += PlayerConfig.SKILL_DURATION_LIST.get(id);
+                abnormalTime = seconds;
+            } else if (level < 140) {
+                abnormalTime += seconds;
             }
         }
 
@@ -342,11 +346,8 @@ public class Skill {
         recoveryHerb = set.getBoolean("isRecoveryHerb", false);
         feed = set.getInt("feed", 0);
         reuseHashCode = SkillData.getSkillHashCode(id, level);
-        if (PlayerConfig.ENABLE_MODIFY_SKILL_REUSE && PlayerConfig.SKILL_REUSE_LIST.containsKey(id)) {
-            reuseDelay = PlayerConfig.SKILL_REUSE_LIST.get(id);
-        } else {
-            reuseDelay = set.getInt("reuseDelay", 0);
-        }
+        final Duration cooldown = times.cooldowns().get(id);
+        reuseDelay = cooldown == null ? set.getInt("reuseDelay", 0) : (int) cooldown.toMillis();
 
         affectRange = set.getInt("affectRange", 0);
 

@@ -114,7 +114,7 @@ public record LoadProperties(
      *     others stand
      * @param healPercent of 100 so many are healers, in the snapshot too
      * @param buffed everybody has the buffs, songs and dances of its kit, and every clan its skills, in the snapshot
-     *     too. The songs outlive a logout, and two minutes, only on servers with {@code L2NX_LOAD_LONG_BUFFS}
+     *     too. The songs outlive a logout, and two minutes, only on servers with the profile {@code long-buffs}
      * @param gatesStand so long after the beginning the gates are opened, unless blows have broken the outer one before
      * @param measuredInsideWithin the measured window waits for the first blow at an enemy, no longer than this after the
      *     warm-up. {@code null}: it begins with the end of the warm-up
