@@ -116,6 +116,19 @@ class ItemSkillsTemplateTest {
         verify(bag, times(taken)).destroyItem(any(), eq(item), eq(1L), any(), any());
     }
 
+    /** Used, it would start its reuse. */
+    @Test
+    void onItemUse_shouldNotCountAsUsed_whenTheSkillThatTakesTheScrollIsRefused() {
+        final Skill skill = skill(SCROLL, 500);
+        holds(skill);
+        when(player.useMagic(skill, false, false)).thenReturn(true);
+        when(player.checkDoCastConditions(skill)).thenReturn(false);
+
+        assertThat(use()).isFalse();
+
+        verify(player, never()).useMagic(any(), anyBoolean(), anyBoolean());
+    }
+
     private boolean use() {
         return WorldLoopExtension.callInPass(() -> new ItemSkillsTemplate().onItemUse(player, item, false));
     }

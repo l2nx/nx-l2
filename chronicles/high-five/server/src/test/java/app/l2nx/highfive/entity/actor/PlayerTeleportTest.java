@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
@@ -12,7 +13,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +62,17 @@ class PlayerTeleportTest {
         teleportTo(-3_500);
 
         verifyTheOnlyTeleportIsTo(-3_500);
+    }
+
+    @Test
+    void cast_shouldBeRefused_whileTheClientLoadsThePlace() {
+        doReturn(true).when(player).isTeleporting();
+        doNothing().when(player).tell(ActionCancelled.INSTANCE);
+
+        assertThat(WorldLoopExtension.callInPass(() -> player.checkDoCastConditions(mock(Skill.class))))
+                .isFalse();
+
+        verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     private void teleportTo(int z) {

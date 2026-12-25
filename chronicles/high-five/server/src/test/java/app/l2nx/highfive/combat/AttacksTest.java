@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -101,6 +102,17 @@ class AttacksTest {
         WorldLoopExtension.passAfter(Duration.ofSeconds(1));
         assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
                 .isFalse();
+    }
+
+    @Test
+    void start_shouldNotBegin_whileTheClientLoadsThePlace() {
+        when(attacker.isTeleporting()).thenReturn(true);
+
+        attack(enemy);
+
+        assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
+                .isFalse();
+        verify(attacker).tell(ActionCancelled.INSTANCE);
     }
 
     /** Each question works the stat out anew. */

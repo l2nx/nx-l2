@@ -123,6 +123,10 @@ public final class Attacks {
         if ((target == null) || attacker.isAttackDisabled() || !target.isTargetable()) {
             return false;
         }
+        // The blow would be lost before the client has loaded the place, and the arrow with it.
+        if (attacker.isTeleporting()) {
+            return standDown(attacker);
+        }
         if (isRefusedByAScript(attacker, target) || isOutOfReach(attacker, target)) {
             return standDown(attacker);
         }

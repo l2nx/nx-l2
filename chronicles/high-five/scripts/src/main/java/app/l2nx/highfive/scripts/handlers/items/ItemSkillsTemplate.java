@@ -124,15 +124,15 @@ public class ItemSkillsTemplate implements IItemHandler {
             return false;
         }
 
-        if (takenHere) {
-            // A skill in the queue would run after the item was kept, one that is refused would waste it.
-            if (!isCastBeside(item, skill) && playable.isCastingNow()) {
-                playable.tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-            if ((skill.getTargetType() == TargetType.NONE) || !playable.checkDoCastConditions(skill)) {
-                return false;
-            }
+        // A skill in the queue would run after the item was kept.
+        if (takenHere && !isCastBeside(item, skill) && playable.isCastingNow()) {
+            playable.tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
+        // One that is refused would waste the item, or its reuse.
+        if ((takenHere && (skill.getTargetType() == TargetType.NONE)) || !playable.checkDoCastConditions(skill)) {
+            return false;
         }
 
         return item.isPotion() || item.isElixir() || item.isScroll() || !playable.isCastingNow();

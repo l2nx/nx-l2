@@ -856,6 +856,12 @@ public class Player extends Playable {
     @Override
     public boolean checkDoCastConditions(Skill skill) {
         WorldPartition.assertOwner();
+        // The cast would break off before the client has loaded the place, and its price would be gone.
+        if (isTeleporting()) {
+            tell(ActionCancelled.INSTANCE);
+            return false;
+        }
+
         if (!super.checkDoCastConditions(skill) || Observers.isObserver(this)) {
             return false;
         }

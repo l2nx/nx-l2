@@ -111,6 +111,18 @@ class CastsTest {
             verify(caster).tellScriptsOfTheSkill(skill, caster);
         }
 
+        @Test
+        void start_shouldTakeAndShowNothing_whenTheCasterMayNot() {
+            when(caster.checkDoCastConditions(any())).thenReturn(false);
+
+            assertThat(start(skill(1, CAST_MILLIS))).isFalse();
+
+            assertThat(isCasting()).isFalse();
+            assertThat(port.events).isEmpty();
+            verify(caster, never()).getStatus();
+            verify(caster, never()).getInventory();
+        }
+
         /** Who is still thinking would miss the end of a skill that works at once. */
         @Test
         void start_shouldTellTheMindOnlyAfterItself_whenTheSkillWorksAtOnce() {
