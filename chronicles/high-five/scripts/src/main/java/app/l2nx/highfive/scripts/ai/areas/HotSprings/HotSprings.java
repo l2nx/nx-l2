@@ -22,94 +22,63 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.HotSprings;
 
-import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import java.util.List;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import java.util.Map;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
-/**
- * Hot Springs AI.
- * @author Mobius
- */
-public class HotSprings extends Script {
-    // NPCs
-    private static final int BANDERSNATCHLING = 21314;
-    private static final int FLAVA = 21316;
-    private static final int ATROXSPAWN = 21317;
-    private static final int NEPENTHES = 21319;
-    private static final int ATROX = 21321;
-    private static final int BANDERSNATCH = 21322;
-
-    // Skills
+/** The animals of the hot springs infect whoever strikes them, worse each time. */
+@RequiredArgsConstructor
+public final class HotSprings implements Script {
     private static final int RHEUMATISM = 4551;
     private static final int CHOLERA = 4552;
     private static final int FLU = 4553;
     private static final int MALARIA = 4554;
+    private static final int WORST = 10;
+    private static final int CHANCE = 10;
 
-    // Misc
-    private static final int DISEASE_CHANCE = 10;
+    /** Beside malaria, which all of them have. */
+    private static final Map<Integer, Integer> OWN_DISEASES = Map.of(
+            21314, RHEUMATISM,
+            21316, CHOLERA,
+            21317, FLU,
+            21319, CHOLERA,
+            21321, RHEUMATISM,
+            21322, FLU);
 
-    private HotSprings() {
-        addAttackId(BANDERSNATCHLING, FLAVA, ATROXSPAWN, NEPENTHES, ATROX, BANDERSNATCH);
-        addSkillSeeId(BANDERSNATCHLING, FLAVA, ATROXSPAWN, NEPENTHES, ATROX, BANDERSNATCH);
-    }
+    private final Casting casting;
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        spreadDisease(npc, attacker);
+    public void register(ScriptRegistration on) {
+        on.npc(OWN_DISEASES.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .attack(attack -> infect(attack.npc(), attack.player()))
+                .skillSeen(seen -> {
+                    if (seen.targets().contains(seen.npc())) {
+                        infect(seen.npc(), seen.caster());
+                    }
+                });
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (targets.contains(npc)) {
-            spreadDisease(npc, caster);
+    private void infect(Npc animal, Player player) {
+        final RandomGenerator random = ClockBridge.random();
+        if (random.nextInt(100) < CHANCE) {
+            infect(animal, player, MALARIA);
+        }
+        if (random.nextInt(100) < CHANCE) {
+            infect(animal, player, OWN_DISEASES.get(animal.getId()));
         }
     }
 
-    private void spreadDisease(Npc npc, Creature creature) {
-        if (getRandom(100) < DISEASE_CHANCE) {
-            tryToInfect(npc, creature, MALARIA);
+    private void infect(Npc animal, Player player, int diseaseId) {
+        final SkillHolder disease = new SkillHolder(diseaseId, Math.min(casting.levelOn(player, diseaseId) + 1, WORST));
+        if (!animal.isCastingNow() && casting.canCast(animal, disease)) {
+            casting.cast(animal, player, disease);
         }
-
-        if (getRandom(100) < DISEASE_CHANCE) {
-            switch (npc.getId()) {
-                case BANDERSNATCHLING:
-                case ATROX: {
-                    tryToInfect(npc, creature, RHEUMATISM);
-                    break;
-                }
-                case FLAVA:
-                case NEPENTHES: {
-                    tryToInfect(npc, creature, CHOLERA);
-                    break;
-                }
-                case ATROXSPAWN:
-                case BANDERSNATCH: {
-                    tryToInfect(npc, creature, FLU);
-                    break;
-                }
-            }
-        }
-    }
-
-    private void tryToInfect(Npc npc, Creature creature, int diseaseId) {
-        final BuffInfo info = creature.getEffectList().getBuffInfoBySkillId(diseaseId);
-        final int skillLevel = (info == null)
-                ? 1
-                : (info.getSkill().getLevel() < 10) ? info.getSkill().getLevel() + 1 : 10;
-        final Skill skill = SkillData.getInstance().getSkill(diseaseId, skillLevel);
-        if ((skill != null) && !npc.isCastingNow() && npc.checkDoCastConditions(skill)) {
-            npc.setTarget(creature);
-            npc.doCast(skill);
-        }
-    }
-
-    public static void main(String[] args) {
-        new HotSprings();
     }
 }
