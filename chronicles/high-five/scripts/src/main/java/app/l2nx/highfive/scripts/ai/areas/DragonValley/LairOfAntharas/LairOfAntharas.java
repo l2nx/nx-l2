@@ -19,113 +19,108 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.DragonValley.LairOfAntharas;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Lair of Antharas AI.
+ * The guards of the lair of Antharas keep to their posts, and in place of a dragon knight a stronger one may rise.
+ *
  * @author St3eT, UnAfraid
  */
-public class LairOfAntharas extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class LairOfAntharas implements Script {
     private static final int KNORIKS = 22857;
-    private static final int DRAGON_KNIGHT = 22844;
-    private static final int DRAGON_KNIGHT2 = 22845;
-    private static final int ELITE_DRAGON_KNIGHT = 22846;
+    private static final int KNIGHT = 22844;
+    private static final int STRONGER_KNIGHT = 22845;
+    private static final int ELITE_KNIGHT = 22846;
+    private static final int[] GUARDS = {22852, 22853};
+    private static final int CHANCE_TO_RISE = 69;
+    private static final int CHANCE_TO_CALL = 60;
+    private static final int CHANCE_OF_THE_LAST_CALL = 50;
+    private static final Duration BETWEEN_LOOKS = Duration.ofSeconds(10);
+    private static final int LEASH = 10;
 
-    private static final int DRAGON_GUARD = 22852;
-    private static final int DRAGON_MAGE = 22853;
+    private final Death death;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
-    // Misc
-    private static final int KNIGHT_CHANCE = 30;
-    private static final int KNORIKS_CHANCE = 60;
-    private static final int KNORIKS_CHANCE2 = 50;
+    private final ScriptState<Voice> voices = ScriptState.of(Voice.class, Voice::new);
 
-    private LairOfAntharas() {
-        addKillId(DRAGON_KNIGHT, DRAGON_KNIGHT2, DRAGON_GUARD, DRAGON_MAGE);
-        addSpawnId(DRAGON_KNIGHT, DRAGON_KNIGHT2, DRAGON_GUARD, DRAGON_MAGE);
-        addMoveFinishedId(DRAGON_GUARD, DRAGON_MAGE);
-        addAggroRangeEnterId(KNORIKS);
+    private static final class Voice {
+        private boolean isSilent;
     }
 
     @Override
-    public void onTimerEvent(String event, StatSet params, Npc npc, Player player) {
-        if ((npc != null) && !npc.isDead() && npc.isSpawned()) {
-            if (!npc.isInCombat()) {
-                if (npc.calculateDistance2D(npc.getSpawn().getLocation()) > 10) {
-                    npc.asAttackable().returnHome();
-                } else if (npc.getHeading() != npc.getSpawn().getHeading()) {
-                    npc.setHeading(npc.getSpawn().getHeading());
-                    Replication.emit(npc, PositionCorrected.of(npc));
-                }
-            }
-
-            getTimers().addTimer("CHECK_HOME_" + npc.getObjectId(), null, 10000, npc, null);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(KNORIKS).aggroRange(this::warn);
+        on.npc(KNIGHT)
+                .spawn(this::answerAtOnce)
+                .kill(kill -> rise(
+                        kill, STRONGER_KNIGHT, NpcStringId.THOSE_WHO_SET_FOOT_IN_THIS_PLACE_SHALL_NOT_LEAVE_ALIVE));
+        on.npc(STRONGER_KNIGHT)
+                .spawn(this::answerAtOnce)
+                .kill(kill -> rise(kill, ELITE_KNIGHT, NpcStringId.IF_YOU_WISH_TO_SEE_HELL_I_WILL_GRANT_YOU_YOUR_WISH));
+        on.npc(GUARDS).spawn(this::keepThePost);
     }
 
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (npc.isScriptValue(0) && (getRandom(100) < KNORIKS_CHANCE)) {
-            if (getRandom(100) < KNORIKS_CHANCE2) {
-                npc.setScriptValue(1);
-            }
-
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId
-                            .WHO_S_THERE_IF_YOU_DISTURB_THE_TEMPER_OF_THE_GREAT_LAND_DRAGON_ANTHARAS_I_WILL_NEVER_FORGIVE_YOU);
-        }
+    /** The next knight stands up while the former falls. */
+    private void answerAtOnce(Npc knight) {
+        death.tellOfTheKillAfter(knight, Duration.ZERO);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case DRAGON_KNIGHT: {
-                if (getRandom(100) > KNIGHT_CHANCE) {
-                    final Npc newKnight = addSpawn(DRAGON_KNIGHT2, npc, false, 0, true);
-                    npc.deleteMe();
-                    newKnight.say(
-                            ChatType.NPC_SHOUT, NpcStringId.THOSE_WHO_SET_FOOT_IN_THIS_PLACE_SHALL_NOT_LEAVE_ALIVE);
-                    addAttackDesire(newKnight, killer);
-                }
-                break;
-            }
-            case DRAGON_KNIGHT2: {
-                if (getRandom(100) > KNIGHT_CHANCE) {
-                    final Npc eliteKnight = addSpawn(ELITE_DRAGON_KNIGHT, npc, false, 0, true);
-                    npc.deleteMe();
-                    eliteKnight.say(ChatType.NPC_SHOUT, NpcStringId.IF_YOU_WISH_TO_SEE_HELL_I_WILL_GRANT_YOU_YOUR_WISH);
-                    addAttackDesire(eliteKnight, killer);
-                }
-                break;
-            }
-            case DRAGON_GUARD:
-            case DRAGON_MAGE: {
-                cancelQuestTimer("CHECK_HOME", npc, null);
-                break;
-            }
+    private void rise(Kill kill, int knightId, NpcStringId line) {
+        if (ClockBridge.random().nextInt(100) >= CHANCE_TO_RISE) {
+            return;
         }
+        final Npc knight = spawns.spawn(knightId, kill.npc().getLocation(), 0, false, true);
+        spawns.despawn(kill.npc());
+        speech.shout(knight, line);
+        ai.attack(knight, kill.player());
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        final Attackable mob = npc.asAttackable();
-        mob.setOnKillDelay(0);
-        if ((npc.getId() == DRAGON_GUARD) || (npc.getId() == DRAGON_MAGE)) {
-            mob.setRandomWalking(false);
-            getTimers().addTimer("CHECK_HOME_" + npc.getObjectId(), null, 10000, npc, null);
-        }
+    private void keepThePost(Npc guard) {
+        death.tellOfTheKillAfter(guard, Duration.ZERO);
+        ai.letWander(guard, false);
+        timers.with(guard).every(BETWEEN_LOOKS, () -> {
+            if (guard.isDead() || guard.isInCombat()) {
+                return;
+            }
+            if (guard.calculateDistance2D(guard.getSpawn().getLocation()) > LEASH) {
+                movements.goHome(guard);
+            } else if (guard.getHeading() != guard.getSpawn().getHeading()) {
+                movements.turn(guard, guard.getSpawn().getHeading());
+            }
+        });
     }
 
-    public static void main(String[] args) {
-        new LairOfAntharas();
+    private void warn(Approach approach) {
+        final Voice voice = voices.of(approach.npc());
+        final RandomGenerator random = ClockBridge.random();
+        if (voice.isSilent || (random.nextInt(100) >= CHANCE_TO_CALL)) {
+            return;
+        }
+        voice.isSilent = random.nextInt(100) < CHANCE_OF_THE_LAST_CALL;
+        speech.shout(
+                approach.npc(),
+                NpcStringId
+                        .WHO_S_THERE_IF_YOU_DISTURB_THE_TEMPER_OF_THE_GREAT_LAND_DRAGON_ANTHARAS_I_WILL_NEVER_FORGIVE_YOU);
     }
 }
