@@ -18,5 +18,6 @@
 ## 4. Proof
 
 - [x] 4.0 2,000 entries at once with a healthy database, nobody is disconnected
-- [ ] 4.1 `SilentDatabaseTest` green; who left and comes back, and a database that is gone instead of silent
-- [ ] 4.2 Specs 003 persistence §4.4 and §4.5, 006 §1, `operations.md`; the line for the players
+- [x] 4.1 `SilentDatabaseTest` green
+- [ ] 4.1.1 A database that is gone instead of silent, and one that crashes under play: the rounds of [#335](https://github.com/l2nx/nx-l2/issues/335)
+- [x] 4.2 Specs 003 persistence §4.4 and §4.5, 006 §1, `operations.md`; the line for the players

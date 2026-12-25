@@ -28,7 +28,9 @@
 
 ## Not cured
 
-- A silent database is noticed only when the first read gives up, after 60 s (`socketTimeout`). Until then the limit of 10 s is what an entry meets.
+- A silent database is not noticed at once. The pool tries a connection that has rested before it hands it out, and gives up after 5 s: in the test the server knew within 9 s [M]. If every
+  connection were in the middle of a statement, only the first read that gives up would tell, after 60 s (`socketTimeout`). Until then the limit of 10 s is what an entry meets.
+- After the return a change is stored within a question (5 s) and a save window (30 s): 8.8 s in the test with windows of 5 s [M], 1.3 s before this change.
 - An insert of a character whose commit went through but whose answer was lost is told as a failure; the character then stands in the list without its first items ([#843](https://github.com/l2nx/nx-l2/issues/843)).
 - The second password and the deletion of a character keep the way they have: each ends with a failure of its own, after 5 s without a connection and 60 s without an answer.
 
