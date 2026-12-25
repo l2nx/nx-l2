@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -116,6 +119,23 @@ class FortUpdaterTest {
 
             verify(fort).raiseSupplyLeveL();
             verify(fort, never()).setFortState(anyInt(), anyInt());
+        }
+    }
+
+    @Nested
+    class MaxOwnTime {
+        private static final int EIGHT_DAYS = 8 * 86_400;
+
+        /** The timer was set while there was an end; a reload took the end away. */
+        @ParameterizedTest(name = "held for {0}")
+        @CsvSource({"7d, 1", "9d, 0", "0s, 0"})
+        void run_shouldFreeOnlyAFortressHeldTooLong(String heldFor, int freed) {
+            settings.to("held-for=" + heldFor);
+            when(fort.getOwnedTime()).thenReturn(EIGHT_DAYS);
+
+            WorldLoopExtension.runInPass(() -> new FortUpdater(fort, clan, FortUpdaterType.MAX_OWN_TIME).run());
+
+            verify(fort, times(freed)).removeOwner();
         }
     }
 }
