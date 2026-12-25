@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param logLoadTimes how long each part of the start has taken
  * @param withoutQuests no script is loaded, the sieges of clan halls among them
  * @param withoutSpawns no NPC appears
+ * @param logQuests each quest as it is loaded
+ * @param logScripts each script as it is loaded
  */
 @ConfigurationProperties("l2nx.development")
 public record DevelopmentSettings(

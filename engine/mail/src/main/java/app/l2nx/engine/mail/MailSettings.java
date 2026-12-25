@@ -15,7 +15,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * The postbox rules; the defaults are the retail values.
  *
+ * @param enabled whether there is a postbox
+ * @param maxAttachments items one letter may carry
+ * @param mailboxLimit letters in the inbox and in the sent box, each
+ * @param expiry how long a letter stays
+ * @param codExpiry the same for a letter whose receiver has to pay
  * @param sendInterval minimum time between two sends of a character; zero sends without a pause
+ * @param expiryPoll how often expired letters are looked for
  */
 @Builder(toBuilder = true)
 @ConfigurationProperties("l2nx.mail")
@@ -67,7 +73,12 @@ public record MailSettings(
     }
 
     /**
+     * Items that travel with a letter.
+     *
+     * @param enabled whether any may
      * @param peaceZoneOnly attachment actions (send, receive, return, cancel) only in a peace zone
+     * @param denyInCombat whether somebody in a fight cannot send or take them
+     * @param denyWhenDead whether somebody dead cannot send or take them
      */
     @Builder(toBuilder = true)
     public record Attachments(
@@ -76,6 +87,12 @@ public record MailSettings(
             @DefaultValue("false") boolean denyInCombat,
             @DefaultValue("false") boolean denyWhenDead) {}
 
+    /**
+     * What the sender pays, in adena.
+     *
+     * @param base for the letter
+     * @param perAttachment for each item
+     */
     @Builder(toBuilder = true)
     public record Fee(
             @DefaultValue("100") long base,

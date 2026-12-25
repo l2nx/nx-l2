@@ -11,6 +11,12 @@ import lombok.Builder;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+/**
+ * How often the position of who walks is worked out.
+ *
+ * @param playerCadence of a player
+ * @param npcCadence of any other creature
+ */
 @Builder(toBuilder = true)
 @ConfigurationProperties("l2nx.movement")
 public record MovementSystemProperties(
