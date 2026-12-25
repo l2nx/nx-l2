@@ -89,12 +89,6 @@ public final class ReflectionScope<R> {
         return InstanceManager.getInstance().getWorld(inside.getInstanceId());
     }
 
-    /** What the script of the dungeon has written down of this run. */
-    // TODO: only for a dungeon whose script is old and keeps no state of its own; delete with the last of them (#384).
-    public int parameter(WorldObject inside, String name, int otherwise) {
-        return worldOf(inside).getParameters().getInt(name, otherwise);
-    }
-
     public void openDoor(WorldObject inside, int doorId) {
         final Door door = doorOf(inside, doorId);
         if (!door.isOpen()) {
