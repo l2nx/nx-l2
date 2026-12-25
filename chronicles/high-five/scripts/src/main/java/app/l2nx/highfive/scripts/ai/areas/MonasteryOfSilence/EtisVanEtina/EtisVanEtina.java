@@ -22,93 +22,63 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.MonasteryOfSilence.EtisVanEtina;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptEvent;
+import app.l2nx.highfive.script.ScriptEvents;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Etis van Etina (Head of the Embryo) AI.
+ * Below half of his life Etis van Etina has two phantoms of himself around him, as long as he lives.
+ *
  * @author Altur
  */
-public class EtisVanEtina extends Script {
-    // NPCs
-    private static final int ETIS_VAN_ETINA = 18949;
-    private static final int PHANTOM_REAL = 18950;
-    private static final int PHANTOM_FAKE = 18951;
-    // Misc
-    private static final String THINK_TIMER = "THINK";
-    private static final String EVT_PHANTOM_REAL_DEAD = "ETIS_PHANTOM_REAL_DEAD";
-    private static final String EVT_BOSS_DEAD = "ETIS_BOSS_DEAD";
-    private static final int PHASE_NORMAL = 0;
-    private static final int PHASE_TRANSFORM = 1;
-    private static final int THINK_INTERVAL = 5000;
-    private static final int PHANTOM_BROADCAST_RADIUS = 5000;
+@RequiredArgsConstructor
+public final class EtisVanEtina implements Script {
+    static final int ETIS = 18949;
+    static final int EARSHOT = 5_000;
+    private static final int REAL_PHANTOM = 18950;
+    private static final int FALSE_PHANTOM = 18951;
+    private static final Duration BETWEEN_THOUGHTS = Duration.ofSeconds(5);
+    private static final double CHANGES_BELOW = 0.5;
 
-    private EtisVanEtina() {
-        addSpawnId(ETIS_VAN_ETINA);
-        addKillId(ETIS_VAN_ETINA);
-        addEventReceivedId(ETIS_VAN_ETINA);
+    private final ScriptEvents events;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+
+    /** Etis is dead. */
+    record EtisFell() implements ScriptEvent {}
+
+    private static final class Fight {
+        private boolean isBelowHalf;
+        private boolean hasPhantoms;
     }
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.getVariables().set("phase", PHASE_NORMAL);
-        npc.getVariables().set("phantomsAlive", false);
-        startQuestTimer(THINK_TIMER, THINK_INTERVAL, npc, null);
+    public void register(ScriptRegistration on) {
+        on.npc(ETIS)
+                .spawn(etis -> timers.with(etis).every(BETWEEN_THOUGHTS, () -> think(etis)))
+                .hears(EtisVanEtinaPhantom.PhantomFell.class, heard -> fights.of(heard.npc()).hasPhantoms = false)
+                .kill(kill -> events.send(kill.npc(), EARSHOT, new EtisFell()));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals(THINK_TIMER) && (npc != null) && !npc.isDead()) {
-            final int phase = npc.getVariables().getInt("phase", PHASE_NORMAL);
-            if ((phase == PHASE_NORMAL) && (npc.getCurrentHp() < (npc.getMaxRecoverableHp() * 0.5))) {
-                npc.getVariables().set("phase", PHASE_TRANSFORM);
-            }
-
-            if ((npc.getVariables().getInt("phase", PHASE_NORMAL) == PHASE_TRANSFORM)
-                    && !npc.getVariables().getBoolean("phantomsAlive", false)) {
-                final Npc dr = addSpawn(PHANTOM_REAL, npc.getLocation(), true, 0, false, npc.getInstanceId());
-                final Npc df = addSpawn(PHANTOM_FAKE, npc.getLocation(), true, 0, false, npc.getInstanceId());
-                final WorldObject target = npc.getTarget();
-                if ((target != null) && target.isPlayer()) {
-                    final int targetId = target.getObjectId();
-                    if (dr != null) {
-                        dr.getVariables().set("etisTargetId", targetId);
-                    }
-
-                    if (df != null) {
-                        df.getVariables().set("etisTargetId", targetId);
-                    }
-                }
-                npc.getVariables().set("phantomsAlive", true);
-            }
-
-            startQuestTimer(THINK_TIMER, THINK_INTERVAL, npc, null);
+    private void think(Npc etis) {
+        if (etis.isDead()) {
+            return;
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        if (eventName.equals(EVT_PHANTOM_REAL_DEAD)
-                && (receiver != null)
-                && (receiver.getId() == ETIS_VAN_ETINA)
-                && !receiver.isDead()) {
-            receiver.getVariables().set("phantomsAlive", false);
+        final Fight fight = fights.of(etis);
+        fight.isBelowHalf |= etis.getCurrentHp() < (etis.getMaxRecoverableHp() * CHANGES_BELOW);
+        if (fight.isBelowHalf && !fight.hasPhantoms) {
+            fight.hasPhantoms = true;
+            spawns.spawnNear(REAL_PHANTOM, etis.getLocation());
+            spawns.spawnNear(FALSE_PHANTOM, etis.getLocation());
         }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        cancelQuestTimer(THINK_TIMER, npc, null);
-        npc.broadcastEvent(EVT_BOSS_DEAD, PHANTOM_BROADCAST_RADIUS, null);
-    }
-
-    public static void main(String[] args) {
-        new EtisVanEtina();
     }
 }
