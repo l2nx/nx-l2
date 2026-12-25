@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.Damage;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -140,8 +140,9 @@ public class AdminKill implements IAdminCommandHandler {
             }
 
             target.reduceCurrentHp(target.getMaxHp() + target.getMaxCp() + 1, activeChar, null);
-        } else if (ChampionMonstersConfig.CHAMPION_ENABLE && target.isChampion()) {
-            target.reduceCurrentHp((target.getMaxHp() * ChampionMonstersConfig.CHAMPION_HP) + 1, activeChar, null);
+        } else if (GameSettings.CHAMPION.get().enabled() && target.isChampion()) {
+            target.reduceCurrentHp(
+                    (target.getMaxHp() * GameSettings.CHAMPION.get().strength().hp()) + 1, activeChar, null);
         } else {
             boolean targetIsInvul = false;
             if (target.isInvul()) {

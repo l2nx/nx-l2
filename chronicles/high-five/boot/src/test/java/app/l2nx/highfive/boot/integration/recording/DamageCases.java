@@ -4,10 +4,11 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.Vitals;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -74,11 +75,8 @@ public final class DamageCases {
     /** @param results a line for each case is added */
     public static void play(RecordedFight fight, long seed, int count, List<String> results) {
         final DamageCases cases = new DamageCases(fight, seed);
-        final boolean champions = ChampionMonstersConfig.CHAMPION_ENABLE;
-        final int toughness = ChampionMonstersConfig.CHAMPION_HP;
-        try {
-            ChampionMonstersConfig.CHAMPION_ENABLE = true;
-            ChampionMonstersConfig.CHAMPION_HP = TOUGHNESS_OF_A_CHAMPION;
+        try (ChangedSetting<?> _ =
+                ChangedSetting.of(GameSettings.CHAMPION, "enabled=true", "strength.hp=" + TOUGHNESS_OF_A_CHAMPION)) {
             cases.gather();
             fight.play(Duration.ofSeconds(1));
             fight.record();
@@ -87,9 +85,6 @@ public final class DamageCases {
             }
             // The duels are set by hand, without the one that would say it.
             fight.act(() -> RelationUpdates.changedAmong(List.of(fight.creature("hero"), fight.creature("stranger"))));
-        } finally {
-            ChampionMonstersConfig.CHAMPION_ENABLE = champions;
-            ChampionMonstersConfig.CHAMPION_HP = toughness;
         }
     }
 

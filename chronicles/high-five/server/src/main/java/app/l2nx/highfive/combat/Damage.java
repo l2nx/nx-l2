@@ -26,7 +26,6 @@ package app.l2nx.highfive.combat;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -216,10 +215,8 @@ public final class Damage {
     }
 
     private static int toughnessOf(Attackable attackable) {
-        return ChampionMonstersConfig.CHAMPION_ENABLE
-                        && attackable.isChampion()
-                        && (ChampionMonstersConfig.CHAMPION_HP != 0)
-                ? ChampionMonstersConfig.CHAMPION_HP
+        return GameSettings.CHAMPION.get().enabled() && attackable.isChampion()
+                ? GameSettings.CHAMPION.get().strength().hp()
                 : 1;
     }
 

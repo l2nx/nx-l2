@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.view;
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.SummonAnimation;
@@ -69,7 +68,9 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
         if (npc instanceof Monster monster && (settings.levelShown() || settings.aggressionShown())) {
             return withLevel(monster, title);
         }
-        return ChampionMonstersConfig.CHAMPION_ENABLE && npc.isChampion() ? ChampionMonstersConfig.CHAMP_TITLE : title;
+        return GameSettings.CHAMPION.get().enabled() && npc.isChampion()
+                ? GameSettings.CHAMPION.get().title()
+                : title;
     }
 
     private String ownTitle() {
@@ -85,7 +86,7 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
     private static String withLevel(Monster monster, String title) {
         final StringJoiner parts = new StringJoiner(" ");
         if (monster.isChampion()) {
-            parts.add(ChampionMonstersConfig.CHAMP_TITLE);
+            parts.add(GameSettings.CHAMPION.get().title());
         }
         final NpcSettings settings = GameSettings.NPC.get();
         if (settings.levelShown()) {
