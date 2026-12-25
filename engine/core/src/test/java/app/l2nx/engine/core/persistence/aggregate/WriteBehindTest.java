@@ -8,9 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.RETURNS_MOCKS;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,6 +25,7 @@ import io.micrometer.core.instrument.MockClock;
 import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -42,6 +45,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -78,6 +82,8 @@ class WriteBehindTest {
     private final List<List<UUID>> transactions = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private boolean failing;
+    private boolean away;
+    private int tried;
 
     private record TestAggregate(UUID id, List<AggregatePart<?, ?>> parts) implements Aggregate {
         @Override
@@ -100,6 +106,10 @@ class WriteBehindTest {
 
         @Override
         public List<Integer> update(List<Integer> rows) {
+            tried++;
+            if (away) {
+                throw new DataAccessResourceFailureException("no connection", new SQLException("closed", "08006"));
+            }
             if (failing) {
                 throw new IllegalStateException("database down");
             }
@@ -146,6 +156,187 @@ class WriteBehindTest {
             transactions.add(List.copyOf(written.subList(before, written.size())));
         }
         runPass();
+    }
+
+    @Nested
+    class DatabaseAway {
+        private static final String QUESTION = "SELECT 1";
+
+        @BeforeEach
+        void loseTheDatabase() {
+            away = true;
+            doThrow(new DataAccessResourceFailureException("no connection"))
+                    .when(jdbc)
+                    .execute(QUESTION);
+        }
+
+        private void bringItBack() {
+            away = false;
+            doNothing().when(jdbc).execute(QUESTION);
+        }
+
+        @Test
+        void window_shouldTryNoSave_whileTheDatabaseIsAway() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+            assertThat(tried).isOne();
+            assertThat(writer.isDatabaseAway()).isTrue();
+            assertThat(writer.isDatabaseKnownToBeAway())
+                    .as("before the question")
+                    .isFalse();
+            runWrites();
+            assertThat(writer.isDatabaseKnownToBeAway())
+                    .as("it was not answered")
+                    .isTrue();
+
+            for (int second = 3; second <= 60; second++) {
+                tickAt(second * 1_000);
+            }
+
+            assertThat(tried).as("saves tried").isOne();
+            // At once, and then after each pause.
+            verify(jdbc, times(12)).execute(QUESTION);
+            assertThat(writeBehind.unsavedAge()).isEqualTo(Duration.ofSeconds(58));
+        }
+
+        @Test
+        void window_shouldSaveEverybodyAtTheOwnTime_whenTheDatabaseIsBack() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+            tickAt(7_000);
+
+            bringItBack();
+            tickAt(12_000);
+            assertThat(writer.isDatabaseAway()).isFalse();
+            assertThat(writer.isDatabaseKnownToBeAway()).isFalse();
+            assertThat(written).isEmpty();
+
+            tickAt(32_000);
+            assertThat(written).containsExactly(FIRST);
+            tickAt(37_000);
+            assertThat(written).containsExactly(FIRST, SECOND);
+            assertThat(writeBehind.unsavedAge()).isZero();
+        }
+
+        @Test
+        void save_shouldFailWithoutATry_whileTheDatabaseIsAway() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+
+            writeBehind.save(SECOND, CommitMode.SYNCHRONOUS, outcomes::add);
+            runWrites();
+
+            assertThat(outcomes)
+                    .singleElement()
+                    .isInstanceOfSatisfying(
+                            SaveOutcome.Failed.class,
+                            failed -> assertThat(failed.tried()).isFalse());
+            assertThat(tried).isOne();
+            assertThat(inFlight.isInFlight(SECOND)).isFalse();
+        }
+
+        @Test
+        void unsaved_shouldTellWhoseSaveWasTriedLast_whenTheServerStops() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            final Map<UUID, Throwable> failures = new HashMap<>();
+            writeBehind.unsaved().forEach(unsaved -> failures.put(unsaved.id(), unsaved.failure()));
+            assertThat(failures.get(FIRST))
+                    .as("may have committed")
+                    .isInstanceOf(DataAccessResourceFailureException.class);
+            assertThat(failures.get(SECOND))
+                    .as("never tried")
+                    .isInstanceOf(AggregateWriter.DatabaseAwayException.class);
+        }
+
+        @Test
+        void unsaved_shouldTellThatALinkedSaveWasTried_ofEachOfItsMembers() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            runWrites();
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            assertThat(writeBehind.unsaved())
+                    .hasSize(2)
+                    .allSatisfy(unsaved ->
+                            assertThat(unsaved.failure()).isInstanceOf(DataAccessResourceFailureException.class));
+        }
+
+        @Test
+        void unsaved_shouldTellThatAReconcilingSaveWasTried() {
+            registerChanged(FIRST);
+            writeBehind.reconcileNext(FIRST);
+            tickAt(2_000);
+            assertThat(tried).isOne();
+
+            writeBehind.saveAll(() -> {});
+            runWrites();
+
+            assertThat(writeBehind.unsaved())
+                    .singleElement()
+                    .satisfies(unsaved ->
+                            assertThat(unsaved.failure()).isInstanceOf(DataAccessResourceFailureException.class));
+        }
+
+        @Test
+        void link_shouldWriteTheGroup_onceTheDatabaseIsBack() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            tickAt(6_000);
+            assertThat(tried).isOne();
+            bringItBack();
+            tickAt(12_000);
+            tickAt(17_000);
+
+            assertThat(written).containsExactlyInAnyOrder(FIRST, SECOND);
+        }
+
+        @Test
+        void link_shouldKeepItsOwnPause_whenTheDatabaseAnswersAtOnce() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            doNothing().when(jdbc).execute(QUESTION);
+            writeBehind.link(List.of(FIRST, SECOND), List.of());
+            runPass();
+            runWrites();
+            // The question.
+            runWrites();
+            assertThat(written).isEmpty();
+            assertThat(writer.isDatabaseAway()).isFalse();
+            away = false;
+
+            tickAt(1_000);
+
+            assertThat(written).containsExactlyInAnyOrder(FIRST, SECOND);
+        }
+
+        @Test
+        void hold_shouldRefuse_whileTheDatabaseIsAway() {
+            registerChanged(FIRST);
+            registerChanged(SECOND);
+            tickAt(2_000);
+            final List<String> answers = new ArrayList<>();
+
+            writeBehind.hold(Set.of(SECOND), () -> answers.add("held"), () -> answers.add("refused"));
+
+            assertThat(answers).containsExactly("refused");
+            assertThat(inFlight.isInFlight(SECOND)).isFalse();
+        }
     }
 
     @Nested

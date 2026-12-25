@@ -53,6 +53,8 @@ public final class WriteBehind implements AggregateHolds {
     /** So often on average the members of a group are taken before it stops to wait for the moves among them to end. */
     private static final int MOST_TAKES = 4;
 
+    private static final Duration QUESTION_PAUSE = Duration.ofSeconds(5);
+
     private final AggregateWriter writer;
     private final InFlightAggregates inFlight;
     private final Loop loop;
@@ -79,6 +81,7 @@ public final class WriteBehind implements AggregateHolds {
     private Throwable lastFailure;
     private long commits;
     private boolean windowsEnded;
+    private boolean asking;
 
     /**
      * @param interval the window of each aggregate
@@ -164,6 +167,12 @@ public final class WriteBehind implements AggregateHolds {
         }
         final UUID aggregateId = registration.aggregate.id();
         final long now = loop.gameNow();
+        if (writer.isDatabaseAway()) {
+            // Everybody keeps the own window, so they are not all saved in the pass that knows of its return.
+            registration.due = TimerQueue.nextFixedRateDeadline(registration.due, intervalMillis, now);
+            arm(registration, registration.due);
+            return;
+        }
         final LinkedGroup group = linked.get(aggregateId);
         if ((group == null) && !inFlight.tryBegin(aggregateId)) {
             arm(registration, now + BUSY_RETRY_MILLIS);
@@ -302,7 +311,7 @@ public final class WriteBehind implements AggregateHolds {
     // A linked aggregate is refused: the value transaction would commit its end of a move without the other one.
     @Override
     public void hold(Set<UUID> aggregateIds, Runnable held, Runnable refused) {
-        if (aggregateIds.stream().anyMatch(id -> isLinked(id) || inFlight.isInFlight(id))) {
+        if (writer.isDatabaseAway() || aggregateIds.stream().anyMatch(id -> isLinked(id) || inFlight.isInFlight(id))) {
             refused.run();
             return;
         }
@@ -336,7 +345,8 @@ public final class WriteBehind implements AggregateHolds {
                         held.run();
                         return;
                     }
-                    aggregateIds.forEach(this::reconcileNext);
+                    askIfAway(outcome);
+                    aggregateIds.forEach(id -> notCommitted(id, outcome));
                     end(aggregateIds);
                     refused.run();
                 }));
@@ -368,7 +378,8 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         final List<LinkedGroup> waiting = List.copyOf(groups);
-        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
+        // The save of a window may have failed at its commit just before: then nobody knows whether the rows are there.
+        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), registered.get(aggregate.id()).failure));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
         waiting.forEach(group -> untilCommitted(group, committed));
     }
@@ -446,6 +457,29 @@ public final class WriteBehind implements AggregateHolds {
         return unsaved;
     }
 
+    // Only a save that was tried finds out, and its outcome comes by here.
+    private void askIfAway(SaveOutcome outcome) {
+        if (outcome instanceof SaveOutcome.Failed && !asking && writer.isDatabaseAway()) {
+            asking = true;
+            ask();
+        }
+    }
+
+    private void ask() {
+        writer.askForTheDatabase(loop::execute, () -> {
+            if (writer.isDatabaseAway()) {
+                loop.schedule(this::ask, QUESTION_PAUSE.toMillis(), TimeUnit.MILLISECONDS);
+            } else {
+                asking = false;
+            }
+        });
+    }
+
+    /** One that was not tried has hidden no commit. */
+    private static boolean wasTried(SaveOutcome outcome) {
+        return !(outcome instanceof SaveOutcome.Failed failed) || failed.tried();
+    }
+
     private void noteFailure(SaveOutcome outcome) {
         if ((outcome instanceof SaveOutcome.Failed(Throwable cause))
                 && !(cause instanceof AggregateWriter.WriterClosedException)) {
@@ -519,7 +553,12 @@ public final class WriteBehind implements AggregateHolds {
                 committed.run();
                 return;
             }
-            uncommitted.put(aggregate.id(), lastFailure);
+            if (wasTried(outcome)) {
+                uncommitted.put(aggregate.id(), lastFailure);
+            } else {
+                // One that was tried before may have committed.
+                uncommitted.putIfAbsent(aggregate.id(), lastFailure);
+            }
             if (!noNewGroups) {
                 loop.schedule(
                         () -> saveUntilCommitted(aggregate, pauses, committed),
@@ -542,6 +581,10 @@ public final class WriteBehind implements AggregateHolds {
             if (group != null) {
                 group.waiters.add(onOutcome);
                 request(group);
+                return;
+            }
+            if (writer.isDatabaseAway()) {
+                onOutcome.accept(new SaveOutcome.Failed(writer.databaseAway()));
                 return;
             }
             inFlight.tryBegin(aggregate.id());
@@ -607,6 +650,12 @@ public final class WriteBehind implements AggregateHolds {
         final long now = loop.gameNow();
         if (now < group.notBefore) {
             requestIn(group, group.notBefore - now);
+            return;
+        }
+        // Often a single connection was lost and the database is back at once: somebody may wait for this save to come
+        // in again.
+        if (writer.isDatabaseAway()) {
+            requestIn(group, BUSY_RETRY_MILLIS);
             return;
         }
         for (UUID member : group.members) {
@@ -784,6 +833,7 @@ public final class WriteBehind implements AggregateHolds {
 
     /** A failed group is retried together, reconciled, on its own pause, a member's window or a member's save. */
     private void finishLinked(LinkedGroup group, SaveOutcome outcome) {
+        askIfAway(outcome);
         final List<Runnable> afterWrite = List.copyOf(group.afterWrite);
         group.afterWrite.clear();
         // A failed group takes new members from the work that waited for the first one it lets go.
@@ -798,7 +848,7 @@ public final class WriteBehind implements AggregateHolds {
                 groups.remove(group);
                 commits++;
             } else {
-                failedLinked(group);
+                failedLinked(group, outcome);
             }
             // One may be a logout or the stop of the server: none waits for ever for the error of another.
             waiters.forEach(waiter -> InFlightAggregates.runIsolated(writtenMembers, () -> waiter.accept(outcome)));
@@ -820,13 +870,14 @@ public final class WriteBehind implements AggregateHolds {
         final Registration registration = registered.get(aggregate.id());
         if (registration != null) {
             registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
+            registration.failure = null;
             dirty.remove(registration);
         }
     }
 
-    private void failedLinked(LinkedGroup group) {
-        group.members.forEach(this::reconcileNext);
-        group.reconcile = true;
+    private void failedLinked(LinkedGroup group, SaveOutcome outcome) {
+        group.members.forEach(id -> notCommitted(id, outcome));
+        group.reconcile |= wasTried(outcome);
         group.writing = false;
         group.requested = true;
         group.notBefore = loop.gameNow() + group.pauses.nextBackOff();
@@ -846,6 +897,14 @@ public final class WriteBehind implements AggregateHolds {
         final Registration registration = registered.get(aggregateId);
         if (registration != null) {
             registration.reconcile = true;
+        }
+    }
+
+    private void notCommitted(UUID aggregateId, SaveOutcome outcome) {
+        final Registration registration = registered.get(aggregateId);
+        if (registration != null && outcome instanceof SaveOutcome.Failed failed && failed.tried()) {
+            registration.reconcile = true;
+            registration.failure = failed.cause();
         }
     }
 
@@ -898,6 +957,7 @@ public final class WriteBehind implements AggregateHolds {
             return;
         }
         writer.reconcile(aggregate, current, mode, loop::execute, (outcome, changes) -> {
+            askIfAway(outcome);
             try {
                 if (outcome instanceof SaveOutcome.Committed) {
                     commits++;
@@ -907,8 +967,11 @@ public final class WriteBehind implements AggregateHolds {
                     final Registration registration = registered.get(aggregate.id());
                     if (registration != null) {
                         registration.reconcile = changes.stream().anyMatch(RowChanges::refused);
+                        registration.failure = null;
                         dirty.remove(registration);
                     }
+                } else {
+                    notCommitted(aggregate.id(), outcome);
                 }
                 onOutcome.accept(outcome);
             } finally {
@@ -919,6 +982,7 @@ public final class WriteBehind implements AggregateHolds {
 
     private void finish(
             Aggregate aggregate, List<RowChanges<?, ?>> changes, SaveOutcome outcome, Consumer<SaveOutcome> onOutcome) {
+        askIfAway(outcome);
         try {
             final Registration registration = registered.get(aggregate.id());
             if (outcome instanceof SaveOutcome.Committed) {
@@ -928,9 +992,10 @@ public final class WriteBehind implements AggregateHolds {
                 }
                 if (registration != null) {
                     dirty.remove(registration);
+                    registration.failure = null;
                 }
-            } else if (registration != null) {
-                registration.reconcile = true;
+            } else {
+                notCommitted(aggregate.id(), outcome);
             }
             onOutcome.accept(outcome);
         } finally {
@@ -960,6 +1025,8 @@ public final class WriteBehind implements AggregateHolds {
         private long due;
         private ScheduledFuture<?> timer;
         private boolean reconcile;
+        /** Of the last save that was tried, null once one has committed. */
+        private Throwable failure;
 
         private Registration(Aggregate aggregate, long due) {
             this.aggregate = aggregate;

@@ -8,6 +8,8 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import java.sql.SQLException;
+import java.sql.SQLTransientConnectionException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -18,6 +20,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -29,6 +33,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -70,6 +75,9 @@ public final class AggregateWriter {
     private final Queue<Save> inDatabase = new ConcurrentLinkedQueue<>();
 
     private volatile boolean closed;
+    /** Null while the database answers. */
+    private final AtomicReference<Silence> silence = new AtomicReference<>();
+
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
 
@@ -215,11 +223,101 @@ public final class AggregateWriter {
         }
     }
 
-    /** Says nothing of the database: the last failure stays the one before it. */
-    static final class WriterClosedException extends RuntimeException {
-        private WriterClosedException() {
-            super("The server stops and waits for no more saves");
+    /** The save was not tried, so its rows are as they were. */
+    abstract static sealed class NotTriedException extends RuntimeException {
+        private NotTriedException(String message, Throwable cause) {
+            super(message, cause);
         }
+    }
+
+    static final class WriterClosedException extends NotTriedException {
+        private WriterClosedException() {
+            super("The server stops and waits for no more saves", null);
+        }
+    }
+
+    static final class DatabaseAwayException extends NotTriedException {
+        /** @param reason how the save ended that has found out */
+        private DatabaseAwayException(Throwable reason) {
+            super("The database does not answer", reason);
+        }
+    }
+
+    /**
+     * @param cause what the first save heard that lost its connection
+     * @param asked whether a question had no answer either
+     */
+    private record Silence(long sinceNanos, Throwable cause, boolean asked) {
+        private Silence afterTheQuestion() {
+            return new Silence(sinceNanos, cause, true);
+        }
+    }
+
+    /** Of a save that is not tried while the database is away. */
+    DatabaseAwayException databaseAway() {
+        final Silence current = silence.get();
+        // It may have come back just now.
+        return new DatabaseAwayException(current == null ? null : current.cause());
+    }
+
+    /** Since a save has lost its connection or got none. Until {@link #askForTheDatabase} has an answer no save is tried. */
+    boolean isDatabaseAway() {
+        return silence.get() != null;
+    }
+
+    /** It has not answered a question either. Often a single connection was lost, and the question is answered within milliseconds. */
+    public boolean isDatabaseKnownToBeAway() {
+        final Silence current = silence.get();
+        return current != null && current.asked();
+    }
+
+    /** @param asked on {@code resultLoop}, whatever the answer was */
+    void askForTheDatabase(Executor resultLoop, Runnable asked) {
+        final Runnable question = () -> {
+            try {
+                jdbc.execute("SELECT 1");
+                final long away = System.nanoTime() - silence.getAndSet(null).sinceNanos();
+                log.info("The database answers again after {} s", TimeUnit.NANOSECONDS.toSeconds(away));
+            } catch (RuntimeException | Error e) {
+                silence.updateAndGet(Silence::afterTheQuestion);
+                log.debug("The database does not answer yet", e);
+            }
+            resultLoop.execute(asked);
+        };
+        try {
+            executor.execute(question);
+        } catch (RejectedExecutionException e) {
+            log.error("Nobody asks for the database any more: the executor is stopped", e);
+        }
+    }
+
+    // Of all threads that wait for an answer the first one says so.
+    private void databaseWentAway(Throwable failure) {
+        if (silence.compareAndSet(null, new Silence(System.nanoTime(), failure, false))) {
+            log.error("The database does not answer. The game goes on, and nothing is saved until it does", failure);
+        }
+    }
+
+    private static boolean isConnectionLost(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            // The pool closes a broken connection, so the rollback fails as well, and what broke it stands beside that.
+            if (cause instanceof TransactionSystemException rollback
+                    && rollback.getApplicationException() != null
+                    && isConnectionLost(rollback.getApplicationException())) {
+                return true;
+            }
+            // The pool has none to give.
+            if (cause instanceof SQLTransientConnectionException) {
+                return true;
+            }
+            // Connection exception, and the server says that it goes down or comes up.
+            if (cause instanceof SQLException sql
+                    && sql.getSQLState() != null
+                    && (sql.getSQLState().startsWith("08") || sql.getSQLState().startsWith("57P"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // An Error is caught too: escaping on the executor it would leave the aggregates in flight for good.
@@ -227,6 +325,9 @@ public final class AggregateWriter {
         // Not even a connection is asked for: with the database away each would wait for one.
         if (closed) {
             return Written.failed(new WriterClosedException());
+        }
+        if (isDatabaseAway()) {
+            return Written.failed(databaseAway());
         }
         final Written written;
         try {
@@ -260,6 +361,9 @@ public final class AggregateWriter {
                 return writeWithoutRefused(save);
             }
             log.error("Save of {} failed and was rolled back", save.describe(), e);
+            if (isConnectionLost(e)) {
+                databaseWentAway(e);
+            }
             return Written.failed(e);
         }
         count(save, written);
