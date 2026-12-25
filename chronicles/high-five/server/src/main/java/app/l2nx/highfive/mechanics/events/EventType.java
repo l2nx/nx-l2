@@ -70,7 +70,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlaye
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemBypassEvent;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeOwnerChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
@@ -127,9 +126,6 @@ public enum EventType {
     ON_NPC_TALK(null, void.class),
     ON_NPC_TELEPORT(OnNpcTeleport.class, void.class),
     ON_NPC_MANOR_BYPASS(OnNpcManorBypass.class, void.class),
-
-    // Olympiad events
-    ON_OLYMPIAD_MATCH_RESULT(OnOlympiadMatchResult.class, void.class),
 
     // Inventory events
     ON_PLAYER_EXP_EARNED(OnPlayerExpEarned.class, void.class),

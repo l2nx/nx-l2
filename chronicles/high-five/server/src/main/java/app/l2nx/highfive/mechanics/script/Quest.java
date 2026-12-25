@@ -104,7 +104,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonSpa
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.trap.OnTrapAction;
 import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
-import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
@@ -115,9 +114,6 @@ import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.RunnableEventListener;
 import app.l2nx.highfive.mechanics.events.returns.AbstractEventReturn;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
-import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
-import app.l2nx.highfive.mechanics.olympiad.Olympiad;
-import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.mechanics.script.timers.IEventTimerCancel;
 import app.l2nx.highfive.mechanics.script.timers.IEventTimerEvent;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
@@ -536,19 +532,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * @param winner
-     * @param looser
-     * @param type
-     */
-    public void notifyOlympiadMatch(Participant winner, Participant looser, CompetitionType type) {
-        try {
-            onOlympiadMatchFinish(winner, looser, type);
-        } catch (Exception e) {
-            log.warn("Execution on onOlympiadMatchFinish() in notifyOlympiadMatch(): {}", e.getMessage(), e);
-        }
-    }
-
-    /**
      * @param npc
      */
     public void notifyMoveFinished(Npc npc) {
@@ -796,21 +779,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
         return null;
     }
-
-    /**
-     * This function is called whenever a player wins an Olympiad Game.
-     * @param winner in this match.
-     * @param looser in this match.
-     * @param type the competition type.
-     */
-    public void onOlympiadMatchFinish(Participant winner, Participant looser, CompetitionType type) {}
-
-    /**
-     * This function is called whenever a player looses an Olympiad Game.
-     * @param loser this parameter contains a reference to the exact instance of the player who lose the competition.
-     * @param type this parameter contains a reference to the competition type.
-     */
-    public void onOlympiadLose(Player loser, CompetitionType type) {}
 
     /**
      * This function is called whenever a NPC finishes moving
@@ -1345,10 +1313,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void addSummonTalkId(Collection<Integer> npcIds) {
         setPlayerSummonTalkId(event -> onSummonTalk(event.summon()), npcIds);
-    }
-
-    public void addOlympiadMatchFinishId() {
-        setOlympiadMatchResult(event -> notifyOlympiadMatch(event.winner(), event.loser(), event.competitionType()));
     }
 
     /**
@@ -2249,15 +2213,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
-     * Provides instant callback operation when Olympiad match finishes.
-     * @param callback
-     * @return
-     */
-    protected List<AbstractEventListener> setOlympiadMatchResult(Consumer<OnOlympiadMatchResult> callback) {
-        return registerConsumer(callback, EventType.ON_OLYMPIAD_MATCH_RESULT, ListenerRegisterType.OLYMPIAD);
-    }
-
-    /**
      * Provides instant callback operation when castle siege begins
      * @param callback
      * @param castleIds
@@ -2521,11 +2476,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             }
         } else {
             switch (registerType) {
-                case OLYMPIAD: {
-                    final Olympiad template = Olympiad.getInstance();
-                    listeners.add(this.listeners.add(action.apply(template)));
-                    break;
-                }
                 case GLOBAL: // Global Listener
                 {
                     final ListenersContainer template = Containers.Global();
@@ -2617,11 +2567,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
             this.listeners.addIds(registerType, ids);
         } else {
             switch (registerType) {
-                case OLYMPIAD: {
-                    final Olympiad template = Olympiad.getInstance();
-                    listeners.add(this.listeners.add(action.apply(template)));
-                    break;
-                }
                 case GLOBAL: // Global Listener
                 {
                     final ListenersContainer template = Containers.Global();

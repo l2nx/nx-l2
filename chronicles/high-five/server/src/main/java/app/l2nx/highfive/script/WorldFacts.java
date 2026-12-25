@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashMap;
