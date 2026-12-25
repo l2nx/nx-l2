@@ -1,0 +1,25 @@
+# Design
+
+> 🤖 Machine decision, 2026-12-25: decisions 1, 3, 4 and 5 are open questions of #17, answered here so that work can begin. Not validated by a human.
+
+## Decisions
+
+1. **New names in kebab-case, by what they set, not the Mobius names.** `GameserverPort` becomes `l2nx.game.client.port`, as `l2nx.login.client` has it. Rejected: the old names, since they do not say where a setting belongs, and a property cannot be grouped by them.
+2. **One immutable record for each concern, checked by Bean Validation.** What a bean needs and only the start reads is an ordinary `@ConfigurationProperties` bean.
+3. **What code asks for in play is held by a `Setting<T>`,** a constant next to its record: `HARDWARE_ID.get()` is one read of a field. The field is `volatile`: the world loop writes it at the start and at a reload, and Netty threads and background tasks read it as well. A reader that needs two values of one record takes the record once, or a reload may come between them.
+   `Setting` is a passage, not the goal. A bean gets a record that only the start reads through its constructor. Of a reloadable one it would keep the old copy after a reload, so it takes a `Supplier` of the record there, and a rule forbids the record itself. The static constant is only for a reader that no bean reaches yet, and goes with the last such reader. Rejected: passing records through constructors at once (503 files); a map by type, which is a lookup in hot code; mutable static fields as now.
+4. **A reload binds everything first and assigns afterwards,** in one pass of the world loop, through the `Reload` that shops and access rights use. A bad file changes nothing, and nothing has to be put back. Boot's `Binder` reads the files again. Rejected: Spring Cloud's refresh scope, a new dependency that replaces beans under running code.
+   Reloadable is what is asked in play and could be reloaded before: templates of names, characters of an account, players online, hardware id, the entry in the server list, development. The rest needs a start: addresses, port, folders, geodata, the restart.
+5. **An old file stops the start.** Rejected: a warning, since a server that runs with other rates than its owner has set is the worst outcome, and nobody reads the log of a start that worked; reading both, since then two places are true.
+   The table of old and new names with our old values is one resource. The check, the message and the page for operators come from it. An entry goes when the major version after its move is out.
+6. **An unknown name stops the start,** also in a group that nothing binds: every name under `l2nx` in the operator's file has to be claimed by a record. Environment variables are only checked within a known group, since a machine may have others. Our libraries and starters declare groups too (`l2nx.network`, `l2nx.persistence`, `l2nx.gslink`), so the check reads the metadata that Boot's annotation processor puts into every jar. Rejected: asking the context for its beans, since one behind a condition is missing and its settings would count as unknown; a list of our own. A setting read by `@Value` is described in `additional-spring-configuration-metadata.json`. What stands below a list or a map is the operator's and is not checked. Tried on the packed distribution, where the classpath is made of jars.
+7. **A game master's switch is not a setting.** `//debug` and the commands of the server list change a value in play. They keep it as state of their own, which a reload does not touch until the next start.
+
+## Proof
+
+- For each moved key a test reads the last shipped `.ini` by the old reader and the new defaults, and finds the same value. It goes with the old reader.
+- The start is tried with an old file, a bad value and an unknown name; the reload with a good and a bad file.
+
+## Open questions
+
+None.
