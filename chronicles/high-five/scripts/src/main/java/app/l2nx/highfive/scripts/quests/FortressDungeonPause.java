@@ -31,9 +31,9 @@ import java.util.stream.IntStream;
 public final class FortressDungeonPause {
     static final Duration LENGTH = Duration.ofHours(4);
 
-    /** By the template of the dungeon: 22 to 42 of Awl under Foot, 80 to 100 of Light within the Darkness. */
+    /** By the template of the dungeon: 22 to 42 of Awl under Foot, 89 to 109 of Light within the Darkness. */
     private static final Map<Integer, ServerValue> ENDS = IntStream.concat(
-                    IntStream.rangeClosed(22, 42), IntStream.rangeClosed(80, 100))
+                    IntStream.rangeClosed(22, 42), IntStream.rangeClosed(89, 109))
             .boxed()
             .collect(Collectors.toUnmodifiableMap(
                     template -> template, template -> ServerValue.named("FortressDungeonPause", "endOf" + template)));
