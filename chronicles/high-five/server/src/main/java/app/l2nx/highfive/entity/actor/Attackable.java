@@ -31,7 +31,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
@@ -645,9 +644,9 @@ public class Attackable extends Npc {
                 double exp = expSp[0];
                 double sp = expSp[1];
 
-                if (ChampionMonstersConfig.CHAMPION_ENABLE && death.champion()) {
-                    exp *= ChampionMonstersConfig.CHAMPION_REWARDS_EXP_SP;
-                    sp *= ChampionMonstersConfig.CHAMPION_REWARDS_EXP_SP;
+                if (GameSettings.CHAMPION.get().enabled() && death.champion()) {
+                    exp *= GameSettings.CHAMPION.get().rewards().experience();
+                    sp *= GameSettings.CHAMPION.get().rewards().experience();
                 }
 
                 exp *= penalty;
@@ -724,9 +723,9 @@ public class Attackable extends Npc {
             double exp = expSp[0];
             double sp = expSp[1];
 
-            if (ChampionMonstersConfig.CHAMPION_ENABLE && death.champion()) {
-                exp *= ChampionMonstersConfig.CHAMPION_REWARDS_EXP_SP;
-                sp *= ChampionMonstersConfig.CHAMPION_REWARDS_EXP_SP;
+            if (GameSettings.CHAMPION.get().enabled() && death.champion()) {
+                exp *= GameSettings.CHAMPION.get().rewards().experience();
+                sp *= GameSettings.CHAMPION.get().rewards().experience();
             }
 
             exp *= partyMul;
@@ -1544,7 +1543,7 @@ public class Attackable extends Npc {
 
     public boolean useVitalityRate() {
         WorldPartition.assertOwner();
-        return !champion || ChampionMonstersConfig.CHAMPION_ENABLE_VITALITY;
+        return !champion || GameSettings.CHAMPION.get().rewards().vitality();
     }
 
     public void setIsRaid(boolean isRaid) {
@@ -1572,7 +1571,7 @@ public class Attackable extends Npc {
     public void setChampion(boolean champ) {
         WorldPartition.assertOwner();
         champion = champ;
-        if (ChampionMonstersConfig.SHOW_CHAMPION_AURA) {
+        if (GameSettings.CHAMPION.get().aura()) {
             Teams.set(this, champ ? Team.RED : Team.NONE);
         }
     }

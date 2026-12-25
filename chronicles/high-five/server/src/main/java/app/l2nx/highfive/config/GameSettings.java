@@ -337,6 +337,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<OfflineTradeSettings> OFFLINE_TRADE = Setting.of(OfflineTradeSettings.class);
 
+    public static final Setting<ChampionSettings> CHAMPION = Setting.of(ChampionSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -428,7 +430,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             DEATH_PENALTY,
             SUMMON,
             VITALITY,
-            NEVIT);
+            NEVIT,
+            CHAMPION);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

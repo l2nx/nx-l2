@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.HitConditionBonusData;
@@ -101,8 +100,8 @@ public class Formulas {
                 : GameSettings.STAT.get().regeneration().hp() / 100;
         double hpRegenBonus = 0;
 
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && creature.isChampion()) {
-            hpRegenMultiplier *= ChampionMonstersConfig.CHAMPION_HP_REGEN;
+        if (GameSettings.CHAMPION.get().enabled() && creature.isChampion()) {
+            hpRegenMultiplier *= GameSettings.CHAMPION.get().strength().hpRegeneration();
         }
 
         if (creature instanceof Player player) {

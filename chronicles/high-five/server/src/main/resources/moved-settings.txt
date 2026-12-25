@@ -1122,3 +1122,24 @@ Player.ini | NevitMaxPoints | l2nx.nevit.points-needed | 7200
 Player.ini | NevitBonusEffectTime | l2nx.nevit.blessing-lasts | 180 | 3m
 Player.ini | NevitAdventTime | l2nx.nevit.hunting-time | 14400 | 4h
 Player.ini | NevitIgnoreAdventTime | l2nx.nevit.blessed-any-time | False
+Custom/ChampionMonsters.ini | ChampionEnable | l2nx.monster.champions.enabled | False
+Custom/ChampionMonsters.ini | ChampionPassive | l2nx.monster.champions.passive | False
+Custom/ChampionMonsters.ini | ChampionFrequency | l2nx.monster.champions.chance | 5
+Custom/ChampionMonsters.ini | ChampionTitle | l2nx.monster.champions.title | Champion
+Custom/ChampionMonsters.ini | ChampionAura | l2nx.monster.champions.aura | True
+Custom/ChampionMonsters.ini | ChampionMinLevel | l2nx.monster.champions.min-level | 20
+Custom/ChampionMonsters.ini | ChampionMaxLevel | l2nx.monster.champions.max-level | 70
+Custom/ChampionMonsters.ini | ChampionHp | l2nx.monster.champions.strength.hp | 8
+Custom/ChampionMonsters.ini | ChampionHpRegen | l2nx.monster.champions.strength.hp-regeneration | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionRewardsExpSp | l2nx.monster.champions.rewards.experience | 8.0 | 8
+Custom/ChampionMonsters.ini | ChampionRewardsChance | l2nx.monster.champions.rewards.drop-chance | 8.0 | 8
+Custom/ChampionMonsters.ini | ChampionRewardsAmount | l2nx.monster.champions.rewards.drop-amount | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionAdenasRewardsChance | l2nx.monster.champions.rewards.adena-chance | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionAdenasRewardsAmount | l2nx.monster.champions.rewards.adena-amount | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionAtk | l2nx.monster.champions.strength.attack | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionSpdAtk | l2nx.monster.champions.strength.attack-speed | 1.0 | 1
+Custom/ChampionMonsters.ini | ChampionRewardItems | l2nx.monster.champions.rewards.items | 6393,1 | 6393x1
+Custom/ChampionMonsters.ini | ChampionRewardLowerLvlItemChance | l2nx.monster.champions.rewards.items-from-lower | 0
+Custom/ChampionMonsters.ini | ChampionRewardHigherLvlItemChance | l2nx.monster.champions.rewards.items-from-higher | 100
+Custom/ChampionMonsters.ini | ChampionEnableVitality | l2nx.monster.champions.rewards.vitality | False
+Custom/ChampionMonsters.ini | ChampionEnableInInstances | l2nx.monster.champions.in-instances | False

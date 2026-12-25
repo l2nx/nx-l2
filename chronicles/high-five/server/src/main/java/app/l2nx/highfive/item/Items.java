@@ -26,7 +26,6 @@ package app.l2nx.highfive.item;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -313,16 +312,16 @@ public class Items {
         long least = (long) ((min * rate) + luck);
         long most = (long) ((max * rate) + luck);
         double likely = chance;
-        if ((from != null) && ChampionMonstersConfig.CHAMPION_ENABLE && from.isChampion()) {
+        if ((from != null) && GameSettings.CHAMPION.get().enabled() && from.isChampion()) {
             final boolean money = (itemId == Inventory.ADENA_ID) || (itemId == Inventory.ANCIENT_ADENA_ID);
             final float amount = money
-                    ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT
-                    : ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT;
+                    ? GameSettings.CHAMPION.get().rewards().adenaAmount()
+                    : GameSettings.CHAMPION.get().rewards().dropAmount();
             least = (long) (least * amount);
             most = (long) (most * amount);
             likely *= money
-                    ? ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE
-                    : ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE;
+                    ? GameSettings.CHAMPION.get().rewards().adenaChance()
+                    : GameSettings.CHAMPION.get().rewards().dropChance();
         }
 
         final RandomGenerator random = ClockBridge.random();

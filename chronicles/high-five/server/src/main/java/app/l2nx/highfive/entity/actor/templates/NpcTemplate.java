@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -585,7 +584,7 @@ public class NpcTemplate extends CreatureTemplate {
                     if (rates.chanceOf(itemId) != null) {
                         rateChance *= rates.chanceOf(itemId);
                         if (champion && (itemId == Inventory.ADENA_ID)) {
-                            rateChance *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
+                            rateChance *= GameSettings.CHAMPION.get().rewards().adenaChance();
                         }
 
                         if ((itemId == Inventory.ADENA_ID) && (rateChance > 100)) {
@@ -597,7 +596,9 @@ public class NpcTemplate extends CreatureTemplate {
                         rateChance *= rates.chance().raid();
                     } else {
                         rateChance *= rates.chance().monster()
-                                * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE : 1);
+                                * (champion
+                                        ? GameSettings.CHAMPION.get().rewards().dropChance()
+                                        : 1);
                     }
 
                     // premium chance
@@ -712,16 +713,14 @@ public class NpcTemplate extends CreatureTemplate {
             if (victim.isChampion()
                     && (ClockBridge.random().nextInt(100)
                             < (victim.getLevel() < killer.getLevel()
-                                    ? ChampionMonstersConfig.CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE
-                                    : ChampionMonstersConfig.CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE))) {
+                                    ? GameSettings.CHAMPION.get().rewards().itemsFromLower()
+                                    : GameSettings.CHAMPION.get().rewards().itemsFromHigher()))) {
                 // create list
                 if (calculatedDrops == null) {
                     calculatedDrops = new ArrayList<>();
                 }
 
-                if (!calculatedDrops.containsAll(ChampionMonstersConfig.CHAMPION_REWARD_ITEMS)) {
-                    calculatedDrops.addAll(ChampionMonstersConfig.CHAMPION_REWARD_ITEMS);
-                }
+                calculatedDrops.addAll(GameSettings.CHAMPION.get().rewards().asHolders());
             }
         }
 
@@ -819,16 +818,14 @@ public class NpcTemplate extends CreatureTemplate {
         if (victim.isChampion()
                 && (ClockBridge.random().nextInt(100)
                         < (victim.getLevel() < killer.getLevel()
-                                ? ChampionMonstersConfig.CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE
-                                : ChampionMonstersConfig.CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE))) {
+                                ? GameSettings.CHAMPION.get().rewards().itemsFromLower()
+                                : GameSettings.CHAMPION.get().rewards().itemsFromHigher()))) {
             // create list
             if (calculatedDrops == null) {
                 calculatedDrops = new ArrayList<>();
             }
 
-            if (!calculatedDrops.containsAll(ChampionMonstersConfig.CHAMPION_REWARD_ITEMS)) {
-                calculatedDrops.addAll(ChampionMonstersConfig.CHAMPION_REWARD_ITEMS);
-            }
+            calculatedDrops.addAll(GameSettings.CHAMPION.get().rewards().asHolders());
         }
 
         return calculatedDrops;
@@ -856,14 +853,15 @@ public class NpcTemplate extends CreatureTemplate {
             if (drop.amountOf(itemId) != null) {
                 rateAmount *= drop.amountOf(itemId);
                 if (champion && (itemId == Inventory.ADENA_ID)) {
-                    rateAmount *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
+                    rateAmount *= GameSettings.CHAMPION.get().rewards().adenaAmount();
                 }
             } else if (item.hasExImmediateEffect()) {
                 rateAmount *= drop.amount().herb();
             } else if (victim.isRaid()) {
                 rateAmount *= drop.amount().raid();
             } else {
-                rateAmount *= drop.amount().monster() * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT : 1);
+                rateAmount *= drop.amount().monster()
+                        * (champion ? GameSettings.CHAMPION.get().rewards().dropAmount() : 1);
             }
 
             // premium amount
@@ -918,7 +916,7 @@ public class NpcTemplate extends CreatureTemplate {
                 if (drop.chanceOf(itemId) != null) {
                     rateChance *= drop.chanceOf(itemId);
                     if (champion && (itemId == Inventory.ADENA_ID)) {
-                        rateChance *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
+                        rateChance *= GameSettings.CHAMPION.get().rewards().adenaChance();
                     }
 
                     if ((itemId == Inventory.ADENA_ID) && (rateChance > 100)) {
@@ -929,8 +927,8 @@ public class NpcTemplate extends CreatureTemplate {
                 } else if (victim.isRaid()) {
                     rateChance *= drop.chance().raid();
                 } else {
-                    rateChance *=
-                            drop.chance().monster() * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE : 1);
+                    rateChance *= drop.chance().monster()
+                            * (champion ? GameSettings.CHAMPION.get().rewards().dropChance() : 1);
                 }
 
                 // premium chance
@@ -959,7 +957,7 @@ public class NpcTemplate extends CreatureTemplate {
                     if (drop.amountOf(itemId) != null) {
                         rateAmount *= drop.amountOf(itemId);
                         if (champion && (itemId == Inventory.ADENA_ID)) {
-                            rateAmount *= ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
+                            rateAmount *= GameSettings.CHAMPION.get().rewards().adenaAmount();
                         }
                     } else if (item.hasExImmediateEffect()) {
                         rateAmount *= drop.amount().herb();
@@ -967,7 +965,9 @@ public class NpcTemplate extends CreatureTemplate {
                         rateAmount *= drop.amount().raid();
                     } else {
                         rateAmount *= drop.amount().monster()
-                                * (champion ? ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT : 1);
+                                * (champion
+                                        ? GameSettings.CHAMPION.get().rewards().dropAmount()
+                                        : 1);
                     }
 
                     // premium amount
