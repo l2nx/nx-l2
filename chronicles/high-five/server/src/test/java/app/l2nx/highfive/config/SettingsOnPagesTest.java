@@ -15,6 +15,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+@ResourceLock("GameSettings.CLAN_HALL_SIEGE")
 @ResourceLock("GameSettings.GRACIA")
 @ResourceLock("GameSettings.OLYMPIAD")
 @ResourceLock("GameSettings.PVP")

@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.conquerablehalls;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -69,7 +70,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class FlagWar {
-    private static final int LEAST_CLAN_LEVEL = 4;
     private static final int FEE = 200_000;
     private static final Duration GATHERING = Duration.ofMinutes(5);
 
@@ -280,7 +280,8 @@ public class FlagWar {
         private void examine(Click click) {
             final Player player = click.player();
             final Clan clan = player.getClan();
-            if ((clan == null) || (clan.getLevel() < LEAST_CLAN_LEVEL)) {
+            if ((clan == null)
+                    || (clan.getLevel() < GameSettings.CLAN_HALL_SIEGE.get().minClanLevel())) {
                 click.open(page("23"));
             } else if (!player.isClanLeader()) {
                 click.open(page("24"));
