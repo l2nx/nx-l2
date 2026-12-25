@@ -43,6 +43,9 @@ final class MarchBehaviour implements LoadBehaviour {
 
     private static final int FRONT = 1;
 
+    /** Each takes as long as an order waits for its answer. */
+    private static final int MOST_ERRANDS = 12;
+
     private final List<Position> stops;
     private final Intent errand;
     private final BooleanSupplier wayOpen;
@@ -57,6 +60,9 @@ final class MarchBehaviour implements LoadBehaviour {
     private long legNanos;
     private long walkedNanos;
     private long failedWalks;
+    private int errands;
+    private long failedErrands;
+    private boolean onErrand;
     private boolean errandDone;
     private long restNanos = NOT_DEAD;
     private long failedReturns;
@@ -83,7 +89,7 @@ final class MarchBehaviour implements LoadBehaviour {
 
     /**
      * @param stops the front first
-     * @param errand done once at the front; {@code null} for none
+     * @param errand done at the front, again and again until the server has begun it; {@code null} for none
      * @param wayOpen nobody goes on from the front before
      * @param assault what it does at the front until then
      */
@@ -135,8 +141,10 @@ final class MarchBehaviour implements LoadBehaviour {
         }
         if (reached == FRONT) {
             if (errand != null && !errandDone) {
-                errandDone = true;
-                return errand;
+                final Intent next = errand(bot);
+                if (!errandDone) {
+                    return next;
+                }
             }
             if (bot.casting()) {
                 return null;
@@ -153,7 +161,33 @@ final class MarchBehaviour implements LoadBehaviour {
         return walk(bot, from);
     }
 
+    /**
+     * Headquarters may stand only in their zone. A way round is longer than the straight one its time is reckoned by, so
+     * the leader may ask too early: it walks on then.
+     */
+    private Intent errand(LoadBotView bot) {
+        final IntentKind kind = errand.kind();
+        if (bot.waiting(kind)) {
+            return null;
+        }
+        if (onErrand) {
+            onErrand = false;
+            errandDone = bot.failedIntents(kind) == failedErrands || errands == MOST_ERRANDS;
+            if (errandDone) {
+                return null;
+            }
+            leg = stops.getFirst();
+            return walk(bot, bot.position());
+        }
+        onErrand = true;
+        errands++;
+        failedErrands = bot.failedIntents(kind);
+        return errand;
+    }
+
     private Intent rest(LoadBotView bot, RandomGenerator random) {
+        // Death ends it without a failure.
+        onErrand = false;
         leg = null;
         assaulting = null;
         if (restNanos == NOT_DEAD) {
