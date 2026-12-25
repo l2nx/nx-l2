@@ -76,3 +76,9 @@ UndergroundColiseum.ini | BattlePeriod | l2nx.underground-coliseum.length | 2 | 
 UndergroundColiseum.ini | AllowAnnouncements | l2nx.underground-coliseum.announced | False
 UndergroundColiseum.ini | PartySize | l2nx.underground-coliseum.party-size | 7
 UndergroundColiseum.ini | ResurrectionTime | l2nx.underground-coliseum.resurrection-delay | 10 | 10s
+ConquerableHallSiege.ini | MinClanLevel | l2nx.clan-hall-siege.min-clan-level | 4
+ConquerableHallSiege.ini | MaxAttackers | l2nx.clan-hall-siege.max-attackers | 500
+ConquerableHallSiege.ini | MaxFlagsPerClan | l2nx.clan-hall-siege.flags-per-clan | 1
+ConquerableHallSiege.ini | EnableFame | l2nx.clan-hall-siege.fame.enabled | false
+ConquerableHallSiege.ini | FameAmount | l2nx.clan-hall-siege.fame.amount | 0
+ConquerableHallSiege.ini | FameFrequency | l2nx.clan-hall-siege.fame.interval | 0 | 0s
