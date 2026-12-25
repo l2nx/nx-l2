@@ -38,7 +38,7 @@ import app.l2nx.highfive.reflection.ReflectionEntry;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
-import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
+import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
