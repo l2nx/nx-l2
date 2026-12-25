@@ -101,7 +101,7 @@ The button by which players report a bot.
 | Setting     | Default | Meaning                                                                                                                                                    |
 | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`   | `true`  | whether it works; one that begins needs a restart                                                                                                          |
-| `points-at` | `00:00` | so late in the day everybody may report again as often as a day allows; a new time holds from the next day on. The client tells players that it is at noon |
+| `points-at` | `12:00` | so late in the day everybody may report again as often as a day allows; a new time holds from the next day on. The client tells players that it is at noon |
 | `pause`     | `30m`   | between two reports of a player, and of an address                                                                                                         |
 | `own-clan`  | `false` | whether players may report members of their own clan                                                                                                       |
 
