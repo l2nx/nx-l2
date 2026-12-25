@@ -5,13 +5,12 @@
 package app.l2nx.highfive.scripts.handlers.skill.targets;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 
 /** The target and its friends around it, the most injured first. */
 public class AreaInjured extends AreaFriendly {
     @Override
-    protected double rankOf(Creature candidate, Damageable target) {
+    protected double rankOf(Creature candidate) {
         return candidate.getCurrentHp() / candidate.getMaxHp();
     }
 
