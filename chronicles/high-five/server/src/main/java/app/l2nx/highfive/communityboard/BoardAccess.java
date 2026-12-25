@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.communityboard;
 
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -51,7 +51,8 @@ public final class BoardAccess {
             return true;
         }
 
-        if (!CommunityBoardConfig.CUSTOM_CB_ENABLED || !CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS) {
+        if (!GameSettings.COMMUNITY_BOARD.get().custom().enabled()
+                || !GameSettings.COMMUNITY_BOARD.get().custom().shops()) {
             return false;
         }
 
@@ -67,15 +68,15 @@ public final class BoardAccess {
      * @return what to tell the player who may not; {@code null} for one who may
      */
     public static TextKey refusal(Player player, boolean service) {
-        if (service && CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED && isBusy(player)) {
+        if (service && GameSettings.COMMUNITY_BOARD.get().neverInCombat() && isBusy(player)) {
             return ServerText.BOARD_NOT_NOW;
         }
 
-        if (CommunityBoardConfig.COMMUNITYBOARD_KARMA_DISABLED && (Karma.of(player) > 0)) {
+        if (GameSettings.COMMUNITY_BOARD.get().neverWithKarma() && (Karma.of(player) > 0)) {
             return ServerText.BOARD_NOT_WITH_KARMA;
         }
 
-        return CommunityBoardConfig.COMMUNITYBOARD_PEACE_ONLY && !player.isInsideZone(ZoneId.PEACE)
+        return GameSettings.COMMUNITY_BOARD.get().inPeaceZonesOnly() && !player.isInsideZone(ZoneId.PEACE)
                 ? ServerText.BOARD_ONLY_IN_PEACE_ZONE
                 : null;
     }
