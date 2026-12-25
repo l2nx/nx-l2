@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others;
 
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -88,7 +89,7 @@ public class Ballista extends Script {
     @Override
     public void onSpawn(Npc npc) {
         npc.disableCoreAI(true);
-        npc.setMortal(false);
+        Unkillable.begin(npc);
     }
 
     public static void main(String[] args) {

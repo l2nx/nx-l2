@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others;
 
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,7 +47,7 @@ public class Remnants extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        npc.setMortal(false);
+        Unkillable.begin(npc);
     }
 
     @Override

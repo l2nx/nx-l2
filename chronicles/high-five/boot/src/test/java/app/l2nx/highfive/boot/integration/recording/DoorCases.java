@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -185,7 +186,7 @@ public final class DoorCases {
         begin(fight, GATE_OF_GLUDIO, hero -> {
             fight.equip(hero, 15);
             Skills.add(hero, SkillSource.LEARNED, SkillData.getInstance().getSkill(POLEARM_MASTERY, 1));
-            fight.monster("victim", REACH).setMortal(false);
+            Unkillable.begin(fight.monster("victim", REACH));
         });
         fight.act(() -> hero(fight).getAI().setIntentionAttack(fight.creature("victim")));
         fight.play(SOME_SWINGS);
@@ -310,8 +311,8 @@ public final class DoorCases {
     private static String shootAmongTheDefenders(RecordedFight fight, Cannon cannon) {
         final List<String> beside = List.of("monster", "murderer", "stranger", "mate", "inner gate", "far monster");
         shoot(fight, cannon, GATE_OF_GLUDIO, hero -> {
-            fight.monster("monster", 60).setMortal(false);
-            fight.monster("far monster", 400).setMortal(false);
+            Unkillable.begin(fight.monster("monster", 60));
+            Unkillable.begin(fight.monster("far monster", 400));
             fight.player("murderer", PlayerClass.KNIGHT, 80).setKarma(1_000);
             fight.player("stranger", PlayerClass.KNIGHT, 100);
             final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
