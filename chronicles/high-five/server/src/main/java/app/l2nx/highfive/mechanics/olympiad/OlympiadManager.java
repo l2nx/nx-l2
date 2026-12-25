@@ -648,21 +648,14 @@ public class OlympiadManager {
             player.showHtml(message);
             return false;
         }
+        final int mostPerAddress = GameSettings.PLAYERS_PER_ADDRESS.get().olympiad();
 
-        if ((GameSettings.PLAYERS_PER_ADDRESS.get().olympiad() > 0)
-                && !AntiFeedManager.getInstance()
-                        .tryAddPlayer(
-                                AntiFeedManager.OLYMPIAD_ID,
-                                noble,
-                                GameSettings.PLAYERS_PER_ADDRESS.get().olympiad())) {
+        if ((mostPerAddress > 0)
+                && !AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.OLYMPIAD_ID, noble, mostPerAddress)) {
             final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/mods/OlympiadIPRestriction.htm");
             message.replace(
-                    "%max%",
-                    String.valueOf(AntiFeedManager.getInstance()
-                            .getLimit(
-                                    player,
-                                    GameSettings.PLAYERS_PER_ADDRESS.get().olympiad())));
+                    "%max%", String.valueOf(AntiFeedManager.getInstance().getLimit(player, mostPerAddress)));
             player.showHtml(message);
             return false;
         }

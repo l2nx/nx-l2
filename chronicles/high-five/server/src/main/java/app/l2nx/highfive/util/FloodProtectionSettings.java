@@ -6,6 +6,7 @@ package app.l2nx.highfive.util;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -31,16 +32,16 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("l2nx.flood-protection")
 public record FloodProtectionSettings(
-        @DefaultValue("4200ms") @NotNull Duration rollDice,
-        @DefaultValue("1600ms") @NotNull Duration summonByItem,
-        @DefaultValue("10000ms") @NotNull Duration heroVoice,
-        @DefaultValue("500ms") @NotNull Duration globalChat,
-        @DefaultValue("2000ms") @NotNull Duration subclass,
-        @DefaultValue("1000ms") @NotNull Duration dropItem,
-        @DefaultValue("300ms") @NotNull Duration followLink,
-        @DefaultValue("1000ms") @NotNull Duration multisell,
-        @DefaultValue("1000ms") @NotNull Duration transaction,
-        @DefaultValue("300ms") @NotNull Duration craft,
-        @DefaultValue("3000ms") @NotNull Duration characterSelect,
-        @DefaultValue("900ms") @NotNull Duration itemAuction,
-        @DefaultValue("100ms") @NotNull Duration playerAction) {}
+        @DefaultValue("4200ms") @NotNull @DurationMin Duration rollDice,
+        @DefaultValue("1600ms") @NotNull @DurationMin Duration summonByItem,
+        @DefaultValue("10000ms") @NotNull @DurationMin Duration heroVoice,
+        @DefaultValue("500ms") @NotNull @DurationMin Duration globalChat,
+        @DefaultValue("2000ms") @NotNull @DurationMin Duration subclass,
+        @DefaultValue("1000ms") @NotNull @DurationMin Duration dropItem,
+        @DefaultValue("300ms") @NotNull @DurationMin Duration followLink,
+        @DefaultValue("1000ms") @NotNull @DurationMin Duration multisell,
+        @DefaultValue("1000ms") @NotNull @DurationMin Duration transaction,
+        @DefaultValue("300ms") @NotNull @DurationMin Duration craft,
+        @DefaultValue("3000ms") @NotNull @DurationMin Duration characterSelect,
+        @DefaultValue("900ms") @NotNull @DurationMin Duration itemAuction,
+        @DefaultValue("100ms") @NotNull @DurationMin Duration playerAction) {}

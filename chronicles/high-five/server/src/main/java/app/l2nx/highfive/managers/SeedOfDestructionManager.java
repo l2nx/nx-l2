@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -80,8 +81,9 @@ public class SeedOfDestructionManager {
             }
             case 2: {
                 final long timePast = ClockBridge.wallMillis() - soDLastStateChangeDate.getTimeInMillis();
-                if (timePast
-                        >= GameSettings.GRACIA.get().destruction().openFor().toMillis()) {
+                final GraciaSettings.Destruction destruction =
+                        GameSettings.GRACIA.get().destruction();
+                if (timePast >= destruction.openFor().toMillis()) {
                     // TODO: enter the defense state when it is implemented; state 1 is the fallback
                     setSoDState(1, true);
                 } else {
@@ -91,12 +93,7 @@ public class SeedOfDestructionManager {
                                         setSoDState(1, true);
                                         updateSodState();
                                     },
-                                    GameSettings.GRACIA
-                                                    .get()
-                                                    .destruction()
-                                                    .openFor()
-                                                    .toMillis()
-                                            - timePast,
+                                    destruction.openFor().toMillis() - timePast,
                                     TimeUnit.MILLISECONDS);
                 }
                 break;

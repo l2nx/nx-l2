@@ -49,6 +49,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpSettings;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -98,9 +99,9 @@ public final class Hits {
 
     /** @return {@code false} when nobody is left */
     private static boolean keepTheAllowed(Creature caster, Skill skill, List<WorldObject> targets) {
+        final RaidBossSupportSettings settings = GameSettings.RAID_BOSS_SUPPORT.get();
         // Block RaidBoss from receiving heals/buffs from players (and their pet/summon).
-        if (GameSettings.RAID_BOSS_SUPPORT.get().healsRefused()
-                || GameSettings.RAID_BOSS_SUPPORT.get().buffsRefused()) {
+        if (settings.healsRefused() || settings.buffsRefused()) {
             final Player actingPlayer = (caster.isPlayer() || caster.isSummon()) ? caster.controller() : null;
             if (actingPlayer != null) {
                 final boolean isHealSkill = skill.hasEffectType(
@@ -116,9 +117,8 @@ public final class Hits {
                                         EffectType.CHARM_OF_LUCK,
                                         EffectType.RELAXING)
                                 || (skill.isContinuous() && !skill.isDebuff()));
-                final boolean blockRaidBoss = (isHealSkill
-                                && GameSettings.RAID_BOSS_SUPPORT.get().healsRefused())
-                        || (isBuffSkill && GameSettings.RAID_BOSS_SUPPORT.get().buffsRefused());
+                final boolean blockRaidBoss =
+                        (isHealSkill && settings.healsRefused()) || (isBuffSkill && settings.buffsRefused());
 
                 if (blockRaidBoss) {
                     boolean hasRaidBossTarget = false;
@@ -199,23 +199,16 @@ public final class Hits {
     }
 
     static void flagAgainstRaid(Creature caster, Skill skill, List<WorldObject> targets) {
-        if ((skill.getEffectPoint() <= 0)
-                && skill.hasNegativeEffect()
-                && (GameSettings.PVP.get().flag().atRaids()
-                        || GameSettings.PVP.get().flag().atChampions())) {
-            final Player actingPlayer = caster.isPlayer()
-                            || (caster.isSummon()
-                                    && GameSettings.PVP.get().flag().byServitor())
-                    ? caster.controller()
-                    : null;
+        final PvpSettings.Flag flag = GameSettings.PVP.get().flag();
+        if ((skill.getEffectPoint() <= 0) && skill.hasNegativeEffect() && (flag.atRaids() || flag.atChampions())) {
+            final Player actingPlayer =
+                    caster.isPlayer() || (caster.isSummon() && flag.byServitor()) ? caster.controller() : null;
             if (actingPlayer != null) {
                 for (WorldObject target : targets) {
                     if (target.isCreature()) {
                         final Creature targetCreature = target.asCreature();
-                        if (((targetCreature.isRaid()
-                                        && GameSettings.PVP.get().flag().atRaids())
-                                || (targetCreature.isChampion()
-                                        && GameSettings.PVP.get().flag().atChampions()))) {
+                        if (((targetCreature.isRaid() && flag.atRaids())
+                                || (targetCreature.isChampion() && flag.atChampions()))) {
                             PvpFlag.raise(actingPlayer);
                             break;
                         }

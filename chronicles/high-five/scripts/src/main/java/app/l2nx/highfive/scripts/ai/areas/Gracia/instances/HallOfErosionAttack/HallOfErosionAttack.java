@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -315,11 +316,11 @@ public class HallOfErosionAttack extends Script {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
+        final GraciaSettings.ErosionAttack erosionAttack =
+                GameSettings.GRACIA.get().erosionAttack();
 
-        if ((party.getCommandChannel().getMemberCount()
-                        < GameSettings.GRACIA.get().erosionAttack().minPlayers())
-                || (party.getCommandChannel().getMemberCount()
-                        > GameSettings.GRACIA.get().erosionAttack().maxPlayers())) {
+        if ((party.getCommandChannel().getMemberCount() < erosionAttack.minPlayers())
+                || (party.getCommandChannel().getMemberCount() > erosionAttack.maxPlayers())) {
             EntryRefusals.tell(
                     player,
                     party.getCommandChannel(),

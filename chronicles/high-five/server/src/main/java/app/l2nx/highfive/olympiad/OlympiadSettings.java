@@ -42,14 +42,17 @@ public record OlympiadSettings(
      * When matches are held.
      *
      * @param start of the matches of a day, by the clock of the server
-     * @param length of the matches of a day; ten minutes and its multiples
+     * @param length of the matches of a day; the registration closes ten minutes before the end
      * @param validation after the end of a period, before the next one begins
      * @param week after it nobles get their weekly points and may fight again
      */
     public record Schedule(
             @DefaultValue("18:00") @NotNull LocalTime start,
-            @DefaultValue("6h") @NotNull Duration length,
-            @DefaultValue("24h") @NotNull Duration validation,
+
+            @DefaultValue("6h") @NotNull @DurationMin(minutes = 10, inclusive = false)
+            Duration length,
+
+            @DefaultValue("24h") @NotNull @DurationMin Duration validation,
 
             @DefaultValue("7d") @NotNull @DurationMin(seconds = 1)
             Duration week) {}
@@ -113,8 +116,11 @@ public record OlympiadSettings(
      */
     public record Match(
             @DefaultValue("5") @PositiveOrZero int buffs,
-            @DefaultValue("120s") @NotNull Duration teleportAfter,
-            @DefaultValue("5m") @NotNull Duration length,
+            @DefaultValue("120s") @NotNull @DurationMin Duration teleportAfter,
+
+            @DefaultValue("5m") @NotNull @DurationMin(seconds = 1)
+            Duration length,
+
             @DefaultValue("true") boolean announced,
             @DefaultValue("false") boolean logged,
             @DefaultValue Set<Integer> forbiddenItems,

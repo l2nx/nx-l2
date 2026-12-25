@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.CallForHelp;
@@ -233,9 +234,10 @@ public final class Orfen implements Script {
     /** Whoever killed her. */
     private void died(Npc orfen) {
         Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS02_D"));
-        final long chance = GameSettings.RAID_BOSS.get().orfen().respawnSpread().toMillis();
+        final RaidBossSettings.Orfen settings = GameSettings.RAID_BOSS.get().orfen();
+        final long chance = settings.respawnSpread().toMillis();
         final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(GameSettings.RAID_BOSS.get().orfen().respawn())
+                .plus(settings.respawn())
                 .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
         bosses.died(ORFEN, comesBack, this::comeBack);
     }

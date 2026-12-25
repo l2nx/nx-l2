@@ -7,6 +7,7 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -34,5 +35,5 @@ public record ClanHallSiegeSettings(
     public record Fame(
             @DefaultValue("false") boolean enabled,
             @DefaultValue("0") @PositiveOrZero int amount,
-            @DefaultValue("0s") @NotNull Duration interval) {}
+            @DefaultValue("0s") @NotNull @DurationMin Duration interval) {}
 }
