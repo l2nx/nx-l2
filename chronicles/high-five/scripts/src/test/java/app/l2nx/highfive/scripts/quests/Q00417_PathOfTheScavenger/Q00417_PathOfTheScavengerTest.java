@@ -89,7 +89,7 @@ class Q00417_PathOfTheScavengerTest {
         doNothing().when(quests).rewardExperience(any(), anyLong(), anyInt());
         doNothing().when(quests).celebrate(any());
         when(spawns.summonNear(anyInt(), any())).thenAnswer(call -> {
-            called.add(enemy(call.getArgument(0)));
+            called.add(play.npc(call.getArgument(0)));
             return called.getLast();
         });
         play = new ScriptPlay(new Q00417_PathOfTheScavenger(quests, bag, spawns, ScriptPlay.timers()));
@@ -378,17 +378,17 @@ class Q00417_PathOfTheScavengerTest {
         bag.with(BEAD, 18);
         final Player friend = friend(7);
 
-        final Attackable unspoiled = enemy(tarantula);
+        final Attackable unspoiled = play.npc(tarantula);
         play.attack(player, unspoiled, false);
         play.kill(player, unspoiled);
-        final Attackable ofTheFriend = enemy(tarantula);
+        final Attackable ofTheFriend = play.npc(tarantula);
         spoil(ofTheFriend, player);
         play.attack(friend, ofTheFriend, false);
         play.attack(player, ofTheFriend, false);
         play.kill(player, ofTheFriend);
         assertThat(bag.content()).isEqualTo(Map.of(BEAD, 18L));
         for (int kill = 0; kill < 3; kill++) {
-            final Attackable own = enemy(tarantula);
+            final Attackable own = play.npc(tarantula);
             spoil(own, player);
             play.attack(player, own, false);
             play.attack(friend, own, false);
@@ -556,14 +556,8 @@ class Q00417_PathOfTheScavengerTest {
         }
     }
 
-    private Attackable enemy(int npcId) {
-        final Attackable npc = play.npc(npcId);
-        when(npc.asAttackable()).thenReturn(npc);
-        return npc;
-    }
-
     private static void spoil(Attackable npc, Player spoiler) {
-        when(npc.checkSpoilOwner(spoiler, false)).thenReturn(true);
+        when(npc.isSpoiledFor(spoiler)).thenReturn(true);
     }
 
     private Player friend(int step) {

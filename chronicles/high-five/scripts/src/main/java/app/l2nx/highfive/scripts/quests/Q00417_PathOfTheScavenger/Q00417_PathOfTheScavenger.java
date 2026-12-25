@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -519,7 +520,7 @@ public final class Q00417_PathOfTheScavenger implements Script {
 
     /** By the player or their party, as for the sweeper. */
     private static boolean isSpoiledFor(QuestKill kill) {
-        return kill.npc().asAttackable().checkSpoilOwner(kill.player(), false);
+        return (kill.npc() instanceof Attackable monster) && monster.isSpoiledFor(kill.player());
     }
 
     private void bringTheHoney(QuestTalk talk) {

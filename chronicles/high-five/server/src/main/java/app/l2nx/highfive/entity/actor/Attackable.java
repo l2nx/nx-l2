@@ -1300,8 +1300,7 @@ public class Attackable extends Npc {
     }
 
     public boolean checkSpoilOwner(Player sweeper, boolean sendMessage) {
-        WorldPartition.assertOwner();
-        if ((sweeper.getObjectId() == spoilerObjectId) || sweeper.isInLooterParty(spoilerObjectId)) {
+        if (isSpoiledFor(sweeper)) {
             return true;
         }
 
@@ -1468,6 +1467,12 @@ public class Attackable extends Npc {
                 getAI().stopAITask();
             }
         }
+    }
+
+    /** Whether it was spoiled by the player or by one of the party they loot with. */
+    public boolean isSpoiledFor(Player player) {
+        WorldPartition.assertOwner();
+        return (player.getObjectId() == spoilerObjectId) || player.isInLooterParty(spoilerObjectId);
     }
 
     public boolean isSpoiled() {
