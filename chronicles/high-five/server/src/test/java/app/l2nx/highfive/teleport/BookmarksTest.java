@@ -34,9 +34,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.SavedRows;
@@ -80,7 +81,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.TELEPORT")
 class BookmarksTest {
     private static final UUID CHARACTER_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
     private static final int SCROLL = 13016;
@@ -92,11 +93,11 @@ class BookmarksTest {
     private final Player player = WorldTestObjects.player(1);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final ClientPort port = mock(ClientPort.class);
-    private final int consumed = GeneralConfig.BOOKMARK_CONSUME_ITEM_ID;
+    private final ChangedSetting<TeleportSettings> consumed =
+            ChangedSetting.of(GameSettings.TELEPORT, "bookmark-item=0");
 
     @BeforeEach
     void standAtTheGate() {
-        GeneralConfig.BOOKMARK_CONSUME_ITEM_ID = -1;
         when(player.getPort()).thenReturn(port);
         when(player.getInventory()).thenReturn(inventory);
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
@@ -108,7 +109,7 @@ class BookmarksTest {
     @AfterEach
     void restore() {
         WorldLoopExtension.runInPass(() -> SiegeSides.ended(CASTLE));
-        GeneralConfig.BOOKMARK_CONSUME_ITEM_ID = consumed;
+        consumed.close();
     }
 
     private static CharacterTeleportBookmark row(int id, String name) {
@@ -207,7 +208,7 @@ class BookmarksTest {
 
         @Test
         void save_shouldRefuse_whenTheFlagIsMissing() {
-            GeneralConfig.BOOKMARK_CONSUME_ITEM_ID = FLAG;
+            consumed.to("bookmark-item=" + FLAG);
 
             with(3, List.of(), () -> Bookmarks.save(player, 5, "G", "Field"));
 
@@ -217,7 +218,7 @@ class BookmarksTest {
 
         @Test
         void save_shouldTakeOneFlag_whenTheServerAsksForIt() {
-            GeneralConfig.BOOKMARK_CONSUME_ITEM_ID = FLAG;
+            consumed.to("bookmark-item=" + FLAG);
             final Item flag = carried(FLAG);
 
             with(3, List.of(), () -> Bookmarks.save(player, 5, "G", "Field"));

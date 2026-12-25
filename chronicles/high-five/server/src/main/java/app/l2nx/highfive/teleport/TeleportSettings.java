@@ -21,6 +21,7 @@ import org.springframework.validation.annotation.Validated;
  * @param loadLimit the time a client has to load the place, 0 for no limit; after it the player stands there without the
  *     word of its client, and until then nobody sees or attacks it
  * @param escapeAfter the command {@code /unstuck}
+ * @param bookmarkItem the id of the item that saving a place costs, 0 for none
  */
 @Validated
 @ConfigurationProperties("l2nx.teleport")
@@ -30,7 +31,8 @@ public record TeleportSettings(
         @DefaultValue("false") boolean duringSieges,
         @DefaultValue("2m") @NotNull @DurationMin Duration loadLimit,
         @DefaultValue("5m") @NotNull @DurationMin Duration escapeAfter,
-        @DefaultValue Protection protection) {
+        @DefaultValue Protection protection,
+        @DefaultValue("20033") @PositiveOrZero int bookmarkItem) {
     /**
      * Until the player does something, at most so long, 0 for none.
      *

@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.FantasyIsle;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
@@ -69,8 +69,8 @@ public class HandysBlockCheckerEvent extends Script {
             final ArenaParticipantsHolder holder =
                     HandysBlockCheckerManager.getInstance().getHolder(arena);
             player.tell(Teams.of(arena, holder.getBluePlayers(), holder.getRedPlayers()));
-            if ((holder.getBlueTeamSize() >= GeneralConfig.MIN_BLOCK_CHECKER_TEAM_MEMBERS)
-                    && (holder.getRedTeamSize() >= GeneralConfig.MIN_BLOCK_CHECKER_TEAM_MEMBERS)) {
+            final int minTeam = GameSettings.BLOCK_CHECKER.get().minTeam();
+            if ((holder.getBlueTeamSize() >= minTeam) && (holder.getRedTeamSize() >= minTeam)) {
                 holder.updateEvent();
                 holder.tell(ReadyAsked.INSTANCE);
                 holder.tell(new StartsIn(10));
@@ -89,7 +89,7 @@ public class HandysBlockCheckerEvent extends Script {
     }
 
     public static void main(String[] args) {
-        if (GeneralConfig.ENABLE_BLOCK_CHECKER_EVENT) {
+        if (GameSettings.BLOCK_CHECKER.get().enabled()) {
             new HandysBlockCheckerEvent();
             log.info("Handy's Block Checker Event is enabled");
         } else {

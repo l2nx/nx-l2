@@ -33,7 +33,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.COMBAT")
 @ResourceLock("GameSettings.HIGHER_MONSTERS")
 class FormulasTest {

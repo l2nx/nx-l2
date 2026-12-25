@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -56,7 +56,7 @@ public class ItemAuctionLink implements IBypassHandler {
             return false;
         }
 
-        if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
+        if (!GameSettings.ITEM_AUCTION.get().enabled()) {
             player.tell(MessageKey.IT_IS_NOT_AN_AUCTION_PERIOD);
             return true;
         }

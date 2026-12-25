@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.highfive.config.ConfigLoader.Settings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -18,9 +19,11 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,8 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 
 /** Alone: it assigns every setting of the server, though it puts them all back. */
 @Isolated
@@ -113,14 +118,22 @@ class ConfigReloadTest {
     void swap_shouldNameTheGiftAndPutEverythingBack_whenItIsNoItem() throws Exception {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
-        final ConfigFiles files = reload.read();
-        file(files, "General.ini").setProperty("AltBirthdayGift", "2000000001");
+        final ConfigFiles read = reload.read();
+        final StandardEnvironment changed = new StandardEnvironment();
+        changed.getPropertySources()
+                .addFirst(new MapPropertySource("changed", Map.of("l2nx.birthday.gift", 2_000_000_001)));
+        final AtomicBoolean inPlace = new AtomicBoolean();
+        final ConfigFiles files = new ConfigFiles(
+                read.settings(),
+                read.chatFilter(),
+                new ReloadableSettings.Read(changed, List.of(), () -> inPlace.set(true)));
         when(ItemData.getInstance().getTemplate(2_000_000_001)).thenReturn(null);
 
         assertThatThrownBy(() -> reload.swap(files))
-                .hasMessageContaining("AltBirthdayGift")
+                .hasMessageContaining("l2nx.birthday.gift")
                 .hasMessageContaining("2000000001");
 
+        assertThat(inPlace).isFalse();
         assertThat(contents()).isEqualTo(expected);
     }
 

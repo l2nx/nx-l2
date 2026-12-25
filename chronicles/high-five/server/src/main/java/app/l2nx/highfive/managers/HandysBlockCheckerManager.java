@@ -20,7 +20,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -96,7 +96,7 @@ public class HandysBlockCheckerManager {
                 return;
             }
 
-            if (GeneralConfig.HBCE_FAIR_PLAY) {
+            if (GameSettings.BLOCK_CHECKER.get().fair()) {
                 holder.checkAndShuffle();
             }
 

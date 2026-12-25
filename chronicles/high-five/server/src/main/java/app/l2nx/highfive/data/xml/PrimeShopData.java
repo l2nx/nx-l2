@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -49,7 +49,7 @@ public class PrimeShopData implements IXmlReader {
 
     @Override
     public void load() {
-        if (!GeneralConfig.ENABLE_PRIME_SHOP) {
+        if (!GameSettings.SHOP.get().mall().enabled()) {
             return;
         }
 

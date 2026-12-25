@@ -34,7 +34,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.DATAPACK")
 class ScheduledStartTest {
     private final ChangedSetting<DatapackSettings> customNpcs = ChangedSetting.of(GameSettings.DATAPACK);

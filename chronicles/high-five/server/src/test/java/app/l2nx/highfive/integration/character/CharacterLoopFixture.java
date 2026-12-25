@@ -150,7 +150,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
-@ResourceLock("GeneralConfig")
 @ResourceLock("ground_items")
 abstract class CharacterLoopFixture extends RepositoryTest {
     @RegisterExtension

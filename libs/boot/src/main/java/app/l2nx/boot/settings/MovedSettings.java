@@ -52,8 +52,12 @@ public final class MovedSettings {
         }
 
         private boolean isChangedIn(Properties old) {
-            final String value = old.getProperty(key);
-            return (value != null) && !value.trim().equalsIgnoreCase(shipped);
+            return (old.getProperty(key) != null) && !valueIn(old).equalsIgnoreCase(shipped);
+        }
+
+        /** A line break as the table writes it. */
+        private String valueIn(Properties old) {
+            return old.getProperty(key).trim().replace("\n", "\\n");
         }
 
         private String with(String value) {
@@ -64,6 +68,9 @@ public final class MovedSettings {
 
     /** The owner copies it: without quotes {@code 20:00} is the number 1200 and {@code [a-z]} a list. */
     private static String inYaml(String value) {
+        if (value.contains("\\n")) {
+            return '"' + value.replace("\"", "\\\"") + '"';
+        }
         return PLAIN.matcher(value).matches() ? value : "'" + value.replace("'", "''") + "'";
     }
 
@@ -140,7 +147,7 @@ public final class MovedSettings {
 
     private static String lineOf(Moved setting, Properties old) {
         if (setting.isChangedIn(old)) {
-            return setting.with(old.getProperty(setting.key()).trim());
+            return setting.with(setting.valueIn(old));
         }
         return setting.hasAnotherDefault()
                 ? setting.otherDefault()

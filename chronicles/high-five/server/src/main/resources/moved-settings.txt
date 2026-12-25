@@ -726,3 +726,34 @@ General.ini | AltFishChampionshipReward2 | (number 2 of the five in l2nx.fishing
 General.ini | AltFishChampionshipReward3 | (number 3 of the five in l2nx.fishing.championship.prizes) | 300000
 General.ini | AltFishChampionshipReward4 | (number 4 of the five in l2nx.fishing.championship.prizes) | 200000
 General.ini | AltFishChampionshipReward5 | (number 5 of the five in l2nx.fishing.championship.prizes) | 100000
+General.ini | AltItemAuctionEnabled | l2nx.item-auction.enabled | True
+General.ini | AltItemAuctionExpiredAfter | l2nx.item-auction.kept-for | 14 | 14d
+General.ini | AltItemAuctionTimeExtendsOnBid | l2nx.item-auction.longer-per-bid | 0 | 0s
+General.ini | RiftMinPartySize | l2nx.rift.min-party | 2
+General.ini | MaxRiftJumps | l2nx.rift.jumps | 4
+General.ini | RiftSpawnDelay | l2nx.rift.monsters-after | 10000 | 10s
+General.ini | AutoJumpsDelayMin | l2nx.rift.shortest-stay | 480 | 8m
+General.ini | AutoJumpsDelayMax | l2nx.rift.longest-stay | 600 | 10m
+General.ini | BossRoomTimeMultiply | l2nx.rift.stay-with-boss | 1.5
+General.ini | RecruitCost | l2nx.rift.cost.recruit | 18
+General.ini | SoldierCost | l2nx.rift.cost.soldier | 21
+General.ini | OfficerCost | l2nx.rift.cost.officer | 24
+General.ini | CaptainCost | l2nx.rift.cost.captain | 27
+General.ini | CommanderCost | l2nx.rift.cost.commander | 30
+General.ini | HeroCost | l2nx.rift.cost.hero | 33
+General.ini | NormalEnchantCostMultipiler | l2nx.skill.enchant.cost | 1
+General.ini | SafeEnchantCostMultipiler | l2nx.skill.enchant.safe-cost | 5
+General.ini | BookmarkConsumeItemId | l2nx.teleport.bookmark-item | 20033
+General.ini | AltBirthdayGift | l2nx.birthday.gift | 22187
+General.ini | AltBirthdayMailSubject | l2nx.birthday.subject | Happy Birthday!
+General.ini | AltBirthdayMailText | l2nx.birthday.text | Hello Adventurer!! Seeing as you're one year older now, I thought I would send you some birthday cheer :) Please find your birthday pack attached. May these gifts bring you joy and happiness on this very special day.\n\nSincerely, Alegria
+General.ini | EnableBlockCheckerEvent | l2nx.block-checker.enabled | True
+General.ini | BlockCheckerMinTeamMembers | l2nx.block-checker.min-team | 2
+General.ini | HBCEFairPlay | l2nx.block-checker.fair | True
+General.ini | HellboundWithoutQuest | l2nx.hellbound.without-quest | False
+General.ini | EnableBotReportButton | l2nx.bot-reports.enabled | True
+General.ini | BotReportPointsResetHour | l2nx.bot-reports.points-at | 00:00
+General.ini | BotReportDelay | l2nx.bot-reports.pause | 30 | 30m
+General.ini | AllowReportsFromSameClanMembers | l2nx.bot-reports.own-clan | False
+General.ini | EnablePrimeShop | l2nx.shop.mall.enabled | False
+General.ini | PrimeShopItemId | l2nx.shop.mall.paid-with | -1 | 0
