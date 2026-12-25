@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import java.util.function.IntPredicate;
 import lombok.extern.slf4j.Slf4j;
 
@@ -45,9 +44,6 @@ public class GeneralConfig {
     public static int GRID_NEIGHBOR_TURNON_TIME;
     public static int GRID_NEIGHBOR_TURNOFF_TIME;
     public static int PEACE_ZONE_MODE;
-    public static ChatBroadcastType DEFAULT_GLOBAL_CHAT;
-    public static ChatBroadcastType DEFAULT_TRADE_CHAT;
-    public static int MINIMUM_CHAT_LEVEL;
     public static boolean ALLOW_REFUND;
     public static boolean ALLOW_WEAR;
     public static int WEAR_DELAY;
@@ -69,8 +65,6 @@ public class GeneralConfig {
     public static boolean SERVER_NEWS;
     public static boolean ENABLE_COMMUNITY_BOARD;
     public static String BBS_DEFAULT;
-    public static boolean USE_SAY_FILTER;
-    public static String CHAT_FILTER_CHARS;
     public static int ALT_MANOR_REFRESH_TIME;
     public static int ALT_MANOR_REFRESH_MIN;
     public static int ALT_MANOR_APPROVE_TIME;
@@ -151,9 +145,6 @@ public class GeneralConfig {
         GRID_NEIGHBOR_TURNON_TIME = config.getInt("GridNeighborTurnOnTime", 1);
         GRID_NEIGHBOR_TURNOFF_TIME = config.getInt("GridNeighborTurnOffTime", 90);
         PEACE_ZONE_MODE = config.getInt("PeaceZoneMode", 0);
-        DEFAULT_GLOBAL_CHAT = Enum.valueOf(ChatBroadcastType.class, config.getString("GlobalChat", "ON"));
-        DEFAULT_TRADE_CHAT = Enum.valueOf(ChatBroadcastType.class, config.getString("TradeChat", "ON"));
-        MINIMUM_CHAT_LEVEL = config.getInt("MinimumChatLevel", 20);
         ALLOW_REFUND = config.getBoolean("AllowRefund", true);
         ALLOW_WEAR = config.getBoolean("AllowWear", true);
         WEAR_DELAY = config.getInt("WearDelay", 5);
@@ -175,8 +166,6 @@ public class GeneralConfig {
         SERVER_NEWS = config.getBoolean("ShowServerNews", false);
         ENABLE_COMMUNITY_BOARD = config.getBoolean("EnableCommunityBoard", true);
         BBS_DEFAULT = config.getString("BBSDefault", "_bbshome");
-        USE_SAY_FILTER = config.getBoolean("UseChatFilter", false);
-        CHAT_FILTER_CHARS = config.getString("ChatFilterChars", "^_^");
         ALT_MANOR_REFRESH_TIME = config.getInt("AltManorRefreshTime", 20);
         ALT_MANOR_REFRESH_MIN = config.getInt("AltManorRefreshMin", 0);
         ALT_MANOR_APPROVE_TIME = config.getInt("AltManorApproveTime", 4);

@@ -23,20 +23,23 @@
  */
 package app.l2nx.highfive.chat;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
+import java.util.regex.Matcher;
 
 /** Hides the words the owner of the server does not want to be read, when it is on. */
 public final class WordFilter {
     private WordFilter() {}
 
     public static String filtered(String text) {
-        if (!GeneralConfig.USE_SAY_FILTER) {
+        final ChatSettings.WordFilter settings = GameSettings.CHAT.get().wordFilter();
+        if (!settings.enabled()) {
             return text;
         }
+        final String replacement = Matcher.quoteReplacement(settings.replacement());
         String filtered = text;
         for (String pattern : ServerConfig.FILTER_LIST) {
-            filtered = filtered.replaceAll("(?i)" + pattern, GeneralConfig.CHAT_FILTER_CHARS);
+            filtered = filtered.replaceAll("(?i)" + pattern, replacement);
         }
         return filtered;
     }

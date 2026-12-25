@@ -14,10 +14,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.PacketLimit;
@@ -35,20 +35,27 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CHAT")
 class OpenChannelsTest {
     private final OpenChannels channels = new OpenChannels();
     private final Player speaker = mock(Player.class, RETURNS_DEEP_STUBS);
-    private final ChatBroadcastType tradeReach = GeneralConfig.DEFAULT_TRADE_CHAT;
+    private final ChangedSetting<ChatSettings> settings = ChangedSetting.of(GameSettings.CHAT);
 
     @AfterEach
     void restore() {
-        GeneralConfig.DEFAULT_TRADE_CHAT = tradeReach;
+        settings.close();
     }
 
     @ParameterizedTest(name = "reach {0}, a game master {1}, may use {2}")
-    @CsvSource({"ON, false, true", "OFF, true, false", "GM, false, false", "GM, true, true", "GLOBAL, true, true"})
-    void trade_shouldFollowItsReach(ChatBroadcastType reach, boolean gameMaster, boolean allowed) {
-        GeneralConfig.DEFAULT_TRADE_CHAT = reach;
+    @CsvSource({
+        "region, false, true",
+        "nobody, true, false",
+        "game-masters-only, false, false",
+        "game-masters-only, true, true",
+        "server, true, true"
+    })
+    void trade_shouldFollowItsReach(String reach, boolean gameMaster, boolean allowed) {
+        settings.to("trade=" + reach);
         when(speaker.getLevel()).thenReturn(20);
         when(speaker.isGM()).thenReturn(gameMaster);
         when(speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)).thenReturn(true);
@@ -60,7 +67,7 @@ class OpenChannelsTest {
 
     @Test
     void trade_shouldNotSpendTheTurnOfTheFloodProtector_whenTheLevelIsTooLow() {
-        GeneralConfig.DEFAULT_TRADE_CHAT = ChatBroadcastType.GLOBAL;
+        settings.to("trade=server");
         when(speaker.getLevel()).thenReturn(19);
 
         assertThat(channels.tradeChannel().refusal().apply(speaker)).isNotNull();
@@ -79,7 +86,6 @@ class OpenChannelsTest {
 
     @Test
     void trade_shouldReachTheRegion_inTheInstanceOfTheSpeakerOnly() {
-        GeneralConfig.DEFAULT_TRADE_CHAT = ChatBroadcastType.ON;
         final Player near = mock(Player.class);
         final Player elsewhere = mock(Player.class);
         when(elsewhere.getInstanceId()).thenReturn(5);

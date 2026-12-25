@@ -662,3 +662,8 @@ General.ini | MaxDroppedItemsPerRegion | l2nx.loot.ground.most-per-region | 250
 General.ini | SaveDroppedItem | l2nx.loot.ground.monster-loot-saved | False
 General.ini | MultipleItemDrop | l2nx.item.every-piece | True
 General.ini | DestroyAllItems | l2nx.item.destroying-anything | False
+General.ini | GlobalChat | l2nx.chat.shout | ON | region
+General.ini | TradeChat | l2nx.chat.trade | ON | region
+General.ini | MinimumChatLevel | l2nx.chat.min-level | 0
+General.ini | UseChatFilter | l2nx.chat.word-filter.enabled | False
+General.ini | ChatFilterChars | l2nx.chat.word-filter.replacement | ^_^

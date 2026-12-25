@@ -12,6 +12,7 @@ import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.chat.ChatSettings;
 import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
@@ -176,6 +177,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<JailSettings> JAIL = Setting.of(JailSettings.class);
 
+    public static final Setting<ChatSettings> CHAT = Setting.of(ChatSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -237,7 +240,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             ADMIN,
             AUDIT,
             SKILL_CHECK,
-            JAIL);
+            JAIL,
+            CHAT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

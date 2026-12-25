@@ -91,6 +91,27 @@ What becomes of a character its player deletes.
 | ------- | ------- | -------------------------------------------------------------------------- |
 | `after` | `7d`    | it is gone for good, until then the player can take it back; 0 for at once |
 
+## l2nx.chat
+
+`//reload config` changes these while the server runs.
+
+What players say to each other.
+
+| Setting     | Default  | Meaning                                                                                                 |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `min-level` | `0`      | the lowest level that may speak in the general channel and shout; 0 for everybody. Trade takes level 20 |
+| `shout`     | `region` | whom a shout reaches (`region`, `server`, `game-masters-only`, `nobody`)                                |
+| `trade`     | `region` | whom the trade channel reaches (`region`, `server`, `game-masters-only`, `nobody`)                      |
+
+### word-filter
+
+The words of `config/chatfilter.txt` are replaced in what is said.
+
+| Setting                   | Default | Meaning                   |
+| ------------------------- | ------- | ------------------------- |
+| `word-filter.enabled`     | `false` | whether it is done        |
+| `word-filter.replacement` | `^_^`   | what stands there instead |
+
 ## l2nx.chat.moderation
 
 `//reload config` changes these while the server runs.
