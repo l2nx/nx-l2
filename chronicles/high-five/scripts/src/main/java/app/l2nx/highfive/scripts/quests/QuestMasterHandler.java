@@ -44,12 +44,6 @@ import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrest
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
-import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
-import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
-import app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering.Q00695_DefendTheHallOfSuffering;
-import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
-import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
-import app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape.Q00698_BlockTheLordsEscape;
 import app.l2nx.highfive.scripts.quests.Q00708_PathToBecomingALordGludio.Q00708_PathToBecomingALordGludio;
 import app.l2nx.highfive.scripts.quests.Q00709_PathToBecomingALordDion.Q00709_PathToBecomingALordDion;
 import app.l2nx.highfive.scripts.quests.Q00710_PathToBecomingALordGiran.Q00710_PathToBecomingALordGiran;
@@ -90,12 +84,6 @@ public class QuestMasterHandler {
         Q00511_AwlUnderFoot.class,
         Q00512_BladeUnderFoot.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
-        Q00693_DefeatingDragonkinRemnants.class,
-        Q00694_BreakThroughTheHallOfSuffering.class,
-        Q00695_DefendTheHallOfSuffering.class,
-        Q00696_ConquerTheHallOfErosion.class,
-        Q00697_DefendTheHallOfErosion.class,
-        Q00698_BlockTheLordsEscape.class,
         Q00708_PathToBecomingALordGludio.class,
         Q00709_PathToBecomingALordDion.class,
         Q00710_PathToBecomingALordGiran.class,
