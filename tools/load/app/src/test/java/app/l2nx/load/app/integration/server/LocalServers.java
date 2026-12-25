@@ -147,6 +147,17 @@ public final class LocalServers implements AutoCloseable {
         Files.writeString(file, asked);
     }
 
+    /** Every level asks for one member only. Takes effect at the next start. */
+    public void letAClanOfOneGrow() throws IOException {
+        final Path file = gameDistribution.resolve("data").resolve("ClanLevels.xml");
+        final String text = Files.readString(file);
+        final String grown = text.replaceAll("members=\"\\d+\"", "members=\"1\"");
+        if (grown.equals(text)) {
+            throw new IllegalArgumentException("No level of a clan asks for members");
+        }
+        Files.writeString(file, grown);
+    }
+
     /** Of {@code application.yaml}. Takes effect at the next start, in place of what was set before. */
     public void setGame(String name, Object value) {
         gameSettings.put(name, value);

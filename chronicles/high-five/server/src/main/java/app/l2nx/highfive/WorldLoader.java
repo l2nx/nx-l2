@@ -28,6 +28,7 @@ import app.l2nx.engine.geo.classic.ClassicGeoEngine;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.AnnouncementsTable;
+import app.l2nx.highfive.clan.ClanLevels;
 import app.l2nx.highfive.clan.CrestTable;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
@@ -359,6 +360,7 @@ public class WorldLoader {
         FortManager.getInstance().activateInstances();
         SiegeScheduleData.getInstance();
         ResidencePrices.getInstance();
+        ClanLevels.getInstance();
         MerchantPriceConfigTable.getInstance().updateReferences();
         CastleManorManager.getInstance().init();
         MercTicketManager.getInstance().load();
