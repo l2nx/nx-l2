@@ -225,6 +225,24 @@ public final class RecordedFight {
         }
     }
 
+    private void left(String when) {
+        final java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        act(() -> {
+            for (app.l2nx.engine.core.loop.timer.TimeBase base : app.l2nx.engine.core.loop.timer.TimeBase.values()) {
+                loop.timers(base).forEach(entry -> kinds.merge(entry.toString()
+                        .replaceAll("0x[0-9a-f]+@[0-9a-f]+", "")
+                        .replaceAll("@[0-9a-f]{4,}", "")
+                        .replaceAll("effect(or|ed)=[^,]*, |abnormalTime.*?isInUse=\\w+|\\(\\d+,\\d+\\)", "")
+                        .replaceAll("(sequence|deadline)=\\d+,? ?", ""), 1, Integer::sum));
+            }
+        });
+        final String scene = StackWalker.getInstance().walk(frames -> frames.map(StackWalker.StackFrame::getClassName)
+                .filter(name -> name.contains("Scenes$") || name.contains("ApplicationTest$"))
+                .findFirst().orElse("?")).replaceAll(".*\\.", "");
+        kinds.forEach((kind, count) -> System.out.println(when + "|" + scene + "|" + count + "|" + kind));
+        System.out.println(when + "|" + scene + "|0|scene");
+    }
+
     private void endAfter(Throwable failure) {
         try {
             end();
@@ -734,6 +752,9 @@ public final class RecordedFight {
                 Ground.leave(groundOfTheServer);
             }
         });
+        left("LEFT1");
+        skip(Duration.ofSeconds(app.l2nx.highfive.config.GeneralConfig.GRID_NEIGHBOR_TURNOFF_TIME + 1));
+        left("LEFT2");
         if (!failures.isEmpty()) {
             throw new IllegalStateException("Creatures of the scene stay in the world", failures.getFirst());
         }
