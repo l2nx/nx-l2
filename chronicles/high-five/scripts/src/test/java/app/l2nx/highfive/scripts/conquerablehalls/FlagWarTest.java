@@ -35,9 +35,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -95,6 +97,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN_HALL_SIEGE")
 class FlagWarTest {
     private static final int OWNER = 268_439_200;
     private static final int FIRST = 268_439_201;
@@ -564,5 +567,21 @@ class FlagWarTest {
         play.click(member, war.messenger, "RegisterMember");
 
         assertThat(play.pagesOf(member)).endsWith(expected);
+    }
+
+    @ParameterizedTest(name = "{0}, level {1}")
+    @CsvSource({"BANDITS, 5, 35437-23.htm", "BANDITS, 6, 35437-22.htm", "BEASTS, 5, 35627-23.htm"})
+    void examine_shouldAskForTheLevelOfTheSetting(War war, int level, String expected) {
+        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.CLAN_HALL_SIEGE, "min-clan-level=6")) {
+            warOf(war);
+            exists(FIRST);
+            when(known.get(FIRST).getLevel()).thenReturn(level);
+            when(hall.isWaitingBattle()).thenReturn(true);
+            final Player leader = leaderOf(FIRST);
+
+            play.click(leader, war.messenger, "CheckQuest");
+
+            assertThat(play.pagesOf(leader)).containsExactly(expected);
+        }
     }
 }

@@ -67,7 +67,6 @@ public final class RainbowSpringsChateau implements Script {
     private static final int[] GOURDS = {35588, 35589, 35590, 35591};
     private static final int CHEST = 35593;
     private static final int WAR_DECREE = 8034;
-    private static final int LEAST_CLAN_LEVEL = 3;
     private static final int LEAST_MEMBERS = 5;
 
     /** After a restart the way into the arenas is open again for a while; ten minutes more are left for the games. */
@@ -143,7 +142,8 @@ public final class RainbowSpringsChateau implements Script {
             click.open("35604-10.htm");
         } else if (siege.getAttackerCount() >= YETIS.length) {
             click.open("35604-18.htm");
-        } else if ((clan.getLevel() < LEAST_CLAN_LEVEL) || (clan.getMembersCount() < LEAST_MEMBERS)) {
+        } else if ((clan.getLevel() < GameSettings.CLAN_HALL_SIEGE.get().minClanLevel())
+                || (clan.getMembersCount() < LEAST_MEMBERS)) {
             click.open("35604-08.htm");
         } else {
             click.open(siege.joinFor(clan, () -> payAllDecrees(player, clan)) ? "35604-06.htm" : "35604-05.htm");

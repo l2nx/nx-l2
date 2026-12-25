@@ -16,6 +16,9 @@ public final class SettingsOnPages {
 
     private static final Map<String, IntSupplier> VALUES = Map.ofEntries(
             Map.entry(
+                    "l2nx.clan-hall-siege.min-clan-level",
+                    () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
+            Map.entry(
                     "l2nx.gracia.destruction.min-players",
                     () -> GameSettings.GRACIA.get().destruction().minPlayers()),
             Map.entry(

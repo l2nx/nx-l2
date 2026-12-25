@@ -32,14 +32,17 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -88,6 +91,7 @@ import org.mockito.MockedStatic;
 
 /** The way from the messenger to the hall is played on the booted server. */
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.CLAN_HALL_SIEGE")
 class RainbowSpringsChateauTest {
     private static final int COORDINATOR = 35_603;
     private static final int CHEST = 35_593;
@@ -117,6 +121,7 @@ class RainbowSpringsChateauTest {
     private SiegeStatus status = SiegeStatus.REGISTERING;
     private ClanHallSiege<?> siege;
     private ScriptPlay play;
+    private final Items items = mock(Items.class);
 
     @BeforeEach
     void setUp() {
@@ -162,7 +167,7 @@ class RainbowSpringsChateauTest {
 
     private void load() {
         play = new ScriptPlay(new RainbowSpringsChateau(
-                new HallSieges(sieges), spawns, mock(Speech.class), ScriptPlay.timers(), mock(Items.class)));
+                new HallSieges(sieges), spawns, mock(Speech.class), ScriptPlay.timers(), items));
         play.start();
     }
 
@@ -458,5 +463,22 @@ class RainbowSpringsChateauTest {
         assertThat(play.pagesOf(leader)).containsExactly("35603-05.htm");
         verify(leader).teleToLocation(any(Location.class), anyBoolean());
         verify(stranger, never()).teleToLocation(any(Location.class), anyBoolean());
+    }
+
+    /** The level that lets a clan into the arena later, so that nobody pays for a game it cannot play. */
+    @Test
+    void register_shouldRefuseAClanBelowTheLevelOfTheSetting_beforeItPays() {
+        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.CLAN_HALL_SIEGE, "min-clan-level=6")) {
+            load();
+            when(clan(1).getMembersCount()).thenReturn(5);
+            final Player leader = leaderOf(1);
+
+            play.click(leader, 35_604, "Register");
+
+            assertThat(play.pagesOf(leader)).containsExactly("35604-08.htm");
+            verifyNoInteractions(items);
+            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> siege.checkIsAttacker(clan(1))))
+                    .isFalse();
+        }
     }
 }
