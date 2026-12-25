@@ -62,7 +62,7 @@ public final class EvasGiftBox implements Script {
     }
 
     private void open(Kill kill) {
-        if (casting.levelOn(kill.player(), KISS_OF_EVA) == 0) {
+        if (casting.levelOn(kill.player(), KISS_OF_EVA) == 1) {
             return;
         }
         final RandomGenerator random = ClockBridge.random();

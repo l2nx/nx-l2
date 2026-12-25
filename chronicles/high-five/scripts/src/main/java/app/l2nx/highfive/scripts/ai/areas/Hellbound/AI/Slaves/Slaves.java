@@ -44,7 +44,7 @@ import lombok.RequiredArgsConstructor;
 public final class Slaves implements Script {
     private static final int[] MASTERS = {22320, 22321};
     private static final int LAST_LEVEL_WITH_SLAVES = 4;
-    private static final int LAST_LEVEL_OF_TRUST = 2;
+    private static final int LAST_LEVEL_OF_TRUST = 3;
     private static final int TRUST_FOR_A_SLAVE = 10;
     private static final Duration UNTIL_THEY_SEE_IT = Duration.ofSeconds(1);
     private static final Location FREEDOM = new Location(-25451, 252291, -3252, 3500);

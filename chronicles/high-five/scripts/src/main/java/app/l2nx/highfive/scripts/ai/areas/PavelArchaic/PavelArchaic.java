@@ -39,7 +39,7 @@ public final class PavelArchaic implements Script {
     private static final int SAFETY_DEVICE = 18917;
     private static final int PINCER_GOLEM = 22801;
     private static final int JACKHAMMER_GOLEM = 22804;
-    private static final int[] INSIDE = {22802, 22803};
+    private static final int[] INSIDE = {22802, 22802};
     private static final int CHANCE = 70;
     private static final int HEIGHT = 20;
 

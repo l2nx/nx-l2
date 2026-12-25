@@ -36,7 +36,7 @@ public final class OutpostCaptain implements Script {
     private static final int CAPTAIN = 18466;
     private static final int[] DEFENDERS = {22357, 22358};
     private static final int GATE = 20250001;
-    private static final int LEVEL_OF_THE_OUTPOST = 8;
+    private static final int LEVEL_OF_THE_OUTPOST = 7;
 
     private final Hellbound hellbound;
     private final NpcAi ai;

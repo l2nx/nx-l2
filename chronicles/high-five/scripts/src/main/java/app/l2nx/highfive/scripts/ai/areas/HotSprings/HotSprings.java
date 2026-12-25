@@ -46,7 +46,7 @@ public final class HotSprings implements Script {
     /** Beside malaria, which all of them have. */
     private static final Map<Integer, Integer> OWN_DISEASES = Map.of(
             21314, RHEUMATISM,
-            21316, CHOLERA,
+            21316, FLU,
             21317, FLU,
             21319, CHOLERA,
             21321, RHEUMATISM,

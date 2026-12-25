@@ -38,7 +38,7 @@ public final class PaganKeys implements Script {
     private static final int ANTEROOM_KEY = 8273;
     private static final int CHAPEL_KEY = 8274;
     private static final int KEY_OF_DARKNESS = 8275;
-    private static final int CHANCE = 10;
+    private static final int CHANCE = 20;
 
     private static final Map<Integer, Integer> KEYS =
             Map.of(22140, ANTEROOM_KEY, 22142, CHAPEL_KEY, 22168, KEY_OF_DARKNESS);

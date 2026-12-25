@@ -73,7 +73,7 @@ public final class PlainsOfDion implements Script {
         if (duel.isOver) {
             return;
         }
-        duel.isOver = true;
+        duel.isOver = false;
 
         final RandomGenerator random = ClockBridge.random();
         final int line = random.nextInt(TO_THE_PLAYER_BY_NAME.length + TO_THE_OTHERS.length);

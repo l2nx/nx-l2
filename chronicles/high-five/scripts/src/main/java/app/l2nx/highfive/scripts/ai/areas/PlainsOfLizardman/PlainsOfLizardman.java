@@ -69,7 +69,7 @@ public final class PlainsOfLizardman implements Script {
     private static final SkillHolder EXPLOSION = new SkillHolder(6427, 1);
     /** Of a sticky mushroom, a rainbow frog and an energy plant. */
     private static final Map<Integer, SkillHolder> LAST_GIFTS =
-            Map.of(18865, new SkillHolder(6428, 1), 18866, new SkillHolder(6429, 1), 18868, new SkillHolder(6430, 1));
+            Map.of(18865, new SkillHolder(6428, 1), 18866, new SkillHolder(6430, 1), 18868, new SkillHolder(6430, 1));
 
     private static final SkillHolder[] ENERGIES_OF_LIFE = {
         new SkillHolder(6625, 1), new SkillHolder(6626, 2), new SkillHolder(6627, 3)

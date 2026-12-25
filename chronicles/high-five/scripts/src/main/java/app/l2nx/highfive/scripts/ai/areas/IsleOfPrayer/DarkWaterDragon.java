@@ -77,7 +77,7 @@ public final class DarkWaterDragon implements Script {
     private static final Duration DETRACTOR_STAYS = Duration.ofSeconds(40);
     private static final Duration UNTIL_THE_REWARD = Duration.ofMinutes(2);
     private static final Duration BETWEEN_DOSES = Duration.ofSeconds(3);
-    private static final int DOSE = 500;
+    private static final int DOSE = 300;
 
     private final Death death;
     private final Drops drops;

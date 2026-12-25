@@ -40,7 +40,7 @@ public final class IsleOfPrayer implements Script {
     private static final int ALWAYS = 10_000;
 
     private static final Map<Integer, Shard> SHARDS = Map.ofEntries(
-            Map.entry(22257, new Shard(YELLOW, 2087)),
+            Map.entry(22257, new Shard(GREEN, 2087)),
             Map.entry(22258, new Shard(YELLOW, 2147)),
             Map.entry(22259, new Shard(YELLOW, 2642)),
             Map.entry(22260, new Shard(YELLOW, 2292)),

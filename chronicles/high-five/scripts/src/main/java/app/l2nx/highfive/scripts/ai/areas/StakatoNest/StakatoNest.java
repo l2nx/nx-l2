@@ -101,7 +101,7 @@ public final class StakatoNest implements Script {
     public void register(ScriptRegistration on) {
         on.npc(COCOONS).skillSeen(this::hatch);
         on.npc(CANNIBAL).attack(this::eatAFollower);
-        on.npc(NURSE).kill(kill -> avenge(kill, CAPTAIN));
+        on.npc(NURSE).kill(kill -> avenge(kill, GUARD));
         on.npc(MALE).kill(kill -> avenge(kill, GUARD));
         on.npc(BABY).kill(kill -> enrageTheLeader(kill, ENRAGED_NURSE));
         on.npc(FEMALE).kill(kill -> enrageTheLeader(kill, ENRAGED_MALE));

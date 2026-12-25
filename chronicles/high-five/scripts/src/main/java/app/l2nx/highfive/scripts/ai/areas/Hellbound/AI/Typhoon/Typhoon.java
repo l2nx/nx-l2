@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 public final class Typhoon implements Script {
     private static final int TYPHOON = 25539;
     private static final SkillHolder GUST = new SkillHolder(5434, 1);
-    private static final Duration BETWEEN_GUSTS = Duration.ofSeconds(5);
+    private static final Duration BETWEEN_GUSTS = Duration.ofSeconds(7);
 
     private final Casting casting;
     private final Spawns spawns;

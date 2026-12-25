@@ -46,7 +46,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class Ranku implements Script {
-    private static final int RANKU = 25542;
+    private static final int RANKU = 25543;
     private static final int SCAPEGOAT = 32305;
     private static final int WHAT_COMES_OF_IT = 25543;
     private static final Duration BETWEEN_TWO_GRIPS = Duration.ofSeconds(1);
