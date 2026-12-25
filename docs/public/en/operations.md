@@ -543,8 +543,9 @@ million items of theirs in the database took 95 MB. The table is for 300 items p
 | 5,000          | 2.7 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
 | 10,000         | 4.4 GB                    | 8g           | 11 GB       | calculated, 2,500 of them in one place                 |
 
-**Things on the ground** that players dropped take 0.75 KB of the heap each: 75 MB for 100,000, 750 MB for a million (measured), so
-raise `-Xmx` by that much when `l2nx.items.ground` nears a million. They also lengthen the start, by 1.5 s and by 17 s.
+**Things on the ground** that players dropped take 0.8 KB of the heap each: 80 MB for 100,000, 800 MB for a million (measured), so
+raise `-Xmx` by that much when `l2nx.items.ground` nears a million. They also lengthen the
+start: 100,000 by up to 2 s, a million by 17 to 30 s, as the machine is.
 
 With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 GB in use for 1,000 players (measured), so
 `-Xmx4g`, and 8.7 GB for 10,000 (calculated), so `-Xmx14g`.
