@@ -29,6 +29,7 @@ import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Flights;
+import app.l2nx.highfive.movement.KeyboardMovement;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -142,7 +143,8 @@ class MoveToHandlerTest {
             }
 
             verify(port).emit(ActionCancelled.INSTANCE);
-            verify(player, never()).setCursorKeyMovement(true);
+            assertThat(WorldLoopExtension.callInPass(() -> KeyboardMovement.isOn(player)))
+                    .isFalse();
             verify(player, never()).getAI();
         }
 
@@ -165,7 +167,8 @@ class MoveToHandlerTest {
 
             verify(places, times(blink ? 0 : 1)).follow(player, 1, 2, 3);
             verify(player, never()).setSyncedXYZ(anyInt(), anyInt(), anyInt());
-            verify(player).setCursorKeyMovement(true);
+            assertThat(WorldLoopExtension.callInPass(() -> KeyboardMovement.isOn(player)))
+                    .isTrue();
             verify(port).emit(ActionCancelled.INSTANCE);
             verify(player, never()).getAI();
         }
