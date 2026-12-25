@@ -7,6 +7,7 @@ package app.l2nx.highfive.world;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import java.util.List;
 import java.util.function.Consumer;
@@ -39,6 +40,11 @@ public class Neighbours {
      */
     public <T extends Creature> void forEach(Npc npc, int radius, Class<T> kind, Consumer<T> action) {
         World.forEachVisibleObjectInRange(npc, kind, radius, action);
+    }
+
+    /** @return some player whom the NPC has in view, however many there are; {@code null} for none */
+    public Player anyPlayer(Npc npc, int radius) {
+        return World.getFirstVisibleObjectInRange(npc, Player.class, radius);
     }
 
     /** No wall stands between the two. */

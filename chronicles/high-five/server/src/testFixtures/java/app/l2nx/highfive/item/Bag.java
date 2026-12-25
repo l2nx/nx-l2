@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.item;
 
+import static org.mockito.Mockito.mock;
+
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -52,7 +54,7 @@ public final class Bag extends Items {
     @Override
     public Item give(Player player, int itemId, long count) {
         with(itemId, count);
-        return null;
+        return mock(Item.class);
     }
 
     @Override
