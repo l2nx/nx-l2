@@ -17,7 +17,7 @@ public class Death {
         npc.doDie(killer);
     }
 
-    /** Nothing hurts the NPC until {@link #allow}; a respawn begins without that. */
+    /** Nothing hurts the NPC until {@link #allow}; under {@link #survive} it is wounded. A respawn begins without that. */
     public void prevent(Npc npc) {
         if (!npc.isInvul()) {
             npc.setInvul(true);
@@ -27,6 +27,11 @@ public class Death {
 
     public void allow(Npc npc) {
         npc.setInvul(false);
+    }
+
+    /** Blows wound the NPC, and others may heal it, but none kills it; under {@link #prevent} no blow does anything. */
+    public void survive(Npc npc) {
+        npc.setMortal(false);
     }
 
     /** Nobody gets the credit. In portions, since everybody around sees each of them fall. */

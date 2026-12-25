@@ -59,6 +59,11 @@ public class NpcAi {
         npc.asAttackable().clearAggroList();
     }
 
+    /** It forgets what this one has done to it. */
+    public void forgive(Npc npc, Creature one) {
+        npc.asAttackable().stopHating(one);
+    }
+
     public Intention intentionOf(Npc npc) {
         return npc.getAI().getIntention();
     }
@@ -81,6 +86,12 @@ public class NpcAi {
         hate(npc, target, hate);
         npc.setTarget(target);
         npc.getAI().setIntentionCast(skill.getSkill(), target);
+    }
+
+    /** For a friend: without hate, and only when it can now. It comes near enough first. */
+    public void help(Npc npc, Creature friend, SkillHolder skill) {
+        npc.setTarget(friend);
+        npc.asAttackable().useMagic(skill.getSkill());
     }
 
     private static void hate(Npc npc, Creature target, int hate) {

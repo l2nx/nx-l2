@@ -34,7 +34,9 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinish
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
@@ -198,6 +200,16 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void attack(Player attacker, Attackable npc, boolean bySummon) {
         fire(npc, new OnAttackableAttack(attacker, npc, 1, null, bySummon));
+    }
+
+    /** The player, or the summon, comes into the aggression range of the NPC. */
+    public void approach(Player player, Attackable npc, boolean bySummon) {
+        fire(npc, new OnAttackableAggroRangeEnter(npc, player, bySummon));
+    }
+
+    /** One of its clan is struck near the NPC. */
+    public void callForHelp(Attackable npc, Npc caller, Player attacker) {
+        fire(npc, new OnAttackableFactionCall(npc, caller, attacker, false));
     }
 
     /** The NPC sees the skill, which is meant for it. */

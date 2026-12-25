@@ -28,423 +28,227 @@ package app.l2nx.highfive.scripts.ai.bosses.QueenAnt;
 
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.CallForHelp;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Queen Ant grand boss AI handler.<br>
- * Controls boss lifecycle, minion healing, raid curse and nest constraints.
+ * Queen Ant lies in her nest among nurses and court guards. The nurses heal her larva before they heal her: whoever wounds
+ * the larva, which nothing kills, keeps them busy.
+ *
  * @author BazookaRpm
  */
-@Slf4j
-public class QueenAnt extends Script {
+@RequiredArgsConstructor
+public final class QueenAnt implements Script {
+    private static final int QUEEN = 29001;
+    private static final int LARVA = 29002;
+    private static final int NURSE = 29003;
+    private static final int GUARD = 29004;
+    private static final int COURT_GUARD = 29005;
+    private static final int[] COLONY = {QUEEN, LARVA, NURSE, GUARD, COURT_GUARD};
 
-    // Boss and minion identifiers.
-    private static final int QUEEN_ANT_ID = 29001;
-    private static final int LARVA_ID = 29002;
-    private static final int NURSE_ID = 29003;
-    private static final int GUARD_ID = 29004;
-    private static final int ROYAL_ID = 29005;
+    private static final int NEST = 12012;
+    private static final Location QUEEN_PLACE = new Location(-21610, 181594, -5734);
+    private static final Location LARVA_PLACE = new Location(-21600, 179482, -5846);
+    /** Where whoever waited in the nest is taken when she comes. */
+    private static final Location FIRST_WAY_OUT = new Location(-19480, 187344, -5600);
 
-    // NPC identifiers array for event registration.
-    private static final int[] MONITORED_NPC_IDS = {QUEEN_ANT_ID, LARVA_ID, NURSE_ID, GUARD_ID, ROYAL_ID};
+    private static final Location SECOND_WAY_OUT = new Location(-17928, 180912, -5520);
+    private static final Location THIRD_WAY_OUT = new Location(-23808, 182368, -5600);
 
-    // Nest and spawn coordinates.
-    private static final int QUEEN_NEST_X = -21610;
-    private static final int QUEEN_NEST_Y = 181594;
-    private static final int QUEEN_NEST_Z = -5734;
+    private static final Duration NURSES_LOOK = Duration.ofSeconds(1);
+    private static final Duration LOOKS_WHERE_SHE_IS = Duration.ofSeconds(5);
+    private static final Duration MOVES = Duration.ofSeconds(10);
+    private static final int COURT_GUARD_SECONDS = 280;
+    private static final int COURT_GUARD_SECONDS_BY_CHANCE = 40;
 
-    private static final int LARVA_SPAWN_X = -21600;
-    private static final int LARVA_SPAWN_Y = 179482;
-    private static final int LARVA_SPAWN_Z = -5846;
+    private static final SkillHolder HEAL = new SkillHolder(4020, 1);
+    private static final SkillHolder HEAL_OF_THE_LARVA = new SkillHolder(4024, 1);
+    private static final int CURSED_ABOVE_HER_LEVEL = 8;
+    private static final int LOOK_OF_THE_CURSE_MILLIS = 300;
 
-    // Teleport destinations when the boss spawns.
-    private static final Location TELEPORT_LOCATION_ONE = new Location(-19480, 187344, -5600);
-    private static final Location TELEPORT_LOCATION_TWO = new Location(-17928, 180912, -5520);
-    private static final Location TELEPORT_LOCATION_THREE = new Location(-23808, 182368, -5600);
+    private final GrandBosses bosses;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Death death;
 
-    // Boss status flags.
-    private static final byte STATUS_ALIVE = 0;
-    private static final byte STATUS_DEAD = 1;
+    private final ScriptState<Reign> reigns = ScriptState.of(Reign.class, Reign::new);
 
-    // Timed event identifiers.
-    private static final String EVENT_HEAL = "heal";
-    private static final String EVENT_ACTION = "action";
-    private static final String EVENT_QUEEN_UNLOCK = "queen_unlock";
-    private static final String EVENT_DISTANCE_CHECK = "DISTANCE_CHECK";
-
-    // Timers and behavior thresholds.
-    private static final int HEAL_INTERVAL_MILLIS = 1000;
-    private static final int ACTION_INTERVAL_MILLIS = 10000;
-    private static final int DISTANCE_CHECK_INTERVAL_MILLIS = 5000;
-    private static final int RAID_CURSE_LEVEL_DIFFERENCE = 8;
-    private static final int RAID_CURSE_CAST_TIME_MILLIS = 300;
-
-    // Respawn related constants.
-    private static final long MILLIS_PER_HOUR = 3600000L;
-
-    // Skill holders.
-    private static final int ROYAL_RESPAWN_BASE_SECONDS = 280;
-    private static final int ROYAL_RESPAWN_VARIATION_SECONDS = 40;
-    private static final SkillHolder NURSE_HEAL_SKILL_ONE = new SkillHolder(4020, 1);
-    private static final SkillHolder NURSE_HEAL_SKILL_TWO = new SkillHolder(4024, 1);
-
-    // Sound identifiers.
-    private static final String SOUND_SPAWN = "BS01_A";
-    private static final String SOUND_DEATH = "BS02_D";
-
-    // Database field keys.
-    private static final String VAR_RESPAWN_TIME = "respawn_time";
-    private static final String VAR_HEADING = "heading";
-    private static final String VAR_CURRENT_HP = "currentHP";
-    private static final String VAR_CURRENT_MP = "currentMP";
-
-    // Runtime references.
-    private Monster queenInstance;
-    private Monster larvaInstance;
-    private final Set<Monster> activeNurses = new LinkedHashSet<>();
-
-    private static BossZone queenNestZone() {
-        return ZoneManager.getInstance().getZoneById(12012, BossZone.class);
-    }
-
-    /**
-     * Initializes Queen Ant AI and restores boss state from the database.
-     */
-    private QueenAnt() {
-        addSpawnId(MONITORED_NPC_IDS);
-        addKillId(NURSE_ID);
-        addAggroRangeEnterId(MONITORED_NPC_IDS);
-        addFactionCallId(NURSE_ID);
+    private static final class Reign {
+        private int larvaHandle;
     }
 
     @Override
-    public void onActivate() {
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        final StatSet bossInfo = bossManager.getStatSet(QUEEN_ANT_ID);
-        final int currentStatus = bossManager.getStatus(QUEEN_ANT_ID);
+    public void register(ScriptRegistration on) {
+        on.npc(COLONY).aggroRange(this::curseTheStrong);
+        on.npc(NURSE).spawn(ai::pause).calledForHelp(this::healTheCaller);
+        on.npc(QUEEN).died(this::died);
+        on.whenLoaded(this::restore);
+    }
 
-        if (currentStatus == STATUS_DEAD) {
-            final long respawnTime = bossInfo.getLong(VAR_RESPAWN_TIME);
-            final long remainingDelay = respawnTime - ClockBridge.wallMillis();
-            if (remainingDelay > 0) {
-                startQuestTimer(EVENT_QUEEN_UNLOCK, remainingDelay, null, null);
-            } else {
-                final GrandBoss queen =
-                        (GrandBoss) addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0);
-                bossManager.setStatus(QUEEN_ANT_ID, STATUS_ALIVE);
-                spawnBoss(queen);
-            }
+    private void restore() {
+        if (bosses.status(QUEEN) == BossStatus.ALIVE) {
+            final Location stored = bosses.storedPlace(QUEEN);
+            begin(bosses.restore(QUEEN, nest().isInsideZone(stored) ? stored : QUEEN_PLACE));
         } else {
-            final int heading = bossInfo.getInt(VAR_HEADING);
-            final double storedHp = bossInfo.getDouble(VAR_CURRENT_HP);
-            final double storedMp = bossInfo.getDouble(VAR_CURRENT_MP);
-
-            int locX = bossInfo.getInt("loc_x");
-            int locY = bossInfo.getInt("loc_y");
-            int locZ = bossInfo.getInt("loc_z");
-            if (!queenNestZone().isInsideZone(locX, locY, locZ)) {
-                locX = QUEEN_NEST_X;
-                locY = QUEEN_NEST_Y;
-                locZ = QUEEN_NEST_Z;
-            }
-
-            final GrandBoss queen = (GrandBoss) addSpawn(QUEEN_ANT_ID, locX, locY, locZ, heading, false, 0);
-            Health.setHp(queen, storedHp);
-            Health.setMp(queen, storedMp);
-            spawnBoss(queen);
+            bosses.returnAt(QUEEN, bosses.storedReturn(QUEEN), this::comeBack);
         }
     }
 
-    /**
-     * Spawns the boss, teleports players out of the nest and starts periodic tasks.
-     * @param boss the queen boss instance.
-     */
-    private void spawnBoss(GrandBoss boss) {
-        GrandBossManager.getInstance().addBoss(boss);
-
-        if (queenNestZone() != null) {
-            final int initialRoll = getRandom(100);
-            if (initialRoll < 33) {
-                queenNestZone().movePlayersTo(TELEPORT_LOCATION_ONE);
-            } else if (getRandom(100) < 50) {
-                queenNestZone().movePlayersTo(TELEPORT_LOCATION_TWO);
-            } else {
-                queenNestZone().movePlayersTo(TELEPORT_LOCATION_THREE);
-            }
-        }
-
-        GrandBossManager.getInstance().addBoss(boss);
-        boss.getMinionList()
-                .comesBackAfter(
-                        ROYAL_ID, () -> ROYAL_RESPAWN_BASE_SECONDS + getRandom(ROYAL_RESPAWN_VARIATION_SECONDS));
-
-        startQuestTimer(EVENT_ACTION, ACTION_INTERVAL_MILLIS, boss, null, true);
-        startQuestTimer(EVENT_HEAL, HEAL_INTERVAL_MILLIS, null, null, true);
-
-        Replication.emit(boss, SoundPlayedAt.musicFrom(boss, SOUND_SPAWN));
-
-        queenInstance = boss;
-        larvaInstance = addSpawn(LARVA_ID, LARVA_SPAWN_X, LARVA_SPAWN_Y, LARVA_SPAWN_Z, getRandom(360), false, 0)
-                .asMonster();
+    private void comeBack() {
+        final Npc queen = bosses.spawn(QUEEN, QUEEN_PLACE);
+        bosses.setStatus(QUEEN, BossStatus.ALIVE);
+        begin(queen);
     }
 
-    /**
-     * Handles scheduled events such as healing, social actions, respawn and distance checks.
-     */
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case EVENT_HEAL: {
-                final boolean larvaNeedsHeal =
-                        (larvaInstance != null) && (larvaInstance.getCurrentHp() < larvaInstance.getMaxHp());
-                final boolean queenNeedsHeal =
-                        (queenInstance != null) && (queenInstance.getCurrentHp() < queenInstance.getMaxHp());
+    private void begin(Npc queen) {
+        final RandomGenerator random = ClockBridge.random();
+        movements.sendAway(
+                nest(),
+                random.nextInt(100) < 33 ? FIRST_WAY_OUT : random.nextBoolean() ? SECOND_WAY_OUT : THIRD_WAY_OUT);
+        spawns.bringBackAfter(
+                queen,
+                COURT_GUARD,
+                () -> Duration.ofSeconds(
+                        COURT_GUARD_SECONDS + ClockBridge.random().nextInt(COURT_GUARD_SECONDS_BY_CHANCE)));
 
-                for (Monster nurse : activeNurses) {
-                    if ((nurse == null) || nurse.isDead() || nurse.isCastingNow()) {
-                        continue;
-                    }
+        final Npc larva = spawns.spawn(
+                LARVA, new Location(LARVA_PLACE.getX(), LARVA_PLACE.getY(), LARVA_PLACE.getZ(), random.nextInt(360)));
+        movements.immobilize(larva);
+        death.survive(larva);
+        spawns.joinRaid(larva);
+        reigns.of(queen).larvaHandle = larva.getObjectId();
 
-                    final boolean nurseNotCasting = nurse.getAI().getIntention() != Intention.CAST;
-
-                    if (larvaNeedsHeal) {
-                        if ((nurse.getTarget() != larvaInstance) || nurseNotCasting) {
-                            nurse.setTarget(larvaInstance);
-
-                            final Skill healSkill = getRandomBoolean()
-                                    ? NURSE_HEAL_SKILL_ONE.getSkill()
-                                    : NURSE_HEAL_SKILL_TWO.getSkill();
-                            if (healSkill != null) {
-                                nurse.useMagic(healSkill);
-                            }
-                        }
-                        continue;
-                    }
-
-                    if (queenNeedsHeal) {
-                        if (nurse.getLeader() == larvaInstance) {
-                            continue;
-                        }
-
-                        if ((queenInstance != null) && ((nurse.getTarget() != queenInstance) || nurseNotCasting)) {
-                            nurse.setTarget(queenInstance);
-
-                            final Skill healSkill = NURSE_HEAL_SKILL_ONE.getSkill();
-                            if (healSkill != null) {
-                                nurse.useMagic(healSkill);
-                            }
-                        }
-                        continue;
-                    }
-
-                    if (nurseNotCasting && (nurse.getTarget() != null)) {
-                        nurse.setTarget(null);
-                    }
-                }
-                break;
-            }
-            case EVENT_ACTION: {
-                if ((npc != null) && (getRandom(3) == 0)) {
-                    if (getRandom(2) == 0) {
-                        npc.broadcastSocialAction(3);
-                    } else {
-                        npc.broadcastSocialAction(4);
-                    }
-                }
-                break;
-            }
-            case EVENT_QUEEN_UNLOCK: {
-                final GrandBoss queen =
-                        (GrandBoss) addSpawn(QUEEN_ANT_ID, QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z, 0, false, 0);
-                GrandBossManager.getInstance().setStatus(QUEEN_ANT_ID, STATUS_ALIVE);
-                spawnBoss(queen);
-                break;
-            }
-            case EVENT_DISTANCE_CHECK: {
-                if ((queenInstance == null) || queenInstance.isDead()) {
-                    cancelQuestTimers(EVENT_DISTANCE_CHECK);
-                } else if ((queenNestZone() != null) && !queenNestZone().isInsideZone(queenInstance)) {
-                    queenInstance.clearAggroList();
-                    queenInstance.getAI().setIntentionMoveTo(new Location(QUEEN_NEST_X, QUEEN_NEST_Y, QUEEN_NEST_Z));
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+        final TimerScope reign = timers.with(queen, larva);
+        reign.every(MOVES, () -> move(queen));
+        reign.every(NURSES_LOOK, () -> nurse(queen, larva));
+        reign.every(LOOKS_WHERE_SHE_IS, () -> stayInTheNest(queen));
+        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, "BS01_A"));
     }
 
-    /**
-     * Applies initial configuration when an NPC of this script spawns.
-     */
-    @Override
-    public void onSpawn(Npc npc) {
-        final Monster monster = npc.asMonster();
+    private static void move(Npc queen) {
+        final RandomGenerator random = ClockBridge.random();
+        if (random.nextInt(3) == 0) {
+            Replication.emit(queen, GestureShown.of(queen, random.nextBoolean() ? 3 : 4));
+        }
+    }
 
-        switch (npc.getId()) {
-            case LARVA_ID: {
-                monster.setImmobilized(true);
-                monster.setMortal(false);
-                monster.setIsRaidMinion(true);
-                break;
+    private void nurse(Npc queen, Npc larva) {
+        final boolean larvaIsWounded = isWounded(larva);
+        final boolean queenIsWounded = isWounded(queen);
+        for (Npc nurse : spawns.minionsOf(queen)) {
+            if ((nurse.getId() != NURSE) || nurse.isDead() || nurse.isCastingNow()) {
+                continue;
             }
-            case NURSE_ID: {
-                monster.disableCoreAI(true);
-                monster.setIsRaidMinion(true);
-                activeNurses.add(monster);
-                break;
-            }
-            case ROYAL_ID:
-            case GUARD_ID: {
-                monster.setIsRaidMinion(true);
-                break;
-            }
-            case QUEEN_ANT_ID: {
-                cancelQuestTimer(EVENT_DISTANCE_CHECK, npc, null);
-                startQuestTimer(EVENT_DISTANCE_CHECK, DISTANCE_CHECK_INTERVAL_MILLIS, npc, null, true);
-                break;
+            if (larvaIsWounded) {
+                healUnlessOnTheWay(nurse, larva, ClockBridge.random().nextBoolean() ? HEAL : HEAL_OF_THE_LARVA);
+            } else if (queenIsWounded) {
+                healUnlessOnTheWay(nurse, queen, HEAL);
             }
         }
     }
 
-    /**
-     * Handles faction calls, typically healing requests from allied NPCs.
-     */
-    @Override
-    public void onFactionCall(Npc npc, Npc caller, Player attacker, boolean isSummon) {
-        if ((caller == null) || (npc == null)) {
+    private void healUnlessOnTheWay(Npc nurse, Npc wounded, SkillHolder heal) {
+        if ((nurse.getTarget() != wounded) || (ai.intentionOf(nurse) != Intention.CAST)) {
+            ai.help(nurse, wounded, heal);
+        }
+    }
+
+    private static boolean isWounded(Npc npc) {
+        return npc.getCurrentHp() < npc.getMaxHp();
+    }
+
+    private void stayInTheNest(Npc queen) {
+        if (!queen.isDead() && !nest().isInsideZone(queen)) {
+            ai.forgetHate(queen);
+            movements.moveTo(queen, QUEEN_PLACE);
+        }
+    }
+
+    private void healTheCaller(CallForHelp call) {
+        final Npc nurse = call.npc();
+        if (!nurse.isCastingNow() && (ai.intentionOf(nurse) != Intention.CAST) && isWounded(call.caller())) {
+            ai.help(nurse, call.caller(), HEAL);
+        }
+    }
+
+    /** Whoever is too strong for this fight is silenced or paralysed one time in four, and nobody attacks them. */
+    private void curseTheStrong(Approach approach) {
+        final Npc ant = approach.npc();
+        final Player player = approach.player();
+        final Playable strong = approach.comer();
+        if ((player.isGM() && player.isInvisible())
+                || (strong == null)
+                || NpcConfig.RAID_DISABLE_CURSE
+                || ((strong.getLevel() - ant.getLevel()) <= CURSED_ABOVE_HER_LEVEL)) {
             return;
         }
 
-        if (!npc.isCastingNow()
-                && (npc.getAI().getIntention() != Intention.CAST)
-                && (caller.getCurrentHp() < caller.getMaxHp())) {
-            npc.setTarget(caller);
-
-            final Skill healSkill = NURSE_HEAL_SKILL_ONE.getSkill();
-            if (healSkill != null) {
-                npc.asAttackable().useMagic(healSkill);
-            }
+        final boolean casts = !approach.bySummon() && player.isMageClass();
+        if (!(casts ? strong.isMuted() : strong.isParalyzed())
+                && (ClockBridge.random().nextInt(4) == 0)) {
+            curse(ant, strong, casts ? CommonSkill.RAID_CURSE : CommonSkill.RAID_CURSE2);
         }
+        ai.forgive(ant, strong);
     }
 
-    /**
-     * Handles raid curse logic when a player or summon enters aggro range.
-     */
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (npc == null) {
-            return;
-        }
-
-        if (player.isGM() && player.isInvisible()) {
-            return;
-        }
-
-        boolean attackerIsMage;
-        Playable attackerCharacter;
-
-        if (isSummon) {
-            attackerIsMage = false;
-            attackerCharacter = player.getSummon();
-        } else {
-            attackerIsMage = player.isMageClass();
-            attackerCharacter = player;
-        }
-
-        if (attackerCharacter == null) {
-            return;
-        }
-
-        if (!NpcConfig.RAID_DISABLE_CURSE
-                && ((attackerCharacter.getLevel() - npc.getLevel()) > RAID_CURSE_LEVEL_DIFFERENCE)) {
-            Skill curse = null;
-
-            if (attackerIsMage) {
-                if (!attackerCharacter.isMuted() && (getRandom(4) == 0)) {
-                    curse = CommonSkill.RAID_CURSE.getSkill();
-                }
-            } else if (!attackerCharacter.isParalyzed() && (getRandom(4) == 0)) {
-                curse = CommonSkill.RAID_CURSE2.getSkill();
-            }
-
-            if (curse != null) {
-                Replication.emit(
-                        npc,
-                        SkillAnimationPlayed.of(
-                                npc, attackerCharacter, curse.getId(), curse.getLevel(), RAID_CURSE_CAST_TIME_MILLIS));
-                curse.applyEffects(npc, attackerCharacter);
-            }
-
-            npc.asAttackable().stopHating(attackerCharacter);
-        }
+    private void curse(Npc ant, Playable strong, CommonSkill curse) {
+        Replication.emit(
+                ant,
+                SkillAnimationPlayed.of(
+                        ant, strong, curse.getSkill().getId(), curse.getSkill().getLevel(), LOOK_OF_THE_CURSE_MILLIS));
+        casting.strike(ant, strong, new SkillHolder(curse.getSkill()));
     }
 
     /** Whoever killed her. */
-    @RegisterEvent(EventType.ON_CREATURE_DEATH)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id(QUEEN_ANT_ID)
-    public void onDeathOfTheQueen(OnCreatureDeath event) {
-        final Npc queen = (Npc) event.target();
-        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, SOUND_DEATH));
-
-        final long baseIntervalMillis = GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-        final long randomRangeMillis = GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM * MILLIS_PER_HOUR;
-        final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        GrandBossManager.getInstance()
-                .recordDeath(QUEEN_ANT_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));
-
-        startQuestTimer(EVENT_QUEEN_UNLOCK, respawnDelay, null, null);
-        cancelQuestTimer(EVENT_ACTION, queen, null);
-        cancelQuestTimer(EVENT_HEAL, null, null);
-
-        activeNurses.clear();
-
-        if (larvaInstance != null) {
-            larvaInstance.deleteMe();
+    private void died(Npc queen) {
+        Replication.emit(queen, SoundPlayedAt.musicFrom(queen, "BS02_D"));
+        if (World.findObject(reigns.of(queen).larvaHandle) instanceof Npc larva) {
+            spawns.despawn(larva);
         }
 
-        larvaInstance = null;
-        queenInstance = null;
-
-        cancelQuestTimers(EVENT_DISTANCE_CHECK);
+        final long chance =
+                Duration.ofHours(GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM).toMillis();
+        final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .plus(Duration.ofHours(GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL))
+                .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
+        bosses.died(QUEEN, comesBack, this::comeBack);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        activeNurses.remove(npc.asMonster());
-    }
-
-    public static void main(String[] args) {
-        new QueenAnt();
+    private static BossZone nest() {
+        return ZoneManager.getInstance().getZoneById(NEST, BossZone.class);
     }
 }
