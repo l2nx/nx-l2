@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.repository.offline.OfflinePlayRepository;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -123,7 +124,8 @@ public class OfflinePlayTable {
                     }
 
                     if (!OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.isEmpty()) {
-                        player.startAbnormalVisualEffect(
+                        VisualEffects.start(
+                                player,
                                 true,
                                 OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.get(ClockBridge.random()
                                         .nextInt(OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.size())));

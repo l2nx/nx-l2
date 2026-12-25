@@ -51,6 +51,7 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
@@ -266,14 +267,14 @@ public class AttackableAI extends CreatureAI {
                             FEAR_TICKS * 1000,
                             TimeUnit.MILLISECONDS);
 
-            actor.startAbnormalVisualEffect(true, AbnormalVisualEffect.TURN_FLEE);
+            VisualEffects.start(actor, true, AbnormalVisualEffect.TURN_FLEE);
         } else {
             super.notifyActionAfraid(effector, start);
 
             if ((actor.isDead() || (fearTime <= 0)) && (fearTask != null)) {
                 fearTask.cancel(true);
                 fearTask = null;
-                actor.stopAbnormalVisualEffect(true, AbnormalVisualEffect.TURN_FLEE);
+                VisualEffects.stop(actor, true, AbnormalVisualEffect.TURN_FLEE);
                 setIntentionIdle();
             }
         }

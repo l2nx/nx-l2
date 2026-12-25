@@ -18,6 +18,8 @@ import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -192,8 +194,8 @@ class SummonSightTest {
         when(summon.getAttackSpeedMultiplier()).thenReturn(1.5f);
         when(summon.isRunning()).thenReturn(true);
         when(summon.isInCombat()).thenReturn(true);
-        when(summon.getAbnormalVisualEffects()).thenReturn(0x10);
-        when(summon.getAbnormalVisualEffectSpecial()).thenReturn(0x20);
+        WorldLoopExtension.runInPass(() ->
+                VisualEffects.start(summon, false, AbnormalVisualEffect.DOT_WIND, AbnormalVisualEffect.CHANGE_HAIR_P));
         when(summon.getCurrentHp()).thenReturn(501.5);
         when(summon.getMaxHp()).thenReturn(502);
         when(summon.getCurrentMp()).thenReturn(503.5);

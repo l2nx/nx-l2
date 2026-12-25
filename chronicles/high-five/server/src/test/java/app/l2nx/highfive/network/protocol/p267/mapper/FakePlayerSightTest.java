@@ -18,6 +18,8 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.PlayerShown;
@@ -135,8 +137,8 @@ class FakePlayerSightTest {
         when(npc.getCollisionHeight()).thenReturn(24.0);
         when(npc.isRunning()).thenReturn(true);
         when(npc.isInCombat()).thenReturn(true);
-        when(npc.getAbnormalVisualEffects()).thenReturn(0x10);
-        when(npc.getAbnormalVisualEffectSpecial()).thenReturn(0x20);
+        WorldLoopExtension.runInPass(() ->
+                VisualEffects.start(npc, false, AbnormalVisualEffect.DOT_WIND, AbnormalVisualEffect.CHANGE_HAIR_P));
         return npc;
     }
 }

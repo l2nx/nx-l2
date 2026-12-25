@@ -47,6 +47,7 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
@@ -192,7 +193,8 @@ public class OfflineTraderTable {
 
                     player.restoreEffects();
                     if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
-                        player.startAbnormalVisualEffect(
+                        VisualEffects.start(
+                                player,
                                 false,
                                 OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.get(ClockBridge.random()
                                         .nextInt(OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.size())));
@@ -303,7 +305,8 @@ public class OfflineTraderTable {
         ACCOUNTING_LOG.info("Entering offline mode, {}", client);
 
         if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
-            player.startAbnormalVisualEffect(
+            VisualEffects.start(
+                    player,
                     true,
                     OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.get(
                             ClockBridge.random().nextInt(OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.size())));

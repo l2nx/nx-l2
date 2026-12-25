@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
@@ -199,14 +200,14 @@ public class AdminEffects implements IAdminCommandHandler {
         } else if (command.equals("admin_para_all")) {
             forEverybodyAround(activeChar, player -> {
                 if (!player.isGM()) {
-                    player.startAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
+                    VisualEffects.start(player, true, AbnormalVisualEffect.PARALYZE);
                     player.setParalyzed(true);
                     player.startParalyze();
                 }
             });
         } else if (command.equals("admin_unpara_all")) {
             forEverybodyAround(activeChar, player -> {
-                player.stopAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
+                VisualEffects.stop(player, true, AbnormalVisualEffect.PARALYZE);
                 player.setParalyzed(false);
             });
         } else if (command.startsWith("admin_para")) // || command.startsWith("admin_para_menu"))
@@ -224,9 +225,9 @@ public class AdminEffects implements IAdminCommandHandler {
                 if (target.isCreature()) {
                     creature = target.asCreature();
                     if (type.equals("1")) {
-                        creature.startAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
+                        VisualEffects.start(creature, true, AbnormalVisualEffect.PARALYZE);
                     } else {
-                        creature.startAbnormalVisualEffect(true, AbnormalVisualEffect.FLESH_STONE);
+                        VisualEffects.start(creature, true, AbnormalVisualEffect.FLESH_STONE);
                     }
 
                     creature.setParalyzed(true);
@@ -250,9 +251,9 @@ public class AdminEffects implements IAdminCommandHandler {
                 if (target.isCreature()) {
                     creature = target.asCreature();
                     if (type.equals("1")) {
-                        creature.stopAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
+                        VisualEffects.stop(creature, true, AbnormalVisualEffect.PARALYZE);
                     } else {
-                        creature.stopAbnormalVisualEffect(true, AbnormalVisualEffect.FLESH_STONE);
+                        VisualEffects.stop(creature, true, AbnormalVisualEffect.FLESH_STONE);
                     }
 
                     creature.setParalyzed(false);
@@ -266,7 +267,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 Creature creature = null;
                 if (target.isCreature()) {
                     creature = target.asCreature();
-                    creature.startAbnormalVisualEffect(true, AbnormalVisualEffect.BIG_HEAD);
+                    VisualEffects.start(creature, true, AbnormalVisualEffect.BIG_HEAD);
                 }
             } catch (Exception e) {
                 // Not important.
@@ -277,7 +278,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 Creature creature = null;
                 if (target.isCreature()) {
                     creature = target.asCreature();
-                    creature.stopAbnormalVisualEffect(true, AbnormalVisualEffect.BIG_HEAD);
+                    VisualEffects.stop(creature, true, AbnormalVisualEffect.BIG_HEAD);
                 }
             } catch (Exception e) {
                 // Not important.
@@ -472,10 +473,10 @@ public class AdminEffects implements IAdminCommandHandler {
     private boolean performAbnormalVisualEffect(AbnormalVisualEffect ave, WorldObject target) {
         if (target.isCreature()) {
             final Creature creature = target.asCreature();
-            if (creature.hasAbnormalVisualEffect(ave)) {
-                creature.stopAbnormalVisualEffect(true, ave);
+            if (VisualEffects.has(creature, ave)) {
+                VisualEffects.stop(creature, true, ave);
             } else {
-                creature.startAbnormalVisualEffect(true, ave);
+                VisualEffects.start(creature, true, ave);
             }
 
             return true;

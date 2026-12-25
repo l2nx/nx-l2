@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 
 /**
  * The Class ConditionTargetAbnormal.
@@ -41,6 +42,6 @@ public class ConditionTargetAbnormal extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
-        return (effected instanceof Creature target) && ((target.getAbnormalVisualEffects() & abnormalId) != 0);
+        return (effected instanceof Creature target) && ((VisualEffects.normalOf(target) & abnormalId) != 0);
     }
 }
