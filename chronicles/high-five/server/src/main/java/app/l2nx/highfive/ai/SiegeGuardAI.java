@@ -437,7 +437,7 @@ public class SiegeGuardAI extends CreatureAI implements Runnable {
 
     @Override
     public void notifyActionThink() {
-        if (thinking || guard.isCastingNow() || guard.isAllSkillsDisabled()) {
+        if (thinking || guard.isTeleporting() || guard.isCastingNow() || guard.isAllSkillsDisabled()) {
             return;
         }
 

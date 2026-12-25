@@ -6,6 +6,8 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -15,14 +17,20 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
+import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.ZoneRegion;
+import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.teleport.ArrivalProtection;
@@ -459,6 +467,51 @@ class AttackableTest {
                     if (teleport) {
                         assertThat(monster.getAggroInfo(attacker).getDamage()).isEqualTo(90);
                     }
+                });
+            }
+        }
+    }
+
+    /** Through the whole way, with its own AI and a new home far from where it stands. */
+    @Nested
+    class TeleToLocation {
+        @ParameterizedTest(name = "a player is near: {0}")
+        @ValueSource(booleans = {true, false})
+        void teleToLocation_shouldKeepTheDamage_whoeverSeesIt(boolean seen) {
+            final Spawn home = mock(Spawn.class);
+            when(home.getX()).thenReturn(5_000);
+            when(home.getLocation()).thenReturn(new Location(5_000, 0, 0));
+
+            try (MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class);
+                    MockedStatic<EventDispatcher> events = mockStatic(EventDispatcher.class);
+                    MockedStatic<ZoneManager> zones = mockStatic(ZoneManager.class)) {
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                events.when(EventDispatcher::getInstance).thenReturn(mock(EventDispatcher.class));
+                final ZoneManager manager = mock(ZoneManager.class);
+                when(manager.getRegion(any(ILocational.class))).thenReturn(mock(ZoneRegion.class));
+                zones.when(ZoneManager::getInstance).thenReturn(manager);
+                WorldLoopExtension.runInPass(() -> {
+                    final WorldRegion region = region();
+                    if (seen) {
+                        region.incrementActiveNeighbors();
+                    }
+                    final TestAttackable monster = spawnedIn(region, new TestAttackable());
+                    final TestAttackable attacker = spawnedIn(region, new TestAttackable());
+                    monster.addDamageHate(attacker, 90, 10);
+                    ReflectionTestUtils.setField(monster.getAI(), "intention", Intention.ATTACK);
+                    monster.stopHatingEverybody();
+                    monster.setSpawn(home);
+                    assertThat(monster.getAggroInfo(attacker).getDamage()).isEqualTo(90);
+
+                    try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                        geo.when(() -> Geo.reachable(
+                                        anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                                .thenReturn(new Location(5_000, 0, 0));
+                        monster.teleToLocation(5_000, 0, 0, 0, 0, 0);
+                    }
+
+                    assertThat(monster.isTeleporting()).isFalse();
+                    assertThat(monster.getAggroInfo(attacker).getDamage()).isEqualTo(90);
                 });
             }
         }

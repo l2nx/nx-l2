@@ -732,6 +732,11 @@ public class AttackableAI extends CreatureAI {
             return;
         }
 
+        // On its way by a teleport it stands where its home may be no more, and would go there and forget everything.
+        if (actor.isTeleporting()) {
+            return;
+        }
+
         // Check if the actor is all skills disabled.
         if (getActiveChar().isAllSkillsDisabled()) {
             return;
