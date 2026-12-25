@@ -44,10 +44,12 @@ public class LobbyQueries implements WorldSystem {
     private long lastAnswer;
 
     private static final class Wait {
+        private final int hold;
         private final long since;
         private boolean inTheQueue;
 
-        private Wait(long since) {
+        private Wait(int hold, long since) {
+            this.hold = hold;
             this.since = since;
         }
     }
@@ -70,7 +72,9 @@ public class LobbyQueries implements WorldSystem {
     /** @param before what passes before the database is asked */
     public void await(GameClient client, Duration before) {
         client.session().hold();
-        waits.put(client, new Wait(WorldPartition.loop().gameNow() + before.toMillis()));
+        waits.put(
+                client,
+                new Wait(client.session().currentHold(), WorldPartition.loop().gameNow() + before.toMillis()));
     }
 
     /** The client waits already ({@link #await}). */
@@ -99,7 +103,8 @@ public class LobbyQueries implements WorldSystem {
             final Map.Entry<GameClient, Wait> entry = all.next();
             final GameClient client = entry.getKey();
             final Wait wait = entry.getValue();
-            if (!client.session().isHeld()) {
+            // It has its session back, and maybe somebody else holds it by now.
+            if (client.session().currentHold() != wait.hold) {
                 all.remove();
                 continue;
             }

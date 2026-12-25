@@ -55,7 +55,7 @@ class LobbyQueriesTest {
         final Session session = mock(Session.class);
         when(client.session()).thenReturn(session);
         when(client.port()).thenReturn(mock(ClientPort.class));
-        doAnswer(_ -> when(session.isHeld()).thenReturn(true)).when(session).hold();
+        doAnswer(_ -> when(session.currentHold()).thenReturn(1)).when(session).hold();
         return client;
     }
 
@@ -145,10 +145,21 @@ class LobbyQueriesTest {
     }
 
     @Test
+    void await_shouldNotDisconnectWhomSomebodyElseHoldsMeanwhile() {
+        final GameClient client = client();
+        WorldLoopExtension.runInPass(() -> lobby.await(client));
+        when(client.session().currentHold()).thenReturn(2);
+
+        passSeconds(15);
+
+        assertDisconnected(client, false);
+    }
+
+    @Test
     void await_shouldForgetWhoHasItsSessionBack() {
         final GameClient client = client();
         WorldLoopExtension.runInPass(() -> lobby.await(client));
-        when(client.session().isHeld()).thenReturn(false);
+        when(client.session().currentHold()).thenReturn(0);
 
         passSeconds(15);
 
