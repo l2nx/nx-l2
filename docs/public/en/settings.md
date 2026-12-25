@@ -553,11 +553,13 @@ Delay before the game server opens a new stream after one ended: `initial`, doub
 
 `//reload config` changes these while the server runs.
 
-What one may hold.
+What holds for every item.
 
-| Setting     | Default       | Meaning                                                                                    |
-| ----------- | ------------- | ------------------------------------------------------------------------------------------ |
-| `max-adena` | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more |
+| Setting               | Default       | Meaning                                                                                              |
+| --------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| `max-adena`           | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more           |
+| `every-piece`         | `true`        | whether a count of items that do not stack makes so many of them, in a bag and on the ground, or one |
+| `destroying-anything` | `false`       | whether players can also destroy what the data of the items protect                                  |
 
 ## l2nx.jail
 
@@ -620,7 +622,7 @@ For each client protocol, in the order a player sees them. The letters of all fo
 
 `//reload config` changes these while the server runs.
 
-Who gets what a monster leaves.
+Who gets what a monster leaves, and what becomes of the things on the ground.
 
 ### auto
 
@@ -642,6 +644,21 @@ The command channel that was the first to attack a raid boss has its loot for it
 | -------------------------- | ------- | ------------------------- |
 | `raid-rights.lasts`        | `15m`   | after its last attack     |
 | `raid-rights.channel-size` | `45`    | players it needs at least |
+
+### ground
+
+What lies there. A lifetime of 0 is for ever.
+
+| Setting                     | Default | Meaning                                                                                                                      |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ground.players-drop`       | `true`  | whether players may lay something down; game masters always may                                                              |
+| `ground.lifetime`           | `10m`   | of what a monster leaves, and of what a death takes from a player where no more may lie                                      |
+| `ground.herb-lifetime`      | `1m`    | of herbs                                                                                                                     |
+| `ground.laid-down-lifetime` | `7d`    | of what players lay down, whether the server runs or not                                                                     |
+| `ground.lasting-items`      | none    | ids of those that never vanish                                                                                               |
+| `ground.most-per-character` | `1000`  | things that one character may leave in the world; it can lay nothing more down then, 0 for no limit                          |
+| `ground.most-per-region`    | `250`   | things of players in a square of 2048; nobody can lay more down there then, 0 for no limit                                   |
+| `ground.monster-loot-saved` | `false` | whether what a monster leaves is there again after a restart, if it has lain for 30 seconds; what players lay down always is |
 
 ## l2nx.mail
 

@@ -23,8 +23,6 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.function.IntPredicate;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,17 +35,7 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean ALLOW_DISCARDITEM;
-    public static int AUTODESTROY_ITEM_AFTER;
-    public static int HERB_AUTO_DESTROY_TIME;
-    public static Set<Integer> LIST_PROTECTED_ITEMS;
-    public static int AUTODESTROY_PLAYER_ITEM_AFTER;
-    public static int MAX_DROPPED_ITEMS_PER_PLAYER;
-    public static int MAX_DROPPED_ITEMS_PER_REGION;
-    public static boolean DESTROY_ALL_ITEMS;
-    public static boolean SAVE_DROPPED_ITEM;
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
-    public static boolean MULTIPLE_ITEM_DROP;
     public static boolean CHECK_HTML_ENCODING;
     public static int MIN_NPC_ANIMATION;
     public static int MAX_NPC_ANIMATION;
@@ -153,21 +141,7 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        ALLOW_DISCARDITEM = config.getBoolean("AllowDiscardItem", true);
-        AUTODESTROY_ITEM_AFTER = config.getInt("AutoDestroyDroppedItemAfter", 600);
-        HERB_AUTO_DESTROY_TIME = config.getInt("AutoDestroyHerbTime", 60) * 1000;
-        final String[] split = config.getString("ListOfProtectedItems", "0").split(",");
-        LIST_PROTECTED_ITEMS = new HashSet<>(split.length);
-        for (String id : split) {
-            LIST_PROTECTED_ITEMS.add(Integer.parseInt(id));
-        }
-        AUTODESTROY_PLAYER_ITEM_AFTER = config.getInt("AutoDestroyPlayerDroppedItemAfter", 604_800);
-        MAX_DROPPED_ITEMS_PER_PLAYER = config.getInt("MaxDroppedItemsPerPlayer", 1_000);
-        MAX_DROPPED_ITEMS_PER_REGION = config.getInt("MaxDroppedItemsPerRegion", 250);
-        DESTROY_ALL_ITEMS = config.getBoolean("DestroyAllItems", false);
-        SAVE_DROPPED_ITEM = config.getBoolean("SaveDroppedItem", false);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
-        MULTIPLE_ITEM_DROP = config.getBoolean("MultipleItemDrop", true);
         CHECK_HTML_ENCODING = config.getBoolean("CheckHtmlEncoding", true);
         MIN_NPC_ANIMATION = config.getInt("MinNpcAnimation", 5);
         MAX_NPC_ANIMATION = config.getInt("MaxNpcAnimation", 60);

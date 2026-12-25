@@ -425,7 +425,7 @@ public final class ItemTransfers {
             return step.to().addItem(by.process(), step.itemTemplateId(), step.count(), by.actor(), by.reference());
         }
 
-        // One by one: without MultipleItemDrop the container makes a single one of any count.
+        // One by one: without every-piece the container makes a single one of any count.
         Item item = null;
         for (long i = 0; i < step.count(); i++) {
             item = step.to().addItem(by.process(), step.itemTemplateId(), 1, by.actor(), by.reference());

@@ -16,7 +16,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.autoshot.AutoShots;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -87,12 +86,10 @@ class RefusalsTest {
     private final MockedStatic<CursedWeaponsManager> cursed = mockStatic(CursedWeaponsManager.class);
     private final MockedStatic<FortSiegeManager> fortSieges = mockStatic(FortSiegeManager.class);
     private final FortSiegeManager forts = mock(FortSiegeManager.class);
-    private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
 
     /** Everything is allowed, so that the one refusal of a case is what stops the command. */
     @BeforeEach
     void setUp() {
-        GeneralConfig.ALLOW_DISCARDITEM = true;
         cursed.when(CursedWeaponsManager::getInstance).thenReturn(mock(CursedWeaponsManager.class));
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
@@ -126,7 +123,6 @@ class RefusalsTest {
 
     @AfterEach
     void releaseStatics() {
-        GeneralConfig.ALLOW_DISCARDITEM = discarding;
         List.of(exchanges, stores, windows, angling, cooldowns, refusalLog, ground, cursed, fortSieges)
                 .forEach(MockedStatic::close);
     }

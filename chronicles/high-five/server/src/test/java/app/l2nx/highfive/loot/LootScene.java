@@ -18,7 +18,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -43,7 +42,6 @@ import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Stream;
 import org.mockito.MockedStatic;
 
@@ -67,14 +65,9 @@ final class LootScene implements AutoCloseable {
     private final ChangedSetting<ItemSettings> maxAdena =
             ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
     final ChangedSetting<LootSettings> loot = ChangedSetting.of(GameSettings.LOOT);
-    private final boolean multipleItemDrop = GeneralConfig.MULTIPLE_ITEM_DROP;
-    private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     LootScene() {
-        GeneralConfig.MULTIPLE_ITEM_DROP = true;
-        GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
-
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, cursedWeapons);
         usePickUpRules(cursedWeapons);
         bind(MercTicketManager.class, MercTicketManager::getInstance, mock(MercTicketManager.class));
@@ -114,8 +107,6 @@ final class LootScene implements AutoCloseable {
             held.close();
             maxAdena.close();
             loot.close();
-            GeneralConfig.MULTIPLE_ITEM_DROP = multipleItemDrop;
-            GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
         }
     }
 

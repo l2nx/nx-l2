@@ -9,10 +9,11 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.item.instance.LyingItems;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -41,7 +43,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -53,29 +54,22 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** The ground gives back after a restart what lay there, and an item is never in two places or in none. */
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.LOOT")
 class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     private final Npc monster = mock(Npc.class);
     private ItemsOnGroundManager ground;
-    private boolean saveDroppedItem;
-    private Set<Integer> protectedItems;
-    private int playersItemsAfter;
+    private final ChangedSetting<LootSettings> settings =
+            ChangedSetting.of(GameSettings.LOOT, "ground.monster-loot-saved=true");
 
     @BeforeEach
     void startTheGround() {
-        saveDroppedItem = GeneralConfig.SAVE_DROPPED_ITEM;
-        protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
-        playersItemsAfter = GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER;
-        GeneralConfig.SAVE_DROPPED_ITEM = true;
-        GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
         bound.add(bind(MercTicketManager.class, mock(MercTicketManager.class)));
         restart();
     }
 
     @AfterEach
     void clearTheGround() {
-        GeneralConfig.SAVE_DROPPED_ITEM = saveDroppedItem;
-        GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
-        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = playersItemsAfter;
+        settings.close();
         forgetWhatLies();
     }
 
@@ -352,7 +346,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
         WorldLoopExtension.runInPass(ground::saveAll);
         WorldLoopExtension.settle(executor);
         assertThat(rowsOnGround()).isEqualTo(2);
-        GeneralConfig.SAVE_DROPPED_ITEM = false;
+        settings.to("ground.monster-loot-saved=false");
 
         restart();
 
@@ -363,7 +357,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     @Test
     void put_shouldComeBack_alsoWhenSavingIsOff() {
-        GeneralConfig.SAVE_DROPPED_ITEM = false;
+        settings.to("ground.monster-loot-saved=false");
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
 
@@ -376,7 +370,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     /** Three quarters of its time before a restart, the rest after it. */
     @Test
     void put_shouldVanishAfterItsTime_whichARestartDoesNotBeginAnew(ManualGameClock wall) {
-        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = 40;
+        settings.to("ground.monster-loot-saved=true", "ground.laid-down-lifetime=40s");
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
         logout(dropper);
@@ -426,7 +420,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     @Test
     void items_shouldNeitherBeLostNorDoubled_wheneverTheServerDies() {
         for (long seed = 1; seed <= 40; seed++) {
-            GeneralConfig.SAVE_DROPPED_ITEM = seed % 2 == 0;
+            settings.to("ground.monster-loot-saved=" + (seed % 2 == 0));
             new Play(seed).run();
             forgetWhatLies();
             restart();

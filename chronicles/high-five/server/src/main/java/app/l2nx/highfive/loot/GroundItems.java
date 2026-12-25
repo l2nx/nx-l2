@@ -27,7 +27,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
@@ -74,6 +73,7 @@ import app.l2nx.highfive.party.PartyLoot.Share;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import java.time.Duration;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -95,13 +95,12 @@ public final class GroundItems {
     public static ServerText refusalOf(Player owner, int x, int y, int z) {
         WorldPartition.assertOwner();
         final Location place = Geo.reachable(owner, x, y, z);
-        if (isOver(GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER, LyingItems.of(owner.getCharacterId()) + 1)) {
+        final LootSettings.Ground ground = GameSettings.LOOT.get().ground();
+        if (isOver(ground.mostPerCharacter(), LyingItems.of(owner.getCharacterId()) + 1)) {
             return ServerText.TOO_MUCH_ON_THE_GROUND;
         }
         final WorldRegion region = World.findRegion(place.getX(), place.getY(), place.getZ());
-        return isOver(
-                        GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION,
-                        LyingItems.at(region, Parting.instanceAround(owner)) + 1)
+        return isOver(ground.mostPerRegion(), LyingItems.at(region, Parting.instanceAround(owner)) + 1)
                 ? ServerText.TOO_MUCH_IN_THIS_PLACE
                 : null;
     }
@@ -134,9 +133,10 @@ public final class GroundItems {
                 CursedWeaponsManager.getInstance().isCursed(out.getId()) || (refusalOf(owner, x, y, z) == null);
         final GroundItem laid = lay(out, owner, x, y, z, stays);
         tellDropped(owner, out.getId());
-        if (!stays && (GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)) {
+        final Duration lifetime = GameSettings.LOOT.get().ground().lifetime();
+        if (!stays && lifetime.isPositive()) {
             owner.tell(ServerTextShown.builder(ServerText.DROPPED_ITEM_VANISHES)
-                    .number(Math.ceilDiv(GeneralConfig.AUTODESTROY_ITEM_AFTER, 60))
+                    .number(Math.ceilDiv(lifetime.toMillis(), 60_000))
                     .build());
         }
         return laid;
@@ -209,7 +209,7 @@ public final class GroundItems {
             log.error("There is no item {} for {} to drop", itemTemplateId, npc);
             return 0;
         }
-        final boolean apart = !template.isStackable() && GeneralConfig.MULTIPLE_ITEM_DROP;
+        final boolean apart = !template.isStackable() && GameSettings.ITEM.get().everyPiece();
         return apart ? count : Math.min(count, 1);
     }
 

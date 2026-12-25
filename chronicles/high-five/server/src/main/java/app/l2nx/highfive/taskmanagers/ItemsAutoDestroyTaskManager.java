@@ -24,11 +24,13 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -48,17 +50,19 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
     private record Lifetime(Of of, int own) {
         /** @return 0 when the settings leave such an item where it lies */
         long millis() {
-            final long usual = switch (of) {
-                case HERB -> GeneralConfig.HERB_AUTO_DESTROY_TIME;
-                case MONSTER -> GeneralConfig.AUTODESTROY_ITEM_AFTER * 1000L;
-                case PLAYER -> GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER * 1000L;
+            final LootSettings.Ground settings = GameSettings.LOOT.get().ground();
+            final Duration usual = switch (of) {
+                case HERB -> settings.herbLifetime();
+                case MONSTER -> settings.lifetime();
+                case PLAYER -> settings.laidDownLifetime();
             };
-            return (usual > 0) && (own > 0) ? own : usual;
+            return usual.isPositive() && (own > 0) ? own : usual.toMillis();
         }
 
         /** Whether there is a row to delete: a player's things have one, those of monsters by the settings. */
         boolean isInTheDatabase() {
-            return (of == Of.PLAYER) || ((of == Of.MONSTER) && GeneralConfig.SAVE_DROPPED_ITEM);
+            return (of == Of.PLAYER)
+                    || ((of == Of.MONSTER) && GameSettings.LOOT.get().ground().monsterLootSaved());
         }
     }
 
@@ -142,7 +146,8 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
         WorldPartition.assertOwner();
         final ItemTemplate template = ground.item().getTemplate();
         final Lifetime lifetime = new Lifetime(kindOf(ground, template), template.getAutoDestroyTime());
-        if ((lifetime.millis() > 0) && !GeneralConfig.LIST_PROTECTED_ITEMS.contains(ground.getId())) {
+        if ((lifetime.millis() > 0)
+                && !GameSettings.LOOT.get().ground().lastingItems().contains(ground.getId())) {
             items.computeIfAbsent(lifetime, _ -> new LinkedHashSet<>()).add(ground);
         }
     }

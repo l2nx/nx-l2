@@ -652,3 +652,13 @@ General.ini | SkillCheckGM | l2nx.skill.check.game-masters | False
 General.ini | JailIsPvp | l2nx.jail.pvp | False
 General.ini | JailDisableChat | l2nx.jail.closes-chat | True
 General.ini | JailDisableTransaction | l2nx.jail.closes-trade | False
+General.ini | AllowDiscardItem | l2nx.loot.ground.players-drop | True
+General.ini | AutoDestroyDroppedItemAfter | l2nx.loot.ground.lifetime | 600 | 10m
+General.ini | AutoDestroyHerbTime | l2nx.loot.ground.herb-lifetime | 60 | 1m
+General.ini | AutoDestroyPlayerDroppedItemAfter | l2nx.loot.ground.laid-down-lifetime | 604800 | 7d
+General.ini | ListOfProtectedItems | l2nx.loot.ground.lasting-items | 0 | 
+General.ini | MaxDroppedItemsPerPlayer | l2nx.loot.ground.most-per-character | 1000
+General.ini | MaxDroppedItemsPerRegion | l2nx.loot.ground.most-per-region | 250
+General.ini | SaveDroppedItem | l2nx.loot.ground.monster-loot-saved | False
+General.ini | MultipleItemDrop | l2nx.item.every-piece | True
+General.ini | DestroyAllItems | l2nx.item.destroying-anything | False

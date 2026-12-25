@@ -366,11 +366,7 @@ public class WorldLoader {
 
         ItemsOnGroundManager.getInstance().load();
 
-        if ((GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)
-                || (GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER > 0)
-                || (GeneralConfig.HERB_AUTO_DESTROY_TIME > 0)) {
-            ItemsAutoDestroyTaskManager.getInstance();
-        }
+        ItemsAutoDestroyTaskManager.getInstance();
 
         MonsterRaceManager.getInstance().load();
         LotteryManager.getInstance().load();

@@ -29,7 +29,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.Parting;
@@ -140,7 +140,7 @@ public final class GroundItem extends WorldObject {
             count();
         }
         final boolean kept = (dropper != null)
-                && ((keeper != null) || (GeneralConfig.SAVE_DROPPED_ITEM && (getInstanceId() == 0)))
+                && ((keeper != null) || (GameSettings.LOOT.get().ground().monsterLootSaved() && (getInstanceId() == 0)))
                 && !item.getTemplate().hasExImmediateEffect()
                 && !CursedWeaponsManager.getInstance().isCursed(item.getId());
         storePlace(kept);

@@ -9,7 +9,7 @@ Parent: `game/item`
 ### Requirement: What a player lays down survives a restart
 
 The server SHALL keep an item that a character or its pet has dropped or that a death has taken from it, where it lies, also over a restart. After a crash the item SHALL be there once: on the ground or in the bag it came from, never in both and never in neither.
-The drops of monsters SHALL survive a restart only when `SaveDroppedItem` is on.
+The drops of monsters SHALL survive a restart only when `l2nx.loot.ground.monster-loot-saved` is on.
 
 #### Scenario: A restart
 
@@ -23,12 +23,12 @@ The drops of monsters SHALL survive a restart only when `SaveDroppedItem` is on.
 
 #### Scenario: What a monster left
 
-- **WHEN** a monster has dropped a sword, `SaveDroppedItem` is off, and the server restarts
+- **WHEN** a monster has dropped a sword, `l2nx.loot.ground.monster-loot-saved` is off, and the server restarts
 - **THEN** the sword is gone
 
 ### Requirement: What a player lays down vanishes after its time
 
-The server SHALL take away what a character has laid down once `AutoDestroyPlayerDroppedItemAfter` seconds of real time have passed, 7 days out of the box, whether the server ran or not. With `0` it SHALL lie there until somebody takes it. Templates of `ListOfProtectedItems` SHALL never be taken away.
+The server SHALL take away what a character has laid down once `l2nx.loot.ground.laid-down-lifetime` of real time has passed, 7 days out of the box, whether the server ran or not. With `0` it SHALL lie there until somebody takes it. Templates of `ListOfProtectedItems` SHALL never be taken away.
 
 #### Scenario: The time runs while the server is down
 
@@ -42,7 +42,7 @@ The server SHALL take away what a character has laid down once `AutoDestroyPlaye
 
 ### Requirement: Players leave only so much behind
 
-A character SHALL drop nothing more while `MaxDroppedItemsPerPlayer` things that it has laid down lie in the world, 1,000 out of the box, and nobody SHALL drop anything into a region, a square of 2,048, where `MaxDroppedItemsPerRegion` things of players lie, 250 out of the box. The server SHALL say why and change nothing.
+A character SHALL drop nothing more while `l2nx.loot.ground.most-per-character` things that it has laid down lie in the world, 1,000 out of the box, and nobody SHALL drop anything into a region, a square of 2,048, where `l2nx.loot.ground.most-per-region` things of players lie, 250 out of the box. The server SHALL say why and change nothing.
 
 > 🤖 Machine decision, 2026-12-24: 1,000 of a character and 250 in a region, instead of no limit. Not validated by a human.
 
