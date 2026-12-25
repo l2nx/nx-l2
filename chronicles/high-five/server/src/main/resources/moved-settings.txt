@@ -468,3 +468,11 @@ FortSiege.ini | MonasticCommander3 | data/Forts.xml, Monastic, commander 3 | 738
 FortSiege.ini | MonasticFlag1 | data/Forts.xml, Monastic, flag 1 | 72174,-94437,-1271,9819 | <flag itemId="9819" x="72174" y="-94437" z="-1271" />
 FortSiege.ini | MonasticFlag2 | data/Forts.xml, Monastic, flag 2 | 72294,-94481,-1271,9819 | <flag itemId="9819" x="72294" y="-94481" z="-1271" />
 FortSiege.ini | MonasticFlag3 | data/Forts.xml, Monastic, flag 3 | 72401,-94526,-1271,9819 | <flag itemId="9819" x="72401" y="-94526" z="-1271" />
+TerritoryWar.ini | WarLength | l2nx.territory-war.length | 120 | 2h
+TerritoryWar.ini | PlayerWithWardCanBeKilledInPeaceZone | l2nx.territory-war.ward-carrier-vulnerable-in-peace-zone | False
+TerritoryWar.ini | SpawnWardsWhenTWIsNotInProgress | l2nx.territory-war.wards-stand-between-wars | False
+TerritoryWar.ini | ReturnWardsWhenTWStarts | l2nx.territory-war.wards-go-home-at-the-start | True
+TerritoryWar.ini | MinTerritoryBadgeForNobless | l2nx.territory-war.badges.noblesse | 100
+TerritoryWar.ini | MinTerritoryBadgeForStriders | l2nx.territory-war.badges.strider | 50
+TerritoryWar.ini | MinTerritoryBadgeForBigStrider | l2nx.territory-war.badges.guardian-strider | 80
+TerritoryWar.ini | PlayerMinLevel | (no setting any more, a fighter needs level 40) | 40

@@ -850,7 +850,7 @@ public class FortSiege implements Siegable {
         final long end = begin + FortSiegeManager.getInstance().getSiegeLength().toMillis();
         final TerritoryWarManager war = TerritoryWarManager.getInstance();
         final long warBegin = war.getTWStartTimeInMillis();
-        final long warEnd = warBegin + war.getWarLength();
+        final long warEnd = warBegin + war.getWarLength().toMillis();
         return (begin < warEnd) && (warBegin < end) ? warEnd : begin;
     }
 
