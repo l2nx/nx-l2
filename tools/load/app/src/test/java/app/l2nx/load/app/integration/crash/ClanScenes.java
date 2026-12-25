@@ -67,14 +67,7 @@ final class ClanScenes {
                                 ClanClient.MANAGER_OF_FAME,
                                 ClanClient.CONTROLLER_OF_AIRSHIPS),
                 StandardCharsets.UTF_8);
-        servers.configureGame(
-                "Feature.ini",
-                Map.of(
-                        "ClanLevel6Requirement", "1",
-                        "ClanLevel7Requirement", "1",
-                        "ClanLevel8Requirement", "1",
-                        "ClanLevel9Requirement", "1",
-                        "ClanLevel10Requirement", "1"));
+        servers.letAClanOfOneGrow();
     }
 
     /** No server is running. */

@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -49,16 +48,12 @@ class ClanGrowthTest {
     private final Player leader = items.player(80, 20, 1_000);
     private final Clan clan = mock(Clan.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
-    private final int costBefore = FeatureConfig.CLAN_LEVEL_9_COST;
-    private final int membersBefore = FeatureConfig.CLAN_LEVEL_9_REQUIREMENT;
     private MockedStatic<ClanTable> table;
     private MockedStatic<TerritoryWarManager> manager;
 
     /** It has all that level 9 asks for: reputation, members and 150 Blood Oaths. */
     @BeforeEach
     void clanOfLevelEight() {
-        FeatureConfig.CLAN_LEVEL_9_COST = 40_000;
-        FeatureConfig.CLAN_LEVEL_9_REQUIREMENT = 120;
         when(leader.isClanLeader()).thenReturn(true);
         when(leader.getClan()).thenReturn(clan);
         when(clan.getLevel()).thenReturn(8);
@@ -77,8 +72,6 @@ class ClanGrowthTest {
     void restore() {
         manager.close();
         table.close();
-        FeatureConfig.CLAN_LEVEL_9_COST = costBefore;
-        FeatureConfig.CLAN_LEVEL_9_REQUIREMENT = membersBefore;
         items.close();
     }
 

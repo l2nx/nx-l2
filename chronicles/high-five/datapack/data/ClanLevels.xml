@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The page scripts/village_master/ClanMaster/9000-03.htm tells the players the same. -->
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/ClanLevels.xsd">
+	<level value="1" sp="20000" itemId="57" itemCount="650000" /> <!-- Adena -->
+	<level value="2" sp="100000" itemId="57" itemCount="2500000" /> <!-- Adena -->
+	<level value="3" sp="350000" itemId="1419" itemCount="1" /> <!-- Blood Mark -->
+	<level value="4" sp="1000000" itemId="3874" itemCount="1" /> <!-- Alliance Manifesto -->
+	<level value="5" sp="2500000" itemId="3870" itemCount="1" /> <!-- Seal of Aspiration -->
+	<level value="6" reputation="5000" members="30" />
+	<level value="7" reputation="10000" members="50" />
+	<level value="8" reputation="20000" members="80" />
+	<level value="9" reputation="40000" members="120" itemId="9910" itemCount="150" /> <!-- Blood Oath -->
+	<level value="10" reputation="40000" members="140" itemId="9911" itemCount="5" /> <!-- Blood Alliance -->
+	<level value="11" reputation="75000" members="170" territory="true" />
+</list>
