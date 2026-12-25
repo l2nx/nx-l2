@@ -13,8 +13,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -30,9 +28,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -130,38 +126,19 @@ final class VoyageStage {
     }
 
     /**
-     * A ferry of its own: the one of the server is somewhere on its way. Inside a pass.
+     * Of its own: the ship of the server is somewhere on its way. Inside a pass.
      *
      * @param line the method of the script that sends it out
      */
-    Vehicle ferry(String line) {
-        try {
-            final Object ferries = Class.forName("app.l2nx.highfive.scripts.vehicles.Ferries")
-                    .getConstructor(BoatManager.class)
-                    .newInstance(BoatManager.getInstance());
-            return take(ReflectionTestUtils.invokeMethod(ferries, line));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+    Vehicle sendOut(String script, String line) {
+        return take(ReflectionTestUtils.invokeMethod(fight.newScript(script), line));
     }
 
-    /** At the beginning of its timetable, as after the last step of a round. */
-    static boolean beginsItsRound(Vehicle ferry) {
-        final Object voyage = ReflectionTestUtils.invokeMethod(ferry, "voyage");
+    /** What its timetable does next, from 0. */
+    static int stepOf(Vehicle ship) {
+        final Object voyage = ReflectionTestUtils.invokeMethod(ship, "voyage");
         final Object timetable = ReflectionTestUtils.invokeMethod(voyage, "timetable");
-        return (int) ReflectionTestUtils.getField(timetable, "next") == 0;
-    }
-
-    /** The script of a route, begun anew: the one of the server is somewhere on its way. Inside a pass. */
-    Quest begin(String script) {
-        final Quest route = construct("app.l2nx.highfive.scripts." + script);
-        route.onActivate();
-        return route;
-    }
-
-    /** @param field where the script keeps its ship */
-    Vehicle shipOf(Quest route, String field) {
-        return take((Vehicle) read(route.getClass(), route, field));
+        return (int) ReflectionTestUtils.getField(timetable, "next");
     }
 
     Vehicle take(Vehicle ship) {
@@ -210,29 +187,6 @@ final class VoyageStage {
             final Field field = type.getDeclaredField(name);
             field.setAccessible(true);
             return field.get(holder);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    // Only a load of the scripts may construct one.
-    private static Quest construct(String type) {
-        try {
-            final Class<?> staged = Class.forName(ScriptManager.class.getName() + "$Staged");
-            final Constructor<?> load = staged.getDeclaredConstructor(Map.class, Map.class, List.class, List.class);
-            load.setAccessible(true);
-            final Field loading = ScriptManager.class.getDeclaredField("staged");
-            loading.setAccessible(true);
-            final ScriptManager scripts = ScriptManager.getInstance();
-            loading.set(
-                    scripts,
-                    load.newInstance(
-                            new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>()));
-            try {
-                return (Quest) Class.forName(type).getDeclaredConstructor().newInstance();
-            } finally {
-                loading.set(scripts, null);
-            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

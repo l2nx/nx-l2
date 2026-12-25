@@ -250,6 +250,16 @@ public final class RecordedFight {
         Player load(String name, PlayerClass playerClass, int level);
     }
 
+    /** Another one of a script, which nothing calls but the scene. */
+    Object newScript(String name) {
+        try {
+            return server.getAutowireCapableBeanFactory()
+                    .createBean(Class.forName("app.l2nx.highfive.scripts." + name));
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private RecordedFight(Loop loop, SceneClock clock, ApplicationContext server, Characters characters) {
         this.loop = loop;
         this.clock = clock;
