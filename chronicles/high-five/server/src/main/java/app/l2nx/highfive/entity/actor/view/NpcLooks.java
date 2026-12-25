@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.view.ClanCrests;
 import app.l2nx.highfive.world.view.NpcLooksView;
@@ -137,13 +138,13 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
 
     @Override
     public int visualEffects() {
-        final int effects = npc.getAbnormalVisualEffects();
+        final int effects = VisualEffects.normalOf(npc);
         return npc.isInvisible() ? effects | AbnormalVisualEffect.STEALTH.getMask() : effects;
     }
 
     @Override
     public int specialVisualEffects() {
-        return npc.getAbnormalVisualEffectSpecial();
+        return VisualEffects.specialOf(npc);
     }
 
     @Override

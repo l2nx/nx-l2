@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.view.ClanCrests;
 import app.l2nx.highfive.world.view.NpcLooksView;
@@ -88,13 +89,13 @@ public record SummonLooks(Summon summon) implements NpcLooksView {
 
     @Override
     public int visualEffects() {
-        final int effects = summon.getAbnormalVisualEffects();
+        final int effects = VisualEffects.normalOf(summon);
         return summon.isInvisible() ? effects | AbnormalVisualEffect.STEALTH.getMask() : effects;
     }
 
     @Override
     public int specialVisualEffects() {
-        return summon.getAbnormalVisualEffectSpecial();
+        return VisualEffects.specialOf(summon);
     }
 
     @Override

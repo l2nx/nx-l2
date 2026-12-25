@@ -25,6 +25,8 @@ import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
@@ -233,9 +235,12 @@ class PlayerSightTest {
         when(player.isRunning()).thenReturn(true);
         when(player.isInCombat()).thenReturn(true);
         when(player.isMounted()).thenReturn(true);
-        when(player.getAbnormalVisualEffects()).thenReturn(0x10);
-        when(player.getAbnormalVisualEffectSpecial()).thenReturn(0x20);
-        when(player.getAbnormalVisualEffectEvent()).thenReturn(0x40);
+        WorldLoopExtension.runInPass(() -> VisualEffects.start(
+                player,
+                false,
+                AbnormalVisualEffect.DOT_WIND,
+                AbnormalVisualEffect.CHANGE_HAIR_P,
+                AbnormalVisualEffect.BR_VESPER2));
         when(player.getEnchantEffect()).thenReturn(6);
         WorldLoopExtension.runInPass(() -> Teams.set(player, Team.RED));
         WorldLoopExtension.runInPass(() -> Ranks.keep(player, true, false));

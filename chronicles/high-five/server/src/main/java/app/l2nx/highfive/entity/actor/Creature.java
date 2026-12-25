@@ -91,7 +91,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
-import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
@@ -199,12 +198,6 @@ public abstract non-sealed class Creature extends Damageable {
     private SkillChannelizer channelizer = null;
 
     private SkillChannelized channelized = null;
-
-    private int abnormalVisualEffects;
-
-    private int abnormalVisualEffectSpecial;
-
-    private int abnormalVisualEffectEvent;
 
     protected MoveData move;
 
@@ -373,21 +366,6 @@ public abstract non-sealed class Creature extends Damageable {
     public EffectList getEffectList() {
         WorldPartition.assertOwner();
         return effectList;
-    }
-
-    public int getAbnormalVisualEffects() {
-        WorldPartition.assertOwner();
-        return abnormalVisualEffects;
-    }
-
-    public int getAbnormalVisualEffectSpecial() {
-        WorldPartition.assertOwner();
-        return abnormalVisualEffectSpecial;
-    }
-
-    public int getAbnormalVisualEffectEvent() {
-        WorldPartition.assertOwner();
-        return abnormalVisualEffectEvent;
     }
 
     public boolean isCursorKeyMovement() {
@@ -1319,53 +1297,6 @@ public abstract non-sealed class Creature extends Damageable {
     public void setWalking() {
         WorldPartition.assertOwner();
         setRunning(false);
-    }
-
-    public boolean hasAbnormalVisualEffect(AbnormalVisualEffect ave) {
-        WorldPartition.assertOwner();
-        if (ave.isEvent()) {
-            return (abnormalVisualEffectEvent & ave.getMask()) == ave.getMask();
-        }
-
-        if (ave.isSpecial()) {
-            return (abnormalVisualEffectSpecial & ave.getMask()) == ave.getMask();
-        }
-
-        return (abnormalVisualEffects & ave.getMask()) == ave.getMask();
-    }
-
-    public void startAbnormalVisualEffect(boolean update, AbnormalVisualEffect... aves) {
-        WorldPartition.assertOwner();
-        for (AbnormalVisualEffect ave : aves) {
-            if (ave.isEvent()) {
-                abnormalVisualEffectEvent |= ave.getMask();
-            } else if (ave.isSpecial()) {
-                abnormalVisualEffectSpecial |= ave.getMask();
-            } else {
-                abnormalVisualEffects |= ave.getMask();
-            }
-        }
-
-        if (update) {
-            updateAbnormalEffect();
-        }
-    }
-
-    public void stopAbnormalVisualEffect(boolean update, AbnormalVisualEffect... aves) {
-        WorldPartition.assertOwner();
-        for (AbnormalVisualEffect ave : aves) {
-            if (ave.isEvent()) {
-                abnormalVisualEffectEvent &= ~ave.getMask();
-            } else if (ave.isSpecial()) {
-                abnormalVisualEffectSpecial &= ~ave.getMask();
-            } else {
-                abnormalVisualEffects &= ~ave.getMask();
-            }
-        }
-
-        if (update) {
-            updateAbnormalEffect();
-        }
     }
 
     public void startStunning() {
