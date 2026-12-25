@@ -52,7 +52,7 @@ import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
-import app.l2nx.highfive.scripts.ai.others.SinWardens;
+import app.l2nx.highfive.scripts.ai.others.SinWardens.SinWardens;
 import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
