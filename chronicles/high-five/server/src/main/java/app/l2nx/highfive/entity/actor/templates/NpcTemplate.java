@@ -119,9 +119,6 @@ public class NpcTemplate extends CreatureTemplate {
     private double raidPoints;
 
     @Getter
-    private boolean unique;
-
-    @Getter
     private boolean targetable;
 
     @Getter
@@ -151,9 +148,6 @@ public class NpcTemplate extends CreatureTemplate {
     private FakePlayerHolder fakePlayerInfo;
 
     private boolean canMove;
-
-    @Getter
-    private boolean passableDoor;
 
     private boolean canBeSown;
 
@@ -256,7 +250,6 @@ public class NpcTemplate extends CreatureTemplate {
         exp = set.getDouble("exp", 0);
         sp = set.getDouble("sp", 0);
         raidPoints = set.getDouble("raidPoints", 0);
-        unique = set.getBoolean("unique", false);
         targetable = set.getBoolean("targetable", true);
         talkable = set.getBoolean("talkable", true);
         questMonster = title.contains("Quest");
@@ -277,7 +270,6 @@ public class NpcTemplate extends CreatureTemplate {
         }
 
         canMove = (set.getDouble("baseWalkSpd", 1d) <= 0.1) || set.getBoolean("canMove", true);
-        passableDoor = set.getBoolean("passableDoor", false);
         canBeSown = set.getBoolean("canBeSown", false);
         lethalable = set.getBoolean("lethalable", true);
         seesThroughSilentMove = set.getBoolean("seesThroughSilentMove", false);
