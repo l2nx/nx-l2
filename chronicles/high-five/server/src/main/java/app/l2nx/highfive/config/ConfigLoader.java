@@ -73,7 +73,6 @@ import java.util.List;
 public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
-            new Settings(ConquerableHallSiegeConfig.class, ConquerableHallSiegeConfig::load),
             new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(FloodProtectorConfig.class, FloodProtectorConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),

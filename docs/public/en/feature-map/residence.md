@@ -115,7 +115,7 @@ Sub-features: siegable hall engine · per-hall scripts · registration · hall-s
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CHSiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/clanhalls/{ClanHallSiege,SiegableHall,SiegeStatus}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/conquerablehalls/{BanditStronghold,DevastatedCastle,FortressOfResistance,FortressOfTheDead,RainbowSpringsChateau,WildBeastReserve}/`, `nx-l2:chronicles/high-five/datapack/config/ConquerableHallSiege.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CHSiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/clanhalls/{ClanHallSiege,SiegableHall,SiegeStatus}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/conquerablehalls/{BanditStronghold,DevastatedCastle,FortressOfResistance,FortressOfTheDead,RainbowSpringsChateau,WildBeastReserve}/`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/clanhalls/ClanHallSiegeSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/CHSiegeManager.java`, `mobius-il:dist/game/data/scripts/conquerablehalls` (same 6 halls), `mobius-il:dist/game/config/ConquerableHallSiege.ini`
 
 Packets
