@@ -24,13 +24,17 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Queue;
+import java.util.function.LongConsumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -63,10 +67,34 @@ class SavingSantaTest {
                 .when(script)
                 .startQuestTimer(eq("SantaRewarding0"), anyLong(), any(), any());
 
+        // Of another character, which had a present before the restart.
+        final Player ofAnAccountWithARecentPresent = player("fourth", null);
+        final long eleven = Duration.ofHours(11).toMillis();
+        final AccountValues values = mock(AccountValues.class);
+        final Queue<Runnable> answers = new ArrayDeque<>();
+        doAnswer(call -> {
+                    final Player asking = call.getArgument(0);
+                    final CharacterValue value = call.getArgument(1);
+                    final LongConsumer result = call.getArgument(2);
+                    final long stored = asking == ofAnAccountWithARecentPresent
+                            ? ClockBridge.wallMillis() - eleven
+                            : value.of(asking);
+                    return answers.add(() -> result.accept(stored));
+                })
+                .when(values)
+                .findStored(any(), any(), any());
+
         try (MockedStatic<World> world = mockStatic(World.class);
+                MockedStatic<AccountValues> bridge = mockStatic(AccountValues.class);
                 MockedStatic<Quest> _ = mockStatic(Quest.class)) {
-            world.when(World::getPlayers).thenReturn(List.of(withARecentPresent, withAnOldPresent, withoutAPresent));
+            bridge.when(AccountValues::current).thenReturn(values);
+            world.when(World::getPlayers)
+                    .thenReturn(List.of(
+                            withARecentPresent, withAnOldPresent, withoutAPresent, ofAnAccountWithARecentPresent));
+            // The second time comes before the answers of the first.
             WorldLoopExtension.runInPass(() -> script.onEvent("SantaSpawn", null, null));
+            WorldLoopExtension.runInPass(() -> script.onEvent("SantaSpawn", null, null));
+            WorldLoopExtension.runInPass(() -> answers.forEach(Runnable::run));
             WorldLoopExtension.runInPass(() -> script.onEvent("SantaSpawn", null, null));
         }
 

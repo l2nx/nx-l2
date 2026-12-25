@@ -47,6 +47,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
@@ -318,27 +319,16 @@ public class SavingSanta extends LongTimeEvent {
                             && pl.isInCombat()
                             && !pl.isInsideZone(ZoneId.PEACE)
                             && !pl.isFlyingMounted()) {
-                        if (rewardedPlayers.containsKey(pl.getAccountName())) {
-                            final long elapsedTimeSinceLastRewarded =
-                                    ClockBridge.wallMillis() - rewardedPlayers.get(pl.getAccountName());
-                            if (elapsedTimeSinceLastRewarded < MIN_TIME_BETWEEN_2_REWARDS) {
-                                continue;
-                            }
+                        final Long rewardedAt = rewardedPlayers.get(pl.getAccountName());
+                        if (rewardedAt == null) {
+                            // Since the start of the server nobody of the account: it may have been before.
+                            AccountValues.current().findStored(pl, REWARDED_AT, stored -> {
+                                rewardedPlayers.putIfAbsent(pl.getAccountName(), stored);
+                                sendSantaTo(pl);
+                            });
                         } else {
-                            final long time = REWARDED_AT.of(pl);
-                            if ((ClockBridge.wallMillis() - time) < MIN_TIME_BETWEEN_2_REWARDS) {
-                                rewardedPlayers.put(pl.getAccountName(), time);
-                                continue;
-                            }
+                            sendSantaTo(pl);
                         }
-
-                        final int locx = pl.getX() + (getRandom(1, 2) == 1 ? -50 : 50);
-                        final int locy = pl.getY() + (getRandom(1, 2) == 1 ? -50 : 50);
-                        final int heading = LocationUtil.calculateHeadingFrom(locx, locy, pl.getX(), pl.getY());
-                        final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, pl.getZ(), heading, false, 30000);
-                        rewardedPlayers.put(pl.getAccountName(), ClockBridge.wallMillis());
-                        REWARDED_AT.set(pl, ClockBridge.wallMillis());
-                        startQuestTimer("SantaRewarding0", 500, santa, pl);
                     }
                 }
             }
@@ -649,6 +639,22 @@ public class SavingSanta extends LongTimeEvent {
         }
 
         return null;
+    }
+
+    /** Once in the time between two rewards for all characters of the account. */
+    void sendSantaTo(Player player) {
+        final long now = ClockBridge.wallMillis();
+        if ((now - rewardedPlayers.get(player.getAccountName())) < MIN_TIME_BETWEEN_2_REWARDS) {
+            return;
+        }
+
+        rewardedPlayers.put(player.getAccountName(), now);
+        REWARDED_AT.set(player, now);
+        final int locx = player.getX() + (getRandom(1, 2) == 1 ? -50 : 50);
+        final int locy = player.getY() + (getRandom(1, 2) == 1 ? -50 : 50);
+        final int heading = LocationUtil.calculateHeadingFrom(locx, locy, player.getX(), player.getY());
+        final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, player.getZ(), heading, false, 30000);
+        startQuestTimer("SantaRewarding0", 500, santa, player);
     }
 
     @Override
