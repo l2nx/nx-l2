@@ -34,10 +34,6 @@ public class InvulSkillHolder extends SkillHolder {
         super(skillId, skillLevel);
     }
 
-    public InvulSkillHolder(SkillHolder holder) {
-        super(holder.getSkill());
-    }
-
     public int getInstances() {
         WorldPartition.assertOwner();
         return instances;

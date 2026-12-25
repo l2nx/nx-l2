@@ -48,7 +48,7 @@ public final class SkillImmunities {
         if (known != null) {
             known.increaseInstances();
         } else {
-            immune.bySkill().put(skill.getSkillId(), new InvulSkillHolder(skill));
+            immune.bySkill().put(skill.getSkillId(), new InvulSkillHolder(skill.getSkillId(), skill.getSkillLevel()));
         }
     }
 
