@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinish
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
@@ -318,6 +319,10 @@ public final class ScriptPlay implements AutoCloseable {
     /** The NPC hears what another one has told. */
     public void hear(Npc npc, Npc sender, ScriptEvent event) {
         play(() -> ears.get(event.getClass()).get(npc.getId()).accept(new Heard<>(npc, sender.getObjectId(), event)));
+    }
+
+    public void teleport(Npc npc) {
+        fire(npc, new OnNpcTeleport(npc));
     }
 
     /** Nobody gets the credit. */

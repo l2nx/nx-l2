@@ -36,6 +36,9 @@ public final class GameTime {
     public static final int SECONDS_PER_IG_DAY = MILLIS_PER_IG_DAY / 1000;
     public static final int TICKS_PER_IG_DAY = SECONDS_PER_IG_DAY * TICKS_PER_SECOND;
 
+    /** The night begins at midnight. */
+    public static final int NIGHT_END_HOUR = 6;
+
     private static final int MINUTES_PER_DAY = 24 * 60;
 
     private GameTime() {}
@@ -55,6 +58,10 @@ public final class GameTime {
 
     public static int hour() {
         return minutesOfDay() / 60;
+    }
+
+    public static boolean isNight() {
+        return hour() < NIGHT_END_HOUR;
     }
 
     public static int minute() {

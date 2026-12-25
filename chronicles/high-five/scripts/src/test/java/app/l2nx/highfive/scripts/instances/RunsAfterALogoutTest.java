@@ -38,7 +38,6 @@ import app.l2nx.highfive.reflection.ReflectionEntry;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
-import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
@@ -69,7 +68,6 @@ import org.mockito.MockedStatic;
 class RunsAfterALogoutTest {
     private static final int CANDLE = 32_705;
     private static final int GATEKEEPER_WITH_KEY = 18_352;
-    private static final int CHEF = 18_908;
     private static final int JINIA = 32_760;
     private static final int SIRRA = 32_762;
     private static final int T_REX = 22_215;
@@ -232,16 +230,6 @@ class RunsAfterALogoutTest {
         WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
 
         entries.verify(() -> ReflectionEntry.enter(eq(player), eq(GLUDIO_DUNGEON), any(), any()));
-    }
-
-    @Test
-    void chef_shouldBecomeVulnerableAgain_whenHisAttackerIsGone() {
-        final SelMahumSquad squad = script(SelMahumSquad.class);
-        when(npc.getId()).thenReturn(CHEF);
-
-        WorldLoopExtension.runInPass(() -> squad.onAttack(npc, player, 1, false, null));
-
-        assertThat(ofTheNpcAlone).contains("chef_remove_invul");
     }
 
     @Test

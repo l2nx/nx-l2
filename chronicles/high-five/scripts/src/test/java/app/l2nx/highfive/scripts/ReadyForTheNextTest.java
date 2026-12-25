@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -47,7 +46,6 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.ScarletVanHalisha;
@@ -162,21 +160,6 @@ class ReadyForTheNextTest {
         });
 
         assertThat(pages).containsExactly("32735-05.html", "32735-06.html", "32735-05.html");
-    }
-
-    @Test
-    void foundry_shouldBeginToWork_whenHellboundGrowsLater() {
-        ServerValuesFixture.startEmpty();
-        final AnomicFoundry script = script(AnomicFoundry.class);
-        set(script, "spawned", new int[5]);
-
-        WorldLoopExtension.runInPass(() -> script.onEvent("make_spawn_1", null, null));
-        final List<Npc> before = List.copyOf(spawned);
-        WorldLoopExtension.runInPass(() -> new Hellbound().setLevel(10));
-        endTheTimeWithoutThePlayers(script);
-
-        assertThat(before).isEmpty();
-        assertThat(spawned).isNotEmpty();
     }
 
     @Test

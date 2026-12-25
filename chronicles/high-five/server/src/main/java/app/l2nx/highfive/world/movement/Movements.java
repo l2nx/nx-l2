@@ -71,6 +71,11 @@ public class Movements {
         player.teleToLocation(TeleportWhereType.TOWN);
     }
 
+    /** Where it is, whatever it was on its way to. */
+    public void halt(Npc npc) {
+        npc.stopMove(null);
+    }
+
     public void moveTo(Npc npc, Location place) {
         npc.getAI().setIntentionMoveTo(place);
     }
