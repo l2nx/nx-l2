@@ -31,3 +31,7 @@
 
 - [ ] 5.1 A test of every command of `AdminSpawn`, pinned before the split
 - [ ] 5.2 `AdminSpawn.onCommand` chooses, each command has its own method (design §8)
+
+## 6. The datapack root in tests
+
+- [ ] 6.1 Every test that writes `ServerConfig.DATAPACK_ROOT` holds the lock `ServerConfig` and restores the value (design §9)
