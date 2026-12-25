@@ -21,144 +21,96 @@ package app.l2nx.highfive.hellbound;
 
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
+import org.xml.sax.SAXParseException;
 
 /**
- * Hellbound Spawns parser.
+ * Who lives on the island at which of its levels, from the datapack. An island without its inhabitants is no island: a mistake in the file
+ * stops the start.
+ *
  * @author Zoey76
  */
-@Slf4j
-public class HellboundSpawns implements IXmlReader {
-    @Getter
-    private final List<Spawn> spawns = new ArrayList<>();
+class HellboundSpawns implements IXmlReader {
+    private static final int FOREVER = 100;
 
-    private final Map<Spawn, int[]> spawnLevels = new HashMap<>();
+    private final List<Inhabitant> inhabitants = new ArrayList<>();
 
-    public HellboundSpawns() {
+    /** @param to the last level at which it lives there */
+    record Inhabitant(Spawn spawn, int from, int to) {
+        boolean livesAt(int level) {
+            return (level >= from) && (level <= to);
+        }
+    }
+
+    /** The spawns are known to the world from now on, nobody has come yet. */
+    List<Inhabitant> read() {
         load();
+        return List.copyOf(inhabitants);
     }
 
     @Override
     public void load() {
-        spawns.clear();
-        spawnLevels.clear();
         parseDatapackFile("data/HellboundSpawns.xml");
-        log.info("Loaded {} Hellbound spawns.", spawns.size());
+    }
+
+    @Override
+    public boolean refusesBadFiles() {
+        return true;
+    }
+
+    @Override
+    public void onSchemaError(File file, SAXParseException error) {
+        throw new IllegalArgumentException("line " + error.getLineNumber() + ": " + error.getMessage(), error);
     }
 
     @Override
     public void parseDocument(Document document, File file) {
-        for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if ("list".equals(node.getNodeName())) {
-                for (Node npc = node.getFirstChild(); npc != null; npc = npc.getNextSibling()) {
-                    parseSpawn(npc);
-                }
-            }
+        forEach(document, "list", list -> forEach(list, "npc", npc -> inhabitants.add(inhabitantOf(npc))));
+    }
+
+    private Inhabitant inhabitantOf(Node npc) {
+        final Spawn spawn = spawnOf(parseInteger(npc.getAttributes(), "id"));
+        spawn.setAmount(1);
+        final int[] levels = {1, FOREVER};
+        forEach(npc, "location", place -> spawn.setLocation(placeOf(place.getAttributes())));
+        forEach(
+                npc,
+                "respawn",
+                respawn -> spawn.setRespawnDelay(
+                        parseInteger(respawn.getAttributes(), "delay"),
+                        parseInteger(respawn.getAttributes(), "randomInterval", 1)));
+        forEach(npc, "hellboundLevel", level -> {
+            levels[0] = parseInteger(level.getAttributes(), "min", 1);
+            levels[1] = parseInteger(level.getAttributes(), "max", FOREVER);
+        });
+        SpawnTable.getInstance().addSpawn(spawn);
+        return new Inhabitant(spawn, levels[0], levels[1]);
+    }
+
+    private static Spawn spawnOf(int npcId) {
+        if (NpcData.getInstance().getTemplate(npcId) == null) {
+            throw new IllegalArgumentException("there is no NPC " + npcId);
+        }
+        try {
+            return new Spawn(npcId);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("the NPC " + npcId + " has no class", e);
         }
     }
 
-    /**
-     * Parses the spawn.
-     * @param npc the NPC to parse
-     */
-    private void parseSpawn(Node npc) {
-        if ("npc".equals(npc.getNodeName())) {
-            final Node id = npc.getAttributes().getNamedItem("id");
-            if (id == null) {
-                log.error("Missing NPC ID, skipping record!");
-                return;
-            }
-
-            final int npcId = Integer.parseInt(id.getNodeValue());
-            Location loc = null;
-            int delay = 0;
-            int randomInterval = 0;
-            int minLevel = 1;
-            int maxLevel = 100;
-            for (Node element = npc.getFirstChild(); element != null; element = element.getNextSibling()) {
-                if (element.getNodeType() != Node.ELEMENT_NODE) {
-                    continue;
-                }
-
-                final NamedNodeMap attrs = element.getAttributes();
-                minLevel = 1;
-                maxLevel = 100;
-                switch (element.getNodeName()) {
-                    case "location": {
-                        loc = new Location(
-                                parseInteger(attrs, "x"),
-                                parseInteger(attrs, "y"),
-                                parseInteger(attrs, "z"),
-                                parseInteger(attrs, "heading", 0));
-                        break;
-                    }
-                    case "respawn": {
-                        delay = parseInteger(attrs, "delay");
-                        randomInterval = attrs.getNamedItem("randomInterval") != null
-                                ? parseInteger(attrs, "randomInterval")
-                                : 1;
-                        break;
-                    }
-                    case "hellboundLevel": {
-                        minLevel = parseInteger(attrs, "min", 1);
-                        maxLevel = parseInteger(attrs, "max", 100);
-                        break;
-                    }
-                }
-            }
-
-            try {
-                final Spawn spawn = new Spawn(npcId);
-                spawn.setAmount(1);
-                if (loc == null) {
-                    log.warn("Hellbound spawn location is null!");
-                }
-
-                spawn.setLocation(loc);
-                spawn.setRespawnDelay(delay, randomInterval);
-                spawnLevels.put(spawn, new int[] {minLevel, maxLevel});
-                SpawnTable.getInstance().addSpawn(spawn);
-                spawns.add(spawn);
-            } catch (SecurityException | ClassNotFoundException | NoSuchMethodException e) {
-                log.warn("Couldn't load spawns: {}", e.getMessage());
-            }
-        }
-    }
-
-    /**
-     * Gets the spawn minimum level.
-     * @param spawn the NPC Spawn
-     * @return the spawn minimum level
-     */
-    public int getSpawnMinLevel(Spawn spawn) {
-        return spawnLevels.containsKey(spawn) ? spawnLevels.get(spawn)[0] : 1;
-    }
-
-    /**
-     * Gets the spawn maximum level.
-     * @param spawn the NPC Spawn
-     * @return the spawn maximum level
-     */
-    public int getSpawnMaxLevel(Spawn spawn) {
-        return spawnLevels.containsKey(spawn) ? spawnLevels.get(spawn)[1] : 1;
-    }
-
-    public static HellboundSpawns getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    private static class SingletonHolder {
-        protected static final HellboundSpawns INSTANCE = new HellboundSpawns();
+    private Location placeOf(NamedNodeMap place) {
+        return new Location(
+                parseInteger(place, "x"),
+                parseInteger(place, "y"),
+                parseInteger(place, "z"),
+                parseInteger(place, "heading", 0));
     }
 }
