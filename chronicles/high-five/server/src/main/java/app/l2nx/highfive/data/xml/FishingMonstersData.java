@@ -73,7 +73,7 @@ public class FishingMonstersData implements IXmlReader {
                         }
 
                         final FishingMonster fishingMonster = new FishingMonster(set);
-                        loadingFishingMonstersData.put(fishingMonster.getFishingMonsterId(), fishingMonster);
+                        putOnce(loadingFishingMonstersData, fishingMonster.getFishingMonsterId(), fishingMonster);
                     }
                 }
             }

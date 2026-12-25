@@ -131,7 +131,8 @@ public class InitialShortcutData implements IXmlReader {
                             }
 
                             if (classIdNode != null) {
-                                loadingShortcutData.put(
+                                putOnce(
+                                        loadingShortcutData,
                                         PlayerClass.getPlayerClass(Integer.parseInt(classIdNode.getNodeValue())),
                                         List.copyOf(shortcutList));
                             } else {
@@ -208,7 +209,8 @@ public class InitialShortcutData implements IXmlReader {
                                         }
                                     }
 
-                                    loadingMacroPresets.put(
+                                    putOnce(
+                                            loadingMacroPresets,
                                             macroId,
                                             Macro.builder()
                                                     .id(macroId)

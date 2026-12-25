@@ -66,8 +66,7 @@ public class EnchantItemOptionsData implements IXmlReader {
                         final int itemId = parseInteger(d.getAttributes(), "id");
                         final ItemTemplate template = ItemData.getInstance().getTemplate(itemId);
                         if (template == null) {
-                            log.warn("Could not find item template for id {}", itemId);
-                            continue ITEM;
+                            throw new IllegalArgumentException("there is no item " + itemId);
                         }
 
                         for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
@@ -78,8 +77,8 @@ public class EnchantItemOptionsData implements IXmlReader {
                                     if ((att != null) && StringUtils.isNumeric(att.getNodeValue())) {
                                         final int id = parseInteger(att);
                                         if (OptionData.getInstance().getOptions(id) == null) {
-                                            log.warn("Could not find option {} for item {}", id, template);
-                                            continue ITEM;
+                                            throw new IllegalArgumentException(
+                                                    "there is no option " + id + " for " + template);
                                         }
 
                                         loadingData

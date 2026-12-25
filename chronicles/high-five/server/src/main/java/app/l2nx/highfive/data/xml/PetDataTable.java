@@ -37,6 +37,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PetDataTable implements IXmlReader {
+    private IdFiles ids;
     private Map<Integer, PetData> pets = Map.of();
     private Map<Integer, PetData> loadingPets;
 
@@ -46,11 +47,13 @@ public class PetDataTable implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingPets = new HashMap<>();
         parseDatapackDirectory("data/stats/pets", false);
         // A view, not Map.copyOf: the first match of getPetDataByItemId keeps an order independent of the JVM run.
         pets = Collections.unmodifiableMap(loadingPets);
         loadingPets = null;
+        ids = null;
         log.info("Loaded {} pets.", pets.size());
     }
 
@@ -145,6 +148,7 @@ public class PetDataTable implements IXmlReader {
                     }
                 }
 
+                ids.add(npcId, file);
                 loadingPets.put(npcId, data);
             }
         }

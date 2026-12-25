@@ -25,7 +25,6 @@ import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
 import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.AugmentationData;
-import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -91,15 +90,12 @@ class AugmentationsTest {
     private final ChangedSetting<AugmentationSettings> settings =
             ChangedSetting.of(GameSettings.AUGMENTATION, "refused-items=");
     private HeldItems items;
-    private MockedStatic<OptionData> options;
     private MockedStatic<AugmentationData> rolls;
     private Player player;
 
     @BeforeEach
     void setUp() {
         items = new HeldItems();
-        options = mockStatic(OptionData.class);
-        options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
         final AugmentationData data = mock(AugmentationData.class);
         when(data.generateRandomAugmentation(any(), any(), anyInt(), any()))
                 .thenAnswer(_ -> new Augmentation((OPTION_2 << 16) + OPTION_1));
@@ -123,7 +119,6 @@ class AugmentationsTest {
     @AfterEach
     void release() {
         rolls.close();
-        options.close();
         items.close();
         settings.close();
     }

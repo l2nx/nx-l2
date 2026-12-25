@@ -67,10 +67,6 @@ public class CubicData implements IXmlReader {
             count += levels.size();
         }
 
-        if (count == 0) {
-            log.warn("No cubic templates loaded.");
-        }
-
         cubics = loadedCubics.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Map.copyOf(entry.getValue())));
         log.info("Loaded {} cubic templates.", count);
@@ -91,12 +87,8 @@ public class CubicData implements IXmlReader {
     private void parseTemplate(Node cubicNode, CubicTemplate template) {
         // The delay is the period of the cubic's action task, which the world loop rejects unless positive.
         if (template.getDelay() <= 0) {
-            log.warn(
-                    "Skipping cubic template with a non-positive delay. cubicId: {} level: {} delay: {}",
-                    template.getId(),
-                    template.getLevel(),
-                    template.getDelay());
-            return;
+            throw new IllegalArgumentException(
+                    "the cubic " + template.getId() + " of level " + template.getLevel() + " has no positive delay");
         }
 
         forEach(cubicNode, IXmlReader::isNode, innerNode -> {
@@ -112,7 +104,7 @@ public class CubicData implements IXmlReader {
             }
         });
 
-        loadingCubics.computeIfAbsent(template.getId(), key -> new HashMap<>()).put(template.getLevel(), template);
+        putOnce(loadingCubics.computeIfAbsent(template.getId(), _ -> new HashMap<>()), template.getLevel(), template);
     }
 
     private void parseConditions(Node conditionsNode, CubicTemplate template, ICubicConditionHolder holder) {
@@ -135,12 +127,7 @@ public class CubicData implements IXmlReader {
                     break;
                 }
                 default: {
-                    log.warn(
-                            "Unsupported cubic condition: {} cubicId: {} level: {}",
-                            conditionNode.getNodeName(),
-                            template.getId(),
-                            template.getLevel());
-                    break;
+                    throw new IllegalArgumentException("a cubic has no condition " + conditionNode.getNodeName());
                 }
             }
         });

@@ -74,53 +74,23 @@ public class RecipeData implements IXmlReader {
                         boolean haveRare = false;
 
                         att = attrs.getNamedItem("id");
-                        if (att == null) {
-                            log.error("Missing id for recipe item, skipping");
-                            continue;
-                        }
-
                         id = Integer.parseInt(att.getNodeValue());
                         final StatSet set = new StatSet();
                         set.set("id", id);
 
                         att = attrs.getNamedItem("recipeId");
-                        if (att == null) {
-                            log.error("Missing recipeId for recipe item id: {}, skipping", id);
-                            continue;
-                        }
-
                         set.set("recipeId", Integer.parseInt(att.getNodeValue()));
 
                         att = attrs.getNamedItem("name");
-                        if (att == null) {
-                            log.error("Missing name for recipe item id: {}, skipping", id);
-                            continue;
-                        }
-
                         set.set("recipeName", att.getNodeValue());
 
                         att = attrs.getNamedItem("craftLevel");
-                        if (att == null) {
-                            log.error("Missing level for recipe item id: {}, skipping", id);
-                            continue;
-                        }
-
                         set.set("craftLevel", Integer.parseInt(att.getNodeValue()));
 
                         att = attrs.getNamedItem("type");
-                        if (att == null) {
-                            log.error("Missing type for recipe item id: {}, skipping", id);
-                            continue;
-                        }
-
                         set.set("isDwarvenRecipe", att.getNodeValue().equalsIgnoreCase("dwarven"));
 
                         att = attrs.getNamedItem("successRate");
-                        if (att == null) {
-                            log.error("Missing successRate for recipe item id: {}, skipping", id);
-                            continue;
-                        }
-
                         set.set("successRate", Integer.parseInt(att.getNodeValue()));
 
                         for (Node c = d.getFirstChild(); c != null; c = c.getNextSibling()) {
@@ -176,7 +146,7 @@ public class RecipeData implements IXmlReader {
                             recipeList.addRecipe(recipePart);
                         }
 
-                        loadingRecipes.put(id, recipeList);
+                        putOnce(loadingRecipes, id, recipeList);
                     }
                 }
             }

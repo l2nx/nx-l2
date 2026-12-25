@@ -33,7 +33,7 @@ import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -41,7 +41,6 @@ import org.w3c.dom.Node;
 /**
  * @author mkizub, Mobius
  */
-@Slf4j
 public class DocumentSkill extends DocumentBase {
     @Setter(AccessLevel.PRIVATE)
     private DocumentSkillDataHolder currentSkill;
@@ -79,22 +78,12 @@ public class DocumentSkill extends DocumentBase {
 
     @Override
     protected String getTableValue(String name) {
-        try {
-            return tables.get(name)[currentSkill.currentLevel];
-        } catch (RuntimeException e) {
-            log.error("Error in table: {} of Skill Id {}", name, currentSkill.id, e);
-            return "";
-        }
+        return tables.get(name)[currentSkill.currentLevel];
     }
 
     @Override
     protected String getTableValue(String name, int idx) {
-        try {
-            return tables.get(name)[idx - 1];
-        } catch (RuntimeException e) {
-            log.error("Wrong level count in skill Id {} name: {} index : {}", currentSkill.id, name, idx, e);
-            return "";
-        }
+        return tables.get(name)[idx - 1];
     }
 
     @Override
@@ -103,18 +92,25 @@ public class DocumentSkill extends DocumentBase {
             if ("list".equalsIgnoreCase(n.getNodeName())) {
                 for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                     if ("skill".equalsIgnoreCase(d.getNodeName())) {
-                        setCurrentSkill(new DocumentSkillDataHolder());
-                        parseSkill(d);
-                        skills.addAll(currentSkill.skills);
+                        read(d);
                         resetTable();
                     }
                 }
             } else if ("skill".equalsIgnoreCase(n.getNodeName())) {
-                setCurrentSkill(new DocumentSkillDataHolder());
-                parseSkill(n);
-                skills.addAll(currentSkill.skills);
+                read(n);
             }
         }
+    }
+
+    private void read(Node skill) {
+        setCurrentSkill(new DocumentSkillDataHolder());
+        try {
+            parseSkill(skill);
+        } catch (Exception e) {
+            throw new IllegalArgumentException(
+                    "the skill " + currentSkill.id + ": " + ExceptionUtils.getRootCauseMessage(e), e);
+        }
+        skills.addAll(currentSkill.skills);
     }
 
     private void parseSkill(Node node) {
@@ -1504,100 +1500,64 @@ public class DocumentSkill extends DocumentBase {
         StatSet set;
         for (int i = 0; i < currentSkill.sets.length; i++) {
             set = currentSkill.sets[i];
-            try {
-                currentSkill.currentSkills.add(i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(i, new Skill(set));
+            count++;
         }
 
         int count2 = count;
         for (int i = 0; i < currentSkill.enchsets1.length; i++) {
             set = currentSkill.enchsets1[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets2.length; i++) {
             set = currentSkill.enchsets2[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets3.length; i++) {
             set = currentSkill.enchsets3[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets4.length; i++) {
             set = currentSkill.enchsets4[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets5.length; i++) {
             set = currentSkill.enchsets5[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets6.length; i++) {
             set = currentSkill.enchsets6[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets7.length; i++) {
             set = currentSkill.enchsets7[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
 
         count2 = count;
         for (int i = 0; i < currentSkill.enchsets8.length; i++) {
             set = currentSkill.enchsets8[i];
-            try {
-                currentSkill.currentSkills.add(count2 + i, new Skill(set));
-                count++;
-            } catch (Exception e) {
-                log.error("Skill id={}level{}", set.getInt("skill_id"), set.getInt("level"), e);
-            }
+            currentSkill.currentSkills.add(count2 + i, new Skill(set));
+            count++;
         }
     }
 }

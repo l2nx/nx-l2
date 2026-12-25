@@ -76,11 +76,8 @@ public class FishData implements IXmlReader {
 
                         final Fish fish = new Fish(set);
                         if (fish.getBiteCheckTenths() <= 0) {
-                            log.warn(
-                                    "Skipping fish {} with a non-positive gutsCheckTime: {}",
-                                    fish.getFishId(),
-                                    fish.getBiteCheckTenths());
-                            continue;
+                            throw new IllegalArgumentException(
+                                    "the fish " + fish.getFishId() + " has no positive gutsCheckTime");
                         }
 
                         loadingFishes.add(fish);

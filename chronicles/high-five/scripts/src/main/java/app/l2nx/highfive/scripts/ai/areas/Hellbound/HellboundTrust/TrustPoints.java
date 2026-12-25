@@ -66,7 +66,8 @@ class TrustPoints implements IXmlReader {
                 "list",
                 list -> forEach(list, "npc", npc -> {
                     final NamedNodeMap of = npc.getAttributes();
-                    points.put(
+                    putOnce(
+                            points,
                             parseInteger(of, "id"),
                             new Points(
                                     parseInteger(of, "points"),

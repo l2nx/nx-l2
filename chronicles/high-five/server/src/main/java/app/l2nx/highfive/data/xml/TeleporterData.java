@@ -83,7 +83,7 @@ public class TeleporterData implements IXmlReader {
 
                                 // Register holder
                                 if (teleList.putIfAbsent(name, holder) != null) {
-                                    log.warn("Duplicate teleport list ({}) has been found for NPC: {}", name, npcId);
+                                    throw new IllegalArgumentException("the NPC " + npcId + " has two lists " + name);
                                 }
                                 break;
                             }
@@ -109,7 +109,12 @@ public class TeleporterData implements IXmlReader {
      * @param teleList a map of teleport data associated with the NPC
      */
     private void registerTeleportList(int npcId, Map<String, TeleportHolder> teleList) {
-        loadingTeleporters.computeIfAbsent(npcId, k -> new HashMap<>()).putAll(teleList);
+        final Map<String, TeleportHolder> lists = loadingTeleporters.computeIfAbsent(npcId, _ -> new HashMap<>());
+        teleList.forEach((name, list) -> {
+            if (lists.putIfAbsent(name, list) != null) {
+                throw new IllegalArgumentException("the NPC " + npcId + " has two lists " + name);
+            }
+        });
     }
 
     /**

@@ -23,6 +23,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -77,6 +78,7 @@ class InventoryEventsTest {
 
     private final EnchantItemOptionsData options = stub(EnchantItemOptionsData.class);
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
+    private MockedStatic<OptionData> optionData;
     private MockedStatic<ItemData> itemData;
 
     @BeforeEach
@@ -85,6 +87,9 @@ class InventoryEventsTest {
         new ItemManager(mock(ItemRepository.class), registry, mock(WorldMail.class), mock(BackgroundQueries.class));
         enchantOptions = mockStatic(EnchantItemOptionsData.class, withSettings().stubOnly());
         enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(options);
+        final OptionData unknown = stub(OptionData.class);
+        optionData = mockStatic(OptionData.class, withSettings().stubOnly());
+        optionData.when(OptionData::getInstance).thenReturn(unknown);
         final ItemData data = stub(ItemData.class);
         when(data.getTemplate(potion.getId())).thenReturn(potion);
         when(data.getTemplate(ring.getId())).thenReturn(ring);
@@ -95,6 +100,7 @@ class InventoryEventsTest {
     @AfterEach
     void releaseStaticData() {
         enchantOptions.close();
+        optionData.close();
         itemData.close();
     }
 

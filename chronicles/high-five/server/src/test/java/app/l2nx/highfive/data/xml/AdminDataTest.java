@@ -36,7 +36,10 @@ class AdminDataTest {
 
         @Test
         void read_shouldNameTheFile_whenItIsNoXml(@TempDir Path folder) throws IOException {
-            final Path broken = Files.writeString(folder.resolve("AccessLevels.xml"), "<list>\n<access");
+            final Path broken = Files.writeString(
+                    folder.resolve("AccessLevels.xml"),
+                    "<list xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\""
+                            + Path.of("data/xsd/AccessLevels.xsd").toUri() + "\">\n<access");
             final AccessReader reader = new AccessReader() {
                 @Override
                 public void load() {

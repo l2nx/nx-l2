@@ -65,6 +65,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 public class NpcData implements IXmlReader {
+    private IdFiles ids;
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static NpcData instance;
 
@@ -84,12 +85,14 @@ public class NpcData implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingNpcs = new HashMap<>();
         loadingClans = new HashMap<>();
         loadingMasterMonsterIds = new HashSet<>();
         parseDatapackDirectory("data/stats/npcs", false);
         log.info("Loaded {} NPCs.", loadingNpcs.size());
-        if (GameSettings.DATAPACK.get().custom().npcs()) {
+        // The NPCs of an operator, who may have none.
+        if (GameSettings.DATAPACK.get().custom().npcs() && new File("data/stats/npcs/custom").isDirectory()) {
             final int npcCount = loadingNpcs.size();
             parseDatapackDirectory("data/stats/npcs/custom", true);
             log.info("Loaded {} custom NPCs.", (loadingNpcs.size() - npcCount));
@@ -100,10 +103,16 @@ public class NpcData implements IXmlReader {
         genericClanId = clans.getOrDefault("ALL", -1);
         masterMonsterIDs = Set.copyOf(loadingMasterMonsterIds);
         loadingNpcs = null;
+        ids = null;
         loadingClans = null;
         loadingMasterMonsterIds = null;
         FakePlayerData.getInstance().load(npcs.values());
         loadNpcsSkillLearn();
+    }
+
+    /** The fake players, 80000 to 89999, are not loaded while they are off. */
+    public static boolean isFakePlayerLeftOut(int npcId) {
+        return !FakePlayersConfig.FAKE_PLAYERS_ENABLED && (npcId >= 80_000) && (npcId <= 89_999);
     }
 
     @Override
@@ -410,12 +419,9 @@ public class NpcData implements IXmlReader {
                                             if (skill != null) {
                                                 skills.put(skill.getId(), skill);
                                             } else {
-                                                log.warn(
-                                                        "[{}] skill not found. NPC ID: {} Skill ID:{} Skill Level: {}",
-                                                        file.getName(),
-                                                        npcId,
-                                                        skillId,
-                                                        skillLevel);
+                                                throw new IllegalArgumentException(
+                                                        "the NPC " + npcId + " has the skill " + skillId + " of level "
+                                                                + skillLevel + ", which is not there");
                                             }
                                         }
                                     }
@@ -538,7 +544,9 @@ public class NpcData implements IXmlReader {
                                                             if (ItemData.getInstance()
                                                                             .getTemplate(itemId)
                                                                     == null) {
-                                                                log.warn("Could not find drop with id {}.", itemId);
+                                                                throw new IllegalArgumentException(
+                                                                        "the NPC " + npcId + " drops the item " + itemId
+                                                                                + ", which is not there");
                                                             } else {
                                                                 group.addDrop(new DropHolder(
                                                                         dropType,
@@ -562,7 +570,8 @@ public class NpcData implements IXmlReader {
                                                     final int itemId = parseInteger(dropAttrs, "id");
 
                                                     if (ItemData.getInstance().getTemplate(itemId) == null) {
-                                                        log.warn("Could not find drop with id {}.", itemId);
+                                                        throw new IllegalArgumentException("the NPC " + npcId
+                                                                + " drops the item " + itemId + ", which is not there");
                                                     } else {
                                                         dropLists.add(new DropHolder(
                                                                 dropType,
@@ -604,13 +613,8 @@ public class NpcData implements IXmlReader {
                             continue;
                         }
 
-                        NpcTemplate template = loadingNpcs.get(npcId);
-                        if (template == null) {
-                            template = new NpcTemplate(set);
-                        } else {
-                            template.set(set);
-                        }
-
+                        ids.addOrReplace(npcId, file);
+                        final NpcTemplate template = new NpcTemplate(set);
                         loadingNpcs.put(template.getId(), template);
 
                         template.setParameters(

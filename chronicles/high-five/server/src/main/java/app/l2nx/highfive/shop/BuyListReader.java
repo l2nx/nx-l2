@@ -28,6 +28,7 @@ package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.IdFiles;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import java.io.File;
@@ -47,6 +48,7 @@ class BuyListReader implements IXmlReader {
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
     private final Map<Integer, BuyListHolder> lists = new HashMap<>();
+    private final IdFiles ids = new IdFiles();
     private final List<Product> limited = new ArrayList<>();
 
     BuyLists read() {
@@ -68,6 +70,9 @@ class BuyListReader implements IXmlReader {
         final int buyListId = Integer.parseInt(file.getName().replace(".xml", ""));
         for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {
             if ("list".equalsIgnoreCase(node.getNodeName())) {
+                if (ids.addOrReplace(buyListId, file)) {
+                    limited.removeIf(product -> product.buyListId() == buyListId);
+                }
                 final BuyListHolder buyList = new BuyListHolder(buyListId);
                 for (Node list_node = node.getFirstChild(); list_node != null; list_node = list_node.getNextSibling()) {
                     if ("item".equalsIgnoreCase(list_node.getNodeName())) {
@@ -114,11 +119,7 @@ class BuyListReader implements IXmlReader {
                                 limited.add(product);
                             }
                         } else {
-                            log.warn(
-                                    "Item not found. BuyList:{} ItemID:{} File:{}",
-                                    buyList.getListId(),
-                                    itemId,
-                                    file.getName());
+                            throw new IllegalArgumentException("there is no item " + itemId);
                         }
                     } else if ("npcs".equalsIgnoreCase(list_node.getNodeName())) {
                         for (Node npcs_node = list_node.getFirstChild();

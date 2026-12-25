@@ -125,7 +125,7 @@ public class HennaData implements IXmlReader {
 
         final Henna henna = new Henna(set);
         henna.setWearClassIds(wearClassIds);
-        loadingHennaList.put(henna.getDyeId(), henna);
+        putOnce(loadingHennaList, henna.getDyeId(), henna);
     }
 
     /**

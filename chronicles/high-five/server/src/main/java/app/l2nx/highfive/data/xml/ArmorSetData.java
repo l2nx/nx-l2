@@ -37,6 +37,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class ArmorSetData implements IXmlReader {
+    private IdFiles ids;
     private ArmorSet[] armorSets;
     private Map<Integer, ArmorSet> loadingArmorSets;
 
@@ -49,6 +50,7 @@ public class ArmorSetData implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingArmorSets = new HashMap<>();
         parseDatapackDirectory("data/stats/armorsets", false);
 
@@ -60,6 +62,7 @@ public class ArmorSetData implements IXmlReader {
         armorSets = sets;
         log.info("Loaded {} armor sets.", loadingArmorSets.size());
         loadingArmorSets = null;
+        ids = null;
     }
 
     @Override
@@ -141,6 +144,7 @@ public class ArmorSetData implements IXmlReader {
                             }
                         }
 
+                        ids.add(set.getChestId(), file);
                         loadingArmorSets.put(set.getChestId(), set);
                     }
                 }

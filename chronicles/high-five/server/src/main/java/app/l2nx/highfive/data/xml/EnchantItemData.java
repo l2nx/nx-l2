@@ -75,23 +75,16 @@ public class EnchantItemData implements IXmlReader {
                             set.set(att.getNodeName(), att.getNodeValue());
                         }
 
-                        try {
-                            final EnchantScroll item = new EnchantScroll(set);
-                            for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
-                                if ("item".equalsIgnoreCase(cd.getNodeName())) {
-                                    item.addItem(
-                                            parseInteger(cd.getAttributes(), "id"),
-                                            parseInteger(cd.getAttributes(), "altScrollGroupId", -1));
-                                }
+                        final EnchantScroll item = new EnchantScroll(set);
+                        for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
+                            if ("item".equalsIgnoreCase(cd.getNodeName())) {
+                                item.addItem(
+                                        parseInteger(cd.getAttributes(), "id"),
+                                        parseInteger(cd.getAttributes(), "altScrollGroupId", -1));
                             }
-
-                            loadingScrolls.put(item.getId(), item);
-                        } catch (NullPointerException e) {
-                            log.warn("Unexistent enchant scroll: {} defined in enchant data!", set.getString("id"));
-                        } catch (IllegalAccessError e) {
-                            log.warn(
-                                    "Wrong enchant scroll item type: {} defined in enchant data!", set.getString("id"));
                         }
+
+                        putOnce(loadingScrolls, item.getId(), item);
                     } else if ("support".equalsIgnoreCase(d.getNodeName())) {
                         attrs = d.getAttributes();
                         set = new StatSet();
@@ -100,18 +93,8 @@ public class EnchantItemData implements IXmlReader {
                             set.set(att.getNodeName(), att.getNodeValue());
                         }
 
-                        try {
-                            final EnchantSupportItem item = new EnchantSupportItem(set);
-                            loadingSupports.put(item.getId(), item);
-                        } catch (NullPointerException e) {
-                            log.warn(
-                                    "Unexistent enchant support item: {} defined in enchant data!",
-                                    set.getString("id"));
-                        } catch (IllegalAccessError e) {
-                            log.warn(
-                                    "Wrong enchant support item type: {} defined in enchant data!",
-                                    set.getString("id"));
-                        }
+                        final EnchantSupportItem item = new EnchantSupportItem(set);
+                        putOnce(loadingSupports, item.getId(), item);
                     }
                 }
             }

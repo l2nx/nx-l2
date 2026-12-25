@@ -77,15 +77,13 @@ public class PetSkillData implements IXmlReader {
                         }
 
                         if (SkillData.getInstance().getSkill(skillId, skillLevel == 0 ? 1 : skillLevel) != null) {
-                            skillTree.put(
+                            putOnce(
+                                    skillTree,
                                     (long) SkillData.getSkillHashCode(skillId, skillLevel + 1),
                                     new SkillHolder(skillId, skillLevel));
                         } else {
-                            log.info(
-                                    "Could not find skill with id {}, level {} for NPC {}.",
-                                    skillId,
-                                    skillLevel,
-                                    npcId);
+                            throw new IllegalArgumentException("the pet " + npcId + " has the skill " + skillId
+                                    + " of level " + skillLevel + ", which is not there");
                         }
                     }
                 }
