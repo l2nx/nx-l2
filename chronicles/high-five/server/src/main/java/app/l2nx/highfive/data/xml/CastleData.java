@@ -6,6 +6,7 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
+import app.l2nx.highfive.data.holders.TowerPlace;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.ArrayList;
@@ -47,8 +48,25 @@ public class CastleData implements IXmlReader {
                             castleNode,
                             "siegeGuard",
                             guardNode -> siegeGuards.add(SiegeGuardSpawn.of(new StatSet(parseAttributes(guardNode)))));
-                    final CastleTemplate castle =
-                            CastleTemplate.of(new StatSet(parseAttributes(castleNode)), siegeGuards);
+                    final List<TowerPlace> controlTowers = new ArrayList<>();
+                    forEach(
+                            castleNode,
+                            "controlTower",
+                            towerNode -> controlTowers.add(TowerPlace.of(new StatSet(parseAttributes(towerNode)))));
+                    final Map<Integer, TowerPlace> flameTowers = new TreeMap<>();
+                    forEach(castleNode, "flameTower", towerNode -> {
+                        final StatSet tower = new StatSet(parseAttributes(towerNode));
+                        flameTowers.put(tower.getInt("number"), TowerPlace.of(tower));
+                    });
+                    final StatSet set = new StatSet(parseAttributes(castleNode));
+                    final CastleTemplate castle = CastleTemplate.builder()
+                            .id(set.getInt("id"))
+                            .name(set.getString("name"))
+                            .maxMercenaries(set.getInt("maxMercenaries"))
+                            .controlTowers(controlTowers)
+                            .flameTowers(flameTowers.values())
+                            .siegeGuards(siegeGuards)
+                            .build();
                     loadingCastles.put(castle.id(), castle);
                 }));
     }
