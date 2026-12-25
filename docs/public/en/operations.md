@@ -29,7 +29,7 @@ The server has no setting with this name:
 
 The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
 server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
-`Development.ini` has moved (`l2nx.development.*`).
+`Development.ini` (`l2nx.development.*`) and `GeoEngine.ini` (`l2nx.geo.*`) have moved.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
 logging switched by `//debug packets` stays as the game master has set it until the server stops.

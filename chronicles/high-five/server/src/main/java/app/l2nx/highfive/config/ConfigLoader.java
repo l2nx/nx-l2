@@ -82,7 +82,6 @@ public class ConfigLoader {
             new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(FloodProtectorConfig.class, FloodProtectorConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
-            new Settings(GeoEngineConfig.class, GeoEngineConfig::load),
             new Settings(GraciaSeedsConfig.class, GraciaSeedsConfig::load),
             new Settings(GrandBossConfig.class, GrandBossConfig::load),
             new Settings(NpcConfig.class, NpcConfig::load),

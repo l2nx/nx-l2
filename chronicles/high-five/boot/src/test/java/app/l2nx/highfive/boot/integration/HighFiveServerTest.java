@@ -17,6 +17,7 @@ import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.GraciaSeeds;
@@ -257,7 +258,8 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 GraciaSeeds graciaSeeds,
                 SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
-                LoginWarmUp loginWarmUp) {
+                LoginWarmUp loginWarmUp,
+                GeoSettings geoSettings) {
             return new WorldLoader(
                     serverExit,
                     meterRegistry,
@@ -267,7 +269,8 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                     graciaSeeds,
                     seedOfInfinity,
                     texts,
-                    loginWarmUp) {
+                    loginWarmUp,
+                    geoSettings) {
                 @Override
                 public void load() {
                     super.load();
