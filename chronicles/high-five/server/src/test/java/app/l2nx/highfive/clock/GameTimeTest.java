@@ -19,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ExtendWith(ClockBridgeExtension.class)
@@ -75,6 +77,18 @@ class GameTimeTest {
             final Clock threeAmSummerTime = Clock.fixed(Instant.parse("2026-03-29T01:00:00Z"), WARSAW);
 
             assertThat(GameTime.minutesOfDayAt(threeAmSummerTime)).isEqualTo(18 * 60);
+        }
+    }
+
+    @Nested
+    class UntilAt {
+        @ParameterizedTest(name = "{0} min after midnight the show of 20:30 is {1} s away")
+        // 0:00, 19:09 and 20:30 of the game, and a minute later.
+        @CsvSource({"0, 12300", "191.5, 810", "205, 0", "205.17, 14390"})
+        void untilAt_shouldBeRealTime_untilTheNextSuchMomentOfTheGame(double minutes, long seconds) {
+            final Clock now = utc(MIDNIGHT.plusMillis(Math.round(minutes * 60_000)));
+
+            assertThat(GameTime.untilAt(now, 20, 30)).isEqualTo(Duration.ofSeconds(seconds));
         }
     }
 

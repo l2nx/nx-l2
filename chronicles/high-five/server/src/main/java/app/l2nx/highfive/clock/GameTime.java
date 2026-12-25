@@ -24,6 +24,7 @@
 package app.l2nx.highfive.clock;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalTime;
 
 /** Clock arithmetic of game time without state; which thread may read which time is the rule of {@link ClockBridge}. */
@@ -34,6 +35,8 @@ public final class GameTime {
     public static final int MILLIS_PER_IG_DAY = (3600000 * 24) / IG_DAYS_PER_DAY;
     public static final int SECONDS_PER_IG_DAY = MILLIS_PER_IG_DAY / 1000;
     public static final int TICKS_PER_IG_DAY = SECONDS_PER_IG_DAY * TICKS_PER_SECOND;
+
+    private static final int MINUTES_PER_DAY = 24 * 60;
 
     private GameTime() {}
 
@@ -56,6 +59,16 @@ public final class GameTime {
 
     public static int minute() {
         return minutesOfDay() % 60;
+    }
+
+    /** The real time left until the next such moment of the in-game day, zero within that very minute. */
+    public static Duration until(int hour, int minute) {
+        return untilAt(ClockBridge.wallClock(), hour, minute);
+    }
+
+    static Duration untilAt(Clock wallClock, int hour, int minute) {
+        final int minutes = Math.floorMod(hour * 60 + minute - minutesOfDayAt(wallClock), MINUTES_PER_DAY);
+        return Duration.ofMinutes(minutes).dividedBy(IG_DAYS_PER_DAY);
     }
 
     /**
