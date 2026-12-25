@@ -35,6 +35,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.time.Duration;
@@ -162,7 +163,7 @@ public final class RelationScenes {
                             player.onTeleported();
                         })));
         events.put("a player gets the PvP flag", new Event(_ -> {}, four -> PvpFlag.set(four.rival, 1)));
-        events.put("a player gets karma", new Event(_ -> {}, four -> four.rival.setKarma(100)));
+        events.put("a player gets karma", new Event(_ -> {}, four -> Karma.set(four.rival, 100)));
         events.put(
                 "two players enter a PvP zone",
                 new Event(

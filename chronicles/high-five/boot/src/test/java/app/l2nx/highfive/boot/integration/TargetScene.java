@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.PressedSkills;
@@ -73,7 +74,7 @@ final class TargetScene implements AutoCloseable {
         final Player channelMate = player("channelMate", -90);
         player("peaceful", 200);
         PvpFlag.set(player("flagged", -200), 1);
-        player("chaotic", 250).setKarma(100);
+        Karma.set(player("chaotic", 250), 100);
         player("deadStranger", -130).vitals().setDead(true);
         deadClanMate.vitals().setDead(true);
 

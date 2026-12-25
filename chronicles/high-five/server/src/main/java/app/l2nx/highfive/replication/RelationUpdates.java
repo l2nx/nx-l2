@@ -309,7 +309,7 @@ public final class RelationUpdates {
                 .handle(shown.getObjectId())
                 .relations(answer.relations())
                 .attackable(answer.attackable())
-                .karma(shown.getKarma())
+                .karma(Relations.karmaOf(shown))
                 .pvpFlag(Relations.flagOf(shown))
                 .build();
     }

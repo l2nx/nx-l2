@@ -42,6 +42,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.util.PacketLimit;
@@ -71,7 +72,7 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
             return;
         }
         if (command.itemTemplateIds().isEmpty()
-                || (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (player.getKarma() > 0))) {
+                || (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (Karma.of(player) > 0))) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
@@ -112,7 +113,7 @@ public class AreaFriendly implements ITargetTypeHandler {
                 return true;
             }
 
-            if ((PvpFlag.of(targetPlayer) > 0) || (targetPlayer.getKarma() > 0)) {
+            if ((PvpFlag.of(targetPlayer) > 0) || (Karma.of(targetPlayer) > 0)) {
                 return false;
             }
         }

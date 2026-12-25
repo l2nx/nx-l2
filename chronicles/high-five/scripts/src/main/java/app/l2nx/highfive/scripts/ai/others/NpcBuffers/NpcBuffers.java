@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.targets.AffectObject;
 import app.l2nx.highfive.mechanics.skill.targets.AffectScope;
 import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -153,7 +154,7 @@ public final class NpcBuffers implements Script {
         final Player other = playerBehind(target);
         return (other != null)
                 && ((PvpFlag.of(other) != 0)
-                        || (other.getKarma() != 0)
+                        || (Karma.of(other) != 0)
                         || owner.isAtWarWith(other)
                         || other.isInsideZone(ZoneId.PVP));
     }

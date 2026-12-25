@@ -124,6 +124,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.recipe.repository.CharacterRecipeShopRepository;
 import app.l2nx.highfive.recipe.repository.WorkshopTable;
@@ -1105,7 +1106,7 @@ class PlayerLoadTest {
         void characterRow_shouldCarryTheMemoryOfThePlayer() {
             final CharacterEntity actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setKarma(5);
+                Karma.set(player, 5);
                 return player.characterRow();
             });
 

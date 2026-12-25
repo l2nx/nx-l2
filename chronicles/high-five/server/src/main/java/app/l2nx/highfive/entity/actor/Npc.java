@@ -819,7 +819,7 @@ public class Npc extends Creature {
             return;
         }
 
-        if (player.getKarma() > 0) {
+        if (Karma.of(player) > 0) {
             if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (this instanceof Merchant)) {
                 if (showPkDenyChatWindow(player, "merchant")) {
                     return;
@@ -1073,7 +1073,7 @@ public class Npc extends Creature {
         killingBlowWeapon = (weapon != null) ? weapon.getId() : 0;
         if (fakePlayer && (killer != null) && killer.isPlayable()) {
             final Player player = killer.controller();
-            if (isScriptValue(0) && (getKarma() < 0)) {
+            if (isScriptValue(0) && (Karma.of(this) < 0)) {
                 if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA) {
                     Karma.addForAMurder(player, false);
                     Kills.setMurders(player, Kills.murders(player) + 1);

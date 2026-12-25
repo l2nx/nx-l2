@@ -293,6 +293,7 @@ import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.raidboss.BossStatus;
@@ -8448,7 +8449,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> summon.setInsideZone(ZoneId.PEACE, true));
                 fight.play(Duration.ofSeconds(1));
 
-                fight.act(() -> pair.hero.setKarma(1_000));
+                fight.act(() -> Karma.set(pair.hero, 1_000));
                 fight.play(Duration.ofSeconds(1));
 
                 fight.act(() -> {
@@ -9220,7 +9221,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             player.isAffectedBySkill(WIND_WALK) ? "on" : "off",
                             player.getInventory().getItemByItemId(LONG_SWORD) == null ? "lost" : "held",
                             player.getExp() == KarmaDeath.expBefore(player) ? "whole" : "less",
-                            player.getKarma(),
+                            Karma.of(player),
                             player.getSkillLevel(DEATH_PENALTY));
         }
 
@@ -13069,8 +13070,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 switch (word) {
                     case "nothing" -> {}
                     case "second flagged" -> PvpFlag.set(second, 1);
-                    case "second with karma" -> second.setKarma(500);
-                    case "first with karma" -> first.setKarma(500);
+                    case "second with karma" -> Karma.set(second, 500);
+                    case "first with karma" -> Karma.set(first, 500);
                     case "first in an arena" -> first.setInsideZone(ZoneId.PVP, true);
                     case "second in an arena" -> second.setInsideZone(ZoneId.PVP, true);
                     case "first in a siege" -> first.setInsideZone(ZoneId.SIEGE, true);
@@ -13152,7 +13153,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(after(words, pair -> {
                         pair.second.doDie(pair.first);
                         return "%d won, %d murders, karma %d"
-                                .formatted(Kills.won(pair.first), Kills.murders(pair.first), pair.first.getKarma());
+                                .formatted(Kills.won(pair.first), Kills.murders(pair.first), Karma.of(pair.first));
                     }))
                     .isEqualTo(expected);
         }
@@ -13169,7 +13170,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void experience_shouldWorkKarmaOff(long exp, String words, String left) {
             assertThat(after(words, pair -> {
                         pair.first.getStat().addExp(exp);
-                        return Integer.toString(pair.first.getKarma());
+                        return Integer.toString(Karma.of(pair.first));
                     }))
                     .isEqualTo(left);
         }

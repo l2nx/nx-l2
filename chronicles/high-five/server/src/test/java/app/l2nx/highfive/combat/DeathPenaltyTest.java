@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.skill.Skills;
 import java.util.Map;
 import java.util.function.Function;
@@ -115,7 +116,7 @@ class DeathPenaltyTest {
             int level, boolean byAPlayer, int karma, int expected) {
         when(killer.isMonster()).thenReturn(!byAPlayer);
         when(killer.isPlayable()).thenReturn(byAPlayer);
-        when(player.getKarma()).thenReturn(karma);
+        WorldLoopExtension.runInPass(() -> Karma.set(player, karma));
 
         assertThat(levelAfter(level, () -> DeathPenalty.risk(player, killer))).isEqualTo(expected);
     }

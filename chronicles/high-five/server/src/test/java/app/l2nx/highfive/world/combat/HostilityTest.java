@@ -84,6 +84,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -153,6 +154,7 @@ class HostilityTest {
                 .isInsideZone(any());
         doReturn(new ClientView(player)).when(player).clientView();
         doNothing().when(player).broadcastUserInfo();
+        doNothing().when(player).updateUserInfo();
         return player;
     }
 
@@ -181,6 +183,7 @@ class HostilityTest {
         when(castles.getCastleById(1)).thenReturn(castle);
         castleManager.when(CastleManager::getInstance).thenReturn(castles);
         setField(target, "location", new Location(0, 0, 0));
+        setField(attacker, "location", new Location(0, 0, 0));
         doReturn(false).when(target).isGM();
     }
 
@@ -224,7 +227,7 @@ class HostilityTest {
 
     enum Fact {
         FLAGGED(t -> WorldLoopExtension.runInPass(() -> PvpFlag.set(t.target, 1))),
-        KILLER(t -> setField(t.target, "karma", 100)),
+        KILLER(t -> WorldLoopExtension.runInPass(() -> Karma.set(t.target, 100))),
         HIDDEN_GM(t -> {
             doReturn(true).when(t.target).isGM();
             doReturn(true).when(t.target).isInvisible();
@@ -485,7 +488,7 @@ class HostilityTest {
                 assertThat(Hostility.attacksOnClick(attacker, npc)).isEqualTo(byAPlayer);
                 assertThat(Hostility.attacksOnClick(monster, npc)).isEqualTo(byAMonster);
                 assertThat(Hostility.takesDamage(npc)).isEqualTo(harmed);
-                setField(attacker, "karma", 100);
+                Karma.set(attacker, 100);
                 assertThat(Hostility.attacksOnClick(attacker, npc)).isEqualTo(byAKiller);
             });
         }
@@ -601,7 +604,7 @@ class HostilityTest {
         void attacksOnClick_shouldBeFalse_whenTheSummonOrItsMasterIsInAPeaceZone() {
             final Servitor servitor = servitor();
             Fact.KILLER.set.accept(HostilityTest.this);
-            setField(attacker, "karma", 100);
+            WorldLoopExtension.runInPass(() -> Karma.set(attacker, 100));
 
             WorldLoopExtension.runInPass(() -> {
                 assertThat(Hostility.attacksOnClick(servitor, target)).isTrue();

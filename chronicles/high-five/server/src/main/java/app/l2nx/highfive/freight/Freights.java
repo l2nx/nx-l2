@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,7 +73,7 @@ public final class Freights {
             player.tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             return;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (player.getKarma() > 0)) {
+        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (Karma.of(player) > 0)) {
             player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return;
         }

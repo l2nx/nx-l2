@@ -7,9 +7,7 @@ package app.l2nx.highfive.death;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -42,6 +40,7 @@ import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.Agathions;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -104,11 +103,11 @@ class DeathTest {
         rewards = open(KillRewards.class);
         fakeDeaths = open(FakeDeaths.class);
         open(DeathDrops.class).when(() -> DeathDrops.takeFrom(any(), any())).thenAnswer(_ -> {
-            karmaOfTheDrop.add(dead.getKarma());
+            karmaOfTheDrop.add(Karma.of(dead));
             return null;
         });
         open(DeathPenalty.class).when(() -> DeathPenalty.risk(any(), any())).thenAnswer(_ -> {
-            karmaOfThePenalty.add(dead.getKarma());
+            karmaOfThePenalty.add(Karma.of(dead));
             return null;
         });
         open(AntiFeedManager.class).when(AntiFeedManager::getInstance).thenReturn(feeding);
@@ -133,39 +132,37 @@ class DeathTest {
         return opened;
     }
 
+    private static int karmaOf(Creature creature) {
+        return WorldLoopExtension.callInPass(() -> Karma.of(creature));
+    }
+
     private void die(Creature killer) {
         WorldLoopExtension.runInPass(() -> Death.of(dead, killer));
     }
 
     @Nested
-    class Karma {
+    class KarmaOfTheDead {
         @ParameterizedTest(name = "{0}: {1}")
         @CsvSource({"100, 0", "199, 0", "200, 150", "1001, 751"})
         void of_shouldTakeAQuarter_orAllOfALittle(int before, int after) {
-            when(dead.getKarma()).thenReturn(before);
+            WorldLoopExtension.runInPass(() -> Karma.set(dead, before));
 
             die(null);
 
-            verify(dead).setKarma(after);
+            assertThat(karmaOf(dead)).isEqualTo(after);
         }
 
         @Test
         void of_shouldLeaveWhoHasNoneAlone() {
             die(null);
 
-            verify(dead, never()).setKarma(anyInt());
+            assertThat(karmaOf(dead)).isZero();
         }
 
         /** Else a murderer would pay as if it had less of it. */
         @Test
         void of_shouldReckonTheDropAndThePenaltyFromTheKarmaBefore() {
-            when(dead.getKarma()).thenReturn(1_000);
-            doAnswer(call -> {
-                        when(dead.getKarma()).thenReturn(call.<Integer>getArgument(0));
-                        return null;
-                    })
-                    .when(dead)
-                    .setKarma(anyInt());
+            WorldLoopExtension.runInPass(() -> Karma.set(dead, 1_000));
 
             die(monster);
 
@@ -174,16 +171,16 @@ class DeathTest {
         }
 
         @ParameterizedTest(name = "the dead flagged {0}, with karma {1}: {2}")
-        @CsvSource({"0, 0, 1", "1, 0, 0", "0, 100, 0"})
-        void of_shouldGiveKarmaToAFakePlayer_onlyForAMurder(int flag, int karma, int times) {
+        @CsvSource({"0, 0, 200", "1, 0, 50", "0, 100, 50"})
+        void of_shouldGiveKarmaToAFakePlayer_onlyForAMurder(int flag, int karma, int after) {
             final Npc fake = fakePlayer();
-            when(fake.getKarma()).thenReturn(50);
+            WorldLoopExtension.runInPass(() -> Karma.set(fake, 50));
             WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
-            when(dead.getKarma()).thenReturn(karma);
+            WorldLoopExtension.runInPass(() -> Karma.set(dead, karma));
 
             die(fake);
 
-            verify(fake, times(times)).setKarma(200);
+            assertThat(karmaOf(fake)).isEqualTo(after);
         }
     }
 

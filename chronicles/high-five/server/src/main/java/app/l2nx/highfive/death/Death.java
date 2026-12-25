@@ -115,8 +115,8 @@ public final class Death {
                                     .replace("$killer", killer.getName())
                                     .replace("$target", dead.getName()));
         }
-        if (killer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && murder && (dead.getKarma() <= 0)) {
-            killer.setKarma(killer.getKarma() + KARMA_OF_A_FAKE_MURDERER);
+        if (killer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && murder && (Karma.of(dead) <= 0)) {
+            Karma.set(killer, Karma.of(killer) + KARMA_OF_A_FAKE_MURDERER);
             killer.broadcastInfo();
         }
     }

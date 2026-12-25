@@ -71,6 +71,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.pvp.PvpTitles;
@@ -910,7 +911,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace("%heading%", String.valueOf(player.getHeading()));
         adminReply.replace("%currenthp%", String.valueOf((int) player.getCurrentHp()));
         adminReply.replace("%maxhp%", String.valueOf(player.getMaxHp()));
-        adminReply.replace("%karma%", String.valueOf(player.getKarma()));
+        adminReply.replace("%karma%", String.valueOf(Karma.of(player)));
         adminReply.replace("%currentmp%", String.valueOf((int) player.getCurrentMp()));
         adminReply.replace("%maxmp%", String.valueOf(player.getMaxMp()));
         adminReply.replace("%pvpflag%", String.valueOf(PvpFlag.of(player)));
@@ -974,11 +975,11 @@ public class AdminEditChar implements IAdminCommandHandler {
 
         if (newKarma >= 0) {
             // for display
-            final int oldKarma = player.getKarma();
+            final int oldKarma = Karma.of(player);
 
             // update karma
             ValueDeed.changes(player);
-            player.setKarma(newKarma);
+            Karma.set(player, newKarma);
 
             // Common character information
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1);
@@ -1347,7 +1348,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         html.replace(
                 "%mp%",
                 (int) target.getStatus().getCurrentMp() + "/" + target.getStat().getMaxMp());
-        html.replace("%karma%", Integer.toString(target.getKarma()));
+        html.replace("%karma%", Integer.toString(Karma.of(target)));
         html.replace("%race%", target.getTemplate().getRace().toString());
         if (target.isPet()) {
             final int objId = target.asPlayer().getObjectId();

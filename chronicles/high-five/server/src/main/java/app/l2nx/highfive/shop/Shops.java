@@ -20,6 +20,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.shop.model.ShopWindow;
 import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
@@ -177,7 +178,7 @@ public class Shops {
     }
 
     private static boolean admitsKarma(Player player) {
-        return PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (player.getKarma() <= 0);
+        return PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP || (Karma.of(player) <= 0);
     }
 
     private static boolean sellsNow(Merchant merchant, int listId, ShopTerms terms) {

@@ -37,6 +37,7 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.pet.PetBags;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.List;
@@ -85,7 +86,7 @@ class GiveToPetHandler implements ContextCommandHandler<Player, GiveToPet> {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE && player.getKarma() > 0) {
+        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE && Karma.of(player) > 0) {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }
