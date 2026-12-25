@@ -696,14 +696,19 @@ the details.
 settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
 only as it starts, such as its port.
 
-**The start is more lenient than a reload**: most bad files and values it skips with a `WARN` in the log and goes on. A
-yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or `1`, gives
-its default.
+**A mistake in an XML file stops the start**, under `data` and `config` alike, your own files in the `custom` folders
+included. The error in the log names the file and what is wrong: the line that is no XML or that the schema of the file
+does not allow, an item, skill or NPC that does not exist, a number that is missing or cannot be, or an id that is there
+twice, with both files. Every file has to name its schema, as those that come with the server do.
 
-Some mistakes stop the start, with an error in the log: a word inside some lists of numbers, zero for a period that must
-be positive, and access files that give no rights. When `config/AccessLevels.xml` or `config/AdminCommands.xml` is
-missing, broken or empty, there would be no game master at all, so the server does not come up; the error names both
-files.
+**Your own items, skills, NPCs, exchanges and shops** go into the `custom` folder beside those of the server:
+`data/stats/items/custom`, `data/stats/skills/custom`, `data/stats/npcs/custom`, `data/multisell/custom` and
+`data/buylists/custom`. One with an id the server has takes the place of it as a whole, and the log names the id and both
+files. The same id twice among your own files stops the start.
+
+**In the `.ini` files the start is more lenient than a reload**: most bad values it skips with a `WARN` in the log and
+goes on. A yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or
+`1`, gives its default. A word inside some lists of numbers and zero for a period that must be positive stop the start.
 
 Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
 answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.
