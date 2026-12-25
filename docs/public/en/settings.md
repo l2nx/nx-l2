@@ -813,15 +813,15 @@ What lies there. A lifetime of 0 is for ever.
 
 The lottery.
 
-| Setting          | Default | Meaning                                                                     |
-| ---------------- | ------- | --------------------------------------------------------------------------- |
-| `enabled`        | `true`  | whether it is held; one that begins needs a restart                         |
-| `first-prize`    | `50000` | Adena in the pot when nothing is left from the time before                  |
-| `ticket-price`   | `2000`  | in Adena                                                                    |
-| `share-of-five`  | `0.6`   | of the pot, for all together who have five right numbers; 0.6 is 60 percent |
-| `share-of-four`  | `0.2`   | the same for four right numbers                                             |
-| `share-of-three` | `0.2`   | the same for three right numbers. The three shares together are 1 at most   |
-| `prize-of-fewer` | `200`   | in Adena, for each ticket with one or two right numbers                     |
+| Setting          | Default | Meaning                                                                                 |
+| ---------------- | ------- | --------------------------------------------------------------------------------------- |
+| `enabled`        | `true`  | whether it is held; one that begins needs a restart                                     |
+| `first-prize`    | `50000` | Adena in the pot when nothing is left from the time before                              |
+| `ticket-price`   | `2000`  | in Adena                                                                                |
+| `share-of-five`  | `0.6`   | of the pot, for all together who have five right numbers; 0.6 is 60 percent             |
+| `share-of-four`  | `0.2`   | the same for four right numbers                                                         |
+| `share-of-three` | `0.2`   | the same for three right numbers. The three shares together are 1 at most               |
+| `prize-of-fewer` | `200`   | in Adena, for each ticket with one or two right numbers; never more than a ticket costs |
 
 ## l2nx.mail
 
