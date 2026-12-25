@@ -15,10 +15,5 @@ import java.util.Properties;
  *
  * @param settings the {@code .ini} files by their full path
  * @param moved the settings that are no {@code .ini} files any more
- * @param dualboxAddresses the whitelist with its host names already resolved
  */
-public record ConfigFiles(
-        Map<Path, Properties> settings,
-        List<String> chatFilter,
-        Map<String, Integer> dualboxAddresses,
-        ReloadableSettings.Read moved) {}
+public record ConfigFiles(Map<Path, Properties> settings, List<String> chatFilter, ReloadableSettings.Read moved) {}

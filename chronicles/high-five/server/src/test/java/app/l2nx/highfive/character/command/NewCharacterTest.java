@@ -23,6 +23,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
@@ -59,9 +59,11 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,11 +91,13 @@ class NewCharacterTest {
 
     private final CharacterService characters = mock(CharacterService.class);
     private final CharacterLoader loader = mock(CharacterLoader.class);
+    private Set<Race> races = EnumSet.allOf(Race.class);
     private final CreateCharacterHandler handler = new CreateCharacterHandler(
             characters,
             loader,
             new LobbyQueries(EntryQueries.on(Runnable::run), mock(AggregateWriter.class)),
-            GameSettings.ACCOUNTS);
+            GameSettings.ACCOUNTS,
+            () -> new CharacterCreationSettings(races));
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final Session session = mock(Session.class);
@@ -119,7 +123,6 @@ class NewCharacterTest {
         PlayerConfig.STARTING_ADENA = 500;
         PlayerConfig.STARTING_LEVEL = 1;
         PlayerConfig.STARTING_SP = 0;
-        allowEveryRace(true);
         items.adena();
         items.weapon(DAGGER, "bodypart", "rhand");
         items.template(GUIDE, "is_stackable", true);
@@ -168,7 +171,6 @@ class NewCharacterTest {
         PlayerConfig.MAX_ADENA = maxAdena;
         StartingLocationConfig.CUSTOM_STARTING_LOC = false;
         StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = false;
-        allowEveryRace(false);
     }
 
     @Nested
@@ -257,7 +259,7 @@ class NewCharacterTest {
                 names = {"HUMAN", "ELF", "DARK_ELF", "ORC", "DWARF", "KAMAEL"})
         void handle_shouldRefuseARaceTheServerHasClosed(Race race) {
             when(template.getRace()).thenReturn(race);
-            allowEveryRace(false);
+            races = EnumSet.complementOf(EnumSet.of(race));
 
             create();
 
@@ -308,15 +310,6 @@ class NewCharacterTest {
 
     private static InitialEquipment piece(int id, int count, boolean equipped) {
         return new InitialEquipment(new StatSet(Map.of("id", id, "count", count, "equipped", equipped)));
-    }
-
-    private static void allowEveryRace(boolean allowed) {
-        AllowedPlayerRacesConfig.ALLOW_HUMAN = allowed;
-        AllowedPlayerRacesConfig.ALLOW_ELF = allowed;
-        AllowedPlayerRacesConfig.ALLOW_DARKELF = allowed;
-        AllowedPlayerRacesConfig.ALLOW_ORC = allowed;
-        AllowedPlayerRacesConfig.ALLOW_DWARF = allowed;
-        AllowedPlayerRacesConfig.ALLOW_KAMAEL = allowed;
     }
 
     private <T> MockedStatic<T> open(Class<T> type) {

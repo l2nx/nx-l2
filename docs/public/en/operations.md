@@ -29,7 +29,7 @@ The server has no setting with this name:
 
 The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
 server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
-`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`), `Server.ini` (`l2nx.game.*`) and three files of `Custom/` have moved.
+`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`), `Server.ini` (`l2nx.game.*`) and five files of `Custom/` have moved.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
 logging switched by `//debug packets` stays as the game master has set it until the server stops. Without the command it is a
@@ -73,6 +73,16 @@ start. What a game master has set by command for the server list holds until the
 | `restart.under-load.percentage`      | `95`        | in use, above which it restarts                                                                                  |
 | `restart.under-load.interval`        | `1m`        | time between two looks                                                                                           |
 | `restart.under-load.wait-for-events` | `true`      | no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event or in an instance |
+
+| Setting                                          | Default     | What it does                                                                                        |
+| ------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| `l2nx.character.creation.races`                  | all six     | races a new character may be of: `human`, `elf`, `dark-elf`, `orc`, `dwarf`, `kamael`               |
+| `l2nx.players-per-address.in-game`               | `0`         | players from one address, `0` for no limit                                                          |
+| `l2nx.players-per-address.olympiad`              | `0`         | the same for the Olympiad                                                                           |
+| `l2nx.players-per-address.event`                 | `0`         | the same for an event                                                                               |
+| `l2nx.players-per-address.offline-play`          | `0`         | the same for characters that hunt without their players, `offline-play-premium` for premium players |
+| `l2nx.players-per-address.count-offline-traders` | `false`     | whether a store that goes on without its player keeps the place                                     |
+| `l2nx.players-per-address.allowlist`             | `127.0.0.1` | addresses that may have more: `203.0.113.7` as many as they like, `example.org+2` two more          |
 
 ### Rates and additions
 

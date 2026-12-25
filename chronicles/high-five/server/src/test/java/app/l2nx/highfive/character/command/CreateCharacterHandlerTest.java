@@ -28,7 +28,6 @@ import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
@@ -70,7 +69,8 @@ class CreateCharacterHandlerTest {
             mock(CharacterService.class),
             mock(CharacterLoader.class),
             new LobbyQueries(EntryQueries.on(Runnable::run), saves),
-            GameSettings.ACCOUNTS);
+            GameSettings.ACCOUNTS,
+            GameSettings.CHARACTER_CREATION);
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final IdManager ids = mock(IdManager.class);
@@ -79,12 +79,10 @@ class CreateCharacterHandlerTest {
     private final Player created = mock(Player.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final String[] forbiddenNames = PlayerConfig.FORBIDDEN_NAMES;
-    private final boolean humansAllowed = AllowedPlayerRacesConfig.ALLOW_HUMAN;
 
     @BeforeEach
     void setUp() {
         PlayerConfig.FORBIDDEN_NAMES = new String[0];
-        AllowedPlayerRacesConfig.ALLOW_HUMAN = true;
         when(client.port()).thenReturn(port);
         when(client.session()).thenReturn(mock(Session.class));
         when(created.getObjectId()).thenReturn(OBJECT_ID);
@@ -120,7 +118,6 @@ class CreateCharacterHandlerTest {
     void tearDown() {
         statics.forEach(MockedStatic::close);
         PlayerConfig.FORBIDDEN_NAMES = forbiddenNames;
-        AllowedPlayerRacesConfig.ALLOW_HUMAN = humansAllowed;
     }
 
     private void create() {
