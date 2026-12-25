@@ -473,20 +473,17 @@ class CrashRunTest {
         servers.setGame("l2nx.rates.murderer-loss.weapon", 100);
         servers.addNpcs(LootScenes.MONSTER_FILE, LootScenes.MONSTER_DATA);
         // Who has premium gets points for each second, and nothing else more than the others.
-        servers.configureGame(
-                "Custom/PremiumSystem.ini",
-                Map.ofEntries(
-                        Map.entry("EnablePremiumSystem", "True"),
-                        Map.entry("PcCafeEnabled", "True"),
-                        Map.entry("PcCafeRewardTime", String.valueOf(CafeLaws.PERIOD_SECONDS * 1_000)),
-                        Map.entry("AcquisitionPointsRetailLikePoints", String.valueOf(CafeLaws.POINTS)),
-                        Map.entry("DoublingAcquisitionPoints", "False"),
-                        Map.entry("PremiumRateXp", "1"),
-                        Map.entry("PremiumRateSp", "1"),
-                        Map.entry("PremiumRateDropAmount", "1"),
-                        Map.entry("PremiumRateSpoilAmount", "1"),
-                        Map.entry("PremiumRateDropChanceByItemId", "57,1"),
-                        Map.entry("PremiumRateDropAmountByItemId", "57,1")));
+        servers.setGame("l2nx.premium.enabled", true);
+        servers.setGame("l2nx.premium.rates.xp", 1);
+        servers.setGame("l2nx.premium.rates.sp", 1);
+        servers.setGame("l2nx.premium.rates.drop.amount", 1);
+        servers.setGame("l2nx.premium.rates.drop.chance-by-item", "57x1");
+        servers.setGame("l2nx.premium.rates.drop.amount-by-item", "57x1");
+        servers.setGame("l2nx.premium.rates.spoil.amount", 1);
+        servers.setGame("l2nx.pc-cafe.enabled", true);
+        servers.setGame("l2nx.pc-cafe.time.every", CafeLaws.PERIOD_SECONDS + "s");
+        servers.setGame("l2nx.pc-cafe.time.points", CafeLaws.POINTS);
+        servers.setGame("l2nx.pc-cafe.double-chance", 0);
         servers.askNothingBefore("premium_add1");
         servers.setGame("l2nx.trade.offline.stores", true);
         servers.setGame("l2nx.trade.offline.workshops", true);

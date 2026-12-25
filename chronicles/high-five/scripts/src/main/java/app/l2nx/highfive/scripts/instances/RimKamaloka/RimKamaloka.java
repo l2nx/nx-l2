@@ -29,7 +29,7 @@ package app.l2nx.highfive.scripts.instances.RimKamaloka;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -544,7 +544,7 @@ public class RimKamaloka extends Script {
                 final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
                 String htmltext =
                         getHtm(player, "npc_rim_maker002_" + npc.getCastle().getResidenceId() + ".htm");
-                if (!PremiumSystemConfig.PC_CAFE_ENABLED) {
+                if (!GameSettings.PC_CAFE.get().enabled()) {
                     htmltext = htmltext.replace("; <font color=\"LEVEL\">1000 PC Cafe points</font> are required", "");
                 }
 
@@ -802,7 +802,7 @@ public class RimKamaloka extends Script {
             }
         }
 
-        if (PremiumSystemConfig.PC_CAFE_ENABLED) {
+        if (GameSettings.PC_CAFE.get().enabled()) {
             final int points = PcCafePoints.of(player);
             if (points < 1000) {
                 final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());

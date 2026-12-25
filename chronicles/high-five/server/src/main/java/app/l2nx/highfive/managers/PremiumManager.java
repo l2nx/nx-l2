@@ -33,7 +33,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -127,7 +127,7 @@ public class PremiumManager {
     @StartupPass
     public void load() {
         WorldPartition.assertOwner();
-        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().accountWide()) {
             for (AccountPremium premium : accountPremiumRepository.findAll()) {
                 accountPremiums.put(premium.accountId(), premium.endsAt());
                 register(premium.accountId(), List.of(premium));
@@ -189,7 +189,7 @@ public class PremiumManager {
      */
     public long getPremiumExpiration(Player player) {
         WorldPartition.assertOwner();
-        return PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM
+        return GameSettings.PREMIUM.get().accountWide()
                 ? accountExpiration(player.getAccountId())
                 : epochMillis(Premiums.endOf(player));
     }
@@ -202,7 +202,7 @@ public class PremiumManager {
      */
     public void findPremiumExpiration(int objectId, LongConsumer onAnswer) {
         WorldPartition.assertOwner();
-        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().accountWide()) {
             withAccount(
                     objectId,
                     accountId -> onAnswer.accept(
@@ -237,7 +237,7 @@ public class PremiumManager {
     public void addPremiumTime(int objectId, int timeValue, TimeUnit timeUnit, LongConsumer onAdded) {
         WorldPartition.assertOwner();
         final long duration = timeUnit.toMillis(timeValue);
-        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().accountWide()) {
             withAccount(objectId, accountId -> accountId.ifPresent(id -> onAdded.accept(extendAccount(id, duration))));
             return;
         }
@@ -284,7 +284,7 @@ public class PremiumManager {
 
     public void removePremiumStatus(int objectId) {
         WorldPartition.assertOwner();
-        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().accountWide()) {
             withAccount(
                     objectId,
                     accountId -> accountId.ifPresent(id -> {
@@ -307,7 +307,7 @@ public class PremiumManager {
     }
 
     private void deletePremium(Player player) {
-        if (PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().accountWide()) {
             accountPremiums.remove(player.getAccountId());
         } else {
             Premiums.setEnd(player, null);

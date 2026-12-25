@@ -14,7 +14,6 @@ import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -218,7 +217,7 @@ public class CharacterParts {
                                 row -> row.id().characterId(),
                                 CharacterOfflinePlaySetting::id))));
         // The account's premium and unlocks are rows of the account, not of the character.
-        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && !PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM) {
+        if (GameSettings.PREMIUM.get().enabled() && !GameSettings.PREMIUM.get().accountWide()) {
             parts.add(part(
                     "character_premiums",
                     optional(

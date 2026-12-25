@@ -97,21 +97,12 @@ public record RatesSettings(
             @DefaultValue("9") @PositiveOrZero int eventLevelGap) {
         /** @return {@code null} when the item has no chance of its own */
         public Float chanceOf(int itemId) {
-            return of(chanceByItem, itemId);
+            return ItemRate.rateOf(chanceByItem, itemId);
         }
 
         /** @return {@code null} when the item has no amount of its own */
         public Float amountOf(int itemId) {
-            return of(amountByItem, itemId);
-        }
-
-        private static Float of(List<ItemRate> rates, int itemId) {
-            for (ItemRate rate : rates) {
-                if (rate.itemId() == itemId) {
-                    return rate.rate();
-                }
-            }
-            return null;
+            return ItemRate.rateOf(amountByItem, itemId);
         }
     }
 

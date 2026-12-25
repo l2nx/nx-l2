@@ -23,7 +23,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -566,8 +565,8 @@ public class Party extends AbstractPlayerGroup {
                         player.getPlayerClass().getId()];
 
         if (Premiums.isOn(player)) {
-            addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
-            addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
+            addExp *= GameSettings.PREMIUM_RATES.get().xp();
+            addSp *= GameSettings.PREMIUM_RATES.get().sp();
         }
 
         double xp = addExp;
