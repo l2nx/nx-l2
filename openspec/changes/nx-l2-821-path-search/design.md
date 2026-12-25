@@ -55,7 +55,9 @@ loop the answer counts only when the order still waits for **this very object**.
 | --- | --- | --- |
 | another click on the ground | takes its place (`Routes.await`), or removes it when its way is straight (`Routes.stopAwaiting`) | dropped |
 | the player stops, is teleported, stunned, dies, leaves the game | `Creature.stopMove`, called by all of them | dropped |
-| an attack, a cast, sitting down | the intention is not "move to" any more, asked when the answer comes, as `Routes.giveAgain` does today | dropped |
+| an attack, sitting down, a cast that takes time | the walk is stopped, or the intention is not "move to" any more, asked when the answer comes, as `Routes.giveAgain` does today | dropped |
+| a toggle or a skill without a time to cast | nothing: a walk goes on beside it | used |
+| the walk before the click meets a closed door | nothing: only that walk ends there | used |
 | the player has gone on along the walk before | nothing | used when it stands in the same cell or the straight way to the first turn is open; else searched once more, within the player's limit of searches |
 | a door has closed | nothing | used: straightening and every step ask about the door as it is now |
 | root, or anything else that forbids walking | nothing | the order is given again and refused as if it had just come |
@@ -71,20 +73,20 @@ loop the answer counts only when the order still waits for **this very object**.
 - **A player has one order that waits,** the newest. A click costs a piece of the player's limit as today: five searches at once, then two a second; beyond it the player walks as far as the straight way is open.
 - **At most 256 requests wait for an answer.** The loop is the only one that hands them out, so it counts them itself: one more with each order that begins to wait, one less when the order is answered or
   taken away. The 257th click is never handed out, it is answered at once: as far as the straight way is open, the answer to somebody over its own limit. The executor refuses nothing, because a refusal of
-  `ThreadPoolExecutor` is an exception with its stack, and just when many click it would be made for each click. With no way at all for each of 256 the last one waits 0.15 s `[C]`.
+  `ThreadPoolExecutor` is an exception with its stack, and just when many click it would be made for each click. With no way at all for each of 256 the last one waits 0.15 s, and 0.26 s when each takes the longest time there is `[C]`.
 - **The loop never waits.** It hands out without a lock held by a searching thread.
 - **Answers have the bound of `MassWork`:** the messages of the inbox have none, all that wait at the begin of a pass run in it. So the message of a thread only puts the answer at the end of a list, and one
   piece of the kind `WAY` takes them from it. Together with everything else in `MassWork` they have 5 ms in 10, the rest comes in the next interval. When nothing waits there, the walk begins in the same
   pass. An answer costs the loop the straightening, about 25 µs `[C]`, and the start of the walk, as today.
 - **Answers to players go before the searches of monsters.** The queue of a kind keeps its order, so an answer would stand behind a pack that looks for its ways, 1.2 ms each. Therefore the piece is asked for
   with `MassWork.runNext`, which puts it before all others of its kind; it gives one answer and, while there are more, asks for itself in the same way, as the exits do (`MassWork.goOnLeaving`). So no monster
-  searches while a player's answer lies there, the players are served in their order, and blows and flags keep their turns between two answers. Rejected: a kind of its own, because the kinds of a fight take
+  searches while a player's answer lies there, the players are served in their order, and blows and flags keep their turns between two answers. Two threads give at most two answers in a ms, each of 25 µs, so the monsters get their turn as well. Rejected: a kind of its own, because the kinds of a fight take
   turns, and each answer would wait for one search of a monster; an answer as a piece of its own by `runNext`, because the last would come first.
-- **At the stop of the server** the threads end before the last saves; answers after that are not taken.
+- **At the stop of the server** answers are taken as long as the loop runs, as any other message. The threads end after it, and an answer to a loop that has stopped is dropped.
 
 ## 5. What the client sees
 
-- Between click and answer: what it shows today between the click and the packet of the walk. Who stands stands, who walks goes on along the walk before.
+- Between click and answer: what it shows today between the click and the packet of the walk. Who stands stands, who walks goes on along the walk before, up to its next turn.
 - Nothing is sent when an answer is dropped: the order that replaced it has its own answer.
 - **How much later:** the search itself (0.5 to 1.2 ms, spent before the answer today as well) and the wait for the next pass, at most `pass-min` (5 ms) after the one before plus what is left of a running
   one. In the siege of 1,000 a pass began every 2 ms on average, half of them took 0.2 ms and 99 % under 2.7 ms. So about 1 to 5 ms more, at a load bot that waits 16 ms for its walk today (p50). A
@@ -128,7 +130,8 @@ None of the ways already in place can give more: what is left are real searches.
 
 1. **Threads of their own, two.** Not Boot's `applicationTaskExecutor`: it writes the saves, and work for the processor would hold them up. Not virtual threads: a search never waits for anything. Two, so
    that a search without a way holds up only half of the others; 1,000 fighting players need 2 to 3 % of one `[C]`.
-2. **Built like `PasswordHashing`:** a `ThreadPoolExecutor` with the standard meters `executor.*`, name `l2nx-path-search`. Its queue needs no bound, the loop has one (section 4). No setting: nobody has a reason to change the two numbers.
+2. **Built like `PasswordHashing`,** in `partition/PathSearchThreads`: a `ThreadPoolExecutor` with the standard meters `executor.*`, name `l2nx-path-search`. Its queue needs no bound, the loop has one (section 4). The bean is no `Executor`: next to one Spring Boot makes no task executor of its
+   own, and that one writes the saves. No setting: nobody has a reason to change the two numbers.
 3. **Only the click on the ground.** Rejected: all callers at once. A summon needs its answer at once, and monsters already wait in a way that bounds a pass; moving them would change the order of a fight
    without a measured gain.
 4. **Rejected: a copy of the doors for the search,** so that it finds a way around a closed gate. Another behaviour than today, and the copy is old when the answer comes.
