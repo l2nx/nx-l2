@@ -23,136 +23,119 @@
  */
 package app.l2nx.highfive.scripts.ai.others.BleedingFly;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Bleeding Fly AI.
+ * A raid of Dragon Valley. From half of its health on it calls leeches five times, from a quarter on ten times more and faster.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class BleedingFly extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class BleedingFly implements Script {
     private static final int BLEEDING_FLY = 25720;
     private static final int PARASITIC_LEECH = 25734;
-
-    // Skills
+    private static final int LEECHES_OF_A_CALL = 2;
+    private static final int FARTHEST_LEECH = 150;
     private static final SkillHolder SUMMON_PARASITE_LEECH = new SkillHolder(6832, 1);
-    private static final SkillHolder NPC_ACUMEN_LEVEL_3 = new SkillHolder(6915, 3);
+    private static final SkillHolder NPC_ACUMEN = new SkillHolder(6915, 3);
+    private static final Duration UNTIL_THE_FIRST_CALL = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_CALLS = Duration.ofSeconds(140);
+    private static final Duration BETWEEN_LAST_CALLS = Duration.ofSeconds(80);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Variables
-    private static final String MID_HP_FLAG = "MID_HP_FLAG";
-    private static final String LOW_HP_FLAG = "LOW_HP_FLAG";
-    private static final String MID_HP_MINION_COUNT = "MID_HP_MINION_COUNT";
-    private static final String LOW_HP_MINION_COUNT = "LOW_HP_MINION_COUNT";
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    // Timers
-    private static final String TIMER_MID_HP = "TIMER_MID_HP";
-    private static final String TIMER_LOW_HP = "TIMER_LOW_HP";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
-    private static final double MID_HP_PERCENTAGE = 0.50;
-    private static final double MIN_HP_PERCENTAGE = 0.25;
-
-    public BleedingFly() {
-        addAttackId(BLEEDING_FLY);
-        addSpawnId(BLEEDING_FLY);
+    private static final class Fight {
+        private boolean calls;
+        private boolean dying;
+        private int callsLeft = 5;
+        private int lastCallsLeft = 10;
+        private TimerScope untilTheNextCall;
     }
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.getVariables().set(MID_HP_MINION_COUNT, 5);
-        npc.getVariables().set(LOW_HP_MINION_COUNT, 10);
+    public void register(ScriptRegistration on) {
+        on.npc(BLEEDING_FLY).attack(this::struck);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    private void struck(Attack attack) {
+        final Npc fly = attack.npc();
+        if (fly.isDead()) {
             return;
         }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
+        movements.fetchHome(fly, LEASH);
+        final Fight fight = fights.of(fly);
+        if (!fight.calls && (fly.getCurrentHp() < (fly.getMaxHp() * 0.5))) {
+            fight.calls = true;
+            callAfter(UNTIL_THE_FIRST_CALL, fly, fight);
         }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * MID_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(MID_HP_FLAG, false)) {
-            npc.getVariables().set(MID_HP_FLAG, true);
-            startQuestTimer(TIMER_MID_HP, 1000, npc, null);
-        }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * MIN_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(LOW_HP_FLAG, false)) {
-            npc.getVariables().set(MID_HP_FLAG, false);
-            npc.getVariables().set(LOW_HP_FLAG, true);
-            startQuestTimer(TIMER_LOW_HP, 1000, npc, null);
+        if (!fight.dying && (fly.getCurrentHp() < (fly.getMaxHp() * 0.25))) {
+            fight.dying = true;
+            // The next blow makes it call at once again, unless a call is awaited already.
+            fight.calls = false;
+            timers.with(fly).after(UNTIL_THE_FIRST_CALL, () -> callForTheLastTimes(fly, fight));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc.isDead()) {
-            return super.onEvent(event, npc, player);
+    private void callAfter(Duration time, Npc fly, Fight fight) {
+        if ((fight.untilTheNextCall == null) || !fight.untilTheNextCall.isRunning()) {
+            fight.untilTheNextCall = timers.with(fly);
+            fight.untilTheNextCall.after(time, () -> call(fly, fight));
         }
-
-        if (TIMER_MID_HP.equals(event)) {
-            if (npc.getVariables().getInt(MID_HP_MINION_COUNT) > 0) {
-                npc.getVariables().set(MID_HP_MINION_COUNT, npc.getVariables().getInt(MID_HP_MINION_COUNT) - 1);
-                addSkillCastDesire(npc, npc, SUMMON_PARASITE_LEECH, 99999);
-                addSpawn(
-                        PARASITIC_LEECH,
-                        npc.getX() + getRandom(150),
-                        npc.getY() + getRandom(150),
-                        npc.getZ(),
-                        npc.getHeading(),
-                        false,
-                        0);
-                addSpawn(
-                        PARASITIC_LEECH,
-                        npc.getX() + getRandom(150),
-                        npc.getY() + getRandom(150),
-                        npc.getZ(),
-                        npc.getHeading(),
-                        false,
-                        0);
-                if (npc.getVariables().getBoolean(MID_HP_FLAG, false)) {
-                    startQuestTimer(TIMER_MID_HP, 140000, npc, null);
-                }
-            }
-        } else if (TIMER_LOW_HP.equals(event) && (npc.getVariables().getInt(LOW_HP_MINION_COUNT) > 0)) {
-            npc.getVariables().set(LOW_HP_MINION_COUNT, npc.getVariables().getInt(LOW_HP_MINION_COUNT) - 1);
-            addSkillCastDesire(npc, npc, SUMMON_PARASITE_LEECH, 99999);
-            addSkillCastDesire(npc, npc, NPC_ACUMEN_LEVEL_3, 99999);
-            addSpawn(
-                    PARASITIC_LEECH,
-                    npc.getX() + getRandom(150),
-                    npc.getY() + getRandom(150),
-                    npc.getZ(),
-                    npc.getHeading(),
-                    false,
-                    0);
-            addSpawn(
-                    PARASITIC_LEECH,
-                    npc.getX() + getRandom(150),
-                    npc.getY() + getRandom(150),
-                    npc.getZ(),
-                    npc.getHeading(),
-                    false,
-                    0);
-            if (npc.getVariables().getBoolean(LOW_HP_FLAG, false)) {
-                startQuestTimer(TIMER_LOW_HP, 80000, npc, null);
-            }
-        }
-
-        return super.onEvent(event, npc, player);
     }
 
-    public static void main(String[] args) {
-        new BleedingFly();
+    private void call(Npc fly, Fight fight) {
+        if (fly.isDead() || (fight.callsLeft == 0)) {
+            return;
+        }
+        fight.callsLeft--;
+        ai.cast(fly, fly, SUMMON_PARASITE_LEECH, EAGER);
+        bringLeeches(fly);
+        if (fight.calls) {
+            callAfter(BETWEEN_CALLS, fly, fight);
+        }
+    }
+
+    private void callForTheLastTimes(Npc fly, Fight fight) {
+        if (fly.isDead() || (fight.lastCallsLeft == 0)) {
+            return;
+        }
+        fight.lastCallsLeft--;
+        ai.cast(fly, fly, SUMMON_PARASITE_LEECH, EAGER);
+        ai.cast(fly, fly, NPC_ACUMEN, EAGER);
+        bringLeeches(fly);
+        timers.with(fly).after(BETWEEN_LAST_CALLS, () -> callForTheLastTimes(fly, fight));
+    }
+
+    private void bringLeeches(Npc fly) {
+        for (int i = 0; i < LEECHES_OF_A_CALL; i++) {
+            spawns.spawn(
+                    PARASITIC_LEECH,
+                    new Location(
+                            fly.getX() + ClockBridge.random().nextInt(FARTHEST_LEECH),
+                            fly.getY() + ClockBridge.random().nextInt(FARTHEST_LEECH),
+                            fly.getZ(),
+                            fly.getHeading()));
+        }
     }
 }

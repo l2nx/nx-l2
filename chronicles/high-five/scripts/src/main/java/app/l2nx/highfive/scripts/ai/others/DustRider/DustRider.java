@@ -24,52 +24,51 @@
 package app.l2nx.highfive.scripts.ai.others.DustRider;
 
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Dust Rider AI.
+ * A raid of Dragon Valley. It hurries once its health is low.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class DustRider extends Script {
+@RequiredArgsConstructor
+public final class DustRider implements Script {
     private static final int DUST_RIDER = 25719;
+    private static final SkillHolder NPC_HASTE = new SkillHolder(6914, 3);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Skills
-    private static final SkillHolder NPC_HASTE_LEVEL_3 = new SkillHolder(6914, 3);
+    private final NpcAi ai;
+    private final Movements movements;
 
-    // Variables
-    private static final String CAST_FLAG = "CAST_FLAG";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
-    private static final double MIN_HP_PERCENTAGE = 0.30;
-
-    public DustRider() {
-        addAttackId(DUST_RIDER);
+    private static final class Fight {
+        private boolean hurried;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
-            return;
-        }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
-        }
-
-        if (!npc.getVariables().getBoolean(CAST_FLAG, false)
-                && (npc.getCurrentHp() < (npc.getMaxHp() * MIN_HP_PERCENTAGE))) {
-            npc.getVariables().set(CAST_FLAG, true);
-            addSkillCastDesire(npc, npc, NPC_HASTE_LEVEL_3, 99999);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(DUST_RIDER).attack(this::struck);
     }
 
-    public static void main(String[] args) {
-        new DustRider();
+    private void struck(Attack attack) {
+        final Npc rider = attack.npc();
+        if (rider.isDead()) {
+            return;
+        }
+        movements.fetchHome(rider, LEASH);
+        final Fight fight = fights.of(rider);
+        if (!fight.hurried && (rider.getCurrentHp() < (rider.getMaxHp() * 0.3))) {
+            fight.hurried = true;
+            ai.cast(rider, rider, NPC_HASTE, EAGER);
+        }
     }
 }

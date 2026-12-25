@@ -19,20 +19,28 @@
  */
 package app.l2nx.highfive.scripts.ai.others.WarriorFishingBlock;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Warrior Fishing Block AI.
+ * A monster that somebody has fished out of the water goes for the angler, for not quite a minute.
+ *
  * @author Zoey76
  */
-public class WarriorFishingBlock extends Script {
-    // Monsters
-    private static final int[] MONSTERS = {
+@RequiredArgsConstructor
+public final class WarriorFishingBlock implements Script {
+    private static final int[] CATCH = {
         18319, // Caught Frog
         18320, // Caught Undine
         18321, // Caught Rakul
@@ -42,82 +50,56 @@ public class WarriorFishingBlock extends Script {
         18325, // Caught Flava
         18326, // Caught Gigantic Eye
     };
+    private static final List<NpcStringId> GREETINGS = List.of(
+            NpcStringId.CROAK_CROAK_FOOD_LIKE_S1_IN_THIS_PLACE,
+            NpcStringId.S1_HOW_LUCKY_I_AM,
+            NpcStringId.PRAY_THAT_YOU_CAUGHT_A_WRONG_FISH_S1);
+    private static final List<NpcStringId> THREATS = List.of(
+            NpcStringId.DO_YOU_KNOW_WHAT_A_FROG_TASTES_LIKE,
+            NpcStringId.I_WILL_SHOW_YOU_THE_POWER_OF_A_FROG,
+            NpcStringId.I_WILL_SWALLOW_AT_A_MOUTHFUL);
+    private static final List<NpcStringId> LAST_WORDS = List.of(
+            NpcStringId.UGH_NO_CHANCE_HOW_COULD_THIS_ELDER_PASS_AWAY_LIKE_THIS,
+            NpcStringId.CROAK_CROAK_A_FROG_IS_DYING,
+            NpcStringId.A_FROG_TASTES_BAD_YUCK);
+    private static final int CHANCE_OF_A_THREAT = 33;
+    private static final int HATE_OF_THE_ANGLER = 2000;
+    private static final Duration UNTIL_IT_LOOKS_AROUND = Duration.ofSeconds(2);
+    private static final Duration STAYS = Duration.ofSeconds(50);
 
-    // NPC Strings
-    private static final NpcStringId[] NPC_STRINGS_ON_SPAWN = {
-        NpcStringId.CROAK_CROAK_FOOD_LIKE_S1_IN_THIS_PLACE,
-        NpcStringId.S1_HOW_LUCKY_I_AM,
-        NpcStringId.PRAY_THAT_YOU_CAUGHT_A_WRONG_FISH_S1
-    };
-    private static final NpcStringId[] NPC_STRINGS_ON_ATTACK = {
-        NpcStringId.DO_YOU_KNOW_WHAT_A_FROG_TASTES_LIKE,
-        NpcStringId.I_WILL_SHOW_YOU_THE_POWER_OF_A_FROG,
-        NpcStringId.I_WILL_SWALLOW_AT_A_MOUTHFUL
-    };
-    private static final NpcStringId[] NPC_STRINGS_ON_KILL = {
-        NpcStringId.UGH_NO_CHANCE_HOW_COULD_THIS_ELDER_PASS_AWAY_LIKE_THIS,
-        NpcStringId.CROAK_CROAK_A_FROG_IS_DYING,
-        NpcStringId.A_FROG_TASTES_BAD_YUCK
-    };
-
-    // Misc
-    private static final int CHANCE_TO_SHOUT_ON_ATTACK = 33;
-    private static final int DESPAWN_TIME = 50; // 50 seconds to despawn
-
-    public WarriorFishingBlock() {
-        addAttackId(MONSTERS);
-        addKillId(MONSTERS);
-        addSpawnId(MONSTERS);
-    }
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "SPAWN": {
-                final WorldObject obj = npc.getTarget();
-                if ((obj == null) || !obj.isPlayer()) {
-                    npc.decayMe();
-                } else {
-                    final Player target = obj.asPlayer();
-                    npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_SPAWN), target.getName());
-                    npc.asAttackable().addDamageHate(target, 0, 2000);
-                    npc.getAI().notifyActionAttacked(target);
-                    npc.addAttackerToAttackByList(target);
+    public void register(ScriptRegistration on) {
+        on.npc(CATCH)
+                .spawn(caught -> timers.with(caught).after(UNTIL_IT_LOOKS_AROUND, () -> turnOnTheAngler(caught)))
+                .attack(attack -> {
+                    if (ClockBridge.random().nextInt(100) < CHANCE_OF_A_THREAT) {
+                        speech.say(attack.npc(), oneOf(THREATS));
+                    }
+                })
+                .kill(kill -> speech.say(kill.npc(), oneOf(LAST_WORDS)));
+    }
 
-                    startQuestTimer("DESPAWN", DESPAWN_TIME * 1000, npc, target);
-                }
-                break;
-            }
-            case "DESPAWN": {
-                npc.decayMe();
-                break;
-            }
+    /** Fishing has made the angler its target. */
+    private void turnOnTheAngler(Npc caught) {
+        if (!(caught.getTarget() instanceof Player angler)) {
+            spawns.despawn(caught);
+            return;
         }
-
-        return super.onEvent(event, npc, player);
+        speech.say(caught, oneOf(GREETINGS), angler.getName());
+        ai.attack(caught, angler, HATE_OF_THE_ANGLER);
+        timers.with(caught).after(STAYS, () -> {
+            if (!caught.isDead()) {
+                spawns.despawn(caught);
+            }
+        });
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (getRandom(100) < CHANCE_TO_SHOUT_ON_ATTACK) {
-            npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_ATTACK));
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.say(ChatType.NPC_GENERAL, getRandomEntry(NPC_STRINGS_ON_KILL));
-        cancelQuestTimer("DESPAWN", npc, killer);
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        cancelQuestTimer("SPAWN", npc, null);
-        cancelQuestTimer("DESPAWN", npc, null);
-        startQuestTimer("SPAWN", 2000, npc, null);
-    }
-
-    public static void main(String[] args) {
-        new WarriorFishingBlock();
+    private static NpcStringId oneOf(List<NpcStringId> lines) {
+        return lines.get(ClockBridge.random().nextInt(lines.size()));
     }
 }
