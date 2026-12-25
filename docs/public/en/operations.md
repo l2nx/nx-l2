@@ -139,12 +139,9 @@ affected, so a player still logs in from their own while someone guesses at thei
 
 Account passwords and the secondary password of the character selection are stored as Argon2id hashes with the
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
-hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
-
-| Key                                   | Login server | Game server | Meaning                                                                                          |
-| ------------------------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------ |
-| `l2nx.password.max-concurrent-hashes` | `0`          | `2`         | hashes that run at once; the others wait their turn. `0` takes half of the processors, at most 4 |
-| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again                                              |
+hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them by
+`l2nx.password.max-concurrent-hashes` and `l2nx.password.max-queued-hashes`
+([login server](/core/settings-login/#l2nxpassword), [game server](/core/settings/#l2nxpassword)).
 
 The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
 Measured on a desktop processor with nothing else running, hashes a second:
@@ -167,33 +164,10 @@ processors, half of them busy with other work, the login server does about 43 a 
 and the last of 1,000 about 23. The start of the server logs how many it checks at once. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
-Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
-game server only. The defaults suit a public server:
-
-| Key                                                       | Default          | Meaning                                                                                                                                             |
-| --------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.network.transport`                                  | `auto`           | `auto` (epoll on Linux, NIO elsewhere), `epoll`, `nio`, `io-uring`                                                                                  |
-| `l2nx.network.max-frame`                                  | `16KB`           | largest packet a client may send (login: `2KB`)                                                                                                     |
-| `l2nx.network.handshake-timeout`                          | `10s`            | time from the connection to the protocol version (game server) or `AuthGameGuard` (login server)                                                    |
-| `l2nx.network.auth-timeout`                               | `60s`            | time from the connection to a completed login or game server authentication                                                                         |
-| `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
-| `l2nx.network.ping-misses`                                | `3`              | game server: unanswered pings in a row that close the connection                                                                                    |
-| `l2nx.network.inbound-queue-limit`                        | `256`            | game server: packets of one client that wait before the server stops reading from it; it reads on when half have run                                |
-| `l2nx.network.rate-limit.packets.burst` / `.per-second`   | `200` / `100`    | packets one client may send at once / per second (the login server's own settings: `16` / `8`); over it the server stops reading the client until it catches up |
-| `l2nx.network.rate-limit.bytes.burst` / `.per-second`     | `256KB` / `64KB` | the same in bytes (login: `16KB` / `8KB`); the burst is at least `max-frame`                                                     |
-| `l2nx.network.rate-limit.paused-before-close`             | `30s`            | how long within a minute the server may not read a client because of its rate before it disconnects it as a flood                |
-| `l2nx.network.packets-per-drain`                          | `16`             | game server: packets of one client run in one turn before other clients get theirs                                                                  |
-| `l2nx.network.max-concurrent-drains`                      | `32`             | game server: clients whose packets run at the same time                                                                                             |
-| `l2nx.network.decode-error-limit.count` / `.window`       | `10` / `60s`     | game server: malformed packets in the game, and failed packets at any stage, tolerated per client within the window before the connection is closed |
-| `l2nx.network.connections-per-ip`                         | `10`             | concurrent connections from one IPv4 address or IPv6 /64                                                                                                           |
-| `l2nx.network.accept-per-ip-per-second`                   | `5`              | new connections per second from one IPv4 address or IPv6 /64                                                                                                       |
-| `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
-| `l2nx.network.flush-interval`                             | `25ms`           | average time between two sends to one client in a crowd: longer saves CPU, shorter shows events sooner; a client that gets few packets never waits  |
-| `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
-| `l2nx.network.worker-threads`                             | `0`              | network threads; `0` takes half of the available processors, at most 8 (see [Processors](#processors))                                              |
-| `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
-| `l2nx.network.slow-client-timeout`                        | `10s`            | how long a connection may stay over `write-buffer-high` before it is closed                                                                         |
-| `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the bound of each network stop step (see [Docker](#docker))                                |
+Both servers take their network limits and timeouts from `l2nx.network.*`
+([login server](/core/settings-login/#l2nxnetwork), [game server](/core/settings/#l2nxnetwork)). The defaults suit a public server. Where the
+meaning begins with "game server", the login server does not use it. For the network threads see [Processors](#processors), for
+the stop see [Docker](#docker).
 
 After authentication a login session is no longer bound by `auth-timeout`: it stays open for at most 5 minutes in
 total, then the server tells the client the session has expired and closes it, so the client returns to the login
@@ -323,59 +297,27 @@ and the same for `login`. PostgreSQL warns about a collation version mismatch in
 
 ### Game loop (game server)
 
-The game server runs the world on partition loops. The `l2nx.engine.*` keys of `application.yaml` tune them; the
+The game server runs the world on partition loops. [`l2nx.engine.*`](/core/settings/#l2nxengine) tunes them; the
 defaults are starting points to be tuned under load; [load testing](/core/load-testing/) shows how to measure them.
-
-| Key                                | Default       | Meaning                                                                                                         |
-| ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown, CPU time, slowest system and slowest task                                   |
-| `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
-| `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
-| `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
-| `l2nx.engine.input-budget`         | `10ms`        | time the client input of one pass may take together; the rest goes first in the next pass                       |
-| `l2nx.engine.blocked-pass-warning` | `2s`          | a longer pass gets the loop thread's stack logged, once per multiple                                            |
-| `l2nx.engine.blocked-pass-exit`    | not set (off) | a pass running longer exits the server so its supervisor restarts it; set it longer than `blocked-pass-warning` |
 
 Durations are whole milliseconds, at least `1ms`; counts are positive. A wrong value stops the server at startup.
 Stopping the loops is bounded by the standard `spring.lifecycle.timeout-per-shutdown-phase` (30 seconds by default).
 
-The periodic systems of the world loop take their cadences from their own keys:
+The periodic systems of the world loop take their cadences from [`l2nx.ai`](/core/settings/#l2nxai) and [`l2nx.movement`](/core/settings/#l2nxmovement).
 
-| Key                            | Default | Meaning                                                  |
-| ------------------------------ | ------- | -------------------------------------------------------- |
-| `l2nx.ai.think-cadence`        | `1s`    | how often each monster thinks; a multiple of `50ms`       |
-| `l2nx.movement.player-cadence` | `50ms`  | position updates of moving players                       |
-| `l2nx.movement.npc-cadence`    | `100ms` | position updates of every other moving creature          |
-
-What clients see of a creature's state is throttled: a first change goes out at once, further ones wait and go as one.
-
-| Key                                    | Default | Meaning                                                                          |
-| -------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `l2nx.replication.interval`            | `50ms`  | shortest time between two updates of HP, own stats or effect icons of a creature |
-| `l2nx.replication.movement-interval`   | `100ms` | the same for the movement and the target of a player and the movement of its summon, as others see them |
-| `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
-| `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
+What clients see of a creature's state is throttled: a first change goes out at once, further ones wait and go as one
+([`l2nx.replication`](/core/settings/#l2nxreplication)).
 
 In a crowd a client is not told everything about everybody. Once more players see a character than `near-viewers`, only
 the nearest see each of its hits, casts and turns and a change of its equipment or speed at once. The others see it walk,
 take the combat stance, die and get up, and get its new looks when they come near. Whoever has selected the character,
-is in its party or is under its attack sees all of it from any distance, and so do game masters.
-
-| Key                                   | Default | Meaning                                                                                                    |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.crowd.near-viewers` | `400`   | how many of the nearest see everything; a number above the players online switches the crowd rules off     |
-| `l2nx.replication.crowd.near-refresh` | `2s`    | how often the nearest are chosen again                                                                     |
+is in its party or is under its attack sees all of it from any distance, and so do game masters. The number and how often the
+nearest are chosen again are [`l2nx.replication.crowd`](/core/settings/#l2nxreplicationcrowd).
 
 Whoever comes to a place with more than 100 players sees the nearest at once and the others within seconds, nearest first, so
-that a mass teleport neither stops the server nor floods the clients.
+that a mass teleport neither stops the server nor floods the clients ([`l2nx.replication.view`](/core/settings/#l2nxreplicationview)).
 
-| Key                                  | Default | Meaning                                                                                                             |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit, see below    |
-| `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
-
-How long a crowd takes to appear when everybody arrives at once is set by this rate: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
+How long a crowd takes to appear when everybody arrives at once is set by `fill-rate`: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
 
 | Players in one place | Each client knows its 400 nearest | Everybody knows everybody |
 | -------------------- | --------------------------------- | ------------------------- |
