@@ -996,6 +996,15 @@ public class Attackable extends Npc {
         return back == null ? player : back;
     }
 
+    /** The other has the damage and the hate of this one from now on, once: a servant that has fallen counts for its owner anyway. */
+    public void handOver(Creature from, Creature to) {
+        WorldPartition.assertOwner();
+        final AggroInfo info = aggroList.remove(from);
+        if (info != null) {
+            addDamageHate(to, info.getDamage(), info.getHate());
+        }
+    }
+
     public void reduceHate(Creature target, long amount) {
         WorldPartition.assertOwner();
         if (getAI() instanceof SiegeGuardAI) {

@@ -62,6 +62,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -205,6 +206,51 @@ class AttackableDeathTest {
                     Named.of(
                             "on its way by teleport",
                             (player, on) -> when(player.isSpawned()).thenReturn(!on)));
+        }
+    }
+
+    /** What a servant has dealt counts for its owner, whether it lives or has fallen. */
+    @Nested
+    class Servants {
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
+
+        @AfterEach
+        void restore() {
+            rateSettings.close();
+        }
+
+        @ParameterizedTest(name = "the servant has fallen: {0}")
+        @ValueSource(booleans = {false, true})
+        void calculateRewards_shouldCountTheDamageOfAServantOnce(boolean fallen) {
+            final Player owner = player(0x7ffe_010d);
+            final Player other = player(0x7ffe_010e);
+            final Summon servant = mock(Summon.class);
+            when(servant.controller()).thenReturn(owner);
+            final WorldRegion region = mock(WorldRegion.class);
+            when(region.isSurroundingRegion(region)).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                final RecordingAttackable mob = new RecordingAttackable(log);
+                standAt(mob, owner, other);
+                mob.setWorldRegion(region);
+                mob.setMustRewardExpSp(true);
+                for (Player player : List.of(owner, other)) {
+                    when(player.isSpawned()).thenReturn(true);
+                    when(player.getLevel()).thenReturn(mob.getLevel());
+                    when(player.getWorldRegion()).thenReturn(region);
+                    when(player.calcStat(any(), anyDouble(), any(), any())).thenAnswer(call -> call.getArgument(1));
+                }
+                mob.addDamageHate(servant, 400, 1);
+                mob.addDamageHate(owner, 100, 1);
+                mob.addDamageHate(other, 500, 1);
+                if (fallen) {
+                    mob.handOver(servant, owner);
+                }
+                mob.calculateRewards(other);
+            });
+
+            verify(owner).addExpAndSp(eq(2_205d), anyDouble(), anyBoolean());
+            verify(other).addExpAndSp(eq(2_205d), anyDouble(), anyBoolean());
         }
     }
 

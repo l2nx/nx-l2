@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.stat.SummonStat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
@@ -346,10 +345,7 @@ public abstract class Summon extends Playable {
                     return;
                 }
 
-                final AggroInfo info = targetMob.getAggroInfo(this);
-                if (info != null) {
-                    targetMob.addDamageHate(owner, info.getDamage(), info.getHate());
-                }
+                targetMob.handOver(this, owner);
             });
         }
 
