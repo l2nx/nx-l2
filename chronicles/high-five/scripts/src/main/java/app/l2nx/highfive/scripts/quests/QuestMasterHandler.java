@@ -39,12 +39,9 @@ import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
-import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
 import app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic.Q00336_CoinsOfMagic;
 import app.l2nx.highfive.scripts.quests.Q00337_AudienceWithTheLandDragon.Q00337_AudienceWithTheLandDragon;
 import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
-import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
@@ -114,12 +111,9 @@ public class QuestMasterHandler {
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
-        Q00334_TheWishingPotion.class,
-        Q00335_TheSongOfTheHunter.class,
         Q00336_CoinsOfMagic.class,
         Q00337_AudienceWithTheLandDragon.class,
         Q00348_AnArrogantSearch.class,
-        Q00350_EnhanceYourWeapon.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
         Q00454_CompletelyLost.class,

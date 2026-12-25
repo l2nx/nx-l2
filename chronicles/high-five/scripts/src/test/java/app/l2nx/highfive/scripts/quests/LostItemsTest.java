@@ -73,6 +73,8 @@ import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLor
 import app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper.Q00234_FatesWhisper;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
+import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
+import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
 import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
@@ -169,6 +171,10 @@ class LostItemsTest {
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
         final Script littleWing = new Q00420_LittleWing(new Quests(), bag, mock(Speech.class));
+        final Script wishingPotion = new Q00334_TheWishingPotion(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script songOfTheHunter = new Q00335_TheSongOfTheHunter(
+                new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
         final Script berserker = new Q00064_CertifiedBerserker(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script solidarity = new Q00101_SwordOfSolidarity(new Quests(), bag);
@@ -415,6 +421,16 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(wishingPotion, 1, 30738, 3678),
+                Arguments.of(wishingPotion, 2, 30738, 3678),
+                Arguments.of(wishingPotion, 3, 30738, 3680),
+                Arguments.of(wishingPotion, 3, 30738, 3681),
+                Arguments.of(wishingPotion, 4, 30738, 3680),
+                Arguments.of(wishingPotion, 4, 30738, 3681),
+                Arguments.of(wishingPotion, 5, 30738, 3682),
+                Arguments.of(songOfTheHunter, 1, 30744, 3695),
+                Arguments.of(songOfTheHunter, 2, 30744, 3692),
+                Arguments.of(songOfTheHunter, 3, 30744, 3693),
                 Arguments.of(littleWing, 2, 30610, 3818),
                 Arguments.of(littleWing, 6, 30748, 3822),
                 Arguments.of(littleWing, 6, 30749, 3824),
