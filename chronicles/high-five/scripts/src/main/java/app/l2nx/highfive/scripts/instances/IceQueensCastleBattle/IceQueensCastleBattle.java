@@ -247,7 +247,6 @@ public class IceQueensCastleBattle extends InstanceScript {
                     case "killFreya": {
                         final QuestState qs = player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
                         if ((qs != null) && (qs.getState() == State.STARTED) && qs.isCond(6)) {
-                            qs.setMemoState(10);
                             qs.setCond(7, true);
                         }
 

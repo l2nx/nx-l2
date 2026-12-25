@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.Movie;
-import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionScope;
@@ -81,10 +80,9 @@ public final class IceQueensCastle implements Script {
 
     private static final int UNSHAKABLE_HATE = 999_999;
 
-    // Q10285 itself still asks for this number instead of the step.
-    private static final QuestCounter MEMO_STATE = QuestCounter.named("memoState");
-    private static final int MEMO_GOES_TO_THE_CASTLE = 2;
-    private static final int MEMO_HAS_SEEN_FREYA = 3;
+    // Steps of Q10285
+    private static final int GO_TO_THE_GARDEN = 7;
+    private static final int GO_TO_THE_CASTLE = 8;
     private static final int HAS_SEEN_FREYA = 10;
 
     private final Quests quests;
@@ -203,8 +201,7 @@ public final class IceQueensCastle implements Script {
     /** Also of who has left the castle before the end, and before the movie: whoever leaves during it has seen her defeat too. */
     private void advanceTheQuest(Player member) {
         final QuestProgress sirra = quests.of(member, Q10285_MeetingSirra.class);
-        if (sirra.isStarted() && (sirra.get(MEMO_STATE) == MEMO_GOES_TO_THE_CASTLE)) {
-            sirra.set(MEMO_STATE, MEMO_HAS_SEEN_FREYA);
+        if (sirra.isAtStep(GO_TO_THE_GARDEN, GO_TO_THE_CASTLE)) {
             sirra.advanceTo(HAS_SEEN_FREYA);
         }
     }

@@ -24,7 +24,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.Reflections;
@@ -167,7 +166,6 @@ class MithrilMineTest {
 
         raiders.forEach(raider -> play.kill(player, raider));
 
-        verify(sword).set(QuestCounter.named("memoState"), 3);
         verify(sword).advanceTo(SAFE);
         play.pass(Duration.ofSeconds(3));
         verify(reflection).setDuration(3_000);
