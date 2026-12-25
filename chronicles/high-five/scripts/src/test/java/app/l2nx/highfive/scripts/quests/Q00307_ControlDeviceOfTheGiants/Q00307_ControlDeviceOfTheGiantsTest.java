@@ -266,7 +266,7 @@ class Q00307_ControlDeviceOfTheGiantsTest {
         when(called.getFirst().isKillUntold()).thenReturn(true);
 
         play.click(player, DROPH, "spawn");
-        play.pass(Duration.ofMinutes(10));
+        passMinutes(10);
 
         assertThat(called).hasSize(1);
         assertThat(bag.content()).hasSize(3);
@@ -279,12 +279,13 @@ class Q00307_ControlDeviceOfTheGiantsTest {
         haveTheSheets();
         play.click(player, DROPH, "spawn");
         final Attackable hekaton = called.getFirst();
-        play.pass(Duration.ofMinutes(8));
+        passMinutes(8);
         when(hekaton.isInCombat()).thenReturn(true);
         play.pass(Duration.ofMinutes(1));
         when(hekaton.isInCombat()).thenReturn(false);
 
-        play.pass(Duration.ofMinutes(10).minusSeconds(1));
+        passMinutes(9);
+        play.pass(Duration.ofSeconds(59));
         verify(spawns, never()).despawn(any());
         play.pass(Duration.ofSeconds(1));
         verify(spawns).despawn(hekaton);
@@ -307,6 +308,13 @@ class Q00307_ControlDeviceOfTheGiantsTest {
 
         assertThat(play.pagesOf(player)).containsExactly("32711-10.html", "32711-01.htm");
         assertThat(bag.content()).isEqualTo(Map.of(SUPPORT_ITEMS, 1L));
+    }
+
+    /** One by one: a leap of the clock is one look at whether they fight. */
+    private void passMinutes(int minutes) {
+        for (int minute = 0; minute < minutes; minute++) {
+            play.pass(Duration.ofMinutes(1));
+        }
     }
 
     private void slay(Player killer, Attackable hekaton) {

@@ -560,11 +560,11 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     @Test
     void helper_shouldNotComeBack_onceVarangkaHasLeft() {
         calledVarangka();
-        play.pass(Duration.ofSeconds(570));
+        passMinutes(9);
+        highest = true;
         slay(player, helper(RETAINER));
 
-        play.pass(Duration.ofSeconds(30));
-        play.pass(Duration.ofMinutes(2));
+        passMinutes(3);
 
         verify(spawns, never()).spawnNear(anyInt(), any());
     }
@@ -651,7 +651,8 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
         final Attackable varangka = calledVarangka();
         final List<Attackable> company = List.copyOf(came.subList(1, 4));
 
-        play.pass(Duration.ofMinutes(10).minusSeconds(1));
+        passMinutes(9);
+        play.pass(Duration.ofSeconds(59));
         verify(spawns, never()).despawn(any());
         play.pass(Duration.ofSeconds(1));
 
@@ -668,12 +669,13 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     @ValueSource(ints = {VARANGKA, RETAINER, PAGE})
     void varangka_shouldStay_whileOneOfThemFights(int fighting) {
         calledVarangka();
-        play.pass(Duration.ofMinutes(8));
+        passMinutes(8);
         when(helper(fighting).isInCombat()).thenReturn(true);
         play.pass(Duration.ofMinutes(1));
         when(helper(fighting).isInCombat()).thenReturn(false);
 
-        play.pass(Duration.ofMinutes(10).minusSeconds(1));
+        passMinutes(9);
+        play.pass(Duration.ofSeconds(59));
         verify(spawns, never()).despawn(any());
         play.pass(Duration.ofSeconds(1));
 
@@ -684,7 +686,8 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     @Test
     void varangka_shouldNotLeave_whenSheHasJustDied() {
         final Attackable varangka = calledVarangka();
-        play.pass(Duration.ofMinutes(10).minusSeconds(1));
+        passMinutes(9);
+        play.pass(Duration.ofSeconds(59));
         when(varangka.isDead()).thenReturn(true);
         play.die(varangka);
 
@@ -735,6 +738,13 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     /** The first of this kind that has come. */
     private Attackable helper(int id) {
         return came.stream().filter(npc -> npc.getId() == id).findFirst().orElseThrow();
+    }
+
+    /** One by one: a leap of the clock is one look at whether they fight. */
+    private void passMinutes(int minutes) {
+        for (int minute = 0; minute < minutes; minute++) {
+            play.pass(Duration.ofMinutes(1));
+        }
     }
 
     /** The death, and the news of the kill after it. */
