@@ -19,82 +19,81 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer.Rignos;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Rignos AI.
+ * Rignos lets one player at a time run through the isle of prayer for the stamps, and trades them for keys.
+ *
  * @author St3eT
  */
-public class Rignos extends Script {
-    // NPC
-    private static final int RIGNOS = 32349; // Rignos
+@RequiredArgsConstructor
+public final class Rignos implements Script {
+    private static final int RIGNOS = 32349;
+    private static final int RACE_STAMP = 10013;
+    private static final int STAMPS_OF_A_RACE = 4;
+    private static final int SECRET_KEY = 9694;
+    private static final int KEYS_FOR_A_RACE = 3;
+    private static final SkillHolder EVENT_TIMER = new SkillHolder(5239, 5);
+    private static final Duration LENGTH_OF_A_RACE = Duration.ofMinutes(30);
+    private static final int MIN_LEVEL = 78;
 
-    // Item
-    private static final int STAMP = 10013; // Race Stamp
-    private static final int KEY = 9694; // Secret Key
+    private final Items items;
+    private final Casting casting;
+    private final Timers timers;
 
-    // Skill
-    private static final SkillHolder TIMER = new SkillHolder(5239, 5); // Event Timer
-    // Misc
-    private static final int MIN_LV = 78;
+    private final ScriptState<Race> races = ScriptState.of(Race.class, Race::new);
 
-    private Rignos() {
-        addStartNpc(RIGNOS);
-        addTalkId(RIGNOS);
-        addFirstTalkId(RIGNOS);
+    private static final class Race {
+        private boolean isOn;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "32349-03.html": {
-                return event;
-            }
-            case "startRace": {
-                if (npc.isScriptValue(0)) {
-                    npc.setScriptValue(1);
-                    startQuestTimer("TIME_OUT", 1800000, npc, null);
-                    TIMER.getSkill().applyEffects(player, player);
-                    if (player.hasSummon()) {
-                        TIMER.getSkill().applyEffects(player.getSummon(), player.getSummon());
-                    }
-
-                    if (hasQuestItems(player, STAMP)) {
-                        takeItems(player, STAMP, -1);
-                    }
-                }
-                break;
-            }
-            case "exchange": {
-                if (getQuestItemsCount(player, STAMP) >= 4) {
-                    giveItems(player, KEY, 3);
-                    takeItems(player, STAMP, -1);
-                }
-                break;
-            }
-            case "TIME_OUT": {
-                npc.setScriptValue(0);
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(RIGNOS)
+                .firstTalk(this::welcome)
+                .pages("32349-03.html")
+                .link("startRace", this::startARace)
+                .link("exchange", this::tradeTheStamps);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = (npc.isScriptValue(0) && (player.getLevel() >= MIN_LV)) ? "32349.html" : "32349-02.html";
-        if (getQuestItemsCount(player, STAMP) >= 4) {
-            htmltext = "32349-01.html";
+    private void welcome(Talk talk) {
+        final Player player = talk.player();
+        if (items.count(player, RACE_STAMP) >= STAMPS_OF_A_RACE) {
+            talk.open("32349-01.html");
+        } else {
+            final boolean mayRun = !races.of(talk.npc()).isOn && (player.getLevel() >= MIN_LEVEL);
+            talk.open(mayRun ? "32349.html" : "32349-02.html");
         }
-
-        return htmltext;
     }
 
-    public static void main(String[] args) {
-        new Rignos();
+    private void startARace(Click click) {
+        final Race race = races.of(click.npc());
+        if (race.isOn) {
+            return;
+        }
+        race.isOn = true;
+        timers.with(click.npc()).after(LENGTH_OF_A_RACE, () -> race.isOn = false);
+        final Player player = click.player();
+        casting.strikeEach(player.hasSummon() ? List.of(player, player.getSummon()) : List.of(player), EVENT_TIMER);
+        items.takeAll(player, RACE_STAMP);
+    }
+
+    private void tradeTheStamps(Click click) {
+        final long stamps = items.count(click.player(), RACE_STAMP);
+        if (stamps >= STAMPS_OF_A_RACE) {
+            items.exchange(click.player(), Items.item(RACE_STAMP, stamps), Items.item(SECRET_KEY, KEYS_FOR_A_RACE));
+        }
     }
 }

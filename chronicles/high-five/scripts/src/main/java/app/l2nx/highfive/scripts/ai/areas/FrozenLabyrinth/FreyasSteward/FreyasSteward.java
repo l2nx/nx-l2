@@ -23,50 +23,35 @@
 package app.l2nx.highfive.scripts.ai.areas.FrozenLabyrinth.FreyasSteward;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Freya's Steward AI.
+ * Freya's steward opens the way into the frozen labyrinth.
+ *
  * @author Adry_85, Skache
  */
-public class FreyasSteward extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class FreyasSteward implements Script {
     private static final int FREYAS_STEWARD = 32029;
-
-    // Location
-    private static final Location TELEPORT_LOC = new Location(103045, -124361, -2768);
-
-    // Misc
+    private static final Location INSIDE = new Location(103045, -124361, -2768);
     private static final int MIN_LEVEL = 82;
 
-    private FreyasSteward() {
-        addStartNpc(FREYAS_STEWARD);
-        addFirstTalkId(FREYAS_STEWARD);
-        addTalkId(FREYAS_STEWARD);
-    }
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("ENTER")) {
-            if (player.getLevel() >= MIN_LEVEL) {
-                player.teleToLocation(TELEPORT_LOC);
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(FREYAS_STEWARD).firstTalk("32029.html").link("ENTER", this::enter);
+    }
 
-            return "32029-1.html"; // This is beyond you. Wait for the right time.
+    private void enter(Click click) {
+        if (click.player().getLevel() >= MIN_LEVEL) {
+            movements.teleport(click.player(), INSIDE);
+        } else {
+            click.open("32029-1.html");
         }
-
-        return null;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "32029.html";
-    }
-
-    public static void main(String[] args) {
-        new FreyasSteward();
     }
 }
