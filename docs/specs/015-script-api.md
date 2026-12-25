@@ -673,6 +673,10 @@ login), a converted quest is represented by an empty one of its number and name;
 2. **Bosses, instanced zones and the other scripts with timers** (158 files): static state and timers are where the bugs
    are ([#314](https://github.com/l2nx/nx-l2/issues/314), [#316](https://github.com/l2nx/nx-l2/issues/316)).
 3. **Quests** in batches by number, the known wrong ones first ([#346](https://github.com/l2nx/nx-l2/issues/346)).
+
+   > 🤖 Machine decision, 2026-12-25: Path of the Warrior (401) gives 591,724 experience at level 18, as the other quests of
+   > the first class change do, instead of 160,267 ([#849](https://github.com/l2nx/nx-l2/issues/849)). Not validated by a human.
+
 4. **The rest,** without the handlers; `Quest`, `QuestState`, `QuestTimer`, `InstanceScript`, `Event`, `LongTimeEvent`,
    `NpcVariables`, `scriptValue` and the five kinds of listeners are deleted.
 
