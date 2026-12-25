@@ -22,6 +22,7 @@ import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.protocol.codec.Wire;
 import app.l2nx.protocol.game.p267.clientpackets.CExSendPost;
+import app.l2nx.protocol.game.p557.wire.CDestroyItem;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
 import java.io.IOException;
@@ -483,6 +484,18 @@ final class CrashBot extends StoreClient {
     }
 
     /** Called on the event loop of a bot that rests. */
+    /** Nobody else has a part in it, and the laws let a piece of food go. */
+    void destroyOnePetFood() {
+        bag().values().stream()
+                .filter(item -> item.templateId() == SeededItems.PET_FOOD)
+                .findFirst()
+                .ifPresent(food -> write(new CDestroyItem(food.objectId(), 1)::write));
+    }
+
+    long petFood() {
+        return counts(bag()).getOrDefault(SeededItems.PET_FOOD, 0L);
+    }
+
     void dropAdena(long count) {
         drop(held(SeededItems.ADENA).objectId(), count);
     }

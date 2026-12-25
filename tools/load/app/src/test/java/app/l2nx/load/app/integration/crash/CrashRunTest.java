@@ -130,6 +130,10 @@ class CrashRunTest {
             .tradersRestored(true)
             .build();
 
+    /** The database goes down three times while everybody plays, and the server goes on. */
+    private static final Round DATABASE_CRASHES =
+            Round.builder().name("database-crashes").goodsOnlySold(true).build();
+
     // In the parts the come-backs of the rounds with either ground are rounds of their own: they follow one another and
     // take long.
     private static final Round COME_BACKS_GROUND_NOT_SAVED = Round.builder()
@@ -305,6 +309,9 @@ class CrashRunTest {
 
     private static final int LINES_OF_A_PLACE = 12;
 
+    private static final int DATABASE_CRASHES_OF_THE_ROUND = 3;
+    private static final String DATABASE_IS_BACK = "The database answers again";
+
     private static final String PORT_IS_OPEN = ": Started HighFiveApplication in ";
     /** Everybody comes at once here to a server that has just started, and the first of all costs up to 60. */
     private static final double MAX_CPU_MILLIS_OF_A_PASS = 100;
@@ -410,6 +417,7 @@ class CrashRunTest {
     private ClassTrees classTrees;
     private SkillPrices clanPrices;
     private LocalServers servers;
+    private DatabaseCrash crashes;
     private CommitStream commits;
     /** Of the round that is played, or was the last one. */
     private Journal journal;
@@ -587,6 +595,13 @@ class CrashRunTest {
     }
 
     @Test
+    @Tag("crash-database")
+    @Timeout(value = 12, unit = TimeUnit.MINUTES)
+    void crashOfTheDatabase_shouldNeitherLoseNorDoubleAnItem() throws Exception {
+        killAfterEach(List.of(DATABASE_CRASHES));
+    }
+
+    @Test
     @Tag("crash-ground-saved")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenTheGroundIsSaved() throws Exception {
@@ -626,7 +641,8 @@ class CrashRunTest {
                 seed,
                 assertions,
                 evidence.toAbsolutePath());
-        try (Connection connection = database.createConnection("");
+        crashes = new DatabaseCrash(database);
+        try (Connection connection = crashes.connection();
                 MultiThreadIoEventLoopGroup group =
                         new MultiThreadIoEventLoopGroup(1, protocol(1, 1).ioHandlerFactory())) {
             final EventLoop loop = group.next();
@@ -734,6 +750,8 @@ class CrashRunTest {
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
                 startDuringAnOpenCommit(connection, loop);
+            } else if (round == DATABASE_CRASHES) {
+                playWhileTheDatabaseCrashes(connection, loop);
             } else if (round == CASTLE_BIDS || round == CASTLE_ENDS) {
                 playAuctions(connection, loop, round);
             } else if (round == CASTLE_LORD) {
@@ -1944,6 +1962,94 @@ class CrashRunTest {
             assertOnlyRefusedValues(round.name());
         } else {
             assertNoErrors(round.name());
+        }
+    }
+
+    /**
+     * The server keeps its memory over a crash of the database, so what it believes to be stored has to be there. Whether it is shows only
+     * once everybody rests: until then a move is told before its save.
+     */
+    private void playWhileTheDatabaseCrashes(Connection connection, EventLoop loop) throws Exception {
+        final List<CrashBot> bots = enter(connection, loop, names);
+        final Journal journal = new Journal(InstantSource.system(), holders(connection), (_, _) -> {});
+        this.journal = journal;
+        journalRound = DATABASE_CRASHES.name();
+        final Duties none = new Duties(Set.of());
+        crashes.keepCommitsInMemory();
+        for (int crash = 1; crash <= DATABASE_CRASHES_OF_THE_ROUND; crash++) {
+            loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, none, DATABASE_CRASHES)))
+                    .sync();
+            TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 6 + random.nextLong(SAVE_WINDOW.toMillis()));
+            if (crash == DATABASE_CRASHES_OF_THE_ROUND) {
+                saveWhatNobodyTouchesAgain(connection, loop, bots);
+                // The server may not even notice, as it has nothing to save.
+                crashes.crash();
+            } else {
+                crashes.crash();
+                final int returns = crash;
+                await("the server knows that the database is back", () -> returnsOfTheDatabase() >= returns);
+            }
+            TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 6);
+            loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+            TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
+
+            bots.forEach(CrashBot::assertNotBroken);
+            assertThat(playing(loop, bots)).as("who is still in the game").hasSameSizeAs(bots);
+            assertItemLaws(connection);
+            assertBagsStored(connection, bots);
+            log.info(
+                    "Crash {} of the database: {}",
+                    crash,
+                    loop.submit(journal::moves).get());
+        }
+        final Instant killedAt = Instant.now();
+        killGame(connection);
+        final Map<Integer, Holder> stored = holders(connection);
+        final List<String> contradictions = loop.submit(() -> {
+                    hiddenDeposits.add(journal.deposits(LATE_SAVES), LATE_SAVES);
+                    return journal.contradictions(stored, killedAt, LOSS_ALLOWANCE);
+                })
+                .get();
+        writeJournal(loop);
+        assertItemLaws(connection);
+        assertThat(contradictions).as("moves that are not explained").isEmpty();
+        assertNoRowIsGone(DATABASE_CRASHES.name());
+    }
+
+    /**
+     * A lost save shows by itself once its rows are saved again, as their version is not the one the server knows. Here nothing saves them
+     * again.
+     */
+    private static void saveWhatNobodyTouchesAgain(Connection connection, EventLoop loop, List<CrashBot> bots)
+            throws Exception {
+        loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+        TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
+        final Map<String, Long> before = storedPetFood(connection, bots);
+        // Not everybody may: one that keeps a store is refused.
+        loop.submit(() -> bots.forEach(CrashBot::destroyOnePetFood)).sync();
+        await(
+                "the food that somebody destroyed is stored as gone",
+                () -> storedPetFood(connection, bots),
+                stored -> !stored.equals(before) && stored.equals(shownPetFood(loop, bots)));
+    }
+
+    private static Map<String, Long> shownPetFood(EventLoop loop, List<CrashBot> bots) {
+        return loop.submit(() -> bots.stream().collect(Collectors.toMap(CrashBot::account, CrashBot::petFood)))
+                .syncUninterruptibly()
+                .getNow();
+    }
+
+    private static Map<String, Long> storedPetFood(Connection connection, List<CrashBot> bots) throws SQLException {
+        final Map<String, Map<Integer, Long>> stored = storedCounts(connection, "INVENTORY");
+        return bots.stream()
+                .collect(Collectors.toMap(
+                        CrashBot::account, bot -> stored.get(bot.account()).getOrDefault(SeededItems.PET_FOOD, 0L)));
+    }
+
+    private long returnsOfTheDatabase() throws IOException {
+        try (Stream<String> lines = Files.lines(
+                evidence.resolve("game-" + DATABASE_CRASHES.name() + ".log"), StandardCharsets.ISO_8859_1)) {
+            return lines.filter(line -> line.contains(DATABASE_IS_BACK)).count();
         }
     }
 

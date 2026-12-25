@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war, fort-siege]
+        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, database, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war, fort-siege]
         # Two in a row, since an odd seed takes the mass work of a siege one piece at a time.
         turn: [0, 1]
     steps:

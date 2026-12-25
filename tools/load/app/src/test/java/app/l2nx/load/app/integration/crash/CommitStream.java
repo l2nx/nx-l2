@@ -37,6 +37,8 @@ final class CommitStream {
     private static final int FETCH_SIZE = 1_000;
 
     private final Path file;
+    /** Of the last commit in the file: a slot is stored at a checkpoint only, so a crash makes it hand out the later ones again. */
+    private long lastCommit;
 
     CommitStream(Path file) {
         this.file = file;
@@ -65,16 +67,29 @@ final class CommitStream {
         try (BufferedWriter writer =
                         Files.newBufferedWriter(file, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 PreparedStatement statement = connection.prepareStatement("""
-                    SELECT data FROM pg_logical_slot_get_changes(?, NULL, NULL, 'skip-empty-xacts', 'on',
+                    SELECT lsn - '0/0' AS place, data FROM pg_logical_slot_get_changes(?, NULL, NULL, 'skip-empty-xacts', 'on',
                         'include-timestamp', 'on')
                     """)) {
             statement.setString(1, SLOT);
             statement.setFetchSize(FETCH_SIZE);
             try (ResultSet rows = statement.executeQuery()) {
+                final List<String> transaction = new ArrayList<>();
                 while (rows.next()) {
                     // A line break of a text column, such as the body of a mail, would end the line of the file.
-                    writer.write(rows.getString("data").replace('\n', ' ').replace('\r', ' '));
-                    writer.newLine();
+                    final String line =
+                            rows.getString("data").replace('\n', ' ').replace('\r', ' ');
+                    transaction.add(line);
+                    if (COMMIT.matcher(line).matches()) {
+                        final long place = rows.getLong("place");
+                        if (place > lastCommit) {
+                            lastCommit = place;
+                            for (String one : transaction) {
+                                writer.write(one);
+                                writer.newLine();
+                            }
+                        }
+                        transaction.clear();
+                    }
                 }
             }
         }

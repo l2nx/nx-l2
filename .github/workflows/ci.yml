@@ -152,7 +152,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war, fort-siege]
+        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, database, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war, fort-siege]
     needs: crash-classes
     runs-on: ubuntu-latest
     steps:
