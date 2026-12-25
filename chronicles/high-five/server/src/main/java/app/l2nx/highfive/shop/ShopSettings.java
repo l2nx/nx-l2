@@ -21,6 +21,7 @@ import org.springframework.validation.annotation.Validated;
  * @param freeOnlyForGameMasters whether only game masters can buy something that costs nothing
  * @param pricesRaised whether a price for which a player could sell the thing again with a profit is raised to that; taken when
  *     the lists of the shops are read
+ * @param recipesSpent whether an exchange also takes what its list only asks to see, such as the recipe a blacksmith works by
  * @param tryingOn how players look at weapons and armor before they buy them
  * @param mall the item mall of the client
  */
@@ -33,6 +34,7 @@ public record ShopSettings(
         @DefaultValue("true") boolean buyingBack,
         @DefaultValue("true") boolean freeOnlyForGameMasters,
         @DefaultValue("true") boolean pricesRaised,
+        @DefaultValue("true") boolean recipesSpent,
         @DefaultValue TryingOn tryingOn,
         @DefaultValue Mall mall) {
     /**

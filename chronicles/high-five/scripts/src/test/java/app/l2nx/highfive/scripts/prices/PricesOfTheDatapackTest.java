@@ -8,12 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MultisellData;
+import app.l2nx.highfive.enchant.EnchantSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,17 +30,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Isolated
 @ExtendWith(WorldLoopExtension.class)
 class PricesOfTheDatapackTest {
-    private static final int[] NOT_ENCHANTABLE = PlayerConfig.ENCHANT_BLACKLIST;
-
     private static ChangedSetting<?> datapack;
     private static ChangedSetting<?> shop;
+    private static ChangedSetting<?> enchanting;
 
     @BeforeAll
     static void takeTheSettingsOfTheDatapack() {
         datapack = ChangedSetting.of(GameSettings.DATAPACK);
         // Else the server would raise a price that is too low, and the list would keep it.
         shop = ChangedSetting.of(GameSettings.SHOP, "prices-raised=false");
-        PlayerConfig.ENCHANT_BLACKLIST = new int[0];
+        enchanting = ChangedSetting.of(GameSettings.ENCHANT, new EnchantSettings(Set.of(), true));
         WorldLoopExtension.runInPass(() -> {
             new ItemData().load();
             // A test before this one may have loaded the lists without items: then there are none.
@@ -52,7 +52,7 @@ class PricesOfTheDatapackTest {
     static void restore() {
         datapack.close();
         shop.close();
-        PlayerConfig.ENCHANT_BLACKLIST = NOT_ENCHANTABLE;
+        enchanting.close();
     }
 
     @ParameterizedTest(name = "with the shops of the community board: {0}")

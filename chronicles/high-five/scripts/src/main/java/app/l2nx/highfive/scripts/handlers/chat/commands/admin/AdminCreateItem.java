@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
@@ -364,7 +363,9 @@ public class AdminCreateItem implements IAdminCommandHandler {
         final Item item = ItemTransfers.give(ItemProcessType.REWARD, target, id, num, activeChar);
         if ((item != null) && item.isEnchantable() && (enchant > 0)) {
             item.setEnchantLevel(
-                    PlayerConfig.OVER_ENCHANT_PROTECTION ? Math.min(enchant, getMaxEnchant(item)) : enchant);
+                    GameSettings.ENCHANT.get().overEnchantedTakenAway()
+                            ? Math.min(enchant, getMaxEnchant(item))
+                            : enchant);
         } else {
             activeChar.sendMessage("This item is not enchantable, no enchant applied.");
         }

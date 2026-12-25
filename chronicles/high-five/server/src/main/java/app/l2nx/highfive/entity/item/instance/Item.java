@@ -35,7 +35,6 @@ import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.AuditSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -540,7 +539,7 @@ public class Item {
         }
 
         if (isAugmented()) {
-            return PlayerConfig.ALT_ALLOW_AUGMENT_TRADE;
+            return GameSettings.AUGMENTATION.get().tradable();
         }
 
         return true;
@@ -553,7 +552,7 @@ public class Item {
         }
 
         if (isAugmented()) {
-            return PlayerConfig.ALT_ALLOW_AUGMENT_DESTROY;
+            return GameSettings.AUGMENTATION.get().destroyable();
         }
 
         return true;
@@ -570,7 +569,7 @@ public class Item {
         }
 
         if (isAugmented()) {
-            return PlayerConfig.ALT_ALLOW_AUGMENT_TRADE;
+            return GameSettings.AUGMENTATION.get().tradable();
         }
 
         return true;
@@ -587,7 +586,7 @@ public class Item {
         }
 
         if (isAugmented()) {
-            return PlayerConfig.ALT_ALLOW_AUGMENT_TRADE;
+            return GameSettings.AUGMENTATION.get().tradable();
         }
 
         return true;

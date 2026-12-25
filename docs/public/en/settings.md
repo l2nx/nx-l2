@@ -53,6 +53,23 @@ What monsters do by themselves.
 | --------------- | ------- | -------------------------------------------------- |
 | `think-cadence` | `1s`    | how often each of them thinks, a multiple of 50 ms |
 
+## l2nx.attribute
+
+`//reload config` changes these while the server runs.
+
+Elemental attributes of weapons and armor. What `//setconfig` has set holds until the server stops, whatever is written here.
+
+### chance
+
+In percent, for one of each kind.
+
+| Setting          | Default | Meaning               |
+| ---------------- | ------- | --------------------- |
+| `chance.stone`   | `50`    | also of a rough ore   |
+| `chance.crystal` | `30`    | the next better kind  |
+| `chance.jewel`   | `20`    | better than a crystal |
+| `chance.energy`  | `10`    | the best              |
+
 ## l2nx.audit
 
 `//reload config` changes these while the server runs.
@@ -67,6 +84,63 @@ What the server writes to the files of `log` besides what it always writes.
 | `item-enchants`  | `false` | every scroll used on an item, to `enchant-items.log`                                                                                                                    |
 | `skill-enchants` | `false` | every enchantment of a skill, to `enchant-skills.log`                                                                                                                   |
 | `game-masters`   | `false` | every command of a game master and every item one makes, changes or destroys, to `gmaudit.log`; commands that give or take values are always written, to `gmvalues.log` |
+
+## l2nx.augmentation
+
+`//reload config` changes these while the server runs.
+
+Augmenting: a life stone gives an item options.
+
+| Setting            | Default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Meaning                                                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `weapons-by-table` | `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | whether the chances for weapons are those of `retailchances.xml` and of `colors`, as in the official game, or those of `own`; a change needs a restart |
+| `jewelry-by-table` | `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | whether the chances for jewelry are those of `retailchances_accessory.xml`; a change needs a restart                                                   |
+| `refused-items`    | `6656, 6657, 6658, 6659, 6660, 6661, 6662, 8191, 10170, 10314, 13740, 13741, 13742, 13743, 13744, 13745, 13746, 13747, 13748, 14592, 14593, 14594, 14595, 14596, 14597, 14598, 14599, 14600, 14664, 14665, 14666, 14667, 14668, 14669, 14670, 14671, 14672, 14801, 14802, 14803, 14804, 14805, 14806, 14807, 14808, 14809, 15282, 15283, 15284, 15285, 15286, 15287, 15288, 15289, 15290, 15291, 15292, 15293, 15294, 15295, 15296, 15297, 15298, 15299, 16025, 16026, 21712, 22173, 22174, 22175` | ids of items nobody can augment, besides hero, shadow, common and time-limited ones                                                                    |
+| `pvp-items`        | `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | whether PvP items can be augmented                                                                                                                     |
+| `tradable`         | `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | whether an augmented item can be traded, sold and dropped                                                                                              |
+| `destroyable`      | `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | whether an augmented item can be destroyed and crystallized                                                                                            |
+
+### colors
+
+How often the second option is yellow, blue, purple or red, in this order, in percent: 100 together. Purple and red ones always give a skill.
+
+| Setting             | Default        | Meaning                      |
+| ------------------- | -------------- | ---------------------------- |
+| `colors.no-grade`   | `55, 35, 7, 3` | for a life stone of no grade |
+| `colors.mid-grade`  | `55, 35, 7, 3` | for one of the middle grade  |
+| `colors.high-grade` | `55, 35, 7, 3` | for one of the high grade    |
+| `colors.top-grade`  | `55, 35, 7, 3` | for one of the top grade     |
+
+### own
+
+In percent.
+
+| Setting             | Default | Meaning                                                 |
+| ------------------- | ------- | ------------------------------------------------------- |
+| `own.base-stat`     | `1`     | that a weapon without a skill gets STR, CON, INT or MEN |
+| `own.jewelry-skill` | `0`     | that jewelry gets a skill                               |
+
+### own.skill
+
+That a weapon gets a skill.
+
+| Setting                | Default | Meaning                      |
+| ---------------------- | ------- | ---------------------------- |
+| `own.skill.no-grade`   | `15`    | for a life stone of no grade |
+| `own.skill.mid-grade`  | `30`    | for one of the middle grade  |
+| `own.skill.high-grade` | `45`    | for one of the high grade    |
+| `own.skill.top-grade`  | `60`    | for one of the top grade     |
+
+### own.glow
+
+That a weapon glows.
+
+| Setting               | Default | Meaning                      |
+| --------------------- | ------- | ---------------------------- |
+| `own.glow.no-grade`   | `0`     | for a life stone of no grade |
+| `own.glow.mid-grade`  | `40`    | for one of the middle grade  |
+| `own.glow.high-grade` | `70`    | for one of the high grade    |
+| `own.glow.top-grade`  | `100`   | for one of the top grade     |
 
 ## l2nx.autoplay
 
@@ -474,6 +548,22 @@ To the other one, by `.gotolove`.
 | `teleport.price`     | `50000` | in Adena                      |
 | `teleport.cast-time` | `1m`    | during which one stands still |
 
+## l2nx.crafting
+
+`//reload config` changes these while the server runs.
+
+Making things by recipes.
+
+| Setting             | Default | Meaning                                                                  |
+| ------------------- | ------- | ------------------------------------------------------------------------ |
+| `enabled`           | `true`  | whether players can                                                      |
+| `in-combat`         | `false` | whether they can while they fight                                        |
+| `masterwork`        | `true`  | whether something rare can come out instead; more of the same always can |
+| `masterwork-chance` | `1`     | so many times the chance of the recipe                                   |
+| `dwarven-recipes`   | `50`    | the most a dwarf knows; skills add to them                               |
+| `common-recipes`    | `50`    | the most common ones a player knows; skills add to them                  |
+| `offers-kept`       | `false` | whether a workshop still knows its offers after a logout                 |
+
 ## l2nx.cursed-weapon
 
 `//reload config` changes these while the server runs.
@@ -518,6 +608,17 @@ For whoever works on the server, never for one with players.
 | `without-spawns` | `false` | no NPC appears                                           |
 | `log-quests`     | `false` | each quest as it is loaded                               |
 | `log-scripts`    | `false` | each script as it is loaded                              |
+
+## l2nx.enchant
+
+`//reload config` changes these while the server runs.
+
+Enchanting weapons and armor.
+
+| Setting                     | Default                                                                                                               | Meaning                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `refused-items`             | `7816, 7817, 7818, 7819, 7820, 7821, 7822, 7823, 7824, 7825, 7826, 7827, 7828, 7829, 7830, 7831, 13293, 13294, 13296` | ids of items no scroll works on, besides those whose data say so                                                    |
+| `over-enchanted-taken-away` | `true`                                                                                                                | whether players lose an item enchanted higher than any scroll can, with a line in the audit log; never game masters |
 
 ## l2nx.engine
 
@@ -2130,6 +2231,7 @@ Shops of NPCs.
 | `buying-back`                | `true`  | whether players can take back what they have just sold                                                                                    |
 | `free-only-for-game-masters` | `true`  | whether only game masters can buy something that costs nothing                                                                            |
 | `prices-raised`              | `true`  | whether a price for which a player could sell the thing again with a profit is raised to that; taken when the lists of the shops are read |
+| `recipes-spent`              | `true`  | whether an exchange also takes what its list only asks to see, such as the recipe a blacksmith works by                                   |
 
 ### trying-on
 
@@ -2223,10 +2325,11 @@ What a player finds again.
 
 Enchanting skills.
 
-| Setting     | Default | Meaning                                                               |
-| ----------- | ------- | --------------------------------------------------------------------- |
-| `cost`      | `1`     | so many times the SP and Adena of the data                            |
-| `safe-cost` | `5`     | the same for a safe enchantment, which leaves the level when it fails |
+| Setting      | Default | Meaning                                                                |
+| ------------ | ------- | ---------------------------------------------------------------------- |
+| `cost`       | `1`     | so many times the SP and Adena of the data                             |
+| `safe-cost`  | `5`     | the same for a safe enchantment, which leaves the level when it fails  |
+| `needs-book` | `true`  | whether it costs the book of the skill; a safe enchantment always does |
 
 ## l2nx.skill.learning
 
@@ -2268,6 +2371,16 @@ Skills that go off by themselves, as at a hit.
 | Setting          | Default | Meaning                                                                           |
 | ---------------- | ------- | --------------------------------------------------------------------------------- |
 | `obey-pvp-rules` | `false` | whether such a skill of a player asks, like one that is cast, whom it may land on |
+
+## l2nx.soul-crystal
+
+`//reload config` changes these while the server runs.
+
+Soul crystals, which grow by the death of some monsters.
+
+| Setting  | Default | Meaning                                                                          |
+| -------- | ------- | -------------------------------------------------------------------------------- |
+| `chance` | `1`     | so many times the chance of the data, up to always; taken when the data are read |
 
 ## l2nx.stat
 

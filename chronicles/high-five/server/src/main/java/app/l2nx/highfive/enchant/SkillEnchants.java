@@ -23,7 +23,6 @@ package app.l2nx.highfive.enchant;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.enchant.view.SkillEnchantPriceShown;
@@ -286,9 +285,9 @@ public final class SkillEnchants {
             case UNTRAIN, ROUTE_CHANGE -> 1;
         };
         final boolean book = switch (kind) {
-            case NORMAL -> PlayerConfig.ES_SP_BOOK_NEEDED && ((level < ROUTE) || (level % ROUTE < 2));
+            case NORMAL -> GameSettings.SKILL_ENCHANT.get().needsBook() && ((level < ROUTE) || (level % ROUTE < 2));
             case SAFE -> true;
-            case UNTRAIN, ROUTE_CHANGE -> PlayerConfig.ES_SP_BOOK_NEEDED;
+            case UNTRAIN, ROUTE_CHANGE -> GameSettings.SKILL_ENCHANT.get().needsBook();
         };
         return SkillEnchantPriceShown.builder()
                 .kind(kind)

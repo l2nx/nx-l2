@@ -14,9 +14,11 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param cost so many times the SP and Adena of the data
  * @param safeCost the same for a safe enchantment, which leaves the level when it fails
+ * @param needsBook whether it costs the book of the skill; a safe enchantment always does
  */
 @Validated
 @ConfigurationProperties("l2nx.skill.enchant")
 public record SkillEnchantSettings(
         @DefaultValue("1") @PositiveOrZero int cost,
-        @DefaultValue("5") @PositiveOrZero int safeCost) {}
+        @DefaultValue("5") @PositiveOrZero int safeCost,
+        @DefaultValue("true") boolean needsBook) {}

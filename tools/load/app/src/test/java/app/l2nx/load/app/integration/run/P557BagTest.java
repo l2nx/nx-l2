@@ -95,7 +95,7 @@ class P557BagTest {
         final Path logs = Files.createTempDirectory(Files.createDirectories(Path.of("build", "p557-bag")), "run");
         servers = new LocalServers(database, database.getDatabaseName(), logs);
         servers.enableGameAssertions();
-        servers.configureGame("Player.ini", Map.of("EnchantChanceElementStone", "100"));
+        servers.setGame("l2nx.attribute.chance.stone", 100);
         // Two stand beside each other in the middle of a village.
         servers.setGame("l2nx.trade.private-store-distance.from-player", 0);
         servers.setGame("l2nx.trade.private-store-distance.from-npc", 0);

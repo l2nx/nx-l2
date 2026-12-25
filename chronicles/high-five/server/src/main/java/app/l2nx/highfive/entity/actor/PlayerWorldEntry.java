@@ -502,7 +502,7 @@ public final class PlayerWorldEntry {
 
         EntryPlace.leaveWhatHasClosedSince(player);
 
-        if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {
+        if (GameSettings.ENCHANT.get().overEnchantedTakenAway() && !player.isGM()) {
             boolean found = false;
             try (Snapshot<Item> overEnchanted = ScratchBuffers.empty()) {
                 player.getInventory().collectItems(overEnchanted, EnchantItemGroupsData.getInstance()::isOverEnchanted);
