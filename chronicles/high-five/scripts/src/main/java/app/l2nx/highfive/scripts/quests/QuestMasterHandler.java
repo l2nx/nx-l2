@@ -40,7 +40,6 @@ import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
-import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
 import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
@@ -109,7 +108,6 @@ public class QuestMasterHandler {
         Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
         Q00348_AnArrogantSearch.class,
-        Q00384_WarehouseKeepersPastime.class,
         Q00454_CompletelyLost.class,
         Q00456_DontKnowDontCare.class,
         Q00458_PerfectForm.class,
