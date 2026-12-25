@@ -244,17 +244,17 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
 
     @ParameterizedTest(name = "{0} with the chance {1}")
     @CsvSource({
-        "22691, 0.306",
-        "22692, 0.284",
-        "22693, 0.264",
-        "22694, 0.288",
-        "22695, 0.302",
-        "22696, 0.308",
-        "22697, 0.360",
-        "22698, 0.284",
-        "22699, 0.248",
-        "22701, 0.284",
-        "22702, 0.338"
+        "22691, 0.694",
+        "22692, 0.716",
+        "22693, 0.736",
+        "22694, 0.712",
+        "22695, 0.698",
+        "22696, 0.692",
+        "22697, 0.640",
+        "22698, 0.716",
+        "22699, 0.752",
+        "22701, 0.716",
+        "22702, 0.662"
     })
     void amulet_shouldComeWithTheChanceOfItsMonster_withoutASound(int monster, double chance) {
         play.startQuest(player, NAME, 1);
