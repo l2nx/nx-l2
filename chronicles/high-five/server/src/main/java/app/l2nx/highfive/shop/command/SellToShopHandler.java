@@ -26,7 +26,6 @@ package app.l2nx.highfive.shop.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -93,8 +92,8 @@ class SellToShopHandler implements ContextCommandHandler<Player, SellToShop> {
                 return Refusal.ADENA_LIMIT;
             }
             total += price * line.count();
-            deal.add(
-                    Transfer.of(item, line.count(), inventory, GeneralConfig.ALLOW_REFUND ? Refunds.of(player) : null));
+            deal.add(Transfer.of(
+                    item, line.count(), inventory, GameSettings.SHOP.get().buyingBack() ? Refunds.of(player) : null));
         }
         if (total > 0) {
             deal.add(Transfer.give(Inventory.ADENA_ID, total, inventory));

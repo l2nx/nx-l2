@@ -26,7 +26,7 @@ package app.l2nx.highfive.shop.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -104,7 +104,7 @@ class ExchangeByListHandler implements ContextCommandHandler<Player, ExchangeByL
             multisells.showAnew(player, window);
         } else if (hasLostTheShownItem(player, offer)) {
             multisells.showAnew(player, window);
-        } else if ((command.amount() > GeneralConfig.MULTISELL_AMOUNT_LIMIT)
+        } else if ((command.amount() > GameSettings.SHOP.get().mostPerExchange())
                 || (!offer.stackable() && (command.amount() > 1))) {
             Shops.refuse(player, MessageKey.YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED);
         } else {

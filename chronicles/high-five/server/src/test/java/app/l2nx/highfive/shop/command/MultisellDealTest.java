@@ -44,7 +44,6 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
@@ -140,7 +139,6 @@ class MultisellDealTest {
     private final MultisellData lists = mock(MultisellData.class);
     private final Multisells multisells = ShopTestObjects.multisells();
     private final List<String> actual = new ArrayList<>();
-    private final long amountLimit = GeneralConfig.MULTISELL_AMOUNT_LIMIT;
     private ListContainer list;
     private MockedStatic<MultisellData> data;
     private MockedStatic<World> world;
@@ -149,7 +147,6 @@ class MultisellDealTest {
 
     @BeforeEach
     void playerFacesAnNpc() {
-        GeneralConfig.MULTISELL_AMOUNT_LIMIT = 10_000;
         items.adena();
         items.template(MADE_ID);
         items.weapon(BLADE_ID);
@@ -176,7 +173,6 @@ class MultisellDealTest {
         data.close();
         world.close();
         items.close();
-        GeneralConfig.MULTISELL_AMOUNT_LIMIT = amountLimit;
         maxFame.close();
     }
 

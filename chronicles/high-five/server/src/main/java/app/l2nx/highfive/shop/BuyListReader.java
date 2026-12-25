@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.shop;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -104,7 +105,7 @@ class BuyListReader implements IXmlReader {
                         final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
                         if (item != null) {
                             final int sellPrice = item.getReferencePrice() / 2;
-                            if (GeneralConfig.CORRECT_PRICES
+                            if (GameSettings.SHOP.get().pricesRaised()
                                     && (price > -1)
                                     && (sellPrice > price)
                                     && (buyList.getNpcsAllowed() != null)) {

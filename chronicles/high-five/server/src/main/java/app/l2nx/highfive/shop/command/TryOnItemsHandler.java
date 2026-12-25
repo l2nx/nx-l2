@@ -24,7 +24,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -44,6 +43,7 @@ import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.BuyListData;
 import app.l2nx.highfive.shop.BuyListHolder;
 import app.l2nx.highfive.shop.Product;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.HashMap;
@@ -104,18 +104,19 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
                 return;
             }
         }
+        final ShopSettings.TryingOn tryingOn = GameSettings.SHOP.get().tryingOn();
         if (worn.isEmpty()
                 || !Items.charge(
                         ItemProcessType.FEE,
                         player,
                         Inventory.ADENA_ID,
-                        (long) GeneralConfig.WEAR_PRICE * worn.size(),
+                        (long) tryingOn.price() * worn.size(),
                         NpcServices.npcOf(player, NpcService.EQUIPMENT_PREVIEW))) {
             return;
         }
 
         player.tell(new TriedOnShown(worn));
-        WorldPartition.loop().schedule(() -> takeOff(player), GeneralConfig.WEAR_DELAY, TimeUnit.SECONDS);
+        WorldPartition.loop().schedule(() -> takeOff(player), tryingOn.lasts().toMillis(), TimeUnit.MILLISECONDS);
     }
 
     private static void takeOff(Player player) {
