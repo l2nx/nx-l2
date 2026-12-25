@@ -106,6 +106,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** What scripts, their stored values and the files of the server do on a started one. */
 abstract class ScriptScenes extends HighFiveServerTest {
+    @Nested
+    @Order(4)
+    class EventRecord {
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "CharacterBirthday",
+                    "FreyaCelebration",
+                    "GiftOfVitality",
+                    "HeavyMedal",
+                    "L2Day",
+                    "LoveYourGatekeeper",
+                    "SavingSanta",
+                    "TheValentineEvent",
+                    "WatermelonNinja"
+                })
+        void record(String script) {
+            onLoop(() -> app.l2nx.highfive.boot.integration.recording.EventRecorder.record(
+                            context, StatScenario::player, script))
+                    .forEach(line -> System.out.println("REC|" + script + "|" + line));
+        }
+    }
+
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
     @Nested
     @Order(3)
