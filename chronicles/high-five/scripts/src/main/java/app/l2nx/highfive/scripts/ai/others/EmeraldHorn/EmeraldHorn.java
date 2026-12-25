@@ -23,106 +23,102 @@
  */
 package app.l2nx.highfive.scripts.ai.others.EmeraldHorn;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Emerald Horn AI.
+ * A raid of Dragon Valley. Now and then it reflects attacks: whoever strikes it hard meanwhile bleeds, and when nobody did it storms
+ * at its enemy.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class EmeraldHorn extends Script {
+@RequiredArgsConstructor
+public final class EmeraldHorn implements Script {
     private static final int EMERALD_HORN = 25718;
-
-    // Skills
     private static final SkillHolder REFLECT_ATTACK = new SkillHolder(6823, 1);
     private static final SkillHolder PIERCING_STORM = new SkillHolder(6824, 1);
-    private static final SkillHolder BLEED_LEVEL_1 = new SkillHolder(6825, 1);
-    private static final SkillHolder BLEED_LEVEL_2 = new SkillHolder(6825, 2);
+    private static final SkillHolder BLEED = new SkillHolder(6825, 2);
+    private static final int DAMAGE_IT_ANSWERS = 5_000;
+    private static final Duration REFLECTS_FOR = Duration.ofSeconds(15);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Variables
-    private static final String HIGH_DAMAGE_FLAG = "HIGH_DAMAGE_FLAG";
-    private static final String TOTAL_DAMAGE_COUNT = "TOTAL_DAMAGE_COUNT";
-    private static final String CAST_FLAG = "CAST_FLAG";
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Timers timers;
 
-    // Timers
-    private static final String DAMAGE_TIMER_15S = "DAMAGE_TIMER_15S";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
+    private static final class Fight {
+        private boolean reflects;
+        private int damage;
+        /** For good: it storms at nobody any more. */
+        private boolean answered;
 
-    public EmeraldHorn() {
-        addAttackId(EMERALD_HORN);
-        addSpellFinishedId(EMERALD_HORN);
+        private TimerScope untilItStops;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    public void register(ScriptRegistration on) {
+        on.npc(EMERALD_HORN).attack(this::struck).castFinished(this::reflectNowAndThen);
+    }
+
+    private void struck(Attack attack) {
+        final Npc horn = attack.npc();
+        if (horn.isDead()) {
             return;
         }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
+        movements.fetchHome(horn, LEASH);
+        final Fight fight = fights.of(horn);
+        if (fight.reflects && horn.isAffectedBySkill(REFLECT_ATTACK.getSkillId())) {
+            fight.damage += attack.damage();
         }
-
-        if (npc.isAffectedBySkill(REFLECT_ATTACK.getSkillId())
-                && npc.getVariables().getBoolean(CAST_FLAG, false)) {
-            npc.getVariables().set(TOTAL_DAMAGE_COUNT, npc.getVariables().getInt(TOTAL_DAMAGE_COUNT) + damage);
-        }
-
-        if (npc.getVariables().getInt(TOTAL_DAMAGE_COUNT) > 5000) {
-            addSkillCastDesire(npc, attacker, BLEED_LEVEL_2, 99999);
-            npc.getVariables().set(TOTAL_DAMAGE_COUNT, 0);
-            npc.getVariables().set(CAST_FLAG, false);
-            npc.getVariables().set(HIGH_DAMAGE_FLAG, true);
-        }
-
-        if (npc.getVariables().getInt(TOTAL_DAMAGE_COUNT) > 10000) {
-            addSkillCastDesire(npc, attacker, BLEED_LEVEL_1, 99999);
-            npc.getVariables().set(TOTAL_DAMAGE_COUNT, 0);
-            npc.getVariables().set(CAST_FLAG, false);
-            npc.getVariables().set(HIGH_DAMAGE_FLAG, true);
+        if (fight.damage > DAMAGE_IT_ANSWERS) {
+            ai.cast(horn, attack.player(), BLEED, EAGER);
+            fight.damage = 0;
+            fight.reflects = false;
+            fight.answered = true;
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if (getRandom(5) < 1) {
-            npc.getVariables().set(TOTAL_DAMAGE_COUNT, 0);
-            npc.getVariables().set(CAST_FLAG, true);
-            addSkillCastDesire(npc, npc, REFLECT_ATTACK, 99999);
-            startQuestTimer(DAMAGE_TIMER_15S, 15 * 1000, npc, player);
+    private void reflectNowAndThen(Cast cast) {
+        if (ClockBridge.random().nextInt(5) != 0) {
+            return;
+        }
+        final Npc horn = cast.npc();
+        final Fight fight = fights.of(horn);
+        fight.damage = 0;
+        fight.reflects = true;
+        ai.cast(horn, horn, REFLECT_ATTACK, EAGER);
+        if ((fight.untilItStops == null) || !fight.untilItStops.isRunning()) {
+            fight.untilItStops = timers.with(horn);
+            fight.untilItStops.after(REFLECTS_FOR, () -> stopReflecting(horn, fight));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (DAMAGE_TIMER_15S.equals(event)) {
-            if (!npc.getVariables().getBoolean(HIGH_DAMAGE_FLAG, false)) {
-                final Creature mostHated = npc.asAttackable().getMostHated();
-                if (mostHated != null) {
-                    if (mostHated.isDead()) {
-                        npc.asAttackable().stopHating(mostHated);
-                    } else {
-                        addSkillCastDesire(npc, mostHated, PIERCING_STORM, 99999);
-                    }
-                }
-            }
-
-            npc.getVariables().set(CAST_FLAG, false);
+    private void stopReflecting(Npc horn, Fight fight) {
+        fight.reflects = false;
+        final Creature enemy = ai.enemyOf(horn);
+        if (fight.answered || (enemy == null)) {
+            return;
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    public static void main(String[] args) {
-        new EmeraldHorn();
+        if (enemy.isDead()) {
+            ai.forgive(horn, enemy);
+        } else {
+            ai.cast(horn, enemy, PIERCING_STORM, EAGER);
+        }
     }
 }

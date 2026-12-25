@@ -19,99 +19,62 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Selina;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Mercenary Medic Selina AI.
+ * Selina, the medic of the mercenaries, sells buffs to the soldiers of the Golden Ram for its coins.
+ *
  * @author Zoey76
  */
-@Slf4j
-public class Selina extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Selina implements Script {
     private static final int SELINA = 31556;
-
-    // Items
     private static final int GOLDEN_RAM_BADGE_RECRUIT = 7246;
     private static final int GOLDEN_RAM_BADGE_SOLDIER = 7247;
     private static final int GOLDEN_RAM_COIN = 7251;
+    private static final List<Buff> BUFFS = List.of(
+            new Buff(new SkillHolder(4359, 2), 2), // Focus
+            new Buff(new SkillHolder(4360, 2), 2), // Death Whisper
+            new Buff(new SkillHolder(4345, 3), 3), // Might
+            new Buff(new SkillHolder(4355, 2), 3), // Acumen
+            new Buff(new SkillHolder(4352, 1), 3), // Berserker Spirit
+            new Buff(new SkillHolder(4354, 2), 3), // Vampiric Rage
+            new Buff(new SkillHolder(4356, 1), 6), // Empower
+            new Buff(new SkillHolder(4357, 2), 6)); // Haste
 
-    // Skills
-    private static final Map<String, BuffHolder> BUFFS = new HashMap<>();
+    private final Items items;
+    private final Casting casting;
 
-    static {
-        BUFFS.put("4359", new BuffHolder(4359, 2, 2)); // Focus
-        BUFFS.put("4360", new BuffHolder(4360, 2, 2)); // Death Whisper
-        BUFFS.put("4345", new BuffHolder(4345, 3, 3)); // Might
-        BUFFS.put("4355", new BuffHolder(4355, 2, 3)); // Acumen
-        BUFFS.put("4352", new BuffHolder(4352, 1, 3)); // Berserker Spirit
-        BUFFS.put("4354", new BuffHolder(4354, 2, 3)); // Vampiric Rage
-        BUFFS.put("4356", new BuffHolder(4356, 1, 6)); // Empower
-        BUFFS.put("4357", new BuffHolder(4357, 2, 6)); // Haste
-    }
-
-    public Selina() {
-        addStartNpc(SELINA);
-        addTalkId(SELINA);
-        addFirstTalkId(SELINA);
-        addSpellFinishedId(SELINA);
-    }
+    private record Buff(SkillHolder skill, int price) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final BuffHolder buff = BUFFS.get(event);
-        if (buff != null) {
-            if ((getQuestItemsCount(player, GOLDEN_RAM_COIN) >= buff.getCost())) {
-                castSkill(npc, player, buff);
-                return super.onEvent(event, npc, player);
-            }
-        } else {
-            log.warn("AI: player {} sent invalid bypass: {}", player, event);
+    public void register(ScriptRegistration on) {
+        final NpcHooks selina = on.npc(SELINA).firstTalk(talk -> talk.open(pageFor(talk.player())));
+        BUFFS.forEach(buff -> selina.link(Integer.toString(buff.skill().getSkillId()), click -> sell(click, buff)));
+    }
+
+    private String pageFor(Player player) {
+        if (items.has(player, GOLDEN_RAM_BADGE_SOLDIER)) {
+            return "31556-08.html";
         }
-
-        return "31556-02.html";
+        return items.has(player, GOLDEN_RAM_BADGE_RECRUIT) ? "31556-01.html" : "31556-09.html";
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final String htmltext;
-        if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER)) {
-            htmltext = "31556-08.html";
-        } else if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT)) {
-            htmltext = "31556-01.html";
-        } else {
-            htmltext = "31556-09.html";
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        final BuffHolder buff = BUFFS.get(Integer.toString(skill.getId()));
-        if (buff != null) {
-            takeItems(player, GOLDEN_RAM_COIN, buff.getCost());
-        }
-    }
-
-    public static void main(String[] args) {
-        new Selina();
-    }
-
-    private static class BuffHolder extends SkillHolder {
-        @Getter
-        private final int cost;
-
-        public BuffHolder(int skillId, int skillLevel, int cost) {
-            super(skillId, skillLevel);
-            this.cost = cost;
+    private void sell(Click click, Buff buff) {
+        if (items.count(click.player(), GOLDEN_RAM_COIN) < buff.price()) {
+            click.open("31556-02.html");
+        } else if (casting.canCast(click.npc(), buff.skill())
+                && items.take(click.player(), GOLDEN_RAM_COIN, buff.price())) {
+            casting.cast(click.npc(), click.player(), buff.skill());
         }
     }
 }

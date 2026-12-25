@@ -23,112 +23,89 @@
  */
 package app.l2nx.highfive.scripts.ai.others.MuscleBomber;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Muscle Bomber AI.
+ * A raid of Dragon Valley. At half of its health it calls two assassins a minute against whoever wounded it so, for five minutes.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class MuscleBomber extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class MuscleBomber implements Script {
     private static final int MUSCLE_BOMBER = 25724;
     private static final int DRAKOS_ASSASSIN = 22823;
-
-    // Skills
+    private static final int ASSASSINS_OF_A_CALL = 2;
     private static final SkillHolder ENHANCE_LEVEL_1 = new SkillHolder(6842, 1);
     private static final SkillHolder ENHANCE_LEVEL_2 = new SkillHolder(6842, 2);
+    private static final Duration BETWEEN_CALLS = Duration.ofSeconds(60);
+    private static final Duration CALLS_FOR = Duration.ofMinutes(5);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Variables
-    private static final String HIGH_HP_FLAG = "HIGH_HP_FLAG";
-    private static final String MED_HP_FLAG = "MED_HP_FLAG";
-    private static final String LIMIT_FLAG = "LIMIT_FLAG";
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    // Timers
-    private static final String TIMER_SUMMON = "TIMER_SUMMON";
-    private static final String TIMER_LIMIT = "TIMER_LIMIT";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
-    private static final double HIGH_HP_PERCENTAGE = 0.80;
-    private static final double MED_HP_PERCENTAGE = 0.50;
-
-    public MuscleBomber() {
-        addAttackId(MUSCLE_BOMBER);
+    private static final class Fight {
+        private boolean scratched;
+        private boolean wounded;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    public void register(ScriptRegistration on) {
+        on.npc(MUSCLE_BOMBER).attack(this::struck);
+    }
+
+    private void struck(Attack attack) {
+        final Npc bomber = attack.npc();
+        if (bomber.isDead()) {
             return;
         }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
+        movements.fetchHome(bomber, LEASH);
+        final Fight fight = fights.of(bomber);
+        if (!fight.scratched && (bomber.getCurrentHp() < (bomber.getMaxHp() * 0.8))) {
+            fight.scratched = true;
+            ai.cast(bomber, bomber, ENHANCE_LEVEL_1, EAGER);
         }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * HIGH_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(HIGH_HP_FLAG, false)) {
-            npc.getVariables().set(HIGH_HP_FLAG, true);
-            addSkillCastDesire(npc, npc, ENHANCE_LEVEL_1, 99999);
-        }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * MED_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(MED_HP_FLAG, false)) {
-            npc.getVariables().set(MED_HP_FLAG, true);
-            addSkillCastDesire(npc, npc, ENHANCE_LEVEL_2, 99999);
-            startQuestTimer(TIMER_SUMMON, 60000, npc, attacker);
-            startQuestTimer(TIMER_LIMIT, 300000, npc, attacker);
+        if (!fight.wounded && (bomber.getCurrentHp() < (bomber.getMaxHp() * 0.5))) {
+            fight.wounded = true;
+            ai.cast(bomber, bomber, ENHANCE_LEVEL_2, EAGER);
+            final TimerScope calls = timers.with(bomber, attack.player());
+            // First: the call that would be due at the same moment is not made.
+            calls.after(CALLS_FOR, calls::cancelAll);
+            calls.every(BETWEEN_CALLS, () -> callAssassins(bomber, attack.player()));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case TIMER_LIMIT: {
-                npc.getVariables().set(LIMIT_FLAG, true);
-                break;
-            }
-            case TIMER_SUMMON: {
-                if (!npc.isDead() && !npc.getVariables().getBoolean(LIMIT_FLAG, false)) {
-                    if (player != null) {
-                        addAttackDesire(
-                                addSpawn(
-                                        DRAKOS_ASSASSIN,
-                                        npc.getX() + getRandom(100),
-                                        npc.getY() + getRandom(10),
-                                        npc.getZ(),
-                                        npc.getHeading(),
-                                        false,
-                                        0),
-                                player);
-                        addAttackDesire(
-                                addSpawn(
-                                        DRAKOS_ASSASSIN,
-                                        npc.getX() + getRandom(100),
-                                        npc.getY() + getRandom(10),
-                                        npc.getZ(),
-                                        npc.getHeading(),
-                                        false,
-                                        0),
-                                player);
-                    }
-
-                    startQuestTimer(TIMER_SUMMON, 60000, npc, player);
-                }
-                break;
-            }
+    private void callAssassins(Npc bomber, Player enemy) {
+        if (bomber.isDead()) {
+            return;
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    public static void main(String[] args) {
-        new MuscleBomber();
+        for (int i = 0; i < ASSASSINS_OF_A_CALL; i++) {
+            final Location place = new Location(
+                    bomber.getX() + ClockBridge.random().nextInt(100),
+                    bomber.getY() + ClockBridge.random().nextInt(10),
+                    bomber.getZ(),
+                    bomber.getHeading());
+            ai.attack(spawns.spawn(DRAKOS_ASSASSIN, place), enemy);
+        }
     }
 }
