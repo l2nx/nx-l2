@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.geo.Geo;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
@@ -52,6 +53,12 @@ public class Spawns {
     /** @param reflection 0 for the open world */
     public Npc spawn(int npcId, Location place, int reflection) {
         return spawn(npcId, place, reflection, false, false);
+    }
+
+    /** For a place whose height is only about right: the NPC stands on the ground there. */
+    public Npc spawnOnTheGround(int npcId, Location place) {
+        final int ground = Geo.height(place.getX(), place.getY(), place.getZ());
+        return spawn(npcId, new Location(place.getX(), place.getY(), ground, place.getHeading()));
     }
 
     /** Beside the place, so that several do not stand in one another, in the reflection of the place. */

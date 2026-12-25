@@ -23,66 +23,119 @@
 package app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods;
 
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Cast;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Tar Beetle AI
+ * Beetles that lie hidden in the tar of the Forge of the Gods and spit at whoever comes near, five times each.
+ *
  * @author nonom, malyelfik
  */
-public class TarBeetle extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class TarBeetle implements Script {
     private static final int TAR_BEETLE = 18804;
+    private static final int TAR = 6142;
+    private static final int THICKEST_TAR = 3;
+    private static final int SPITS = 5;
+    private static final Duration BETWEEN_ARRIVALS = Duration.ofMinutes(1);
+    private static final Duration FIRST_ARRIVAL = Duration.ofSeconds(1);
+    private static final Duration UNTIL_IT_HAS_TAR_AGAIN = Duration.ofMinutes(5);
 
-    // Skills
-    private static final int TAR_SPITE = 6142;
-    private static final SkillHolder[] SKILLS = {
-        new SkillHolder(TAR_SPITE, 1), new SkillHolder(TAR_SPITE, 2), new SkillHolder(TAR_SPITE, 3)
-    };
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Casting casting;
+    private final Death death;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    private final TarBeetleSpawn spawn = new TarBeetleSpawn();
+    private final List<TarBeetleZone> zones = TarBeetleZones.readAll();
+    private final Life world = Lives.begin();
+    private final ScriptState<Tar> tars = ScriptState.of(Tar.class, Tar::new);
+    private final ScriptState<Beetles> beetles = ScriptState.of(Beetles.class, Beetles::new);
 
-    private TarBeetle() {
-        addAggroRangeEnterId(TAR_BEETLE);
-        addSpellFinishedId(TAR_BEETLE);
+    private static final class Beetles {
+        /** By the number of the zone in the datapack: these zones have no life of their own. */
+        private final Map<Integer, Integer> beetlesByZone = new HashMap<>();
+    }
+
+    private static final class Tar {
+        private int spitsLeft = SPITS;
     }
 
     @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (npc.getScriptValue() > 0) {
-            final BuffInfo info = player.getEffectList().getBuffInfoBySkillId(TAR_SPITE);
-            final int level = (info != null) ? info.getSkill().getAbnormalLevel() : 0;
-            if (level < 3) {
-                final Skill skill = SKILLS[level].getSkill();
-                if (!npc.isSkillDisabled(skill)) {
-                    npc.setTarget(player);
-                    npc.doCast(skill);
-                }
+    public void register(ScriptRegistration on) {
+        on.whenLoaded(() -> timers.with(world).every(FIRST_ARRIVAL, BETWEEN_ARRIVALS, this::fillTheZones));
+        on.npc(TAR_BEETLE).aggroRange(this::spit).castFinished(this::countSpits);
+    }
+
+    private void fillTheZones() {
+        final Map<Integer, Integer> beetlesByZone = beetles.of(world).beetlesByZone;
+        for (int zone = 0; zone < zones.size(); zone++) {
+            for (int here = beetlesByZone.getOrDefault(zone, 0);
+                    here < zones.get(zone).mostBeetles();
+                    here++) {
+                hideOne(zone, beetlesByZone);
             }
         }
     }
 
-    @Override
-    public void onSpellFinished(Npc npc, Player player, Skill skill) {
-        if ((skill != null) && (skill.getId() == TAR_SPITE)) {
-            final int val = npc.getScriptValue() - 1;
-            if ((val <= 0) || (SKILLS[0].getSkill().getMpConsume() > npc.getCurrentMp())) {
-                spawn.removeBeetle(npc);
-            } else {
-                npc.setScriptValue(val);
+    private void hideOne(int zone, Map<Integer, Integer> beetlesByZone) {
+        final Npc beetle = spawns.spawnOnTheGround(TAR_BEETLE, zones.get(zone).anyPlace());
+        ai.letWander(beetle, false);
+        ai.pause(beetle);
+        movements.immobilize(beetle);
+        death.prevent(beetle);
+        beetlesByZone.merge(zone, 1, Integer::sum);
+        Lives.whenOver(beetle, () -> beetlesByZone.merge(zone, -1, Integer::sum));
+        timers.with(beetle).every(UNTIL_IT_HAS_TAR_AGAIN, () -> rest(beetle));
+    }
+
+    /** One that nobody has come near for so long goes, and another one lies somewhere else. */
+    private void rest(Npc beetle) {
+        final Tar tar = tars.of(beetle);
+        if (tar.spitsLeft == SPITS) {
+            spawns.despawn(beetle);
+        } else {
+            tar.spitsLeft++;
+        }
+    }
+
+    private void spit(Approach approach) {
+        final int covered = casting.levelOn(approach.player(), TAR);
+        if (covered < THICKEST_TAR) {
+            final SkillHolder tar = new SkillHolder(TAR, covered + 1);
+            if (casting.canCast(approach.npc(), tar)) {
+                casting.cast(approach.npc(), approach.player(), tar);
             }
         }
     }
 
-    @Override
-    public void onActivate() {
-        spawn.start();
-    }
-
-    public static void main(String[] args) {
-        new TarBeetle();
+    private void countSpits(Cast cast) {
+        if (cast.skill().getId() != TAR) {
+            return;
+        }
+        final Npc beetle = cast.npc();
+        final Tar tar = tars.of(beetle);
+        tar.spitsLeft--;
+        if ((tar.spitsLeft <= 0) || (cast.skill().getMpConsume() > beetle.getCurrentMp())) {
+            spawns.despawn(beetle);
+        }
     }
 }
