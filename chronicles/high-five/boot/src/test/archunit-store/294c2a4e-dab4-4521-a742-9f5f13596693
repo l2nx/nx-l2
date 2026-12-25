@@ -87,7 +87,6 @@ Class <app.l2nx.highfive.scripts.ai.others.Katenar.Katenar> is assignable to app
 Class <app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager> is assignable to app.l2nx.highfive.mechanics.script.Quest in (ManorManager.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.MercenaryCaptain.MercenaryCaptain> is assignable to app.l2nx.highfive.mechanics.script.Quest in (MercenaryCaptain.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Minigame.java:0)
-Class <app.l2nx.highfive.scripts.ai.others.NevitsHerald.NevitsHerald> is assignable to app.l2nx.highfive.mechanics.script.Quest in (NevitsHerald.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide> is assignable to app.l2nx.highfive.mechanics.script.Quest in (NewbieGuide.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.OracleTeleport.OracleTeleport> is assignable to app.l2nx.highfive.mechanics.script.Quest in (OracleTeleport.java:0)
 Class <app.l2nx.highfive.scripts.ai.others.PrisonGuards> is assignable to app.l2nx.highfive.mechanics.script.Quest in (PrisonGuards.java:0)
