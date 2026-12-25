@@ -33,17 +33,19 @@ class GameSettingsTest {
         void defaults_shouldBeWhatTheOldFilesHeld(Setting<?> setting) {
             final Map<String, String> shipped = ofTheOldFiles().stream()
                     .filter(moved -> moved.name().startsWith(setting.prefix() + "."))
-                    .collect(Collectors.toMap(Moved::name, Moved::now));
+                    .collect(Collectors.toMap(Moved::name, Moved::now, (one, _) -> one));
             assertThat(shipped).isNotEmpty();
+            // Another test may have put its own value into the constant.
+            final Record expected = Setting.of(setting.get().getClass()).get();
 
             final Object actual = new Binder(new MapConfigurationPropertySource(shipped))
-                    .bind(setting.prefix(), setting.get().getClass())
+                    .bind(setting.prefix(), expected.getClass())
                     .get();
 
             assertThat(actual)
                     .usingRecursiveComparison()
                     .withEqualsForType((one, other) -> one.pattern().equals(other.pattern()), Pattern.class)
-                    .isEqualTo(setting.get());
+                    .isEqualTo(expected);
         }
 
         private static List<Moved> ofTheOldFiles() {

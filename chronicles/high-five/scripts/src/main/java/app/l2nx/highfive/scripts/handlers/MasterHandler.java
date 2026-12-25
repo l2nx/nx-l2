@@ -19,12 +19,11 @@
  */
 package app.l2nx.highfive.scripts.handlers;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
-import app.l2nx.highfive.config.custom.ChatModerationConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.OnlineInfoConfig;
@@ -506,8 +505,8 @@ public class MasterHandler {
             WeddingConfig.ALLOW_WEDDING ? Wedding.class : null,
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
-            ChatModerationConfig.CHAT_ADMIN ? ChatAdmin.class : null,
-            MultilingualSupportConfig.MULTILANG_VOICED_ALLOW ? Lang.class : null,
+            GameSettings.CHAT_MODERATION.get().commands() ? ChatAdmin.class : null,
+            GameSettings.LANGUAGES.get().command() ? Lang.class : null,
             PasswordChangeConfig.ALLOW_CHANGE_PASSWORD ? ChangePassword.class : null,
             OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND ? OfflinePlay.class : null,
             OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
