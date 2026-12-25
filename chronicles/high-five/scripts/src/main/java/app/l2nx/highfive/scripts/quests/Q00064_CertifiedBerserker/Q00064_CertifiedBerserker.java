@@ -19,26 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Certified Berserker (64)
  * @author ivantotov
  */
-public class Q00064_CertifiedBerserker extends Quest {
+@RequiredArgsConstructor
+public final class Q00064_CertifiedBerserker implements Script {
     // NPCs
     private static final int MASTER_ENTIENS = 32200;
     private static final int MASTER_ORKURUS = 32207;
@@ -73,305 +83,270 @@ public class Q00064_CertifiedBerserker extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int HEADS_NEEDED = 20;
+    private static final double PLATE_CHANCE = 0.2;
+    private static final double REPORT_CHANCE = 0.2;
+    private static final int PERCENT_OF_A_RESCUE = 20;
+    private static final Duration STAY_OF_HARKILGAMED = Duration.ofMinutes(1);
 
-    public Q00064_CertifiedBerserker() {
-        super(64);
-        addStartNpc(MASTER_ORKURUS);
-        addTalkId(MASTER_ORKURUS, MASTER_ENTIENS, MASTER_TENAIN, CARAVANER_GORT, HARKILGAMED);
-        addKillId(
-                DEAD_SEEKER,
-                MARSH_STAKATO_DRONE,
-                BREKA_ORC,
-                BREKA_ORC_ARCHER,
-                BREKA_ORC_SHAMAN,
-                BREKA_ORC_OVERLORD,
-                BREKA_ORC_WARRIOR,
-                ROAD_SCAVENGER,
-                DIVINE_EMISSARY);
-        registerQuestItems(
-                BREKA_ORC_HEAD, MESSAGE_PLATE, REPORT_EAST, REPORT_NORTH, HARKILGAMEDS_LETTER, TENAINS_RECOMMENDATION);
-    }
+    private static final int MEET_TENAIN = 1;
+    private static final int KILL_BREKA_ORCS = 2;
+    private static final int BRING_THE_HEADS = 3;
+    private static final int FOLLOW_THE_TRANSPORT = 4;
+    private static final int FIND_THE_PLATE = 5;
+    private static final int RETURN_TO_GORT = 6;
+    private static final int LET_THE_PLATE_BE_DECODED = 7;
+    private static final int MEET_ENTIENS = 8;
+    private static final int STOP_THE_LEAKS = 9;
+    private static final int RETURN_TO_ENTIENS = 10;
+    private static final int RETURN_TO_TENAIN = 11;
+    private static final int SAVE_HARKILGAMED = 12;
+    private static final int BRING_THE_LETTER = 13;
+    private static final int COMPLETE_THE_TEST = 14;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final Speech speech;
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 48);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "32207-06.htm";
-                    } else {
-                        htmltext = "32207-06a.htm";
-                    }
-                }
-                break;
-            }
-            case "32207-10.html": {
-                if (qs.isMemoState(11)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32207-11.html": {
-                if (qs.isMemoState(11)) {
-                    giveAdena(player, 63104, true);
-                    giveItems(player, ORKURUS_RECOMMENDATION, 1);
-                    addExpAndSp(player, 349006, 23948);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32215-02.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32215-07.html":
-            case "32215-08.html":
-            case "32215-09.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32215-10.html": {
-                if (qs.isMemoState(5)) {
-                    takeItems(player, MESSAGE_PLATE, 1);
-                    qs.setMemoState(6);
-                    qs.setCond(8, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32215-15.html": {
-                if (qs.isMemoState(10)) {
-                    takeItems(player, HARKILGAMEDS_LETTER, 1);
-                    giveItems(player, TENAINS_RECOMMENDATION, 1);
-                    qs.setMemoState(11);
-                    qs.setCond(14, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32252-02.html": {
-                if (qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32253-02.html": {
-                if (qs.isMemoState(9)) {
-                    giveItems(player, HARKILGAMEDS_LETTER, 1);
-                    qs.setMemoState(10);
-                    qs.setCond(13, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** Who has saved a Harkilgamed. */
+    private final ScriptState<CalledNpc> rescues = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case DEAD_SEEKER: {
-                    if (qs.isMemoState(7) && !hasQuestItems(killer, REPORT_EAST) && (getRandom(100) < 20)) {
-                        giveItems(killer, REPORT_EAST, 1);
-                        if (hasQuestItems(killer, REPORT_NORTH)) {
-                            qs.setCond(10, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 64)
+                .items(
+                        BREKA_ORC_HEAD,
+                        MESSAGE_PLATE,
+                        REPORT_EAST,
+                        REPORT_NORTH,
+                        HARKILGAMEDS_LETTER,
+                        TENAINS_RECOMMENDATION);
+
+        registerOrkurus(quest);
+        registerTenain(quest);
+        registerGort(quest);
+        registerEntiens(quest);
+        registerHarkilgamed(quest);
+    }
+
+    private void registerOrkurus(QuestRegistration quest) {
+        quest.start(MASTER_ORKURUS)
+                .requires(player -> player.getRace() == Race.KAMAEL, "32207-04.html")
+                .requires(player -> player.getPlayerClass() == PlayerClass.TROOPER, "32207-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32207-02.html")
+                .offer("32207-01.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(MASTER_ORKURUS).atStep(MEET_TENAIN).open("32207-07.html");
+        quest.talk(MASTER_ORKURUS)
+                .atStep(
+                        KILL_BREKA_ORCS,
+                        BRING_THE_HEADS,
+                        FOLLOW_THE_TRANSPORT,
+                        FIND_THE_PLATE,
+                        RETURN_TO_GORT,
+                        LET_THE_PLATE_BE_DECODED,
+                        MEET_ENTIENS,
+                        STOP_THE_LEAKS,
+                        RETURN_TO_ENTIENS,
+                        RETURN_TO_TENAIN,
+                        SAVE_HARKILGAMED,
+                        BRING_THE_LETTER)
+                .open("32207-08.html");
+        quest.talk(MASTER_ORKURUS).atStep(COMPLETE_THE_TEST).open("32207-09.html");
+        quest.link(MASTER_ORKURUS, "32207-10.html").atStep(COMPLETE_THE_TEST).open();
+        quest.link(MASTER_ORKURUS, "32207-11.html").atStep(COMPLETE_THE_TEST).run(this::reward);
+        quest.talkAfterwards(MASTER_ORKURUS).open("32207-05.html");
+    }
+
+    private void registerTenain(QuestRegistration quest) {
+        quest.talk(MASTER_TENAIN).atStep(MEET_TENAIN).open("32215-01.html");
+        quest.link(MASTER_TENAIN, "32215-02.html")
+                .atStep(MEET_TENAIN)
+                .run(click -> advanceAndOpen(click, KILL_BREKA_ORCS, "32215-02.html"));
+        quest.kill(BREKA_ORC, BREKA_ORC_ARCHER, BREKA_ORC_SHAMAN, BREKA_ORC_OVERLORD, BREKA_ORC_WARRIOR)
+                .atStep(KILL_BREKA_ORCS, BRING_THE_HEADS)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), BREKA_ORC_HEAD, 1, HEADS_NEEDED)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_HEADS);
                     }
-                    break;
-                }
-                case MARSH_STAKATO_DRONE: {
-                    if (qs.isMemoState(7) && !hasQuestItems(killer, REPORT_NORTH) && (getRandom(100) < 20)) {
-                        giveItems(killer, REPORT_NORTH, 1);
-                        if (hasQuestItems(killer, REPORT_EAST)) {
-                            qs.setCond(10, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
+                });
+        quest.talk(MASTER_TENAIN).atStep(KILL_BREKA_ORCS, BRING_THE_HEADS).run(this::takeTheHeads);
+        quest.talk(MASTER_TENAIN).atStep(FOLLOW_THE_TRANSPORT).open("32215-05.html");
+
+        quest.talk(MASTER_TENAIN).atStep(LET_THE_PLATE_BE_DECODED).open("32215-06.html");
+        quest.link(MASTER_TENAIN, "32215-07.html", "32215-08.html", "32215-09.html")
+                .atStep(LET_THE_PLATE_BE_DECODED)
+                .open();
+        quest.link(MASTER_TENAIN, "32215-10.html")
+                .atStep(LET_THE_PLATE_BE_DECODED)
+                .run(click -> {
+                    items.takeAll(click.player(), MESSAGE_PLATE);
+                    advanceAndOpen(click, MEET_ENTIENS, "32215-10.html");
+                });
+        quest.talk(MASTER_TENAIN).atStep(MEET_ENTIENS).open("32215-11.html");
+
+        quest.talk(MASTER_TENAIN).atStep(RETURN_TO_TENAIN).run(talk -> {
+            talk.progress().advanceTo(SAVE_HARKILGAMED);
+            talk.open("32215-12.html");
+        });
+        quest.talk(MASTER_TENAIN).atStep(SAVE_HARKILGAMED).open("32215-13.html");
+        quest.talk(MASTER_TENAIN).atStep(BRING_THE_LETTER).open("32215-14.html");
+        quest.link(MASTER_TENAIN, "32215-15.html").atStep(BRING_THE_LETTER).run(click -> {
+            items.takeAll(click.player(), HARKILGAMEDS_LETTER);
+            items.give(click.player(), TENAINS_RECOMMENDATION, 1);
+            advanceAndOpen(click, COMPLETE_THE_TEST, "32215-15.html");
+        });
+        quest.talk(MASTER_TENAIN).atStep(COMPLETE_THE_TEST).open("32215-16.html");
+        quest.giveAgain(items, MASTER_TENAIN, TENAINS_RECOMMENDATION, COMPLETE_THE_TEST);
+    }
+
+    private void registerGort(QuestRegistration quest) {
+        quest.talk(CARAVANER_GORT).atStep(FOLLOW_THE_TRANSPORT).open("32252-01.html");
+        quest.link(CARAVANER_GORT, "32252-02.html")
+                .atStep(FOLLOW_THE_TRANSPORT)
+                .run(click -> advanceAndOpen(click, FIND_THE_PLATE, "32252-02.html"));
+        quest.kill(ROAD_SCAVENGER)
+                .atStep(FIND_THE_PLATE, RETURN_TO_GORT)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), MESSAGE_PLATE, 1, 1, PLATE_CHANCE)) {
+                        kill.progress().advanceQuietlyTo(RETURN_TO_GORT);
                     }
-                    break;
-                }
-                case BREKA_ORC:
-                case BREKA_ORC_ARCHER:
-                case BREKA_ORC_SHAMAN:
-                case BREKA_ORC_OVERLORD:
-                case BREKA_ORC_WARRIOR: {
-                    if (qs.isMemoState(2) && (getQuestItemsCount(killer, BREKA_ORC_HEAD) < 20)) {
-                        collectItems(killer, BREKA_ORC_HEAD, 1);
-                        if (getQuestItemsCount(killer, BREKA_ORC_HEAD) >= 20) {
-                            qs.setCond(3, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ROAD_SCAVENGER: {
-                    if (qs.isMemoState(4) && !hasQuestItems(killer, MESSAGE_PLATE) && (getRandom(100) < 20)) {
-                        giveItems(killer, MESSAGE_PLATE, 1);
-                        qs.setCond(6, true);
-                    }
-                    break;
-                }
-                case DIVINE_EMISSARY: {
-                    if (qs.isMemoState(9) && (getRandom(100) < 20)) {
-                        final Npc kamael = addSpawn(HARKILGAMED, npc, true, 60000);
-                        kamael.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.S1_DID_YOU_COME_TO_HELP_ME,
-                                killer.getAppearance().getVisibleName());
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-            }
+                });
+        quest.talk(CARAVANER_GORT).atStep(FIND_THE_PLATE, RETURN_TO_GORT).run(this::showThePlate);
+        quest.talk(CARAVANER_GORT).atStep(LET_THE_PLATE_BE_DECODED).open("32252-05.html");
+    }
+
+    private void registerEntiens(QuestRegistration quest) {
+        quest.talk(MASTER_ENTIENS).atStep(MEET_ENTIENS).run(this::hearOfTheThieves);
+        quest.kill(DEAD_SEEKER)
+                .atStep(STOP_THE_LEAKS, RETURN_TO_ENTIENS)
+                .byKiller()
+                .run(kill -> catchAThief(kill, REPORT_EAST));
+        quest.kill(MARSH_STAKATO_DRONE)
+                .atStep(STOP_THE_LEAKS, RETURN_TO_ENTIENS)
+                .byKiller()
+                .run(kill -> catchAThief(kill, REPORT_NORTH));
+        quest.talk(MASTER_ENTIENS).atStep(STOP_THE_LEAKS, RETURN_TO_ENTIENS).run(this::takeTheReports);
+        quest.talk(MASTER_ENTIENS).atStep(RETURN_TO_TENAIN).open("32200-04.html");
+    }
+
+    private void registerHarkilgamed(QuestRegistration quest) {
+        quest.kill(DIVINE_EMISSARY).atStep(SAVE_HARKILGAMED).byKiller().run(this::rescue);
+        quest.talk(HARKILGAMED).atStep(SAVE_HARKILGAMED).run(talk -> talkToTheSaved(talk, "32253-01.html"));
+        quest.link(HARKILGAMED, "32253-02.html").atStep(SAVE_HARKILGAMED).run(this::takeTheLetter);
+        quest.talk(HARKILGAMED).atStep(BRING_THE_LETTER).run(talk -> talkToTheSaved(talk, "32253-03.html"));
+    }
+
+    private static void advanceAndOpen(QuestClick click, int step, String page) {
+        click.progress().advanceTo(step);
+        click.open(page);
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 48);
+            SecondClassDiamonds.given(player);
+            click.open("32207-06.htm");
+        } else {
+            click.open("32207-06a.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MASTER_ORKURUS) {
-                if (player.getRace() == Race.KAMAEL) {
-                    if (player.getPlayerClass() == PlayerClass.TROOPER) {
-                        if (player.getLevel() >= MIN_LEVEL) {
-                            htmltext = "32207-01.htm";
-                        } else {
-                            htmltext = "32207-02.html";
-                        }
-                    } else {
-                        htmltext = "32207-03.html";
-                    }
-                } else {
-                    htmltext = "32207-04.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_ORKURUS: {
-                    if (memoState == 1) {
-                        htmltext = "32207-07.html";
-                    } else if ((memoState >= 2) && (memoState < 11)) {
-                        htmltext = "32207-08.html";
-                    } else if (memoState == 11) {
-                        htmltext = "32207-09.html";
-                    }
-                    break;
-                }
-                case MASTER_ENTIENS: {
-                    if (memoState == 6) {
-                        qs.setMemoState(7);
-                        qs.setCond(9, true);
-                        Radar.mark(player, 27956, 106003, -3831);
-                        Radar.mark(player, 50568, 152408, -2656);
-                        htmltext = "32200-01.html";
-                    } else if (memoState == 7) {
-                        if (!hasQuestItems(player, REPORT_EAST, REPORT_NORTH)) {
-                            htmltext = "32200-02.html";
-                        } else {
-                            takeItems(player, REPORT_EAST, 1);
-                            takeItems(player, REPORT_NORTH, 1);
-                            qs.setMemoState(8);
-                            qs.setCond(11, true);
-                            htmltext = "32200-03.html";
-                        }
-                    } else if (memoState == 8) {
-                        htmltext = "32200-04.html";
-                    }
-                    break;
-                }
-                case MASTER_TENAIN: {
-                    if (memoState == 1) {
-                        htmltext = "32215-01.html";
-                    } else if (memoState == 2) {
-                        if (getQuestItemsCount(player, BREKA_ORC_HEAD) < 20) {
-                            htmltext = "32215-03.html";
-                        } else {
-                            takeItems(player, BREKA_ORC_HEAD, -1);
-                            qs.setMemoState(3);
-                            qs.setCond(4, true);
-                            htmltext = "32215-04.html";
-                        }
-                    } else if (memoState == 3) {
-                        htmltext = "32215-05.html";
-                    } else if (memoState == 5) {
-                        htmltext = "32215-06.html";
-                    } else if (memoState == 6) {
-                        htmltext = "32215-11.html";
-                    } else if (memoState == 8) {
-                        qs.setMemoState(9);
-                        qs.setCond(12, true);
-                        htmltext = "32215-12.html";
-                    } else if (memoState == 9) {
-                        htmltext = "32215-13.html";
-                    } else if (memoState == 10) {
-                        htmltext = "32215-14.html";
-                    } else if (memoState == 11) {
-                        htmltext = "32215-16.html";
-                    }
-                    break;
-                }
-                case CARAVANER_GORT: {
-                    if (memoState == 3) {
-                        htmltext = "32252-01.html";
-                    } else if (memoState == 4) {
-                        if (!hasQuestItems(player, MESSAGE_PLATE)) {
-                            htmltext = "32252-03.html";
-                        } else {
-                            qs.setMemoState(5);
-                            qs.setCond(7, true);
-                            htmltext = "32252-04.html";
-                        }
-                    } else if (memoState == 5) {
-                        htmltext = "32252-05.html";
-                    }
-                    break;
-                }
-                case HARKILGAMED: {
-                    if (memoState == 9) {
-                        htmltext = "32253-01.html";
-                    } else if (memoState == 10) {
-                        htmltext = "32253-03.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == MASTER_ORKURUS) {
-                htmltext = "32207-05.html";
-            }
+    private void takeTheHeads(QuestTalk talk) {
+        if (items.count(talk.player(), BREKA_ORC_HEAD) < HEADS_NEEDED) {
+            talk.open("32215-03.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), BREKA_ORC_HEAD);
+        talk.progress().advanceTo(FOLLOW_THE_TRANSPORT);
+        talk.open("32215-04.html");
+    }
+
+    private void showThePlate(QuestTalk talk) {
+        if (!items.has(talk.player(), MESSAGE_PLATE)) {
+            talk.open("32252-03.html");
+            return;
+        }
+
+        talk.progress().advanceTo(LET_THE_PLATE_BE_DECODED);
+        talk.open("32252-04.html");
+    }
+
+    private void hearOfTheThieves(QuestTalk talk) {
+        talk.progress().advanceTo(STOP_THE_LEAKS);
+        Radar.mark(talk.player(), 27956, 106003, -3831);
+        Radar.mark(talk.player(), 50568, 152408, -2656);
+        talk.open("32200-01.html");
+    }
+
+    private void catchAThief(QuestKill kill, int report) {
+        if (items.collectUntil(kill.player(), kill.npc(), report, 1, 1, REPORT_CHANCE, this::hasBothReports)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_ENTIENS);
+        }
+    }
+
+    private boolean hasBothReports(Player player) {
+        return items.hasAll(player, REPORT_EAST, REPORT_NORTH);
+    }
+
+    private void takeTheReports(QuestTalk talk) {
+        if (!hasBothReports(talk.player())) {
+            talk.open("32200-02.html");
+            return;
+        }
+
+        items.takeAll(talk.player(), REPORT_EAST, REPORT_NORTH);
+        talk.progress().advanceTo(RETURN_TO_TENAIN);
+        talk.open("32200-03.html");
+    }
+
+    private void rescue(QuestKill kill) {
+        if (ClockBridge.random().nextInt(100) >= PERCENT_OF_A_RESCUE) {
+            return;
+        }
+
+        final Player player = kill.player();
+        final Npc harkilgamed = spawns.spawnNear(HARKILGAMED, kill.npc().getLocation());
+        rescues.of(harkilgamed).set(harkilgamed, player);
+        timers.with(harkilgamed).after(STAY_OF_HARKILGAMED, () -> spawns.despawn(harkilgamed));
+        speech.say(
+                harkilgamed,
+                NpcStringId.S1_DID_YOU_COME_TO_HELP_ME,
+                player.getAppearance().getVisibleName());
+        quests.playMilestone(player);
+    }
+
+    private void talkToTheSaved(QuestTalk talk, String page) {
+        if (rescues.of(talk.npc()).isCalledBy(talk.player())) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeTheLetter(QuestClick click) {
+        if (!rescues.of(click.npc()).isCalledBy(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), HARKILGAMEDS_LETTER, 1);
+        advanceAndOpen(click, BRING_THE_LETTER, "32253-02.html");
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, 63_104);
+        items.give(player, ORKURUS_RECOMMENDATION, 1);
+        quests.rewardExperience(player, 349_006, 23_948);
+        click.progress().finish();
+        quests.celebrate(player);
+        click.open("32207-11.html");
     }
 }
