@@ -10,7 +10,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.boot.settings.Setting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -54,8 +53,7 @@ class SiegeManagerTest {
             mock(CastleSiegeRepository.class),
             mock(CastleSiegeRuinRepository.class),
             mock(CastleSiegeHeadquartersRepository.class),
-            mock(JdbcAggregateOperations.class),
-            Setting.of(SiegeSettings.class).get());
+            mock(JdbcAggregateOperations.class));
 
     private MockedStatic<ClanTable> clanTable;
 

@@ -30,8 +30,7 @@ class SettingsInDatapackPagesTest {
     private static final Pattern NAME = Pattern.compile("%l2nx[^%]+%");
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
     /** Those of a list, and what a clan loses with its hall. */
-    private static final Pattern OTHER_NUMBER =
-            Pattern.compile("(?m)^\\s*\\d+\\. |up to\\s+1000 points\\s+can be lost");
+    private static final Pattern OTHER_NUMBER = Pattern.compile("\\b\\d{1,2}\\. |up to\\s+1000 points\\s+can be lost");
 
     static final List<String> PAGES = List.of(
             "data/html/default/31688-5.htm",
@@ -48,6 +47,15 @@ class SettingsInDatapackPagesTest {
             "data/html/olympiad/noble_desc1c.htm",
             "data/html/olympiad/noble_desc1e.htm",
             "data/html/olympiad/olympiad_buffs.htm",
+            "data/html/seven_signs/desc_14.htm",
+            "data/html/seven_signs/desc_15.htm",
+            "data/html/seven_signs/desc_18.htm",
+            "data/html/seven_signs/desc_2.htm",
+            "data/html/seven_signs/festival/desc_2.htm",
+            "data/html/seven_signs/festival/desc_3.htm",
+            "data/html/seven_signs/festival/festival_2b.htm",
+            "data/html/seven_signs/signs_33_dawn_fee.htm",
+            "data/html/seven_signs/signs_33_dawn_no.htm",
             "data/html/signboard/pvp_signboard.htm",
             "data/html/undergroundColiseum/32377-1.htm",
             "data/html/undergroundColiseum/32491-1.htm",

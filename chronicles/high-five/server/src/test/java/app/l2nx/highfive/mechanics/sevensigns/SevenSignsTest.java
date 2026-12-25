@@ -16,7 +16,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -68,7 +67,7 @@ import org.springframework.data.util.Streamable;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("FeatureConfig")
+@ResourceLock("GameSettings.SEVEN_SIGNS")
 @ResourceLock("SevenSigns")
 class SevenSignsTest {
     private static final int PARTICIPANT = 0x10000001;
@@ -79,13 +78,10 @@ class SevenSignsTest {
     private final SevenSignsStatusRepository statuses = mock(SevenSignsStatusRepository.class);
     private final IdManager ids = mock(IdManager.class);
     private MockedStatic<IdManager> idBridge;
-    private int maximumContribution;
     private SevenSigns signs;
 
     @BeforeEach
     void restore() {
-        maximumContribution = FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB;
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = 1_000_000;
         idBridge = mockStatic(IdManager.class);
         idBridge.when(IdManager::getInstance).thenReturn(ids);
         when(ids.handleOf(PARTICIPANT_ID)).thenReturn(PARTICIPANT);
@@ -120,7 +116,6 @@ class SevenSignsTest {
     @AfterEach
     void restoreConfig() {
         idBridge.close();
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = maximumContribution;
     }
 
     @Nested

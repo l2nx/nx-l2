@@ -114,6 +114,21 @@ public final class SettingsOnPages {
                     "l2nx.gracia.heart-defence.devourer-limit",
                     () -> GameSettings.GRACIA.get().heartDefence().devourerLimit()),
             Map.entry(
+                    "l2nx.seven-signs.certificate.per-castle",
+                    () -> GameSettings.SEVEN_SIGNS.get().certificate().perCastle()),
+            Map.entry(
+                    "l2nx.seven-signs.dawn-fee",
+                    () -> GameSettings.SEVEN_SIGNS.get().dawnFee()),
+            Map.entry(
+                    "l2nx.seven-signs.festival.length",
+                    () -> minutes(GameSettings.SEVEN_SIGNS.get().festival().length())),
+            Map.entry(
+                    "l2nx.seven-signs.festival.min-party",
+                    () -> GameSettings.SEVEN_SIGNS.get().festival().minParty()),
+            Map.entry(
+                    "l2nx.seven-signs.festival.pause",
+                    () -> minutes(GameSettings.SEVEN_SIGNS.get().festival().pause())),
+            Map.entry(
                     "l2nx.olympiad.match.buffs",
                     () -> GameSettings.OLYMPIAD.get().match().buffs()),
             Map.entry(

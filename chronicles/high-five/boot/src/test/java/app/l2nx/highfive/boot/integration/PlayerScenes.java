@@ -42,7 +42,6 @@ import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -724,14 +723,11 @@ abstract class PlayerScenes extends HighFiveServerTest {
 
         private void withAGuest(Consumer<RecordedFight> scene) {
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
-                final boolean open = FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS;
-                FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS = true;
-                try {
+                try (ChangedSetting<?> _ =
+                        ChangedSetting.of(GameSettings.SEVEN_SIGNS, "necropolises-always-open=true")) {
                     fight.act(() -> fight.player("guest", PlayerClass.WARRIOR, 1));
                     fight.record();
                     scene.accept(fight);
-                } finally {
-                    FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS = open;
                 }
             }));
         }
