@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
@@ -78,7 +78,7 @@ public class AdminDebug implements IAdminCommandHandler {
             case "packets": {
                 // debug packets
                 if (!st.hasMoreTokens()) {
-                    setPacketDebugging(activeChar, !DevelopmentConfig.DEBUG_CLIENT_PACKETS);
+                    setPacketDebugging(activeChar, !PacketLog.isOn());
                     return true;
                 }
 
@@ -150,7 +150,7 @@ public class AdminDebug implements IAdminCommandHandler {
         final HtmlDialog html = new HtmlDialog();
         String content = HtmCache.getInstance().getHtm(player, "data/html/admin/debug.htm");
 
-        if (DevelopmentConfig.DEBUG_CLIENT_PACKETS) {
+        if (PacketLog.isOn()) {
             content = content.replace("%packets_status%", "Disable");
             content = content.replace("%packets%", "packets off");
         } else {
@@ -187,10 +187,7 @@ public class AdminDebug implements IAdminCommandHandler {
     }
 
     private static void setPacketDebugging(Player player, boolean enabled) {
-        DevelopmentConfig.DEBUG_CLIENT_PACKETS = enabled;
-        DevelopmentConfig.DEBUG_EX_CLIENT_PACKETS = enabled;
-        DevelopmentConfig.DEBUG_SERVER_PACKETS = enabled;
-        DevelopmentConfig.DEBUG_UNKNOWN_PACKETS = enabled;
+        PacketLog.turn(enabled);
         player.sendSysMessage("Packet debugging on console is " + (enabled ? "enabled." : "disabled."));
     }
 

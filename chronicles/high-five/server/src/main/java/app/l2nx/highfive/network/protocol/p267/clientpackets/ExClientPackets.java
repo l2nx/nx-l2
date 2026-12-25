@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.session.GameContext;
 import java.util.function.Supplier;
 import lombok.Getter;
@@ -94,11 +94,8 @@ public enum ExClientPackets {
     public ClientPacket newPacket() {
         final ClientPacket packet = packetSupplier.get();
         packet.requireContext(context);
-        if (DevelopmentConfig.DEBUG_EX_CLIENT_PACKETS) {
-            final String name = packet.getClass().getSimpleName();
-            if (!DevelopmentConfig.EXCLUDED_DEBUG_PACKETS.contains(name)) {
-                log.info("[C EX] {}", name);
-            }
+        if (PacketLog.showsExtendedClient(packet.getClass().getSimpleName())) {
+            log.info("[C EX] {}", packet.getClass().getSimpleName());
         }
         return packet;
     }
