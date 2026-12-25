@@ -35,6 +35,7 @@ import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -321,7 +322,7 @@ public class Castle extends AbstractResidence {
             return;
         }
 
-        final long taken = Math.min(amount, PlayerConfig.MAX_ADENA - treasury);
+        final long taken = Math.min(amount, GameSettings.ITEM.get().maxAdena() - treasury);
         if (taken < amount) {
             log.info("The treasury of {} is full: {} adena of its income are lost", getName(), amount - taken);
         }

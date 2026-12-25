@@ -9,16 +9,19 @@ import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.boot.settings.Setting;
 import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.character.CharacterCreationSettings;
+import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
+import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
@@ -111,6 +114,13 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<LootSettings> LOOT = Setting.of(LootSettings.class);
 
+    public static final Setting<ItemSettings> ITEM = Setting.of(ItemSettings.class);
+
+    public static final Setting<CharacterDeletionSettings> CHARACTER_DELETION =
+            Setting.of(CharacterDeletionSettings.class);
+
+    public static final Setting<PartyXpSettings> PARTY_XP = Setting.of(PartyXpSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -151,7 +161,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             SILENCE,
             TRIGGER_SKILL,
             TELEPORT,
-            LOOT);
+            LOOT,
+            ITEM,
+            CHARACTER_DELETION,
+            PARTY_XP);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

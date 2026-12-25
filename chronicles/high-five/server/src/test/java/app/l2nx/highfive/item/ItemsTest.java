@@ -25,7 +25,6 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -80,9 +79,9 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("ChampionMonstersConfig")
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class ItemsTest {
     private static final int RING_ID = 20_000_055;
     private static final int HERB_ID = 20_000_056;
@@ -198,11 +197,10 @@ class ItemsTest {
     @Nested
     class RewardByKind {
         private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
-        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000");
 
         @BeforeEach
         void setRates() {
-            PlayerConfig.MAX_ADENA = 1_000;
             rateSettings.to(
                     "quest.by-kind=true",
                     "quest.adena=2",
@@ -215,7 +213,7 @@ class ItemsTest {
 
         @AfterEach
         void restoreRates() {
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
             rateSettings.close();
         }
 
@@ -269,7 +267,7 @@ class ItemsTest {
         private final float adenaAmount = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
         private final float adenaChance = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
         private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
-        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000");
         private final Npc monster = mock(Npc.class);
 
         @BeforeEach
@@ -279,7 +277,6 @@ class ItemsTest {
             ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = 1;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = 5;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = 1;
-            PlayerConfig.MAX_ADENA = 1_000;
             when(player.getInventoryLimit()).thenReturn(80);
             when(monster.isChampion()).thenReturn(true);
             knows(ADENA);
@@ -293,7 +290,7 @@ class ItemsTest {
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = adenaAmount;
             ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = adenaChance;
             rateSettings.close();
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
         }
 
         @Test

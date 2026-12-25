@@ -14,14 +14,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.ITEM")
 class LotoTest {
     private static final int TICKET = 4_442;
     private static final int RUNNING = 7;
@@ -53,12 +55,11 @@ class LotoTest {
     private final LotteryManager lottery = mock(LotteryManager.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final long price = GeneralConfig.ALT_LOTTERY_TICKET_PRICE;
-    private final long mostAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> mostAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void comeToTheSeller() {
         GeneralConfig.ALT_LOTTERY_TICKET_PRICE = PRICE;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         final MockedStatic<LotteryManager> managers = mockStatic(LotteryManager.class);
         statics.add(managers);
         managers.when(LotteryManager::getInstance).thenReturn(lottery);
@@ -77,7 +78,7 @@ class LotoTest {
         statics.forEach(MockedStatic::close);
         items.close();
         GeneralConfig.ALT_LOTTERY_TICKET_PRICE = price;
-        PlayerConfig.MAX_ADENA = mostAdena;
+        mostAdena.close();
     }
 
     private void press(int... values) {

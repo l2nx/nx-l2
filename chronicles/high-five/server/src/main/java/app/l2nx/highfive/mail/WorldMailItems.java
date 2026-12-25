@@ -16,7 +16,7 @@ import app.l2nx.engine.mail.MailRefusal;
 import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -202,7 +202,7 @@ class WorldMailItems implements MailItems {
 
     @Override
     public long adenaLimit() {
-        return PlayerConfig.MAX_ADENA;
+        return GameSettings.ITEM.get().maxAdena();
     }
 
     private static ReserveResult<IncomingTargets> reserved(IncomingTargets targets) {

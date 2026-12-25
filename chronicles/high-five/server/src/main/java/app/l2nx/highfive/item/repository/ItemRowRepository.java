@@ -14,7 +14,7 @@ import app.l2nx.engine.core.persistence.value.item.ItemMovement;
 import app.l2nx.engine.core.persistence.value.item.ItemRowState;
 import app.l2nx.engine.core.persistence.value.item.ItemTransfer;
 import app.l2nx.engine.core.persistence.value.item.ReservedItem;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -315,7 +315,7 @@ public class ItemRowRepository implements ItemRows {
                 .param("delta", delta)
                 .param("id", itemId)
                 .param("adena", Inventory.ADENA_ID)
-                .param("maxAdena", PlayerConfig.MAX_ADENA)
+                .param("maxAdena", GameSettings.ITEM.get().maxAdena())
                 .query(Long.class)
                 .optional()
                 .map(OptionalLong::of)
@@ -481,7 +481,8 @@ public class ItemRowRepository implements ItemRows {
     }
 
     private static long checkAdenaLimit(int itemTemplateId, long count, Enum<?> adenaLimit) throws ValueRefusal {
-        if ((itemTemplateId == Inventory.ADENA_ID) && (count > PlayerConfig.MAX_ADENA)) {
+        if ((itemTemplateId == Inventory.ADENA_ID)
+                && (count > GameSettings.ITEM.get().maxAdena())) {
             throw new ValueRefusal(adenaLimit);
         }
         return count;

@@ -25,8 +25,8 @@ package app.l2nx.highfive.item;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.value.PendingItems;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -491,7 +491,7 @@ public abstract class ItemContainer {
     public long adenaRoom() {
         WorldPartition.assertOwner();
         final Item held = findByItemId(Inventory.ADENA_ID, null, true);
-        return Math.max(0, PlayerConfig.MAX_ADENA - (held == null ? 0 : held.getCount()));
+        return Math.max(0, GameSettings.ITEM.get().maxAdena() - (held == null ? 0 : held.getCount()));
     }
 
     /** Adds an item built from a row a committed value transaction stored; nothing is written. */

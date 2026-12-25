@@ -21,7 +21,7 @@
 package app.l2nx.highfive.trade;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -90,7 +90,7 @@ public final class StoreDeals {
             deal.add(Transfer.of(line.item(), line.count(), seller.getInventory(), buyer.getInventory()));
             price += line.sum();
             // Nobody holds so much. Asked at every line, so that the sum cannot overflow.
-            if (price > PlayerConfig.MAX_ADENA) {
+            if (price > GameSettings.ITEM.get().maxAdena()) {
                 return Refusal.NOT_HELD;
             }
         }

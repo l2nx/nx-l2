@@ -25,8 +25,8 @@ package app.l2nx.highfive.shop.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -111,7 +111,7 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
 
             // Nobody holds more than the limit. Asked before each line is added, so that the total cannot overflow.
             final long price = ShopPrices.offer(product, window.taxPercent());
-            if (line.count() > ((PlayerConfig.MAX_ADENA - total) / Math.max(price, 1))) {
+            if (line.count() > ((GameSettings.ITEM.get().maxAdena() - total) / Math.max(price, 1))) {
                 Shops.refuseDeal(player, MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA);
                 return;
             }

@@ -22,7 +22,7 @@ package app.l2nx.highfive.itemauction.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.itemauction.ItemAuctionInstance;
 import app.l2nx.highfive.itemauction.ItemAuctionManager;
@@ -49,7 +49,7 @@ class BidInItemAuctionHandler implements ContextCommandHandler<Player, BidInItem
         final int auctioneerId = command.auctioneerId();
         if (!NpcServices.admits(player, NpcService.ITEM_AUCTION, auctioneer -> auctioneer.getId() == auctioneerId)
                 || (command.bid() < 0)
-                || (command.bid() > PlayerConfig.MAX_ADENA)) {
+                || (command.bid() > GameSettings.ITEM.get().maxAdena())) {
             return;
         }
         final ItemAuctionInstance auctions = ItemAuctionManager.getInstance().getManagerInstance(auctioneerId);

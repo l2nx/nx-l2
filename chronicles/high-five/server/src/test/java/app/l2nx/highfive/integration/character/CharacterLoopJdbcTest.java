@@ -74,12 +74,14 @@ import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 /** A character played from login to logout: no path runs a statement on the world loop. */
 @ExtendWith(PlayerInventoryHooksExtension.class)
+@ResourceLock("GameSettings.ITEM")
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";
     private static final Instant WAR = WorldLoopExtension.WALL_START.minusSeconds(3_600);

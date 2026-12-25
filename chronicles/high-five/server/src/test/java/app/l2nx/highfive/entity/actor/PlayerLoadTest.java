@@ -23,6 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
@@ -84,6 +86,7 @@ import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.item.PremiumItems;
@@ -211,6 +214,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class PlayerLoadTest {
     private static final int SWORD_ID = 20_000_070;
     private static final int COLLAR_ID = 20_000_071;
@@ -694,7 +698,7 @@ class PlayerLoadTest {
         private static final long HELD_ADENA = 500;
 
         private final UUID petAdenaId = EntityIds.next();
-        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM);
         private final StoredCharacter stored = stored(null).toBuilder()
                 .petItems(List.of(petItem(EntityIds.next(), SWORD_ID, 1), petItem(petAdenaId, Inventory.ADENA_ID, 20)))
                 .build();
@@ -711,7 +715,7 @@ class PlayerLoadTest {
 
         @AfterEach
         void restoreConfig() {
-            PlayerConfig.MAX_ADENA = maxAdena;
+            maxAdena.close();
         }
 
         private static List<Integer> waiting(Player player) {
@@ -720,7 +724,7 @@ class PlayerLoadTest {
 
         @Test
         void load_shouldGiveThePetItemsToTheMaster_whenNoControlItemIsLeft() {
-            PlayerConfig.MAX_ADENA = 1_000;
+            maxAdena.to("max-adena=1000");
 
             inWorld(() -> {
                 knowPetTemplates();
@@ -741,7 +745,7 @@ class PlayerLoadTest {
 
         @Test
         void load_shouldKeepThePetItemsForTheNextPet_whenAnotherControlItemIsLeft() {
-            PlayerConfig.MAX_ADENA = 1_000;
+            maxAdena.to("max-adena=1000");
 
             inWorld(() -> {
                 knowPetTemplates();
@@ -779,7 +783,7 @@ class PlayerLoadTest {
 
         @Test
         void load_shouldGiveThePetItemsToTheMaster_whenTheOnlyControlItemCallsNoPet() {
-            PlayerConfig.MAX_ADENA = 1_000;
+            maxAdena.to("max-adena=1000");
 
             inWorld(() -> {
                 knowPetTemplates();
@@ -795,7 +799,7 @@ class PlayerLoadTest {
 
         @Test
         void load_shouldKeepTheAdenaThatDoesNotFit() {
-            PlayerConfig.MAX_ADENA = HELD_ADENA + 19;
+            maxAdena.to("max-adena=" + (HELD_ADENA + 19));
 
             inWorld(() -> {
                 knowPetTemplates();

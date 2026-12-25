@@ -27,7 +27,6 @@ import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.entity.PlayerLifecycle;
@@ -78,11 +77,9 @@ class CreateCharacterHandlerTest {
     private final PlayerLifecycle slice = mock(PlayerLifecycle.class);
     private final Player created = mock(Player.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
-    private final String[] forbiddenNames = PlayerConfig.FORBIDDEN_NAMES;
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.FORBIDDEN_NAMES = new String[0];
         when(client.port()).thenReturn(port);
         when(client.session()).thenReturn(mock(Session.class));
         when(created.getObjectId()).thenReturn(OBJECT_ID);
@@ -117,7 +114,6 @@ class CreateCharacterHandlerTest {
     @AfterEach
     void tearDown() {
         statics.forEach(MockedStatic::close);
-        PlayerConfig.FORBIDDEN_NAMES = forbiddenNames;
     }
 
     private void create() {

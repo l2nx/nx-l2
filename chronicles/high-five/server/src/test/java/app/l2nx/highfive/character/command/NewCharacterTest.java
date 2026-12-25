@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
@@ -32,7 +33,6 @@ import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
@@ -52,6 +52,7 @@ import app.l2nx.highfive.entity.item.holders.InitialEquipment;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.Disconnection;
@@ -82,8 +83,8 @@ import org.mockito.MockedStatic;
 /** What a character has when it is played for the first time. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class NewCharacterTest {
     private static final int DAGGER = 20_000_241;
     private static final int GUIDE = 20_000_242;
@@ -92,12 +93,15 @@ class NewCharacterTest {
     private final CharacterService characters = mock(CharacterService.class);
     private final CharacterLoader loader = mock(CharacterLoader.class);
     private Set<Race> races = EnumSet.allOf(Race.class);
+    private long firstAdena = 500;
+    private int firstLevel = 1;
+    private int firstSp;
     private final CreateCharacterHandler handler = new CreateCharacterHandler(
             characters,
             loader,
             new LobbyQueries(EntryQueries.on(Runnable::run), mock(AggregateWriter.class)),
             GameSettings.ACCOUNTS,
-            () -> new CharacterCreationSettings(races));
+            () -> new CharacterCreationSettings(races, firstAdena, firstLevel, firstSp));
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final Session session = mock(Session.class);
@@ -110,19 +114,10 @@ class NewCharacterTest {
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final MockedStatic<Health> health = open(Health.class);
 
-    private final String[] forbiddenNames = PlayerConfig.FORBIDDEN_NAMES;
-    private final long startingAdena = PlayerConfig.STARTING_ADENA;
-    private final byte startingLevel = PlayerConfig.STARTING_LEVEL;
-    private final int startingSp = PlayerConfig.STARTING_SP;
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.FORBIDDEN_NAMES = new String[0];
-        PlayerConfig.MAX_ADENA = 1_000_000;
-        PlayerConfig.STARTING_ADENA = 500;
-        PlayerConfig.STARTING_LEVEL = 1;
-        PlayerConfig.STARTING_SP = 0;
         items.adena();
         items.weapon(DAGGER, "bodypart", "rhand");
         items.template(GUIDE, "is_stackable", true);
@@ -164,11 +159,7 @@ class NewCharacterTest {
         WorldLoopExtension.runInPass(() -> World.removeObject(created));
         statics.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.FORBIDDEN_NAMES = forbiddenNames;
-        PlayerConfig.STARTING_ADENA = startingAdena;
-        PlayerConfig.STARTING_LEVEL = startingLevel;
-        PlayerConfig.STARTING_SP = startingSp;
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         StartingLocationConfig.CUSTOM_STARTING_LOC = false;
         StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = false;
     }
@@ -222,9 +213,9 @@ class NewCharacterTest {
             StartingLocationConfig.CUSTOM_STARTING_LOC_Z = 3;
             StartingTitleConfig.ENABLE_CUSTOM_STARTING_TITLE = true;
             StartingTitleConfig.CUSTOM_STARTING_TITLE = "Recruit";
-            PlayerConfig.STARTING_LEVEL = 20;
-            PlayerConfig.STARTING_SP = 7;
-            PlayerConfig.STARTING_ADENA = 0;
+            firstAdena = 0;
+            firstLevel = 20;
+            firstSp = 7;
 
             create();
 

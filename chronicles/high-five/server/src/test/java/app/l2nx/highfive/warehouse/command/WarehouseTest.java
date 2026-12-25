@@ -33,12 +33,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
@@ -59,6 +61,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.ClanWarehouse;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
@@ -105,6 +108,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.ITEM")
 class WarehouseTest {
     private static final int PLAYER = 268_435_501;
     private static final int ARROW_ID = 20_000_051;
@@ -127,7 +131,7 @@ class WarehouseTest {
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private int slotsOfClan;
     private int slotsOfFreight;
-    private long maxAdena;
+    private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private boolean membersWithdraw;
     private boolean karma;
 
@@ -140,12 +144,10 @@ class WarehouseTest {
     void aLeaderAtTheKeeper() throws ReflectiveOperationException {
         slotsOfClan = PlayerConfig.WAREHOUSE_SLOTS_CLAN;
         slotsOfFreight = PlayerConfig.ALT_FREIGHT_SLOTS;
-        maxAdena = PlayerConfig.MAX_ADENA;
         membersWithdraw = PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH;
         karma = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE;
         PlayerConfig.WAREHOUSE_SLOTS_CLAN = 100;
         PlayerConfig.ALT_FREIGHT_SLOTS = 100;
-        PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = false;
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = true;
         new IdManager(registry);
@@ -204,7 +206,7 @@ class WarehouseTest {
         statics.forEach(MockedStatic::close);
         PlayerConfig.WAREHOUSE_SLOTS_CLAN = slotsOfClan;
         PlayerConfig.ALT_FREIGHT_SLOTS = slotsOfFreight;
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH = membersWithdraw;
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = karma;
     }
@@ -472,7 +474,7 @@ class WarehouseTest {
         @Test
         void deposit_shouldMoveNothing_whenTheWarehouseWouldHoldTooMuchAdena() {
             inPass(() -> {
-                held(own, adena, PlayerConfig.MAX_ADENA - 10);
+                held(own, adena, GameSettings.ITEM.get().maxAdena() - 10);
                 final Item coins = held(inventory, adena, 100);
                 Warehouses.showDeposit(player, WarehouseKind.OWN);
                 deposit(11, coins);
@@ -571,7 +573,7 @@ class WarehouseTest {
         @Test
         void withdraw_shouldMoveNothing_whenThePlayerWouldHoldTooMuchAdena() {
             inPass(() -> {
-                held(inventory, adena, PlayerConfig.MAX_ADENA - 10);
+                held(inventory, adena, GameSettings.ITEM.get().maxAdena() - 10);
                 final Item coins = held(own, adena, 11);
                 Warehouses.showWithdrawal(player, WarehouseKind.OWN);
                 withdraw(11, coins);

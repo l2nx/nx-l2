@@ -19,7 +19,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -32,6 +31,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -63,14 +63,14 @@ final class LootScene implements AutoCloseable {
     final Player member = held.player(SLOTS, SLOTS, 1000);
     final List<String> told = new ArrayList<>();
 
-    private final long maxAdena = PlayerConfig.MAX_ADENA;
+    private final ChangedSetting<ItemSettings> maxAdena =
+            ChangedSetting.of(GameSettings.ITEM, "max-adena=" + MAX_ADENA);
     final ChangedSetting<LootSettings> loot = ChangedSetting.of(GameSettings.LOOT);
     private final boolean multipleItemDrop = GeneralConfig.MULTIPLE_ITEM_DROP;
     private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     LootScene() {
-        PlayerConfig.MAX_ADENA = MAX_ADENA;
         GeneralConfig.MULTIPLE_ITEM_DROP = true;
         GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
 
@@ -108,7 +108,7 @@ final class LootScene implements AutoCloseable {
         usePickUpRules();
         bridges.forEach(MockedStatic::close);
         held.close();
-        PlayerConfig.MAX_ADENA = maxAdena;
+        maxAdena.close();
         loot.close();
         GeneralConfig.MULTIPLE_ITEM_DROP = multipleItemDrop;
         GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;

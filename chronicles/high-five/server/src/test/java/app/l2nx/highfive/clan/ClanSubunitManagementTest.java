@@ -49,7 +49,6 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,9 +74,7 @@ class ClanSubunitManagementTest {
     private final ClanMember bobsMembership = member(BOB);
     private final ClanMember leadersMembership = member(LEADER);
     private final ClanSubunits subunits = new ClanSubunits();
-    private final ChangedSetting<NameSettings> names = ChangedSetting.of(
-            GameSettings.NAMES,
-            new NameSettings(Pattern.compile(".*"), Pattern.compile(".*"), Pattern.compile("[A-Za-z]+")));
+    private final ChangedSetting<NameSettings> names = ChangedSetting.of(GameSettings.NAMES, "clan=[A-Za-z]+");
     private final int guardCostBefore = FeatureConfig.ROYAL_GUARD_COST;
     private final int knightCostBefore = FeatureConfig.KNIGHT_UNIT_COST;
     private final int reinforcementCostBefore = FeatureConfig.KNIGHT_REINFORCE_COST;

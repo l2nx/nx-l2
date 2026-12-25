@@ -9,8 +9,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.exchange.command.OfferItem;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** A whole exchange as two High Five clients see it: the bytes they send and every byte they get, in order. */
+@ResourceLock("GameSettings.ITEM")
 class ExchangeTranscriptTest extends TranscriptOfTwoClients {
     private static final String ACCEPT = "55" + "01000000";
     private static final String DENY = "55" + "00000000";

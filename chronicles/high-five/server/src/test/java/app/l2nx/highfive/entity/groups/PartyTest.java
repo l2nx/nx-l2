@@ -28,6 +28,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyTestObjects;
+import app.l2nx.highfive.party.PartyXpSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -48,6 +49,7 @@ import org.mockito.ArgumentCaptor;
 @ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PARTY_XP")
 class PartyTest {
     private final Player leader = player(268_200_001, "Leader");
     private final Player second = player(268_200_002, "Second");
@@ -115,18 +117,14 @@ class PartyTest {
 
     @Nested
     class DistributeXpAndSp {
-        private final PartyExpType method = PlayerConfig.PARTY_XP_CUTOFF_METHOD;
-        private final int[][] gaps = PlayerConfig.PARTY_XP_CUTOFF_GAPS;
-        private final int[] percents = PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS;
+        private final ChangedSetting<PartyXpSettings> shares =
+                ChangedSetting.of(GameSettings.PARTY_XP, "gaps=0-9 100%, 10-99 0%");
         private final float[] expOfClass = ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS;
         private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private BusyMassWork crowd;
 
         @BeforeEach
         void letACrowdTakeTheTime() {
-            PlayerConfig.PARTY_XP_CUTOFF_METHOD = PartyExpType.HIGHFIVE;
-            PlayerConfig.PARTY_XP_CUTOFF_GAPS = new int[][] {{0, 9}, {10, 99}};
-            PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = new int[] {100, 0};
             ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = new float[expOfClass.length];
             Arrays.fill(ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS, 1);
             crowd = new BusyMassWork();
@@ -134,9 +132,7 @@ class PartyTest {
 
         @AfterEach
         void restore() {
-            PlayerConfig.PARTY_XP_CUTOFF_METHOD = method;
-            PlayerConfig.PARTY_XP_CUTOFF_GAPS = gaps;
-            PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = percents;
+            shares.close();
             ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = expOfClass;
             rateSettings.close();
             crowd.close();
