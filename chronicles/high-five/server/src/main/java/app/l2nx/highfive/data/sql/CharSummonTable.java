@@ -33,6 +33,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -145,7 +146,7 @@ public class CharSummonTable {
             return;
         }
 
-        pet.setShowSummonAnimation(true);
+        SummonAnimation.show(pet);
         pet.setTitle(player.getName());
 
         if (!pet.isRespawned()) {

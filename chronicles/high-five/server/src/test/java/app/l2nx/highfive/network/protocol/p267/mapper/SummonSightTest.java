@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
@@ -156,7 +157,7 @@ class SummonSightTest {
         when(servitor.asServitor()).thenReturn(servitor);
         when(servitor.getName()).thenReturn("Golem");
         when(servitor.getTemplate().isUsingServerSideName()).thenReturn(true);
-        when(servitor.isShowSummonAnimation()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> SummonAnimation.show(servitor));
         when(servitor.isFlying()).thenReturn(true);
         when(servitor.getLifeTimeRemaining()).thenReturn(303);
         when(servitor.getLifeTime()).thenReturn(304);

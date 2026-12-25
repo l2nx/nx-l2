@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -252,7 +253,7 @@ public class Beleth extends Script {
                     final int x = (int) ((150 * Math.cos(i * 1.046666667)) + 16323);
                     final int y = (int) ((150 * Math.sin(i * 1.046666667)) + 213059);
                     final Npc minion = addSpawn(FAKE_BELETH, new Location(x, y, -9357, 49152));
-                    minion.setShowSummonAnimation(true);
+                    SummonAnimation.show(minion);
                     minion.decayMe();
 
                     minions.add(minion);
@@ -719,7 +720,7 @@ public class Beleth extends Script {
             beleth.setImmobilized(true);
 
             priest = addSpawn(ELF, new Location(beleth));
-            priest.setShowSummonAnimation(true);
+            SummonAnimation.show(priest);
             priest.decayMe();
 
             stone = addSpawn(STONE_COFFIN, new Location(12470, 215607, -9381, 49152));

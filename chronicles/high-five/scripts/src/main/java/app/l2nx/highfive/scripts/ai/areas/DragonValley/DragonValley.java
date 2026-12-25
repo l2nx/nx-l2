@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.SummonAnimation;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -193,7 +194,7 @@ public class DragonValley extends Script {
         if (npc.getId() == EXPLODING_ORC_GHOST) {
             startQuestTimer("SELF_DESTRUCTION", 3000, npc, null);
         } else if (ArrayUtils.contains(SPAWN_ANIMATION, npc.getId())) {
-            npc.setShowSummonAnimation(true);
+            SummonAnimation.show(npc);
         }
     }
 

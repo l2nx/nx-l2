@@ -180,8 +180,6 @@ public abstract non-sealed class Creature extends Damageable {
 
     private boolean running = false;
 
-    protected boolean showSummonAnimation = false;
-
     protected boolean teleporting = false;
 
     private boolean invul = false;
@@ -314,16 +312,6 @@ public abstract non-sealed class Creature extends Damageable {
     public boolean isRunning() {
         WorldPartition.assertOwner();
         return running;
-    }
-
-    public boolean isShowSummonAnimation() {
-        WorldPartition.assertOwner();
-        return showSummonAnimation;
-    }
-
-    public void setShowSummonAnimation(boolean showSummonAnimation) {
-        WorldPartition.assertOwner();
-        this.showSummonAnimation = showSummonAnimation;
     }
 
     public boolean isTeleporting() {
