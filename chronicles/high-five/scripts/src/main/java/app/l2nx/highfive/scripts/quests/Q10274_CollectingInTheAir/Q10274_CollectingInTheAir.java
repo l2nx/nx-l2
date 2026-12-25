@@ -95,7 +95,7 @@ public class Q10274_CollectingInTheAir extends Quest {
             return;
         }
 
-        if (qs.isCond(1) && (skill.getId() == 2630)) {
+        if (qs.isCond(1) && (skill.getId() == 2630) && targets.contains(npc)) {
             switch (npc.getId()) {
                 case 18684:
                 case 18685:
