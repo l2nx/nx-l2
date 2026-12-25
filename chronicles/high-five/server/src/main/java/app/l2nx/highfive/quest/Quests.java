@@ -37,8 +37,12 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import lombok.Builder;
 import org.springframework.stereotype.Component;
 
 /** Where a script defines its quest and asks how far a player is in another; and what a quest gives that is no item. */
@@ -49,6 +53,11 @@ public class Quests {
     private static final String MILESTONE = "ItemSound.quest_middle";
 
     private final Set<String> daily = new HashSet<>();
+    private final List<HelpWanted> helpWanted = new ArrayList<>();
+
+    /** @param who may help somebody with the quest at this NPC now */
+    @Builder(toBuilder = true)
+    private record HelpWanted(Quest quest, int npcId, Predicate<Player> who) {}
 
     /** @param questId the number the client knows the quest by */
     public QuestRegistration define(ScriptRegistration on, int questId) {
@@ -105,6 +114,18 @@ public class Quests {
 
     QuestProgress progressOf(Player player, Quest quest) {
         return new QuestProgress(quest, player, daily.contains(quest.getName()));
+    }
+
+    void askForHelp(Quest quest, int npcId, Predicate<Player> who) {
+        helpWanted.add(HelpWanted.builder().quest(quest).npcId(npcId).who(who).build());
+    }
+
+    /** The quests of others this player can help with at the NPC, though they have none of them themselves. */
+    List<Quest> helpWantedOf(Player player, Npc npc) {
+        return helpWanted.stream()
+                .filter(help -> (help.npcId() == npc.getId()) && help.who().test(player))
+                .map(HelpWanted::quest)
+                .toList();
     }
 
     void repeatDaily(Quest quest) {

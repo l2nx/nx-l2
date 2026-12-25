@@ -59,31 +59,33 @@ class QuestWindow {
             Comparator.comparingInt(Quest::getId).thenComparing(Quest::getName);
 
     private final Scripts scripts;
+    private final Quests quests;
 
-    /** Quests that start at the NPC or that the player has and may talk about here; a single one opens at once. */
+    /** Quests that start at the NPC, that the player has and may talk about here, or can help with; a single one opens at once. */
     void list(Player player, Npc npc) {
-        final SortedSet<Quest> quests = new TreeSet<>(BY_NUMBER);
+        final SortedSet<Quest> listed = new TreeSet<>(BY_NUMBER);
+        listed.addAll(quests.helpWantedOf(player, npc));
         for (AbstractEventListener listener : npc.getTemplate().getListeners(EventType.ON_NPC_TALK)) {
             if ((listener.getOwner() instanceof Quest quest)
                     && QuestLog.isQuest(quest)
                     && QuestLog.has(player, quest.getName())) {
-                quests.add(quest);
+                listed.add(quest);
             }
         }
         for (AbstractEventListener listener : npc.getListeners(EventType.ON_NPC_QUEST_START)) {
             if ((listener.getOwner() instanceof Quest quest) && QuestLog.isQuest(quest)) {
-                quests.add(quest);
+                listed.add(quest);
             }
         }
 
-        if (quests.isEmpty()) {
+        if (listed.isEmpty()) {
             showNoQuest(player, npc);
-        } else if ((quests.size() > 1)
+        } else if ((listed.size() > 1)
                 || (hasApprenticeOnline(player)
-                        && quests.stream().anyMatch(quest -> quest.getId() == TO_LEAD_AND_BE_LED))) {
-            showChoice(player, npc, quests);
+                        && listed.stream().anyMatch(quest -> quest.getId() == TO_LEAD_AND_BE_LED))) {
+            showChoice(player, npc, listed);
         } else {
-            talk(player, npc, quests.getFirst().getName());
+            talk(player, npc, listed.getFirst().getName());
         }
     }
 
