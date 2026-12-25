@@ -19,11 +19,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
@@ -86,8 +89,11 @@ class NewCharacterTest {
 
     private final CharacterService characters = mock(CharacterService.class);
     private final CharacterLoader loader = mock(CharacterLoader.class);
-    private final CreateCharacterHandler handler =
-            new CreateCharacterHandler(characters, loader, GameSettings.ACCOUNTS);
+    private final CreateCharacterHandler handler = new CreateCharacterHandler(
+            characters,
+            loader,
+            new LobbyQueries(EntryQueries.on(Runnable::run), mock(AggregateWriter.class)),
+            GameSettings.ACCOUNTS);
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final Session session = mock(Session.class);
@@ -275,11 +281,11 @@ class NewCharacterTest {
 
     private void answerTheInsert(Optional<CreateFailure> refusal) {
         doAnswer(call -> {
-                    call.<Consumer<Optional<CreateFailure>>>getArgument(2).accept(refusal);
+                    call.<Consumer<Optional<CreateFailure>>>getArgument(4).accept(refusal);
                     return null;
                 })
                 .when(rows)
-                .insertCharacter(any(), anyInt(), any());
+                .insertCharacter(any(), any(), any(), anyInt(), any());
     }
 
     private void create() {

@@ -12,10 +12,12 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.character.CreateFailure;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
@@ -98,11 +100,15 @@ public class PlayerPersistenceManager {
      * @param inserted on the world loop: empty when inserted, else why not
      */
     public void insertCharacter(
-            CharacterEntity character, int maxPerAccount, Consumer<Optional<CreateFailure>> inserted) {
+            GameClient client,
+            LobbyQueries lobby,
+            CharacterEntity character,
+            int maxPerAccount,
+            Consumer<Optional<CreateFailure>> inserted) {
         WorldPartition.assertOwner();
-        queries.run(
+        lobby.run(
+                client,
                 () -> insertWithinLimit(character, maxPerAccount),
-                WorldPartition::offer,
                 refusal -> {
                     if (refusal.isEmpty()) {
                         characterInfo.add(CharacterAccess.builder()
