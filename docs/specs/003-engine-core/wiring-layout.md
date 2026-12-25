@@ -165,7 +165,7 @@ its dependencies.
 | `playerclass` | which classes a character has and which is in play | - |
 | `subclass` | adding, changing and replacing a class, certificates | `playerclass` |
 | `karma`, `fame`, `punishment` | the same; they exist apart so that a setting closes no circle | - |
-| `exchange` | exchange (hand to hand) | - |
+| `exchange` | exchange (hand to hand); asks whether a store is open, never the other way round | `trade` |
 | `warehouse` | the window of own warehouse, clan warehouse and freight | `exchange`, `clan` |
 | `inventory` | what a player does with its own bag: list, use, take off, drop, destroy, shots in automatic use | - |
 | `premium` | premium, itemmall, game points | - |
