@@ -71,17 +71,17 @@ sold comes as written.
 **What this server adds to the official game is switched off out of the box.** To switch an addition on, set its key to `True` and
 restart:
 
-| Addition                                                              | Where                                                                   |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| A private store or workshop goes on after its player has left         | `l2nx.trade.offline`: `stores`, `workshops`                             |
-| Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
-| `.expoff` and `.expon`: a player gains no experience for a while      | `l2nx.chat.commands`: `experience`                                      |
-| `/time` also shows the time of the server                             | `l2nx.chat.commands`: `server-time`                                     |
-| Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
-| Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
-| The buffs of a clan hall cost no MP                                   | `l2nx.clan-hall`: `magic-costs-no-mp`                                   |
-| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `l2nx.seven-signs`: `mammons-only-for-winners`, here `false` is the addition         |
-| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                    |
+| Addition                                                               | Where                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A private store or workshop goes on after its player has left          | `l2nx.trade.offline`: `stores`, `workshops`                                  |
+| Monsters appear at a random place near their own                       | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                       |
+| `.expoff` and `.expon`: a player gains no experience for a while       | `l2nx.chat.commands`: `experience`                                           |
+| `/time` also shows the time of the server                              | `l2nx.chat.commands`: `server-time`                                          |
+| Nevit's Blessing is not limited by hunting time                        | `l2nx.nevit`: `blessed-any-time`                                             |
+| Songs and dances are kept when a player leaves                         | `l2nx.skill.effects.kept`: `dances`                                          |
+| The buffs of a clan hall cost no MP                                    | `l2nx.clan-hall`: `magic-costs-no-mp`                                        |
+| Everybody may trade with the Merchant and the Blacksmith of Mammon     | `l2nx.seven-signs`: `mammons-only-for-winners`, here `false` is the addition |
+| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                         |
 
 Four additions are on, each for a reason:
 

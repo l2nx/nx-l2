@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.partition;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Bare;
@@ -97,7 +96,6 @@ public class EffectZoneCrowdBenchmark {
     public void setUp() {
         // A real skill reads the skill trees and the table of the basic stats.
         ServerConfig.DATAPACK_ROOT = new File("../datapack");
-        PlayerConfig.load();
         fixture = new CharacterFixture(10, 140, 0);
         fixture.open(players);
         connections = new CrowdConnections(P267Benchmarks.replication(), 267, 4);

@@ -16,13 +16,16 @@ import org.springframework.validation.annotation.Validated;
  * @param mostXpBonus vitality, recommendations and skills together multiply experience at most so many times, 0 for no
  *     limit
  * @param mostSpBonus the same for skill points
+ * @param raidBossesWithBonus whether vitality, recommendations and skills also raise what a raid boss gives; never for the greatest
+ *     ones
  */
 @Validated
 @ConfigurationProperties("l2nx.experience")
 public record ExperienceSettings(
         @DefaultValue("2000000000") @PositiveOrZero long mostSp,
         @DefaultValue("3.5") @PositiveOrZero double mostXpBonus,
-        @DefaultValue("3.5") @PositiveOrZero double mostSpBonus) {
+        @DefaultValue("3.5") @PositiveOrZero double mostSpBonus,
+        @DefaultValue("false") boolean raidBossesWithBonus) {
     public ExperienceSettings {
         if (mostSp == -1) {
             mostSp = Long.MAX_VALUE;

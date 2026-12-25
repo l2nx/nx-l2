@@ -27,7 +27,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -42,6 +42,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.SummonSettings;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
@@ -97,7 +98,8 @@ public class CharSummonTable {
     @StartupPass
     public void init() {
         WorldPartition.assertOwner();
-        if (PlayerConfig.RESTORE_SERVITOR_ON_RECONNECT) {
+        final SummonSettings settings = GameSettings.SUMMON.get();
+        if (settings.servitorReturns()) {
             summonRepository
                     .findAll()
                     .forEach(summon -> servitors.put(
@@ -105,7 +107,7 @@ public class CharSummonTable {
                             summon.id().summonSkillId()));
         }
 
-        if (PlayerConfig.RESTORE_PET_ON_RECONNECT) {
+        if (settings.petReturns()) {
             pets.putAll(petRepository.findRestorable());
         }
     }

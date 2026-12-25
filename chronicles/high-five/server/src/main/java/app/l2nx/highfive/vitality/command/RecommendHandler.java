@@ -25,7 +25,7 @@ package app.l2nx.highfive.vitality.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -86,7 +86,7 @@ class RecommendHandler implements ContextCommandHandler<Player, Recommend> {
                 .player(player.getAppearance().getVisibleName())
                 .build());
         target.broadcastUserInfo();
-        if (PlayerConfig.NEVIT_ENABLED) {
+        if (GameSettings.NEVIT.get().enabled()) {
             Recommendations.show(player);
             Recommendations.show(target);
         }

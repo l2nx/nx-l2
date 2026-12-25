@@ -82,12 +82,12 @@ Sub-features: weapon penalty · armor penalty · expertise level from skill · p
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                          |
 | --------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen | `ExpertisePenalty` config; refresh on equip                                                                         |
-| High Five | yes     | nx-l2, l2j-server, sunrise | `Player.refreshExpertisePenalty()`; `PlayerConfig.EXPERTISE_PENALTY`                                                |
+| High Five | yes     | nx-l2, l2j-server, sunrise | `Player.refreshExpertisePenalty()`; `l2nx.grade-penalty.enabled`                                                     |
 | Essence   | no      | mobius-ess                 | no expertise-penalty code in `Player` / `Inventory`; grade checks only in `CreatureStat` for skill level difference |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java` (`ExpertisePenalty`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/penalty/GradePenaltySettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Player.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/Player.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/status/PlayerStatus.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/model/actor/instance/L2PcInstance.java`
 - grade constants only (`mobius-ess:java/org/l2jmobius/gameserver/entity/item/type/CrystalType.java`)
 

@@ -33,7 +33,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
@@ -570,7 +569,7 @@ public class Pet extends Summon {
             return;
         }
 
-        if (!PlayerConfig.RESTORE_PET_ON_RECONNECT) {
+        if (!GameSettings.SUMMON.get().petReturns()) {
             restoreSummon = false;
         }
 
@@ -603,7 +602,7 @@ public class Pet extends Summon {
         }
 
         final PetEntity row = petRow(control.getPet());
-        control.setPet(PlayerConfig.SUMMON_STORE_SKILL_COOLTIME ? withSkillSaves(row, effectsToStore(now), now) : row);
+        control.setPet(GameSettings.SUMMON.get().effectsKept() ? withSkillSaves(row, effectsToStore(now), now) : row);
     }
 
     private static PetEntity withSkillSaves(PetEntity pet, Map<Skill, StoredEffect> effects, long now) {
@@ -640,7 +639,7 @@ public class Pet extends Summon {
     @Override
     public void storeEffect(boolean storeEffects) {
         WorldPartition.assertOwner();
-        if (!PlayerConfig.SUMMON_STORE_SKILL_COOLTIME) {
+        if (!GameSettings.SUMMON.get().effectsKept()) {
             return;
         }
 

@@ -35,7 +35,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -165,7 +164,7 @@ public abstract class Summon extends Playable {
         WorldPartition.assertOwner();
         super.onSpawn();
 
-        if (PlayerConfig.SUMMON_STORE_SKILL_COOLTIME && !isTeleporting()) {
+        if (GameSettings.SUMMON.get().effectsKept() && !isTeleporting()) {
             restoreEffects();
         }
 

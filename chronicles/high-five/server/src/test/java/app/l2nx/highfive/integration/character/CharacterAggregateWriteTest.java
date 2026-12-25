@@ -1120,7 +1120,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
     /** Adena moved inside the character is not saved yet when a freight pays its fee from the same stack. */
     @Nested
-    @ResourceLock("PlayerConfig")
     class FreightOfUnsavedItems {
         private static final long FEE = 10;
         private static final EtcItem SWORD = new EtcItem(new StatSet(Map.of("item_id", 1060, "name", "Sword")));

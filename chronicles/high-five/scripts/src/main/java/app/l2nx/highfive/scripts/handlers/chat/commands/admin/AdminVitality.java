@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.vitality.Vitality;
@@ -45,7 +45,7 @@ public class AdminVitality implements IAdminCommandHandler {
             return false;
         }
 
-        if (!PlayerConfig.ENABLE_VITALITY) {
+        if (!GameSettings.VITALITY.get().enabled()) {
             activeChar.sendSysMessage("Vitality is not enabled on the server!");
             return false;
         }

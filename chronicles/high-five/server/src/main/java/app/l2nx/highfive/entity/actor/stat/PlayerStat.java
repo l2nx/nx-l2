@@ -27,7 +27,6 @@ import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -108,8 +107,9 @@ public class PlayerStat extends PlayableStat {
         final double baseSp = addToSp;
         double bonusExp = 1;
         double bonusSp = 1;
+        final boolean enabled = GameSettings.NEVIT.get().enabled();
 
-        if (PlayerConfig.NEVIT_ENABLED && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
+        if (enabled && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
             if (player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) == null) {
                 Recommendations.endPause(player);
             }
@@ -122,7 +122,7 @@ public class PlayerStat extends PlayableStat {
             bonusSp = getSpBonusMultiplier();
         }
 
-        if (PlayerConfig.NEVIT_ENABLED && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
+        if (enabled && (addToExp > 0) && !player.isInsideZone(ZoneId.PEACE)) {
             Nevit.hunt(player);
         }
 
@@ -271,7 +271,7 @@ public class PlayerStat extends PlayableStat {
 
         player.updateUserInfo();
 
-        if (PlayerConfig.NEVIT_ENABLED) {
+        if (GameSettings.NEVIT.get().enabled()) {
             Recommendations.show(player);
             Nevit.addPoints(player, 2000);
         }

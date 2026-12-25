@@ -137,7 +137,7 @@ Sub-features: herb drop groups · herb rate · auto-destroy timer · herb auto-l
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`AutoLootHerbs`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/loot/LootSettings.java` (`l2nx.loot.auto.herbs`)
 - `mobius-il:dist/db_installer/sql/game/herb_droplist_groups.sql`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java` (`hasExImmediateEffect`)
 - `acis:aCis_gameserver/java/net/sf/l2j/Config.java` (`RATE_DROP_HERBS`, `AUTO_LOOT_HERBS`, `HERB_AUTO_DESTROY_TIME`)
@@ -205,15 +205,15 @@ ID: `drop.auto-loot` · Shared: **partial**
 Mobius config feature: items dropped by monsters go directly to the killer's inventory; separate switches for raids, herbs, item-id lists and slot limit.
 Sub-features: global switch · raids · herbs · by item id · slot limit · voiced command (L2J).
 
-| Chronicle | Present | Builds (evidence)                                                                                         | Difference                       |
-| --------- | ------- | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Interlude | differs | mobius-il (`PlayerConfig` keys), acis (`AutoLoot`, `AutoLootHerbs` keys), l2jfrozen (`AutoLoot` keys)     | server config option, not retail |
-| High Five | yes     | nx-l2 (`Player.ini` `AutoLoot`, `AutoLootRaids`, `AutoLootHerbs`), l2j-server (`AutoLoot` voiced command) | baseline                         |
-| Essence   | yes     | mobius-ess (`PlayerConfig`)                                                                               | same keys                        |
+| Chronicle | Present | Builds (evidence)                                                                                     | Difference                       |
+| --------- | ------- | ----------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Interlude | differs | mobius-il (`PlayerConfig` keys), acis (`AutoLoot`, `AutoLootHerbs` keys), l2jfrozen (`AutoLoot` keys) | server config option, not retail |
+| High Five | yes     | nx-l2 (`l2nx.loot.auto`), l2j-server (`AutoLoot` voiced command)                                      | baseline                         |
+| Essence   | yes     | mobius-ess (`PlayerConfig`)                                                                           | same keys                        |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java`, `nx-l2:chronicles/high-five/datapack/config/Player.ini` (lines 719-736)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/loot/LootSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/PlayerConfig.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/PlayerConfig.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`
 

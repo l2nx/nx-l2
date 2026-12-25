@@ -11,8 +11,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.vitality.NevitSettings;
 import app.l2nx.highfive.vitality.model.NevitProgress;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import java.util.concurrent.Future;
@@ -35,9 +37,9 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.NEVIT")
 class PlayerStatTest {
-    private final boolean enabled = PlayerConfig.NEVIT_ENABLED;
+    private final ChangedSetting<NevitSettings> nevit = ChangedSetting.of(GameSettings.NEVIT, "enabled=true");
     private final Player player = WorldTestObjects.player(1);
     private final EffectList effects = mock(EffectList.class);
     private final Recommendation recommendation = new Recommendation();
@@ -45,7 +47,6 @@ class PlayerStatTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.NEVIT_ENABLED = true;
         final AccessLevel access = mock(AccessLevel.class);
         when(access.canGainExp()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(access);
@@ -64,7 +65,7 @@ class PlayerStatTest {
 
     @AfterEach
     void restore() {
-        PlayerConfig.NEVIT_ENABLED = enabled;
+        nevit.close();
     }
 
     @Nested
