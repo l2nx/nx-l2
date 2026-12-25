@@ -1431,6 +1431,25 @@ class WriteBehindTest {
         }
 
         @Test
+        void isBehind_shouldCountTheRowsUntilTheirCommit() {
+            final List<UnheldRow> rows = new ArrayList<>();
+            for (int i = 1; i < WriteBehind.MANY_UNHELD_ROWS; i++) {
+                rows.add(keyed("row " + i, "", new ArrayList<>()));
+            }
+            writeBehind.link(List.of(), rows);
+            assertThat(writeBehind.isBehind()).isFalse();
+
+            writeBehind.link(List.of(), List.of(unheld));
+            assertThat(writeBehind.isBehind()).isTrue();
+            runPass();
+            assertThat(executor).as("in the database").isNotEmpty();
+            assertThat(writeBehind.isBehind()).isTrue();
+
+            runWrites();
+            assertThat(writeBehind.isBehind()).isFalse();
+        }
+
+        @Test
         void linkUnheld_shouldLeaveTheWriteToTheCaller_whenNoMoveRunsAndNoGroupHoldsTheRow() {
             registerChanged(FIRST);
 

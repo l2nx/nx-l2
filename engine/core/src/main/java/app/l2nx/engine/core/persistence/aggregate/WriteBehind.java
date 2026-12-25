@@ -50,6 +50,8 @@ public final class WriteBehind implements AggregateHolds {
 
     private static final long BUSY_RETRY_MILLIS = 1_000;
 
+    static final int MANY_UNHELD_ROWS = 1_000;
+
     /** So often on average the members of a group are taken before it stops to wait for the moves among them to end. */
     private static final int MOST_TAKES = 4;
 
@@ -301,6 +303,14 @@ public final class WriteBehind implements AggregateHolds {
     /** Whether a write of the row is linked or running: the row may then exist though its owner does not know yet. */
     public boolean awaitsWrite(UnheldRow row) {
         return linkedRows.containsKey(row) || writingRows.containsKey(row);
+    }
+
+    /**
+     * Whether so many unheld rows wait for a commit that work on thousands of them, which can wait, hands over no more for now. The rows
+     * of the aggregates need no such question: there are never more of those than aggregates.
+     */
+    public boolean isBehind() {
+        return linkedRows.size() + writingRows.size() >= MANY_UNHELD_ROWS;
     }
 
     /** Whether the aggregate waits in a group not yet writing: a value transaction now would commit part of a move. */
