@@ -67,7 +67,6 @@ import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
@@ -655,7 +654,7 @@ public class Player extends Playable {
 
         ZoneManager.getInstance().getRegion(this).revalidateZones(this);
 
-        if (GeneralConfig.ALLOW_WATER) {
+        if (GameSettings.COMBAT.get().drowning()) {
             Breath.follow(this);
         }
 

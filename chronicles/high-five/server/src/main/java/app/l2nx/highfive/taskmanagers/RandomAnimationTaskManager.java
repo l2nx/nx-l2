@@ -24,9 +24,10 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
@@ -78,9 +79,11 @@ public class RandomAnimationTaskManager implements Runnable {
     }
 
     private static long getAnimationDelay(Npc npc) {
-        final int minDelay = npc.isAttackable() ? GeneralConfig.MIN_MONSTER_ANIMATION : GeneralConfig.MIN_NPC_ANIMATION;
-        final int maxDelay = npc.isAttackable() ? GeneralConfig.MAX_MONSTER_ANIMATION : GeneralConfig.MAX_NPC_ANIMATION;
-        return (minDelay < maxDelay ? ClockBridge.random().nextInt(minDelay, maxDelay + 1) : minDelay) * 1000;
+        final NpcSettings settings = GameSettings.NPC.get();
+        final NpcSettings.Idle idle = npc.isAttackable() ? settings.idleMonsters() : settings.idle();
+        final long shortest = idle.shortest().toSeconds();
+        final long longest = idle.longest().toSeconds();
+        return (shortest < longest ? ClockBridge.random().nextLong(shortest, longest + 1) : shortest) * 1000;
     }
 
     public void remove(Npc npc) {

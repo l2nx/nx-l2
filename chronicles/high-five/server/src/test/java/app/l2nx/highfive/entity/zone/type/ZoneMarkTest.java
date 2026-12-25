@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -22,6 +21,7 @@ import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.punishment.JailSettings;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.util.EnumMap;
@@ -41,16 +41,13 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.JAIL")
+@ResourceLock("GameSettings.PVP")
 class ZoneMarkTest {
-    private static final int EVERYWHERE = 0;
-    private static final int NOT_FOR_SIEGE_SIDES = 1;
-
     private final Map<ZoneId, Integer> held = new EnumMap<>(ZoneId.class);
     private final Player player = mock(Player.class);
     private final ChangedSetting<JailSettings> jail = ChangedSetting.of(GameSettings.JAIL);
-    private final int peaceZoneMode = GeneralConfig.PEACE_ZONE_MODE;
+    private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(GameSettings.PVP);
 
     ZoneMarkTest() {
         for (ZoneId id : ZoneId.values()) {
@@ -67,7 +64,7 @@ class ZoneMarkTest {
     @AfterEach
     void restoreTheSettings() {
         jail.close();
-        GeneralConfig.PEACE_ZONE_MODE = peaceZoneMode;
+        pvp.close();
     }
 
     @ParameterizedTest(name = "closed {0} at the entry, {1} at the exit")
@@ -84,18 +81,18 @@ class ZoneMarkTest {
         assertThat(held.values()).containsOnly(1);
     }
 
-    @ParameterizedTest(name = "mode {0} at the entry, {1} at the exit")
-    @CsvSource({"0, 2", "2, 0", "0, 0", "2, 2"})
-    void peaceZones_shouldTakeBackWhatTheyGave_whenTheModeChangesMeanwhile(int before, int after) {
+    @ParameterizedTest(name = "for {0} at the entry, for {1} at the exit")
+    @CsvSource({"everybody, nobody", "nobody, everybody", "everybody, everybody", "nobody, nobody"})
+    void peaceZones_shouldTakeBackWhatTheyGave_whenTheSettingChangesMeanwhile(String before, String after) {
         final ZoneType peace = zone(PeaceZone::new);
         final ZoneType noPvp = zone(NoPvPZone::new);
-        GeneralConfig.PEACE_ZONE_MODE = before;
+        pvp.to("peace-zones=" + before);
 
         enter(peace);
         enter(noPvp);
-        final int given = before == EVERYWHERE ? 2 : 1;
+        final int given = before.equals("everybody") ? 2 : 1;
         assertThat(held).containsEntry(ZoneId.PEACE, given).containsEntry(ZoneId.NO_PVP, given);
-        GeneralConfig.PEACE_ZONE_MODE = after;
+        pvp.to("peace-zones=" + after);
         leave(peace);
         leave(noPvp);
 
@@ -103,10 +100,10 @@ class ZoneMarkTest {
     }
 
     @Test
-    void peaceZones_shouldTakeNothing_fromASiegeSideTheyGaveNothing() {
+    void peaceZones_shouldGiveNothingToASiegeSide_andTakeNothingFromIt() {
         final ZoneType peace = zone(PeaceZone::new);
         final ZoneType noPvp = zone(NoPvPZone::new);
-        GeneralConfig.PEACE_ZONE_MODE = NOT_FOR_SIEGE_SIDES;
+        pvp.to("peace-zones=all-but-siege-sides");
 
         WorldLoopExtension.runInPass(() -> {
             try (MockedStatic<SiegeSides> sides = mockStatic(SiegeSides.class)) {
@@ -117,6 +114,7 @@ class ZoneMarkTest {
             assertThat(peace.isCharacterInZone(player)).isTrue();
             assertThat(noPvp.isCharacterInZone(player)).isTrue();
         });
+        assertThat(held.values()).as("given to a side of a siege").containsOnly(1);
         leave(peace);
         leave(noPvp);
 

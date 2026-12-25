@@ -20,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param drop what a player loses at death
  * @param antiFeed against kills that are arranged
  * @param murdererCounts whether a victory over a player with karma counts as one in PvP
+ * @param peaceZones whom towns and other zones of peace protect; holds for who comes in from now on
  */
 @Validated
 @ConfigurationProperties("l2nx.pvp")
@@ -27,7 +28,15 @@ public record PvpSettings(
         @DefaultValue Flag flag,
         @DefaultValue Drop drop,
         @DefaultValue AntiFeed antiFeed,
-        @DefaultValue("false") boolean murdererCounts) {
+        @DefaultValue("false") boolean murdererCounts,
+        @DefaultValue("everybody") @NotNull PeaceZones peaceZones) {
+    public enum PeaceZones {
+        EVERYBODY,
+        /** Not who takes part in a siege, as long as it lasts. */
+        ALL_BUT_SIEGE_SIDES,
+        NOBODY
+    }
+
     /**
      * The purple name of who attacks a player.
      *

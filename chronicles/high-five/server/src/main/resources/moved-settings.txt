@@ -687,3 +687,11 @@ General.ini | CustomSkillsLoad | l2nx.game.datapack.custom.skills | True
 General.ini | CustomItemsLoad | l2nx.game.datapack.custom.items | True
 General.ini | CustomMultisellLoad | l2nx.game.datapack.custom.exchanges | True
 General.ini | CustomBuyListLoad | l2nx.game.datapack.custom.shops | True
+General.ini | EnableFallingDamage | l2nx.combat.falling-hurts | True
+General.ini | AllowWater | l2nx.combat.drowning | True
+General.ini | DebuffDurationUsesResists | l2nx.combat.debuffs-resisted | True
+General.ini | PeaceZoneMode | l2nx.pvp.peace-zones | 0 | everybody
+General.ini | MinNpcAnimation | l2nx.npc.idle.shortest | 5 | 5s
+General.ini | MaxNpcAnimation | l2nx.npc.idle.longest | 60 | 1m
+General.ini | MinMonsterAnimation | l2nx.npc.idle-monsters.shortest | 5 | 5s
+General.ini | MaxMonsterAnimation | l2nx.npc.idle-monsters.longest | 60 | 1m
