@@ -23,109 +23,100 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ShadowSummoner;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Sight;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Shadow Summoner AI.
+ * A raid of Dragon Valley. At a quarter of its health it calls the demons' banquet for ten minutes: some fight for it, some it eats.
+ *
  * @author Zoey76
- * @since 2.6.0.0
  */
-public class ShadowSummoner extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class ShadowSummoner implements Script {
     private static final int SHADOW_SUMMONER = 25722;
     private static final int DEMONS_BANQUET_1 = 25730;
     private static final int DEMONS_BANQUET_2 = 25731;
-
-    // Skills
     private static final SkillHolder SUMMON_SKELETON = new SkillHolder(6835, 1);
+    private static final int BESIDE = 150;
+    private static final int HATE_OF_THE_BANQUET = 10_000;
+    private static final Duration UNTIL_THE_FIRST_CALL = Duration.ofSeconds(1);
+    private static final Duration BETWEEN_CALLS = Duration.ofSeconds(30);
+    private static final Duration UNTIL_ONE_COMES = Duration.ofSeconds(5);
+    private static final Duration CALLS_FOR = Duration.ofMinutes(10);
+    private static final int LEASH = 2500;
+    private static final int EAGER = 99999;
 
-    // Variables
-    private static final String LOW_HP_FLAG = "LOW_HP_FLAG";
-    private static final String LIMIT_FLAG = "LIMIT_FLAG";
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    // Timers
-    private static final String SUMMON_TIMER = "SUMMON_TIMER";
-    private static final String FEED_TIMER = "FEED_TIMER";
-    private static final String LIMIT_TIMER = "LIMIT_TIMER";
-    private static final String DELAY_TIMER = "DELAY_TIMER";
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    // Misc
-    private static final int MAX_CHASE_DIST = 2500;
-    private static final double MIN_HP_PERCENTAGE = 0.25;
-
-    public ShadowSummoner() {
-        addAttackId(SHADOW_SUMMONER);
-        addCreatureSeeId(SHADOW_SUMMONER);
+    private static final class Fight {
+        private boolean calls;
     }
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    public void register(ScriptRegistration on) {
+        on.npc(SHADOW_SUMMONER).attack(this::struck).sees(this::eat);
+    }
+
+    private void struck(Attack attack) {
+        final Npc summoner = attack.npc();
+        if (summoner.isDead()) {
             return;
         }
-
-        if (LocationUtil.calculateDistance(npc, npc.getSpawn(), false, false) > MAX_CHASE_DIST) {
-            npc.teleToLocation(
-                    npc.getSpawn().getX(), npc.getSpawn().getY(), npc.getSpawn().getZ());
+        movements.fetchHome(summoner, LEASH);
+        final Fight fight = fights.of(summoner);
+        if (fight.calls || (summoner.getCurrentHp() >= (summoner.getMaxHp() * 0.25))) {
+            return;
         }
-
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * MIN_HP_PERCENTAGE))
-                && !npc.getVariables().getBoolean(LOW_HP_FLAG, false)) {
-            npc.getVariables().set(LOW_HP_FLAG, true);
-            startQuestTimer(SUMMON_TIMER, 1000, npc, attacker);
-            startQuestTimer(FEED_TIMER, 30000, npc, attacker);
-            startQuestTimer(LIMIT_TIMER, 600000, npc, attacker);
-        }
-    }
-
-    @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (!creature.isPlayer() && (creature.getId() == DEMONS_BANQUET_2)) {
-            npc.asAttackable().clearAggroList();
-            addAttackDesire(npc, creature, 99999);
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc.isDead()) {
-            return super.onEvent(event, npc, player);
-        }
-
-        if (SUMMON_TIMER.equals(event)) {
-            if (!npc.getVariables().getBoolean(LIMIT_FLAG, false)) {
-                startQuestTimer(DELAY_TIMER, 5000, npc, player);
-                startQuestTimer(SUMMON_TIMER, 30000, npc, player);
+        fight.calls = true;
+        final Player enemy = attack.player();
+        final TimerScope calls = timers.with(summoner, enemy);
+        // First: what would be due at the same moment is not done.
+        calls.after(CALLS_FOR, calls::cancelAll);
+        calls.every(
+                UNTIL_THE_FIRST_CALL, BETWEEN_CALLS, () -> calls.after(UNTIL_ONE_COMES, () -> call(summoner, enemy)));
+        calls.every(BETWEEN_CALLS, () -> {
+            if (!summoner.isDead()) {
+                ai.attack(summoner, enemy, 0);
             }
-        } else if (FEED_TIMER.equals(event)) {
-            if (!npc.getVariables().getBoolean(LIMIT_FLAG, false)) {
-                npc.getAI().setIntentionAttack(player);
-                startQuestTimer(FEED_TIMER, 30000, npc, player);
-            }
-        } else if (LIMIT_TIMER.equals(event)) {
-            npc.getVariables().set(LIMIT_FLAG, true);
-        } else if (DELAY_TIMER.equals(event)) {
-            addSkillCastDesire(npc, npc, SUMMON_SKELETON, 99999);
-            final Npc demonsBanquet = addSpawn(
-                    getRandom(2) < 1 ? DEMONS_BANQUET_1 : DEMONS_BANQUET_2,
-                    npc.getX() + 150,
-                    npc.getY() + 150,
-                    npc.getZ(),
-                    npc.getHeading(),
-                    false,
-                    0);
-            addAttackDesire(demonsBanquet, player, 10000);
-        }
-
-        return super.onEvent(event, npc, player);
+        });
     }
 
-    public static void main(String[] args) {
-        new ShadowSummoner();
+    private void call(Npc summoner, Player enemy) {
+        if (summoner.isDead()) {
+            return;
+        }
+        ai.cast(summoner, summoner, SUMMON_SKELETON, EAGER);
+        final Npc guest = spawns.spawn(
+                ClockBridge.random().nextInt(2) == 0 ? DEMONS_BANQUET_1 : DEMONS_BANQUET_2,
+                new Location(
+                        summoner.getX() + BESIDE, summoner.getY() + BESIDE, summoner.getZ(), summoner.getHeading()));
+        ai.attack(guest, enemy, HATE_OF_THE_BANQUET);
+    }
+
+    private void eat(Sight sight) {
+        if (sight.seen().getId() == DEMONS_BANQUET_2) {
+            ai.forgetHate(sight.npc());
+            ai.attack(sight.npc(), sight.seen(), EAGER);
+        }
     }
 }

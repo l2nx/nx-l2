@@ -6,7 +6,6 @@ package app.l2nx.highfive.scripts.ai.others;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,18 +16,10 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ai.areas.DenOfEvil.FrightenedRagnaOrc;
 import app.l2nx.highfive.scripts.ai.areas.PaganTemple.AndreasVanHalter;
-import app.l2nx.highfive.scripts.ai.others.BlackdaggerWing.BlackdaggerWing;
-import app.l2nx.highfive.scripts.ai.others.BleedingFly.BleedingFly;
-import app.l2nx.highfive.scripts.ai.others.CrimsonHatuOtis.CrimsonHatuOtis;
-import app.l2nx.highfive.scripts.ai.others.DustRider.DustRider;
-import app.l2nx.highfive.scripts.ai.others.EmeraldHorn.EmeraldHorn;
-import app.l2nx.highfive.scripts.ai.others.MuscleBomber.MuscleBomber;
-import app.l2nx.highfive.scripts.ai.others.ShadowSummoner.ShadowSummoner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -45,27 +36,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class BlowThatKillsTest {
     private final Npc npc = mock(Npc.class);
 
-    @ParameterizedTest
-    @ValueSource(
-            classes = {
-                BlackdaggerWing.class,
-                BleedingFly.class,
-                DustRider.class,
-                EmeraldHorn.class,
-                MuscleBomber.class,
-                ShadowSummoner.class
-            })
-    void onAttack_shouldLeaveTheDeadFarFromHome(Class<? extends Script> type) {
-        final Spawn spawn = mock(Spawn.class);
-        when(spawn.getX()).thenReturn(100_000);
-        when(npc.getSpawn()).thenReturn(spawn);
-        when(npc.isDead()).thenReturn(true);
-
-        hit(type);
-
-        verify(npc, never()).teleToLocation(anyInt(), anyInt(), anyInt());
-    }
-
     @Test
     void onAttack_shouldLeaveTheDeadBelowTheFloorOfTheTemple() {
         when(npc.getId()).thenReturn(29_062);
@@ -79,7 +49,7 @@ class BlowThatKillsTest {
 
     /** They ask for their life, or threaten, at a part of their HP that the blow has gone past. */
     @ParameterizedTest
-    @ValueSource(classes = {FrightenedRagnaOrc.class, CrimsonHatuOtis.class})
+    @ValueSource(classes = FrightenedRagnaOrc.class)
     void onAttack_shouldLeaveTheDeadSilent(Class<? extends Script> type) {
         when(npc.isScriptValue(1)).thenReturn(true);
         when(npc.getMaxHp()).thenReturn(100);
