@@ -570,6 +570,23 @@ class SessionTest {
         }
 
         @Test
+        void currentHold_shouldTellOneHoldFromTheNext() {
+            session.setState(SessionState.AUTHED);
+            assertThat(session.currentHold()).isZero();
+
+            session.hold();
+            final int first = session.currentHold();
+            session.hold();
+            assertThat(session.currentHold()).as("held once more meanwhile").isEqualTo(first);
+            assertThat(first).isPositive();
+
+            session.release();
+            assertThat(session.currentHold()).isZero();
+            session.hold();
+            assertThat(session.currentHold()).isPositive().isNotEqualTo(first);
+        }
+
+        @Test
         void hold_shouldKeepArrivalOrder_ofInputQueuedWhileHeld() {
             session.setState(SessionState.AUTHED);
             session.offer(session.input((Runnable) session::hold));

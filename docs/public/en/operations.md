@@ -360,6 +360,17 @@ executor; its result goes back to the world loop. The standard `spring.task.*` k
 Leave `spring.threads.virtual.enabled` unset: with virtual threads Spring Boot builds a scheduler whose periodic runs
 may overlap, and the key switches every other executor of the server too.
 
+### When the database goes away
+
+The game goes on: whoever plays keeps playing, and nothing is saved until the database answers. Whoever enters is refused,
+at once or after about 10 seconds. The log says `The database does not answer` once, and `The database answers again after … s`
+when it is back. The server asks every 5 seconds, and each character is then saved at the end of its own 30 seconds, so
+everything is stored within about 35 seconds.
+
+**There is no limit to this.** A server that crashes meanwhile loses everything since its last save, not only the last 30
+seconds. Watch `l2nx_persistence_unsaved_age_seconds`, the age of the oldest change that is not saved: with a healthy
+database it stays below a minute.
+
 ## Health and metrics
 
 Each server runs a small HTTP server that serves Spring Boot Actuator and nothing else. It listens on `127.0.0.1`:
