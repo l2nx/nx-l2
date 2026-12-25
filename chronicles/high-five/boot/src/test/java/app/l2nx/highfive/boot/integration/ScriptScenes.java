@@ -106,6 +106,30 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** What scripts, their stored values and the files of the server do on a started one. */
 abstract class ScriptScenes extends HighFiveServerTest {
+    @Nested
+    @Order(4)
+    class IslandRecord {
+        @Test
+        void island() throws java.io.IOException {
+            new app.l2nx.highfive.boot.integration.recording.IslandRecorder(
+                            () -> ReflectionTestUtils.invokeMethod(context.getBean(app.l2nx.highfive.hellbound.HellboundIsland.class), "follow", new app.l2nx.highfive.hellbound.Hellbound().level()))
+                    .record()
+                    .forEach(line -> System.out.println("REC|Island|" + line));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class NpcCrawl {
+        @ParameterizedTest
+        @ValueSource(strings = {"SelMahumSquad"})
+        void ninth(String script) {
+            onLoop(() -> app.l2nx.highfive.boot.integration.recording.NpcCrawler.crawl(
+                            context, StatScenario::player, script))
+                    .forEach(line -> System.out.println("REC|" + script + "|" + line));
+        }
+    }
+
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
     @Nested
     @Order(3)

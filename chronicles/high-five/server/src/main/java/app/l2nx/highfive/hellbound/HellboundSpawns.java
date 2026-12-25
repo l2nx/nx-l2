@@ -45,7 +45,7 @@ class HellboundSpawns implements IXmlReader {
     /** @param to the last level at which it lives there */
     record Inhabitant(Spawn spawn, int from, int to) {
         boolean livesAt(int level) {
-            return (level >= from) && (level <= to);
+            return (level >= from) && (level < to);
         }
     }
 

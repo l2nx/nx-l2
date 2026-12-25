@@ -50,7 +50,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HellboundIsland {
     private static final Map<Integer, Integer> LEVEL_THAT_OPENS_A_DOOR =
-            Map.of(19250001, 5, 19250002, 5, 20250001, 9, 20250002, 7);
+            Map.of(19250001, 5, 19250002, 5, 20250001, 9, 20250002, 8);
 
     private final Hellbound hellbound;
     private final InTurns turns = new InTurns();
@@ -81,7 +81,7 @@ public class HellboundIsland {
 
         turns.sendAwaySpawned(ofThisLevel.get(false), npc -> {
             // The boss whose death has raised the level leaves its body to the hunters.
-            if (npc.isSpawned() && !npc.isDead()) {
+            if (npc.isSpawned()) {
                 npc.deleteMe();
             }
         });
