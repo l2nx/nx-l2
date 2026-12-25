@@ -90,7 +90,7 @@ source.
 ## 7. What is standard and what is ours
 
 No Java library covers game attributes. The shape is the industry's: Unreal's Gameplay Ability System folds modifiers
-into `(base + add) * mul`, TrinityCore keeps base and total groups. Ours is the four-step formula of this game.
+into `(base + add) * mul`, other servers keep groups of base and total. Ours is the four-step formula of this game.
 
 Rejected: a cached final value as in both (§3); a general expression engine, since the datapack uses four operations;
 order numbers as data.

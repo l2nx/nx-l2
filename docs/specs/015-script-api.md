@@ -624,16 +624,14 @@ become a table.
 
 - **Spring** creates the scripts (constructor injection). Its `@EventListener` is not used for hooks: it does not choose
   by NPC id, and publishing an object for each hit to every listener is the cost the hooks avoid today.
-- **Timers as code owned by a scope** follow TrinityCore's
-  [`TaskScheduler`](https://github.com/TrinityCore/TrinityCore/blob/master/src/common/Utilities/TaskScheduler.h), which
-  schedules a function and cancels in groups. Here they are entries of the world loop's own timer queue; there is no
-  second scheduler.
+- **Timers as code owned by a scope** are known from other servers: a function is scheduled, and a group is cancelled at
+  once. Here they are entries of the world loop's own timer queue; there is no second scheduler.
 - **Own:** the registration by NPC id, the step of a quest and the receiver of a kill. Nothing but the game defines
   them.
 
 ## 6. Rejected
 
-- **Quests as data.** TrinityCore has about 23 kinds of objectives because its client shows them. Here the text is a
+- **Quests as data.** Where the client shows the objectives, a server has some 23 kinds of them. Here the text is a
   page, the short quests are short already, and the long ones would still be code. The start block of a quest is the one
   part that is the same everywhere, so it has its own form.
 - **A scripting language, or scripts loaded at run time.** The compiler is what makes the conversion possible, and the
