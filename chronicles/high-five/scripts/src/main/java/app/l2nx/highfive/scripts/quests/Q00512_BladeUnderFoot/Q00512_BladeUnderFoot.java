@@ -19,175 +19,109 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot;
 
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.Getter;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.quest.Refusal;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Blade Under Foot (512)
  * @author Adry_85
  * @since 2.6.0.0
  */
-public class Q00512_BladeUnderFoot extends Quest {
-    private static class DropInfo {
-        @Getter
-        public int firstChance;
+@RequiredArgsConstructor
+public final class Q00512_BladeUnderFoot implements Script {
+    /** Of Gludio, Dion, Giran, Oren, Aden, Innadril, Goddard, Rune and Schuttgart. */
+    private static final int[] WARDENS = {36403, 36404, 36405, 36406, 36407, 36408, 36409, 36410, 36411};
 
-        @Getter
-        public int secondChance;
+    private static final int FRAGMENT_OF_THE_DUNGEON_LEADER_MARK = 9798;
+    private static final int KNIGHTS_EPAULETTE = 9912;
 
-        public DropInfo(int firstChance, int secondChance) {
-            this.firstChance = firstChance;
-            this.secondChance = secondChance;
-        }
-    }
+    /** Beautiful Atrielle, Nagen the Tomboy and Jax the Destroyer. */
+    private static final List<Leader> LEADERS = List.of(
+            Leader.builder().npcId(25563).marksAlone(175).marksOfAParty(1443).build(),
+            Leader.builder().npcId(25566).marksAlone(176).marksOfAParty(1447).build(),
+            Leader.builder().npcId(25569).marksAlone(177).marksOfAParty(1450).build());
 
-    // NPCs
-    private static final int[] WARDEN = {
-        36403, // Gludio
-        36404, // Dion
-        36405, // Giran
-        36406, // Oren
-        36407, // Aden
-        36408, // Innadril
-        36409, // Goddard
-        36410, // Rune
-        36411, // Schuttgart
-    };
+    private static final int HUNT = 1;
 
     // Misc
     private static final int MIN_LEVEL = 70;
+    private static final int NO_LIMIT = 0;
 
-    // Item
-    private static final int FRAGMENT_OF_THE_DUNGEON_LEADER_MARK = 9798;
+    private final Quests quests;
+    private final Items items;
 
-    // Reward
-    private static final int KNIGHTS_EPAULETTE = 9912;
-
-    // Raid Bosses
-    private static final Map<Integer, DropInfo> RAID_BOSSES = new HashMap<>();
-
-    static {
-        RAID_BOSSES.put(25563, new DropInfo(175, 1443)); // Beautiful Atrielle
-        RAID_BOSSES.put(25566, new DropInfo(176, 1447)); // Nagen the Tomboy
-        RAID_BOSSES.put(25569, new DropInfo(177, 1450)); // Jax the Destroyer
-    }
-
-    public Q00512_BladeUnderFoot() {
-        super(512);
-        addStartNpc(WARDEN);
-        addTalkId(WARDEN);
-        addKillId(RAID_BOSSES.keySet());
-        registerQuestItems(FRAGMENT_OF_THE_DUNGEON_LEADER_MARK);
-    }
+    /**
+     * The leader of a gang.
+     *
+     * @param marksOfAParty for all of them together
+     */
+    @Builder(toBuilder = true)
+    private record Leader(int npcId, int marksAlone, int marksOfAParty) {}
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
-            final int playerCount = player.getParty().getMemberCount();
-            int itemCount = RAID_BOSSES.get(npc.getId()).getSecondChance();
-            if (playerCount > 0) {
-                itemCount /= playerCount;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 512).items(FRAGMENT_OF_THE_DUNGEON_LEADER_MARK);
 
-            collectItems(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, itemCount);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
+        for (int warden : WARDENS) {
+            quest.start(warden)
+                    .requires(player -> player.getLevel() >= MIN_LEVEL, "36403-08.htm")
+                    .unless(
+                            (player, npc) -> isOfTheClanOfTheCastle(player, npc) ? null : Refusal.of("36403-03.htm"),
+                            "36403-03.htm")
+                    .offer("36403-01.htm")
+                    .accept("36403-02.htm");
+            quest.talk(warden).atStep(HUNT).run(this::talk);
+            quest.link(warden, "36403-04.html", "36403-05.html", "36403-06.html", "36403-07.html", "36403-10.html")
+                    .atStep(HUNT)
+                    .open();
+            quest.link(warden, "36403-11.html").atStep(HUNT).run(click -> {
+                click.progress().finishRepeatable();
+                click.open("36403-11.html");
+            });
+        }
+
+        for (Leader leader : LEADERS) {
+            quest.kill(leader.npcId()).atStep(HUNT).byEveryMember().run(kill -> giveMarks(kill, leader));
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "36403-02.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    if ((npc.isMyLord(player)
-                            || ((npc.getCastle().getResidenceId()
-                                            == player.getClan().getCastleId())
-                                    && (player.getClan().getCastleId() > 0)))) {
-                        qs.startQuest();
-                        htmltext = event;
-                    } else {
-                        htmltext = "36403-03.htm";
-                    }
-                }
-                break;
-            }
-            case "36403-04.html":
-            case "36403-05.html":
-            case "36403-06.html":
-            case "36403-07.html":
-            case "36403-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "36403-11.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+    private static boolean isOfTheClanOfTheCastle(Player player, Npc warden) {
+        final Castle castle = warden.getCastle();
+        return (castle != null)
+                && (player.getClan() != null)
+                && (player.getClan().getCastleId() == castle.getResidenceId());
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs != null) {
-            if (player.getParty() != null) {
-                executeForEachPlayer(player, npc, isSummon, true, false);
-            } else if (qs.isStarted()) {
-                collectItems(
+    private void giveMarks(QuestKill kill, Leader leader) {
+        final Party party = kill.player().getParty();
+        final int marks = party == null ? leader.marksAlone() : leader.marksOfAParty() / party.getMemberCount();
+        items.collect(kill.player(), kill.npc(), FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, marks, NO_LIMIT);
+    }
+
+    private void talk(QuestTalk talk) {
+        final Player player = talk.player();
+        final long marks = items.count(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK);
+        if (marks == 0) {
+            talk.open("36403-12.html");
+        } else if (items.exchange(
                         player,
-                        FRAGMENT_OF_THE_DUNGEON_LEADER_MARK,
-                        RAID_BOSSES.get(npc.getId()).getFirstChance());
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            }
+                        Items.item(FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, marks),
+                        Items.item(KNIGHTS_EPAULETTE, marks))
+                .isDone()) {
+            talk.open("36403-09.html");
         }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (player.getLevel() >= MIN_LEVEL) {
-                htmltext = (npc.isMyLord(player)
-                                || ((player.getClan() != null)
-                                        && (npc.getCastle().getResidenceId()
-                                                == player.getClan().getCastleId())
-                                        && (player.getClan().getCastleId() > 0)))
-                        ? "36403-01.htm"
-                        : "36403-03.htm";
-            } else {
-                htmltext = "36403-08.htm";
-            }
-        } else if (qs.isStarted()) {
-            if (hasQuestItems(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK)) {
-                giveItems(player, KNIGHTS_EPAULETTE, getQuestItemsCount(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK));
-                takeItems(player, FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, -1);
-                htmltext = "36403-09.html";
-            } else {
-                htmltext = "36403-12.html";
-            }
-        }
-
-        return htmltext;
     }
 }

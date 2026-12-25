@@ -19,181 +19,77 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00508_AClansReputation;
 
-import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidHunt;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidHuntCourse;
+import app.l2nx.highfive.scripts.quests.clanhunt.RaidTarget;
 import java.util.List;
-import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Clan's Reputation (508)<br>
  * Original Jython script by chris_00, @katmai and DrLecter.
  * @author Adry_85
  */
-public class Q00508_AClansReputation extends Quest {
-    // NPC
+@RequiredArgsConstructor
+public final class Q00508_AClansReputation implements Script {
     private static final int SIR_ERIC_RODEMAI = 30868;
+    private static final int MIN_CLAN_LEVEL = 5;
 
-    private static final Map<Integer, List<Integer>> REWARD_POINTS = new HashMap<>();
+    // Themis, Hisilrome, Tiphon, Glaki, Rahha and the Flamestone Giant
+    private static final List<RaidTarget> TARGETS = List.of(
+            RaidTarget.builder()
+                    .boss(25252)
+                    .lair(new Location(192376, 22087, -3608))
+                    .trophy(8277)
+                    .reputation(560)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25478)
+                    .lair(new Location(168288, 28368, -3632))
+                    .trophy(14883)
+                    .reputation(584)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25255)
+                    .lair(new Location(170048, -24896, -3440))
+                    .trophy(8280)
+                    .reputation(602)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25245)
+                    .lair(new Location(188809, 47780, -5968))
+                    .trophy(8281)
+                    .reputation(784)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25051)
+                    .lair(new Location(117760, -9072, -3264))
+                    .trophy(8282)
+                    .reputation(558)
+                    .build(),
+            RaidTarget.builder()
+                    .boss(25524)
+                    .lair(new Location(144600, -5500, -4100))
+                    .trophy(8494)
+                    .reputation(768)
+                    .build());
 
-    static {
-        REWARD_POINTS.put(1, Arrays.asList(25252, 8277, 560)); // Palibati Queen Themis
-        REWARD_POINTS.put(2, Arrays.asList(25478, 14883, 584)); // Shilen's Priest Hisilrome
-        REWARD_POINTS.put(3, Arrays.asList(25255, 8280, 602)); // Gargoyle Lord Tiphon
-        REWARD_POINTS.put(4, Arrays.asList(25245, 8281, 784)); // Last Lesser Giant Glaki
-        REWARD_POINTS.put(5, Arrays.asList(25051, 8282, 558)); // Rahha
-        REWARD_POINTS.put(6, Arrays.asList(25524, 8494, 768)); // Flamestone Giant
-    }
-
-    private static final int[] RAID_BOSS = {25252, 25478, 25255, 25245, 25051, 25524};
-
-    public Q00508_AClansReputation() {
-        super(508);
-        addStartNpc(SIR_ERIC_RODEMAI);
-        addTalkId(SIR_ERIC_RODEMAI);
-        addKillId(RAID_BOSS);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "30868-0.html": {
-                qs.startQuest();
-                break;
-            }
-            case "30868-1.html": {
-                qs.set("raid", "1");
-                Radar.flag(player, 192376, 22087, -3608);
-                break;
-            }
-            case "30868-2.html": {
-                qs.set("raid", "2");
-                Radar.flag(player, 168288, 28368, -3632);
-                break;
-            }
-            case "30868-3.html": {
-                qs.set("raid", "3");
-                Radar.flag(player, 170048, -24896, -3440);
-                break;
-            }
-            case "30868-4.html": {
-                qs.set("raid", "4");
-                Radar.flag(player, 188809, 47780, -5968);
-                break;
-            }
-            case "30868-5.html": {
-                qs.set("raid", "5");
-                Radar.flag(player, 117760, -9072, -3264);
-                break;
-            }
-            case "30868-6.html": {
-                qs.set("raid", "6");
-                Radar.flag(player, 144600, -5500, -4100);
-                break;
-            }
-            case "30868-7.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final RaidHuntCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Clan clan = player.getClan();
-        if (clan == null) {
-            return;
-        }
-
-        QuestState qs = null;
-        if (player.isClanLeader()) {
-            qs = player.getQuestState(getName());
-        } else {
-            final Player pleader = clan.getLeaderPlayer();
-            if ((pleader != null)
-                    && player.isInsideRadius3D(pleader, GameSettings.PARTY.get().range())) {
-                qs = pleader.getQuestState(getName());
-            }
-        }
-
-        if ((qs != null) && qs.isStarted()) {
-            final int raid = qs.getInt("raid");
-            if (REWARD_POINTS.containsKey(raid)
-                    && (npc.getId() == REWARD_POINTS.get(raid).get(0))
-                    && !hasQuestItems(player, REWARD_POINTS.get(raid).get(1))) {
-                rewardItems(player, REWARD_POINTS.get(raid).get(1), 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final Clan clan = player.getClan();
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((clan == null) || !player.isClanLeader() || (clan.getLevel() < 5))
-                        ? "30868-0a.htm"
-                        : "30868-0b.htm";
-                break;
-            }
-            case State.STARTED: {
-                if ((clan == null) || !player.isClanLeader()) {
-                    qs.exitQuest(true);
-                    return "30868-8.html";
-                }
-
-                final int raid = qs.getInt("raid");
-                final List<Integer> rewardPoints = REWARD_POINTS.get(raid);
-                if (rewardPoints != null) {
-                    if (hasQuestItems(player, rewardPoints.get(1))) {
-                        htmltext = "30868-" + raid + "b.html";
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_1);
-                        final int rep = rewardPoints.get(2);
-                        WorldPartition.writeBehind().move(() -> {
-                            takeItems(player, rewardPoints.get(1), -1);
-                            clan.addReputationScore(rep);
-                        });
-                        player.tell(MessageShown.builder(
-                                        MessageKey
-                                                .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                                .number(rep)
-                                .build());
-                        ClanWindows.tellChanged(clan);
-                    } else {
-                        htmltext = "30868-" + raid + "a.html";
-                    }
-                } else {
-                    htmltext = "30868-0.html";
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                RaidHunt.builder()
+                        .questId(508)
+                        .npc(SIR_ERIC_RODEMAI)
+                        .minClanLevel(MIN_CLAN_LEVEL)
+                        .targets(TARGETS)
+                        .quitPage("30868-7.html")
+                        .deposedPage("30868-8.html")
+                        .build());
     }
 }

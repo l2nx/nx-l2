@@ -19,127 +19,82 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige;
 
-import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.clanhunt.ClanHunts;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Clan's Prestige (510)
  * @author Adry_85
  */
-public class Q00510_AClansPrestige extends Quest {
-    // NPC
+@RequiredArgsConstructor
+public final class Q00510_AClansPrestige implements Script {
     private static final int VALDIS = 31331;
 
-    // Quest Item
     private static final int TYRANNOSAURUS_CLAW = 8767;
 
-    private static final int[] MOBS = {22215, 22216, 22217};
+    private static final int[] TYRANNOSAURS = {22215, 22216, 22217};
 
-    public Q00510_AClansPrestige() {
-        super(510);
-        addStartNpc(VALDIS);
-        addTalkId(VALDIS);
-        addKillId(MOBS);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    // Misc
+    private static final int MIN_CLAN_LEVEL = 5;
+    private static final int POINTS_FOR_A_CLAW = 30;
+    private static final int CLAWS_FOR_THE_BONUS = 10;
+    private static final int BONUS = 59;
+    private static final int NO_LIMIT = 0;
 
-        switch (event) {
-            case "31331-3.html": {
-                qs.startQuest();
-                break;
-            }
-            case "31331-6.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final ClanHunts hunts;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Clan clan = player.getClan();
-        if (clan == null) {
-            return;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 510);
 
-        QuestState qs = null;
-        if (player.isClanLeader()) {
-            qs = getQuestState(player, false);
+        quest.start(VALDIS)
+                .requires(player -> ClanHunts.leadsClan(player, MIN_CLAN_LEVEL), "31331-0.htm")
+                .offer("31331-1.htm")
+                .pages("31331-2.htm")
+                .accept("31331-3.html");
+        quest.talk(VALDIS).atStep(HUNT).run(this::talk);
+        quest.link(VALDIS, "31331-5.html").atStep(HUNT).open();
+        quest.link(VALDIS, "31331-6.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("31331-6.html");
+        });
+        on.npc(TYRANNOSAURS).kill(this::giveClaw);
+    }
+
+    private void giveClaw(Kill kill) {
+        final Player leader = hunts.leaderOf(kill);
+        if ((leader != null) && quests.of(leader, getClass()).isAtStep(HUNT)) {
+            items.collect(leader, kill.npc(), TYRANNOSAURUS_CLAW, 1, NO_LIMIT);
+        }
+    }
+
+    private void talk(QuestTalk talk) {
+        final Player leader = talk.player();
+        if (!ClanHunts.leadsClan(leader)) {
+            talk.progress().drop();
+            talk.open("31331-8.html");
+        } else if (items.has(leader, TYRANNOSAURUS_CLAW)) {
+            hunts.pay(leader, TYRANNOSAURUS_CLAW, pointsFor(items.count(leader, TYRANNOSAURUS_CLAW)));
+            talk.open("31331-7.html");
         } else {
-            final Player pleader = clan.getLeaderPlayer();
-            if ((pleader != null)
-                    && player.isInsideRadius3D(pleader, GameSettings.PARTY.get().range())) {
-                qs = getQuestState(pleader, false);
-            }
-        }
-
-        if ((qs != null) && qs.isStarted()) {
-            rewardItems(player, TYRANNOSAURUS_CLAW, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+            talk.open("31331-4.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final Clan clan = player.getClan();
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((clan == null) || !player.isClanLeader() || (clan.getLevel() < 5))
-                        ? "31331-0.htm"
-                        : "31331-1.htm";
-                break;
-            }
-            case State.STARTED: {
-                if ((clan == null) || !player.isClanLeader()) {
-                    qs.exitQuest(true);
-                    return "31331-8.html";
-                }
-
-                if (!hasQuestItems(player, TYRANNOSAURUS_CLAW)) {
-                    htmltext = "31331-4.html";
-                } else {
-                    final int count = (int) getQuestItemsCount(player, TYRANNOSAURUS_CLAW);
-                    final int reward = (count < 10) ? (30 * count) : (59 + (30 * count));
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_1);
-                    WorldPartition.writeBehind().move(() -> {
-                        takeItems(player, TYRANNOSAURUS_CLAW, -1);
-                        clan.addReputationScore(reward);
-                    });
-                    player.tell(MessageShown.builder(
-                                    MessageKey
-                                            .YOU_HAVE_SUCCESSFULLY_COMPLETED_A_CLAN_QUEST_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                            .number(reward)
-                            .build());
-                    ClanWindows.tellChanged(clan);
-                    htmltext = "31331-7.html";
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
-        return htmltext;
+    private static int pointsFor(long claws) {
+        final int points = Math.toIntExact(claws * POINTS_FOR_A_CLAW);
+        return claws < CLAWS_FOR_THE_BONUS ? points : points + BONUS;
     }
 }
