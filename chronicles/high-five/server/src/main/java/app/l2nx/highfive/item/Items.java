@@ -227,6 +227,11 @@ public class Items {
                 : ClockBridge.random().nextDouble();
     }
 
+    /** As many as {@link #reward} gives, for an exchange that pays a reward. */
+    public static ItemHolder rewardItem(int itemId, long count) {
+        return item(itemId, atRewardRate(ItemData.getInstance().getTemplate(itemId), count));
+    }
+
     private static long atRewardRate(ItemTemplate template, long count) {
         final RatesSettings.Quest quest = GameSettings.RATES.get().quest();
         if (template.getId() == Inventory.ADENA_ID) {
