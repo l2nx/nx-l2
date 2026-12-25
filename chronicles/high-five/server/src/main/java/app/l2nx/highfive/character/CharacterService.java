@@ -215,7 +215,7 @@ public class CharacterService {
                 final Clan clan = clanOf(row);
                 // A loaded character, such as an offline trader, saves its row over the deletion, and the database
                 // refuses to delete who leads a clan: they stay due.
-                if (!OfflineRows.isLoaded(objectId) && ((clan == null) || (clan.getLeaderId() != objectId))) {
+                if (!OfflineRows.isLoaded(objectId)) {
                     deleteExpired(objectId, clan);
                     continue;
                 }

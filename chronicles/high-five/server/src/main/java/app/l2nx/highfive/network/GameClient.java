@@ -334,8 +334,8 @@ public class GameClient {
         PlayerPersistenceManager.getInstance().deleteCharacter(objectId, deleted -> {
             if (deleted) {
                 CharInfoTable.getInstance().removeName(objectId);
-                gone.run();
             }
+            gone.run();
         });
     }
 

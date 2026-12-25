@@ -132,7 +132,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     private static int deleteSeconds(CharacterSummary character, long now) {
         // A character that is due and stays is marked all the same.
         return (character.deleteTimer() > 0)
-                ? (int) Math.max(1, TimeUnit.MILLISECONDS.toSeconds(character.deleteTimer() - now))
+                ? (int) TimeUnit.MILLISECONDS.toSeconds(character.deleteTimer() - now)
                 : 0;
     }
 }

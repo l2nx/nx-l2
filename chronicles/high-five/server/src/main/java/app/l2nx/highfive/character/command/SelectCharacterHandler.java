@@ -103,7 +103,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
         }
 
         // The client offers to restore it first. In the game it could take on what outlives it, such as a clan to lead.
-        if (info.deleteTimer() > 0) {
+        if (info.deleteTimer() > Long.MAX_VALUE - 1) {
             if (client.mayReport("select a marked character")) {
                 log.warn("{} selected the character in slot {}, which is marked for deletion", client, command.slot());
             }
