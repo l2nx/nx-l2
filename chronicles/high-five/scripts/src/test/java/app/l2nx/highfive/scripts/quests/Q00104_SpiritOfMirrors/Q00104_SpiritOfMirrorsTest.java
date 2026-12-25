@@ -151,6 +151,19 @@ class Q00104_SpiritOfMirrorsTest {
     }
 
     @Test
+    void spirit_shouldNotBeSealed_withAnotherWeapon() {
+        play.startQuest(player, NAME, 1);
+        bag.with(OAK_WAND, 3);
+        final Weapon sword = mock(Weapon.class);
+        when(sword.getId()).thenReturn(1);
+        when(player.getActiveWeaponItem()).thenReturn(sword);
+
+        play.kill(player, 27003);
+
+        assertThat(bag.content()).isEqualTo(Map.of(OAK_WAND, 3L));
+    }
+
+    @Test
     void gallint_shouldGiveOneWand_toWhoHasNone() {
         play.startQuest(player, NAME, 2);
 
