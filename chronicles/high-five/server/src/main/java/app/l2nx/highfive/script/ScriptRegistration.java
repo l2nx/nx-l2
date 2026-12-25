@@ -4,15 +4,21 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
+import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.mechanics.events.listeners.FunctionEventListener;
+import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.MassWork;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -40,7 +47,7 @@ public final class ScriptRegistration {
 
     private final Map<Integer, Scoped<Talk>> talks = new HashMap<>();
     private final Map<Link, Scoped<Click>> links = new HashMap<>();
-    private final List<ConsumerEventListener> listeners = new ArrayList<>();
+    private final List<AbstractEventListener> listeners = new ArrayList<>();
     private final Set<Hearing> hearings = new HashSet<>();
     private final Set<Class<? extends WorldFact>> factsHeard = new HashSet<>();
     private final List<Runnable> reactions = new ArrayList<>();
@@ -96,7 +103,7 @@ public final class ScriptRegistration {
 
     /** From now on the script is asked. @param conflicts gets one line for each first talk another script answers */
     void react(List<String> conflicts) {
-        for (ConsumerEventListener listener : listeners) {
+        for (AbstractEventListener listener : listeners) {
             if (listener.getType() == EventType.ON_NPC_FIRST_TALK) {
                 final NpcTemplate template = (NpcTemplate) listener.getContainer();
                 template.getListeners(EventType.ON_NPC_FIRST_TALK)
@@ -128,6 +135,18 @@ public final class ScriptRegistration {
         return new ZoneHooks(this, zoneIds);
     }
 
+    /** The link of the page of an item that names only this script. */
+    public void itemOpened(int itemId, Consumer<ItemOpened> handler) {
+        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+        if (item == null) {
+            mistake("no item " + itemId);
+            return;
+        }
+        final Consumer<OnItemTalk> guarded = event ->
+                guard.run(script.name(), "item opened", () -> handler.accept(new ItemOpened(event.player(), pages)));
+        listeners.add(new ConsumerEventListener(item, EventType.ON_ITEM_TALK, guarded, script));
+    }
+
     <E extends IBaseEvent> void listenToZone(int zoneId, EventType type, String hook, Consumer<E> handler) {
         final ZoneType zone = ZoneManager.getInstance().getZoneById(zoneId);
         if (zone == null) {
@@ -157,6 +176,22 @@ public final class ScriptRegistration {
         if (template != null) {
             final Consumer<E> guarded = event -> guard.run(script.name(), hook, () -> handler.accept(event));
             listeners.add(new ConsumerEventListener(template, type, guarded, script));
+        }
+    }
+
+    /** What the event tells of does not happen when it is one of {@code refused}, whatever becomes of the handler. */
+    <E extends IBaseEvent> void refuse(
+            int npcId, EventType type, String hook, Predicate<E> refused, Consumer<E> handler) {
+        final NpcTemplate template = templateOf(npcId);
+        if (template != null) {
+            final Function<E, TerminateReturn> guarded = event -> {
+                if (!refused.test(event)) {
+                    return null;
+                }
+                guard.run(script.name(), hook, () -> handler.accept(event));
+                return new TerminateReturn(true, false, false);
+            };
+            listeners.add(new FunctionEventListener(template, type, guarded, script));
         }
     }
 
