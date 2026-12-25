@@ -21,7 +21,6 @@
 package app.l2nx.highfive.world.combat;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -403,7 +402,7 @@ public final class Hostility {
 
     private static boolean isAggressiveToPlayers(Attackable npc, Creature target) {
         final boolean spared = !GameSettings.MONSTER.get().aggression().inPeaceZones() && isInPeace(target);
-        final boolean passive = npc.isChampion() && ChampionMonstersConfig.CHAMPION_PASSIVE;
+        final boolean passive = npc.isChampion() && GameSettings.CHAMPION.get().passive();
         return npc.isAggressive() && !spared && !passive;
     }
 

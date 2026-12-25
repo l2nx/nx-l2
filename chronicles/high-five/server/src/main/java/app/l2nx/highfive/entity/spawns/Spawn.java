@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.spawns;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.NpcPersonalAIData;
@@ -319,17 +319,17 @@ public class Spawn extends Location {
             npc.asAttackable().setChampion(false);
         }
 
-        if (ChampionMonstersConfig.CHAMPION_ENABLE
+        if (GameSettings.CHAMPION.get().enabled()
                 && npc.isMonster()
                 && !npc.isQuestMonster()
                 && !template.isUndying()
                 && !npc.isRaid()
                 && !npc.isRaidMinion()
-                && (ChampionMonstersConfig.CHAMPION_FREQUENCY > 0)
-                && (npc.getLevel() >= ChampionMonstersConfig.CHAMP_MIN_LEVEL)
-                && (npc.getLevel() <= ChampionMonstersConfig.CHAMP_MAX_LEVEL)
-                && (ChampionMonstersConfig.CHAMPION_ENABLE_IN_INSTANCES || (getInstanceId() == 0))
-                && (ClockBridge.random().nextInt(100) < ChampionMonstersConfig.CHAMPION_FREQUENCY)) {
+                && (npc.getLevel() >= GameSettings.CHAMPION.get().minLevel())
+                && (npc.getLevel() <= GameSettings.CHAMPION.get().maxLevel())
+                && (GameSettings.CHAMPION.get().inInstances() || (getInstanceId() == 0))
+                && (ClockBridge.random().nextInt(100)
+                        < GameSettings.CHAMPION.get().chance())) {
             npc.asAttackable().setChampion(true);
         }
 

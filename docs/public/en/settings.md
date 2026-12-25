@@ -1342,6 +1342,50 @@ The race of the monsters in Dion.
 | --------- | ------- | --------------------------------------------------------------------- |
 | `enabled` | `true`  | whether it is run and bets are taken; one that begins needs a restart |
 
+## l2nx.monster.champions
+
+`//reload config` changes these while the server runs.
+
+Some monsters come into the world as champions, stronger and worth more. Never raid bosses, their minions or monsters of a quest.
+
+| Setting        | Default    | Meaning                                                         |
+| -------------- | ---------- | --------------------------------------------------------------- |
+| `enabled`      | `false`    | whether there are any                                           |
+| `chance`       | `5`        | of a monster to be one when it comes into the world, in percent |
+| `min-level`    | `20`       | of a monster that may be one                                    |
+| `max-level`    | `70`       | of a monster that may be one                                    |
+| `in-instances` | `false`    | whether also in instances                                       |
+| `passive`      | `false`    | whether they attack nobody first                                |
+| `title`        | `Champion` | above their heads                                               |
+| `aura`         | `true`     | whether they glow red                                           |
+
+### strength
+
+So many times what the monster has otherwise.
+
+| Setting                    | Default | Meaning                   |
+| -------------------------- | ------- | ------------------------- |
+| `strength.hp`              | `8`     | how much it withstands    |
+| `strength.hp-regeneration` | `1`     | how fast its HP come back |
+| `strength.attack`          | `1`     | of its blows and spells   |
+| `strength.attack-speed`    | `1`     | of its blows and spells   |
+
+### rewards
+
+The first five are so many times what the monster gives otherwise.
+
+| Setting                     | Default  | Meaning                                                                                 |
+| --------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `rewards.experience`        | `8`      | and skill points                                                                        |
+| `rewards.drop-chance`       | `8`      | of everything but adena                                                                 |
+| `rewards.drop-amount`       | `1`      | of everything but adena                                                                 |
+| `rewards.adena-chance`      | `1`      | of adena, in a quest of Ancient Adena too                                               |
+| `rewards.adena-amount`      | `1`      | of adena, in a quest of Ancient Adena too                                               |
+| `rewards.items`             | `6393x1` | given besides, `6393x1` for one of item 6393                                            |
+| `rewards.items-from-lower`  | `0`      | how often a champion below the level of its killer gives these items, in percent        |
+| `rewards.items-from-higher` | `100`    | how often any other one gives them, in percent                                          |
+| `rewards.vitality`          | `false`  | whether the vitality of the killer counts too; that multiplies the experience once more |
+
 ## l2nx.mount
 
 `//reload config` changes these while the server runs.

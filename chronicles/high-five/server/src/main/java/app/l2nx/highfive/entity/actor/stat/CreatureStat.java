@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -201,8 +200,8 @@ public class CreatureStat {
     public double getMAtk(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         float bonusAtk = 1;
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
-            bonusAtk = ChampionMonstersConfig.CHAMPION_ATK;
+        if (GameSettings.CHAMPION.get().enabled() && activeChar.isChampion()) {
+            bonusAtk = GameSettings.CHAMPION.get().strength().attack();
         }
 
         if (activeChar.isRaid()) {
@@ -217,8 +216,8 @@ public class CreatureStat {
     public int getMAtkSpd() {
         WorldPartition.assertOwner();
         float bonusSpdAtk = 1;
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
-            bonusSpdAtk = ChampionMonstersConfig.CHAMPION_SPD_ATK;
+        if (GameSettings.CHAMPION.get().enabled() && activeChar.isChampion()) {
+            bonusSpdAtk = GameSettings.CHAMPION.get().strength().attackSpeed();
         }
 
         double val = calc(Stat.MAGIC_ATTACK_SPEED, template().getBaseMAtkSpd() * bonusSpdAtk, null, null);
@@ -379,8 +378,8 @@ public class CreatureStat {
     public double getPAtk(Damageable target) {
         WorldPartition.assertOwner();
         float bonusAtk = 1;
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
-            bonusAtk = ChampionMonstersConfig.CHAMPION_ATK;
+        if (GameSettings.CHAMPION.get().enabled() && activeChar.isChampion()) {
+            bonusAtk = GameSettings.CHAMPION.get().strength().attack();
         }
 
         if (activeChar.isRaid()) {
@@ -395,8 +394,8 @@ public class CreatureStat {
     public double getPAtkSpd() {
         WorldPartition.assertOwner();
         float bonusAtk = 1;
-        if (ChampionMonstersConfig.CHAMPION_ENABLE && activeChar.isChampion()) {
-            bonusAtk = ChampionMonstersConfig.CHAMPION_SPD_ATK;
+        if (GameSettings.CHAMPION.get().enabled() && activeChar.isChampion()) {
+            bonusAtk = GameSettings.CHAMPION.get().strength().attackSpeed();
         }
 
         return Math.round(calc(Stat.POWER_ATTACK_SPEED, template().getBasePAtkSpd() * bonusAtk, null, null));

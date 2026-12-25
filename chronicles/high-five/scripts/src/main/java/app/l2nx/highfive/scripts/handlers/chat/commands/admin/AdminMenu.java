@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.character.view.WorldLeft;
-import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -246,8 +246,13 @@ public class AdminMenu implements IAdminCommandHandler {
             if (target.isPlayer()) {
                 target.reduceCurrentHp(target.getMaxHp() + target.getMaxCp() + 1, activeChar, null);
                 filename = "charmanage.htm";
-            } else if (ChampionMonstersConfig.CHAMPION_ENABLE && target.isChampion()) {
-                target.reduceCurrentHp((target.getMaxHp() * ChampionMonstersConfig.CHAMPION_HP) + 1, activeChar, null);
+            } else if (GameSettings.CHAMPION.get().enabled() && target.isChampion()) {
+                target.reduceCurrentHp(
+                        (target.getMaxHp()
+                                        * GameSettings.CHAMPION.get().strength().hp())
+                                + 1,
+                        activeChar,
+                        null);
             } else {
                 target.reduceCurrentHp(target.getMaxHp() + 1, activeChar, null);
             }
