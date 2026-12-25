@@ -34,6 +34,7 @@
 21. **A server that goes down is a state of its own in the server list.** When the shutdown is called off, the list shows again what stood there before, by the settings or by a command. Before, the command had to write into the setting for that.
 22. **Everybody may report bots again from noon on,** `l2nx.bot-reports.points-at: 12:00`. The client tells a player without points that they come back every day at noon (`YOU_HAVE_USED_ALL_AVAILABLE_POINTS_POINTS_ARE_RESET_EVERYDAY_AT_NOON`), and we cannot change its text. The shipped file said midnight.
     > 🤖 Machine decision, 2026-12-25: the word of the client goes before that of the file, which was no source. Not validated by a human.
+23. **A row for each level is data, one rule of the server is a setting.** What a clan hall, a fortress and a castle rent and improve stands in `data/ResidenceFunctions.xml`: the fee beside what it gives, and the grades of the halls that offer it. The old file told the fee of "level 3", a `switch` in the code what that was, and the menus a third list. Read at the start only, as the castles are. Rejected: lists in the settings, where one number left out would shift all the others.
 
 ## Proof
 

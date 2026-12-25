@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/ResidenceFunctions.xsd">
+	<castle>
+		<function name="HP" days="7">
+			<level value="300" fee="12000" />
+			<level value="400" fee="20000" />
+		</function>
+		<function name="MP" days="7">
+			<level value="40" fee="45000" />
+			<level value="50" fee="65000" />
+		</function>
+		<function name="EXP" days="7">
+			<level value="45" fee="63000" />
+			<level value="50" fee="70000" />
+		</function>
+		<function name="TELEPORT" days="7">
+			<level value="1" fee="1000" />
+			<level value="2" fee="10000" />
+		</function>
+		<function name="SUPPORT" days="7">
+			<level value="5" fee="49000" />
+			<level value="8" fee="120000" />
+		</function>
+		<upgrade part="OUTER_DOOR">
+			<level value="2" fee="3000000" />
+			<level value="3" fee="4000000" />
+			<level value="5" fee="5000000" />
+		</upgrade>
+		<upgrade part="INNER_DOOR">
+			<level value="2" fee="750000" />
+			<level value="3" fee="900000" />
+			<level value="5" fee="1000000" />
+		</upgrade>
+		<upgrade part="WALL">
+			<level value="2" fee="1600000" />
+			<level value="3" fee="1800000" />
+			<level value="5" fee="2000000" />
+		</upgrade>
+		<upgrade part="TRAP">
+			<level value="1" fee="3000000" />
+			<level value="2" fee="4000000" />
+			<level value="3" fee="5000000" />
+			<level value="4" fee="6000000" />
+		</upgrade>
+	</castle>
+	<clanHall>
+		<function name="HP" days="1">
+			<level value="20" fee="700" grades="0" />
+			<level value="40" fee="800" grades="0 1" />
+			<level value="80" fee="1000" grades="2 3" />
+			<level value="100" fee="1166" grades="1" />
+			<level value="120" fee="1500" grades="3" />
+			<level value="140" fee="1750" grades="2" />
+			<level value="160" fee="2000" grades="1" />
+			<level value="180" fee="2250" grades="3" />
+			<level value="200" fee="2500" grades="2" />
+			<level value="220" fee="3250" grades="0" />
+			<level value="240" fee="3750" grades="3" />
+			<level value="260" fee="4250" grades="2" />
+			<level value="300" fee="5166" grades="3" />
+		</function>
+		<function name="MP" days="1">
+			<level value="5" fee="2000" grades="0 1 2 3" />
+			<level value="10" fee="3750" grades="0" />
+			<level value="15" fee="6500" grades="1 2 3" />
+			<level value="25" fee="20000" grades="0 1" />
+			<level value="30" fee="13750" grades="2 3" />
+			<level value="40" fee="20000" grades="3" />
+		</function>
+		<function name="EXP" days="1">
+			<level value="5" fee="3000" grades="0 1 2" />
+			<level value="10" fee="6000" grades="0" />
+			<level value="15" fee="9000" grades="1 2 3" />
+			<level value="25" fee="15000" grades="0 2 3" />
+			<level value="30" fee="30000" grades="1" />
+			<level value="35" fee="21000" grades="3" />
+			<level value="40" fee="23330" grades="2" />
+			<level value="50" fee="30000" grades="3" />
+		</function>
+		<function name="TELEPORT" days="7">
+			<level value="1" fee="7000" grades="0 1 2 3" />
+			<level value="2" fee="14000" grades="0 1 2 3" />
+		</function>
+		<function name="SUPPORT" days="1">
+			<level value="1" fee="2500" grades="0 1" />
+			<level value="2" fee="5000" grades="0 1" />
+			<level value="3" fee="7000" grades="2 3" />
+			<level value="4" fee="11000" grades="1 2" />
+			<level value="5" fee="21000" grades="2 3" />
+			<level value="7" fee="37000" grades="3" />
+			<level value="8" fee="364000" grades="3" />
+		</function>
+		<function name="ITEMS" days="1">
+			<level value="1" fee="30000" grades="0 1 2 3" />
+			<level value="2" fee="70000" grades="0 1 2 3" />
+			<level value="3" fee="140000" grades="0 1 2 3" />
+		</function>
+		<function name="CURTAINS" days="7">
+			<level value="1" fee="2000" grades="0 1 2 3" />
+			<level value="2" fee="2500" grades="0 1 2 3" />
+		</function>
+		<function name="FRONT_PLATFORM" days="3">
+			<level value="1" fee="1300" grades="0 1 2 3" />
+			<level value="2" fee="4000" grades="0 1 2 3" />
+		</function>
+	</clanHall>
+	<fortress>
+		<function name="HP" days="1">
+			<level value="300" fee="2000" />
+			<level value="400" fee="3500" />
+		</function>
+		<function name="MP" days="1">
+			<level value="40" fee="6500" />
+			<level value="50" fee="9300" />
+		</function>
+		<function name="EXP" days="1">
+			<level value="45" fee="9000" />
+			<level value="50" fee="10000" />
+		</function>
+		<function name="TELEPORT" days="7">
+			<level value="1" fee="1000" />
+			<level value="2" fee="10000" />
+		</function>
+		<function name="SUPPORT" days="1">
+			<level value="1" fee="7000" />
+			<level value="2" fee="17000" />
+		</function>
+	</fortress>
+</list>

@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -43,12 +42,13 @@ import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.RentDialog;
+import app.l2nx.highfive.residence.Rental;
 import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
-import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.StringTokenizer;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.math.NumberUtils;
 
@@ -58,8 +58,6 @@ import org.apache.commons.lang3.math.NumberUtils;
 @Slf4j
 @SingleWriter
 public class FortManager extends Merchant {
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
     protected static final int COND_ALL_FALSE = 0;
     protected static final int COND_BUSY_BECAUSE_OF_SIEGE = 1;
     protected static final int COND_OWNER = 2;
@@ -315,623 +313,7 @@ public class FortManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("manage")) {
-                if (player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    if (val.equalsIgnoreCase("recovery")) {
-                        if (st.countTokens() >= 1) {
-                            if (getFort().getOwnerClan() == null) {
-                                player.tell(ServerText.FORTRESS_WITHOUT_OWNER);
-                                return;
-                            }
-
-                            val = st.nextToken();
-                            if (val.equalsIgnoreCase("hp_cancel")) {
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-cancel.htm");
-                                html.replace("%apply%", "recovery hp 0");
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("mp_cancel")) {
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-cancel.htm");
-                                html.replace("%apply%", "recovery mp 0");
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("exp_cancel")) {
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-cancel.htm");
-                                html.replace("%apply%", "recovery exp 0");
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("edit_hp")) {
-                                val = st.nextToken();
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-apply.htm");
-                                html.replace("%name%", "(HP Recovery Device)");
-                                final int percent = Integer.parseInt(val);
-                                int cost;
-                                switch (percent) {
-                                    case 300: {
-                                        cost = FeatureConfig.FS_HPREG1_FEE;
-                                        break;
-                                    }
-                                    default: {
-                                        cost = FeatureConfig.FS_HPREG2_FEE;
-                                        break;
-                                    }
-                                }
-
-                                html.replace(
-                                        "%cost%",
-                                        cost + "</font>Adena /"
-                                                + (FeatureConfig.FS_HPREG_FEE_RATIO / 1000 / 60 / 60 / 24)
-                                                + " Day</font>)");
-                                html.replace(
-                                        "%use%",
-                                        "Provides additional HP recovery for clan members in the fortress.<font color=\"00FFFF\">"
-                                                + percent + "%</font>");
-                                html.replace("%apply%", "recovery hp " + percent);
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("edit_mp")) {
-                                val = st.nextToken();
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-apply.htm");
-                                html.replace("%name%", "(MP Recovery)");
-                                final int percent = Integer.parseInt(val);
-                                int cost;
-                                switch (percent) {
-                                    case 40: {
-                                        cost = FeatureConfig.FS_MPREG1_FEE;
-                                        break;
-                                    }
-                                    default: {
-                                        cost = FeatureConfig.FS_MPREG2_FEE;
-                                        break;
-                                    }
-                                }
-
-                                html.replace(
-                                        "%cost%",
-                                        cost + "</font>Adena /"
-                                                + (FeatureConfig.FS_MPREG_FEE_RATIO / 1000 / 60 / 60 / 24)
-                                                + " Day</font>)");
-                                html.replace(
-                                        "%use%",
-                                        "Provides additional MP recovery for clan members in the fortress.<font color=\"00FFFF\">"
-                                                + percent + "%</font>");
-                                html.replace("%apply%", "recovery mp " + percent);
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("edit_exp")) {
-                                val = st.nextToken();
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-apply.htm");
-                                html.replace("%name%", "(EXP Recovery Device)");
-                                final int percent = Integer.parseInt(val);
-                                int cost;
-                                switch (percent) {
-                                    case 45: {
-                                        cost = FeatureConfig.FS_EXPREG1_FEE;
-                                        break;
-                                    }
-                                    default: {
-                                        cost = FeatureConfig.FS_EXPREG2_FEE;
-                                        break;
-                                    }
-                                }
-
-                                html.replace(
-                                        "%cost%",
-                                        cost + "</font>Adena /"
-                                                + (FeatureConfig.FS_EXPREG_FEE_RATIO / 1000 / 60 / 60 / 24)
-                                                + " Day</font>)");
-                                html.replace(
-                                        "%use%",
-                                        "Restores the Exp of any clan member who is resurrected in the fortress.<font color=\"00FFFF\">"
-                                                + percent + "%</font>");
-                                html.replace("%apply%", "recovery exp " + percent);
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("hp")) {
-                                if (st.countTokens() >= 1) {
-                                    int fee;
-                                    val = st.nextToken();
-                                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                                    html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
-                                    if ((getFort().getFunction(Fort.FUNC_RESTORE_HP) != null)
-                                            && (getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_HP)
-                                                            .getLevel()
-                                                    == Integer.parseInt(val))) {
-                                        html.setFile(player, "data/html/fortress/functions-used.htm");
-                                        html.replace("%val%", val + "%");
-                                        sendHtmlMessage(player, html);
-                                        return;
-                                    }
-
-                                    final int percent = Integer.parseInt(val);
-                                    switch (percent) {
-                                        case 0: {
-                                            fee = 0;
-                                            html.setFile(player, "data/html/fortress/functions-cancel_confirmed.htm");
-                                            break;
-                                        }
-                                        case 300: {
-                                            fee = FeatureConfig.FS_HPREG1_FEE;
-                                            break;
-                                        }
-                                        default: {
-                                            fee = FeatureConfig.FS_HPREG2_FEE;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!getFort()
-                                            .updateFunctions(
-                                                    player,
-                                                    Fort.FUNC_RESTORE_HP,
-                                                    percent,
-                                                    fee,
-                                                    FeatureConfig.FS_HPREG_FEE_RATIO,
-                                                    (getFort().getFunction(Fort.FUNC_RESTORE_HP) == null))) {
-                                        html.setFile(player, "data/html/fortress/low_adena.htm");
-                                        sendHtmlMessage(player, html);
-                                    }
-
-                                    sendHtmlMessage(player, html);
-                                }
-                                return;
-                            } else if (val.equalsIgnoreCase("mp")) {
-                                if (st.countTokens() >= 1) {
-                                    int fee;
-                                    val = st.nextToken();
-                                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                                    html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
-                                    if ((getFort().getFunction(Fort.FUNC_RESTORE_MP) != null)
-                                            && (getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_MP)
-                                                            .getLevel()
-                                                    == Integer.parseInt(val))) {
-                                        html.setFile(player, "data/html/fortress/functions-used.htm");
-                                        html.replace("%val%", val + "%");
-                                        sendHtmlMessage(player, html);
-                                        return;
-                                    }
-
-                                    final int percent = Integer.parseInt(val);
-                                    switch (percent) {
-                                        case 0: {
-                                            fee = 0;
-                                            html.setFile(player, "data/html/fortress/functions-cancel_confirmed.htm");
-                                            break;
-                                        }
-                                        case 40: {
-                                            fee = FeatureConfig.FS_MPREG1_FEE;
-                                            break;
-                                        }
-                                        default: {
-                                            fee = FeatureConfig.FS_MPREG2_FEE;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!getFort()
-                                            .updateFunctions(
-                                                    player,
-                                                    Fort.FUNC_RESTORE_MP,
-                                                    percent,
-                                                    fee,
-                                                    FeatureConfig.FS_MPREG_FEE_RATIO,
-                                                    (getFort().getFunction(Fort.FUNC_RESTORE_MP) == null))) {
-                                        html.setFile(player, "data/html/fortress/low_adena.htm");
-                                        sendHtmlMessage(player, html);
-                                    }
-
-                                    sendHtmlMessage(player, html);
-                                }
-                                return;
-                            } else if (val.equalsIgnoreCase("exp")) {
-                                if (st.countTokens() >= 1) {
-                                    int fee;
-                                    val = st.nextToken();
-                                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                                    html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
-                                    if ((getFort().getFunction(Fort.FUNC_RESTORE_EXP) != null)
-                                            && (getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_EXP)
-                                                            .getLevel()
-                                                    == Integer.parseInt(val))) {
-                                        html.setFile(player, "data/html/fortress/functions-used.htm");
-                                        html.replace("%val%", val + "%");
-                                        sendHtmlMessage(player, html);
-                                        return;
-                                    }
-
-                                    final int percent = Integer.parseInt(val);
-                                    switch (percent) {
-                                        case 0: {
-                                            fee = 0;
-                                            html.setFile(player, "data/html/fortress/functions-cancel_confirmed.htm");
-                                            break;
-                                        }
-                                        case 45: {
-                                            fee = FeatureConfig.FS_EXPREG1_FEE;
-                                            break;
-                                        }
-                                        default: {
-                                            fee = FeatureConfig.FS_EXPREG2_FEE;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!getFort()
-                                            .updateFunctions(
-                                                    player,
-                                                    Fort.FUNC_RESTORE_EXP,
-                                                    percent,
-                                                    fee,
-                                                    FeatureConfig.FS_EXPREG_FEE_RATIO,
-                                                    (getFort().getFunction(Fort.FUNC_RESTORE_EXP) == null))) {
-                                        html.setFile(player, "data/html/fortress/low_adena.htm");
-                                        sendHtmlMessage(player, html);
-                                    }
-
-                                    sendHtmlMessage(player, html);
-                                }
-                                return;
-                            }
-                        }
-
-                        final HtmlDialog html = new HtmlDialog(getObjectId());
-                        html.setFile(player, "data/html/fortress/edit_recovery.htm");
-                        final String hp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 300\">300%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_hp 400\">400%</a>]";
-                        final String exp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_exp 45\">45%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_exp 50\">50%</a>]";
-                        final String mp =
-                                "[<a action=\"bypass -h npc_%objectId%_manage recovery edit_mp 40\">40%</a>][<a action=\"bypass -h npc_%objectId%_manage recovery edit_mp 50\">50%</a>]";
-                        if (getFort().getFunction(Fort.FUNC_RESTORE_HP) != null) {
-                            html.replace(
-                                    "%hp_recovery%",
-                                    getFort().getFunction(Fort.FUNC_RESTORE_HP).getLevel()
-                                            + "%</font> (<font color=\"FFAABB\">"
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_RESTORE_HP)
-                                                    .getLease() + "</font>Adena /"
-                                            + (FeatureConfig.FS_HPREG_FEE_RATIO / 1000 / 60 / 60 / 24) + " Day)");
-                            html.replace(
-                                    "%hp_period%",
-                                    "Withdraw the fee for the next time at "
-                                            + Instant.ofEpochMilli(getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_HP)
-                                                            .getEndTime())
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone())
-                                                    .format(DATE_FORMAT));
-                            html.replace(
-                                    "%change_hp%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage recovery hp_cancel\">Deactivate</a>]"
-                                            + hp);
-                        } else {
-                            html.replace("%hp_recovery%", "none");
-                            html.replace("%hp_period%", "none");
-                            html.replace("%change_hp%", hp);
-                        }
-
-                        if (getFort().getFunction(Fort.FUNC_RESTORE_EXP) != null) {
-                            html.replace(
-                                    "%exp_recovery%",
-                                    getFort().getFunction(Fort.FUNC_RESTORE_EXP).getLevel()
-                                            + "%</font> (<font color=\"FFAABB\">"
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_RESTORE_EXP)
-                                                    .getLease() + "</font>Adena /"
-                                            + (FeatureConfig.FS_EXPREG_FEE_RATIO / 1000 / 60 / 60 / 24) + " Day)");
-                            html.replace(
-                                    "%exp_period%",
-                                    "Withdraw the fee for the next time at "
-                                            + Instant.ofEpochMilli(getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_EXP)
-                                                            .getEndTime())
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone())
-                                                    .format(DATE_FORMAT));
-                            html.replace(
-                                    "%change_exp%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage recovery exp_cancel\">Deactivate</a>]"
-                                            + exp);
-                        } else {
-                            html.replace("%exp_recovery%", "none");
-                            html.replace("%exp_period%", "none");
-                            html.replace("%change_exp%", exp);
-                        }
-
-                        if (getFort().getFunction(Fort.FUNC_RESTORE_MP) != null) {
-                            html.replace(
-                                    "%mp_recovery%",
-                                    getFort().getFunction(Fort.FUNC_RESTORE_MP).getLevel()
-                                            + "%</font> (<font color=\"FFAABB\">"
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_RESTORE_MP)
-                                                    .getLease() + "</font>Adena /"
-                                            + (FeatureConfig.FS_MPREG_FEE_RATIO / 1000 / 60 / 60 / 24) + " Day)");
-                            html.replace(
-                                    "%mp_period%",
-                                    "Withdraw the fee for the next time at "
-                                            + Instant.ofEpochMilli(getFort()
-                                                            .getFunction(Fort.FUNC_RESTORE_MP)
-                                                            .getEndTime())
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone())
-                                                    .format(DATE_FORMAT));
-                            html.replace(
-                                    "%change_mp%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage recovery mp_cancel\">Deactivate</a>]"
-                                            + mp);
-                        } else {
-                            html.replace("%mp_recovery%", "none");
-                            html.replace("%mp_period%", "none");
-                            html.replace("%change_mp%", mp);
-                        }
-
-                        sendHtmlMessage(player, html);
-                    } else if (val.equalsIgnoreCase("other")) {
-                        if (st.countTokens() >= 1) {
-                            if (getFort().getOwnerClan() == null) {
-                                player.tell(ServerText.FORTRESS_WITHOUT_OWNER);
-                                return;
-                            }
-
-                            val = st.nextToken();
-                            if (val.equalsIgnoreCase("tele_cancel")) {
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-cancel.htm");
-                                html.replace("%apply%", "other tele 0");
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("support_cancel")) {
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-cancel.htm");
-                                html.replace("%apply%", "other support 0");
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("edit_support")) {
-                                val = st.nextToken();
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-apply.htm");
-                                html.replace("%name%", "Insignia (Supplementary Magic)");
-                                final int stage = Integer.parseInt(val);
-                                int cost;
-                                switch (stage) {
-                                    case 1: {
-                                        cost = FeatureConfig.FS_SUPPORT1_FEE;
-                                        break;
-                                    }
-                                    default: {
-                                        cost = FeatureConfig.FS_SUPPORT2_FEE;
-                                        break;
-                                    }
-                                }
-
-                                html.replace(
-                                        "%cost%",
-                                        cost + "</font>Adena /"
-                                                + (FeatureConfig.FS_SUPPORT_FEE_RATIO / 1000 / 60 / 60 / 24)
-                                                + " Day</font>)");
-                                html.replace("%use%", "Enables the use of supplementary magic.");
-                                html.replace("%apply%", "other support " + stage);
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("edit_tele")) {
-                                val = st.nextToken();
-                                final HtmlDialog html = new HtmlDialog(getObjectId());
-                                html.setFile(player, "data/html/fortress/functions-apply.htm");
-                                html.replace("%name%", "Mirror (Teleportation Device)");
-                                final int stage = Integer.parseInt(val);
-                                int cost;
-                                switch (stage) {
-                                    case 1: {
-                                        cost = FeatureConfig.FS_TELE1_FEE;
-                                        break;
-                                    }
-                                    default: {
-                                        cost = FeatureConfig.FS_TELE2_FEE;
-                                        break;
-                                    }
-                                }
-
-                                html.replace(
-                                        "%cost%",
-                                        cost + "</font>Adena /"
-                                                + (FeatureConfig.FS_TELE_FEE_RATIO / 1000 / 60 / 60 / 24)
-                                                + " Day</font>)");
-                                html.replace(
-                                        "%use%",
-                                        "Teleports clan members in a fort to the target <font color=\"00FFFF\">Stage "
-                                                + stage + "</font> staging area");
-                                html.replace("%apply%", "other tele " + stage);
-                                sendHtmlMessage(player, html);
-                                return;
-                            } else if (val.equalsIgnoreCase("tele")) {
-                                if (st.countTokens() >= 1) {
-                                    int fee;
-                                    val = st.nextToken();
-                                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                                    html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
-                                    if ((getFort().getFunction(Fort.FUNC_TELEPORT) != null)
-                                            && (getFort()
-                                                            .getFunction(Fort.FUNC_TELEPORT)
-                                                            .getLevel()
-                                                    == Integer.parseInt(val))) {
-                                        html.setFile(player, "data/html/fortress/functions-used.htm");
-                                        html.replace("%val%", "Stage " + val);
-                                        sendHtmlMessage(player, html);
-                                        return;
-                                    }
-
-                                    final int level = Integer.parseInt(val);
-                                    switch (level) {
-                                        case 0: {
-                                            fee = 0;
-                                            html.setFile(player, "data/html/fortress/functions-cancel_confirmed.htm");
-                                            break;
-                                        }
-                                        case 1: {
-                                            fee = FeatureConfig.FS_TELE1_FEE;
-                                            break;
-                                        }
-                                        default: {
-                                            fee = FeatureConfig.FS_TELE2_FEE;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!getFort()
-                                            .updateFunctions(
-                                                    player,
-                                                    Fort.FUNC_TELEPORT,
-                                                    level,
-                                                    fee,
-                                                    FeatureConfig.FS_TELE_FEE_RATIO,
-                                                    (getFort().getFunction(Fort.FUNC_TELEPORT) == null))) {
-                                        html.setFile(player, "data/html/fortress/low_adena.htm");
-                                        sendHtmlMessage(player, html);
-                                    }
-
-                                    sendHtmlMessage(player, html);
-                                }
-                                return;
-                            } else if (val.equalsIgnoreCase("support")) {
-                                if (st.countTokens() >= 1) {
-                                    int fee;
-                                    val = st.nextToken();
-                                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                                    html.setFile(player, "data/html/fortress/functions-apply_confirmed.htm");
-                                    if ((getFort().getFunction(Fort.FUNC_SUPPORT) != null)
-                                            && (getFort()
-                                                            .getFunction(Fort.FUNC_SUPPORT)
-                                                            .getLevel()
-                                                    == Integer.parseInt(val))) {
-                                        html.setFile(player, "data/html/fortress/functions-used.htm");
-                                        html.replace("%val%", "Stage " + val);
-                                        sendHtmlMessage(player, html);
-                                        return;
-                                    }
-
-                                    final int level = Integer.parseInt(val);
-                                    switch (level) {
-                                        case 0: {
-                                            fee = 0;
-                                            html.setFile(player, "data/html/fortress/functions-cancel_confirmed.htm");
-                                            break;
-                                        }
-                                        case 1: {
-                                            fee = FeatureConfig.FS_SUPPORT1_FEE;
-                                            break;
-                                        }
-                                        default: {
-                                            fee = FeatureConfig.FS_SUPPORT2_FEE;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!getFort()
-                                            .updateFunctions(
-                                                    player,
-                                                    Fort.FUNC_SUPPORT,
-                                                    level,
-                                                    fee,
-                                                    FeatureConfig.FS_SUPPORT_FEE_RATIO,
-                                                    (getFort().getFunction(Fort.FUNC_SUPPORT) == null))) {
-                                        html.setFile(player, "data/html/fortress/low_adena.htm");
-                                        sendHtmlMessage(player, html);
-                                    } else {
-                                        sendHtmlMessage(player, html);
-                                    }
-                                }
-                                return;
-                            }
-                        }
-
-                        final HtmlDialog html = new HtmlDialog(getObjectId());
-                        html.setFile(player, "data/html/fortress/edit_other.htm");
-                        final String tele =
-                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_tele 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_tele 2\">Level 2</a>]";
-                        final String support =
-                                "[<a action=\"bypass -h npc_%objectId%_manage other edit_support 1\">Level 1</a>][<a action=\"bypass -h npc_%objectId%_manage other edit_support 2\">Level 2</a>]";
-                        if (getFort().getFunction(Fort.FUNC_TELEPORT) != null) {
-                            html.replace(
-                                    "%tele%",
-                                    "Stage "
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_TELEPORT)
-                                                    .getLevel() + "</font> (<font color=\"FFAABB\">"
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_TELEPORT)
-                                                    .getLease() + "</font>Adena /"
-                                            + (FeatureConfig.FS_TELE_FEE_RATIO / 1000 / 60 / 60 / 24) + " Day)");
-                            html.replace(
-                                    "%tele_period%",
-                                    "Withdraw the fee for the next time at "
-                                            + Instant.ofEpochMilli(getFort()
-                                                            .getFunction(Fort.FUNC_TELEPORT)
-                                                            .getEndTime())
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone())
-                                                    .format(DATE_FORMAT));
-                            html.replace(
-                                    "%change_tele%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage other tele_cancel\">Deactivate</a>]"
-                                            + tele);
-                        } else {
-                            html.replace("%tele%", "none");
-                            html.replace("%tele_period%", "none");
-                            html.replace("%change_tele%", tele);
-                        }
-
-                        if (getFort().getFunction(Fort.FUNC_SUPPORT) != null) {
-                            html.replace(
-                                    "%support%",
-                                    "Stage "
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_SUPPORT)
-                                                    .getLevel() + "</font> (<font color=\"FFAABB\">"
-                                            + getFort()
-                                                    .getFunction(Fort.FUNC_SUPPORT)
-                                                    .getLease() + "</font>Adena /"
-                                            + (FeatureConfig.FS_SUPPORT_FEE_RATIO / 1000 / 60 / 60 / 24) + " Day)");
-                            html.replace(
-                                    "%support_period%",
-                                    "Withdraw the fee for the next time at "
-                                            + Instant.ofEpochMilli(getFort()
-                                                            .getFunction(Fort.FUNC_SUPPORT)
-                                                            .getEndTime())
-                                                    .atZone(ClockBridge.wallClock()
-                                                            .getZone())
-                                                    .format(DATE_FORMAT));
-                            html.replace(
-                                    "%change_support%",
-                                    "[<a action=\"bypass -h npc_%objectId%_manage other support_cancel\">Deactivate</a>]"
-                                            + support);
-                        } else {
-                            html.replace("%support%", "none");
-                            html.replace("%support_period%", "none");
-                            html.replace("%change_support%", support);
-                        }
-
-                        sendHtmlMessage(player, html);
-                    } else if (val.equalsIgnoreCase("back")) {
-                        showChatWindow(player);
-                    } else {
-                        final HtmlDialog html = new HtmlDialog(getObjectId());
-                        html.setFile(player, "data/html/fortress/manage.htm");
-                        sendHtmlMessage(player, html);
-                    }
-                } else {
-                    final HtmlDialog html = new HtmlDialog(getObjectId());
-                    html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
-                    sendHtmlMessage(player, html);
-                }
+                manage(player, val, st);
                 return;
             } else if (actualCommand.equalsIgnoreCase("support")) {
                 setTarget(player);
@@ -1015,6 +397,65 @@ public class FortManager extends Merchant {
             }
 
             super.onBypassFeedback(player, command);
+        }
+    }
+
+    private void manage(Player player, String chosen, StringTokenizer asked) {
+        if (!player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
+            final HtmlDialog html = new HtmlDialog(getObjectId());
+            html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
+            sendHtmlMessage(player, html);
+            return;
+        }
+        if (chosen.equalsIgnoreCase("back")) {
+            showChatWindow(player);
+            return;
+        }
+
+        final RentDialog.Menu menu = RentDialog.Menu.of(chosen);
+        if ((menu == null) || (menu == RentDialog.Menu.DECORATION)) {
+            final HtmlDialog html = new HtmlDialog(getObjectId());
+            html.setFile(player, "data/html/fortress/manage.htm");
+            sendHtmlMessage(player, html);
+            return;
+        }
+        RentDialog.OF_A_FORTRESS.open(player, this, new RentedFortress(getFort()), menu, asked);
+    }
+
+    @RequiredArgsConstructor
+    private static final class RentedFortress implements RentDialog.Residence {
+        private final Fort fortress;
+
+        @Override
+        public boolean hasOwner() {
+            return fortress.getOwnerClan() != null;
+        }
+
+        @Override
+        public int grade() {
+            return 0;
+        }
+
+        @Override
+        public FortFunction rented(Rental rental) {
+            return fortress.getFunction(typeOf(rental));
+        }
+
+        @Override
+        public boolean rent(Player player, Rental rental, int level, int fee, long periodMillis, boolean added) {
+            return fortress.updateFunctions(player, typeOf(rental), level, fee, periodMillis, added);
+        }
+
+        private static int typeOf(Rental rental) {
+            return switch (rental) {
+                case HP -> Fort.FUNC_RESTORE_HP;
+                case MP -> Fort.FUNC_RESTORE_MP;
+                case EXP -> Fort.FUNC_RESTORE_EXP;
+                case TELEPORT -> Fort.FUNC_TELEPORT;
+                case SUPPORT -> Fort.FUNC_SUPPORT;
+                case ITEMS, CURTAINS, FRONT_PLATFORM ->
+                    throw new IllegalArgumentException("A fortress has no " + rental);
+            };
         }
     }
 
