@@ -139,7 +139,6 @@ public class FeatureConfig {
     public static boolean ALT_SEVENSIGNS_OPEN_NECROPOLIS;
     public static boolean ALT_GAME_CASTLE_DAWN;
     public static boolean ALT_GAME_CASTLE_DUSK;
-    public static boolean ALT_GAME_REQUIRE_CLAN_CASTLE;
     public static int ALT_FESTIVAL_MIN_PLAYER;
     public static int ALT_MAXIMUM_PLAYER_CONTRIB;
     public static long ALT_FESTIVAL_MANAGER_START;
@@ -316,7 +315,6 @@ public class FeatureConfig {
         ALT_SEVENSIGNS_OPEN_NECROPOLIS = config.getBoolean("AltOpenNecropolis", false);
         ALT_GAME_CASTLE_DAWN = config.getBoolean("AltCastleForDawn", true);
         ALT_GAME_CASTLE_DUSK = config.getBoolean("AltCastleForDusk", true);
-        ALT_GAME_REQUIRE_CLAN_CASTLE = config.getBoolean("AltRequireClanCastle", false);
         ALT_FESTIVAL_MIN_PLAYER = config.getInt("AltFestivalMinPlayer", 5);
         ALT_MAXIMUM_PLAYER_CONTRIB = config.getInt("AltMaxPlayerContrib", 1000000);
         ALT_FESTIVAL_MANAGER_START = config.getLong("AltFestivalManagerStart", 120000);
