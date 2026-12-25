@@ -17,10 +17,10 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.data.enums;
+package app.l2nx.highfive.item;
 
 /**
- * Learning skill types.
+ * Who of the party feeds a crystal with the soul of a monster.
  * @author Zoey76
  */
 public enum AbsorbCrystalType {
