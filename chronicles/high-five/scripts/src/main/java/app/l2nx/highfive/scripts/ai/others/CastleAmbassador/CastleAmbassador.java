@@ -19,22 +19,35 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CastleAmbassador;
 
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptEvent;
+import app.l2nx.highfive.script.ScriptEvents;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.siege.FortContracts;
+import app.l2nx.highfive.siege.FortContracts.Answer;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Ambassador AI.
+ * Comes to a fortress that has been taken and offers its new owner a contract with the lord of a castle. No answer within an hour is a
+ * refusal.
+ *
  * @author St3eT
  */
-public class CastleAmbassador extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class CastleAmbassador implements Script {
     // @formatter:off
-    private static final int[] CASTLE_AMBASSADOR = {
+    private static final int[] AMBASSADORS = {
         36393, 36394, 36437, 36435, // Gludio
         36395, 36436, 36439, 36441, // Dion
         36396, 36440, 36444, 36449, 36451, // Giran
@@ -47,110 +60,122 @@ public class CastleAmbassador extends Script {
     };
     // @formatter:on
 
-    private CastleAmbassador() {
-        addStartNpc(CASTLE_AMBASSADOR);
-        addTalkId(CASTLE_AMBASSADOR);
-        addFirstTalkId(CASTLE_AMBASSADOR);
-        addEventReceivedId(CASTLE_AMBASSADOR);
-        addSpawnId(CASTLE_AMBASSADOR);
+    private static final Duration TIME_TO_ANSWER = Duration.ofHours(1);
+    private static final Duration FAREWELL = Duration.ofSeconds(3);
+    private static final int EARSHOT = 1_000;
+
+    private static final String OFFER_TO_A_TERRITORY = "ambassador.html";
+    private static final String OFFER_TO_A_BORDER = "ambassador-01.html";
+    private static final String REFUSED = "ambassador-02.html";
+    private static final String NOT_THE_LEADER = "ambassador-03.html";
+    private static final String TOO_LATE = "ambassador-04.html";
+    private static final String SIGNED = "ambassador-05.html";
+
+    private final FortContracts contracts;
+    private final ScriptEvents events;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<Visit> visits = ScriptState.of(Visit.class, Visit::new);
+
+    /** One of them goes, and the others around go with it. */
+    private record Leaving() implements ScriptEvent {}
+
+    private static final class Visit {
+        private TimerScope end;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc != null) {
-            final Fort fortresss = npc.getFort();
-            String htmltext = null;
-
-            switch (event) {
-                case "signed": {
-                    if (fortresss.getFortState() == 0) {
-                        fortresss.setFortState(2, fortresss.getCastleIdByAmbassador(npc.getId()));
-                        cancelQuestTimer("DESPAWN", npc, null);
-                        startQuestTimer("DESPAWN", 3000, npc, null);
-                        htmltext = "ambassador-05.html";
-                    } else if (fortresss.getFortState() == 1) {
-                        htmltext = "ambassador-04.html";
-                    }
-                    break;
-                }
-                case "rejected": {
-                    if (fortresss.getFortState() == 0) {
-                        fortresss.setFortState(1, fortresss.getCastleIdByAmbassador(npc.getId()));
-                        cancelQuestTimer("DESPAWN", npc, null);
-                        startQuestTimer("DESPAWN", 3000, npc, null);
-                        htmltext = "ambassador-02.html";
-                    } else if (fortresss.getFortState() == 2) {
-                        htmltext = "ambassador-02.html";
-                    }
-                    break;
-                }
-                case "DESPAWN": {
-                    if (fortresss.getFortState() == 0) {
-                        fortresss.setFortState(1, fortresss.getCastleIdByAmbassador(npc.getId()));
-                    }
-
-                    cancelQuestTimer("DESPAWN", npc, null);
-                    npc.broadcastEvent("DESPAWN", 1000, null);
-                    npc.deleteMe();
-                    break;
-                }
-            }
-
-            if (htmltext != null) {
-                final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
-                packet.setHtml(getHtm(player, htmltext));
-                packet.replace(
-                        "%castleName%",
-                        fortresss.getCastleByAmbassador(npc.getId()).getName());
-                player.showHtml(packet);
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(AMBASSADORS)
+                .spawn(this::arrive)
+                .firstTalk(this::offer)
+                .link("signed", this::sign)
+                .link("rejected", this::refuse)
+                .hears(Leaving.class, heard -> spawns.despawn(heard.npc()));
     }
 
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        if (receiver != null) {
-            receiver.deleteMe();
-        }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final Fort fortresss = npc.getFort();
-        final int fortOwner =
-                fortresss.getOwnerClan() == null ? 0 : fortresss.getOwnerClan().getId();
-        String htmltext = null;
-
-        if (player.isClanLeader() && (player.getClanId() == fortOwner)) {
-            htmltext = fortresss.isBorderFortress() ? "ambassador-01.html" : "ambassador.html";
-        } else {
-            htmltext = "ambassador-03.html";
-        }
-
-        final HtmlDialog packet = new HtmlDialog(npc.getObjectId());
-        packet.setHtml(getHtm(player, htmltext));
-        packet.replace(
-                "%castleName%", fortresss.getCastleByAmbassador(npc.getId()).getName());
-        player.showHtml(packet);
-        return null;
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        final Fort fort = npc.getFort();
-        final Castle castle = fort == null ? null : fort.getCastleByAmbassador(npc.getId());
+    private void arrive(Npc ambassador) {
+        final Castle castle = contracts.castleOf(ambassador);
         if ((castle == null) || (castle.getOwnerId() == 0)) {
-            npc.deleteMe();
+            spawns.despawn(ambassador);
+            return;
+        }
+        leaveAfter(ambassador, TIME_TO_ANSWER);
+    }
+
+    private void leaveAfter(Npc ambassador, Duration time) {
+        final Visit visit = visits.of(ambassador);
+        if (visit.end != null) {
+            visit.end.cancelAll();
+        }
+        visit.end = timers.with(ambassador);
+        visit.end.after(time, () -> leave(ambassador));
+    }
+
+    private void leave(Npc ambassador) {
+        if (contracts.answerTo(ambassador) == Answer.NONE) {
+            contracts.answer(ambassador, Answer.REFUSED);
+        }
+        events.send(ambassador, EARSHOT, new Leaving());
+        spawns.despawn(ambassador);
+    }
+
+    private void offer(Talk talk) {
+        final String page;
+        if (!contracts.mayAnswer(talk.player(), talk.npc())) {
+            page = NOT_THE_LEADER;
         } else {
-            startQuestTimer("DESPAWN", 3600000, npc, null);
+            page = talk.npc().getFort().isBorderFortress() ? OFFER_TO_A_BORDER : OFFER_TO_A_TERRITORY;
+        }
+        talk.open(page, nameOfTheCastle(talk.npc()));
+    }
+
+    private void sign(Click click) {
+        if (!isAnsweredByTheLeader(click)) {
+            return;
+        }
+        switch (contracts.answerTo(click.npc())) {
+            case NONE -> {
+                contracts.answer(click.npc(), Answer.SIGNED);
+                leaveAfter(click.npc(), FAREWELL);
+                open(click, SIGNED);
+            }
+            case REFUSED -> open(click, TOO_LATE);
+            case SIGNED -> {}
         }
     }
 
-    public static void main(String[] args) {
-        new CastleAmbassador();
+    private void refuse(Click click) {
+        if (!isAnsweredByTheLeader(click)) {
+            return;
+        }
+        switch (contracts.answerTo(click.npc())) {
+            case NONE -> {
+                contracts.answer(click.npc(), Answer.REFUSED);
+                leaveAfter(click.npc(), FAREWELL);
+                open(click, REFUSED);
+            }
+            case SIGNED -> open(click, REFUSED);
+            case REFUSED -> {}
+        }
+    }
+
+    /** The clan may have another leader since the offer was shown. */
+    private boolean isAnsweredByTheLeader(Click click) {
+        final Player player = click.player();
+        if (contracts.mayAnswer(player, click.npc())) {
+            return true;
+        }
+        open(click, NOT_THE_LEADER);
+        return false;
+    }
+
+    private void open(Click click, String page) {
+        click.open(page, nameOfTheCastle(click.npc()));
+    }
+
+    private Map<String, String> nameOfTheCastle(Npc ambassador) {
+        return Map.of("castleName", contracts.castleOf(ambassador).getName());
     }
 }

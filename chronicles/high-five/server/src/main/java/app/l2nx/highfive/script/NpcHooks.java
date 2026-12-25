@@ -14,10 +14,12 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveNodeArrived;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcTeleport;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
@@ -227,6 +229,23 @@ public final class NpcHooks {
                         .targets(cast.getTargets())
                         .bySummon(cast.isSummon())
                         .build()));
+    }
+
+    /** At each place of its route. */
+    public NpcHooks nodeReached(Consumer<Npc> handler) {
+        return listen(
+                "place of the route",
+                EventType.ON_NPC_MOVE_NODE_ARRIVED,
+                OnNpcMoveNodeArrived::npc,
+                (OnNpcMoveNodeArrived node) -> handler.accept(node.npc()));
+    }
+
+    public NpcHooks teleported(Consumer<Npc> handler) {
+        return listen(
+                "teleport",
+                EventType.ON_NPC_TELEPORT,
+                OnNpcTeleport::npc,
+                (OnNpcTeleport teleport) -> handler.accept(teleport.npc()));
     }
 
     /** The NPC has come to the end of the route it was sent on. */

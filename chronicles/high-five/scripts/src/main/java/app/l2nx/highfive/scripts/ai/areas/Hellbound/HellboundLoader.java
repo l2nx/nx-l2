@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
@@ -44,7 +43,6 @@ public class HellboundLoader {
         Shadai.class,
 
         // Zones
-        AnomicFoundry.class,
         TowerOfNaia.class,
         TullyWorkshop.class,
 

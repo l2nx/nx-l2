@@ -129,6 +129,11 @@ public class Spawns {
         return World.getNpc(npcId);
     }
 
+    /** All over the world, however far they are. */
+    public List<Npc> findAll(int npcId) {
+        return World.getNpcs(npcId);
+    }
+
     /** Those that stand around it now. */
     public List<? extends Npc> minionsOf(Npc leader) {
         return List.copyOf(leader.asMonster().getMinionList().getSpawnedMinions());

@@ -6,16 +6,10 @@ Field <app.l2nx.highfive.mechanics.script.Quest.registered> is set after the sta
 Field <app.l2nx.highfive.mechanics.script.Quest.registeredItemIds> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.BeastFarm.FEED_INFO> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.FeedableBeasts.FEED_INFO> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.Parade.cleanTask> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.Parade.deleteTask> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.Parade.npcIndex> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.Parade.spawnTask> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.Parade.spawns> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.HAS_STARTED> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation.seedsNextStatusChange> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.arrivalPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departPath> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipController.departSchedule> is set after the start
@@ -26,8 +20,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.Ai
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGludio> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.foundAtcGracia> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia.AirShipGludioGracia.ship> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.atkIndex> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry.respawnTime> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.activeRooms> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.challengeState> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia.controller> is set after the start
