@@ -137,7 +137,7 @@ public final class ReflectionScope<R> {
      * follow in turns. A leader who belongs to one already goes back into it alone.
      *
      * <p>Nobody may belong to another one where somebody still is, or be kept from this template until its reset; the first member whom that or
-     * one of the rules keeps out is named to the whole group.
+     * one of the rules keeps out is named to the whole group. A game master is asked only about the other one.
      *
      * @param group the leader is one of it
      * @param mayBegin as with {@link #enter(Player, Location, Predicate)}, asked of the leader before the rules
