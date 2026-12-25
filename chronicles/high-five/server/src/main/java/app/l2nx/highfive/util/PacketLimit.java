@@ -4,11 +4,12 @@
  */
 package app.l2nx.highfive.util;
 
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.clock.GameTimeBucket;
-import app.l2nx.highfive.config.FloodProtectorConfig;
+import app.l2nx.highfive.config.GameSettings;
 import io.github.bucket4j.Bucket;
 import java.time.Duration;
-import java.util.function.IntSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -53,25 +54,25 @@ public enum PacketLimit {
     /** A query to the database, or a list of everybody. */
     COSTLY_READ(5, 1, 1),
 
-    // One at a time, the next after the ticks of 100 ms that FloodProtector.ini gives. Game masters are not held back.
-    ROLL_DICE(() -> FloodProtectorConfig.ROLL_DICE),
+    // One at a time, the next after the time the settings give. Game masters are not held back.
+    ROLL_DICE(FloodProtectionSettings::rollDice),
     /** A pet or a mount called by an item. */
-    SUMMON_BY_ITEM(() -> FloodProtectorConfig.ITEM_PET_SUMMON),
-    HERO_VOICE(() -> FloodProtectorConfig.HERO_VOICE),
+    SUMMON_BY_ITEM(FloodProtectionSettings::summonByItem),
+    HERO_VOICE(FloodProtectionSettings::heroVoice),
     /** The shout and trade chat when it reaches everybody online. */
-    GLOBAL_CHAT(() -> FloodProtectorConfig.GLOBAL_CHAT),
-    SUBCLASS(() -> FloodProtectorConfig.SUBCLASS),
-    DROP_ITEM(() -> FloodProtectorConfig.DROP_ITEM),
+    GLOBAL_CHAT(FloodProtectionSettings::globalChat),
+    SUBCLASS(FloodProtectionSettings::subclass),
+    DROP_ITEM(FloodProtectionSettings::dropItem),
     /** A link of a dialog or of the community board. */
-    FOLLOW_LINK(() -> FloodProtectorConfig.SERVER_BYPASS),
-    MULTISELL(() -> FloodProtectorConfig.MULTISELL),
+    FOLLOW_LINK(FloodProtectionSettings::followLink),
+    MULTISELL(FloodProtectionSettings::multisell),
     /** Whatever moves items or adena and has no limit of its own. */
-    TRANSACTION(() -> FloodProtectorConfig.TRANSACTION),
-    CRAFT(() -> FloodProtectorConfig.MANUFACTURE),
-    CHARACTER_SELECT(() -> FloodProtectorConfig.CHARACTER_SELECT),
-    ITEM_AUCTION(() -> FloodProtectorConfig.ITEM_AUCTION),
+    TRANSACTION(FloodProtectionSettings::transaction),
+    CRAFT(FloodProtectionSettings::craft),
+    CHARACTER_SELECT(FloodProtectionSettings::characterSelect),
+    ITEM_AUCTION(FloodProtectionSettings::itemAuction),
     /** A click on an object, an attack, a skill to learn or to enchant. */
-    PLAYER_ACTION(() -> FloodProtectorConfig.PLAYER_ACTION);
+    PLAYER_ACTION(FloodProtectionSettings::playerAction);
 
     private final Supplier<Bucket> buckets;
     private final boolean ofTheSettings;
@@ -81,8 +82,14 @@ public enum PacketLimit {
         ofTheSettings = false;
     }
 
-    PacketLimit(IntSupplier ticks) {
-        buckets = () -> ticks.getAsInt() > 0 ? GameTimeBucket.onceIn(ticks.getAsInt()) : null;
+    PacketLimit(Function<FloodProtectionSettings, Duration> interval) {
+        buckets = () -> {
+            final long wait =
+                    interval.apply(GameSettings.FLOOD_PROTECTION.get()).toMillis();
+            return wait > 0
+                    ? GameTimeBucket.onceIn(Math.toIntExact(Math.ceilDiv(wait, GameTime.MILLIS_IN_TICK)))
+                    : null;
+        };
         ofTheSettings = true;
     }
 
@@ -91,7 +98,7 @@ public enum PacketLimit {
         return buckets.get();
     }
 
-    /** Taken from {@code FloodProtector.ini}, and not for game masters. */
+    /** Taken from {@link FloodProtectionSettings}, and not for game masters. */
     boolean isOfTheSettings() {
         return ofTheSettings;
     }

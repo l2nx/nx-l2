@@ -14,7 +14,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.FloodProtectorConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -51,7 +50,6 @@ class UseItemLimitTest {
 
     @BeforeEach
     void connect() {
-        FloodProtectorConfig.load();
         final GameClient client = mock(GameClient.class);
         final FloodProtectors limits = new FloodProtectors(client);
         when(client.getFloodProtectors()).thenReturn(limits);

@@ -16,10 +16,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FloodProtectorConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.PrimeShopData;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
 import app.l2nx.highfive.shop.view.GamePointsShown;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
+import app.l2nx.highfive.util.FloodProtectionSettings;
 import app.l2nx.highfive.util.FloodProtectors;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -82,12 +84,11 @@ class BuyMallProductHandlerTest {
     private final PrimeShopProductHolder product = mock(PrimeShopProductHolder.class);
     private final PrimeShopTransactionRepository purchases = mock(PrimeShopTransactionRepository.class);
     private int paymentItem;
-    private int transactionTicks;
+    private final ChangedSetting<FloodProtectionSettings> limits =
+            ChangedSetting.of(GameSettings.FLOOD_PROTECTION, "transaction=0");
 
     @BeforeEach
     void customerOpensTheItemMall() {
-        transactionTicks = FloodProtectorConfig.TRANSACTION;
-        FloodProtectorConfig.TRANSACTION = 0;
         paymentItem = GeneralConfig.PRIME_SHOP_ITEM_ID;
         GeneralConfig.PRIME_SHOP_ITEM_ID = -1;
         items = new HeldItems();
@@ -126,7 +127,7 @@ class BuyMallProductHandlerTest {
         bridges.forEach(MockedStatic::close);
         items.close();
         GeneralConfig.PRIME_SHOP_ITEM_ID = paymentItem;
-        FloodProtectorConfig.TRANSACTION = transactionTicks;
+        limits.close();
     }
 
     @Nested
@@ -185,7 +186,7 @@ class BuyMallProductHandlerTest {
 
         @Test
         void handle_shouldSellOnce_whenTheClientSendsThePurchaseTwice() {
-            FloodProtectorConfig.TRANSACTION = 10;
+            limits.to("transaction=1s");
 
             buy(3);
             buy(3);

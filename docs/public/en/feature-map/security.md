@@ -23,7 +23,7 @@ Sub-features: per-action interval · log flooding · punishment type/limit/time.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,PacketLimit.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/FloodProtectorConfig.java`, `nx-l2:chronicles/high-five/datapack/config/FloodProtector.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,PacketLimit.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/FloodProtectionSettings.java` (`l2nx.flood-protection`)
 - `mobius-il:java/org/l2jmobius/gameserver/util/FloodProtectors.java`, `mobius-il:dist/game/config/FloodProtector.ini`
 
 Packets
