@@ -50,6 +50,7 @@ public final class Q00625_TheFinestIngredientsPart2 implements Script {
             .npcId(25296)
             .place(new Location(158240, -121536, -2222))
             .greeting(NpcStringId.I_SMELL_SOMETHING_DELICIOUS)
+            .staysUntilKilled(true)
             .farewell(NpcStringId.OOOH)
             .comesAt(COMES_AT)
             .build();

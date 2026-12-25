@@ -8,11 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -181,15 +183,14 @@ class Q00625_TheFinestIngredientsPart2Test {
     }
 
     @Test
-    void bumbalump_shouldLeave_afterTwentyMinutesWithoutAFight() {
+    void bumbalump_shouldStayUntilKilled() {
         call(player);
+        final Npc bumbalump = bumbalump();
 
-        stage.passMinutes(19);
-        assertThat(bumbalump().isDecayed()).isFalse();
-        stage.passMinutes(1);
+        stage.passMinutes(60);
 
-        verify(stage.speech).say(bumbalump(), NpcStringId.OOOH);
-        verify(stage.spawns).despawn(bumbalump());
+        verify(stage.speech).say(bumbalump, NpcStringId.OOOH);
+        verify(stage.spawns, never()).despawn(bumbalump);
     }
 
     @Test

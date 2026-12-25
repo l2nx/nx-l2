@@ -29,8 +29,15 @@ import lombok.Builder;
  * A raid boss that comes only when a player calls it at its altar.
  *
  * @param greeting what it says when it comes
- * @param farewell what it says when nobody has fought it and it leaves
+ * @param staysUntilKilled else it leaves when nobody has fought it for a while
+ * @param farewell what it says then, whether it leaves or stays
  * @param comesAt before that date nobody can call it again
  */
 @Builder(toBuilder = true)
-public record AltarBoss(int npcId, Location place, NpcStringId greeting, NpcStringId farewell, ServerValue comesAt) {}
+public record AltarBoss(
+        int npcId,
+        Location place,
+        NpcStringId greeting,
+        boolean staysUntilKilled,
+        NpcStringId farewell,
+        ServerValue comesAt) {}

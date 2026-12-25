@@ -57,6 +57,14 @@ final class BossCalls {
         final Npc npc = spawns.spawn(boss.npcId(), boss.place());
         called.set(npc, caller);
         speech.say(npc, boss.greeting());
+        if (boss.staysUntilKilled()) {
+            timers.with(npc).after(LONGEST_QUIET, () -> {
+                if (!npc.isDead()) {
+                    speech.say(npc, boss.farewell());
+                }
+            });
+            return;
+        }
         QuietStay.begin(npc, LONGEST_QUIET, timers, npc::isInCombat, () -> {
             speech.say(npc, boss.farewell());
             spawns.despawn(npc);
