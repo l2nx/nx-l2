@@ -173,6 +173,9 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
+| `checkConditions` and `enterInstance` of a party or a command channel | `if (dungeon.enterTogether(leader, parties.partyOf(leader), place, mayBegin, EntryRule.fromLevel(75), EntryRule.near(1000)) == EntryOutcome.NEW)`, then the price, `setExit`, `timers`, the first wave; nobody in two reflections and the reset of the template are asked by itself |
+| `world.getAliveNpcs(..)`, `world.spawnGroup(..)`, `world.closeDoor(..)`, `world.timers()` | the same of the scope: `countAlive`, `spawnGroup`, `closeDoor`, `timers`, each with something that is inside |
+| a scene or a spell for those in the dungeon | `dungeon.playersInside(npc)`; `members` counts those who are outside for now, too |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
 | `list.add(npc)` in `onSpawn` of an NPC the script brings itself | keep what `spawns.spawn(...)` returns: `spawn` runs a pass later, when the fight may be over |

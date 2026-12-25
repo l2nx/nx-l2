@@ -66,6 +66,20 @@ class ReflectionScopeTest {
         }
     }
 
+    @Test
+    void closeDoor_shouldCloseAnOpenOne_andNameOneThatIsNot() {
+        final Door door = mock(Door.class);
+        when(door.isOpen()).thenReturn(true);
+        when(reflection.getDoor(DOOR)).thenReturn(door);
+
+        try (MockedStatic<Doors> doors = mockStatic(Doors.class)) {
+            scope.closeDoor(inside, DOOR);
+            doors.verify(() -> Doors.close(door));
+
+            assertThatThrownBy(() -> scope.closeDoor(inside, 1)).hasMessageContaining("No door 1");
+        }
+    }
+
     /** It may be a member of another one too. */
     @ParameterizedTest(name = "of this template: {0}")
     @ValueSource(booleans = {true, false})
