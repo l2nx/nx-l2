@@ -106,6 +106,7 @@ import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.handler.EffectHandler;
 import app.l2nx.highfive.handler.TargetHandler;
+import app.l2nx.highfive.hellbound.HellboundIsland;
 import app.l2nx.highfive.itemauction.ItemAuctionManager;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.AntiFeedManager;
@@ -187,6 +188,7 @@ public class WorldLoader {
     private final ServerPeriods serverPeriods;
     private final GraciaSeeds graciaSeeds;
     private final SeedOfInfinity seedOfInfinity;
+    private final HellboundIsland hellboundIsland;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
     private final GeoSettings geoSettings;
@@ -344,6 +346,7 @@ public class WorldLoader {
 
         ScriptManager.getInstance().loadAllScripts(scripts::load);
         scripts.start();
+        hellboundIsland.load();
 
         SpawnData.getInstance();
         DayNightSpawnManager.getInstance().trim().notifyChangeMode();
