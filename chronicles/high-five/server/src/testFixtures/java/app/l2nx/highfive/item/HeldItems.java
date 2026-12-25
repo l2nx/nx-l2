@@ -21,6 +21,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -55,6 +56,7 @@ public final class HeldItems implements AutoCloseable {
     private final Map<Integer, ItemTemplate> templates = new HashMap<>();
     private final MockedStatic<ItemData> itemData;
     private final MockedStatic<EnchantItemOptionsData> enchantOptions;
+    private final MockedStatic<OptionData> options;
 
     public HeldItems() {
         new IdManager(registry);
@@ -64,10 +66,13 @@ public final class HeldItems implements AutoCloseable {
         final ItemData data = mock(ItemData.class, withSettings().stubOnly());
         when(data.getTemplate(anyInt())).thenAnswer(call -> templates.get(call.<Integer>getArgument(0)));
         itemData = mockStatic(ItemData.class, withSettings().stubOnly());
-        // Its own data names items of the datapack, which are not here.
-        final EnchantItemOptionsData noOptions = mock(EnchantItemOptionsData.class);
+        // Their files name items and skills of the datapack, which are not here.
+        final EnchantItemOptionsData noEnchantOptions = mock(EnchantItemOptionsData.class);
         enchantOptions = mockStatic(EnchantItemOptionsData.class, withSettings().stubOnly());
-        enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(noOptions);
+        enchantOptions.when(EnchantItemOptionsData::getInstance).thenReturn(noEnchantOptions);
+        final OptionData noOptions = mock(OptionData.class);
+        options = mockStatic(OptionData.class, withSettings().stubOnly());
+        options.when(OptionData::getInstance).thenReturn(noOptions);
         itemData.when(ItemData::getInstance).thenReturn(data);
     }
 
@@ -158,5 +163,6 @@ public final class HeldItems implements AutoCloseable {
         WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
         itemData.close();
         enchantOptions.close();
+        options.close();
     }
 }

@@ -16,6 +16,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -63,7 +64,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({WorldLoopExtension.class, EmptyDatapackExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemsPartTest {

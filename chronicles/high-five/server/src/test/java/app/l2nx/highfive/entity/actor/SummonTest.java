@@ -16,6 +16,7 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.geo.Geo;
@@ -77,6 +78,7 @@ class SummonTest {
 
     /** The owner stands on a pier: behind {@code x = 0} the way leads into the sea. */
     @Nested
+    @ExtendWith(EmptyDatapackExtension.class)
     class PlaceBesideTheOwner {
         private static final int PIER = 500;
 

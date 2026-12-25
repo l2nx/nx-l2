@@ -24,6 +24,7 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CharacterSummaries;
 import app.l2nx.highfive.character.repository.CharacterSlots;
 import app.l2nx.highfive.character.view.CharacterSummary;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -80,7 +81,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 /** A character played from login to logout: no path runs a statement on the world loop. */
-@ExtendWith(PlayerInventoryHooksExtension.class)
+@ExtendWith({PlayerInventoryHooksExtension.class, EmptyDatapackExtension.class})
 @ResourceLock("GameSettings.ITEM")
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";

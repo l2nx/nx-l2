@@ -369,28 +369,16 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
         /** The templates of the fake players are not loaded while they are off, and nobody has made a mistake. */
         @Test
-        void spawnOfAnUnknownNpc_shouldBeLogged_unlessItIsAFakePlayer() {
-            final List<String> warnings = new CopyOnWriteArrayList<>();
-            final Appender appender = new AbstractAppender("spawns", null, null, true, Property.EMPTY_ARRAY) {
-                @Override
-                public void append(LogEvent event) {
-                    warnings.add(event.getMessage().getFormattedMessage());
-                }
-            };
-            appender.start();
-            final Logger logger = (Logger) LogManager.getLogger(SpawnData.class);
-            logger.addAppender(appender);
-            try {
-                onLoop(() -> Stream.of(FIRST_FAKE_PLAYER, UNKNOWN)
-                        .map(id ->
-                                ReflectionTestUtils.<Boolean>invokeMethod(SpawnData.getInstance(), "checkTemplate", id))
-                        .toList());
+        void spawnOfAnUnknownNpc_shouldBeRefused_unlessItIsAFakePlayer() {
+            onLoop(() -> {
+                assertThat(isSpawned(FIRST_FAKE_PLAYER)).isFalse();
+                assertThatThrownBy(() -> isSpawned(UNKNOWN)).hasStackTraceContaining("there is no NPC 99999");
+                return null;
+            });
+        }
 
-                await().untilAsserted(() ->
-                        assertThat(warnings).containsExactly("Requested spawn for non-existing NPC: 99999."));
-            } finally {
-                logger.removeAppender(appender);
-            }
+        private static Boolean isSpawned(int npcId) {
+            return ReflectionTestUtils.invokeMethod(SpawnData.getInstance(), "checkTemplate", npcId);
         }
     }
 
