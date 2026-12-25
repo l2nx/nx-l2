@@ -329,11 +329,11 @@ public class HeartInfinityDefence extends Script {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
+        final GraciaSettings.HeartDefence heartDefence =
+                GameSettings.GRACIA.get().heartDefence();
 
-        if ((party.getCommandChannel().getMemberCount()
-                        < GameSettings.GRACIA.get().heartDefence().minPlayers())
-                || (party.getCommandChannel().getMemberCount()
-                        > GameSettings.GRACIA.get().heartDefence().maxPlayers())) {
+        if ((party.getCommandChannel().getMemberCount() < heartDefence.minPlayers())
+                || (party.getCommandChannel().getMemberCount() > heartDefence.maxPlayers())) {
             EntryRefusals.tell(
                     player,
                     party.getCommandChannel(),
@@ -697,7 +697,9 @@ public class HeartInfinityDefence extends Script {
 
     protected void notifyWagonArrived(Npc npc, HIDWorld world) {
         world.coffinsCreated++;
-        if (world.coffinsCreated == GameSettings.GRACIA.get().heartDefence().devourerLimit()) {
+        final GraciaSettings.HeartDefence heartDefence =
+                GameSettings.GRACIA.get().heartDefence();
+        if (world.coffinsCreated == heartDefence.devourerLimit()) {
             end(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
         } else {
             world.preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
@@ -705,7 +707,7 @@ public class HeartInfinityDefence extends Script {
                     NpcStringId
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
                     Duration.ofSeconds(8),
-                    Integer.toString(GameSettings.GRACIA.get().heartDefence().devourerLimit() - world.coffinsCreated));
+                    Integer.toString(heartDefence.devourerLimit() - world.coffinsCreated));
             world.tell(message);
         }
     }

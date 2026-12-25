@@ -32,6 +32,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -399,6 +400,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         Participant par;
         MessageShownBuilder sm;
         int points;
+        final OlympiadSettings.Points settings = GameSettings.OLYMPIAD.get().points();
 
         // Check for if a team defaulted before battle started
         if (teamOneDefaulted || teamTwoDefaulted) {
@@ -406,9 +408,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 if (teamOneDefaulted) {
                     for (int i = teamOneSize; --i >= 0; ) {
                         par = teamOne[i];
-                        final int val = Math.min(
-                                par.getStats().getInt(POINTS) / 3,
-                                GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                        final int val = Math.min(par.getStats().getInt(POINTS) / 3, settings.maxPerMatch());
                         removePointsFromParticipant(par, val);
                         list1.add(resultOf(par, damageT1, -val));
                     }
@@ -419,9 +419,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 if (teamTwoDefaulted) {
                     for (int i = teamTwoSize; --i >= 0; ) {
                         par = teamTwo[i];
-                        final int val = Math.min(
-                                par.getStats().getInt(POINTS) / 3,
-                                GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                        final int val = Math.min(par.getStats().getInt(POINTS) / 3, settings.maxPerMatch());
                         removePointsFromParticipant(par, val);
                         list2.add(resultOf(par, damageT2, -val));
                     }
@@ -457,8 +455,8 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             points = teamOne[i].getStats().getInt(POINTS) / getDivider();
             if (points <= 0) {
                 points = 1;
-            } else if (points > GameSettings.OLYMPIAD.get().points().maxPerMatch()) {
-                points = GameSettings.OLYMPIAD.get().points().maxPerMatch();
+            } else if (points > settings.maxPerMatch()) {
+                points = settings.maxPerMatch();
             }
 
             totalPointsTeamOne += points;
@@ -470,8 +468,8 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             points = teamTwo[i].getStats().getInt(POINTS) / getDivider();
             if (points <= 0) {
                 points = 1;
-            } else if (points > GameSettings.OLYMPIAD.get().points().maxPerMatch()) {
-                points = GameSettings.OLYMPIAD.get().points().maxPerMatch();
+            } else if (points > settings.maxPerMatch()) {
+                points = settings.maxPerMatch();
             }
 
             totalPointsTeamTwo += points;
@@ -705,9 +703,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 for (int i = 0; i < teamOneSize; i++) {
                     par = teamOne[i];
                     par.updateStat(COMP_DRAWN, 1);
-                    points = Math.min(
-                            par.getStats().getInt(POINTS) / getDivider(),
-                            GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                    points = Math.min(par.getStats().getInt(POINTS) / getDivider(), settings.maxPerMatch());
                     removePointsFromParticipant(par, points);
                     list1.add(resultOf(par, damageT1, -points));
                 }
@@ -715,9 +711,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 for (int i = 0; i < teamTwoSize; i++) {
                     par = teamTwo[i];
                     par.updateStat(COMP_DRAWN, 1);
-                    points = Math.min(
-                            par.getStats().getInt(POINTS) / getDivider(),
-                            GameSettings.OLYMPIAD.get().points().maxPerMatch());
+                    points = Math.min(par.getStats().getInt(POINTS) / getDivider(), settings.maxPerMatch());
                     removePointsFromParticipant(par, points);
                     list2.add(resultOf(par, damageT2, -points));
                 }

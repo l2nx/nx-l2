@@ -45,6 +45,7 @@ import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.script.Approach;
 import app.l2nx.highfive.script.Attack;
@@ -631,10 +632,10 @@ public final class Antharas implements Script, BossFight {
     }
 
     private static Instant nextReturn() {
-        final long spread =
-                GameSettings.RAID_BOSS.get().antharas().respawnSpread().toMillis();
+        final RaidBossSettings.Antharas antharas = GameSettings.RAID_BOSS.get().antharas();
+        final long spread = antharas.respawnSpread().toMillis();
         return Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(GameSettings.RAID_BOSS.get().antharas().respawn())
+                .plus(antharas.respawn())
                 .plusMillis(random().nextLong(-spread, spread + 1));
     }
 

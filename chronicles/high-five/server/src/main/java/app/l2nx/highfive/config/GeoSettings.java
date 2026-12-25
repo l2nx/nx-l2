@@ -45,10 +45,10 @@ public record GeoSettings(
      * @param diagonal diagonally on open ground
      */
     public record Weights(
-            @DefaultValue("0.5") float open,
-            @DefaultValue("2") float nearWall,
-            @DefaultValue("3") float obstructed,
-            @DefaultValue("0.707") float diagonal) {}
+            @DefaultValue("0.5") @Positive float open,
+            @DefaultValue("2") @Positive float nearWall,
+            @DefaultValue("3") @Positive float obstructed,
+            @DefaultValue("0.707") @Positive float diagonal) {}
 
     public Path in(Path datapack) {
         return datapack.resolve(folder);

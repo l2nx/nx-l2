@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -36,7 +37,7 @@ public record GraciaSettings(
      */
     public record Destruction(
             @DefaultValue("10") @Positive int tiatKills,
-            @DefaultValue("12h") @NotNull Duration openFor,
+            @DefaultValue("12h") @NotNull @DurationMin Duration openFor,
             @DefaultValue("75") @PositiveOrZero int minLevel,
             @DefaultValue("36") @PositiveOrZero int minPlayers,
             @DefaultValue("45") @PositiveOrZero int maxPlayers) {}
@@ -80,7 +81,9 @@ public record GraciaSettings(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers,
             @DefaultValue("1") @PositiveOrZero int undead,
-            @DefaultValue("60s") @NotNull Duration undeadInterval) {}
+
+            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1)
+            Duration undeadInterval) {}
 
     /**
      * The Heart of Infinity, to take it.
@@ -104,7 +107,10 @@ public record GraciaSettings(
     public record HeartDefence(
             @DefaultValue("18") @PositiveOrZero int minPlayers,
             @DefaultValue("27") @PositiveOrZero int maxPlayers,
-            @DefaultValue("60s") @NotNull Duration devourerInterval,
-            @DefaultValue("10s") @NotNull Duration devourerDelay,
+
+            @DefaultValue("60s") @NotNull @DurationMin(seconds = 1)
+            Duration devourerInterval,
+
+            @DefaultValue("10s") @NotNull @DurationMin Duration devourerDelay,
             @DefaultValue("20") @Positive int devourerLimit) {}
 }

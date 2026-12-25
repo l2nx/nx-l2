@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
@@ -271,9 +272,10 @@ public class CHSiegeManager {
 
     public void registerClan(Clan clan, SiegableHall hall, Player player) {
         WorldPartition.assertOwner();
-        if (clan.getLevel() < GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()) {
+        final ClanHallSiegeSettings settings = GameSettings.CLAN_HALL_SIEGE.get();
+        if (clan.getLevel() < settings.minClanLevel()) {
             player.tell(ServerTextShown.builder(ServerText.CLAN_LEVEL_FOR_SIEGE)
-                    .number(GameSettings.CLAN_HALL_SIEGE.get().minClanLevel())
+                    .number(settings.minClanLevel())
                     .build());
         } else if (hall.isWaitingBattle()) {
             final MessageShownBuilder sm =
@@ -294,8 +296,7 @@ public class CHSiegeManager {
             player.tell(
                     MessageKey
                             .YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_CASTLE_SIEGE);
-        } else if (hall.getSiege().getAttackerCount()
-                >= GameSettings.CLAN_HALL_SIEGE.get().maxAttackers()) {
+        } else if (hall.getSiege().getAttackerCount() >= settings.maxAttackers()) {
             player.tell(MessageKey.NO_MORE_REGISTRATIONS_MAY_BE_ACCEPTED_FOR_THE_ATTACKER_SIDE);
         } else {
             hall.addAttacker(clan);

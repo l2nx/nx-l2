@@ -39,6 +39,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpSettings;
 import lombok.extern.slf4j.Slf4j;
 
 /** The items a player loses by dying. */
@@ -136,13 +137,14 @@ public final class DeathDrops {
     }
 
     private static boolean mayFall(Player dead, Item item) {
+        final PvpSettings.Drop drop = GameSettings.PVP.get().drop();
         return !item.isShadowItem()
                 && !item.isTimeLimitedItem()
                 && item.isDropable()
                 && (item.getId() != Inventory.ADENA_ID)
                 && (item.getTemplate().getType2() != ItemTemplate.TYPE2_QUEST)
                 && !(dead.hasSummon() && (dead.getSummon().getControlObjectId() == item.getObjectId()))
-                && !GameSettings.PVP.get().drop().neverItems().contains(item.getId())
-                && !GameSettings.PVP.get().drop().neverPetItems().contains(item.getId());
+                && !drop.neverItems().contains(item.getId())
+                && !drop.neverPetItems().contains(item.getId());
     }
 }

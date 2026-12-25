@@ -495,12 +495,12 @@ The Grand Olympiad. The defaults are those of the official game.
 
 When matches are held.
 
-| Setting               | Default | Meaning                                                     |
-| --------------------- | ------- | ----------------------------------------------------------- |
-| `schedule.start`      | `18:00` | of the matches of a day, by the clock of the server         |
-| `schedule.length`     | `6h`    | of the matches of a day; ten minutes and its multiples      |
-| `schedule.validation` | `24h`   | after the end of a period, before the next one begins       |
-| `schedule.week`       | `7d`    | after it nobles get their weekly points and may fight again |
+| Setting               | Default | Meaning                                                                     |
+| --------------------- | ------- | --------------------------------------------------------------------------- |
+| `schedule.start`      | `18:00` | of the matches of a day, by the clock of the server                         |
+| `schedule.length`     | `6h`    | of the matches of a day; the registration closes ten minutes before the end |
+| `schedule.validation` | `24h`   | after the end of a period, before the next one begins                       |
+| `schedule.week`       | `7d`    | after it nobles get their weekly points and may fight again                 |
 
 ### own-period
 

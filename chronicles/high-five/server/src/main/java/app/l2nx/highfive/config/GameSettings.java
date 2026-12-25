@@ -125,6 +125,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
         settings(RELOADABLE).read(environment).putInPlace().run();
     }
 
+    /** Changes nothing. @throws RuntimeException when a value is bad */
+    static void check(ConfigurableEnvironment environment) {
+        settings(OF_THE_START).read(environment);
+        settings(RELOADABLE).read(environment);
+    }
+
     static ReloadableSettings.Read readAgain() {
         return settings(RELOADABLE).readAgain(environment, GameSettings.class.getClassLoader());
     }
