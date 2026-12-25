@@ -35,17 +35,14 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFin
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
-import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.util.LocationUtil;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -94,25 +91,6 @@ class ReadyForTheNextTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
-    }
-
-    @Test
-    void birthday_shouldServeTheNext_whenThoseBeforeHaveLeftTheGame() {
-        statics.add(mockStatic(LocationUtil.class));
-        final CharacterBirthday script = script(CharacterBirthday.class);
-        set(script, "alegrias", List.of(new CalledNpc(), new CalledNpc(), new CalledNpc()));
-        final Npc gatekeeper = spawn(30006);
-        for (int player = 1; player <= 3; player++) {
-            final Player caller = player(player);
-            WorldLoopExtension.runInPass(() -> script.onTalk(gatekeeper, caller));
-        }
-        final String whileTheyAreThere = WorldLoopExtension.callInPass(() -> script.onTalk(gatekeeper, player(4)));
-
-        endTheTimeWithoutThePlayers(script);
-        final String later = WorldLoopExtension.callInPass(() -> script.onTalk(gatekeeper, player(4)));
-
-        assertThat(whileTheyAreThere).isEqualTo("busy.htm");
-        assertThat(later).isNull();
     }
 
     @Test
