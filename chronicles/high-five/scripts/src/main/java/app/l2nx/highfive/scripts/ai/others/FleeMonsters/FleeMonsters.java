@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.ai.others.FleeMonsters;
 
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -51,13 +52,21 @@ public final class FleeMonsters implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(VICTIMS).attack(this::flee);
-        on.npc(RABBIT).attack(this::flee);
-        on.npc(ELPIES).attack(this::flee);
+        on.npc(VICTIMS).attack(this::flee).moveFinished(this::calmDown);
+        on.npc(RABBIT).attack(this::flee).moveFinished(this::calmDown);
+        on.npc(ELPIES).attack(this::flee).moveFinished(this::calmDown);
     }
 
     private void flee(Attack attack) {
         ai.pause(attack.npc());
         movements.fleeFrom(attack.npc(), new Location(attack.attacker()), DISTANCE);
+    }
+
+    /** It goes home by itself, and does not turn against whoever has struck it. */
+    private void calmDown(Npc fled) {
+        if (fled.isCoreAIDisabled()) {
+            ai.forgetHate(fled);
+            ai.resume(fled);
+        }
     }
 }

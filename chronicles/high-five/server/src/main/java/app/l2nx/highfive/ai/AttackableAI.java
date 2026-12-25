@@ -359,6 +359,11 @@ public class AttackableAI extends CreatureAI {
             }
         }
 
+        // Its script leads it now. To walk home would also make it forget who has wounded it.
+        if (npc.isCoreAIDisabled()) {
+            return;
+        }
+
         // Chance to forget attackers after some time.
         if ((npc.getCurrentHp() == npc.getMaxHp())
                 && (npc.getCurrentMp() == npc.getMaxMp())

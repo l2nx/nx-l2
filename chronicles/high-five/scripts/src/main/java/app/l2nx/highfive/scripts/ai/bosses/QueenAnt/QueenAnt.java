@@ -52,6 +52,7 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Death;
@@ -94,6 +95,8 @@ public final class QueenAnt implements Script {
 
     private static final SkillHolder HEAL = new SkillHolder(4020, 1);
     private static final SkillHolder HEAL_OF_THE_LARVA = new SkillHolder(4024, 1);
+    private static final int FARTHEST_FROM_THE_QUEEN = 500;
+    private static final int BESIDE_THE_QUEEN = 300;
     private static final int CURSED_ABOVE_HER_LEVEL = 8;
     private static final int LOOK_OF_THE_CURSE_MILLIS = 300;
 
@@ -177,8 +180,22 @@ public final class QueenAnt implements Script {
                 healUnlessOnTheWay(nurse, larva, ClockBridge.random().nextBoolean() ? HEAL : HEAL_OF_THE_LARVA);
             } else if (queenIsWounded) {
                 healUnlessOnTheWay(nurse, queen, HEAL);
+            } else {
+                stayBeside(queen, nurse);
             }
         }
+    }
+
+    private void stayBeside(Npc queen, Npc nurse) {
+        final Intention intention = ai.intentionOf(nurse);
+        if (((intention == Intention.ACTIVE) || (intention == Intention.IDLE))
+                && !LocationUtil.checkIfInRange(FARTHEST_FROM_THE_QUEEN, nurse, queen, false)) {
+            movements.runTo(nurse, movements.reachable(nurse, queen.getX() + aside(), queen.getY() + aside()));
+        }
+    }
+
+    private static int aside() {
+        return ClockBridge.random().nextInt(-BESIDE_THE_QUEEN, BESIDE_THE_QUEEN + 1);
     }
 
     private void healUnlessOnTheWay(Npc nurse, Npc wounded, SkillHolder heal) {

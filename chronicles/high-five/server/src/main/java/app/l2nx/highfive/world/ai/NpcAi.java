@@ -67,7 +67,7 @@ public class NpcAi {
         guard.setPassive(true);
     }
 
-    /** The NPC does nothing by itself any more: neither fights nor walks home. */
+    /** The NPC does nothing by itself any more: it neither fights, walks home nor follows its leader, and forgets nobody. */
     public void pause(Npc npc) {
         npc.disableCoreAI(true);
     }

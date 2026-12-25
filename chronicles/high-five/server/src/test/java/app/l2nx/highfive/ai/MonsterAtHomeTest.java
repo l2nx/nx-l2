@@ -12,6 +12,7 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.npc.MonsterSettings;
@@ -88,6 +89,21 @@ class MonsterAtHomeTest {
                         "none of three places is in its area",
                         s -> s.looksAtNobody().livesBetween(-50, 50).draws(0, 10, 500, 10, 500, 10, 500, 320, 500),
                         NOTHING),
+                scene(
+                        "on pause it stays and forgets nobody, away from its spawn with a dead player before it",
+                        s -> s.spawnedAt(DRIFT + 1).enemyAt(20).deadEnemy().like(MonsterAtHomeTest::pause),
+                        NOTHING),
+                scene(
+                        "on pause it neither wanders",
+                        s -> s.looksAtNobody().like(MonsterAtHomeTest::pause).draws(0, 300, 500),
+                        NOTHING),
+                scene(
+                        "nor follows its leader",
+                        s -> s.looksAtNobody()
+                                .leaderAt(201, 100)
+                                .like(MonsterAtHomeTest::pause)
+                                .draws(100, 200),
+                        NOTHING),
                 scene("outside its area", s -> s.looksAtNobody().livesBetween(1, 50), "walk, return home"),
                 scene("a leader near", s -> s.looksAtNobody().leaderAt(200, 100), "walk"),
                 scene(
@@ -132,6 +148,10 @@ class MonsterAtHomeTest {
         } finally {
             drift.close();
         }
+    }
+
+    private static void pause(Attackable monster) {
+        when(monster.isCoreAIDisabled()).thenReturn(true);
     }
 
     private static void think(FightScene scene, Monster monster) {

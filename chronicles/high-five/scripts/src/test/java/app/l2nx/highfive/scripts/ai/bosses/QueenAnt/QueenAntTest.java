@@ -158,6 +158,28 @@ class QueenAntTest {
         verify(ai, never()).help(eq(courtGuard), any(), any());
     }
 
+    @Test
+    void nurse_shouldFollowTheQueen_whenNobodyIsWounded() {
+        final Attackable queen = queen();
+        final Location beside = new Location(4_900, 100, 0);
+        when(movements.reachable(eq(nurse), anyInt(), anyInt())).thenReturn(beside);
+        when(ai.intentionOf(nurse)).thenReturn(Intention.ACTIVE);
+        when(queen.getX()).thenReturn(500);
+        play.pass(Duration.ofSeconds(1));
+        verify(movements, never()).runTo(any(), any());
+
+        when(queen.getX()).thenReturn(5_000);
+        when(ai.intentionOf(nurse)).thenReturn(Intention.MOVE_TO);
+        play.pass(Duration.ofSeconds(1));
+        verify(movements, never()).runTo(any(), any());
+
+        when(ai.intentionOf(nurse)).thenReturn(Intention.ACTIVE);
+        play.pass(Duration.ofSeconds(1));
+
+        verify(movements).runTo(nurse, beside);
+        verify(movements, never()).runTo(eq(courtGuard), any());
+    }
+
     /** Neither fights nor walks home: she heals by the word of the script alone. */
     @Test
     void nurse_shouldDoNothingByHerself() {
