@@ -20,24 +20,27 @@
 package app.l2nx.highfive.scripts.quests.Q00293_TheHiddenVeins;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Hidden Veins (293)
  * @author xban1x
  */
-public class Q00293_TheHiddenVeins extends Quest {
+@RequiredArgsConstructor
+public final class Q00293_TheHiddenVeins implements Script {
     // NPCs
     private static final int FILAUR = 30535;
     private static final int CHICHIRIN = 30539;
@@ -51,142 +54,83 @@ public class Q00293_TheHiddenVeins extends Quest {
     private static final int CHRYSOLITE_ORE = 1488;
     private static final int TORN_MAP_FRAGMENT = 1489;
     private static final int HIDDEN_ORE_MAP = 1490;
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 6000);
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
 
     // Misc
     private static final int MIN_LEVEL = 6;
+    private static final int NO_LIMIT = 0;
     private static final int REQUIRED_TORN_MAP_FRAGMENT = 4;
-    private static final int GUIDE_MISSION = 41;
 
-    public Q00293_TheHiddenVeins() {
-        super(293);
-        addStartNpc(FILAUR);
-        addTalkId(FILAUR, CHICHIRIN);
-        addKillId(MONSTERS);
-        registerQuestItems(CHRYSOLITE_ORE, TORN_MAP_FRAGMENT, HIDDEN_ORE_MAP);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 293).items(CHRYSOLITE_ORE, TORN_MAP_FRAGMENT, HIDDEN_ORE_MAP);
 
-        switch (event) {
-            case "30535-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30535-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30535-08.html": {
-                htmltext = event;
-                break;
-            }
-            case "30539-03.html": {
-                if (getQuestItemsCount(player, TORN_MAP_FRAGMENT) >= REQUIRED_TORN_MAP_FRAGMENT) {
-                    giveItems(player, HIDDEN_ORE_MAP, 1);
-                    takeItems(player, TORN_MAP_FRAGMENT, REQUIRED_TORN_MAP_FRAGMENT);
-                    htmltext = event;
-                } else {
-                    htmltext = "30539-02.html";
-                }
-            }
-        }
+        quest.start(FILAUR)
+                .requires(player -> player.getRace() == Race.DWARF, "30535-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30535-02.htm")
+                .offer("30535-03.htm")
+                .accept("30535-04.htm");
+        quest.talk(FILAUR).atStep(HUNT).run(this::payForTheFinds);
+        quest.link(FILAUR, "30535-07.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30535-07.html");
+        });
+        quest.link(FILAUR, "30535-08.html").atStep(HUNT).open();
+        quest.talk(CHICHIRIN).atStep(HUNT).open("30539-01.html");
+        quest.link(CHICHIRIN, "30539-03.html").atStep(HUNT).run(this::restoreTheMap);
 
-        return htmltext;
+        quest.kill(MONSTERS).atStep(HUNT).byKiller().run(this::search);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs != null) {
-            final int chance = getRandom(100);
-            if (chance > 50) {
-                collectItems(killer, CHRYSOLITE_ORE, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else if (chance < 5) {
-                collectItems(killer, TORN_MAP_FRAGMENT, 1);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void search(QuestKill kill) {
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll > 50) {
+            items.collect(kill.player(), kill.npc(), CHRYSOLITE_ORE, 1, NO_LIMIT);
+        } else if (roll < 5) {
+            items.collect(kill.player(), kill.npc(), TORN_MAP_FRAGMENT, 1, NO_LIMIT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case FILAUR: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getRace() == Race.DWARF)
-                                ? (player.getLevel() >= MIN_LEVEL) ? "30535-03.htm" : "30535-02.htm"
-                                : "30535-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (hasAtLeastOneQuestItem(player, CHRYSOLITE_ORE, HIDDEN_ORE_MAP)) {
-                            final long ores = getQuestItemsCount(player, CHRYSOLITE_ORE);
-                            final long maps = getQuestItemsCount(player, HIDDEN_ORE_MAP);
-                            giveAdena(player, (ores * 5) + (maps * 500) + (((ores + maps) >= 10) ? 2000 : 0), true);
-                            takeItems(player, -1, CHRYSOLITE_ORE, HIDDEN_ORE_MAP);
-
-                            if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                                if (!player.isMageClass()) {
-                                    giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                                    playSound(player, "tutorial_voice_026");
-                                }
-
-                                setOneTimeQuestFlag(player, 57, 1);
-                            }
-
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
-                            }
-
-                            htmltext = (ores > 0) ? (maps > 0) ? "30535-10.html" : "30535-06.html" : "30535-09.html";
-                        } else {
-                            htmltext = "30535-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case CHICHIRIN: {
-                htmltext = "30539-01.html";
-                break;
-            }
+    private void restoreTheMap(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, TORN_MAP_FRAGMENT, REQUIRED_TORN_MAP_FRAGMENT)) {
+            click.open("30539-02.html");
+            return;
         }
 
-        return htmltext;
+        items.give(player, HIDDEN_ORE_MAP, 1);
+        click.open("30539-03.html");
+    }
+
+    private void payForTheFinds(QuestTalk talk) {
+        final Player player = talk.player();
+        final long ores = items.count(player, CHRYSOLITE_ORE);
+        final long maps = items.count(player, HIDDEN_ORE_MAP);
+        if ((ores + maps) == 0) {
+            talk.open("30535-05.html");
+            return;
+        }
+
+        items.takeAll(player, CHRYSOLITE_ORE, HIDDEN_ORE_MAP);
+        items.rewardAdena(player, (ores * 5) + (maps * 500) + ((ores + maps) >= 10 ? 2000 : 0));
+        // A mystic gets no shots here, and has had the first ones all the same.
+        if (NewbieGuide.takesTheFirstShots(player) && !player.isMageClass()) {
+            items.give(player, SOULSHOTS_FOR_BEGINNERS, 6000);
+            player.tell(new SoundPlayed("tutorial_voice_026"));
+        }
+        NewbieGuide.finishErrand(
+                player,
+                NewbieGuide.ERRAND_FOR_SHOTS,
+                NpcStringId.ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        if (ores == 0) {
+            talk.open("30535-09.html");
+        } else {
+            talk.open(maps > 0 ? "30535-10.html" : "30535-06.html");
+        }
     }
 }

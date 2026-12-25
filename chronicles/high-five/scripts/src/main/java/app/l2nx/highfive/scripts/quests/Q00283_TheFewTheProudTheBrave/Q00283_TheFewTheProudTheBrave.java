@@ -20,21 +20,23 @@
 package app.l2nx.highfive.scripts.quests.Q00283_TheFewTheProudTheBrave;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Few, The Proud, The Brave (283)
  * @author xban1x
  */
-public class Q00283_TheFewTheProudTheBrave extends Quest {
+@RequiredArgsConstructor
+public final class Q00283_TheFewTheProudTheBrave implements Script {
     // NPC
     private static final int PERWAN = 32133;
 
@@ -48,102 +50,52 @@ public class Q00283_TheFewTheProudTheBrave extends Quest {
     private static final int CLAW_PRICE = 45;
     private static final int BONUS = 2187;
     private static final int MIN_LEVEL = 15;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final double CLAW_CHANCE = 0.6;
+    private static final int GUIDE_ERRAND = 10_000_000;
 
-    public Q00283_TheFewTheProudTheBrave() {
-        super(283);
-        addKillId(CRIMSON_SPIDER);
-        addStartNpc(PERWAN);
-        addTalkId(PERWAN);
-        registerQuestItems(CRIMSON_SPIDER_CLAW);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "32133-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32133-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "32133-08.html": {
-                if (hasQuestItems(player, CRIMSON_SPIDER_CLAW)) {
-                    final long claws = getQuestItemsCount(player, CRIMSON_SPIDER_CLAW);
-                    giveAdena(player, (claws * CLAW_PRICE) + ((claws >= 10) ? BONUS : 0), true);
-                    takeItems(player, CRIMSON_SPIDER_CLAW, -1);
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs,
-                                    GUIDE_MISSION,
-                                    getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE, Duration.ofSeconds(5)));
-                        }
-
-                        newbieGuideQs.setState(State.COMPLETED);
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "32133-07.html";
-                }
-                break;
-            }
-            case "32133-09.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, CRIMSON_SPIDER_CLAW, 1, 0, 0.6, true);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 283).items(CRIMSON_SPIDER_CLAW);
+
+        quest.start(PERWAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32133-02.htm")
+                .offer("32133-01.htm")
+                .accept("32133-03.htm");
+        quest.talk(PERWAN)
+                .atStep(HUNT)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), CRIMSON_SPIDER_CLAW) ? "32133-04.html" : "32133-05.html"));
+        quest.link(PERWAN, "32133-08.html").atStep(HUNT).run(this::payForTheClaws);
+        quest.link(PERWAN, "32133-06.html").atStep(HUNT).open();
+        quest.link(PERWAN, "32133-09.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32133-09.html");
+        });
+
+        quest.kill(CRIMSON_SPIDER).atStep(HUNT).byRandomMember().run(this::findAClaw);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
+    private void findAClaw(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), CRIMSON_SPIDER_CLAW, 1, NO_LIMIT, CLAW_CHANCE);
+    }
 
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (talker.getLevel() >= MIN_LEVEL) ? "32133-01.htm" : "32133-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = hasQuestItems(talker, CRIMSON_SPIDER_CLAW) ? "32133-04.html" : "32133-05.html";
-                break;
-            }
+    private void payForTheClaws(QuestClick click) {
+        final Player player = click.player();
+        final long claws = items.count(player, CRIMSON_SPIDER_CLAW);
+        if (claws == 0) {
+            click.open("32133-07.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, CRIMSON_SPIDER_CLAW);
+        items.rewardAdena(player, (claws * CLAW_PRICE) + (claws >= 10 ? BONUS : 0));
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        click.open("32133-08.html");
     }
 }

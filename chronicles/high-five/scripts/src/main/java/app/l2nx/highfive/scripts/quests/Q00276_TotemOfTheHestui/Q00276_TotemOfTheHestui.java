@@ -20,170 +20,136 @@
 package app.l2nx.highfive.scripts.quests.Q00276_TotemOfTheHestui;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Totem of the Hestui (276)
  * @author xban1x
  */
-public class Q00276_TotemOfTheHestui extends Quest {
+@RequiredArgsConstructor
+public final class Q00276_TotemOfTheHestui implements Script {
     // NPC
     private static final int TANAPI = 30571;
 
     // Items
+    private static final int LEATHER_PANTS = 29;
     private static final int KASHA_PARASITE = 1480;
     private static final int KASHA_CRYSTAL = 1481;
+    private static final int TOTEM_OF_HESTUI = 1500;
 
     // Monsters
     private static final int KASHA_BEAR = 20479;
     private static final int KASHA_BEAR_TOTEM = 27044;
+    private static final Duration TOTEM_STAYS = Duration.ofMinutes(10);
 
-    // Rewards
-    private static final int[] REWARDS = {
-        29, 1500,
-    };
+    // From so many parasites the totem spirit comes, with a roll of 100 at most so high
+    private static final NavigableMap<Long, Integer> TOTEM_ROLLS =
+            new TreeMap<>(Map.of(39L, 2, 49L, 10, 59L, 15, 69L, 20, 79L, 100));
 
     // Misc
-    private static final List<ItemHolder> SPAWN_CHANCES = new ArrayList<>();
-
-    static {
-        SPAWN_CHANCES.add(new ItemHolder(79, 100));
-        SPAWN_CHANCES.add(new ItemHolder(69, 20));
-        SPAWN_CHANCES.add(new ItemHolder(59, 15));
-        SPAWN_CHANCES.add(new ItemHolder(49, 10));
-        SPAWN_CHANCES.add(new ItemHolder(39, 2));
-    }
-
     private static final int MIN_LEVEL = 15;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final int GUIDE_ERRAND = 10_000_000;
 
-    public Q00276_TotemOfTheHestui() {
-        super(276);
-        addStartNpc(TANAPI);
-        addTalkId(TANAPI);
-        addKillId(KASHA_BEAR, KASHA_BEAR_TOTEM);
-        registerQuestItems(KASHA_PARASITE, KASHA_CRYSTAL);
-    }
+    private static final int PURIFY_THE_BEARS = 1;
+    private static final int BRING_THE_CRYSTAL = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<CalledNpc> totems = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30571-03.htm")) {
-            qs.startQuest();
-            return event;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 276).items(KASHA_PARASITE, KASHA_CRYSTAL);
+
+        quest.start(TANAPI)
+                .requires(player -> player.getRace() == Race.ORC, "30571-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30571-01.htm")
+                .offer("30571-02.htm")
+                .accept("30571-03.htm");
+        quest.talk(TANAPI).atStep(PURIFY_THE_BEARS).open("30571-04.html");
+        quest.talk(TANAPI).atStep(BRING_THE_CRYSTAL).run(this::reward);
+
+        // Also at the next step: who has lost the crystal since then wins it again.
+        quest.kill(KASHA_BEAR)
+                .atStep(PURIFY_THE_BEARS, BRING_THE_CRYSTAL)
+                .byKiller()
+                .run(this::purify);
+        quest.kill(KASHA_BEAR_TOTEM)
+                .atStep(PURIFY_THE_BEARS, BRING_THE_CRYSTAL)
+                .byEveryMember()
+                .run(this::takeTheCrystal);
+    }
+
+    private void purify(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.has(player, KASHA_CRYSTAL)) {
+            return;
         }
 
-        return null;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, killer, npc, true)) {
-            switch (npc.getId()) {
-                case KASHA_BEAR: {
-                    final long chance1 = getQuestItemsCount(killer, KASHA_PARASITE);
-                    final int chance2 = getRandom(100);
-                    boolean chance3 = true;
-                    for (ItemHolder spawnChance : SPAWN_CHANCES) {
-                        if ((chance1 >= spawnChance.getId()) && (chance2 <= spawnChance.getCount())) {
-                            addSpawn(KASHA_BEAR_TOTEM, killer);
-                            takeItems(killer, KASHA_PARASITE, -1);
-                            chance3 = false;
-                            break;
-                        }
-                    }
-
-                    if (chance3) {
-                        giveItemRandomly(killer, KASHA_PARASITE, 1, 0, 1, true);
-                    }
-                    break;
-                }
-                case KASHA_BEAR_TOTEM: {
-                    if (giveItemRandomly(killer, KASHA_CRYSTAL, 1, 1, 1, true)) {
-                        qs.setCond(2);
-                    }
-                    break;
-                }
-            }
+        final Map.Entry<Long, Integer> rolls = TOTEM_ROLLS.floorEntry(items.count(player, KASHA_PARASITE));
+        final int roll = ClockBridge.random().nextInt(100);
+        if ((rolls != null) && (roll <= rolls.getValue())) {
+            callTheTotem(player);
+        } else {
+            items.collect(player, kill.npc(), KASHA_PARASITE, 1, NO_LIMIT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ORC)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30571-02.htm" : "30571-01.htm"
-                        : "30571-00.htm";
-                break;
+    private void callTheTotem(Player player) {
+        final Npc totem = spawns.spawn(KASHA_BEAR_TOTEM, player.getLocation());
+        totems.of(totem).set(totem, player);
+        timers.with(totem).after(TOTEM_STAYS, () -> {
+            if (!totem.isDead()) {
+                spawns.despawn(totem);
             }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30571-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(player, KASHA_CRYSTAL)) {
-                            // Newbie Guide.
-                            final Quest newbieGuide =
-                                    ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                            if (newbieGuide != null) {
-                                final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                                if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(newbieGuideQs, GUIDE_MISSION, 100000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 100000000) / 10000000)
-                                        != 1) {
-                                    setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                                    setNRMemoState(
-                                            newbieGuideQs,
-                                            GUIDE_MISSION,
-                                            getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 10000000);
-                                    player.tell(ScreenLineShown.of(
-                                            NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                            Duration.ofSeconds(5)));
-                                }
+        });
+        items.takeAll(player, KASHA_PARASITE);
+    }
 
-                                newbieGuideQs.setState(State.COMPLETED);
-                            }
+    private void takeTheCrystal(QuestKill kill) {
+        final Player player = kill.player();
+        if (totems.of(kill.npc()).isCalledBy(player)
+                && items.collect(player, kill.npc(), KASHA_CRYSTAL, 1, 1)
+                && kill.progress().isAtStep(PURIFY_THE_BEARS)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_CRYSTAL);
+        }
+    }
 
-                            for (int reward : REWARDS) {
-                                rewardItems(player, reward, 1);
-                            }
-
-                            qs.exitQuest(true, true);
-                            htmltext = "30571-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, KASHA_CRYSTAL)) {
+            talk.open("30571-04.html");
+            return;
         }
 
-        return htmltext;
+        items.reward(player, LEATHER_PANTS, 1);
+        items.reward(player, TOTEM_OF_HESTUI, 1);
+        talk.progress().finishRepeatable();
+        NewbieGuide.finishErrand(player, GUIDE_ERRAND, NpcStringId.LAST_DUTY_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30571-05.html");
     }
 }
