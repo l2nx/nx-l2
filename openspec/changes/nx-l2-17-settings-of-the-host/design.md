@@ -20,6 +20,9 @@
 10. **A setting lives in the slice whose rule it changes,** not under the name of its old file: `Player.ini` became groups of `teleport`, `loot`, `party` and others. Such a file moves by parts. While it is read, only the keys that have moved from it stop the start.
 11. **A default may differ from the file we shipped, and then the start says so** with the old value to keep. The first is the most adena one can hold.
     > 🤖 Machine decision, 2026-12-25: 99,900,000,000 as in the official game, instead of the 3,000,000,000,000,000 of the shipped file. Who holds more keeps it. Not validated by a human.
+12. **A chance in the settings is the number of rolls out of a hundred.** `l2nx.combat.perfect-block: 10` stops 10 blows of 100; the old comparison made it 9.
+    > 🤖 Machine decision, 2026-12-25: the comparison follows the setting, instead of the setting being told as 9. Not validated by a human.
+13. **Times of single skills are one table, without a switch,** `l2nx.skill.times`: empty for none. The old file held 105 durations that were switched off. An owner who had switched them on is told at the start where they go now; the load stand has them in the profile `long-buffs`.
 
 ## Proof
 

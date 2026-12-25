@@ -174,8 +174,8 @@ What happens in it: [spec 009 §5.4](../specs/009-load-harness.md#54-load-siege-
 
 3. If you want to measure only the fight inside, set `l2nx.load.siege.measured-inside-within`, the longest wait for its first blow.
 4. If the siege is to be fought under buffs, songs and dances ([spec 009 §5.4](../specs/009-load-harness.md#54-load-siege-the-siege-of-a-castle)),
-   add `--l2nx.load.siege.buffed=true` to the seed and to the run, and put `L2NX_LOAD_LONG_BUFFS=true` into the environment of both starts
-   of the game server. This tells how many effects a load bot has, after the seed and, once the servers are stopped, after the run:
+   add `--l2nx.load.siege.buffed=true` to the seed and to the run, and put `L2NX_LOAD_SPRING_PROFILES=load,long-buffs` (`load,load-seed,long-buffs`
+   while seeding) into the environment of both starts of the game server. This tells how many effects a load bot has, after the seed and, once the servers are stopped, after the run:
 
    ```sql
    SELECT effects, count(*) FROM (
@@ -334,7 +334,7 @@ The game server's registration lives in two places that belong together: its row
 | `L2NX_LOAD_HARNESS_CPUSET`  | `4-9`            | cores of `harness`                                                                                                                 |
 | `L2NX_LOAD_HARNESS_CPUS`    | `6`              | CPU limit of `harness`, equal to its core count                                                                                    |
 | `L2NX_LOAD_SHARED_CPUSET`   | `10-11`          | cores of `load-db`, `login-server` and `prometheus`                                                                                |
-| `L2NX_LOAD_SPRING_PROFILES` | `load`           | Spring profiles of both servers; `load,load-seed` while seeding                                                                    |
+| `L2NX_LOAD_SPRING_PROFILES` | `load`           | Spring profiles of both servers; `load,load-seed` while seeding, `long-buffs` for a siege under buffs                              |
 | `L2NX_GEODATA_DIR`          | `./geodata`      | geodata, mounted read-only; a missing directory fails the start                                                                    |
 | `L2NX_PROMETHEUS_CONFIG`    | `prometheus.yml` | file in `docker/prometheus/`; `prometheus-host.yml` for host servers                                                               |
 

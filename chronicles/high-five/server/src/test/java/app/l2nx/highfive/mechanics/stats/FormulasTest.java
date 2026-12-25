@@ -9,12 +9,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.holders.Elementals;
+import app.l2nx.highfive.entity.item.type.ArmorType;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -22,8 +29,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
 
 @ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.COMBAT")
 class FormulasTest {
     private final boolean enabled = GeneralConfig.ENABLE_FALLING_DAMAGE;
 
@@ -50,6 +59,35 @@ class FormulasTest {
 
             assertThat(Formulas.calcAttributeBonus(attacker, target, null)).isEqualTo(1);
             verify(attacker).getAttackElement();
+        }
+    }
+
+    @Nested
+    class CalcShldUse {
+        /** The setting is the number of rolls out of a hundred that stop the blow altogether. */
+        @ParameterizedTest(name = "a roll of {0}: {1}")
+        @CsvSource({"9, true", "10, false"})
+        void calcShldUse_shouldStopTenBlowsOfAHundredAltogether(int roll, boolean expected) {
+            final Creature attacker = mock(Creature.class);
+            final Creature target = mock(Creature.class);
+            final Armor shield = mock(Armor.class);
+            when(shield.getItemType()).thenReturn(ArmorType.SHIELD);
+            when(target.getSecondaryWeaponItem()).thenReturn(shield);
+            when(target.getDEX()).thenReturn(30);
+            when(target.calcStat(eq(Stat.SHIELD_RATE), anyDouble(), any(), any()))
+                    .thenReturn(20.0);
+            when(target.calcStat(eq(Stat.SHIELD_DEFENCE_ANGLE), anyDouble(), any(), any()))
+                    .thenReturn(240.0);
+            final RandomGenerator dice = mock(RandomGenerator.class);
+            when(dice.nextInt(100)).thenReturn(roll);
+
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.COMBAT, "perfect-block=10");
+                    MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class)) {
+                clock.when(ClockBridge::random).thenReturn(dice);
+
+                assertThat(Formulas.calcShldUse(attacker, target, null, false) == Formulas.SHIELD_DEFENSE_PERFECT_BLOCK)
+                        .isEqualTo(expected);
+            }
         }
     }
 

@@ -955,8 +955,8 @@ public class Formulas {
         }
 
         if ((shldRate > 0)
-                && ((100 - GameSettings.COMBAT.get().perfectBlock())
-                        < ClockBridge.random().nextInt(100))) {
+                && (ClockBridge.random().nextInt(100)
+                        < GameSettings.COMBAT.get().perfectBlock())) {
             shldSuccess = SHIELD_DEFENSE_PERFECT_BLOCK;
         } else if (shldRate > ClockBridge.random().nextInt(100)) {
             shldSuccess = SHIELD_DEFENSE_SUCCEED;

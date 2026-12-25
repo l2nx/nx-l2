@@ -29,7 +29,10 @@ class GameSettingsTest {
     @Nested
     class Defaults {
         static Stream<Setting<?>> settings() {
-            return Stream.of(GameSettings.RELOADABLE, GameSettings.OF_THE_START).flatMap(List::stream);
+            return Stream.of(GameSettings.RELOADABLE, GameSettings.OF_THE_START)
+                    .flatMap(List::stream)
+                    // The old file held times of skills that were switched off.
+                    .filter(setting -> setting != GameSettings.SKILL_TIMES);
         }
 
         /** Whoever never touched the old file gets the server they had, or is told what has changed. */

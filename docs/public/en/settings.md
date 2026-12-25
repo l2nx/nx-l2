@@ -1179,6 +1179,17 @@ How a player comes to its skills.
 | `certificate-reset`             | `10000000` | adena for taking back the skills of the certificates of a subclass                                                                               |
 | `transfer-reset`                | `10000000` | adena for taking back the skills healers have transferred                                                                                        |
 
+## l2nx.skill.times
+
+Read at the start.
+
+Other times of single skills than their data say, by the id of the skill.
+
+| Setting     | Default | Meaning                                                                                 |
+| ----------- | ------- | --------------------------------------------------------------------------------------- |
+| `durations` | none    | `264: 1h` for an hour of skill 264; enchanted for a longer time it lasts so much longer |
+| `cooldowns` | none    | `264: 10s` for ten seconds until it can be used again                                   |
+
 ## l2nx.skill.trigger
 
 `//reload config` changes these while the server runs.

@@ -23,7 +23,6 @@
 package app.l2nx.highfive.config;
 
 import java.util.Arrays;
-import java.util.Map;
 
 /**
  * This class loads all the player related configurations.
@@ -46,10 +45,6 @@ public class PlayerConfig {
     public static double HP_REGEN_MULTIPLIER;
     public static double MP_REGEN_MULTIPLIER;
     public static double CP_REGEN_MULTIPLIER;
-    public static boolean ENABLE_MODIFY_SKILL_DURATION;
-    public static Map<Integer, Integer> SKILL_DURATION_LIST;
-    public static boolean ENABLE_MODIFY_SKILL_REUSE;
-    public static Map<Integer, Integer> SKILL_REUSE_LIST;
     public static boolean SUMMON_STORE_SKILL_COOLTIME;
     public static boolean ES_SP_BOOK_NEEDED;
     public static boolean RESTORE_SERVITOR_ON_RECONNECT;
@@ -174,14 +169,6 @@ public class PlayerConfig {
         HP_REGEN_MULTIPLIER = config.getDouble("HpRegenMultiplier", 100) / 100;
         MP_REGEN_MULTIPLIER = config.getDouble("MpRegenMultiplier", 100) / 100;
         CP_REGEN_MULTIPLIER = config.getDouble("CpRegenMultiplier", 100) / 100;
-        ENABLE_MODIFY_SKILL_DURATION = config.getBoolean("EnableModifySkillDuration", false);
-        if (ENABLE_MODIFY_SKILL_DURATION) {
-            SKILL_DURATION_LIST = config.getById("SkillDurationList", Integer::valueOf);
-        }
-        ENABLE_MODIFY_SKILL_REUSE = config.getBoolean("EnableModifySkillReuse", false);
-        if (ENABLE_MODIFY_SKILL_REUSE) {
-            SKILL_REUSE_LIST = config.getById("SkillReuseList", Integer::valueOf);
-        }
         SUMMON_STORE_SKILL_COOLTIME = config.getBoolean("SummonStoreSkillCooltime", true);
 
         ES_SP_BOOK_NEEDED = config.getBoolean("EnchantSkillSpBookNeeded", true);

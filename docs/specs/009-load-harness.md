@@ -201,7 +201,7 @@ A real siege of a real castle, with walls, two sides and people who do not all f
     75 have, less one place for the skill the kit casts on itself.
   - A death takes all effects but those under the blessing, and ends the blessing. So whoever gets up blesses itself
     again before it goes on, as players do; one hit out of that cast loses its buffs with the next death.
-  - **Nobody renews a song:** the servers let all buffs last an hour (`L2NX_LOAD_LONG_BUFFS`), while real songs are sung
+  - **Nobody renews a song:** the servers let all buffs last an hour (profile `long-buffs`), while real songs are sung
     anew every two minutes. That work is missing from the numbers.
 
   > 🤖 Machine decision, 2026-12-25: the buffs are given by the seed and only the blessing is cast in the run, instead of
@@ -234,7 +234,7 @@ copy of its template, so runs start from the same state and never touch the deve
   - Clans have no royal guards and knights: the relation of two players is the same, the lists of members at
     an entry are shorter than in a real siege.
   - With `buffed` everybody is a noble under the buffs of its kit, and every clan is of level 8 with the skills of its
-    level. The server saves effects with a character, but songs and dances only under `L2NX_LOAD_LONG_BUFFS`.
+    level. The server saves effects with a character, but songs and dances only with the profile `long-buffs`.
   - **The first load bot is the marshal,** the only game master who outlives the seed: he begins the siege of a run (§5.4).
   - Seed as many load bots as the run will have: the clans go by index, and the first are defenders.
 - The template holds the registration of the game server, so `l2nx.load.c621.server-id` names that one
