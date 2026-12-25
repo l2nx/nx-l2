@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.holders.npc.FakePlayerHolder;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.world.view.ClanView;
 import app.l2nx.highfive.world.view.EquipmentView;
 import app.l2nx.highfive.world.view.IdentityView;
@@ -163,17 +164,17 @@ public record FakePlayer(Npc npc, Clan clan)
 
     @Override
     public int visualEffects() {
-        return npc.getAbnormalVisualEffects();
+        return VisualEffects.normalOf(npc);
     }
 
     @Override
     public int specialVisualEffects() {
-        return npc.getAbnormalVisualEffectSpecial();
+        return VisualEffects.specialOf(npc);
     }
 
     @Override
     public int eventVisualEffects() {
-        return npc.getAbnormalVisualEffectEvent();
+        return VisualEffects.eventOf(npc);
     }
 
     @Override

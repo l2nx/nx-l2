@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -172,7 +173,7 @@ public class Nevit implements PlayerLifecycle {
                         WorldPartition.loop().schedule(() -> endBlessing(player), seconds, TimeUnit.SECONDS)));
         show(player, new NevitBlessingShown(seconds));
         tell(player, MessageKey.NEVIT_BLESSED);
-        player.startAbnormalVisualEffect(true, AbnormalVisualEffect.NAVIT_ADVENT);
+        VisualEffects.start(player, true, AbnormalVisualEffect.NAVIT_ADVENT);
     }
 
     private static void endBlessing(Player player) {
@@ -184,7 +185,7 @@ public class Nevit implements PlayerLifecycle {
         show(player, new NevitBlessingShown(0));
         show(player, new NevitPointsShown(pointsOf(player)));
         tell(player, MessageKey.NEVIT_BLESSING_ENDED);
-        player.stopAbnormalVisualEffect(true, AbnormalVisualEffect.NAVIT_ADVENT);
+        VisualEffects.stop(player, true, AbnormalVisualEffect.NAVIT_ADVENT);
     }
 
     private static void cancelTick(Player player) {
