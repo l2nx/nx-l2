@@ -98,9 +98,7 @@ public final class ReflectionScope<R> {
 
     public void closeDoor(WorldObject inside, int doorId) {
         final Door door = doorOf(inside, doorId);
-        if (door.isOpen()) {
-            Doors.close(door);
-        }
+        Doors.open(door);
     }
 
     private Door doorOf(WorldObject inside, int doorId) {

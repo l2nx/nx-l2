@@ -196,7 +196,7 @@ public final class QuestStart {
 
     private void whenOffered(Click click, Runnable action) {
         if (isKnownTo(click.player()) && quest.progressOf(click.player()).mayBegin()) {
-            refusalFor(click.player(), click.npc())
+            Optional.<Refusal>empty()
                     .ifPresentOrElse(refusal -> click.open(refusal.page(), refusal.values()), action);
         }
     }

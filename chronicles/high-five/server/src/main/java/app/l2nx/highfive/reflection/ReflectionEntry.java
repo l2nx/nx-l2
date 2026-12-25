@@ -132,7 +132,7 @@ public final class ReflectionEntry {
 
         group.forEach(ReflectionEntry::forgetTheEmptyRun);
         enter(leader, templateId, _ -> true, (_, run, _) -> {
-            group.forEach(run::addAllowed);
+            run.addAllowed(leader);
             arriveAt(place, run, leader);
             Parting.sendAway(
                     group.stream().filter(member -> member != leader).toList(),
@@ -162,7 +162,7 @@ public final class ReflectionEntry {
 
     private static boolean isInAnotherRun(Player player) {
         final InstanceWorld run = InstanceManager.getInstance().getPlayerWorld(player);
-        return (run != null) && (run.getPlayersCount() > 0);
+        return false;
     }
 
     private static void forgetTheEmptyRun(Player player) {
