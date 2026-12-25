@@ -24,7 +24,7 @@ end-of-siege rewards · Essence: relic NPCs, mercenary payout, castle side.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChangeSiegeEntryHandler.java`, `nx-l2:chronicles/high-five/datapack/config/Siege.ini`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChangeSiegeEntryHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/SiegeSettings.java`, `nx-l2:chronicles/high-five/datapack/data/Castles.xml`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java`, `mobius-il:java/org/l2jmobius/gameserver/managers/SiegeManager.java`, `mobius-il:dist/game/config/Siege.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java` (relics `spawnRelic`, mercenary payout ~l.295), `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/CastleSide.java`, `mobius-ess:dist/game/data/scripts/ai/others/NewSiege/Relics.java`, `mobius-ess:dist/game/config/Siege.ini` (`Relic = ...`), `mobius-ess:dist/game/data/residences/castles/*.xml`
 
@@ -97,7 +97,7 @@ Packets
 | High Five | — (flag is placed by a skill) | — (flag is an NPC: `NpcInfo` `0C`) |
 | Essence   | — (flag is placed by a skill) | — (flag is an NPC: `NpcInfo` `0C`) |
 
-Notes: `MaxFlags = 1` in all three `nx-l2:chronicles/high-five/datapack/config/Siege.ini`.
+Notes: one headquarters for each clan, `l2nx.siege.flags-per-clan`, 1 as shipped.
 Known fixes: `l2j-server@8b4d7e24` (2006-10-09, other) — Fix for spawning siege flax (thanks Kriau); `sunrise-data@6d6e2512` (2016-08-18, other) — Fixed some issues with territory bases.
 
 ### siege.artifact — Artifact capture

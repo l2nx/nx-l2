@@ -10,7 +10,7 @@ import java.util.function.IntSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The settings a page may name between percent signs, as {@code %l2nx.olympiad.match.buffs%}. */
+/** The settings a page may name between percent signs, as {@code %l2nx.olympiad.match.buffs%}. A time is told in minutes. */
 public final class SettingsOnPages {
     private static final Pattern NAME = Pattern.compile("%(l2nx[^%\\s]*)%");
 
@@ -18,6 +18,11 @@ public final class SettingsOnPages {
             Map.entry(
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
+            Map.entry(
+                    "l2nx.fort-siege.min-clan-level",
+                    () -> GameSettings.FORT_SIEGE.get().minClanLevel()),
+            Map.entry("l2nx.fort-siege.barracks-restored-after", () ->
+                    (int) GameSettings.FORT_SIEGE.get().barracksRestoredAfter().toMinutes()),
             Map.entry(
                     "l2nx.gracia.destruction.min-players",
                     () -> GameSettings.GRACIA.get().destruction().minPlayers()),
