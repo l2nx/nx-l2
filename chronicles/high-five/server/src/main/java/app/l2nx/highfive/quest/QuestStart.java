@@ -4,13 +4,16 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -24,8 +27,10 @@ public final class QuestStart {
     private final ScriptRegistration on;
     private final int npcId;
     private final Runnable finished;
-    private final List<Requirement<Player>> requirements = new ArrayList<>();
-    private final List<Requirement<Click>> requirementsToAccept = new ArrayList<>();
+    /** Each answers {@code null} to who meets it. */
+    private final List<BiFunction<Player, Npc, Refusal>> requirements = new ArrayList<>();
+
+    private final List<Requirement> requirementsToAccept = new ArrayList<>();
     private Predicate<Player> knownTo = _ -> true;
     private Function<Player, String> offerPage;
     private boolean startsAtOnce;
@@ -33,7 +38,7 @@ public final class QuestStart {
     private String doneTodayPage;
 
     @Builder(toBuilder = true)
-    private record Requirement<T>(Predicate<T> condition, String refusalPage) {}
+    private record Requirement(Predicate<Click> condition, String refusalPage) {}
 
     /** For any other player the NPC has nothing here: the quest follows another one and is not spoken of before. */
     public QuestStart onlyFor(Predicate<Player> condition) {
@@ -44,7 +49,22 @@ public final class QuestStart {
     /** @param refusalPage for a player who does not meet it; of several the first unmet one answers */
     public QuestStart requires(Predicate<Player> condition, String refusalPage) {
         on.requirePage(refusalPage);
-        requirements.add(new Requirement<>(condition, refusalPage));
+        final Refusal refusal = Refusal.of(refusalPage);
+        requirements.add((player, _) -> condition.test(player) ? null : refusal);
+        return this;
+    }
+
+    /**
+     * As {@link #requires}, for a condition that hangs on the NPC, or a page that names somebody.
+     *
+     * @param refusal {@code null} for a player who may begin
+     * @param pages all it may open
+     */
+    public QuestStart unless(BiFunction<Player, Npc, Refusal> refusal, String... pages) {
+        for (String page : pages) {
+            on.requirePage(page);
+        }
+        requirements.add(refusal);
         return this;
     }
 
@@ -93,7 +113,7 @@ public final class QuestStart {
         /** Everybody reads the offer; who does not meet this gets the refusal in answer to their yes. */
         public Offer requires(Predicate<Click> condition, String refusalPage) {
             on.requirePage(refusalPage);
-            requirementsToAccept.add(new Requirement<>(condition, refusalPage));
+            requirementsToAccept.add(new Requirement(condition, refusalPage));
             return this;
         }
 
@@ -140,11 +160,15 @@ public final class QuestStart {
         private void begin(Click click, Consumer<QuestClick> handler) {
             whenOffered(
                     click,
-                    () -> refusalFor(requirementsToAccept, click).ifPresentOrElse(click::open, () -> {
-                        final QuestProgress progress = quest.progressOf(click.player());
-                        progress.start();
-                        handler.accept(new QuestClick(click, progress));
-                    }));
+                    () -> requirementsToAccept.stream()
+                            .filter(requirement -> !requirement.condition().test(click))
+                            .map(Requirement::refusalPage)
+                            .findFirst()
+                            .ifPresentOrElse(click::open, () -> {
+                                final QuestProgress progress = quest.progressOf(click.player());
+                                progress.start();
+                                handler.accept(new QuestClick(click, progress));
+                            }));
         }
     }
 
@@ -161,23 +185,26 @@ public final class QuestStart {
     }
 
     void offerTo(Talk talk) {
-        final Optional<String> refusal = refusalFor(requirements, talk.player());
-        if (startsAtOnce && refusal.isEmpty()) {
-            quest.progressOf(talk.player()).start();
-        }
-        talk.open(refusal.orElseGet(() -> offerPage.apply(talk.player())));
+        refusalFor(talk.player(), talk.npc())
+                .ifPresentOrElse(refusal -> talk.open(refusal.page(), refusal.values()), () -> {
+                    if (startsAtOnce) {
+                        quest.progressOf(talk.player()).start();
+                    }
+                    talk.open(offerPage.apply(talk.player()));
+                });
     }
 
     private void whenOffered(Click click, Runnable action) {
         if (isKnownTo(click.player()) && quest.progressOf(click.player()).mayBegin()) {
-            refusalFor(requirements, click.player()).ifPresentOrElse(click::open, action);
+            refusalFor(click.player(), click.npc())
+                    .ifPresentOrElse(refusal -> click.open(refusal.page(), refusal.values()), action);
         }
     }
 
-    private static <T> Optional<String> refusalFor(List<Requirement<T>> requirements, T asked) {
+    private Optional<Refusal> refusalFor(Player player, Npc npc) {
         return requirements.stream()
-                .filter(requirement -> !requirement.condition().test(asked))
-                .map(Requirement::refusalPage)
+                .map(requirement -> requirement.apply(player, npc))
+                .filter(Objects::nonNull)
                 .findFirst();
     }
 }
