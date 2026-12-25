@@ -19,20 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00134_TempleMissionary;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Temple Missionary (134)
  * @author malyelfik
  */
-public class Q00134_TempleMissionary extends Quest {
+@RequiredArgsConstructor
+public final class Q00134_TempleMissionary implements Script {
     // NPCs
     private static final int GLYVKA = 30067;
     private static final int ROUKE = 31418;
@@ -41,221 +54,207 @@ public class Q00134_TempleMissionary extends Quest {
     private static final int GIANTS_EXPERIMENTAL_TOOL_FRAGMENT = 10335;
     private static final int GIANTS_EXPERIMENTAL_TOOL = 10336;
     private static final int GIANTS_TECHNOLOGY_REPORT = 10337;
-    private static final int ROUKES_REPOT = 10338;
+    private static final int ROUKES_REPORT = 10338;
     private static final int BADGE_TEMPLE_MISSIONARY = 10339;
+    private static final int FRAGMENTS_OF_A_TOOL = 10;
+    private static final int REPORTS_NEEDED = 3;
 
     // Monsters
     private static final int CRUMA_MARSHLANDS_TRAITOR = 27339;
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    private static final Duration TRAITOR_STAYS = Duration.ofMinutes(1);
+    /** Percent of the tools that call nobody. */
+    private static final int TOOL_FAILS = 1;
 
-    static {
-        MOBS.put(20157, 78); // Marsh Stakato
-        MOBS.put(20229, 75); // Stinger Wasp
-        MOBS.put(20230, 86); // Marsh Stakato Worker
-        MOBS.put(20231, 83); // Toad Lord
-        MOBS.put(20232, 81); // Marsh Stakato Soldier
-        MOBS.put(20233, 95); // Marsh Spider
-        MOBS.put(20234, 96); // Marsh Stakato Drone
-    }
+    /** The chance of a fragment. */
+    private static final Map<Integer, Double> MONSTERS = Map.of(
+            20157, 0.78, // Marsh Stakato
+            20229, 0.75, // Stinger Wasp
+            20230, 0.86, // Marsh Stakato Worker
+            20231, 0.83, // Toad Lord
+            20232, 0.81, // Marsh Stakato Soldier
+            20233, 0.95, // Marsh Spider
+            20234, 0.96); // Marsh Stakato Drone
 
     // Misc
     private static final int MIN_LEVEL = 35;
-    private static final int MAX_REWARD_LEVEL = 41;
-    private static final int FRAGMENT_COUNT = 10;
-    private static final int REPORT_COUNT = 3;
+    private static final int MAX_REWARD_LEVEL = 40;
+    private static final int NO_LIMIT = 0;
 
-    public Q00134_TempleMissionary() {
-        super(134);
-        addStartNpc(GLYVKA);
-        addTalkId(GLYVKA, ROUKE);
-        addKillId(CRUMA_MARSHLANDS_TRAITOR);
-        addKillId(MOBS.keySet());
-        registerQuestItems(
-                GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, GIANTS_EXPERIMENTAL_TOOL, GIANTS_TECHNOLOGY_REPORT, ROUKES_REPOT);
-    }
+    private static final int THE_GODDESS_OF_ORDER = 1;
+    private static final int THE_DEFIANT_ONE = 2;
+    private static final int PURGE = 3;
+    private static final int MISSION_COMPLETE = 4;
+    private static final int REPORT_TO_GLYVKA = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final QuestCounter RESEARCH_HANDED_IN = QuestCounter.named("researchHandedIn");
+    private static final QuestCounter ROUKES_REPORT_HANDED_IN = QuestCounter.named("roukesReportHandedIn");
 
-        String htmltext = event;
-        switch (event) {
-            case "30067-05.html":
-            case "30067-09.html":
-            case "31418-07.html": {
-                break;
-            }
-            case "30067-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30067-06.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "31418-03.html": {
-                qs.setCond(3, true);
-                break;
-            }
-            case "31418-08.html": {
-                if (!qs.isCond(4) || !qs.isSet("talk")) {
-                    return null;
-                }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
 
-                qs.setCond(5, true);
-                giveItems(player, ROUKES_REPOT, 1);
-                qs.unset("talk");
-                break;
-            }
-            case "30067-10.html": {
-                if (!qs.isCond(5) || !qs.isSet("talk")) {
-                    return null;
-                }
-
-                giveItems(player, BADGE_TEMPLE_MISSIONARY, 1);
-                giveAdena(player, 15100, true);
-                if (player.getLevel() < MAX_REWARD_LEVEL) {
-                    addExpAndSp(player, 30000, 2000);
-                }
-
-                qs.exitQuest(false, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** Kept on each traitor: who has lured it. */
+    private final ScriptState<CalledNpc> lured = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 134)
+                .items(
+                        GIANTS_EXPERIMENTAL_TOOL_FRAGMENT,
+                        GIANTS_EXPERIMENTAL_TOOL,
+                        GIANTS_TECHNOLOGY_REPORT,
+                        ROUKES_REPORT);
+
+        registerGlyvka(quest);
+        registerRouke(quest);
+
+        // Also at the next step, for who has lost a report on the way.
+        MONSTERS.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(PURGE, MISSION_COMPLETE)
+                .byRandomMember(this::needsReports)
+                .run(kill -> hunt(kill, chance)));
+        quest.kill(CRUMA_MARSHLANDS_TRAITOR)
+                .atStep(PURGE, MISSION_COMPLETE)
+                .byEveryMember()
+                .run(this::defeatATraitor);
+    }
+
+    private void registerGlyvka(QuestRegistration quest) {
+        quest.start(GLYVKA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30067-02.htm")
+                .offer("30067-01.htm")
+                .accept("30067-03.htm");
+        quest.talk(GLYVKA).atStep(THE_GODDESS_OF_ORDER).open("30067-04.html");
+        quest.link(GLYVKA, "30067-05.html").atStep(THE_GODDESS_OF_ORDER).open();
+        quest.link(GLYVKA, "30067-06.html").atStep(THE_GODDESS_OF_ORDER).run(click -> {
+            click.progress().advanceTo(THE_DEFIANT_ONE);
+            click.open("30067-06.html");
+        });
+        quest.talk(GLYVKA).atStep(THE_DEFIANT_ONE, PURGE, MISSION_COMPLETE).open("30067-07.html");
+
+        quest.talk(GLYVKA).atStep(REPORT_TO_GLYVKA).run(this::handInRoukesReport);
+        quest.link(GLYVKA, "30067-09.html").atStep(REPORT_TO_GLYVKA).open();
+        quest.link(GLYVKA, "30067-10.html").atStep(REPORT_TO_GLYVKA).run(this::reward);
+    }
+
+    private void registerRouke(QuestRegistration quest) {
+        quest.talk(ROUKE).atStep(THE_GODDESS_OF_ORDER).open("31418-01.html");
+        quest.talk(ROUKE).atStep(THE_DEFIANT_ONE).open("31418-02.html");
+        quest.link(ROUKE, "31418-03.html").atStep(THE_DEFIANT_ONE).run(click -> {
+            click.progress().advanceTo(PURGE);
+            click.open("31418-03.html");
+        });
+        quest.talk(ROUKE).atStep(PURGE).run(this::assembleTools);
+
+        quest.talk(ROUKE).atStep(MISSION_COMPLETE).run(this::handInTheResearch);
+        quest.link(ROUKE, "31418-07.html").atStep(MISSION_COMPLETE).open();
+        quest.link(ROUKE, "31418-08.html").atStep(MISSION_COMPLETE).run(this::takeRoukesReport);
+        quest.talk(ROUKE).atStep(REPORT_TO_GLYVKA).open("31418-09.html");
+        quest.giveAgain(
+                items, ROUKE, ROUKES_REPORT, progress -> progress.get(ROUKES_REPORT_HANDED_IN) == 0, REPORT_TO_GLYVKA);
+    }
+
+    private boolean needsReports(Player player) {
+        return (quests.of(player, getClass()).get(RESEARCH_HANDED_IN) == 0)
+                && (items.count(player, GIANTS_TECHNOLOGY_REPORT) < REPORTS_NEEDED);
+    }
+
+    private void hunt(QuestKill kill, double chanceOfAFragment) {
+        final Player player = kill.player();
+        if (!items.take(player, GIANTS_EXPERIMENTAL_TOOL, 1)) {
+            items.collect(player, kill.npc(), GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1, NO_LIMIT, chanceOfAFragment);
+        } else if (ClockBridge.random().nextInt(100) >= TOOL_FAILS) {
+            lureATraitor(player, kill.npc());
+        }
+    }
+
+    private void lureATraitor(Player player, Npc near) {
+        final Npc traitor = spawns.spawn(
+                CRUMA_MARSHLANDS_TRAITOR,
+                new Location(near.getX() + 20, near.getY() + 20, near.getZ(), near.getHeading()));
+        lured.of(traitor).set(traitor, player);
+        timers.with(traitor).after(TRAITOR_STAYS, () -> {
+            // The kill is told a while after the death.
+            if (!traitor.isDead()) {
+                spawns.despawn(traitor);
+            }
+        });
+    }
+
+    private void defeatATraitor(QuestKill kill) {
+        final Player player = kill.player();
+        if (lured.of(kill.npc()).isCalledBy(player)
+                && needsReports(player)
+                && items.collect(player, kill.npc(), GIANTS_TECHNOLOGY_REPORT, 1, REPORTS_NEEDED)) {
+            kill.progress().advanceQuietlyTo(MISSION_COMPLETE);
+        }
+    }
+
+    private void assembleTools(QuestTalk talk) {
+        final Player player = talk.player();
+        final long tools = items.count(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT) / FRAGMENTS_OF_A_TOOL;
+        if (tools == 0) {
+            talk.open("31418-04.html");
             return;
         }
 
-        final Player member = qs.getPlayer();
-        if (npc.getId() == CRUMA_MARSHLANDS_TRAITOR) {
-            collectItems(member, GIANTS_TECHNOLOGY_REPORT, 1);
-            if (getQuestItemsCount(member, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {
-                qs.setCond(4, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        } else if (hasQuestItems(member, GIANTS_EXPERIMENTAL_TOOL)) {
-            takeItems(member, GIANTS_EXPERIMENTAL_TOOL, 1);
-            if (getRandom(100) != 0) {
-                addSpawn(
-                        CRUMA_MARSHLANDS_TRAITOR,
-                        npc.getX() + 20,
-                        npc.getY() + 20,
-                        npc.getZ(),
-                        npc.getHeading(),
-                        false,
-                        60000);
-            }
-        } else if (getRandom(100) < MOBS.get(npc.getId())) {
-            collectItems(member, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, 1);
-            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        items.take(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, tools * FRAGMENTS_OF_A_TOOL);
+        items.give(player, GIANTS_EXPERIMENTAL_TOOL, tools);
+        talk.open("31418-05.html");
+    }
+
+    private void handInTheResearch(QuestTalk talk) {
+        if (talk.progress().get(RESEARCH_HANDED_IN) == 1) {
+            talk.open("31418-07.html");
+        } else if (items.count(talk.player(), GIANTS_TECHNOLOGY_REPORT) >= REPORTS_NEEDED) {
+            items.takeAll(
+                    talk.player(),
+                    GIANTS_EXPERIMENTAL_TOOL_FRAGMENT,
+                    GIANTS_EXPERIMENTAL_TOOL,
+                    GIANTS_TECHNOLOGY_REPORT);
+            talk.progress().set(RESEARCH_HANDED_IN, 1);
+            talk.open("31418-06.html");
+        } else {
+            assembleTools(talk);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case GLYVKA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30067-01.htm" : "30067-02.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30067-04.html";
-                                break;
-                            }
-                            case 2:
-                            case 3:
-                            case 4: {
-                                htmltext = "30067-07.html";
-                                break;
-                            }
-                            case 5: {
-                                if (qs.isSet("talk")) {
-                                    htmltext = "30067-09.html";
-                                } else {
-                                    takeItems(player, ROUKES_REPOT, -1);
-                                    qs.set("talk", "1");
-                                    htmltext = "30067-08.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case ROUKE: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "31418-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "31418-02.html";
-                            break;
-                        }
-                        case 3: {
-                            if ((getQuestItemsCount(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT) < FRAGMENT_COUNT)
-                                    && (getQuestItemsCount(player, GIANTS_TECHNOLOGY_REPORT) < REPORT_COUNT)) {
-                                htmltext = "31418-04.html";
-                            } else if (getQuestItemsCount(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT)
-                                    >= FRAGMENT_COUNT) {
-                                final int count =
-                                        (int) (getQuestItemsCount(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT) / 10);
-                                takeItems(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, count * 10);
-                                giveItems(player, GIANTS_EXPERIMENTAL_TOOL, count);
-                                htmltext = "31418-05.html";
-                            }
-                            break;
-                        }
-                        case 4: {
-                            if (qs.isSet("talk")) {
-                                htmltext = "31418-07.html";
-                            } else if (getQuestItemsCount(player, GIANTS_TECHNOLOGY_REPORT) >= REPORT_COUNT) {
-                                takeItems(player, GIANTS_EXPERIMENTAL_TOOL_FRAGMENT, -1);
-                                takeItems(player, GIANTS_EXPERIMENTAL_TOOL, -1);
-                                takeItems(player, GIANTS_TECHNOLOGY_REPORT, -1);
-                                qs.set("talk", "1");
-                                htmltext = "31418-06.html";
-                            }
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "31418-09.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void takeRoukesReport(QuestClick click) {
+        if (click.progress().get(RESEARCH_HANDED_IN) == 0) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        click.progress().advanceTo(REPORT_TO_GLYVKA);
+        items.give(click.player(), ROUKES_REPORT, 1);
+        click.open("31418-08.html");
+    }
+
+    private void handInRoukesReport(QuestTalk talk) {
+        if (talk.progress().get(ROUKES_REPORT_HANDED_IN) == 1) {
+            talk.open("30067-09.html");
+        } else if (items.take(talk.player(), ROUKES_REPORT, 1)) {
+            talk.progress().set(ROUKES_REPORT_HANDED_IN, 1);
+            talk.open("30067-08.html");
+        } else {
+            talk.open("30067-07.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (click.progress().get(ROUKES_REPORT_HANDED_IN) == 0) {
+            click.openNothingHere();
+            return;
+        }
+
+        final Player player = click.player();
+        items.give(player, BADGE_TEMPLE_MISSIONARY, 1);
+        items.rewardAdena(player, 15_100);
+        if (player.getLevel() <= MAX_REWARD_LEVEL) {
+            quests.rewardExperience(player, 30_000, 2_000);
+        }
+        click.progress().finish();
+        click.open("30067-10.html");
     }
 }
