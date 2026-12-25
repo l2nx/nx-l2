@@ -7,6 +7,7 @@ package app.l2nx.highfive.world.movement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -21,11 +22,14 @@ import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -98,7 +102,7 @@ class MovementsTest {
     /** The list is taken at once, and each is asked again when their turn comes. */
     @Test
     void sendAway_shouldTakeWhoIsStillInTheZone_andHasToGo() {
-        final ZoneType zone = mock(ZoneType.class);
+        final NoRestartZone zone = mock(NoRestartZone.class);
         final Player raider = mock(Player.class);
         final Player gone = mock(Player.class);
         final Player gameMaster = mock(Player.class);
@@ -109,16 +113,35 @@ class MovementsTest {
         final Location outside = new Location(1, 2, 3);
 
         try (MockedStatic<Parting> parting = mockStatic(Parting.class)) {
-            movements.sendAway(zone, player -> player != gameMaster, () -> outside);
+            WorldLoopExtension.runInPass(() -> movements.sendAway(zone, player -> player != gameMaster, () -> outside));
             inside.remove(gone);
             inside.add(late);
-            parting.verify(() -> Parting.sendAway(players.capture(), due.capture(), piece.capture()));
+            parting.verify(
+                    () -> Parting.sendAwayWithLateOnes(eq(zone), players.capture(), due.capture(), piece.capture()));
         }
 
         assertThat(players.getValue()).containsExactly(raider, gone, gameMaster);
         assertThat(players.getValue()).filteredOn(due.getValue()).containsExactly(raider);
         piece.getValue().accept(raider);
         verify(raider).teleToLocation(outside, 0, 0);
+    }
+
+    /** At once for who is away already, and again for who leaves the game before their turn. */
+    @Test
+    void sendAway_shouldLetNobodyBack_whoWasSavedInside() {
+        final NoRestartZone zone = mock(NoRestartZone.class);
+        final Deque<Runnable> waiting = new ArrayDeque<>();
+        try (MockedStatic<Parting> _ = mockStatic(Parting.class);
+                MockedStatic<MassWork> pieces = mockStatic(MassWork.class)) {
+            pieces.when(() -> MassWork.run(eq(MassWork.Kind.CROWD), any(Runnable.class)))
+                    .then(call -> waiting.add(call.getArgument(1)));
+
+            movements.sendAway(zone, _ -> true, () -> new Location(1, 2, 3));
+        }
+        verify(zone).letNobodyBack();
+        waiting.forEach(Runnable::run);
+
+        verify(zone, times(2)).letNobodyBack();
     }
 
     @Test

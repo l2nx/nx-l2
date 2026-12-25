@@ -31,6 +31,8 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.ServerValue;
+import java.util.function.IntFunction;
 
 /**
  * A simple no restart zone
@@ -38,12 +40,19 @@ import app.l2nx.highfive.partition.WorldPartition;
  */
 @SingleWriter
 public class NoRestartZone extends ZoneType {
+    private static final IntFunction<ServerValue> CLEARED_AT =
+            id -> ServerValue.named("NoRestartZone", "clearedAt" + id);
+
     private int restartAllowedTime = 0;
 
     private int restartTime = 0;
 
+    /** Wall time, 0 for never. Stored: on the first minutes after a start everybody may come back, however long they were away. */
+    private final ServerValue clearedAt;
+
     public NoRestartZone(int id) {
         super(id);
+        clearedAt = CLEARED_AT.apply(id);
     }
 
     public void setRestartTime(int restartTime) {
@@ -65,10 +74,18 @@ public class NoRestartZone extends ZoneType {
         }
     }
 
+    /** Not for who is inside now, only for who has left the game here. */
+    public void letNobodyBack() {
+        WorldPartition.assertOwner();
+        clearedAt.set(ClockBridge.wallMillis());
+    }
+
     @Override
     protected void onEnter(Creature creature) {
         if (creature.isPlayer()) {
             creature.setInsideZone(ZoneId.NO_RESTART, true);
+            // After a crash it would else seem to have left before it came in.
+            PlayTimes.seen(creature.controller());
         }
     }
 
@@ -82,8 +99,10 @@ public class NoRestartZone extends ZoneType {
     @Override
     public Location wayOutAtEntry(Player player) {
         WorldPartition.assertOwner();
-        if (((ClockBridge.wallMillis() - PlayTimes.previousAccessOf(player)) > restartTime)
-                && ((ClockBridge.gameMillis() - WorldLoader.getStartTime()) > restartAllowedTime)) {
+        final long leftAt = PlayTimes.previousAccessOf(player);
+        if ((leftAt <= clearedAt.get())
+                || (((ClockBridge.wallMillis() - leftAt) > restartTime)
+                        && ((ClockBridge.gameMillis() - WorldLoader.getStartTime()) > restartAllowedTime))) {
             return MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
         }
         return null;

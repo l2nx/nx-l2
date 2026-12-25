@@ -40,6 +40,11 @@ public class PlayTimes implements PlayerLifecycle {
 
     @Override
     public void leaving(Player player) {
+        seen(player);
+    }
+
+    /** The character is in the game now: a crash later on leaves this moment as the one it was last there. */
+    public static void seen(Player player) {
         PlayTime.KEY.attach(
                 player,
                 PlayTime.KEY.require(player).toBuilder().lastAccessAt(now()).build());

@@ -10,10 +10,11 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
+import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.function.Predicate;
@@ -93,17 +94,21 @@ public class Movements {
     }
 
     /**
-     * Those who are in the zone now. In portions: a whole raid may stand there. Who comes in later stays, and so does who is no longer
-     * there when their turn comes.
+     * Those who are in the zone now. In portions: a whole raid may stand there. Who comes in later stays, and who has left the game there
+     * does not come back to it.
      *
      * @param leaves who of them has to go
      * @param place asked for each of them, so that they may come out apart from one another
      */
-    public void sendAway(ZoneType zone, Predicate<Player> leaves, Supplier<Location> place) {
-        Parting.sendAway(
+    public void sendAway(NoRestartZone zone, Predicate<Player> leaves, Supplier<Location> place) {
+        zone.letNobodyBack();
+        Parting.sendAwayWithLateOnes(
+                zone,
                 zone.getPlayersInside(),
                 player -> zone.isCharacterInZone(player) && leaves.test(player),
                 player -> teleport(player, place.get()));
+        // Again after the last of them: who leaves the game before their turn is saved inside.
+        MassWork.run(MassWork.Kind.CROWD, zone::letNobodyBack);
     }
 
     /** It turns, fights and casts, but does not leave its place until {@link #letGo} or its next life. */
