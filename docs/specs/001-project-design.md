@@ -414,7 +414,7 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
   | Open up to the wanted distance                                         | Straight; a target it sees is followed by the client (`MoveToPawn`)     | With every move order                            |
   | Farther than `GeoEngine.longestPath` on one axis                       | As far as the straight way is open                                      | On arrival, or when the target moved             |
   | A path to the target                                                   | Along it, to the first turn within the wanted distance or to the point that far before the target | When the target leaves its cell or its height |
-  | A path that a closed door or a fence crosses, or no path but a nearer place | To the turn before the door if that is nearer, or to that place   | On arrival, or when the target moved             |
+  | A path that a closed door or a fence crosses, or no path but a nearer place | Up to the door by its own body if that is nearer, or to that place | On arrival, or when the target moved             |
   | Nowhere nearer from here                                               | It stands. A cast ends, an attack stays until its timeout, which every hit it takes renews | When either of them moved, or the door opened |
 
   - Open means that the straight way ends less than 30 units short, unless the monster would have to stand there out of
@@ -433,8 +433,10 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     way that is left takes the cheapest step there is, so the way it finds is the cheapest one. It stepped to four sides and guessed for eight before, looked at too many cells and gave up on goals that
     can be reached: of 3,041 clicks with something in between, around castles and hunting places, it found a way for 1,168 and now for 1,910. Rejected: four sides with the right guess, 1,797 ways, but
     4 % longer than before on average and one in four by more than 5 %, since of many equally cheap ways it takes one with a right angle.
-  - **Whoever strikes a door goes to the place before it** (`ClosedDoor.placeBefore`) when the straight way there is open; otherwise it looks for a way to the door itself. That way ends at the last turn
-    before another closed door, and beside a gate of two wings a summon stood there, too far to strike.
+  - **Whoever strikes a door goes to the place before it** (`ClosedDoor.placeBefore`) when the straight way there is open; otherwise it looks for a way to the door itself. Of a gate of two wings each covers
+    a part of the other, so on the way to the place of one a summon stands before the other, too far to strike.
+  - **A way ends before the door that cuts it,** by the body of the creature, on its first part too. The place is found by halving that part, at most ten questions about doors. It ended at the last turn
+    before the door, and without a turn there the monster did not go at all.
   - Any other walk without a path (home, a route, a script) goes straight to its end, so nothing waits for it forever.
   - It replaces a grid of searches every 500 units around the target. Measured on all 207 tiles, 2,554 pursuits without a
     path: 13.6 searches a pursuit on average and up to 37 became one; the longest took 165 ms of the world loop and takes
