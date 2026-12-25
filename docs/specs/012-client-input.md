@@ -195,6 +195,8 @@ Every command of both protocols is decided on, and `CommandCostArchitectureTest`
   The interval of 13 actions, such as a dropped item or a followed link, is a setting (`l2nx.flood-protection`), and game masters are free of
   those. **Going over a limit costs that action and nothing else:** no kick, ban or jail follows, for an honest client reaches a limit too when its packets
   arrive together after a stall. Who floods is disconnected by the network ([spec 008](008-network.md)).
+- **An order of a workshop** by a 557 client holds at most 100 pieces, and one is made every 100 ms; each is checked and paid as if it
+  were the first (`CraftOrders`). A purchase in the item mall is admitted once a second, at the pace of every deal.
 - **A reason to be cheap,** out of a short list in the test: it changes only its own player, answers only its own client from memory, answers a question that
   is open once, is bounded by the game, is gathered for the viewers, comes once a session, or belongs to game masters.
 - **Gathered, not refused:** the steps and the target of a player and the movement of its summon

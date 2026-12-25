@@ -143,6 +143,7 @@ changes the state marks it; the inventory marks every change of equipment itself
 - **The arrival of a player is not sent:** every client has the goal and walks its copy there, seen on a real client
   also after a haste or a slow. A walk toward somebody ends with a stop. Whether a client needs the repeated goal of
   monsters and vehicles is not looked at yet.
+- **A stop is told to the viewers also of somebody who stands already:** it may be the only thing that halts the copy at a viewer.
 - **A movement does not send a waiting appearance first,** so a haste that comes with the first step shows for up to an
   interval too slow, about 3 units of way. 500 players who start to run would otherwise hold the loop for 1.5 s
   (computed). Not confirmed on a real client: that it applies a new speed to an object already on its way
@@ -184,6 +185,8 @@ as the bottleneck ([#262](https://github.com/l2nx/nx-l2/issues/262)). It would n
 Measured client behaviour, recorded in the `nx-physics` repository (its specs 001 to 008):
 
 - every movement request, accepted or refused, is answered (silence lets the client simulate on its own);
+- an order to walk that a client was told is carried out by the server or taken back, and no client is told to walk where the
+  server does not lead it; the window of an NPC in reach opens where the player stands, the packet only turns it;
 - repeated echoes are deduplicated (about 200 ms), or the client shakes;
 - observers see others only through `MoveToLocation`;
 - a running client ignores `ValidateLocation`; correction goes through the move target.

@@ -57,6 +57,12 @@ service of its module, so `script` knows none of them and a boss does not depend
 | `reflections.of(template, Run.class, Run::new)` | it happens inside a reflection of that template | nothing; `mine.of(npc)` is the typed state of that one reflection |
 | `events.define(on)` | the event is running, by `events/<name of the script>/config.xml` | nothing |
 
+**A group enters a reflection by one call,** `enterTogether`, which answers `NEW`, `RETURNED` or `REFUSED`. That nobody is in two
+reflections and the reset of the template are always asked inside. A game master is asked only whether another run of its own is open.
+Nobody is brought into a reflection that has closed.
+
+**A paused NPC does nothing by itself** (`NpcAi`): its script leads it. It neither walks home nor forgets who has wounded it.
+
 ## 3. Decisions
 
 - **D1. Found by type, created by Spring's constructor injection.** The start scans the scripts package for classes that
@@ -672,6 +678,14 @@ become a table.
 Old and new scripts run side by side: both register into the same lists, and a script name belongs to one of them. A
 file is converted once and completely. Where the old code still asks for a `Quest` (progress, journal, quest abort,
 login), a converted quest is represented by an empty one of its number and name; it goes with the last old quest.
+
+**All quests and all other old scripts are converted** (owner, 2026-12-24). Our own additions (`custom`) stay and go last.
+
+**A conversion changes no rule of the game.** Only where the journal and the pages of the client agree against the old code the client
+wins, and the commit names it. A chance that words promise, on a page or in a setting, means itself. A number nobody has promised keeps
+its outcome and is written honestly: the old "less or equal" becomes "less" with one more.
+
+> 🤖 Machine decision, 2026-12-25: the order of the two sources, instead of keeping the old code in every case. Not validated by a human.
 
 1. **The API with the five scripts of §4,** the start checks, the ArchUnit rules, the recording run and the
    test support. The five prove the API; what they show to be clumsy is changed before anything else is converted.
