@@ -75,7 +75,7 @@ final class LootScenes extends TurnScenes {
     /** Longer than any skill here takes. */
     private static final Duration CAST = Duration.ofSeconds(3);
 
-    private static final int MONSTER = 899_990;
+    static final int MONSTER = 899_990;
     /** In the datapack of the game server, among the NPCs of its own. */
     static final String MONSTER_FILE = "crash_test.xml";
 
@@ -292,12 +292,12 @@ final class LootScenes extends TurnScenes {
 
     /** The bodies of the last ones lie there too, and may be shown again. */
     private void spawn() throws Exception {
-        final Set<Integer> before = hunter.seen();
+        final Set<Integer> before = hunter.monsters();
         warden.spawnOnce(MONSTER);
         await("a monster stands there", () -> {
-            final Set<Integer> now = new HashSet<>(hunter.seen());
+            final Set<Integer> now = new HashSet<>(hunter.monsters());
             now.removeAll(before);
-            now.retainAll(friend.seen());
+            now.retainAll(friend.monsters());
             now.stream().findAny().ifPresent(id -> monster = id);
             return !now.isEmpty();
         });

@@ -34,7 +34,7 @@ class TownClient extends GameClient {
     private static final int DEPOSIT_LIST = 0x41;
     private static final int WITHDRAW_LIST = 0x42;
 
-    private static final int NPC_TEMPLATE_BASE = 1_000_000;
+    static final int NPC_TEMPLATE_BASE = 1_000_000;
     private static final int PRIVATE_KIND = 1;
     private static final int CLAN_KIND = 4;
 
