@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.chat;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.message.MessageKey;
@@ -31,6 +31,6 @@ public final class ChatBans {
     }
 
     private static boolean isSilencedInJail(Player player) {
-        return GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM();
+        return GameSettings.JAIL.get().closesChat() && player.isJailed() && !player.isGM();
     }
 }

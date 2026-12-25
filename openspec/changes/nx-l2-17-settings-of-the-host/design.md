@@ -29,6 +29,9 @@
 17. **The patience of a raid boss is a number of turns.** The old file called it seconds; the server always counted turns.
 18. **The first number of a list against higher monsters is for the smallest gap of levels.** The old code took the second one for a gap of 2, so the first was never used and players hit monsters of level 78 and above with less than the setting said: 60 percent instead of 70 at a gap of 2.
     > 🤖 Machine decision, 2026-12-25: the reason is the description of the setting in the old file; there is no official source for the numbers. Not validated by a human.
+19. **Which changes of items are logged is one choice and a list,** `l2nx.audit.items` (none, valuable, all) and `l2nx.audit.listed-items`. Of the three switches of the old file two worked without the first one, against their description, and two at once meant both kinds. The list beside the choice can say all of that.
+20. **Rights for everybody are set by the profile `load-seed` as a property,** no longer by a class that switched them on after the start.
+21. **A server that goes down is a state of its own in the server list.** When the shutdown is called off, the list shows again what stood there before, by the settings or by a command. Before, the command had to write into the setting for that.
 
 ## Proof
 

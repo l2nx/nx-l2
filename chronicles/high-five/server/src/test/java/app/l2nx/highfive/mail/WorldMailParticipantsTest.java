@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -16,7 +17,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.highfive.block.BlockLists;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.ExchangeTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Clock;
@@ -50,7 +52,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.JAIL")
 class WorldMailParticipantsTest {
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -62,8 +64,7 @@ class WorldMailParticipantsTest {
     private final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
     private MockedStatic<World> world;
     private MockedStatic<AttackStanceTaskManager> stance;
-    private boolean jailDisableTransaction;
-    private boolean jailDisableChat;
+    private final ChangedSetting<JailSettings> jail = ChangedSetting.of(GameSettings.JAIL);
 
     @BeforeEach
     void setUp() {
@@ -76,16 +77,13 @@ class WorldMailParticipantsTest {
         world.when(() -> World.getPlayer(handle)).thenReturn(player);
         stance = mockStatic(AttackStanceTaskManager.class);
         stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
-        jailDisableTransaction = GeneralConfig.JAIL_DISABLE_TRANSACTION;
-        jailDisableChat = GeneralConfig.JAIL_DISABLE_CHAT;
     }
 
     @AfterEach
     void tearDown() {
         world.close();
         stance.close();
-        GeneralConfig.JAIL_DISABLE_TRANSACTION = jailDisableTransaction;
-        GeneralConfig.JAIL_DISABLE_CHAT = jailDisableChat;
+        jail.close();
     }
 
     @Nested
@@ -141,7 +139,7 @@ class WorldMailParticipantsTest {
                     .isTrue();
         }
 
-        @ParameterizedTest(name = "jailed {0}, disable transaction {1}, disable chat {2}")
+        @ParameterizedTest(name = "jailed {0}, closes trade {1}, closes chat {2}")
         @CsvSource({
             "true, true, false, false, true",
             "true, false, true, true, false",
@@ -150,13 +148,12 @@ class WorldMailParticipantsTest {
         })
         void state_shouldFollowTheLegacyJailRules(
                 boolean jailed,
-                boolean disableTransaction,
-                boolean disableChat,
+                boolean closesTrade,
+                boolean closesChat,
                 boolean mailBlocked,
                 boolean transactionsBlocked) {
             when(player.isJailed()).thenReturn(jailed);
-            GeneralConfig.JAIL_DISABLE_TRANSACTION = disableTransaction;
-            GeneralConfig.JAIL_DISABLE_CHAT = disableChat;
+            jail.to("closes-trade=" + closesTrade, "closes-chat=" + closesChat);
 
             final ParticipantState actual = WorldLoopExtension.callInPass(() -> participants.state(handle))
                     .orElseThrow();

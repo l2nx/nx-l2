@@ -37,9 +37,6 @@ public class GeneralConfig {
 
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
-    public static boolean SKILL_CHECK_ENABLE;
-    public static boolean SKILL_CHECK_REMOVE;
-    public static boolean SKILL_CHECK_GM;
     public static boolean ALLOW_DISCARDITEM;
     public static int AUTODESTROY_ITEM_AFTER;
     public static int HERB_AUTO_DESTROY_TIME;
@@ -120,9 +117,6 @@ public class GeneralConfig {
     public static int RIFT_ENTER_COST_COMMANDER;
     public static int RIFT_ENTER_COST_HERO;
     public static boolean ONLY_GM_ITEMS_FREE;
-    public static boolean JAIL_IS_PVP;
-    public static boolean JAIL_DISABLE_CHAT;
-    public static boolean JAIL_DISABLE_TRANSACTION;
     public static boolean CUSTOM_NPC_DATA;
     public static boolean CUSTOM_SKILLS_LOAD;
     public static boolean CUSTOM_ITEMS_LOAD;
@@ -159,9 +153,6 @@ public class GeneralConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
-        SKILL_CHECK_ENABLE = config.getBoolean("SkillCheckEnable", false);
-        SKILL_CHECK_REMOVE = config.getBoolean("SkillCheckRemove", false);
-        SKILL_CHECK_GM = config.getBoolean("SkillCheckGM", true);
         ALLOW_DISCARDITEM = config.getBoolean("AllowDiscardItem", true);
         AUTODESTROY_ITEM_AFTER = config.getInt("AutoDestroyDroppedItemAfter", 600);
         HERB_AUTO_DESTROY_TIME = config.getInt("AutoDestroyHerbTime", 60) * 1000;
@@ -246,9 +237,6 @@ public class GeneralConfig {
         RIFT_ENTER_COST_COMMANDER = config.getInt("CommanderCost", 30);
         RIFT_ENTER_COST_HERO = config.getInt("HeroCost", 33);
         ONLY_GM_ITEMS_FREE = config.getBoolean("OnlyGMItemsFree", true);
-        JAIL_IS_PVP = config.getBoolean("JailIsPvp", false);
-        JAIL_DISABLE_CHAT = config.getBoolean("JailDisableChat", true);
-        JAIL_DISABLE_TRANSACTION = config.getBoolean("JailDisableTransaction", false);
         CUSTOM_NPC_DATA = config.getBoolean("CustomNpcData", false);
         CUSTOM_SKILLS_LOAD = config.getBoolean("CustomSkillsLoad", false);
         CUSTOM_ITEMS_LOAD = config.getBoolean("CustomItemsLoad", false);

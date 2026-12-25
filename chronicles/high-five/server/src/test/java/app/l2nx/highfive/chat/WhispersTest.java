@@ -19,17 +19,16 @@ import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.block.SilenceSettings;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.JailSettings;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +44,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.SILENCE")
+@ResourceLock("GameSettings.JAIL")
 class WhispersTest {
     private static final int SPEAKER = 268_435_456;
     private static final int RECEIVER = 268_435_457;
@@ -53,18 +53,14 @@ class WhispersTest {
     private final Whispers whispers = new Whispers(chat);
     private final Player speaker = player(SPEAKER, "Alice");
     private final Player receiver = player(RECEIVER, "Bob");
-    private final boolean jailDisablesChat = GeneralConfig.JAIL_DISABLE_CHAT;
+    private final ChangedSetting<JailSettings> jailDisablesChat =
+            ChangedSetting.of(GameSettings.JAIL, "closes-chat=true");
     private final ChangedSetting<SilenceSettings> silenceExcludes =
             ChangedSetting.of(GameSettings.SILENCE, "admits-answers=true");
 
-    @BeforeEach
-    void configure() {
-        GeneralConfig.JAIL_DISABLE_CHAT = true;
-    }
-
     @AfterEach
     void restore() {
-        GeneralConfig.JAIL_DISABLE_CHAT = jailDisablesChat;
+        jailDisablesChat.close();
         silenceExcludes.close();
     }
 

@@ -60,6 +60,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -89,6 +90,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.TELEPORT")
 @ResourceLock("GameSettings.ADMIN")
+@ResourceLock("GameSettings.JAIL")
 class DropItemHandlerTest {
     private static final int HANDLE = 7;
     private static final int ARROW_ID = 17;
@@ -106,7 +108,7 @@ class DropItemHandlerTest {
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final AccessLevel access = mock(AccessLevel.class);
     private final boolean discarding = GeneralConfig.ALLOW_DISCARDITEM;
-    private final boolean jailed = GeneralConfig.JAIL_DISABLE_TRANSACTION;
+    private final ChangedSetting<JailSettings> jailed = ChangedSetting.of(GameSettings.JAIL);
     private final ChangedSetting<AdminSettings> restricted = ChangedSetting.of(GameSettings.ADMIN);
     private final ChangedSetting<TeleportSettings> protection =
             ChangedSetting.of(GameSettings.TELEPORT, "protection.after-entry=0s");
@@ -136,7 +138,7 @@ class DropItemHandlerTest {
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
-        GeneralConfig.JAIL_DISABLE_TRANSACTION = jailed;
+        jailed.close();
         restricted.close();
         protection.close();
         List.of(exchanges, stores, angling, refusalLog, ground).forEach(MockedStatic::close);
@@ -241,7 +243,7 @@ class DropItemHandlerTest {
                     when(test.player.isInvul()).thenReturn(true);
                 }),
                 refusal("the player is in jail", test -> {
-                    GeneralConfig.JAIL_DISABLE_TRANSACTION = true;
+                    test.jailed.to("closes-trade=true");
                     when(test.player.isJailed()).thenReturn(true);
                 }),
                 refusal(
