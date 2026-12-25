@@ -1185,3 +1185,36 @@ Custom/CommunityBoard.ini | CommunityPremiumBuyCoinId | l2nx.community-board.cus
 Custom/CommunityBoard.ini | CommunityPremiumPricePerDay | l2nx.community-board.custom.premium.price-per-day | 1000000
 Custom/CommunityBoard.ini | CommunityAvailableBuffs | l2nx.community-board.custom.buffs.skills | 1077,1240,1086,1032,1073,1036,1035,1068,1040,1044,1182,1191,1033,1189,1392,1393,1303,1059,1242,1268
 Custom/CommunityBoard.ini | CommunityTeleportList | l2nx.community-board.custom.teleports.places | Giran,82698,148638,-3473;Aden,147450,27064,-2208;Goddard,147725,-56517,-2780;Rune,44070,-50243,-796;Dion,18748,145437,-3132;Oren,82321,55139,-1529;Gludio,-14225,123540,-3121;Schuttgart,87358,-141982,-1341;Heine,111115,219017,-3547;Gludin,-83063,150791,-3133;Hunters,116589,76268,-2734;TalkingIsland,-82687,243157,-3734;Dwarven,116551,-182493,-1525;Orc,-44211,-113521,-241;DarkElven,12428,16551,-4588;Elven,45873,49288,-3064;Kamael,-116934,46616,368; | Giran 82698 148638 -3473, Aden 147450 27064 -2208, Goddard 147725 -56517 -2780, Rune 44070 -50243 -796, Dion 18748 145437 -3132, Oren 82321 55139 -1529, Gludio -14225 123540 -3121, Schuttgart 87358 -141982 -1341, Heine 111115 219017 -3547, Gludin -83063 150791 -3133, Hunters 116589 76268 -2734, TalkingIsland -82687 243157 -3734, Dwarven 116551 -182493 -1525, Orc -44211 -113521 -241, DarkElven 12428 16551 -4588, Elven 45873 49288 -3064, Kamael -116934 46616 368
+Custom/NpcStatMultipliers.ini | EnableNpcStatMultipliers | (no switch any more, a multiplier under l2nx.npc.multipliers holds as soon as it is written) | False
+Custom/NpcStatMultipliers.ini | MonsterHP | l2nx.npc.multipliers.monster.hp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterMP | l2nx.npc.multipliers.monster.mp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterPAtk | l2nx.npc.multipliers.monster.physical-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterMAtk | l2nx.npc.multipliers.monster.magic-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterPDef | l2nx.npc.multipliers.monster.physical-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterMDef | l2nx.npc.multipliers.monster.magic-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterAggroRange | l2nx.npc.multipliers.monster.aggro-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | MonsterClanHelpRange | l2nx.npc.multipliers.monster.help-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossHP | l2nx.npc.multipliers.raid-boss.hp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossMP | l2nx.npc.multipliers.raid-boss.mp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossPAtk | l2nx.npc.multipliers.raid-boss.physical-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossMAtk | l2nx.npc.multipliers.raid-boss.magic-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossPDef | l2nx.npc.multipliers.raid-boss.physical-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossMDef | l2nx.npc.multipliers.raid-boss.magic-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossAggroRange | l2nx.npc.multipliers.raid-boss.aggro-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | RaidbossClanHelpRange | l2nx.npc.multipliers.raid-boss.help-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardHP | l2nx.npc.multipliers.guard.hp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardMP | l2nx.npc.multipliers.guard.mp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardPAtk | l2nx.npc.multipliers.guard.physical-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardMAtk | l2nx.npc.multipliers.guard.magic-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardPDef | l2nx.npc.multipliers.guard.physical-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardMDef | l2nx.npc.multipliers.guard.magic-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardAggroRange | l2nx.npc.multipliers.guard.aggro-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | GuardClanHelpRange | l2nx.npc.multipliers.guard.help-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderHP | l2nx.npc.multipliers.defender.hp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderMP | l2nx.npc.multipliers.defender.mp | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderPAtk | l2nx.npc.multipliers.defender.physical-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderMAtk | l2nx.npc.multipliers.defender.magic-attack | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderPDef | l2nx.npc.multipliers.defender.physical-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderMDef | l2nx.npc.multipliers.defender.magic-defence | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderAggroRange | l2nx.npc.multipliers.defender.aggro-range | 1.0 | 1
+Custom/NpcStatMultipliers.ini | DefenderClanHelpRange | l2nx.npc.multipliers.defender.help-range | 1.0 | 1

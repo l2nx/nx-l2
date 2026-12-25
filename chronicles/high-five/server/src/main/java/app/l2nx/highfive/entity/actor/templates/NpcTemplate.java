@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
-import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -48,6 +47,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.npc.MonsterSettings;
+import app.l2nx.highfive.npc.NpcMultipliersSettings;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -296,55 +296,17 @@ public class NpcTemplate extends CreatureTemplate {
         baseAttackAngle = set.getInt("width", 120);
         collisionRadiusGrown = set.getDouble("collisionRadiusGrown", 0);
         collisionHeightGrown = set.getDouble("collisionHeightGrown", 0);
-        if (NpcStatMultipliersConfig.ENABLE_NPC_STAT_MULTIPLIERS) // Custom NPC Stat Multipliers
-        {
-            switch (type) {
-                case "Monster": {
-                    baseHpMax *= NpcStatMultipliersConfig.MONSTER_HP_MULTIPLIER;
-                    baseMpMax *= NpcStatMultipliersConfig.MONSTER_MP_MULTIPLIER;
-                    basePAtk *= NpcStatMultipliersConfig.MONSTER_PATK_MULTIPLIER;
-                    baseMAtk *= NpcStatMultipliersConfig.MONSTER_MATK_MULTIPLIER;
-                    basePDef *= NpcStatMultipliersConfig.MONSTER_PDEF_MULTIPLIER;
-                    baseMDef *= NpcStatMultipliersConfig.MONSTER_MDEF_MULTIPLIER;
-                    aggroRange *= NpcStatMultipliersConfig.MONSTER_AGRRO_RANGE_MULTIPLIER;
-                    clanHelpRange *= NpcStatMultipliersConfig.MONSTER_CLAN_HELP_RANGE_MULTIPLIER;
-                    break;
-                }
-                case "RaidBoss":
-                case "GrandBoss": {
-                    baseHpMax *= NpcStatMultipliersConfig.RAIDBOSS_HP_MULTIPLIER;
-                    baseMpMax *= NpcStatMultipliersConfig.RAIDBOSS_MP_MULTIPLIER;
-                    basePAtk *= NpcStatMultipliersConfig.RAIDBOSS_PATK_MULTIPLIER;
-                    baseMAtk *= NpcStatMultipliersConfig.RAIDBOSS_MATK_MULTIPLIER;
-                    basePDef *= NpcStatMultipliersConfig.RAIDBOSS_PDEF_MULTIPLIER;
-                    baseMDef *= NpcStatMultipliersConfig.RAIDBOSS_MDEF_MULTIPLIER;
-                    aggroRange *= NpcStatMultipliersConfig.RAIDBOSS_AGRRO_RANGE_MULTIPLIER;
-                    clanHelpRange *= NpcStatMultipliersConfig.RAIDBOSS_CLAN_HELP_RANGE_MULTIPLIER;
-                    break;
-                }
-                case "Guard": {
-                    baseHpMax *= NpcStatMultipliersConfig.GUARD_HP_MULTIPLIER;
-                    baseMpMax *= NpcStatMultipliersConfig.GUARD_MP_MULTIPLIER;
-                    basePAtk *= NpcStatMultipliersConfig.GUARD_PATK_MULTIPLIER;
-                    baseMAtk *= NpcStatMultipliersConfig.GUARD_MATK_MULTIPLIER;
-                    basePDef *= NpcStatMultipliersConfig.GUARD_PDEF_MULTIPLIER;
-                    baseMDef *= NpcStatMultipliersConfig.GUARD_MDEF_MULTIPLIER;
-                    aggroRange *= NpcStatMultipliersConfig.GUARD_AGRRO_RANGE_MULTIPLIER;
-                    clanHelpRange *= NpcStatMultipliersConfig.GUARD_CLAN_HELP_RANGE_MULTIPLIER;
-                    break;
-                }
-                case "Defender": {
-                    baseHpMax *= NpcStatMultipliersConfig.DEFENDER_HP_MULTIPLIER;
-                    baseMpMax *= NpcStatMultipliersConfig.DEFENDER_MP_MULTIPLIER;
-                    basePAtk *= NpcStatMultipliersConfig.DEFENDER_PATK_MULTIPLIER;
-                    baseMAtk *= NpcStatMultipliersConfig.DEFENDER_MATK_MULTIPLIER;
-                    basePDef *= NpcStatMultipliersConfig.DEFENDER_PDEF_MULTIPLIER;
-                    baseMDef *= NpcStatMultipliersConfig.DEFENDER_MDEF_MULTIPLIER;
-                    aggroRange *= NpcStatMultipliersConfig.DEFENDER_AGRRO_RANGE_MULTIPLIER;
-                    clanHelpRange *= NpcStatMultipliersConfig.DEFENDER_CLAN_HELP_RANGE_MULTIPLIER;
-                    break;
-                }
-            }
+        final NpcMultipliersSettings.Stats multipliers =
+                GameSettings.NPC_MULTIPLIERS.get().of(type);
+        if (multipliers != null) {
+            baseHpMax *= multipliers.hp();
+            baseMpMax *= multipliers.mp();
+            basePAtk *= multipliers.physicalAttack();
+            baseMAtk *= multipliers.magicAttack();
+            basePDef *= multipliers.physicalDefence();
+            baseMDef *= multipliers.magicDefence();
+            aggroRange *= multipliers.aggroRange();
+            clanHelpRange *= multipliers.helpRange();
         }
     }
 
