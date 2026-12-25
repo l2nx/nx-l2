@@ -29,7 +29,6 @@ package app.l2nx.highfive.scripts.ai.bosses.QueenAnt;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -213,7 +212,7 @@ public final class QueenAnt implements Script {
         final Playable strong = approach.comer();
         if ((player.isGM() && player.isInvisible())
                 || (strong == null)
-                || NpcConfig.RAID_DISABLE_CURSE
+                || GameSettings.RAID_BOSS_SUPPORT.get().withoutCurse()
                 || ((strong.getLevel() - ant.getLevel()) <= CURSED_ABOVE_HER_LEVEL)) {
             return;
         }

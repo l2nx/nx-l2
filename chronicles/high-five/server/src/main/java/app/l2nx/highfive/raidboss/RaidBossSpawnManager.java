@@ -33,7 +33,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
@@ -157,11 +157,11 @@ public class RaidBossSpawnManager {
 
         if (isBossDead) {
             boss.setRaidStatus(RaidBossStatus.DEAD);
+            final RaidBossSettings.Respawn respawn =
+                    GameSettings.RAID_BOSS.get().respawn();
 
-            final int respawnMinDelay =
-                    (int) (boss.getSpawn().getRespawnMinDelay() * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
-            final int respawnMaxDelay =
-                    (int) (boss.getSpawn().getRespawnMaxDelay() * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
+            final int respawnMinDelay = (int) (boss.getSpawn().getRespawnMinDelay() * respawn.shortest());
+            final int respawnMaxDelay = (int) (boss.getSpawn().getRespawnMaxDelay() * respawn.longest());
             final int respawnDelay = respawnMinDelay < respawnMaxDelay
                     ? ClockBridge.random().nextInt(respawnMinDelay, respawnMaxDelay + 1)
                     : respawnMinDelay;

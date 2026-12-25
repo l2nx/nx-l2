@@ -59,22 +59,10 @@ public class NpcConfig {
     public static boolean AGGRO_DISTANCE_CHECK_RESTORE_LIFE;
     public static boolean GUARD_ATTACK_AGGRO_MOB;
     public static List<Integer> LIST_PET_RENT_NPC;
-    public static double RAID_HP_REGEN_MULTIPLIER;
-    public static double RAID_MP_REGEN_MULTIPLIER;
-    public static double RAID_PDEFENCE_MULTIPLIER;
-    public static double RAID_MDEFENCE_MULTIPLIER;
-    public static double RAID_PATTACK_MULTIPLIER;
-    public static double RAID_MATTACK_MULTIPLIER;
-    public static float RAID_MIN_RESPAWN_MULTIPLIER;
-    public static float RAID_MAX_RESPAWN_MULTIPLIER;
     /** By the number of the minion, in seconds, in place of the time in the NPC data. */
     public static Map<Integer, Integer> MINIONS_RESPAWN_TIME;
 
     public static boolean FORCE_DELETE_MINIONS;
-    public static boolean RAID_DISABLE_CURSE;
-    public static int RAID_CHAOS_TIME;
-    public static int GRAND_CHAOS_TIME;
-    public static int MINION_CHAOS_TIME;
     public static int INVENTORY_MAXIMUM_PET;
     public static double PET_HP_REGEN_MULTIPLIER;
     public static double PET_MP_REGEN_MULTIPLIER;
@@ -111,21 +99,9 @@ public class NpcConfig {
             LIST_PET_RENT_NPC.add(Integer.parseInt(id));
         }
 
-        RAID_HP_REGEN_MULTIPLIER = config.getDouble("RaidHpRegenMultiplier", 100) / 100;
-        RAID_MP_REGEN_MULTIPLIER = config.getDouble("RaidMpRegenMultiplier", 100) / 100;
-        RAID_PDEFENCE_MULTIPLIER = config.getDouble("RaidPDefenceMultiplier", 100) / 100;
-        RAID_MDEFENCE_MULTIPLIER = config.getDouble("RaidMDefenceMultiplier", 100) / 100;
-        RAID_PATTACK_MULTIPLIER = config.getDouble("RaidPAttackMultiplier", 100) / 100;
-        RAID_MATTACK_MULTIPLIER = config.getDouble("RaidMAttackMultiplier", 100) / 100;
-        RAID_MIN_RESPAWN_MULTIPLIER = config.getFloat("RaidMinRespawnMultiplier", 1.0f);
-        RAID_MAX_RESPAWN_MULTIPLIER = config.getFloat("RaidMaxRespawnMultiplier", 1.0f);
         MINIONS_RESPAWN_TIME = config.getById("CustomMinionsRespawnTime", Integer::valueOf);
 
         FORCE_DELETE_MINIONS = config.getBoolean("ForceDeleteMinions", false);
-        RAID_DISABLE_CURSE = config.getBoolean("DisableRaidCurse", false);
-        RAID_CHAOS_TIME = config.getInt("RaidChaosTime", 10);
-        GRAND_CHAOS_TIME = config.getInt("GrandChaosTime", 10);
-        MINION_CHAOS_TIME = config.getInt("MinionChaosTime", 10);
         INVENTORY_MAXIMUM_PET = config.getInt("MaximumSlotsForPet", 12);
         PET_HP_REGEN_MULTIPLIER = config.getDouble("PetHpRegenMultiplier", 100) / 100;
         PET_MP_REGEN_MULTIPLIER = config.getDouble("PetMpRegenMultiplier", 100) / 100;

@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
@@ -40,6 +39,7 @@ import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.Arrays;
 
@@ -207,7 +207,7 @@ public class CreatureStat {
         }
 
         if (activeChar.isRaid()) {
-            bonusAtk *= NpcConfig.RAID_MATTACK_MULTIPLIER;
+            bonusAtk *= GameSettings.RAID_BOSS.get().strength().magicAttack() / 100;
         }
 
         return Math.min(
@@ -265,7 +265,7 @@ public class CreatureStat {
         double defence = template().getBaseMDef();
 
         if (activeChar.isRaid()) {
-            defence *= NpcConfig.RAID_MDEFENCE_MULTIPLIER;
+            defence *= GameSettings.RAID_BOSS.get().strength().magicDefence() / 100;
         }
 
         defence *= defenceAgainst(target, skill);
@@ -384,7 +384,7 @@ public class CreatureStat {
         }
 
         if (activeChar.isRaid()) {
-            bonusAtk *= NpcConfig.RAID_PATTACK_MULTIPLIER;
+            bonusAtk *= GameSettings.RAID_BOSS.get().strength().physicalAttack() / 100;
         }
 
         return Math.min(
@@ -403,6 +403,7 @@ public class CreatureStat {
 
     public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
+        final RaidBossSettings.Strength strength = GameSettings.RAID_BOSS.get().strength();
         if (activeChar.isPlayable() && (target != null)) {
             if (target.isPlayable()) {
                 return ClassBalanceConfig.PVP_PHYSICAL_ATTACK_DEFENCE_MULTIPLIERS[
@@ -410,7 +411,7 @@ public class CreatureStat {
                         * calc(
                                 Stat.POWER_DEFENCE,
                                 activeChar.isRaid()
-                                        ? template().getBasePDef() * NpcConfig.RAID_PDEFENCE_MULTIPLIER
+                                        ? template().getBasePDef() * (strength.physicalDefence() / 100)
                                         : template().getBasePDef(),
                                 target,
                                 null);
@@ -421,7 +422,7 @@ public class CreatureStat {
                     * calc(
                             Stat.POWER_DEFENCE,
                             activeChar.isRaid()
-                                    ? template().getBasePDef() * NpcConfig.RAID_PDEFENCE_MULTIPLIER
+                                    ? template().getBasePDef() * (strength.physicalDefence() / 100)
                                     : template().getBasePDef(),
                             target,
                             null);
@@ -430,7 +431,7 @@ public class CreatureStat {
         return calc(
                 Stat.POWER_DEFENCE,
                 activeChar.isRaid()
-                        ? template().getBasePDef() * NpcConfig.RAID_PDEFENCE_MULTIPLIER
+                        ? template().getBasePDef() * (strength.physicalDefence() / 100)
                         : template().getBasePDef(),
                 target,
                 null);

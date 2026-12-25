@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -46,6 +45,7 @@ import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.Premiums;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.time.temporal.ChronoUnit;
@@ -185,8 +185,10 @@ public class NpcViewMod implements IBypassHandler {
         if ((npcSpawn == null) || (npcSpawn.getRespawnMinDelay() == 0)) {
             html.replace("%respawn%", "None");
         } else {
-            long minRespawnDelay = (long) (npcSpawn.getRespawnMinDelay() * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
-            long maxRespawnDelay = (long) (npcSpawn.getRespawnMaxDelay() * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
+            final RaidBossSettings.Respawn respawn =
+                    GameSettings.RAID_BOSS.get().respawn();
+            long minRespawnDelay = (long) (npcSpawn.getRespawnMinDelay() * respawn.shortest());
+            long maxRespawnDelay = (long) (npcSpawn.getRespawnMaxDelay() * respawn.longest());
             ChronoUnit timeUnit = ChronoUnit.MILLIS;
             for (ChronoUnit candidate :
                     List.of(ChronoUnit.DAYS, ChronoUnit.HOURS, ChronoUnit.MINUTES, ChronoUnit.SECONDS)) {

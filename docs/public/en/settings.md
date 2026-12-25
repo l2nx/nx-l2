@@ -935,7 +935,39 @@ A kill that looks arranged gives neither points nor reputation.
 
 `//reload config` changes these while the server runs.
 
-The grand bosses: when each of them comes back and what it asks of who enters.
+Raid bosses, and the grand bosses one by one: when each of them comes back and what it asks of who enters.
+
+### strength
+
+In percent of what the data of a raid boss say, 110 for a tenth more. Its minions and the grand bosses have it too.
+
+| Setting                     | Default | Meaning                   |
+| --------------------------- | ------- | ------------------------- |
+| `strength.hp-regeneration`  | `100`   | how fast its HP come back |
+| `strength.mp-regeneration`  | `100`   | how fast its MP come back |
+| `strength.physical-defence` | `100`   | against blows             |
+| `strength.magic-defence`    | `100`   | against spells            |
+| `strength.physical-attack`  | `100`   | of its blows              |
+| `strength.magic-attack`     | `100`   | of its spells             |
+
+### respawn
+
+A raid boss comes back at a time by chance between two that its data say.
+
+| Setting            | Default | Meaning                       |
+| ------------------ | ------- | ----------------------------- |
+| `respawn.shortest` | `1`     | so many times the earlier one |
+| `respawn.longest`  | `1`     | so many times the later one   |
+
+### patience
+
+For so many turns in a row one of them keeps to its target. After that it may take another one at every turn, the likelier the less life it has.
+
+| Setting               | Default | Meaning                     |
+| --------------------- | ------- | --------------------------- |
+| `patience.raid-boss`  | `30`    | turns of a raid boss        |
+| `patience.grand-boss` | `30`    | turns of a grand boss       |
+| `patience.minion`     | `30`    | turns of a minion of either |
 
 ### antharas
 
@@ -996,12 +1028,13 @@ The grand bosses: when each of them comes back and what it asks of who enters.
 
 `//reload config` changes these while the server runs.
 
-What players and their servitors may do for a raid boss.
+What players and their servitors may do for a raid boss, and against it.
 
-| Setting         | Default | Meaning                       |
-| --------------- | ------- | ----------------------------- |
-| `heals-refused` | `false` | their heals do not work on it |
-| `buffs-refused` | `false` | their buffs do not work on it |
+| Setting         | Default | Meaning                                                                                                                      |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `heals-refused` | `false` | their heals do not work on it                                                                                                |
+| `buffs-refused` | `false` | their buffs do not work on it                                                                                                |
+| `without-curse` | `false` | who is more than 8 levels above it can attack it, and help or hinder others at it, without being turned to stone or silenced |
 
 ## l2nx.rates
 

@@ -22,7 +22,6 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -65,7 +64,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.RAID_BOSS_SUPPORT")
-@ResourceLock("NpcConfig")
 @ResourceLock("GameSettings.PVP")
 class HitsOnOthersTest {
     private static final int BOSS_LEVEL = 71;
@@ -75,7 +73,6 @@ class HitsOnOthersTest {
 
     private final ChangedSetting<RaidBossSupportSettings> bosses =
             ChangedSetting.of(GameSettings.RAID_BOSS_SUPPORT, new String[0]);
-    private final boolean curseOff = NpcConfig.RAID_DISABLE_CURSE;
     private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(GameSettings.PVP, new String[0]);
 
     private final Player caster = player(1);
@@ -92,7 +89,6 @@ class HitsOnOthersTest {
 
     @BeforeEach
     void setUp() {
-        NpcConfig.RAID_DISABLE_CURSE = false;
         when(servitor.isSummon()).thenReturn(true);
         when(servitor.isPlayable()).thenReturn(true);
         when(servitor.asSummon()).thenReturn(servitor);
@@ -117,7 +113,6 @@ class HitsOnOthersTest {
         exchange(CommonSkill.RAID_CURSE, curseOfMagicBefore);
         exchange(CommonSkill.RAID_CURSE2, curseOfBlowsBefore);
         bosses.close();
-        NpcConfig.RAID_DISABLE_CURSE = curseOff;
         pvp.close();
     }
 
@@ -138,7 +133,7 @@ class HitsOnOthersTest {
 
         @Test
         void hit_shouldWork_whenTheServerHasNoCurse() {
-            NpcConfig.RAID_DISABLE_CURSE = true;
+            bosses.to("without-curse=true");
             when(caster.getLevel()).thenReturn(BOSS_LEVEL + 9);
             final Skill strike = strike();
 

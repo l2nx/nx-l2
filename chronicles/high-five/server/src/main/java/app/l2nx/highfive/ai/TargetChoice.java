@@ -25,7 +25,7 @@ package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.FakeDeaths;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -49,6 +49,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.List;
 import java.util.Set;
@@ -123,13 +124,14 @@ final class TargetChoice {
 
         patience++;
         final double life = npc.getCurrentHp() / npc.getMaxHp();
-        if ((npc instanceof RaidBoss) && (patience > NpcConfig.RAID_CHAOS_TIME)) {
+        final RaidBossSettings.Patience turns = GameSettings.RAID_BOSS.get().patience();
+        if ((npc instanceof RaidBoss) && (patience > turns.raidBoss())) {
             return roll(100) <= (100 - (life * (npc.asMonster().hasMinions() ? 200 : 100)));
         }
-        if ((npc instanceof GrandBoss) && (patience > NpcConfig.GRAND_CHAOS_TIME)) {
+        if ((npc instanceof GrandBoss) && (patience > turns.grandBoss())) {
             return roll(100) <= Math.max(10, 100 - (life * 300));
         }
-        return (patience > NpcConfig.MINION_CHAOS_TIME) && (roll(100) <= (100 - (life * 200)));
+        return (patience > turns.minion()) && (roll(100) <= (100 - (life * 200)));
     }
 
     void calmDown() {

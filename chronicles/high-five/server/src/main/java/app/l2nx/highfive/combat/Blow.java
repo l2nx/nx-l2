@@ -25,7 +25,7 @@ package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -103,7 +103,7 @@ record Blow(Creature attacker, Damageable target, int damage, boolean critical, 
         if (!(target instanceof Creature raid)
                 || !raid.isRaid()
                 || !raid.giveRaidCurse()
-                || NpcConfig.RAID_DISABLE_CURSE
+                || GameSettings.RAID_BOSS_SUPPORT.get().withoutCurse()
                 || (attacker.getLevel() <= (target.getLevel() + 8))) {
             return false;
         }
