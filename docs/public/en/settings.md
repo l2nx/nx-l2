@@ -460,6 +460,130 @@ For who stands in the battle.
 | `fame.amount`   | `0`     | each time                      |
 | `fame.interval` | `0s`    | between two times, 0 for never |
 
+## l2nx.class-balance
+
+`//reload config` changes these while the server runs.
+
+Factors for single classes of players. Each setting takes a line for each class, such as `archmage: 1.1`; a class that is not named has 1. The servitors and pets of a player count for its class.
+
+| Setting         | Default | Meaning                                                      |
+| --------------- | ------- | ------------------------------------------------------------ |
+| `healing`       | none    | how much a skill of the class heals, unless it takes an item |
+| `skill-mastery` | none    | the chance of a skill mastery                                |
+| `reuse`         | none    | the time until a skill can be cast again                     |
+| `xp`            | none    | experience for a kill                                        |
+| `sp`            | none    | skill points for a kill                                      |
+
+### pvp
+
+Against players, their servitors and their pets; here `physical-skill.defence` counts against blows without a skill too, on top of `attack.defence`.
+
+### pvp.magic
+
+Spells.
+
+| Setting                     | Default | Meaning                                  |
+| --------------------------- | ------- | ---------------------------------------- |
+| `pvp.magic.damage`          | none    | the class does                           |
+| `pvp.magic.defence`         | none    | of the class against it                  |
+| `pvp.magic.critical-chance` | none    | how often a hit of the class is critical |
+| `pvp.magic.critical-damage` | none    | the class does with a critical hit       |
+
+### pvp.physical-skill
+
+Other skills.
+
+| Setting                              | Default | Meaning                                  |
+| ------------------------------------ | ------- | ---------------------------------------- |
+| `pvp.physical-skill.damage`          | none    | the class does                           |
+| `pvp.physical-skill.defence`         | none    | of the class against it                  |
+| `pvp.physical-skill.critical-chance` | none    | how often a hit of the class is critical |
+| `pvp.physical-skill.critical-damage` | none    | the class does with a critical hit       |
+
+### pvp.attack
+
+Blows without a skill.
+
+| Setting                      | Default | Meaning                                  |
+| ---------------------------- | ------- | ---------------------------------------- |
+| `pvp.attack.damage`          | none    | the class does                           |
+| `pvp.attack.defence`         | none    | of the class against it                  |
+| `pvp.attack.critical-chance` | none    | how often a hit of the class is critical |
+| `pvp.attack.critical-damage` | none    | the class does with a critical hit       |
+
+### pvp.blow
+
+Skills for a dagger, such as Backstab.
+
+| Setting            | Default | Meaning                 |
+| ------------------ | ------- | ----------------------- |
+| `pvp.blow.damage`  | none    | the class does          |
+| `pvp.blow.defence` | none    | of the class against it |
+
+### pvp.energy
+
+Skills that spend Force.
+
+| Setting              | Default | Meaning                 |
+| -------------------- | ------- | ----------------------- |
+| `pvp.energy.damage`  | none    | the class does          |
+| `pvp.energy.defence` | none    | of the class against it |
+
+### pve
+
+Against monsters; here `magic.defence` and `physical-skill.defence` are what the class makes of the magic defence of a monster that it hits with a skill.
+
+### pve.magic
+
+Spells.
+
+| Setting                     | Default | Meaning                                  |
+| --------------------------- | ------- | ---------------------------------------- |
+| `pve.magic.damage`          | none    | the class does                           |
+| `pve.magic.defence`         | none    | of the class against it                  |
+| `pve.magic.critical-chance` | none    | how often a hit of the class is critical |
+| `pve.magic.critical-damage` | none    | the class does with a critical hit       |
+
+### pve.physical-skill
+
+Other skills.
+
+| Setting                              | Default | Meaning                                  |
+| ------------------------------------ | ------- | ---------------------------------------- |
+| `pve.physical-skill.damage`          | none    | the class does                           |
+| `pve.physical-skill.defence`         | none    | of the class against it                  |
+| `pve.physical-skill.critical-chance` | none    | how often a hit of the class is critical |
+| `pve.physical-skill.critical-damage` | none    | the class does with a critical hit       |
+
+### pve.attack
+
+Blows without a skill.
+
+| Setting                      | Default | Meaning                                  |
+| ---------------------------- | ------- | ---------------------------------------- |
+| `pve.attack.damage`          | none    | the class does                           |
+| `pve.attack.defence`         | none    | of the class against it                  |
+| `pve.attack.critical-chance` | none    | how often a hit of the class is critical |
+| `pve.attack.critical-damage` | none    | the class does with a critical hit       |
+
+### pve.blow
+
+Skills for a dagger, such as Backstab.
+
+| Setting            | Default | Meaning                 |
+| ------------------ | ------- | ----------------------- |
+| `pve.blow.damage`  | none    | the class does          |
+| `pve.blow.defence` | none    | of the class against it |
+
+### pve.energy
+
+Skills that spend Force.
+
+| Setting              | Default | Meaning                 |
+| -------------------- | ------- | ----------------------- |
+| `pve.energy.damage`  | none    | the class does          |
+| `pve.energy.defence` | none    | of the class against it |
+
 ## l2nx.combat
 
 `//reload config` changes these while the server runs.

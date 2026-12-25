@@ -21,7 +21,8 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Damage;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
+import app.l2nx.highfive.config.ClassBalanceSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -120,10 +121,12 @@ public class EnergyDamage extends DamageEffect {
 
             if (effected.isPlayable()) {
                 defence *= attacker.isPlayable()
-                        ? ClassBalanceConfig.PVP_ENERGY_SKILL_DEFENCE_MULTIPLIERS[
-                                effected.asPlayer().getPlayerClass().getId()]
-                        : ClassBalanceConfig.PVE_ENERGY_SKILL_DEFENCE_MULTIPLIERS[
-                                effected.asPlayer().getPlayerClass().getId()];
+                        ? ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pvp().energy().defence(),
+                                effected.asPlayer().getPlayerClass())
+                        : ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pve().energy().defence(),
+                                effected.asPlayer().getPlayerClass());
             }
 
             damage = attack / defence;
@@ -144,10 +147,12 @@ public class EnergyDamage extends DamageEffect {
 
             if (attacker.isPlayable()) {
                 damage *= effected.isPlayable()
-                        ? ClassBalanceConfig.PVP_ENERGY_SKILL_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()]
-                        : ClassBalanceConfig.PVE_ENERGY_SKILL_DAMAGE_MULTIPLIERS[
-                                attacker.asPlayer().getPlayerClass().getId()];
+                        ? ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pvp().energy().damage(),
+                                attacker.asPlayer().getPlayerClass())
+                        : ClassBalanceSettings.factorOf(
+                                GameSettings.CLASS_BALANCE.get().pve().energy().damage(),
+                                attacker.asPlayer().getPlayerClass());
             }
         }
 
