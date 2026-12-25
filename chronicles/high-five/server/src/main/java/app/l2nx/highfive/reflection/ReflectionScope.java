@@ -17,6 +17,7 @@ import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Predicate;
@@ -59,6 +60,31 @@ public final class ReflectionScope<R> {
         return worldOf(inside).getAllowed();
     }
 
+    /** Those who stand in it now, whoever has let them in. */
+    public List<Player> playersInside(WorldObject inside) {
+        return worldOf(inside).getPlayersInside();
+    }
+
+    public int countAlive(WorldObject inside, int... npcIds) {
+        return worldOf(inside).getAliveNpcs(npcIds).size();
+    }
+
+    /** The NPCs the template keeps under this name. */
+    public List<Npc> spawnGroup(WorldObject inside, String group) {
+        return worldOf(inside).spawnGroup(group);
+    }
+
+    /** They end with the reflection, whoever comes and goes in it. */
+    public TimerScope timers(WorldObject inside) {
+        return worldOf(inside).timers();
+    }
+
+    /** What the script of the dungeon has written down of this run. */
+    // TODO: delete with the last of the old scripts it is for, HallOfSufferingAttack and HallOfSufferingDefence (#384).
+    public int parameter(WorldObject inside, String name, int otherwise) {
+        return worldOf(inside).getParameters().getInt(name, otherwise);
+    }
+
     private static InstanceWorld worldOf(WorldObject inside) {
         return InstanceManager.getInstance().getWorld(inside.getInstanceId());
     }
@@ -70,13 +96,25 @@ public final class ReflectionScope<R> {
     }
 
     public void openDoor(WorldObject inside, int doorId) {
+        final Door door = doorOf(inside, doorId);
+        if (!door.isOpen()) {
+            Doors.open(door);
+        }
+    }
+
+    public void closeDoor(WorldObject inside, int doorId) {
+        final Door door = doorOf(inside, doorId);
+        if (door.isOpen()) {
+            Doors.close(door);
+        }
+    }
+
+    private Door doorOf(WorldObject inside, int doorId) {
         final Door door = reflectionOf(inside).getDoor(doorId);
         if (door == null) {
             throw new IllegalStateException("No door " + doorId + " in a reflection of the template " + templateId);
         }
-        if (!door.isOpen()) {
-            Doors.open(door);
-        }
+        return door;
     }
 
     /** Into the reflection the player already belongs to, or into a new one. */
@@ -92,6 +130,26 @@ public final class ReflectionScope<R> {
             }
             entering.teleToLocation(place, world.getInstanceId(), 0);
         });
+    }
+
+    /**
+     * One new reflection for the whole group: all of them belong to it at once, the leader is in it when this returns, and the others
+     * follow in turns. A leader who belongs to one already goes back into it alone.
+     *
+     * <p>Nobody may belong to another one where somebody still is, or be kept from this template until its reset; the first member whom that or
+     * one of the rules keeps out is named to the whole group.
+     *
+     * @param group the leader is one of it
+     * @param mayBegin as with {@link #enter(Player, Location, Predicate)}, asked of the leader before the rules
+     */
+    public EntryOutcome enterTogether(
+            Player leader, List<Player> group, Location place, Predicate<Player> mayBegin, EntryRule... rules) {
+        return ReflectionEntry.enterTogether(leader, group, templateId, place, mayBegin, rules);
+    }
+
+    /** Where those come out who are put out of it, instead of the exit of the template. */
+    public void setExit(WorldObject inside, Location place) {
+        reflectionOf(inside).setExitLoc(place);
     }
 
     /** For good: the player may enter a new one. */
