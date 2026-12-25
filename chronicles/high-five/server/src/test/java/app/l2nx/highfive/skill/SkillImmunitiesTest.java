@@ -52,6 +52,16 @@ class SkillImmunitiesTest {
     }
 
     @Test
+    void isImmune_shouldBeTrue_forEveryLevel_whenTheEffectNamesNone() {
+        final List<Boolean> actual = ask(creature -> {
+            SkillImmunities.add(creature, new SkillHolder(SKILL, 0));
+            return List.of(SkillImmunities.isImmune(creature, SKILL, 1), SkillImmunities.isImmune(creature, SKILL, 2));
+        });
+
+        assertThat(actual).containsExactly(true, true);
+    }
+
+    @Test
     void remove_shouldEndTheImmunity_onlyWithTheLastOfThoseWhoGaveIt() {
         final List<Boolean> actual = ask(creature -> {
             SkillImmunities.add(creature, skill(SKILL, 1));
