@@ -7,6 +7,8 @@ spring:
     hikari:
       pool-name: l2nx-db
       schema: ${l2nx.database.schema}
+      # Milliseconds, instead of 30 s: with the database away each piece of work would hold its thread that long.
+      connection-timeout: 5000
       data-source-properties:
         # A connection left inside a transaction would hold its locks until the pool closed it.
         options: -c idle_in_transaction_session_timeout=60s
