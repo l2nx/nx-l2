@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -51,8 +50,8 @@ class ServerPeriodsWriteTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                .save(AggregateIds.named(ServerPeriodsAggregate.TYPE), CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() ->
+                WorldPartition.writeBehind().save(AggregateIds.named(ServerPeriodsAggregate.TYPE), outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

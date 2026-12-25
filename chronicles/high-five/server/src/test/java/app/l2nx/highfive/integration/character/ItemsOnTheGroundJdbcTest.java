@@ -9,7 +9,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -407,8 +406,8 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                 case 5 -> take(player, pets.get(player));
                 case 6, 7 -> {
                     moves.add("save " + who);
-                    WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                            .save(player.getCharacterId(), CommitMode.SYNCHRONOUS, _ -> {}));
+                    WorldLoopExtension.runInPass(
+                            () -> WorldPartition.writeBehind().save(player.getCharacterId(), _ -> {}));
                 }
                 case 8, 9 -> {
                     moves.add("one write is done");
@@ -546,8 +545,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
 
     private void save(Player player) {
         final List<SaveOutcome> outcomes = new ArrayList<>();
-        WorldLoopExtension.runInPass(() ->
-                WorldPartition.writeBehind().save(player.getCharacterId(), CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(player.getCharacterId(), outcomes::add));
         WorldLoopExtension.settle(executor);
         assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
     }

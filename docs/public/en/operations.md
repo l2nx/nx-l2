@@ -437,6 +437,10 @@ Keep the database in the same data center as the game server, less than 1 ms awa
 there counts more than the disk. By calculation from a measurement with 10 connections, a database 5 ms away stores what about
 7,800 players change; with more of them the saves fall behind for good, and `l2nx_persistence_unsaved_age_seconds` grows.
 
+Every save waits until the disk of the database has it, so give the database a disk with a fast `fsync`: up to 5 ms, which
+`pg_test_fsync` shows (the line `fdatasync`, on the disk of the data). From about 14 ms on, the saves of 10,000 players fall
+behind. Both numbers are calculated, not measured.
+
 ## Health and metrics
 
 Each server runs a small HTTP server that serves Spring Boot Actuator and nothing else. It listens on `127.0.0.1`:

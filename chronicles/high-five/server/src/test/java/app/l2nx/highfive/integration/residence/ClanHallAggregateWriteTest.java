@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
@@ -146,8 +145,7 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(hall.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(hall.getPersistentId(), outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 
@@ -221,7 +219,7 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.runInPass(hall::free);
             WorldLoopExtension.runInPass(() -> {
                 other.setOwner(owner);
-                WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add);
+                WorldPartition.writeBehind().save(other.getPersistentId(), outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -239,7 +237,7 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
                     hall.free();
                     other.setOwner(owner);
                 });
-                WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add);
+                WorldPartition.writeBehind().save(other.getPersistentId(), outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -255,7 +253,7 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
             assertThat(failures).as("the loss was tried").isZero();
             WorldLoopExtension.runInPass(() -> {
                 other.setOwner(owner);
-                WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add);
+                WorldPartition.writeBehind().save(other.getPersistentId(), outcomes::add);
             });
             for (int pass = 0; pass < 60; pass++) {
                 WorldLoopExtension.passAfter(Duration.ofSeconds(1));

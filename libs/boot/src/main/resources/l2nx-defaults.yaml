@@ -10,8 +10,9 @@ spring:
       # Milliseconds, instead of 30 s: with the database away each piece of work would hold its thread that long.
       connection-timeout: 5000
       data-source-properties:
-        # A connection left inside a transaction would hold its locks until the pool closed it.
-        options: -c idle_in_transaction_session_timeout=60s
+        # A connection left inside a transaction would hold its locks until the pool closed it. Every commit waits for the
+        # disk, also where the database is set to answer sooner: what it has answered the servers take for stored.
+        options: -c idle_in_transaction_session_timeout=60s -c synchronous_commit=on
         # Seconds one read waits for the database: a silently dropped connection fails instead of holding its thread.
         socketTimeout: 60
         tcpKeepAlive: true

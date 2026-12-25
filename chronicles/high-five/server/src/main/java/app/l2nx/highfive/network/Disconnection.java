@@ -23,7 +23,6 @@
 package app.l2nx.highfive.network;
 
 import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterAggregate;
@@ -140,7 +139,7 @@ public class Disconnection {
             logOutAndRelease(characterId);
             return;
         }
-        WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcome -> {
+        WorldPartition.writeBehind().save(characterId, outcome -> {
             switch (outcome) {
                 case SaveOutcome.Committed committed -> committed(characterId, pauses);
                 case SaveOutcome.Failed failed -> saveFailed(characterId, pauses, failed);

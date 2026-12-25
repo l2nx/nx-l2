@@ -25,7 +25,6 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -182,7 +181,7 @@ public class CrestTable {
         }
         final WriteBehind writeBehind = WorldPartition.writeBehind();
         writeBehind.move(() -> clans.forEach(clan -> writeBehind.join(clan.getPersistentId())));
-        writeBehind.save(clans.getFirst().getPersistentId(), CommitMode.SYNCHRONOUS, outcome -> {
+        writeBehind.save(clans.getFirst().getPersistentId(), outcome -> {
             if (outcome instanceof SaveOutcome.Committed) {
                 deleteRow(crestId);
             }

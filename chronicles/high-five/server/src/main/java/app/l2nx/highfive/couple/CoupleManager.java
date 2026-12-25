@@ -27,7 +27,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -136,7 +135,7 @@ public class CoupleManager implements CharacterRowHolder {
         engaging.add(player1id);
         engaging.add(player2id);
         // A divorce leaves its row until the couples' window, and its characters' unique keys would refuse the new one.
-        WorldPartition.writeBehind().save(AGGREGATE_ID, CommitMode.SYNCHRONOUS, saved -> {
+        WorldPartition.writeBehind().save(AGGREGATE_ID, saved -> {
             if (saved instanceof SaveOutcome.Failed failed) {
                 notCreated(player1id, player2id, failed.cause());
                 return;

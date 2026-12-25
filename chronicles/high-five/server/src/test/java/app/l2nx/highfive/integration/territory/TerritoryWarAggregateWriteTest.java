@@ -16,7 +16,6 @@ import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.SpawnPoint;
@@ -161,8 +160,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(TERRITORY_WAR_ID, CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(TERRITORY_WAR_ID, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

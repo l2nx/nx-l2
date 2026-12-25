@@ -11,7 +11,6 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -214,7 +213,7 @@ class RefusedItemsTest extends RepositoryTest {
 
     /** As a logout does: a failed save is tried again. */
     private static void saveUntilCommitted(Trader trader) {
-        WorldPartition.writeBehind().save(trader.id, CommitMode.SYNCHRONOUS, outcome -> {
+        WorldPartition.writeBehind().save(trader.id, outcome -> {
             if (outcome instanceof SaveOutcome.Failed) {
                 WorldPartition.loop().schedule(() -> saveUntilCommitted(trader), 1, TimeUnit.SECONDS);
             }

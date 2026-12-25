@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clan.ClanSkillGrants;
@@ -154,8 +153,7 @@ class ClanAggregateWriteTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(clanId, CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(clanId, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

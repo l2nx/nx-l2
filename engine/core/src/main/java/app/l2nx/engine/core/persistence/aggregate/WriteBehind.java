@@ -35,9 +35,8 @@ import org.springframework.util.backoff.BackOffExecution;
  * Saves the registered aggregates on their windows, staggered by id so saves spread instead of one global flush. Owning
  * loop only: the diff runs here, the write on the task executor.
  *
- * <p>A move between holders links the aggregates and unheld rows it touched and saves them in one synchronous-commit
- * transaction: saved apart, a crash between the saves would keep one end of the move. None is saved alone until it
- * commits.
+ * <p>A move between holders links the aggregates and unheld rows it touched and saves them in one transaction: saved
+ * apart, a crash between the saves would keep one end of the move. None is saved alone until it commits.
  */
 @Slf4j
 public final class WriteBehind implements AggregateHolds {
@@ -183,7 +182,7 @@ public final class WriteBehind implements AggregateHolds {
         if (group != null) {
             request(group);
         } else {
-            start(registration.aggregate, CommitMode.PERIODIC, outcome -> {});
+            start(registration.aggregate, outcome -> {});
         }
     }
 
@@ -358,10 +357,10 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     /** A linked aggregate joins its group: its outcome is the group's. While its rows are taken or written it is saved after that. */
-    public void save(UUID aggregateId, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+    public void save(UUID aggregateId, Consumer<SaveOutcome> onOutcome) {
         final Aggregate aggregate = find(aggregateId)
                 .orElseThrow(() -> new IllegalStateException("Aggregate " + aggregateId + " is not registered"));
-        save(aggregate, mode, onOutcome);
+        save(aggregate, onOutcome);
     }
 
     /**
@@ -552,7 +551,7 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     private void saveUntilCommitted(Aggregate aggregate, BackOffExecution pauses, Runnable committed) {
-        save(aggregate, CommitMode.SYNCHRONOUS, outcome -> {
+        save(aggregate, outcome -> {
             noteFailure(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
                 uncommitted.remove(aggregate.id());
@@ -575,7 +574,7 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     /** An aggregate unregistered while its save waited may be torn down: its diff would delete rows a load reads. */
-    private void save(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+    private void save(Aggregate aggregate, Consumer<SaveOutcome> onOutcome) {
         inFlight.whenIdle(aggregate.id(), () -> {
             if (find(aggregate.id())
                     .filter(registeredNow -> registeredNow == aggregate)
@@ -594,7 +593,7 @@ public final class WriteBehind implements AggregateHolds {
                 return;
             }
             inFlight.tryBegin(aggregate.id());
-            start(aggregate, mode, onOutcome);
+            start(aggregate, onOutcome);
         });
     }
 
@@ -915,10 +914,10 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     // The caller holds the in-flight mark; every path ends it once the outcome is handled.
-    private void start(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+    private void start(Aggregate aggregate, Consumer<SaveOutcome> onOutcome) {
         final Registration registration = registered.get(aggregate.id());
         if (registration != null && registration.reconcile) {
-            reconcile(aggregate, mode, onOutcome);
+            reconcile(aggregate, onOutcome);
             return;
         }
         final List<PartDiff<?, ?>> changes;
@@ -942,7 +941,6 @@ public final class WriteBehind implements AggregateHolds {
         writer.write(
                 aggregate,
                 changes,
-                mode,
                 loop::execute,
                 (outcome, written) -> finish(aggregate, written, outcome, onOutcome));
     }
@@ -951,7 +949,7 @@ public final class WriteBehind implements AggregateHolds {
      * After a failure, which may hide a commit that went through, the save diffs against the rows the database holds
      * instead of the saved-rows, which would insert those rows again.
      */
-    private void reconcile(Aggregate aggregate, CommitMode mode, Consumer<SaveOutcome> onOutcome) {
+    private void reconcile(Aggregate aggregate, Consumer<SaveOutcome> onOutcome) {
         final List<AggregatePart.Frozen<?, ?>> current;
         try {
             current = aggregate.parts().stream()
@@ -962,7 +960,7 @@ public final class WriteBehind implements AggregateHolds {
             finish(aggregate, List.of(), new SaveOutcome.Failed(e), onOutcome);
             return;
         }
-        writer.reconcile(aggregate, current, mode, loop::execute, (outcome, changes) -> {
+        writer.reconcile(aggregate, current, loop::execute, (outcome, changes) -> {
             askIfAway(outcome);
             try {
                 if (outcome instanceof SaveOutcome.Committed) {

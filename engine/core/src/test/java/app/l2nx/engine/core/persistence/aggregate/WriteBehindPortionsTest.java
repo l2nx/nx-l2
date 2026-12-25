@@ -230,7 +230,7 @@ class WriteBehindPortionsTest {
 
             assertThat(database.commits).containsExactly(whenTaken);
             assertThat(writeBehind.hasUnsavedChanges(first)).isTrue();
-            writeBehind.save(first, CommitMode.PERIODIC, _ -> {});
+            writeBehind.save(first, _ -> {});
             write();
             assertThat(database.stored).isEqualTo(memory);
         }

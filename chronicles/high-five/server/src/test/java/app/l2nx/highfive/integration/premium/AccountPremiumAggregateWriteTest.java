@@ -10,7 +10,6 @@ import static org.mockito.Mockito.mock;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -109,8 +108,8 @@ class AccountPremiumAggregateWriteTest extends RepositoryTest {
     }
 
     private void save(UUID accountId) {
-        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                .save(AccountPremiumAggregate.forAccount(accountId), CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(
+                () -> WorldPartition.writeBehind().save(AccountPremiumAggregate.forAccount(accountId), outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

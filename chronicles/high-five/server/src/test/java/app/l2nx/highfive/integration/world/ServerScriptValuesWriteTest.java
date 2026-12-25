@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -67,7 +66,7 @@ class ServerScriptValuesWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(() -> {
             STATUS.set(0);
             AGAIN_AT.set(1_798_099_200_000L);
-            WorldPartition.writeBehind().save(ID, CommitMode.SYNCHRONOUS, outcomes::add);
+            WorldPartition.writeBehind().save(ID, outcomes::add);
         });
         WorldLoopExtension.passAfter(Duration.ZERO);
         assertThat(outcomes).containsExactly(new SaveOutcome.Committed());

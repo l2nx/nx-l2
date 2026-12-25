@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mail;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.NewItem;
@@ -59,7 +58,7 @@ public final class AdenaByMail {
             send(mail);
             return;
         }
-        WorldPartition.writeBehind().save(payer, CommitMode.SYNCHRONOUS, outcome -> {
+        WorldPartition.writeBehind().save(payer, outcome -> {
             switch (outcome) {
                 case SaveOutcome.Committed _ -> send(mail);
                 case SaveOutcome.Failed _ -> later(() -> sendOnceSaved(payer, mail));

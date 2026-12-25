@@ -40,7 +40,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -194,11 +193,10 @@ class AggregateWriterTest {
                 RowChanges.of(Map.of(childId, new ChildRow(childId, parentId)), Map.of()));
     }
 
-    private SaveOutcome write(
-            AggregateWriter target, TestAggregate aggregate, List<RowChanges<?, ?>> changes, CommitMode mode)
+    private SaveOutcome write(AggregateWriter target, TestAggregate aggregate, List<RowChanges<?, ?>> changes)
             throws Exception {
         final CompletableFuture<SaveOutcome> outcome = new CompletableFuture<>();
-        target.write(aggregate, diffs(changes), mode, Runnable::run, (actual, written) -> outcome.complete(actual));
+        target.write(aggregate, diffs(changes), Runnable::run, (actual, written) -> outcome.complete(actual));
         return outcome.get(10, TimeUnit.SECONDS);
     }
 
@@ -207,7 +205,7 @@ class AggregateWriterTest {
     }
 
     private SaveOutcome write(TestAggregate aggregate, List<RowChanges<?, ?>> changes) throws Exception {
-        return write(writer, aggregate, changes, CommitMode.PERIODIC);
+        return write(writer, aggregate, changes);
     }
 
     private static int rows(String table, UUID id) {
@@ -251,16 +249,16 @@ class AggregateWriterTest {
             assertThat(rows("child", childId)).isZero();
         }
 
-        @ParameterizedTest(name = "{0}")
-        @CsvSource({"PERIODIC, off", "SYNCHRONOUS, on"})
-        void write_shouldUseAsynchronousCommit_whenPeriodic(CommitMode mode, String expected) throws Exception {
+        // The loop takes a row for stored once the commit is answered, so the answer may not come before the disk.
+        @Test
+        void write_shouldWaitForTheDisk() throws Exception {
             final TestAggregate aggregate = aggregate(childWriter(rows -> {
                 settings.add(JDBC.queryForObject("SHOW synchronous_commit", String.class));
             }));
 
-            assertThat(write(writer, aggregate, inserts(), mode)).isInstanceOf(SaveOutcome.Committed.class);
+            assertThat(write(aggregate, inserts())).isInstanceOf(SaveOutcome.Committed.class);
 
-            assertThat(settings).containsExactly(expected);
+            assertThat(settings).containsExactly("on");
         }
 
         @Test
@@ -332,8 +330,7 @@ class AggregateWriterTest {
             final ExecutorService stopped = Executors.newSingleThreadExecutor();
             stopped.shutdown();
 
-            final SaveOutcome actual =
-                    write(writer(stopped), aggregate(new ChildWriter()), inserts(), CommitMode.PERIODIC);
+            final SaveOutcome actual = write(writer(stopped), aggregate(new ChildWriter()), inserts());
 
             assertThat(actual)
                     .isInstanceOfSatisfying(
@@ -449,8 +446,7 @@ class AggregateWriterTest {
                 assertThat(write(
                                 losingTheAnswer,
                                 lateAggregate(impatientJdbc),
-                                List.of(RowChanges.of(memory, Map.of(rowId, new LateRow(rowId, 2)))),
-                                CommitMode.SYNCHRONOUS))
+                                List.of(RowChanges.of(memory, Map.of(rowId, new LateRow(rowId, 2))))))
                         .isInstanceOf(SaveOutcome.Failed.class);
                 assertThat(isWaitedFor(JDBC.queryForObject("SELECT " + GATE, Long.class, rowId)))
                         .as("the lost commit still runs")
@@ -458,7 +454,6 @@ class AggregateWriterTest {
                 writer.reconcile(
                         lateAggregate(JDBC),
                         List.of(new AggregatePart.Frozen<>(Snapshot.of(memory), Set.of(), null)),
-                        CommitMode.SYNCHRONOUS,
                         Runnable::run,
                         (actual, _) -> next.complete(actual));
                 while (!next.isDone()
@@ -500,7 +495,6 @@ class AggregateWriterTest {
                                     Set.of(),
                                     null),
                             new AggregatePart.Frozen<>(Snapshot.of(Map.of()), Set.of(), null)),
-                    CommitMode.PERIODIC,
                     Runnable::run,
                     (actual, _) -> outcome.complete(actual));
 
@@ -521,7 +515,6 @@ class AggregateWriterTest {
                                     Snapshot.of(Map.of(parentId, new ParentRow(parentId))), Set.of(), null),
                             new AggregatePart.Frozen<>(
                                     Snapshot.of(Map.of(childId, new ChildRow(childId, parentId))), Set.of(), null)),
-                    CommitMode.PERIODIC,
                     Runnable::run,
                     (actual, changes) -> {
                         written.addAll(changes);
@@ -556,7 +549,6 @@ class AggregateWriterTest {
                             .<AggregatePart.Frozen<?, ?>>map(
                                     part -> new AggregatePart.Frozen<>(Snapshot.of(part), Set.of(), null))
                             .toList(),
-                    CommitMode.PERIODIC,
                     Runnable::run,
                     (actual, changes) -> outcome.complete(new Repeated(actual, changes)));
             return outcome.get(10, TimeUnit.SECONDS);
@@ -716,7 +708,6 @@ class AggregateWriterTest {
                         nothing.stream()
                                 .<PartDiff<?, ?>>map(changes -> PartDiff.later(() -> changes))
                                 .toList(),
-                        CommitMode.PERIODIC,
                         Runnable::run,
                         (_, changes) -> written.complete(changes));
 
@@ -835,7 +826,7 @@ class AggregateWriterTest {
         }
 
         @Test
-        void writeLinked_shouldCommitEveryMemberAndUnheldRowSynchronously() throws Exception {
+        void writeLinked_shouldCommitEveryMemberAndUnheldRow_andWaitForTheDisk() throws Exception {
             final SaveOutcome actual = writeLinked(() -> {
                 settings.add(JDBC.queryForObject("SHOW synchronous_commit", String.class));
                 return () -> {};

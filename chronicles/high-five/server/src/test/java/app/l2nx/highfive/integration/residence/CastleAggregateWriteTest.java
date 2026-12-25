@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.StandIns;
@@ -164,8 +163,7 @@ class CastleAggregateWriteTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(() ->
-                WorldPartition.writeBehind().save(castle.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(castle.getPersistentId(), outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 
@@ -204,7 +202,7 @@ class CastleAggregateWriteTest extends RepositoryTest {
         void save_shouldStoreTheEndOfThePaidPeriod_whenItComesRightAfterThePayment() {
             WorldLoopExtension.runInPass(() -> {
                 castle.updateFunctions(mock(Player.class), Castle.FUNC_RESTORE_MP, 1, 0, RATE, true);
-                WorldPartition.writeBehind().save(castle.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add);
+                WorldPartition.writeBehind().save(castle.getPersistentId(), outcomes::add);
             });
 
             assertThat(functionRows.findAllByCastleId(castleId))
@@ -270,8 +268,8 @@ class CastleAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> castle.removeOwner(holder));
             WorldLoopExtension.runInPass(() -> other.setOwner(holder));
-            WorldLoopExtension.runInPass(() ->
-                    WorldPartition.writeBehind().save(other.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.runInPass(
+                    () -> WorldPartition.writeBehind().save(other.getPersistentId(), outcomes::add));
             WorldLoopExtension.passAfter(Duration.ZERO);
 
             assertStoredAsMemoryHolds();

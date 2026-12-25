@@ -318,7 +318,7 @@ class WriteBehindMovesTest {
             if (dead) {
                 return;
             }
-            writeBehind.save(id, CommitMode.SYNCHRONOUS, outcome -> {
+            writeBehind.save(id, outcome -> {
                 if (!(outcome instanceof SaveOutcome.Committed)) {
                     loop.schedule(() -> saveLast(id), 1_000, TimeUnit.MILLISECONDS);
                     return;

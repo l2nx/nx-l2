@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -208,7 +207,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
 
     private void save() {
         WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
-                .save(AggregateIds.named(ItemAuctionAggregate.TYPE, INSTANCE), CommitMode.SYNCHRONOUS, outcomes::add));
+                .save(AggregateIds.named(ItemAuctionAggregate.TYPE, INSTANCE), outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

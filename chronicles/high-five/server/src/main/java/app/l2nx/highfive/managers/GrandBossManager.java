@@ -30,7 +30,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
@@ -322,7 +321,7 @@ public class GrandBossManager implements CharacterRowHolder {
         storedInfo.get(bossId).set("respawn_time", comesBack.toEpochMilli());
         setStatus(bossId, deadStatus);
         log.info("Boss {} comes back at {}", bossId, comesBack);
-        WorldPartition.writeBehind().save(AGGREGATE_ID, CommitMode.SYNCHRONOUS, _ -> {});
+        WorldPartition.writeBehind().save(AGGREGATE_ID, _ -> {});
     }
 
     public void addBoss(GrandBoss boss) {

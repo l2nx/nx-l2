@@ -5,7 +5,6 @@
 package app.l2nx.highfive.partition;
 
 import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AccountStates;
@@ -87,7 +86,7 @@ public final class LoadedGameAccounts {
      * state after the save's diff, so the account leaves memory only once a save wrote nothing.
      */
     private void saveAndRelease(UUID accountId, GameAccount account, BackOffExecution pauses) {
-        WorldPartition.writeBehind().save(accountId, CommitMode.SYNCHRONOUS, outcome -> {
+        WorldPartition.writeBehind().save(accountId, outcome -> {
             switch (outcome) {
                 case SaveOutcome.Committed committed -> {
                     if (!account.unused()) {

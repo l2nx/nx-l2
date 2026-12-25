@@ -39,7 +39,7 @@ servers from MariaDB.
   with `CREATE` on the database would hold a privilege it needs once. `compose.yaml` does it with an init script for
   local runs; the public install page gives the SQL.
 - **Session timeouts come from the server, not the role:** the shared defaults pass the pgjdbc property
-  `options=-c idle_in_transaction_session_timeout=60s` through `spring.datasource.hikari.data-source-properties`, so it
+  `options=-c idle_in_transaction_session_timeout=60s -c synchronous_commit=on` through `spring.datasource.hikari.data-source-properties`, so it
   survives an operator's own JDBC URL and a connection left in a transaction cannot hold locks indefinitely whatever
   the role is. Hikari keeps `auto-commit=true`; transactions are opened explicitly (§5).
 - **A dead connection ends within a minute.** The same place sets the pgjdbc properties `socketTimeout=60` (seconds one

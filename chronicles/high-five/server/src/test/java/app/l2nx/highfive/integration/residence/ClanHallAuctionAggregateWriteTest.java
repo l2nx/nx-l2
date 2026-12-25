@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.mail.SystemMailOutcome;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -189,7 +188,7 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         final UUID aggregateId = AggregateIds.named(ClanHallAuctionAggregate.TYPE, id);
         WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind()
                 .find(aggregateId)
-                .ifPresent(_ -> WorldPartition.writeBehind().save(aggregateId, CommitMode.SYNCHRONOUS, outcomes::add)));
+                .ifPresent(_ -> WorldPartition.writeBehind().save(aggregateId, outcomes::add)));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

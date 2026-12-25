@@ -7,7 +7,6 @@ package app.l2nx.highfive.integration.character;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
@@ -91,8 +90,7 @@ class OlympiadPassesJdbcTest extends CharacterLoopFixture {
 
         WorldLoopExtension.runInPass(() -> olympiad.claimPasses(noble));
         // Its own save may come first: it must not carry the item alone.
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, _ -> {}));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(characterId, _ -> {}));
         while (!executor.isEmpty()) {
             assertThat(owed() + held() - before)
                     .as("what a dying server would leave")

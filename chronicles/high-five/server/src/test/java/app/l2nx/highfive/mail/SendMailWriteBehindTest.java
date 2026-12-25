@@ -16,7 +16,6 @@ import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
@@ -288,8 +287,7 @@ class SendMailWriteBehindTest extends RepositoryTest {
     }
 
     private void save() {
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(characterId, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
     }
 

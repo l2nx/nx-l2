@@ -288,8 +288,15 @@ flowchart TB
   walk over all once a second put 333 diffs into one pass at 10,000 characters, 40 to 195 ms (estimate); a global flush
   would be a load spike.
 - **One write in flight per aggregate,** save or value transaction (§3.1). Different aggregates write in parallel.
-- **A periodic save commits with `synchronous_commit = off`,** so a crash of PostgreSQL may lose a fraction of a second.
-  Logout, unload, shutdown and linked moves commit synchronously.
+- **Every save waits for the disk** (`synchronous_commit=on` in the options of the connections, whatever the database is
+  set to): the loop takes a row for stored once its commit is answered, and compares later changes with that.
+  - What it costs, 10 connections and one save of two tables (`pgbench`, 4 cores, one run each): the disk of a CI runner
+    6,800 saves a second instead of 9,850; a database 5 ms away 261 instead of 274, since seven round trips cost more than
+    the disk. 10,000 characters that all change need 333. A slow disk was not measured.
+  - Ten threads and 333 saves a second leave 30 ms for one, and a commit may wait for two writes of the disk: from about
+    14 ms a write on the saves of 10,000 characters fall behind (calculated).
+  - So a database 5 ms away carries about 7,800 characters, 8,200 without the wait (calculated). Such a server needs a
+    longer window or more connections.
 - **A character leaves memory only once its last save has committed** ([spec 010 D28](../010-mail/spec.md#1-decisions)).
 - **The stop waits as long as saves succeed** ([#636](https://github.com/l2nx/nx-l2/issues/636)) and gives up after 60 s
   without a single commit (`l2nx.persistence.last-saves-stall-timeout`) or 140 s in all (`last-saves-timeout`). Without

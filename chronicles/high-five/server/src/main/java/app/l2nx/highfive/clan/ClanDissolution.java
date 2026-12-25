@@ -25,7 +25,6 @@ package app.l2nx.highfive.clan;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
@@ -193,7 +192,7 @@ public class ClanDissolution {
     }
 
     private static void whenSaved(Clan clan, BackOffExecution pauses, Runnable next) {
-        WorldPartition.writeBehind().save(clan.getPersistentId(), CommitMode.SYNCHRONOUS, outcome -> {
+        WorldPartition.writeBehind().save(clan.getPersistentId(), outcome -> {
             if (outcome instanceof SaveOutcome.Committed) {
                 next.run();
                 return;

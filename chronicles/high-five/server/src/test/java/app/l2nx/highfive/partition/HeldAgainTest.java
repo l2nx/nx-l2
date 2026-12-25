@@ -17,7 +17,6 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -209,8 +208,8 @@ class HeldAgainTest {
     }
 
     private void save(Player player) {
-        WorldLoopExtension.runInPass(() ->
-                WorldPartition.writeBehind().save(player.getItemHolding().characterId(), CommitMode.PERIODIC, _ -> {}));
+        WorldLoopExtension.runInPass(
+                () -> WorldPartition.writeBehind().save(player.getItemHolding().characterId(), _ -> {}));
     }
 
     private void write() {

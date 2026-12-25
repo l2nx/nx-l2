@@ -11,7 +11,6 @@ import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -226,7 +225,7 @@ class WriteBehindTest {
             registerChanged(SECOND);
             tickAt(2_000);
 
-            writeBehind.save(SECOND, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(SECOND, outcomes::add);
             runWrites();
 
             assertThat(outcomes)
@@ -449,7 +448,7 @@ class WriteBehindTest {
             registerChanged(FIRST);
             inFlight.tryBegin(FIRST);
 
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(FIRST, outcomes::add);
             runWrites();
             assertThat(written).isEmpty();
 
@@ -464,7 +463,7 @@ class WriteBehindTest {
         void save_shouldWriteNothing_whenAnotherAggregateWasRegisteredUnderItsIdWhileItWaited() {
             registerChanged(FIRST);
             inFlight.tryBegin(FIRST);
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(FIRST, outcomes::add);
 
             writeBehind.unregister(FIRST);
             registerChanged(FIRST).put("level", 1);
@@ -594,7 +593,7 @@ class WriteBehindTest {
             final Map<String, Integer> memory = registerChanged(FIRST);
             hold(FIRST);
             memory.put("level", 3);
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(FIRST, outcomes::add);
 
             runWrites();
             assertThat(outcomes).as("while held").isEmpty();
@@ -974,7 +973,7 @@ class WriteBehindTest {
         };
 
         @Test
-        void link_shouldSaveTheAggregatesAndUnheldRowsInOneSynchronousTransaction_beforeTheirWindows() {
+        void link_shouldSaveTheAggregatesAndUnheldRowsInOneTransaction_beforeTheirWindows() {
             registerChanged(FIRST);
             registerChanged(SECOND);
 
@@ -984,7 +983,6 @@ class WriteBehindTest {
 
             assertThat(transactions).containsExactly(List.of(FIRST, SECOND, UNHELD));
             assertThat(hooks).containsExactly("version taken");
-            verify(jdbc, never()).execute(AggregateWriter.PERIODIC_SETTINGS);
         }
 
         @Test
@@ -1028,7 +1026,7 @@ class WriteBehindTest {
         void link_shouldReconcileTheUnheldRow_whenAMemberFailedAloneBefore() {
             registerChanged(FIRST);
             failing = true;
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(FIRST, outcomes::add);
             runWrites();
             failing = false;
 
@@ -1084,7 +1082,7 @@ class WriteBehindTest {
             runWrites();
 
             failing = false;
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(FIRST, outcomes::add);
             runWrites();
             assertThat(outcomes).isEmpty();
 
@@ -1216,10 +1214,10 @@ class WriteBehindTest {
             registerChanged(FIRST);
             registerChanged(SECOND);
             writeBehind.link(List.of(FIRST, SECOND), List.of());
-            writeBehind.save(FIRST, CommitMode.SYNCHRONOUS, _ -> {
+            writeBehind.save(FIRST, _ -> {
                 throw new IllegalStateException("a logout failed");
             });
-            writeBehind.save(SECOND, CommitMode.SYNCHRONOUS, outcomes::add);
+            writeBehind.save(SECOND, outcomes::add);
             runPass();
             runWrites();
 

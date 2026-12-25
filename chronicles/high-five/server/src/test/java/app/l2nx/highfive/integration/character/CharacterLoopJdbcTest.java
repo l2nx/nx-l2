@@ -11,7 +11,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
 import app.l2nx.engine.core.persistence.value.item.IncomingTargets;
 import app.l2nx.engine.mail.ItemCount;
@@ -122,8 +121,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
     @Test
     void logout_shouldLeaveTheCharacterOffline_thoughTheDatabaseDidNotAnswer() {
         final Player player = login(storedCharacter());
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.writeBehind().save(player.getCharacterId(), CommitMode.SYNCHRONOUS, _ -> {}));
+        WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(player.getCharacterId(), _ -> {}));
         WorldLoopExtension.settle(executor);
         assertThat(onlineStatus(player))
                 .as("online status in the game, without a client")
@@ -335,7 +333,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
 
         WorldLoopExtension.runInPass(() -> {
             WarPointsOfPlayers.add(player, WAR, 81, WarPoint.PLAYER_KILL);
-            WorldPartition.writeBehind().save(characterId, CommitMode.PERIODIC, _ -> {});
+            WorldPartition.writeBehind().save(characterId, _ -> {});
         });
         WorldLoopExtension.settle(executor);
 
@@ -357,7 +355,7 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
             final UUID characterId = WorldLoopExtension.callInPass(player::getCharacterId);
             WorldLoopExtension.runInPass(() -> {
                 WarPointsOfPlayers.add(player, WAR, 81, WarPoint.WARD);
-                WorldPartition.writeBehind().save(characterId, CommitMode.PERIODIC, _ -> {});
+                WorldPartition.writeBehind().save(characterId, _ -> {});
             });
             WorldLoopExtension.settle(executor);
             final long before = stored(characterId, STONE_ID);

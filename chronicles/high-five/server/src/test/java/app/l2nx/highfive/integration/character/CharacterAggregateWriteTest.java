@@ -18,7 +18,6 @@ import static org.springframework.test.util.ReflectionTestUtils.setField;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
@@ -469,7 +468,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                                 macroTable)
                         .aggregate(stored, player));
                 Macros.put(player, new Macro(1000, 2, "Heal", "Heals", "HL", List.of()));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -500,7 +499,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 writeBehind.register(parts.aggregate(storedCharacter(characterId, loaded, stored), player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -579,7 +578,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
                 WorldLoopExtension.runInPass(() -> {
                     writeBehind.register(parts.aggregate(storedCharacter(characterId, loaded, List.of()), player));
-                    writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                    writeBehind.save(characterId, outcomes::add);
                 });
                 WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -622,7 +621,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 writeBehind.register(parts.aggregate(stored, player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -646,7 +645,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 writeBehind.register(parts.aggregate(storedCharacter(characterId, loaded, List.of()), player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -709,7 +708,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.runInPass(() -> {
                 Shortcuts.load(player, Map.of(0, List.of(itemShortcut)));
                 writeBehind.register(parts.aggregate(stored, player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -758,7 +757,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 writeBehind.register(aggregate);
                 aggregate.itemsCommittedElsewhere(Map.of(), Set.of(itemId));
                 Shortcuts.load(player, Map.of(0, List.of(placed, other)));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
 
@@ -788,8 +787,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.runInPass(() -> writeBehind.register(parts.aggregate(stored, player)));
 
             for (int i = 0; i < 2; i++) {
-                WorldLoopExtension.runInPass(
-                        () -> writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+                WorldLoopExtension.runInPass(() -> writeBehind.save(characterId, outcomes::add));
                 WorldLoopExtension.passAfter(Duration.ZERO);
             }
 
@@ -1009,8 +1007,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
         private void saveTwice(WriteBehind writeBehind, UUID characterId) {
             for (int i = 0; i < 2; i++) {
-                WorldLoopExtension.runInPass(
-                        () -> writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+                WorldLoopExtension.runInPass(() -> writeBehind.save(characterId, outcomes::add));
                 WorldLoopExtension.passAfter(Duration.ZERO);
             }
         }
@@ -1040,7 +1037,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 writeBehind.register(parts.aggregate(stored, player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
         }
@@ -1109,7 +1106,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             WorldLoopExtension.runInPass(() -> {
                 writeBehind.register(parts.aggregate(stored, player));
-                writeBehind.save(characterId, CommitMode.SYNCHRONOUS, outcomes::add);
+                writeBehind.save(characterId, outcomes::add);
             });
             WorldLoopExtension.passAfter(Duration.ZERO);
         }
@@ -1234,8 +1231,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             assertThat(adenaAfterEachCommit).containsExactly(100L, 100L - FEE);
             assertThat(WorldLoopExtension.callInPass(adena::getCount)).isEqualTo(60 + 5 - FEE);
 
-            WorldLoopExtension.runInPass(
-                    () -> WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcomes::add));
+            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().save(characterId, outcomes::add));
             WorldLoopExtension.settle(executor);
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());

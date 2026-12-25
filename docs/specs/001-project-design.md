@@ -359,8 +359,6 @@ The load, measured on a production snapshot of a large L2J-derived server (57k c
 - **Integrity in the schema:** CHECK and foreign keys, strict types with no silent truncation, partial unique
   indexes. Case-insensitive character and account names become a real UNIQUE constraint (`citext` or a
   nondeterministic collation); today they rely on the table collation alone.
-- **Durability per transaction:** an item transfer commits synchronously, a routine autosave with
-  `SET LOCAL synchronous_commit = off`. InnoDB only has a global setting.
 - **Transactional DDL:** a failed Liquibase migration rolls back whole, instead of leaving an operator's server
   with a half-applied schema.
 - **`jsonb` and arrays** for the structured values the imported schema keeps as strings.

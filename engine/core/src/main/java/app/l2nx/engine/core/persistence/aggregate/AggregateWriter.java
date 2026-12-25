@@ -59,7 +59,6 @@ public final class AggregateWriter {
     private static final int MOST_NAMED_MEMBERS = 10;
 
     private static final String SETTINGS = "SET LOCAL lock_timeout = '5s'";
-    static final String PERIODIC_SETTINGS = SETTINGS + "; SET LOCAL synchronous_commit = off";
     private static final String LOCK = "SELECT pg_advisory_xact_lock(key) FROM unnest(?) AS key";
     private static final String OUTCOME_TAG = "outcome";
     private static final String OP_TAG = "op";
@@ -107,10 +106,9 @@ public final class AggregateWriter {
     void write(
             Aggregate aggregate,
             List<PartDiff<?, ?>> changes,
-            CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
-        submit(Member.diffed(aggregate, changes), false, mode, resultLoop, onOutcome);
+        submit(Member.diffed(aggregate, changes), false, resultLoop, onOutcome);
     }
 
     /**
@@ -120,14 +118,13 @@ public final class AggregateWriter {
     public void reconcile(
             Aggregate aggregate,
             List<AggregatePart.Frozen<?, ?>> current,
-            CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
-        submit(Member.reconciled(aggregate, current), true, mode, resultLoop, onOutcome);
+        submit(Member.reconciled(aggregate, current), true, resultLoop, onOutcome);
     }
 
     /**
-     * Writes the aggregates and unheld rows a move linked in one transaction with synchronous commit: a crash never
+     * Writes the aggregates and unheld rows a move linked in one transaction: a crash never
      * keeps one end of the move without the other. The outcome is empty when the save failed.
      *
      * @param repeated whether these rows failed together before
@@ -144,7 +141,6 @@ public final class AggregateWriter {
                         .members(members)
                         .unheld(unheld)
                         .repeated(repeated)
-                        .mode(CommitMode.SYNCHRONOUS)
                         .build(),
                 resultLoop,
                 onOutcome);
@@ -153,7 +149,6 @@ public final class AggregateWriter {
     private void submit(
             Member member,
             boolean repeated,
-            CommitMode mode,
             Executor resultLoop,
             BiConsumer<SaveOutcome, List<RowChanges<?, ?>>> onOutcome) {
         final Save save = Save.builder()
@@ -161,7 +156,6 @@ public final class AggregateWriter {
                 .members(List.of(member))
                 .unheld(Map.of())
                 .repeated(repeated)
-                .mode(mode)
                 .build();
         submit(
                 save,
@@ -371,7 +365,7 @@ public final class AggregateWriter {
     }
 
     private void begin(Save save) {
-        jdbc.execute(save.mode() == CommitMode.PERIODIC ? PERIODIC_SETTINGS : SETTINGS);
+        jdbc.execute(SETTINGS);
         // Waits out a commit whose answer was lost; a separate statement, so the reads after it see those rows.
         jdbc.queryForList(LOCK, (Object) save.lockKeys());
     }
@@ -598,8 +592,7 @@ public final class AggregateWriter {
 
     /** @param type the {@code aggregate} tag of the save meter: the member's type, or {@code linked} */
     @Builder(toBuilder = true)
-    record Save(
-            String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, boolean repeated, CommitMode mode) {
+    record Save(String type, List<Member> members, Map<UUID, UnheldRow.Write> unheld, boolean repeated) {
         // Sorted, so two saves that share several keys cannot deadlock.
         private Long[] lockKeys() {
             return Stream.concat(members.stream().map(Member::id), unheld.keySet().stream())
