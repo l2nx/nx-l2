@@ -64,7 +64,7 @@ public class LobbyQueries implements WorldSystem {
 
     /** Known by the saves. Whoever comes now is refused at once: nothing has begun for it yet. */
     public boolean isDatabaseAway() {
-        return saves.isDatabaseAway();
+        return saves.isDatabaseKnownToBeAway();
     }
 
     /** Holds the session of the client, which its answer releases. */

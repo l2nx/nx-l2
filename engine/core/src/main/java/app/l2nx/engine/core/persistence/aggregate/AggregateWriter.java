@@ -78,6 +78,7 @@ public final class AggregateWriter {
     private volatile Long awaySinceNanos;
 
     private volatile Throwable awayBecause;
+    private volatile boolean knownToBeAway;
 
     private final MeterProvider<Counter> refused;
     private final RefusedRows refusedRows;
@@ -250,8 +251,13 @@ public final class AggregateWriter {
     }
 
     /** Since a save has lost its connection or got none. Until {@link #askForTheDatabase} has an answer no save is tried. */
-    public boolean isDatabaseAway() {
+    boolean isDatabaseAway() {
         return awaySinceNanos != null;
+    }
+
+    /** It has not answered a question either. Often a single connection was lost, and the question is answered within milliseconds. */
+    public boolean isDatabaseKnownToBeAway() {
+        return knownToBeAway;
     }
 
     /** @param asked on {@code resultLoop}, whatever the answer was */
@@ -261,8 +267,10 @@ public final class AggregateWriter {
                 jdbc.execute("SELECT 1");
                 final long away = System.nanoTime() - awaySinceNanos;
                 awaySinceNanos = null;
+                knownToBeAway = false;
                 log.info("The database answers again after {} s", TimeUnit.NANOSECONDS.toSeconds(away));
             } catch (RuntimeException | Error e) {
+                knownToBeAway = true;
                 log.debug("The database does not answer yet", e);
             }
             resultLoop.execute(asked);
