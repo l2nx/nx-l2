@@ -115,6 +115,7 @@ class MarchesTest {
 
         verify(undead).stopHating(seed);
         verify(routes).cancelMoving(undead);
+        verify(undead).clearAggroList();
         verify(undead).teleToLocation(home);
     }
 }

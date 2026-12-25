@@ -1068,6 +1068,41 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
     }
 
+    @Nested
+    @Order(3)
+    class LeashOfARaidBoss {
+        private static final int BLACKDAGGER_WING = 25_721;
+        private static final Location PLACE = new Location(116_033, 17_447, 10_107);
+        private static final int BEYOND_THE_LEASH = 3_000;
+        private static final int BLOW = 1_000;
+
+        @Test
+        void bossThatIsFetchedHome_shouldForgetNobodysShare() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Attackable[] boss = new Attackable[1];
+                fight.act(() -> {
+                    boss[0] = Quest.addSpawn(BLACKDAGGER_WING, PLACE).asAttackable();
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(PLACE, 0, 0);
+                    hero.onTeleported();
+                });
+                try {
+                    fight.act(() -> boss[0].reduceCurrentHp(BLOW, fight.creature("hero"), null));
+                    fight.act(() -> boss[0].setXYZ(PLACE.getX() + BEYOND_THE_LEASH, PLACE.getY(), PLACE.getZ()));
+                    fight.act(() -> boss[0].reduceCurrentHp(BLOW, fight.creature("hero"), null));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("it is at home again", () -> boss[0].isInsideRadius2D(PLACE, 500));
+                    fight.require(
+                            "and knows both blows",
+                            () -> boss[0].getAggroInfo(fight.creature("hero")).getDamage() >= (2 * BLOW));
+                } finally {
+                    fight.act(boss[0]::deleteMe);
+                }
+            }));
+        }
+    }
+
     /** Core, Orfen and Queen Ant, each slain once, and the next one that begins from its beginning. */
     @Nested
     @Order(3)
@@ -1539,9 +1574,14 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("nobody gets in without the stone", () -> !isInside(fight, "late"));
 
                     wake(fight);
+                    fight.act(() -> strike(fight, 1_000));
+                    fight.require("he is wounded", () -> !boss().asAttackable().isAggroListEmpty());
                     fight.play(Duration.ofMinutes(17));
                     fight.act(() -> arrive(fight));
                     fight.require("nobody strikes him for a quarter of an hour", () -> status() == ASLEEP);
+                    fight.require(
+                            "and nobody has a share of him any more",
+                            () -> boss().asAttackable().isAggroListEmpty());
                     fight.require("the raid is out", () -> RAID.stream().noneMatch(name -> isInside(fight, name)));
 
                     wake(fight);

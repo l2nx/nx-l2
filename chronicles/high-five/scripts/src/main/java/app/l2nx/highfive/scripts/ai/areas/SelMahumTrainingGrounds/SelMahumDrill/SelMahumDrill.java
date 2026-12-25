@@ -198,6 +198,7 @@ public final class SelMahumDrill implements Script {
                 && !isAtItsPost(soldier)
                 && ((intention == Intention.ACTIVE) || (intention == Intention.IDLE))) {
             final Spawn post = soldier.getSpawn();
+            ai.giveUp(soldier);
             movements.teleport(soldier, new Location(post.getX(), post.getY(), post.getZ(), post.getHeading()));
         }
     }

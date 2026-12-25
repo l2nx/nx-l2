@@ -222,6 +222,7 @@ class AntharasTest {
         assertThat(status).isEqualTo(BossStatus.ALIVE);
         verify(movements).teleport(eq(player), any());
         verify(spawns, never()).despawn(boss);
+        verify(ai).giveUp(boss);
     }
 
     @Test

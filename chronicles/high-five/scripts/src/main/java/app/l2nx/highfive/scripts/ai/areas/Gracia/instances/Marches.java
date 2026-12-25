@@ -120,6 +120,7 @@ public final class Marches {
             release(walker);
             walker.stopHating(march.prey);
             if (!walker.isDead() && (walker.getMostHated() == null)) {
+                walker.clearAggroList();
                 // The way back may be too long for one search, and then it would lead through the walls.
                 walker.teleToLocation(walker.getSpawn().getLocation());
             }

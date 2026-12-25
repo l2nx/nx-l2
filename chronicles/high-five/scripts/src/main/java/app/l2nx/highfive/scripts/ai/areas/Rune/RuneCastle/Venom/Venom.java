@@ -325,6 +325,7 @@ public class Venom extends Script {
                 if ((venom == null) || venom.isDead() || venom.isDecayed()) {
                     venom = addSpawn(VENOM, DUNGEON, false, 0);
                 } else {
+                    venom.asAttackable().clearAggroList();
                     venom.teleToLocation(DUNGEON, false);
                 }
 

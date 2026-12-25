@@ -302,6 +302,7 @@ public class AndreasVanHalter extends Script {
     }
 
     private void resetRaid() {
+        boss.asAttackable().clearAggroList();
         status = STATUS_DORMANT;
         balconyKills = 0;
         lastAttack = ClockBridge.gameMillis();

@@ -434,6 +434,34 @@ class AttackableTest {
 
             verify(ai, times(playerIsNear ? 0 : 1)).stopAITask();
         }
+
+        /** Or whoever draws a raid boss over its leash takes the share of all. */
+        @ParameterizedTest(name = "by a teleport: {0}")
+        @ValueSource(booleans = {true, false})
+        void anotherPlace_shouldEndTheHate_andTheShareOnlyWhenItIsNoTeleport(boolean teleport) {
+            try (MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class);
+                    MockedStatic<EventDispatcher> events = mockStatic(EventDispatcher.class)) {
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                events.when(EventDispatcher::getInstance).thenReturn(mock(EventDispatcher.class));
+                WorldLoopExtension.runInPass(() -> {
+                    final WorldRegion region = region();
+                    final TestAttackable monster = spawnedIn(region, new TestAttackable());
+                    ReflectionTestUtils.setField(monster, "ai", mock(CreatureAI.class));
+                    final TestAttackable attacker = spawnedIn(region, new TestAttackable());
+                    monster.addDamageHate(attacker, 90, 10);
+
+                    monster.setTeleporting(teleport);
+                    monster.decayMe();
+                    spawnedIn(region, monster).onSpawn();
+
+                    assertThat(monster.getMostHated()).isNull();
+                    assertThat(monster.isInAggroList(attacker)).isEqualTo(teleport);
+                    if (teleport) {
+                        assertThat(monster.getAggroInfo(attacker).getDamage()).isEqualTo(90);
+                    }
+                });
+            }
+        }
     }
 
     @Nested

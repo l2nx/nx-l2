@@ -1002,7 +1002,7 @@ public abstract non-sealed class Creature extends Damageable {
             if (hasAI()) {
                 if (isAttackable()) {
                     attackByList.clear();
-                    asAttackable().clearAggroList();
+                    asAttackable().leaveItsPlace();
                     getAI().setIntentionIdle();
                 }
 
@@ -1695,7 +1695,6 @@ public abstract non-sealed class Creature extends Damageable {
                 if (spawn != null) {
                     teleToLocation(spawn, getInstanceId(), 0);
                     attackByList.clear();
-                    asAttackable().clearAggroList();
                     getAI().setIntentionIdle();
                 }
 

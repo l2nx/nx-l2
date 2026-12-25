@@ -382,6 +382,7 @@ public final class Antharas implements Script, BossFight {
         bosses.setStatus(ANTHARAS, BossStatus.ALIVE);
         ai.resume(boss);
         ai.letWander(boss, false);
+        ai.giveUp(boss);
         movements.teleport(boss, IDLE);
         emptyNest(leaves);
     }

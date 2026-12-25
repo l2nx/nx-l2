@@ -1065,6 +1065,15 @@ public class Attackable extends Npc {
         }
     }
 
+    /** By a teleport it takes its wounds along, and who has dealt them keeps the share. Anywhere else it goes, it forgets everything. */
+    void leaveItsPlace() {
+        if (isTeleporting()) {
+            stopHatingEverybody();
+        } else {
+            clearAggroList();
+        }
+    }
+
     /** What a skill does to its hate. The damage stays, unlike when it gives up the fight itself: {@link #clearAggroList}. */
     public void stopHatingEverybody() {
         WorldPartition.assertOwner();
@@ -1499,7 +1508,7 @@ public class Attackable extends Npc {
 
         setSpoilerObjectId(0);
 
-        clearAggroList();
+        leaveItsPlace();
 
         harvestItem = null;
 

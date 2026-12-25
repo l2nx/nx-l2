@@ -520,6 +520,7 @@ public class Valakas extends Script {
                 && ((lastAttackTime + INACTIVITY_TIMEOUT) < ClockBridge.gameMillis())) {
             npc.getAI().setIntentionIdle();
             npc.teleToLocation(LOC_VALAKAS_REGEN);
+            npc.asAttackable().clearAggroList();
             npc.setInvul(true);
             bossManager.setStatus(VALAKAS, STATUS_DORMANT);
             Health.fillHpMp(npc);

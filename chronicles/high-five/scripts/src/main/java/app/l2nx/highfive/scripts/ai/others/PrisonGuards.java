@@ -65,6 +65,7 @@ public class PrisonGuards extends Script {
             npc.setScriptValue(0);
         } else if (event.equals("CHECK_HOME")) {
             if ((npc.calculateDistance2D(npc.getSpawn().getLocation()) > 10) && !npc.isInCombat() && !npc.isDead()) {
+                npc.asAttackable().clearAggroList();
                 npc.teleToLocation(npc.getSpawn().getLocation());
             }
 

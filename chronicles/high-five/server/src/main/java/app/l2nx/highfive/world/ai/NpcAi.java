@@ -66,6 +66,11 @@ public class NpcAi {
         npc.asAttackable().stopHatingEverybody();
     }
 
+    /** The fight is over and nobody has won it: whoever has wounded the NPC has no share when it dies in another one. */
+    public void giveUp(Npc npc) {
+        npc.asAttackable().clearAggroList();
+    }
+
     /** It forgets what this one has done to it. */
     public void forgive(Npc npc, Creature one) {
         npc.asAttackable().stopHating(one);
