@@ -23,8 +23,10 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -33,6 +35,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashSet;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -64,6 +67,39 @@ public class Quests {
     /** @param quest the script of the quest, old or new */
     public QuestProgress of(Player player, Class<?> quest) {
         return progressOf(player, ScriptManager.getInstance().getScript(quest.getSimpleName()));
+    }
+
+    /**
+     * The quest of another player this one helps. Whether they stand near is not asked: ask {@link #isNear} where the
+     * page of the client wants both to be there.
+     *
+     * @param other {@code null} for one who is not in the game
+     * @return {@code null} when the other is not in the game, not of the same party or clan, or not on the quest
+     */
+    public CompanionProgress ofCompanion(Player player, Player other, Class<?> quest) {
+        if ((other == null) || (other == player) || !other.isOnline() || !areTogether(player, other)) {
+            return null;
+        }
+
+        final QuestProgress progress = of(other, quest);
+        return progress.isStarted() ? new CompanionProgress(progress) : null;
+    }
+
+    private static boolean areTogether(Player player, Player other) {
+        return ((player.getParty() != null) && (player.getParty() == other.getParty()))
+                || ((player.getClan() != null) && (player.getClan() == other.getClan()));
+    }
+
+    /**
+     * Whether the player is alive and no farther from the NPC, in the same instance, than a member of a party who still
+     * has a share.
+     *
+     * @param player {@code null} for one who is not in the game
+     */
+    public boolean isNear(Player player, Npc npc) {
+        return (player != null)
+                && !player.isDead()
+                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, true);
     }
 
     QuestProgress progressOf(Player player, Quest quest) {
