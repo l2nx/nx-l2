@@ -15,6 +15,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLove;
 import app.l2nx.highfive.scripts.quests.Q00006_StepIntoTheFuture.Q00006_StepIntoTheFuture;
 import app.l2nx.highfive.scripts.quests.Q00007_ATripBegins.Q00007_ATripBegins;
 import app.l2nx.highfive.scripts.quests.Q00008_AnAdventureBegins.Q00008_AnAdventureBegins;
@@ -31,7 +32,12 @@ import app.l2nx.highfive.scripts.quests.Q00038_DragonFangs.Q00038_DragonFangs;
 import app.l2nx.highfive.scripts.quests.Q00040_ASpecialOrder.Q00040_ASpecialOrder;
 import app.l2nx.highfive.scripts.quests.Q00045_ToTalkingIsland.Q00045_ToTalkingIsland;
 import app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward.Q00060_GoodWorksReward;
+import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
+import app.l2nx.highfive.scripts.quests.Q00101_SwordOfSolidarity.Q00101_SwordOfSolidarity;
 import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
+import app.l2nx.highfive.scripts.quests.Q00103_SpiritOfCraftsman.Q00103_SpiritOfCraftsman;
+import app.l2nx.highfive.scripts.quests.Q00106_ForgottenTruth.Q00106_ForgottenTruth;
+import app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss.Q00108_JumbleTumbleDiamondFuss;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
 import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
 import app.l2nx.highfive.scripts.quests.Q00124_MeetingTheElroki.Q00124_MeetingTheElroki;
@@ -61,6 +67,9 @@ import app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper.Q00234_FatesWhisper;
 import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
+import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
+import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
+import app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger.Q00417_PathOfTheScavenger;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
 import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
@@ -148,7 +157,45 @@ class LostItemsTest {
         final Script firstEvil = new Q00125_TheNameOfEvil1(new Quests(), bag);
         final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
+        final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+        final Script berserker = new Q00064_CertifiedBerserker(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
+        final Script solidarity = new Q00101_SwordOfSolidarity(new Quests(), bag);
+        final Script craftsman = new Q00103_SpiritOfCraftsman(new Quests(), bag);
+        final Script truth = new Q00106_ForgottenTruth(new Quests(), bag);
+        final Script diamond = new Q00108_JumbleTumbleDiamondFuss(new Quests(), bag);
+        final Script scout = new Q00407_PathOfTheElvenScout(new Quests(), bag);
+        final Script monk = new Q00415_PathOfTheOrcMonk(new Quests(), bag);
+        final Script scavenger =
+                new Q00417_PathOfTheScavenger(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
         return List.of(
+                Arguments.of(letters, 1, 30048, 687),
+                Arguments.of(letters, 2, 30006, 688),
+                Arguments.of(letters, 3, 30048, 1079),
+                Arguments.of(berserker, 14, 32215, 9759),
+                Arguments.of(solidarity, 1, 30008, 796),
+                Arguments.of(solidarity, 4, 30283, 742),
+                Arguments.of(craftsman, 1, 30307, 968),
+                Arguments.of(craftsman, 2, 30132, 969),
+                Arguments.of(craftsman, 3, 30144, 970),
+                Arguments.of(craftsman, 5, 30144, 971),
+                Arguments.of(craftsman, 6, 30132, 972),
+                Arguments.of(craftsman, 8, 30132, 974),
+                Arguments.of(truth, 1, 30358, 984),
+                Arguments.of(truth, 4, 30133, 988),
+                Arguments.of(diamond, 1, 30523, 1559),
+                Arguments.of(diamond, 2, 30516, 1560),
+                Arguments.of(diamond, 3, 30555, 1561),
+                Arguments.of(diamond, 4, 30529, 1562),
+                Arguments.of(diamond, 7, 30526, 1566),
+                Arguments.of(diamond, 8, 30523, 1567),
+                Arguments.of(diamond, 9, 30526, 1568),
+                Arguments.of(diamond, 10, 30521, 1569),
+                Arguments.of(scout, 7, 30426, 1215),
+                Arguments.of(monk, 9, 30587, 1605),
+                Arguments.of(monk, 10, 30501, 1606),
+                Arguments.of(scavenger, 9, 30556, 1657),
+                Arguments.of(scavenger, 10, 30316, 1644),
                 Arguments.of(new Q00006_StepIntoTheFuture(new TravelerPassCourse(new Quests(), bag)), 2, 30033, 7571),
                 Arguments.of(new Q00007_ATripBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30148, 7572),
                 Arguments.of(new Q00008_AnAdventureBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30355, 7573),

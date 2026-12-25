@@ -19,23 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.scripts.quests.LoneFight;
+import java.util.List;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Orc Monk (415)
  * @author ivantotov
  */
-public class Q00415_PathOfTheOrcMonk extends Quest {
+@RequiredArgsConstructor
+public final class Q00415_PathOfTheOrcMonk implements Script {
     // NPCs
     private static final int PREFECT_KASMAN = 30501;
     private static final int GANTAKI_ZU_URUTU = 30587;
@@ -73,7 +83,7 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
     // Reward
     private static final int KHAVATARI_TOTEM = 1615;
 
-    // Monster
+    // Monsters
     private static final int FELIM_LIZARDMAN_WARRIOR = 20014;
     private static final int VUKU_ORC_FIGHTER = 20017;
     private static final int LANGK_LIZZARDMAN_WARRIOR = 20024;
@@ -86,542 +96,467 @@ public class Q00415_PathOfTheOrcMonk extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int TEETH = 6;
 
-    public Q00415_PathOfTheOrcMonk() {
-        super(415);
-        addStartNpc(GANTAKI_ZU_URUTU);
-        addTalkId(GANTAKI_ZU_URUTU, PREFECT_KASMAN, KHAVATARI_ROSHEEK, KHAVATARI_TORUKU, SEER_MOIRA, KHAVATARI_AREN);
-        addAttackId(
-                FELIM_LIZARDMAN_WARRIOR,
-                VUKU_ORC_FIGHTER,
-                LANGK_LIZZARDMAN_WARRIOR,
-                RATMAN_WARRIOR,
-                SCARLET_SALAMANDER,
-                KASHA_FANG_SPIDER,
-                KASHA_BLADE_SPIDER,
-                KASHA_BEAR,
-                BAAR_DRE_VANUL);
-        addKillId(
-                FELIM_LIZARDMAN_WARRIOR,
-                VUKU_ORC_FIGHTER,
-                LANGK_LIZZARDMAN_WARRIOR,
-                RATMAN_WARRIOR,
-                SCARLET_SALAMANDER,
-                KASHA_FANG_SPIDER,
-                KASHA_BLADE_SPIDER,
-                KASHA_BEAR,
-                BAAR_DRE_VANUL);
-        registerQuestItems(
-                POMEGRANATE,
-                LEATHER_POUCH_1ST,
-                LEATHER_POUCH_2ND,
-                LEATHER_POUCH_3RD,
-                LEATHER_POUCH_1ST_FULL,
-                LEATHER_POUCH_2ND_FULL,
-                LEATHER_POUCH_3RD_FULL,
-                KASHA_BEAR_CLAW,
-                KASHA_BLADE_SPIDER_TALON,
-                SCARLET_SALAMANDER_SCALE,
-                FIERY_SPIRIT_SCROLL,
-                ROSHEEKS_LETTER,
-                GANTAKIS_LETTRT_OF_RECOMMENDATION,
-                FIG,
-                LEATHER_POUCH_4TF,
-                LEATHER_POUCH_4TF_FULL,
-                VUKU_ORK_TUSK,
-                RATMAN_FANG,
-                LANGK_LIZARDMAN_TOOTH,
-                FELIM_LIZARDMAN_TOOTH,
-                IRON_WILL_SCROLL,
-                TORUKUS_LETTER,
-                KASHA_SPIDERS_TOOTH,
-                HORN_OF_BAAR_DRE_VANUL);
-    }
+    /** The page that leads to the errand. */
+    private static final String INVITATION = "30587-05.htm";
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    // Steps
+    private static final int MEET_ROSHEEK = 1;
+    private static final int HUNT_THE_BEARS = 2;
+    private static final int BRING_THE_CLAWS = 3;
+    private static final int HUNT_THE_BLADE_SPIDERS = 4;
+    private static final int BRING_THE_TALONS = 5;
+    private static final int HUNT_THE_SALAMANDERS = 6;
+    private static final int BRING_THE_SCALES = 7;
+    private static final int RETURN_TO_GANTAKI = 8;
+    private static final int MEET_KASMAN = 9;
+    private static final int MEET_TORUKU = 10;
+    private static final int PASS_THE_TRIAL_OF_IRON = 11;
+    private static final int RETURN_TO_TORUKU = 12;
+    private static final int RETURN_TO_KASMAN = 13;
+    private static final int MEET_AREN = 14;
+    private static final int HUNT_THE_SPIDERS = 15;
+    private static final int BRING_THE_TEETH = 16;
+    private static final int HUNT_BAAR_DRE_VANUL = 17;
+    private static final int BRING_THE_HORN = 18;
+    private static final int MEET_MOIRA = 19;
+    private static final int THINK_OF_THE_ZENITH = 20;
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.ORC_FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, KHAVATARI_TOTEM)) {
-                            htmltext = "30587-04.htm";
-                        } else {
-                            htmltext = "30587-05.htm";
-                        }
-                    } else {
-                        htmltext = "30587-03.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.ORC_MONK) {
-                    htmltext = "30587-02a.htm";
-                } else {
-                    htmltext = "30587-02.htm";
-                }
-                break;
-            }
-            case "30587-06.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+    private static final List<Errand> ERRANDS = List.of(
+            Errand.builder()
+                    .master(KHAVATARI_ROSHEEK)
+                    .hunt(HUNT_THE_BEARS)
+                    .wayBack(BRING_THE_CLAWS)
+                    .next(HUNT_THE_BLADE_SPIDERS)
+                    .trophies(Map.of(KASHA_BEAR, KASHA_BEAR_CLAW))
+                    .ofEach(5)
+                    .pouch(LEATHER_POUCH_1ST)
+                    .fullPouch(LEATHER_POUCH_1ST_FULL)
+                    .goods(List.of(LEATHER_POUCH_2ND))
+                    .unfinishedPage("30590-02.html")
+                    .finishedPage("30590-03.html")
+                    .build(),
+            Errand.builder()
+                    .master(KHAVATARI_ROSHEEK)
+                    .hunt(HUNT_THE_BLADE_SPIDERS)
+                    .wayBack(BRING_THE_TALONS)
+                    .next(HUNT_THE_SALAMANDERS)
+                    .trophies(Map.of(KASHA_BLADE_SPIDER, KASHA_BLADE_SPIDER_TALON))
+                    .ofEach(5)
+                    .pouch(LEATHER_POUCH_2ND)
+                    .fullPouch(LEATHER_POUCH_2ND_FULL)
+                    .goods(List.of(LEATHER_POUCH_3RD))
+                    .unfinishedPage("30590-04.html")
+                    .finishedPage("30590-05.html")
+                    .build(),
+            Errand.builder()
+                    .master(KHAVATARI_ROSHEEK)
+                    .hunt(HUNT_THE_SALAMANDERS)
+                    .wayBack(BRING_THE_SCALES)
+                    .next(RETURN_TO_GANTAKI)
+                    .trophies(Map.of(SCARLET_SALAMANDER, SCARLET_SALAMANDER_SCALE))
+                    .ofEach(5)
+                    .pouch(LEATHER_POUCH_3RD)
+                    .fullPouch(LEATHER_POUCH_3RD_FULL)
+                    .goods(List.of(FIERY_SPIRIT_SCROLL, ROSHEEKS_LETTER))
+                    .unfinishedPage("30590-06.html")
+                    .finishedPage("30590-07.html")
+                    .build(),
+            Errand.builder()
+                    .master(KHAVATARI_TORUKU)
+                    .hunt(PASS_THE_TRIAL_OF_IRON)
+                    .wayBack(RETURN_TO_TORUKU)
+                    .next(RETURN_TO_KASMAN)
+                    .trophies(Map.of(
+                            FELIM_LIZARDMAN_WARRIOR, FELIM_LIZARDMAN_TOOTH,
+                            VUKU_ORC_FIGHTER, VUKU_ORK_TUSK,
+                            LANGK_LIZZARDMAN_WARRIOR, LANGK_LIZARDMAN_TOOTH,
+                            RATMAN_WARRIOR, RATMAN_FANG))
+                    .ofEach(3)
+                    .pouch(LEATHER_POUCH_4TF)
+                    .fullPouch(LEATHER_POUCH_4TF_FULL)
+                    .goods(List.of(IRON_WILL_SCROLL, TORUKUS_LETTER))
+                    .unfinishedPage("30591-02.html")
+                    .finishedPage("30591-03.html")
+                    .build());
 
-                qs.startQuest();
-                giveItems(player, POMEGRANATE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30587-09b.html": {
-                if (hasQuestItems(player, FIERY_SPIRIT_SCROLL, ROSHEEKS_LETTER)) {
-                    takeItems(player, ROSHEEKS_LETTER, 1);
-                    giveItems(player, GANTAKIS_LETTRT_OF_RECOMMENDATION, 1);
-                    qs.setCond(9);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30587-09c.html": {
-                if (hasQuestItems(player, FIERY_SPIRIT_SCROLL, ROSHEEKS_LETTER)) {
-                    takeItems(player, ROSHEEKS_LETTER, 1);
-                    qs.setMemoState(2);
-                    qs.setCond(14);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31979-02.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31979-03.html": {
-                if (qs.isMemoState(5)) {
-                    giveAdena(player, 81900, true);
-                    giveItems(player, KHAVATARI_TOTEM, 1);
-                    final int level = player.getLevel();
-                    if (level >= 20) {
-                        addExpAndSp(player, 160267, 12646);
-                    } else if (level == 19) {
-                        addExpAndSp(player, 228064, 15995);
-                    } else {
-                        addExpAndSp(player, 295862, 19344);
-                    }
+    private final Quests quests;
+    private final Items items;
+    private final ScriptState<LoneFight> fights = ScriptState.of(LoneFight.class, LoneFight::new);
 
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31979-04.html": {
-                if (qs.isMemoState(5)) {
-                    qs.setCond(20);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32056-02.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32056-03.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(15);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32056-08.html": {
-                if (qs.isMemoState(4) && (getQuestItemsCount(player, HORN_OF_BAAR_DRE_VANUL) >= 1)) {
-                    takeItems(player, HORN_OF_BAAR_DRE_VANUL, -1);
-                    qs.setMemoState(5);
-                    qs.setCond(19);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /**
+     * A master wants a pouch full of trophies.
+     *
+     * @param trophies by the monster that has them
+     * @param goods for the full pouch
+     */
+    @Builder(toBuilder = true)
+    private record Errand(
+            int master,
+            int hunt,
+            int wayBack,
+            int next,
+            Map<Integer, Integer> trophies,
+            int ofEach,
+            int pouch,
+            int fullPouch,
+            List<Integer> goods,
+            String unfinishedPage,
+            String finishedPage) {}
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final QuestState qs = getQuestState(attacker, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getScriptValue()) {
-                case 0: {
-                    if (!checkWeapon(attacker)) {
-                        npc.setScriptValue(2);
-                    } else {
-                        npc.setScriptValue(1);
-                        npc.getVariables().set("Q00415_last_attacker", attacker.getObjectId());
-                    }
-                    break;
-                }
-                case 1: {
-                    if ((npc.getVariables().getInt("Q00415_last_attacker") != attacker.getObjectId())
-                            || !checkWeapon(attacker)) {
-                        npc.setScriptValue(2);
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 415)
+                .items(
+                        POMEGRANATE,
+                        LEATHER_POUCH_1ST,
+                        LEATHER_POUCH_2ND,
+                        LEATHER_POUCH_3RD,
+                        LEATHER_POUCH_1ST_FULL,
+                        LEATHER_POUCH_2ND_FULL,
+                        LEATHER_POUCH_3RD_FULL,
+                        KASHA_BEAR_CLAW,
+                        KASHA_BLADE_SPIDER_TALON,
+                        SCARLET_SALAMANDER_SCALE,
+                        FIERY_SPIRIT_SCROLL,
+                        ROSHEEKS_LETTER,
+                        GANTAKIS_LETTRT_OF_RECOMMENDATION,
+                        FIG,
+                        LEATHER_POUCH_4TF,
+                        LEATHER_POUCH_4TF_FULL,
+                        VUKU_ORK_TUSK,
+                        RATMAN_FANG,
+                        LANGK_LIZARDMAN_TOOTH,
+                        FELIM_LIZARDMAN_TOOTH,
+                        IRON_WILL_SCROLL,
+                        TORUKUS_LETTER,
+                        KASHA_SPIDERS_TOOTH,
+                        HORN_OF_BAAR_DRE_VANUL);
+
+        registerGantaki(quest);
+        registerRosheek(quest);
+        registerKasman(quest);
+        registerToruku(quest);
+        registerAren(quest);
+        registerMoira(quest);
+
+        on.npc(
+                        FELIM_LIZARDMAN_WARRIOR,
+                        VUKU_ORC_FIGHTER,
+                        LANGK_LIZZARDMAN_WARRIOR,
+                        RATMAN_WARRIOR,
+                        SCARLET_SALAMANDER,
+                        KASHA_FANG_SPIDER,
+                        KASHA_BLADE_SPIDER,
+                        KASHA_BEAR,
+                        BAAR_DRE_VANUL)
+                .attack(this::strike);
+        for (Errand errand : ERRANDS) {
+            quest.talk(errand.master())
+                    .atStep(errand.hunt(), errand.wayBack())
+                    .run(talk -> handOverThePouch(talk, errand));
+            errand.trophies()
+                    .forEach((monster, trophy) -> quest.kill(monster)
+                            .atStep(errand.hunt(), errand.wayBack())
+                            .byKiller()
+                            .run(kill -> fillThePouch(kill, errand, trophy)));
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && npc.isScriptValue(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final long itemCount = getQuestItemsCount(
-                    killer, RATMAN_FANG, LANGK_LIZARDMAN_TOOTH, FELIM_LIZARDMAN_TOOTH, VUKU_ORK_TUSK);
-            switch (npc.getId()) {
-                case FELIM_LIZARDMAN_WARRIOR: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF)
-                            && needsMore(killer, FELIM_LIZARDMAN_TOOTH, itemCount)) {
-                        if (itemCount >= 11) {
-                            takeItems(killer, LEATHER_POUCH_4TF, 1);
-                            giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
-                            takeItems(killer, VUKU_ORK_TUSK, -1);
-                            takeItems(killer, RATMAN_FANG, -1);
-                            takeItems(killer, LANGK_LIZARDMAN_TOOTH, -1);
-                            takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
-                            qs.setCond(12, true);
-                        } else {
-                            collectItems(killer, FELIM_LIZARDMAN_TOOTH, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case VUKU_ORC_FIGHTER: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && needsMore(killer, VUKU_ORK_TUSK, itemCount)) {
-                        if (itemCount >= 11) {
-                            takeItems(killer, LEATHER_POUCH_4TF, 1);
-                            giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
-                            takeItems(killer, VUKU_ORK_TUSK, -1);
-                            takeItems(killer, RATMAN_FANG, -1);
-                            takeItems(killer, LANGK_LIZARDMAN_TOOTH, -1);
-                            takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
-                            qs.setCond(12, true);
-                        } else {
-                            collectItems(killer, VUKU_ORK_TUSK, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case LANGK_LIZZARDMAN_WARRIOR: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF)
-                            && needsMore(killer, LANGK_LIZARDMAN_TOOTH, itemCount)) {
-                        if (itemCount >= 11) {
-                            takeItems(killer, LEATHER_POUCH_4TF, 1);
-                            giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
-                            takeItems(killer, VUKU_ORK_TUSK, -1);
-                            takeItems(killer, RATMAN_FANG, -1);
-                            takeItems(killer, LANGK_LIZARDMAN_TOOTH, -1);
-                            takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
-                            qs.setCond(12, true);
-                        } else {
-                            collectItems(killer, LANGK_LIZARDMAN_TOOTH, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case RATMAN_WARRIOR: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_4TF) && needsMore(killer, RATMAN_FANG, itemCount)) {
-                        if (itemCount >= 11) {
-                            takeItems(killer, LEATHER_POUCH_4TF, 1);
-                            giveItems(killer, LEATHER_POUCH_4TF_FULL, 1);
-                            takeItems(killer, VUKU_ORK_TUSK, -1);
-                            takeItems(killer, RATMAN_FANG, -1);
-                            takeItems(killer, LANGK_LIZARDMAN_TOOTH, -1);
-                            takeItems(killer, FELIM_LIZARDMAN_TOOTH, -1);
-                            qs.setCond(12, true);
-                        } else {
-                            collectItems(killer, RATMAN_FANG, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case SCARLET_SALAMANDER: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_3RD)) {
-                        if (getQuestItemsCount(killer, SCARLET_SALAMANDER_SCALE) >= 4) {
-                            takeItems(killer, LEATHER_POUCH_3RD, 1);
-                            giveItems(killer, LEATHER_POUCH_3RD_FULL, 1);
-                            takeItems(killer, SCARLET_SALAMANDER_SCALE, -1);
-                            qs.setCond(7, true);
-                        } else {
-                            collectItems(killer, SCARLET_SALAMANDER_SCALE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_FANG_SPIDER: {
-                    if (qs.isMemoState(3)
-                            && (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) < 6)
-                            && (getRandom(100) < 70)) {
-                        collectItems(killer, KASHA_SPIDERS_TOOTH, 1);
-                        if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) >= 6) {
-                            qs.setCond(16, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_BLADE_SPIDER: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_2ND)) {
-                        if (getQuestItemsCount(killer, KASHA_BLADE_SPIDER_TALON) >= 4) {
-                            takeItems(killer, LEATHER_POUCH_2ND, 1);
-                            giveItems(killer, LEATHER_POUCH_2ND_FULL, 1);
-                            takeItems(killer, KASHA_BLADE_SPIDER_TALON, -1);
-                            qs.setCond(5, true);
-                        } else {
-                            collectItems(killer, KASHA_BLADE_SPIDER_TALON, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    } else if (qs.isMemoState(3)
-                            && (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) < 6)
-                            && (getRandom(100) < 70)) {
-                        collectItems(killer, KASHA_SPIDERS_TOOTH, 1);
-                        if (getQuestItemsCount(killer, KASHA_SPIDERS_TOOTH) >= 6) {
-                            qs.setCond(16, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case KASHA_BEAR: {
-                    if (hasQuestItems(killer, LEATHER_POUCH_1ST)) {
-                        if (getQuestItemsCount(killer, KASHA_BEAR_CLAW) >= 4) {
-                            takeItems(killer, LEATHER_POUCH_1ST, 1);
-                            giveItems(killer, LEATHER_POUCH_1ST_FULL, 1);
-                            takeItems(killer, KASHA_BEAR_CLAW, -1);
-                            qs.setCond(3, true);
-                        } else {
-                            collectItems(killer, KASHA_BEAR_CLAW, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BAAR_DRE_VANUL: {
-                    if (qs.isMemoState(4) && !hasQuestItems(killer, HORN_OF_BAAR_DRE_VANUL) && (getRandom(100) < 90)) {
-                        collectItems(killer, HORN_OF_BAAR_DRE_VANUL, 1);
-                        qs.setCond(18, true);
-                    }
-                    break;
-                }
+    private void registerGantaki(QuestRegistration quest) {
+        quest.start(GANTAKI_ZU_URUTU)
+                .offer("30587-01.htm")
+                .link("ACCEPT", this::answer)
+                .requires(click -> INVITATION.equals(answer(click.player())), "30587-02.htm")
+                .accept("30587-06.htm", click -> {
+                    items.give(click.player(), POMEGRANATE, 1);
+                    click.open("30587-06.htm");
+                });
+        quest.talkAfterwards(GANTAKI_ZU_URUTU, player -> items.has(player, KHAVATARI_TOTEM))
+                .open("30587-04.htm");
+        quest.talk(GANTAKI_ZU_URUTU).atStep(MEET_ROSHEEK).open("30587-07.html");
+        quest.giveAgain(items, GANTAKI_ZU_URUTU, POMEGRANATE, MEET_ROSHEEK);
+        quest.talk(GANTAKI_ZU_URUTU)
+                .atStep(
+                        HUNT_THE_BEARS,
+                        BRING_THE_CLAWS,
+                        HUNT_THE_BLADE_SPIDERS,
+                        BRING_THE_TALONS,
+                        HUNT_THE_SALAMANDERS,
+                        BRING_THE_SCALES)
+                .open("30587-08.html");
+        quest.talk(GANTAKI_ZU_URUTU)
+                .atStep(RETURN_TO_GANTAKI)
+                .run(talk -> talk.open(hasTheFirstScroll(talk.player()) ? "30587-09a.html" : "30587-08.html"));
+        quest.link(GANTAKI_ZU_URUTU, "30587-09b.html").atStep(RETURN_TO_GANTAKI).run(this::chooseKasman);
+        quest.link(GANTAKI_ZU_URUTU, "30587-09c.html").atStep(RETURN_TO_GANTAKI).run(this::chooseAren);
+        quest.talk(GANTAKI_ZU_URUTU).atStep(MEET_KASMAN).open("30587-10.html");
+        quest.giveAgain(items, GANTAKI_ZU_URUTU, GANTAKIS_LETTRT_OF_RECOMMENDATION, MEET_KASMAN);
+        quest.talk(GANTAKI_ZU_URUTU)
+                .atStep(MEET_TORUKU, PASS_THE_TRIAL_OF_IRON, RETURN_TO_TORUKU, RETURN_TO_KASMAN)
+                .open("30587-11.html");
+        quest.talk(GANTAKI_ZU_URUTU).atStep(MEET_AREN).open("30587-09c.html");
+    }
+
+    private void registerRosheek(QuestRegistration quest) {
+        quest.talk(KHAVATARI_ROSHEEK).atStep(MEET_ROSHEEK).run(talk -> {
+            if (items.take(talk.player(), POMEGRANATE, 1)) {
+                items.give(talk.player(), LEATHER_POUCH_1ST, 1);
+                talk.progress().advanceQuietlyTo(HUNT_THE_BEARS);
+                talk.open("30590-01.html");
+            } else {
+                talk.openNothingHere();
             }
+        });
+        quest.talk(KHAVATARI_ROSHEEK).atStep(RETURN_TO_GANTAKI).open("30590-08.html");
+        quest.giveAgain(items, KHAVATARI_ROSHEEK, FIERY_SPIRIT_SCROLL, RETURN_TO_GANTAKI);
+        quest.giveAgain(items, KHAVATARI_ROSHEEK, ROSHEEKS_LETTER, RETURN_TO_GANTAKI);
+        quest.talk(KHAVATARI_ROSHEEK)
+                .atStep(
+                        MEET_KASMAN,
+                        MEET_TORUKU,
+                        PASS_THE_TRIAL_OF_IRON,
+                        RETURN_TO_TORUKU,
+                        RETURN_TO_KASMAN,
+                        MEET_AREN,
+                        HUNT_THE_SPIDERS,
+                        BRING_THE_TEETH,
+                        HUNT_BAAR_DRE_VANUL,
+                        BRING_THE_HORN,
+                        MEET_MOIRA,
+                        THINK_OF_THE_ZENITH)
+                .open("30590-09.html");
+    }
+
+    private void registerKasman(QuestRegistration quest) {
+        quest.talk(PREFECT_KASMAN).atStep(MEET_KASMAN).run(talk -> {
+            if (items.take(talk.player(), GANTAKIS_LETTRT_OF_RECOMMENDATION, 1)) {
+                items.give(talk.player(), FIG, 1);
+                talk.progress().advanceQuietlyTo(MEET_TORUKU);
+                talk.open("30501-01.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.talk(PREFECT_KASMAN).atStep(MEET_TORUKU).open("30501-02.html");
+        quest.giveAgain(items, PREFECT_KASMAN, FIG, MEET_TORUKU);
+        quest.talk(PREFECT_KASMAN)
+                .atStep(PASS_THE_TRIAL_OF_IRON, RETURN_TO_TORUKU)
+                .open("30501-03.html");
+        quest.talk(PREFECT_KASMAN).atStep(RETURN_TO_KASMAN).run(talk -> {
+            if (items.has(talk.player(), IRON_WILL_SCROLL)) {
+                rewardInFull(talk.player(), talk.progress());
+                talk.open("30501-04.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+    }
+
+    private void registerToruku(QuestRegistration quest) {
+        quest.talk(KHAVATARI_TORUKU).atStep(MEET_TORUKU).run(talk -> {
+            if (items.take(talk.player(), FIG, 1)) {
+                items.give(talk.player(), LEATHER_POUCH_4TF, 1);
+                talk.progress().advanceQuietlyTo(PASS_THE_TRIAL_OF_IRON);
+                talk.open("30591-01.html");
+            } else {
+                talk.openNothingHere();
+            }
+        });
+        quest.talk(KHAVATARI_TORUKU).atStep(RETURN_TO_KASMAN).open("30591-04.html");
+        quest.giveAgain(items, KHAVATARI_TORUKU, IRON_WILL_SCROLL, RETURN_TO_KASMAN);
+    }
+
+    private void registerAren(QuestRegistration quest) {
+        quest.talk(KHAVATARI_AREN).atStep(MEET_AREN).open("32056-01.html");
+        quest.link(KHAVATARI_AREN, "32056-02.html").atStep(MEET_AREN).open();
+        quest.link(KHAVATARI_AREN, "32056-03.html").atStep(MEET_AREN).run(click -> {
+            click.progress().advanceQuietlyTo(HUNT_THE_SPIDERS);
+            click.open("32056-03.html");
+        });
+        quest.kill(KASHA_FANG_SPIDER, KASHA_BLADE_SPIDER)
+                .atStep(HUNT_THE_SPIDERS, BRING_THE_TEETH)
+                .byKiller()
+                .run(this::pullATooth);
+        quest.talk(KHAVATARI_AREN).atStep(HUNT_THE_SPIDERS, BRING_THE_TEETH).run(talk -> {
+            if (items.take(talk.player(), KASHA_SPIDERS_TOOTH, TEETH)) {
+                talk.progress().advanceQuietlyTo(HUNT_BAAR_DRE_VANUL);
+                talk.open("32056-05.html");
+            } else {
+                talk.open("32056-04.html");
+            }
+        });
+        quest.kill(BAAR_DRE_VANUL)
+                .atStep(HUNT_BAAR_DRE_VANUL, BRING_THE_HORN)
+                .byKiller()
+                .run(this::winTheHorn);
+        quest.talk(KHAVATARI_AREN)
+                .atStep(HUNT_BAAR_DRE_VANUL, BRING_THE_HORN)
+                .run(talk -> talk.open(
+                        items.has(talk.player(), HORN_OF_BAAR_DRE_VANUL) ? "32056-07.html" : "32056-06.html"));
+        quest.link(KHAVATARI_AREN, "32056-08.html")
+                .atStep(HUNT_BAAR_DRE_VANUL, BRING_THE_HORN)
+                .run(this::handOverTheHorn);
+        quest.talk(KHAVATARI_AREN).atStep(MEET_MOIRA, THINK_OF_THE_ZENITH).open("32056-09.html");
+    }
+
+    private void registerMoira(QuestRegistration quest) {
+        quest.talk(SEER_MOIRA).atStep(MEET_MOIRA, THINK_OF_THE_ZENITH).open("31979-01.html");
+        quest.link(SEER_MOIRA, "31979-02.html")
+                .atStep(MEET_MOIRA, THINK_OF_THE_ZENITH)
+                .open();
+        quest.link(SEER_MOIRA, "31979-03.html")
+                .atStep(MEET_MOIRA, THINK_OF_THE_ZENITH)
+                .run(click -> {
+                    rewardByHalf(click.player(), click.progress());
+                    click.open("31979-03.html");
+                });
+        quest.link(SEER_MOIRA, "31979-04.html")
+                .atStep(MEET_MOIRA, THINK_OF_THE_ZENITH)
+                .run(click -> {
+                    click.progress().advanceQuietlyTo(THINK_OF_THE_ZENITH);
+                    click.open("31979-04.html");
+                });
+    }
+
+    private String answer(Player player) {
+        if (player.getPlayerClass() == PlayerClass.ORC_MONK) {
+            return "30587-02a.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.ORC_FIGHTER) {
+            return "30587-02.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30587-03.htm";
+        }
+        return items.has(player, KHAVATARI_TOTEM) ? "30587-04.htm" : INVITATION;
+    }
+
+    private void strike(Attack hit) {
+        if (quests.of(hit.player(), getClass()).isStarted()) {
+            fights.of(hit.npc()).strike(hit.player(), isWithoutAWeapon(hit.player()));
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == GANTAKI_ZU_URUTU) {
-                htmltext = "30587-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case GANTAKI_ZU_URUTU: {
-                    final long letterCount = getQuestItemsCount(
-                            player,
-                            LEATHER_POUCH_1ST,
-                            LEATHER_POUCH_2ND,
-                            LEATHER_POUCH_3RD,
-                            LEATHER_POUCH_1ST_FULL,
-                            LEATHER_POUCH_2ND_FULL,
-                            LEATHER_POUCH_3RD_FULL);
-                    if (memoState == 2) {
-                        htmltext = "30587-09c.html";
-                    } else if (hasQuestItems(player, POMEGRANATE)
-                            && !hasAtLeastOneQuestItem(
-                                    player, FIERY_SPIRIT_SCROLL, GANTAKIS_LETTRT_OF_RECOMMENDATION, ROSHEEKS_LETTER)
-                            && (letterCount == 0)) {
-                        htmltext = "30587-07.html";
-                    } else if (!hasAtLeastOneQuestItem(
-                                    player,
-                                    FIERY_SPIRIT_SCROLL,
-                                    POMEGRANATE,
-                                    GANTAKIS_LETTRT_OF_RECOMMENDATION,
-                                    ROSHEEKS_LETTER)
-                            && (letterCount == 1)) {
-                        htmltext = "30587-08.html";
-                    } else if (hasQuestItems(player, FIERY_SPIRIT_SCROLL, ROSHEEKS_LETTER)
-                            && !hasAtLeastOneQuestItem(player, POMEGRANATE, GANTAKIS_LETTRT_OF_RECOMMENDATION)
-                            && (letterCount == 0)) {
-                        htmltext = "30587-09a.html";
-                    } else if (memoState < 2) {
-                        if (hasQuestItems(player, FIERY_SPIRIT_SCROLL, GANTAKIS_LETTRT_OF_RECOMMENDATION)
-                                && !hasAtLeastOneQuestItem(player, POMEGRANATE, ROSHEEKS_LETTER)
-                                && (letterCount == 0)) {
-                            htmltext = "30587-10.html";
-                        } else if (hasQuestItems(player, FIERY_SPIRIT_SCROLL)
-                                && !hasAtLeastOneQuestItem(
-                                        player, POMEGRANATE, GANTAKIS_LETTRT_OF_RECOMMENDATION, ROSHEEKS_LETTER)
-                                && (letterCount == 0)) {
-                            htmltext = "30587-11.html";
-                        }
-                    }
-                    break;
-                }
-                case PREFECT_KASMAN: {
-                    if (hasQuestItems(player, GANTAKIS_LETTRT_OF_RECOMMENDATION)) {
-                        takeItems(player, GANTAKIS_LETTRT_OF_RECOMMENDATION, 1);
-                        giveItems(player, FIG, 1);
-                        qs.setCond(10);
-                        htmltext = "30501-01.html";
-                    } else if (hasQuestItems(player, FIG)
-                            && !hasAtLeastOneQuestItem(player, LEATHER_POUCH_4TF, LEATHER_POUCH_4TF_FULL)) {
-                        htmltext = "30501-02.html";
-                    } else if (!hasQuestItems(player, FIG)
-                            && hasAtLeastOneQuestItem(player, LEATHER_POUCH_4TF, LEATHER_POUCH_4TF_FULL)) {
-                        htmltext = "30501-03.html";
-                    } else if (hasQuestItems(player, IRON_WILL_SCROLL)) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, KHAVATARI_TOTEM, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 25292);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 31990);
-                        } else {
-                            addExpAndSp(player, 591724, 38688);
-                        }
-
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30501-04.html";
-                    }
-                    break;
-                }
-                case KHAVATARI_ROSHEEK: {
-                    if (hasQuestItems(player, POMEGRANATE)) {
-                        takeItems(player, POMEGRANATE, 1);
-                        giveItems(player, LEATHER_POUCH_1ST, 1);
-                        qs.setCond(2);
-                        htmltext = "30590-01.html";
-                    } else if (hasQuestItems(player, LEATHER_POUCH_1ST)
-                            && !hasQuestItems(player, LEATHER_POUCH_1ST_FULL)) {
-                        htmltext = "30590-02.html";
-                    } else if (!hasQuestItems(player, LEATHER_POUCH_1ST)
-                            && hasQuestItems(player, LEATHER_POUCH_1ST_FULL)) {
-                        giveItems(player, LEATHER_POUCH_2ND, 1);
-                        takeItems(player, LEATHER_POUCH_1ST_FULL, 1);
-                        qs.setCond(4);
-                        htmltext = "30590-03.html";
-                    } else if (hasQuestItems(player, LEATHER_POUCH_2ND)
-                            && !hasQuestItems(player, LEATHER_POUCH_2ND_FULL)) {
-                        htmltext = "30590-04.html";
-                    } else if (!hasQuestItems(player, LEATHER_POUCH_2ND)
-                            && hasQuestItems(player, LEATHER_POUCH_2ND_FULL)) {
-                        giveItems(player, LEATHER_POUCH_3RD, 1);
-                        takeItems(player, LEATHER_POUCH_2ND_FULL, 1);
-                        qs.setCond(6);
-                        htmltext = "30590-05.html";
-                    } else if (hasQuestItems(player, LEATHER_POUCH_3RD)
-                            && !hasQuestItems(player, LEATHER_POUCH_3RD_FULL)) {
-                        htmltext = "30590-06.html";
-                    } else if (!hasQuestItems(player, LEATHER_POUCH_3RD)
-                            && hasQuestItems(player, LEATHER_POUCH_3RD_FULL)) {
-                        takeItems(player, LEATHER_POUCH_3RD_FULL, 1);
-                        giveItems(player, FIERY_SPIRIT_SCROLL, 1);
-                        giveItems(player, ROSHEEKS_LETTER, 1);
-                        qs.setCond(8);
-                        htmltext = "30590-07.html";
-                    } else if (hasQuestItems(player, ROSHEEKS_LETTER, FIERY_SPIRIT_SCROLL)) {
-                        htmltext = "30590-08.html";
-                    } else if (!hasQuestItems(player, ROSHEEKS_LETTER) && hasQuestItems(player, FIERY_SPIRIT_SCROLL)) {
-                        htmltext = "30590-09.html";
-                    }
-                    break;
-                }
-                case KHAVATARI_TORUKU: {
-                    if (hasQuestItems(player, FIG)) {
-                        takeItems(player, FIG, 1);
-                        giveItems(player, LEATHER_POUCH_4TF, 1);
-                        qs.setCond(11);
-                        htmltext = "30591-01.html";
-                    } else if (hasQuestItems(player, LEATHER_POUCH_4TF)
-                            && !hasQuestItems(player, LEATHER_POUCH_4TF_FULL)) {
-                        htmltext = "30591-02.html";
-                    } else if (!hasQuestItems(player, LEATHER_POUCH_4TF)
-                            && hasQuestItems(player, LEATHER_POUCH_4TF_FULL)) {
-                        takeItems(player, LEATHER_POUCH_4TF_FULL, 1);
-                        giveItems(player, IRON_WILL_SCROLL, 1);
-                        giveItems(player, TORUKUS_LETTER, 1);
-                        qs.setCond(13);
-                        htmltext = "30591-03.html";
-                    } else if (hasQuestItems(player, IRON_WILL_SCROLL, TORUKUS_LETTER)) {
-                        htmltext = "30591-04.html";
-                    }
-                    break;
-                }
-                case SEER_MOIRA: {
-                    if (memoState == 5) {
-                        htmltext = "31979-01.html";
-                    }
-                    break;
-                }
-                case KHAVATARI_AREN: {
-                    if (memoState == 2) {
-                        htmltext = "32056-01.html";
-                    } else if (memoState == 3) {
-                        if (getQuestItemsCount(player, KASHA_SPIDERS_TOOTH) < 6) {
-                            htmltext = "32056-04.html";
-                        } else {
-                            takeItems(player, KASHA_SPIDERS_TOOTH, -1);
-                            qs.setMemoState(4);
-                            qs.setCond(17);
-                            htmltext = "32056-05.html";
-                        }
-                    } else if (memoState == 4) {
-                        if (!hasQuestItems(player, HORN_OF_BAAR_DRE_VANUL)) {
-                            htmltext = "32056-06.html";
-                        } else {
-                            htmltext = "32056-07.html";
-                        }
-                    } else if (memoState == 5) {
-                        htmltext = "32056-09.html";
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    private static boolean checkWeapon(Player player) {
+    /** Weapons for the fists are allowed. */
+    private static boolean isWithoutAWeapon(Player player) {
         final Item weapon = player.getActiveWeaponInstance();
-        return ((weapon == null)
+        return (weapon == null)
                 || (weapon.getItemType() == WeaponType.FIST)
-                || (weapon.getItemType() == WeaponType.DUALFIST));
+                || (weapon.getItemType() == WeaponType.DUALFIST);
     }
 
-    /** Three of each kind fill the pouch, with the next kill. Several at a time may be enough of all kinds before that. */
-    private static boolean needsMore(Player killer, int trophy, long ofAllKinds) {
-        return (getQuestItemsCount(killer, trophy) < 3) || (ofAllKinds >= 12);
+    private void fillThePouch(QuestKill kill, Errand errand, int trophy) {
+        final Player player = kill.player();
+        if (!fights.of(kill.npc()).isWonBy(player) || items.has(player, errand.fullPouch())) {
+            return;
+        }
+
+        final boolean complete = items.collectUntil(
+                player, kill.npc(), trophy, 1, errand.ofEach(), 1, owner -> hasTheTrophies(owner, errand));
+        if (complete) {
+            errand.trophies().values().forEach(each -> items.takeAll(player, each));
+            items.takeAll(player, errand.pouch());
+            items.give(player, errand.fullPouch(), 1);
+            kill.progress().advanceQuietlyTo(errand.wayBack());
+        }
+    }
+
+    private boolean hasTheTrophies(Player player, Errand errand) {
+        return errand.trophies().values().stream().allMatch(trophy -> items.count(player, trophy) >= errand.ofEach());
+    }
+
+    private void handOverThePouch(QuestTalk talk, Errand errand) {
+        if (!items.take(talk.player(), errand.fullPouch(), 1)) {
+            talk.open(errand.unfinishedPage());
+            return;
+        }
+
+        errand.goods().forEach(each -> items.give(talk.player(), each, 1));
+        talk.progress().advanceQuietlyTo(errand.next());
+        talk.open(errand.finishedPage());
+    }
+
+    private boolean hasTheFirstScroll(Player player) {
+        return items.hasAll(player, FIERY_SPIRIT_SCROLL, ROSHEEKS_LETTER);
+    }
+
+    private void chooseKasman(QuestClick click) {
+        if (!hasTheFirstScroll(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(click.player(), ROSHEEKS_LETTER);
+        items.give(click.player(), GANTAKIS_LETTRT_OF_RECOMMENDATION, 1);
+        click.progress().advanceQuietlyTo(MEET_KASMAN);
+        click.open("30587-09b.html");
+    }
+
+    private void chooseAren(QuestClick click) {
+        if (!hasTheFirstScroll(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(click.player(), ROSHEEKS_LETTER);
+        click.progress().advanceQuietlyTo(MEET_AREN);
+        click.open("30587-09c.html");
+    }
+
+    private void pullATooth(QuestKill kill) {
+        if (fights.of(kill.npc()).isWonBy(kill.player())
+                && items.collect(kill.player(), kill.npc(), KASHA_SPIDERS_TOOTH, 1, TEETH, 0.7)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_TEETH);
+        }
+    }
+
+    private void winTheHorn(QuestKill kill) {
+        if (fights.of(kill.npc()).isWonBy(kill.player())
+                && items.collect(kill.player(), kill.npc(), HORN_OF_BAAR_DRE_VANUL, 1, 1, 0.9)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_HORN);
+        }
+    }
+
+    private void handOverTheHorn(QuestClick click) {
+        if (!items.take(click.player(), HORN_OF_BAAR_DRE_VANUL, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceQuietlyTo(MEET_MOIRA);
+        click.open("32056-08.html");
+    }
+
+    /** For who has both scrolls. */
+    private void rewardInFull(Player player, QuestProgress progress) {
+        items.rewardAdena(player, 163_800);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320_534, 25_292);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456_128, 31_990);
+        } else {
+            quests.rewardExperience(player, 591_724, 38_688);
+        }
+        pass(player, progress);
+    }
+
+    private void rewardByHalf(Player player, QuestProgress progress) {
+        items.rewardAdena(player, 81_900);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 160_267, 12_646);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 228_064, 15_995);
+        } else {
+            quests.rewardExperience(player, 295_862, 19_344);
+        }
+        pass(player, progress);
+    }
+
+    private void pass(Player player, QuestProgress progress) {
+        items.give(player, KHAVATARI_TOTEM, 1);
+        progress.finish();
+        quests.celebrate(player);
     }
 }
