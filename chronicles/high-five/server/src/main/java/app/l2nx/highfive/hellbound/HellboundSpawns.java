@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.ai.areas.Hellbound;
+package app.l2nx.highfive.hellbound;
 
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.IXmlReader;
@@ -53,7 +53,7 @@ public class HellboundSpawns implements IXmlReader {
     public void load() {
         spawns.clear();
         spawnLevels.clear();
-        parseDatapackFile("data/scripts/ai/areas/Hellbound/hellboundSpawns.xml");
+        parseDatapackFile("data/HellboundSpawns.xml");
         log.info("Loaded {} Hellbound spawns.", spawns.size());
     }
 
