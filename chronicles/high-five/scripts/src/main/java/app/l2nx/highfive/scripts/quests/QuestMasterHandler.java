@@ -49,9 +49,7 @@ import app.l2nx.highfive.scripts.quests.Q00107_MercilessPunishment.Q00107_Mercil
 import app.l2nx.highfive.scripts.quests.Q00108_JumbleTumbleDiamondFuss.Q00108_JumbleTumbleDiamondFuss;
 import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
 import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
-import app.l2nx.highfive.scripts.quests.Q00118_ToLeadAndBeLed.Q00118_ToLeadAndBeLed;
 import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
-import app.l2nx.highfive.scripts.quests.Q00123_TheLeaderAndTheFollower.Q00123_TheLeaderAndTheFollower;
 import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1;
 import app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2;
 import app.l2nx.highfive.scripts.quests.Q00128_PailakaSongOfIceAndFire.Q00128_PailakaSongOfIceAndFire;
@@ -192,9 +190,7 @@ public class QuestMasterHandler {
         Q00108_JumbleTumbleDiamondFuss.class,
         Q00114_ResurrectionOfAnOldManager.class,
         Q00115_TheOtherSideOfTruth.class,
-        Q00118_ToLeadAndBeLed.class,
         Q00120_PavelsLastResearch.class,
-        Q00123_TheLeaderAndTheFollower.class,
         Q00125_TheNameOfEvil1.class,
         Q00126_TheNameOfEvil2.class,
         Q00128_PailakaSongOfIceAndFire.class,
