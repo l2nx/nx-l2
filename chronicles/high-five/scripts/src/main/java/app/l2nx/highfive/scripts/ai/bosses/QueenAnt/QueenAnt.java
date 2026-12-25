@@ -28,7 +28,7 @@ package app.l2nx.highfive.scripts.ai.bosses.QueenAnt;
 
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Approach;
 import app.l2nx.highfive.script.CallForHelp;
@@ -240,10 +241,10 @@ public final class QueenAnt implements Script {
             spawns.despawn(larva);
         }
 
-        final long chance =
-                Duration.ofHours(GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM).toMillis();
+        final RaidBossSettings.QueenAnt settings = GameSettings.RAID_BOSS.get().queenAnt();
+        final long chance = settings.respawnSpread().toMillis();
         final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(Duration.ofHours(GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL))
+                .plus(settings.respawn())
                 .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
         bosses.died(QUEEN, comesBack, this::comeBack);
     }
