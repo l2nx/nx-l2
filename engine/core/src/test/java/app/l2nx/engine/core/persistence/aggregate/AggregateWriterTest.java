@@ -277,6 +277,40 @@ class AggregateWriterTest {
         }
 
         @Test
+        void write_shouldTryNoSave_untilTheDatabaseHasAnswered_whenItsConnectionWasLost() throws Exception {
+            final TestAggregate aggregate = aggregate(new ChildWriter());
+            write(
+                    aggregate(childWriter(rows ->
+                            JDBC.queryForObject("SELECT pg_terminate_backend(pg_backend_pid())", Boolean.class))),
+                    inserts());
+            assertThat(writer.isDatabaseAway()).isTrue();
+
+            assertThat(write(aggregate, inserts()))
+                    .isInstanceOfSatisfying(
+                            SaveOutcome.Failed.class,
+                            failed -> assertThat(failed.cause())
+                                    .isInstanceOf(AggregateWriter.DatabaseAwayException.class));
+            assertThat(rows("parent", parentId)).isZero();
+
+            final CompletableFuture<Void> asked = new CompletableFuture<>();
+            writer.askForTheDatabase(Runnable::run, () -> asked.complete(null));
+            asked.get(10, TimeUnit.SECONDS);
+            assertThat(writer.isDatabaseAway()).isFalse();
+            assertThat(write(aggregate, inserts())).isInstanceOf(SaveOutcome.Committed.class);
+        }
+
+        @Test
+        void write_shouldNotTakeTheDatabaseForAway_whenItRefusesARow() throws Exception {
+            final List<RowChanges<?, ?>> childWithoutParent = List.of(
+                    RowChanges.of(Map.of(), Map.of()),
+                    RowChanges.of(Map.of(), Map.of(childId, new ChildRow(childId, parentId))));
+
+            assertThat(write(aggregate(new ChildWriter()), childWithoutParent)).isInstanceOf(SaveOutcome.Failed.class);
+
+            assertThat(writer.isDatabaseAway()).isFalse();
+        }
+
+        @Test
         void write_shouldDeliverFailedAndWarn_whenAnOptimisticLockFails() throws Exception {
             try (RecordedLogs logs = RecordedLogs.of(AggregateWriter.class)) {
                 final TestAggregate aggregate = aggregate(childWriter(rows -> {
