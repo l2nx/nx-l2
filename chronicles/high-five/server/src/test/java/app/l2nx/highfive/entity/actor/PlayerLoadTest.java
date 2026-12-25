@@ -78,6 +78,7 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.freight.FreightReceivers;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
@@ -1960,7 +1961,7 @@ class PlayerLoadTest {
                 return List.of(
                         player.relationRows(),
                         ContactList.of(player).rows(characterId),
-                        List.copyOf(player.getAccountChars().values()));
+                        List.copyOf(FreightReceivers.of(player).values()));
             });
 
             assertThat(actual).containsExactly(List.of(), List.of(), List.of());

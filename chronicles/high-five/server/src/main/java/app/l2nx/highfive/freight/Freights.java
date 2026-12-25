@@ -43,7 +43,7 @@ public final class Freights {
     private Freights() {}
 
     public static void showReceivers(Player player) {
-        player.tell(new FreightReceiversShown(player.getAccountChars().entrySet().stream()
+        player.tell(new FreightReceiversShown(FreightReceivers.of(player).entrySet().stream()
                 .map(character -> new Receiver(character.getKey(), character.getValue()))
                 .toList()));
     }
@@ -59,7 +59,7 @@ public final class Freights {
 
     /** The NPC of the service has been asked already. */
     public static void send(Player player, int receiverHandle, List<ItemAmount> items) {
-        if (!player.getAccountChars().containsKey(receiverHandle)) {
+        if (!FreightReceivers.of(player).containsKey(receiverHandle)) {
             player.tell(MessageKey.THAT_CHARACTER_DOES_NOT_EXIST);
             return;
         }
