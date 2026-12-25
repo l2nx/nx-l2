@@ -36,6 +36,15 @@ class SpawnsTest {
     }
 
     @Test
+    void dismissMinions_shouldSendThemAway_alsoOfALeaderThatIsNoRaid() {
+        final Npc leader = mock(Npc.class, RETURNS_DEEP_STUBS);
+
+        spawns.dismissMinions(leader);
+
+        verify(leader.asMonster().getMinionList()).onMasterDie(true);
+    }
+
+    @Test
     void spawnMinions_shouldBringTheGroupTheLeaderHasUnderTheName() {
         final Monster leader = mock(Monster.class, RETURNS_DEEP_STUBS);
         when(leader.asMonster()).thenReturn(leader);

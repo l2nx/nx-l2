@@ -137,6 +137,11 @@ public class Spawns {
         npc.asAttackable().setIsRaidMinion(true);
     }
 
+    /** They vanish without a death, and none returns to this leader before it appears again. */
+    public void dismissMinions(Npc leader) {
+        leader.asMonster().getMinionList().onMasterDie(true);
+    }
+
     /** @return {@code null} for one that follows nobody */
     public Npc leaderOf(Npc minion) {
         return minion.asMonster().getLeader();
