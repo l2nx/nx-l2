@@ -42,6 +42,11 @@ public class Casting {
         npc.doSimultaneousCast(skill.getSkill());
     }
 
+    public void castBeside(Npc npc, Creature target, SkillHolder skill) {
+        npc.setTarget(target);
+        castBeside(npc, skill);
+    }
+
     /** The NPC does not cast it for so long, or until {@link #makeReady}. */
     public void holdBack(Npc npc, SkillHolder skill, Duration time) {
         Cooldowns.holdBack(npc, skill.getSkill(), time.toMillis());
