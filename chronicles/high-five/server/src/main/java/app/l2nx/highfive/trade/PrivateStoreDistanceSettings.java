@@ -9,7 +9,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-/** How far a new private store stands from what is there already, or the towns fill up. */
+/**
+ * How far a new private store stands from what is there already, or the towns fill up.
+ *
+ * @param fromPlayer to another player who sits in a store
+ * @param fromNpc to an NPC
+ */
 @Validated
 @ConfigurationProperties("l2nx.trade.private-store-distance")
 public record PrivateStoreDistanceSettings(

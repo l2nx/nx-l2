@@ -13,6 +13,10 @@ import org.springframework.validation.annotation.Validated;
 /**
  * How many players may come from one address, 0 for no limit.
  *
+ * @param inGame in the game
+ * @param olympiad registered for the Olympiad
+ * @param event registered for one event
+ * @param offlinePlay hunting on without their players
  * @param offlinePlayPremium instead of {@code offlinePlay} for a premium player
  * @param countOfflineTraders whether a store that goes on without its player keeps the place
  * @param allowlist addresses that may have more

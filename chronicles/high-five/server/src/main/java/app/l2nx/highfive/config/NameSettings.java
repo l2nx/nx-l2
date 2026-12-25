@@ -11,7 +11,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * What a name must look like, besides the letters and digits the server allows anyway.
  *
- * @param clan its subunits among them
+ * @param character a regular expression, {@code "[A-Z][a-z]*"} for a capital first and no digits
+ * @param pet the same for a pet
+ * @param clan the same for a clan and its subunits
  */
 @ConfigurationProperties("l2nx.game.names")
 public record NameSettings(

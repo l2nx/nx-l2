@@ -43,6 +43,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.boot.convert.DurationUnit;
 import org.springframework.validation.annotation.Validated;
 
+/**
+ * The login server.
+ *
+ * @param showLicence whether the client shows the licence before the server list
+ * @param autoCreateAccounts whether the first login with an unknown name creates the account
+ * @param datapackRoot where its data files lie
+ */
 @Builder(toBuilder = true)
 @Validated
 @ConfigurationProperties("l2nx.login")
@@ -56,6 +63,10 @@ public record LoginProperties(
         boolean autoCreateAccounts,
         @NotNull File datapackRoot) {
     /**
+     * Where players log in.
+     *
+     * @param host the address of all ports
+     * @param ports one port for each kind of client: its number and its {@code variant}
      * @param maxConcurrentTasks blocking packet tasks (RSA, database) running at once across all connections, besides
      *     the logins that wait for their password hash
      */
@@ -83,7 +94,12 @@ public record LoginProperties(
     public record ClientListener(
             @Min(0) @Max(65535) int port, @NotNull LoginVariant variant) {}
 
-    /** @param registrationTimeout a GS-link stream that sends no {@code Register} this long is cancelled */
+    /**
+     * The game servers behind it.
+     *
+     * @param acceptNew whether one that is not known yet may register
+     * @param registrationTimeout a GS-link stream that sends no {@code Register} this long is cancelled
+     */
     @Builder(toBuilder = true)
     public record GameServer(
             boolean acceptNew,
@@ -92,6 +108,9 @@ public record LoginProperties(
             Duration registrationTimeout) {}
 
     /**
+     * Addresses that may not log in.
+     *
+     * @param failedLogins so many failed logins ban the address
      * @param failedLoginsWindow a source's failed-login count is forgotten once this long passes without another
      *     failure
      * @param duration zero bans the address permanently
@@ -111,7 +130,13 @@ public record LoginProperties(
 
     /**
      * A source backs off after failed attempts on an account: {@code initial}, doubling up to {@code max}. More than
-     * {@code accountFailuresPerMinute} failures hold the account {@code accountBackoff} for all but its last-login source.
+     * {@code accountFailuresPerMinute} failures hold the account {@code accountBackoff} for all but its last-login
+     * source.
+     *
+     * @param initial after the first failure
+     * @param max the longest wait
+     * @param accountFailuresPerMinute from all addresses together, more hold the account
+     * @param accountBackoff how long the account is held then
      */
     @Builder(toBuilder = true)
     public record Backoff(
@@ -129,6 +154,12 @@ public record LoginProperties(
         }
     }
 
+    /**
+     * A restart of the login server by itself.
+     *
+     * @param enabled whether there is one
+     * @param delay after the start
+     */
     @Builder(toBuilder = true)
     public record ScheduledRestart(
             boolean enabled,
