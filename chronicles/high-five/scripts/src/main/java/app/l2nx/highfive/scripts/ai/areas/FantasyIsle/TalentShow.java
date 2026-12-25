@@ -233,25 +233,7 @@ public class TalentShow extends Script {
     }
 
     private void scheduleTimer() {
-        final int gameTime = GameTime.minutesOfDay();
-        final int hours = (gameTime / 60) % 24;
-        final int minutes = gameTime % 60;
-        int hourDiff;
-        int minDiff;
-        hourDiff = 20 - hours;
-        if (hourDiff < 0) {
-            hourDiff = 24 - (hourDiff *= -1);
-        }
-
-        minDiff = 30 - minutes;
-        if (minDiff < 0) {
-            minDiff = 60 - (minDiff *= -1);
-        }
-
-        long diff;
-        hourDiff *= 3600000;
-        minDiff *= 60000;
-        diff = hourDiff + minDiff;
+        final long diff = GameTime.until(20, 30).toMillis();
         log.info(
                 "Fantasy Isle: MC show script starting at {} and is scheduled each next 4 hours.",
                 DATE_FORMAT.format(Instant.ofEpochMilli(ClockBridge.wallMillis() + diff)
