@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
@@ -16,9 +17,11 @@ import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Whole voyages of every ferry and airship, seen from the deck and from both piers. */
 public final class VoyageScenes {
@@ -112,6 +115,14 @@ public final class VoyageScenes {
         });
     }
 
+    /** At which of its points chance decides, and with it whatever the scenes before have woken. */
+    private static boolean isWhereATownWakesThem(Player player) {
+        final Object town = MapRegionData.getInstance().getMapRegion(player);
+        @SuppressWarnings("unchecked")
+        final List<Location> points = (List<Location>) ReflectionTestUtils.getField(town, "spawnLocs");
+        return points.stream().anyMatch(point -> (point.getX() == player.getX()) && (point.getY() == player.getY()));
+    }
+
     private static void leavesTheGame(RecordedFight fight) {
         final Location pier = new Location(111264, 226240, -3610);
         VoyageStage.sail(fight, voyages -> {
@@ -131,8 +142,8 @@ public final class VoyageScenes {
             fight.act(() -> {
                 final Player quitter = fight.creature("quitter");
                 quitter.deleteMe();
-                fight.note("- quitter is found at %d %d %d next time"
-                        .formatted(quitter.getX(), quitter.getY(), quitter.getZ()));
+                fight.note("- quitter is found "
+                        + (isWhereATownWakesThem(quitter) ? "in Heine" : "at " + quitter.getLocation()) + " next time");
             });
             fight.play(A_MOMENT);
             voyages.log(ship[0]);
