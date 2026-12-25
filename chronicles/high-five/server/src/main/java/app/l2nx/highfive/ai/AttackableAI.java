@@ -319,6 +319,9 @@ public class AttackableAI extends CreatureAI {
 
         final Attackable npc = getActiveChar();
 
+        // Before it looks around: whoever comes next begins a new fight.
+        npc.forgetHealedWounds();
+
         // Update every 1s the globalAggro counter to come close to 0.
         if (globalAggro != 0) {
             if (globalAggro < 0) {
@@ -358,8 +361,6 @@ public class AttackableAI extends CreatureAI {
                 return;
             }
         }
-
-        npc.forgetHealedWounds();
 
         // Chance to forget attackers after some time.
         if ((npc.getCurrentHp() == npc.getMaxHp())

@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
@@ -1140,6 +1141,9 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("far from her nest", () -> !isInTheNest());
                     drive(fight, 0.6);
                     fight.require("below half of her life she flees there", RaidsOnCoreAndOrfen::isInTheNest);
+                    fight.require(
+                            "but forgets nobody's share",
+                            () -> dealtBy(hero(fight)) > (one(ORFEN).getMaxHp() / 2));
                     fight.play(Duration.ofSeconds(11));
                     fight.require(
                             "and her guards follow",
@@ -1254,6 +1258,11 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static void slay(RecordedFight fight, int id) {
             fight.act(() -> one(id).reduceCurrentHp(one(id).getMaxHp() + 1, hero(fight), null));
             fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static long dealtBy(Player player) {
+            final AggroInfo info = one(ORFEN).asAttackable().getAggroInfo(player);
+            return info == null ? 0 : info.getDamage();
         }
 
         private static boolean isInTheNest() {

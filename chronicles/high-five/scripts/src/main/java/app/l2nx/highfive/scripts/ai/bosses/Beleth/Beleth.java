@@ -612,7 +612,7 @@ public class Beleth extends Script {
                 return;
             }
 
-            npc.asAttackable().clearAggroList();
+            npc.asAttackable().stopHatingEverybody();
         }
     }
 
@@ -679,7 +679,7 @@ public class Beleth extends Script {
                 return;
             }
 
-            npc.asAttackable().clearAggroList();
+            npc.asAttackable().stopHatingEverybody();
         }
     }
 

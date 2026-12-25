@@ -6,6 +6,7 @@ package app.l2nx.highfive.world.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,7 +26,8 @@ class NpcAiTest {
 
         ai.forgetHate(npc);
 
-        verify(npc).clearAggroList();
+        verify(npc).stopHatingEverybody();
+        verify(npc, never()).clearAggroList();
     }
 
     @Test

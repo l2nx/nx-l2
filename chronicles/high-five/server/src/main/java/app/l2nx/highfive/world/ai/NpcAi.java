@@ -61,9 +61,9 @@ public class NpcAi {
         npc.disableCoreAI(false);
     }
 
-    /** It attacks nobody for what was done to it before. */
+    /** It attacks nobody for what was done to it before. Who has done it still gets the share when it dies. */
     public void forgetHate(Npc npc) {
-        npc.asAttackable().clearAggroList();
+        npc.asAttackable().stopHatingEverybody();
     }
 
     /** It forgets what this one has done to it. */
