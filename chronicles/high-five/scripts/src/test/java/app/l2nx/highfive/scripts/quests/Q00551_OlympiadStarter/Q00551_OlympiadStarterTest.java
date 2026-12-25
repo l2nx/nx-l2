@@ -132,14 +132,15 @@ class Q00551_OlympiadStarterTest {
     }
 
     @Test
-    void lostCertificate_shouldBeGivenAgain() {
+    void lostCertificates_shouldBeGivenAgain() {
         play.startQuest(player, NAME, 1);
-        fight(3);
+        fight(5);
         bag.takeAll(player, AFTER_3);
+        bag.takeAll(player, AFTER_5);
 
         play.talk(player, MANAGER);
 
-        assertThat(bag.content()).isEqualTo(Map.of(AFTER_3, 1L));
+        assertThat(bag.content()).isEqualTo(Map.of(AFTER_3, 1L, AFTER_5, 1L));
         assertThat(play.pagesOf(player)).containsExactly("31688-07.html");
     }
 

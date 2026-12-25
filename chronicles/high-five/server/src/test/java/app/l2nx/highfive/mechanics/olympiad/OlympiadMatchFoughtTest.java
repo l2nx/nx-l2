@@ -22,6 +22,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -72,7 +73,7 @@ class OlympiadMatchFoughtTest {
     void match_shouldHaveAWinner_whenTheOtherSideIsGone(int gone) {
         leaveTheGame(gone == 1 ? one : two);
 
-        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(() -> new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .containsExactly(OlympiadMatchFought.builder()
                         .type(CompetitionType.NON_CLASSED)
                         .winners(List.of((gone == 1 ? two : one).getPlayer()))
@@ -87,7 +88,7 @@ class OlympiadMatchFoughtTest {
         final Participant loser = dead == 1 ? one : two;
         when(loser.getPlayer().isDead()).thenReturn(true);
 
-        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(() -> new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .containsExactly(OlympiadMatchFought.builder()
                         .type(CompetitionType.NON_CLASSED)
                         .winners(List.of((dead == 1 ? two : one).getPlayer()))
@@ -98,7 +99,7 @@ class OlympiadMatchFoughtTest {
 
     @Test
     void match_shouldBeATie_whenNobodyIsBetter() {
-        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(() -> new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .containsExactly(OlympiadMatchFought.builder()
                         .type(CompetitionType.NON_CLASSED)
                         .winners(List.of())
@@ -112,7 +113,7 @@ class OlympiadMatchFoughtTest {
         leaveTheGame(one);
         leaveTheGame(two);
 
-        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(() -> new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .hasSize(1)
                 .allSatisfy(match -> assertThat(match.fighters()).isEmpty());
     }
@@ -121,7 +122,7 @@ class OlympiadMatchFoughtTest {
     void match_shouldBeNone_whenASideDidNotCome() {
         when(two.isDefaulted()).thenReturn(true);
 
-        assertThat(factsOf(new OlympiadGameNonClassed(1, new Participant[] {one, two})))
+        assertThat(factsOf(() -> new OlympiadGameNonClassed(1, new Participant[] {one, two})))
                 .isEmpty();
     }
 
@@ -133,7 +134,7 @@ class OlympiadMatchFoughtTest {
             when(loser.getPlayer().isDead()).thenReturn(true);
         }
 
-        assertThat(factsOf(new OlympiadGameTeams(1, first, second)))
+        assertThat(factsOf(() -> new OlympiadGameTeams(1, first, second)))
                 .containsExactly(OlympiadMatchFought.builder()
                         .type(CompetitionType.TEAMS)
                         .winners(playersOf(first))
@@ -150,7 +151,7 @@ class OlympiadMatchFoughtTest {
             leaveTheGame(loser);
         }
 
-        assertThat(factsOf(new OlympiadGameTeams(1, first, second)))
+        assertThat(factsOf(() -> new OlympiadGameTeams(1, first, second)))
                 .hasSize(1)
                 .allSatisfy(match -> assertThat(match.winners()).isEqualTo(playersOf(first)));
     }
@@ -159,7 +160,7 @@ class OlympiadMatchFoughtTest {
         return List.of(team).stream().map(Participant::getPlayer).toList();
     }
 
-    private static List<OlympiadMatchFought> factsOf(AbstractOlympiadGame game) {
+    private static List<OlympiadMatchFought> factsOf(Supplier<AbstractOlympiadGame> game) {
         final List<OlympiadMatchFought> told = new ArrayList<>();
         WorldLoopExtension.runInPass(() -> {
             try (MockedStatic<DomainEvents> events = mockStatic(DomainEvents.class)) {
@@ -167,7 +168,7 @@ class OlympiadMatchFoughtTest {
                     told.add(call.getArgument(0));
                     return null;
                 });
-                game.validateWinner(mock(OlympiadStadiumZone.class));
+                game.get().validateWinner(mock(OlympiadStadiumZone.class));
             }
         });
         return told;
