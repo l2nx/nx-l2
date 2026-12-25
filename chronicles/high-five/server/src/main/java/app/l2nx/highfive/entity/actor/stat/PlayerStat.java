@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.mechanics.stats.StatSettings;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -451,12 +452,13 @@ public class PlayerStat extends PlayableStat {
     @Override
     public double getRunSpeed() {
         WorldPartition.assertOwner();
-        double val = super.getRunSpeed() + PlayerConfig.RUN_SPD_BOOST;
+        final StatSettings settings = GameSettings.STAT.get();
+        double val = super.getRunSpeed() + settings.runSpeedBonus();
 
         // Apply max run speed cap.
         final Player player = getActiveChar();
-        if ((val > PlayerConfig.MAX_RUN_SPEED) && !player.isGM()) {
-            return PlayerConfig.MAX_RUN_SPEED;
+        if ((val > settings.most().runSpeed()) && !player.isGM()) {
+            return settings.most().runSpeed();
         }
 
         // Check for mount penalties.
@@ -478,12 +480,13 @@ public class PlayerStat extends PlayableStat {
     @Override
     public double getWalkSpeed() {
         WorldPartition.assertOwner();
-        double val = super.getWalkSpeed() + PlayerConfig.RUN_SPD_BOOST;
+        final StatSettings settings = GameSettings.STAT.get();
+        double val = super.getWalkSpeed() + settings.runSpeedBonus();
 
         // Apply max run speed cap.
         final Player player = getActiveChar();
-        if ((val > PlayerConfig.MAX_RUN_SPEED) && !player.isGM()) {
-            return PlayerConfig.MAX_RUN_SPEED;
+        if ((val > settings.most().runSpeed()) && !player.isGM()) {
+            return settings.most().runSpeed();
         }
 
         if (player.isMounted()) {
@@ -505,8 +508,9 @@ public class PlayerStat extends PlayableStat {
     public double getPAtkSpd() {
         WorldPartition.assertOwner();
         final double val = super.getPAtkSpd();
-        if ((val > PlayerConfig.MAX_PATK_SPEED) && !getActiveChar().isGM()) {
-            return PlayerConfig.MAX_PATK_SPEED;
+        final StatSettings.Most most = GameSettings.STAT.get().most();
+        if ((val > most.attackSpeed()) && !getActiveChar().isGM()) {
+            return most.attackSpeed();
         }
 
         return val;
@@ -549,8 +553,9 @@ public class PlayerStat extends PlayableStat {
 
         // Check for abnormal bonuses.
         bonus = Math.max(bonus, 1);
-        if (PlayerConfig.MAX_BONUS_EXP > 0) {
-            bonus = Math.min(bonus, PlayerConfig.MAX_BONUS_EXP);
+        final double mostXpBonus = GameSettings.EXPERIENCE.get().mostXpBonus();
+        if (mostXpBonus > 0) {
+            bonus = Math.min(bonus, mostXpBonus);
         }
 
         return bonus;
@@ -593,8 +598,9 @@ public class PlayerStat extends PlayableStat {
 
         // Check for abnormal bonuses.
         bonus = Math.max(bonus, 1);
-        if (PlayerConfig.MAX_BONUS_SP > 0) {
-            bonus = Math.min(bonus, PlayerConfig.MAX_BONUS_SP);
+        final double mostSpBonus = GameSettings.EXPERIENCE.get().mostSpBonus();
+        if (mostSpBonus > 0) {
+            bonus = Math.min(bonus, mostSpBonus);
         }
 
         return bonus;

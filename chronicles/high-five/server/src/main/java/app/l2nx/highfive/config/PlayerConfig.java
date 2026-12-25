@@ -34,11 +34,6 @@ public class PlayerConfig {
     private static final String PLAYER_CONFIG_FILE = "./config/Player.ini";
 
     // Constants
-    public static double ALT_WEIGHT_LIMIT;
-    public static int RUN_SPD_BOOST;
-    public static double HP_REGEN_MULTIPLIER;
-    public static double MP_REGEN_MULTIPLIER;
-    public static double CP_REGEN_MULTIPLIER;
     public static boolean SUMMON_STORE_SKILL_COOLTIME;
     public static boolean ES_SP_BOOK_NEEDED;
     public static boolean RESTORE_SERVITOR_ON_RECONNECT;
@@ -47,18 +42,6 @@ public class PlayerConfig {
     public static boolean RECOVER_VITALITY_ON_RECONNECT;
     public static int STARTING_VITALITY_POINTS;
     public static boolean RAIDBOSS_USE_VITALITY;
-    public static double MAX_BONUS_EXP;
-    public static double MAX_BONUS_SP;
-    public static int MAX_RUN_SPEED;
-    public static int MAX_PATK;
-    public static int MAX_MATK;
-    public static int MAX_PCRIT_RATE;
-    public static int MAX_MCRIT_RATE;
-    public static int MAX_PATK_SPEED;
-    public static int MAX_MATK_SPEED;
-    public static int MAX_EVASION;
-    public static long MAX_SP;
-    public static byte PLAYER_MAXIMUM_LEVEL;
     public static double ENCHANT_CHANCE_ELEMENT_STONE;
     public static double ENCHANT_CHANCE_ELEMENT_CRYSTAL;
     public static double ENCHANT_CHANCE_ELEMENT_JEWEL;
@@ -102,11 +85,6 @@ public class PlayerConfig {
 
     public static void load() {
         final ConfigReader config = new ConfigReader(PLAYER_CONFIG_FILE);
-        ALT_WEIGHT_LIMIT = config.getDouble("AltWeightLimit", 1);
-        RUN_SPD_BOOST = config.getInt("RunSpeedBoost", 0);
-        HP_REGEN_MULTIPLIER = config.getDouble("HpRegenMultiplier", 100) / 100;
-        MP_REGEN_MULTIPLIER = config.getDouble("MpRegenMultiplier", 100) / 100;
-        CP_REGEN_MULTIPLIER = config.getDouble("CpRegenMultiplier", 100) / 100;
         SUMMON_STORE_SKILL_COOLTIME = config.getBoolean("SummonStoreSkillCooltime", true);
 
         ES_SP_BOOK_NEEDED = config.getBoolean("EnchantSkillSpBookNeeded", true);
@@ -116,19 +94,6 @@ public class PlayerConfig {
         RECOVER_VITALITY_ON_RECONNECT = config.getBoolean("RecoverVitalityOnReconnect", true);
         STARTING_VITALITY_POINTS = config.getInt("StartingVitalityPoints", 20000);
         RAIDBOSS_USE_VITALITY = config.getBoolean("RaidbossUseVitality", true);
-        MAX_BONUS_EXP = config.getDouble("MaxExpBonus", 3.5);
-        MAX_BONUS_SP = config.getDouble("MaxSpBonus", 3.5);
-        MAX_RUN_SPEED = config.getInt("MaxRunSpeed", 250);
-        MAX_PATK = config.getInt("MaxPAtk", 999999);
-        MAX_MATK = config.getInt("MaxMAtk", 999999);
-        MAX_PCRIT_RATE = config.getInt("MaxPCritRate", 500);
-        MAX_MCRIT_RATE = config.getInt("MaxMCritRate", 200);
-        MAX_PATK_SPEED = config.getInt("MaxPAtkSpeed", 1500);
-        MAX_MATK_SPEED = config.getInt("MaxMAtkSpeed", 1999);
-        MAX_EVASION = config.getInt("MaxEvasion", 250);
-        MAX_SP = config.getLong("MaxSp", 50000000000L) >= 0 ? config.getLong("MaxSp", 50000000000L) : Long.MAX_VALUE;
-        PLAYER_MAXIMUM_LEVEL = config.getByte("MaximumPlayerLevel", (byte) 85);
-        PLAYER_MAXIMUM_LEVEL++;
         ENCHANT_CHANCE_ELEMENT_STONE = config.getDouble("EnchantChanceElementStone", 50);
         ENCHANT_CHANCE_ELEMENT_CRYSTAL = config.getDouble("EnchantChanceElementCrystal", 30);
         ENCHANT_CHANCE_ELEMENT_JEWEL = config.getDouble("EnchantChanceElementJewel", 20);

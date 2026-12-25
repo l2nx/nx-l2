@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.stat;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -172,13 +171,14 @@ public class PlayableStat extends CreatureStat {
         }
 
         final long currentSp = getSp();
-        if (currentSp >= PlayerConfig.MAX_SP) {
+        final long mostSp = GameSettings.EXPERIENCE.get().mostSp();
+        if (currentSp >= mostSp) {
             return false;
         }
 
         long value = amount;
-        if (currentSp > (PlayerConfig.MAX_SP - value)) {
-            value = PlayerConfig.MAX_SP - currentSp;
+        if (currentSp > (mostSp - value)) {
+            value = mostSp - currentSp;
         }
 
         setSp(currentSp + value);

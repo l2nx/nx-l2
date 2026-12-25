@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -99,7 +98,7 @@ public class Formulas {
                 : creature.getTemplate().getBaseHpReg();
         double hpRegenMultiplier = creature.isRaid()
                 ? (GameSettings.RAID_BOSS.get().strength().hpRegeneration() / 100)
-                : PlayerConfig.HP_REGEN_MULTIPLIER;
+                : GameSettings.STAT.get().regeneration().hp() / 100;
         double hpRegenBonus = 0;
 
         if (ChampionMonstersConfig.CHAMPION_ENABLE && creature.isChampion()) {
@@ -193,7 +192,7 @@ public class Formulas {
                 : creature.getTemplate().getBaseMpReg();
         double mpRegenMultiplier = creature.isRaid()
                 ? (GameSettings.RAID_BOSS.get().strength().mpRegeneration() / 100)
-                : PlayerConfig.MP_REGEN_MULTIPLIER;
+                : GameSettings.STAT.get().regeneration().mp() / 100;
         double mpRegenBonus = 0;
 
         if (creature instanceof Player player) {
@@ -276,7 +275,7 @@ public class Formulas {
         final double init = player.controller().getTemplate().getBaseCpRegen(player.getLevel())
                 * player.getLevelMod()
                 * BaseStat.CON.calcBonus(player);
-        double cpRegenMultiplier = PlayerConfig.CP_REGEN_MULTIPLIER;
+        double cpRegenMultiplier = GameSettings.STAT.get().regeneration().cp() / 100;
         if (Seats.isSitting(player)) {
             cpRegenMultiplier *= 1.5;
         } else if (!player.isMoving()) {

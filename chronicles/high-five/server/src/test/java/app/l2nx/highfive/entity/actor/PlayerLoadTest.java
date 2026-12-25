@@ -47,7 +47,6 @@ import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -2021,34 +2020,28 @@ class PlayerLoadTest {
                 ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final double hpRegenMultiplier = PlayerConfig.HP_REGEN_MULTIPLIER;
-            PlayerConfig.HP_REGEN_MULTIPLIER = 1;
-            try {
-                final List<List<Object>> actual = withSingletons(() -> {
-                    final Player player = WorldLoopExtension.callInPass(() -> {
-                        final Player loaded = Player.load(withEffectsSavedAt(stored(null).toBuilder())
-                                .skillSaves(Map.of(0, List.of(effectSave(0))))
-                                .build());
-                        loaded.restoreEffects();
-                        StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
-                        loaded.setSpawned(true);
-                        Health.setHp(loaded, 1);
-                        loaded.leaveWorld();
-                        return loaded;
-                    });
-                    final List<Object> first = WorldLoopExtension.callInPass(() -> saveRows(player));
-                    clock.advance(Duration.ofSeconds(40));
-                    WorldLoopExtension.passAfter(Duration.ofSeconds(40));
-                    return List.of(first, WorldLoopExtension.callInPass(() -> saveRows(player)));
+            final List<List<Object>> actual = withSingletons(() -> {
+                final Player player = WorldLoopExtension.callInPass(() -> {
+                    final Player loaded = Player.load(withEffectsSavedAt(stored(null).toBuilder())
+                            .skillSaves(Map.of(0, List.of(effectSave(0))))
+                            .build());
+                    loaded.restoreEffects();
+                    StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
+                    loaded.setSpawned(true);
+                    Health.setHp(loaded, 1);
+                    loaded.leaveWorld();
+                    return loaded;
                 });
+                final List<Object> first = WorldLoopExtension.callInPass(() -> saveRows(player));
+                clock.advance(Duration.ofSeconds(40));
+                WorldLoopExtension.passAfter(Duration.ofSeconds(40));
+                return List.of(first, WorldLoopExtension.callInPass(() -> saveRows(player)));
+            });
 
-                assertThat((List<?>) actual.get(0).get(1))
-                        .as("effect rows of the first save")
-                        .hasSize(1);
-                assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
-            } finally {
-                PlayerConfig.HP_REGEN_MULTIPLIER = hpRegenMultiplier;
-            }
+            assertThat((List<?>) actual.get(0).get(1))
+                    .as("effect rows of the first save")
+                    .hasSize(1);
+            assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
         }
 
         @Test

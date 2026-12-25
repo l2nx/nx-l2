@@ -504,7 +504,7 @@ class CrashRunTest {
         servers.askNothingBefore("premium_add1");
         servers.setGame("l2nx.trade.offline.stores", true);
         servers.setGame("l2nx.trade.offline.workshops", true);
-        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10"));
+        servers.setGame("l2nx.stat.load", 10);
         servers.setGame("l2nx.clan.members-take-from-warehouse", true);
         servers.setGame("l2nx.teleport.protection.after-entry", "0s");
         servers.shortenPetCorpses(SeededItems.PET_NPC_FILE, PET_CORPSE);

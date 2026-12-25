@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import java.io.File;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ public class ExperienceLossData implements IXmlReader {
 
     @Override
     public void load() {
-        loadingLevelPercentLost = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+        loadingLevelPercentLost = new double[GameSettings.LEVEL.get().end()];
         Arrays.fill(loadingLevelPercentLost, 1d);
         parseDatapackFile("data/stats/players/experienceLoss.xml");
         levelPercentLost = loadingLevelPercentLost;
@@ -60,7 +60,7 @@ public class ExperienceLossData implements IXmlReader {
                 listNode -> forEach(listNode, "experience", experienceNode -> {
                     final NamedNodeMap attrs = experienceNode.getAttributes();
                     final int level = parseInteger(attrs, "level");
-                    if (level >= PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
+                    if (level >= GameSettings.LEVEL.get().end()) {
                         return;
                     }
 
@@ -74,7 +74,7 @@ public class ExperienceLossData implements IXmlReader {
      * @return the XP loss percentage for the specified level.
      */
     public double getPercentLost(int level) {
-        if (level >= PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
+        if (level >= GameSettings.LEVEL.get().end()) {
             log.warn("Requested too high level ({}).", level);
             return levelPercentLost[levelPercentLost.length - 1];
         }

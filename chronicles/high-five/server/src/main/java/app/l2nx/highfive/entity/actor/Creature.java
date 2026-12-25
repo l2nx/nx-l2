@@ -38,7 +38,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RespawnSettings;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -2548,7 +2547,9 @@ public abstract non-sealed class Creature extends Damageable {
         WorldPartition.assertOwner();
         if (isPlayer() || isPet()) {
             // Weight limit = (CON modifier * 69000) * skills.
-            final double baseLoad = Math.floor(BaseStat.CON.calcBonus(this) * 69000 * PlayerConfig.ALT_WEIGHT_LIMIT);
+            final double baseLoad = Math.floor(BaseStat.CON.calcBonus(this)
+                    * 69000
+                    * GameSettings.STAT.get().load());
             return (int) calcStat(Stat.WEIGHT_LIMIT, baseLoad, this, null);
         }
 
