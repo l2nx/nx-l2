@@ -103,6 +103,7 @@ class BuffInfoTest {
             final Skill skill = mock(Skill.class);
             when(skill.getAbnormalType()).thenReturn(AbnormalType.NONE);
             when(skill.hasAbnormalVisualEffects()).thenReturn(visual);
+            when(skill.getAbnormalVisualEffects()).thenReturn(new AbnormalVisualEffect[] {AbnormalVisualEffect.STUN});
 
             WorldLoopExtension.runInPass(() -> {
                 final BuffInfo info = new BuffInfo(npc, npc, skill);
