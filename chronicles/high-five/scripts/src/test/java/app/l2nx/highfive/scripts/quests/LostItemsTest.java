@@ -45,7 +45,10 @@ import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEv
 import app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 import app.l2nx.highfive.scripts.quests.Q00138_TempleChampionPart2.Q00138_TempleChampionPart2;
+import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
+import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
+import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
@@ -404,6 +407,14 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(new Q00151_CureForFever(new Quests(), bag), 3, 30032, 704),
+                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 1, 30130, 1088),
+                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30130, 1088),
+                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30135, 1089),
+                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30139, 1090),
+                Arguments.of(new Q00166_MassOfDarkness(new Quests(), bag), 2, 30143, 1091),
+                Arguments.of(new Q00174_SupplyCheck(new Quests(), bag), 2, 32170, 9792),
+                Arguments.of(new Q00174_SupplyCheck(new Quests(), bag), 4, 32167, 9793),
                 Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 1, 30460, 3141),
                 Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 2, 30154, 3143),
                 Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 3, 30371, 3145),

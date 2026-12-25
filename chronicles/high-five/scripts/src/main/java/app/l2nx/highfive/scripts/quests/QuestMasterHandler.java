@@ -41,19 +41,11 @@ import app.l2nx.highfive.scripts.quests.Q00136_MoreThanMeetsTheEye.Q00136_MoreTh
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
-import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
-import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
-import app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares.Q00169_OffspringOfNightmares;
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatYouEat;
 import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy;
-import app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream;
 import app.l2nx.highfive.scripts.quests.Q00265_BondsOfSlavery.Q00265_BondsOfSlavery;
 import app.l2nx.highfive.scripts.quests.Q00273_InvadersOfTheHolyLand.Q00273_InvadersOfTheHolyLand;
 import app.l2nx.highfive.scripts.quests.Q00275_DarkWingedSpies.Q00275_DarkWingedSpies;
@@ -143,12 +135,7 @@ public class QuestMasterHandler {
         Q00144_PailakaInjuredDragon.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
-        Q00151_CureForFever.class,
-        Q00158_SeedOfEvil.class,
-        Q00166_MassOfDarkness.class,
-        Q00169_OffspringOfNightmares.class,
         Q00171_ActsOfEvil.class,
-        Q00174_SupplyCheck.class,
         Q00175_TheWayOfTheWarrior.class,
         Q00176_StepsForHonor.class,
         Q00201_HumanFighterTutorial.class,
@@ -160,11 +147,8 @@ public class QuestMasterHandler {
         Q00207_NewbieWeaponCoupon.class,
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
-        Q00250_WatchWhatYouEat.class,
         Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,
-        Q00257_TheGuardIsBusy.class,
-        Q00261_CollectorsDream.class,
         Q00265_BondsOfSlavery.class,
         Q00273_InvadersOfTheHolyLand.class,
         Q00275_DarkWingedSpies.class,
