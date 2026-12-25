@@ -34,7 +34,6 @@ Class <app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.SoIController.SoIContr
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Shadai.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfNaia.TowerOfNaia> is assignable to app.l2nx.highfive.mechanics.script.Quest in (TowerOfNaia.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TullyWorkshop.TullyWorkshop> is assignable to app.l2nx.highfive.mechanics.script.Quest in (TullyWorkshop.java:0)
-Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine> is assignable to app.l2nx.highfive.mechanics.script.Quest in (HellboundEngine.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor> is assignable to app.l2nx.highfive.mechanics.script.Quest in (DemonPrinceFloor.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.RankuFloor.RankuFloor> is assignable to app.l2nx.highfive.mechanics.script.Quest in (RankuFloor.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea> is assignable to app.l2nx.highfive.mechanics.script.Quest in (UrbanArea.java:0)
