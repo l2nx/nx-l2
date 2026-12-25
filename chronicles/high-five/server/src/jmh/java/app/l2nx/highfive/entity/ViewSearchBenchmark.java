@@ -10,7 +10,6 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.data.holders.AccessLevel;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BenchmarkLoop;
@@ -46,7 +45,7 @@ public class ViewSearchBenchmark {
     private static final int CROWD = 2_500;
     private static final int SIDE = 2_000;
 
-    private final List<Playable> found = new ArrayList<>();
+    private final List<WorldObject> found = new ArrayList<>();
     private Loop previous;
     private Player viewer;
 
@@ -87,7 +86,7 @@ public class ViewSearchBenchmark {
     }
 
     @Benchmark
-    public List<Playable> search() {
+    public List<WorldObject> search() {
         found.clear();
         World.findUnseen(viewer, 400, found);
         return found;
