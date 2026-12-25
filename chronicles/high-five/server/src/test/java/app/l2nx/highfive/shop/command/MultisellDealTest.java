@@ -60,6 +60,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemSettings;
@@ -117,6 +118,7 @@ import org.springframework.transaction.TransactionStatus;
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.FAME")
 class MultisellDealTest {
     private static final int LIST_ID = 1;
     private static final int TOKEN_ID = 20_000_060;
@@ -143,11 +145,10 @@ class MultisellDealTest {
     private MockedStatic<MultisellData> data;
     private MockedStatic<World> world;
 
-    private final int maxFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+    private final ChangedSetting<FameSettings> maxFame = ChangedSetting.of(GameSettings.FAME, "most=1000");
 
     @BeforeEach
     void playerFacesAnNpc() {
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = 10_000;
         items.adena();
         items.template(MADE_ID);
@@ -176,7 +177,7 @@ class MultisellDealTest {
         world.close();
         items.close();
         GeneralConfig.MULTISELL_AMOUNT_LIMIT = amountLimit;
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = maxFame;
+        maxFame.close();
     }
 
     @Nested

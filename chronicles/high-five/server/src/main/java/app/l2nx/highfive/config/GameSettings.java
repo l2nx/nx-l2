@@ -12,17 +12,21 @@ import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.death.DeathSettings;
+import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
+import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.petition.PetitionSettings;
@@ -139,6 +143,14 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<SkillTimesSettings> SKILL_TIMES = Setting.of(SkillTimesSettings.class);
 
+    public static final Setting<ClanSettings> CLAN = Setting.of(ClanSettings.class);
+
+    public static final Setting<PartySettings> PARTY = Setting.of(PartySettings.class);
+
+    public static final Setting<KarmaSettings> KARMA = Setting.of(KarmaSettings.class);
+
+    public static final Setting<FameSettings> FAME = Setting.of(FameSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -187,7 +199,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             SUBCLASS,
             FAKE_DEATH,
             EFFECTS,
-            COMBAT);
+            COMBAT,
+            CLAN,
+            PARTY,
+            KARMA,
+            FAME);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

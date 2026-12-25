@@ -16,8 +16,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -55,13 +56,14 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.CLAN")
 class ClanLeadershipTest {
     private static final int ANN = 1;
     private static final int BOB = 2;
     private static final int SIEGE_LEVEL = 5;
 
-    private final boolean atOnce = PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION;
+    private final ChangedSetting<ClanSettings> atOnce =
+            ChangedSetting.of(GameSettings.CLAN, "new-leader-at-once=false");
     private final Player ann = WorldTestObjects.player(ANN);
     private final Player bob = WorldTestObjects.player(BOB);
     private final Clan clan = mock(Clan.class);
@@ -73,7 +75,6 @@ class ClanLeadershipTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION = false;
         member(ANN, "Ann");
         when(ann.isClanLeader()).thenReturn(true);
         when(ann.getClan()).thenReturn(clan);
@@ -101,7 +102,7 @@ class ClanLeadershipTest {
     @AfterEach
     void restore() {
         statics.forEach(MockedStatic::close);
-        PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION = atOnce;
+        atOnce.close();
     }
 
     private <T> MockedStatic<T> open(Class<T> type) {
@@ -143,7 +144,7 @@ class ClanLeadershipTest {
 
         @Test
         void name_shouldChangeTheLeaderAtOnce_whenTheServerSaysSo() {
-            PlayerConfig.ALT_CLAN_LEADER_INSTANT_ACTIVATION = true;
+            atOnce.to("new-leader-at-once=true");
 
             name(ann, "Bob");
 

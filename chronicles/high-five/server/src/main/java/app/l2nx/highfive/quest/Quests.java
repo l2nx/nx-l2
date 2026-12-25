@@ -24,7 +24,6 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -101,7 +100,7 @@ public class Quests {
     public boolean isNear(Player player, Npc npc) {
         return (player != null)
                 && !player.isDead()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, true);
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, true);
     }
 
     QuestProgress progressOf(Player player, Quest quest) {

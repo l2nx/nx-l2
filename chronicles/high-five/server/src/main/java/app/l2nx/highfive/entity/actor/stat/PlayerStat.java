@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -128,7 +129,9 @@ public class PlayerStat extends PlayableStat {
         addToSp *= bonusSp;
         double ratioTakenByPlayer = 0;
 
-        if (player.hasPet() && (player.calculateDistance3D(player.getSummon()) < PlayerConfig.ALT_PARTY_RANGE)) {
+        if (player.hasPet()
+                && (player.calculateDistance3D(player.getSummon())
+                        < GameSettings.PARTY.get().range())) {
             final Pet pet = player.getSummon().asPet();
             ratioTakenByPlayer = pet.getPetLevelData().getOwnerExpTaken() / 100f;
 

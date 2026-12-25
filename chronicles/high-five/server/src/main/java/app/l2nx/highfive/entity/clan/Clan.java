@@ -46,7 +46,7 @@ import app.l2nx.highfive.clan.view.ClanShown;
 import app.l2nx.highfive.clan.view.ClanSkillsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -82,7 +82,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -527,13 +526,13 @@ public class Clan {
             }
         }
 
-        if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+        if (GameSettings.CLAN.get().takesCircletsBack()) {
             CastleManager.getInstance().removeCirclet(exMember, getCastleId());
         }
     }
 
     private static long foundingPenaltyFromNow() {
-        return ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS);
+        return ClockBridge.wallMillis() + GameSettings.CLAN.get().createAfter().toMillis();
     }
 
     private void leftWhileOnline(Player player, long joinPenaltyEndsAt) {

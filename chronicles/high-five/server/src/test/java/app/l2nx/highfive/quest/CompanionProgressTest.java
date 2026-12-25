@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -29,6 +29,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.PARTY")
 class CompanionProgressTest {
     private static final int GIVER = 1;
     private static final String NAME = "Favor";
@@ -105,7 +106,7 @@ class CompanionProgressTest {
         assertThat(isNear(companion, npc)).isTrue();
 
         assertThat(isNear(null, npc)).isFalse();
-        when(companion.getX()).thenReturn(PlayerConfig.ALT_PARTY_RANGE + 1);
+        when(companion.getX()).thenReturn(GameSettings.PARTY.get().range() + 1);
         assertThat(isNear(companion, npc)).as("far away").isFalse();
         when(companion.getX()).thenReturn(0);
         when(companion.getInstanceId()).thenReturn(5);

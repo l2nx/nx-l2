@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.warehouse;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -59,7 +59,7 @@ final class WarehouseRights {
         final MessageKey refusal = refusalToLook(player, kind);
         if ((refusal == null)
                 && (kind == WarehouseKind.CLAN)
-                && !PlayerConfig.ALT_MEMBERS_CAN_WITHDRAW_FROM_CLANWH
+                && !GameSettings.CLAN.get().membersTakeFromWarehouse()
                 && !player.isClanLeader()) {
             return MessageKey
                     .ITEMS_LEFT_AT_THE_CLAN_HALL_WAREHOUSE_CAN_ONLY_BE_RETRIEVED_BY_THE_CLAN_LEADER_DO_YOU_WANT_TO_CONTINUE;

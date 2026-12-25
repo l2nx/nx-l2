@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.targets;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -46,7 +46,8 @@ public class PartyNotMe implements ITargetTypeHandler {
                     if ((partyMember != null)
                             && !partyMember.isDead()
                             && (partyMember != creature)
-                            && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, creature, partyMember, true)
+                            && LocationUtil.checkIfInRange(
+                                    GameSettings.PARTY.get().range(), creature, partyMember, true)
                             && ((skill.getAffectRange() <= 0)
                                     || LocationUtil.checkIfInRange(
                                             skill.getAffectRange(), creature, partyMember, true))) {

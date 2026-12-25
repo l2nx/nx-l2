@@ -621,10 +621,9 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
     }
 
     @Override
-    public int getFameFrequency() {
+    public Duration getFameInterval() {
         WorldPartition.assertOwner();
-        return Math.toIntExact(
-                GameSettings.CLAN_HALL_SIEGE.get().fame().interval().toSeconds());
+        return GameSettings.CLAN_HALL_SIEGE.get().fame().interval();
     }
 
     /** @return where one who has died comes back to, {@code null} for no place of the battle */

@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.shop;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -82,7 +82,7 @@ public enum Points {
             case PC_CAFE -> PcCafePoints.of(player) < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
             case CLAN_REPUTATION ->
                 (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
-            case FAME -> Fame.of(player) < PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+            case FAME -> Fame.of(player) < GameSettings.FAME.get().most();
         };
     }
 
@@ -111,7 +111,7 @@ public enum Points {
             case CLAN_REPUTATION ->
                 player.getClan().addReputationScore((int) Math.min(Clan.MAX_REPUTATION_SCORE, amount));
             case FAME -> {
-                Fame.set(player, (int) Math.min(PlayerConfig.MAX_PERSONAL_FAME_POINTS, Fame.of(player) + amount));
+                Fame.set(player, (int) Math.min(GameSettings.FAME.get().most(), Fame.of(player) + amount));
                 player.updateUserInfo();
             }
         }

@@ -13,13 +13,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
@@ -40,6 +42,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.KARMA")
 class UseSkillHandlerTest {
     private static final int SKILL_ID = 1419;
 
@@ -130,10 +133,8 @@ class UseSkillHandlerTest {
     }
 
     @Test
-    @ResourceLock("PlayerConfig")
     void handle_shouldAnswerAPlayerWithKarmaWhoMayNotTeleport() {
-        final boolean allowed = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT;
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = false;
+        final ChangedSetting<KarmaSettings> allowed = ChangedSetting.of(GameSettings.KARMA, "teleports=false");
         try {
             WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
             when(skill.hasEffectType(EffectType.TELEPORT)).thenReturn(true);
@@ -141,7 +142,7 @@ class UseSkillHandlerTest {
             WorldLoopExtension.runInPass(
                     () -> new UseSkillHandler().handle(player, new UseSkill(SKILL_ID, null, false, false)));
         } finally {
-            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TELEPORT = allowed;
+            allowed.close();
         }
 
         verify(player).tell(ActionCancelled.INSTANCE);

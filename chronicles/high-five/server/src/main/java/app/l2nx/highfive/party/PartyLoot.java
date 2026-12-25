@@ -21,7 +21,7 @@
 package app.l2nx.highfive.party;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -148,6 +148,6 @@ public final class PartyLoot {
     }
 
     private static boolean isNear(Player member, WorldObject at) {
-        return LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, at, member, true);
+        return LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), at, member, true);
     }
 }

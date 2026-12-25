@@ -48,7 +48,7 @@ Sub-features: invite/answer · leave · dismiss clan · wait times · clan cap �
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                        |
 | --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | cap `AltMaxNumOfClansInAlly` default 3 (aCis `aCis_gameserver/java/net/sf/l2j/Config.java:458`, Mobius IL `mobius-il:java/org/l2jmobius/gameserver/config/PlayerConfig.java:550`) |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java`, same default 3); wait times `DaysBeforeJoinAllyWhenLeaved` / `…Dismissed` |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanSettings.java`, same default 3); wait times `l2nx.clan.alliance`                            |
 | Essence   | yes     | mobius-ess                                    | same config key; handler sources differ from IL by 4–19 lines per packet (`RequestJoinAlly` 19)                                                                                   |
 
 Entry points

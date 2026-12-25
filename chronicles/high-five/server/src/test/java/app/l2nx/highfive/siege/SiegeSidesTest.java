@@ -12,12 +12,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -39,8 +41,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.FAME")
 class SiegeSidesTest {
     private static final int CASTLE = 3;
     private static final int FORT = 101;
@@ -69,8 +71,7 @@ class SiegeSidesTest {
         return member;
     }
 
-    private final boolean fameEnabled = PlayerConfig.FAME_SYSTEM_ENABLED;
-    private final int mostFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+    private final ChangedSetting<FameSettings> configured = ChangedSetting.of(GameSettings.FAME);
 
     @BeforeEach
     void setUp() {
@@ -80,8 +81,7 @@ class SiegeSidesTest {
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.FAME_SYSTEM_ENABLED = fameEnabled;
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = mostFame;
+        configured.close();
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.ended(CASTLE);
             SiegeSides.ended(FORT);
@@ -159,14 +159,13 @@ class SiegeSidesTest {
     void clanChanged_shouldBeginAndEndTheFame_ofWhoStandsInTheZone() {
         when(castleSiege.checkIsAttacker(clan)).thenReturn(true);
         when(castleSiege.giveFame()).thenReturn(true);
-        when(castleSiege.getFameFrequency()).thenReturn(300);
+        when(castleSiege.getFameInterval()).thenReturn(Duration.ofMinutes(5));
         when(castleSiege.getFameAmount()).thenReturn(125);
         final Player newcomer = member(null);
         when(newcomer.getLevel()).thenReturn(40);
         when(newcomer.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
         when(newcomer.getClient()).thenReturn(mock(GameClient.class));
-        PlayerConfig.FAME_SYSTEM_ENABLED = true;
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
+        configured.to("enabled=true", "most=1000");
 
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.begun(CASTLE, castleSiege);

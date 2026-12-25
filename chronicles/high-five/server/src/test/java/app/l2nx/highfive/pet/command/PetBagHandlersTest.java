@@ -38,9 +38,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.SummonAI;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -52,6 +53,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
@@ -79,6 +81,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.KARMA")
 class PetBagHandlersTest {
     private static final int GONE = 77;
 
@@ -215,13 +218,12 @@ class PetBagHandlersTest {
 
         @Test
         void handle_shouldRefuse_whenTheKarmaForbidsIt() {
-            final boolean mayTrade = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE;
-            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE = false;
+            final ChangedSetting<KarmaSettings> mayTrade = ChangedSetting.of(GameSettings.KARMA, "trades=false");
             WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
             try {
                 refuses(ring, 1, 1);
             } finally {
-                PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE = mayTrade;
+                mayTrade.close();
             }
 
             verify(player).tell(ActionCancelled.INSTANCE);

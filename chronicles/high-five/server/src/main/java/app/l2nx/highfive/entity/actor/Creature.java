@@ -2241,7 +2241,7 @@ public abstract non-sealed class Creature extends Damageable {
             return false;
         }
 
-        if (PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_BE_KILLED_IN_PEACEZONE) {
+        if (GameSettings.KARMA.get().attackableInPeace()) {
             // Allows red to be attacked and red to attack flagged players.
             final Player player = controller();
             if ((player != null) && (Karma.of(player) > 0)) {

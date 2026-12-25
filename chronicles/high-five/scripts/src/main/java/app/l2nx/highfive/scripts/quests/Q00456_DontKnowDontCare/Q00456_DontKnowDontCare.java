@@ -25,7 +25,7 @@ package app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -266,7 +266,7 @@ public class Q00456_DontKnowDontCare extends Quest {
             if (attacker.isInParty() //
                     && attacker.getParty().isInCommandChannel() //
                     && attacker.getParty().getCommandChannel().equals(cc) // only players from the same cc are allowed
-                    && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, attacker, true)) {
+                    && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, attacker, true)) {
                 allowedPlayers.add(attacker.getObjectId());
             }
         }

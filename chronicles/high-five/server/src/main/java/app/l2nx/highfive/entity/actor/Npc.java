@@ -39,7 +39,6 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -80,6 +79,7 @@ import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -819,19 +819,20 @@ public class Npc extends Creature {
         }
 
         if (Karma.of(player) > 0) {
-            if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (this instanceof Merchant)) {
+            final KarmaSettings settings = GameSettings.KARMA.get();
+            if (!settings.shops() && (this instanceof Merchant)) {
                 if (showPkDenyChatWindow(player, "merchant")) {
                     return;
                 }
-            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK && (this instanceof Teleporter)) {
+            } else if (!settings.usesGatekeepers() && (this instanceof Teleporter)) {
                 if (showPkDenyChatWindow(player, "teleporter")) {
                     return;
                 }
-            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (this instanceof Warehouse)) {
+            } else if (!settings.usesWarehouses() && (this instanceof Warehouse)) {
                 if (showPkDenyChatWindow(player, "warehouse")) {
                     return;
                 }
-            } else if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (this instanceof Fisherman)) {
+            } else if (!settings.shops() && (this instanceof Fisherman)) {
                 if (showPkDenyChatWindow(player, "fisherman")) {
                     return;
                 }
@@ -1159,7 +1160,7 @@ public class Npc extends Creature {
 
     private int rangeOfSight() {
         final int aggroRange = getTemplate().getAggroRange();
-        return aggroRange > 0 ? aggroRange : PlayerConfig.ALT_PARTY_RANGE;
+        return aggroRange > 0 ? aggroRange : GameSettings.PARTY.get().range();
     }
 
     public void updateSeenCreatures() {

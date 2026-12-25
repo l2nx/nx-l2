@@ -12,11 +12,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.FAME")
 class ClanReputationTest {
     private static final int BLOOD_OATH = 9910;
 
@@ -41,12 +44,11 @@ class ClanReputationTest {
     private final Clan clan = mock(Clan.class);
     private final ClanReputation reputation = new ClanReputation(new Items());
     private final boolean[] moving = new boolean[1];
-    private final int mostFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+    private final ChangedSetting<FameSettings> mostFame = ChangedSetting.of(GameSettings.FAME, "most=1000");
 
     @BeforeEach
     void memberWithTenOathsAndFame() {
         when(member.getClan()).thenReturn(clan);
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
         WorldLoopExtension.runInPass(() -> Fame.set(member, 1_000));
         doAnswer(_ -> moving[0] = WorldPartition.writeBehind().isMoving())
                 .when(clan)
@@ -57,7 +59,7 @@ class ClanReputationTest {
 
     @AfterEach
     void close() {
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = mostFame;
+        mostFame.close();
         items.close();
     }
 

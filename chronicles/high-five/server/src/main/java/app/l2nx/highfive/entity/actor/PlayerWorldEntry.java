@@ -497,7 +497,7 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+        if (GameSettings.CLAN.get().takesCircletsBack()) {
             CastleManager.getInstance().removeCircletsOfOthers(player);
         }
 

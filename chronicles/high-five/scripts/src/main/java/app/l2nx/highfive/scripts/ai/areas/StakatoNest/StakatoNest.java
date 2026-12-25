@@ -27,7 +27,7 @@
 package app.l2nx.highfive.scripts.ai.areas.StakatoNest;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -182,7 +182,7 @@ public final class StakatoNest implements Script {
         final List<Player> hunters = parties.partyOf(kill.player());
         for (Player member : hunters) {
             if ((hunters.size() == 1)
-                    || LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, kill.npc(), member, true)) {
+                    || LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), kill.npc(), member, true)) {
                 final boolean large = ClockBridge.random().nextInt(100) < LARGE_COCOON_CHANCE;
                 items.give(member, large ? LARGE_COCOON : SMALL_COCOON, 1);
             }

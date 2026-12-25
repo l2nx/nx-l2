@@ -105,8 +105,8 @@ public final class SiegeSides {
         }
         final Siegable own = siegeAt(player);
         final Siegable siege = own == null ? territoryWar : own;
-        if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
-            Fame.gainEach(player, siege.getFameFrequency() * 1000, siege.getFameAmount());
+        if (siege.giveFame() && siege.getFameInterval().isPositive()) {
+            Fame.gainEach(player, siege.getFameInterval(), siege.getFameAmount());
         }
     }
 

@@ -17,7 +17,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -31,6 +33,7 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -57,6 +60,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.KARMA")
 class FreightsTest {
     private static final int MILK = 14_739;
     private static final int LETTER = 14_740;
@@ -68,7 +72,7 @@ class FreightsTest {
     private final WorldFreight freight = mock(WorldFreight.class);
     private final int maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
     private final int price = PlayerConfig.ALT_FREIGHT_PRICE;
-    private final boolean outlaws = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE;
+    private final ChangedSetting<KarmaSettings> outlaws = ChangedSetting.of(GameSettings.KARMA, "uses-warehouses=true");
     private MockedStatic<WorldFreight> slice;
     private Item milk;
 
@@ -76,7 +80,6 @@ class FreightsTest {
     void setUp() {
         PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         PlayerConfig.ALT_FREIGHT_PRICE = PRICE;
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = true;
         slice = mockStatic(WorldFreight.class);
         slice.when(WorldFreight::getInstance).thenReturn(freight);
         items.giveBag(player, 80, 20, 1_000);
@@ -92,7 +95,7 @@ class FreightsTest {
         items.close();
         PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
         PlayerConfig.ALT_FREIGHT_PRICE = price;
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = outlaws;
+        outlaws.close();
     }
 
     private Item hold(int itemId, boolean freightable, long count) {
@@ -180,7 +183,7 @@ class FreightsTest {
         @ParameterizedTest(name = "outlaws may: {0}")
         @ValueSource(booleans = {true, false})
         void send_shouldAskWhetherAnOutlawMay(boolean allowed) {
-            PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE = allowed;
+            outlaws.to("uses-warehouses=" + allowed);
             WorldLoopExtension.runInPass(() -> Karma.set(player, 1));
 
             send(RECEIVER, milk, 4);

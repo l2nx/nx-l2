@@ -547,3 +547,30 @@ Player.ini | AltPerfectShieldBlockRate | l2nx.combat.perfect-block | 10
 Player.ini | DistanceBowDamage | l2nx.combat.bow-by-distance | False
 Player.ini | EnableModifySkillDuration | (no switch any more, write the skills of SkillDurationList under l2nx.skill.times.durations as "264: 61m") | False
 Player.ini | EnableModifySkillReuse | (no switch any more, write the skills of SkillReuseList under l2nx.skill.times.cooldowns as "264: 10s") | False
+Player.ini | AltClanLeaderInstantActivation | l2nx.clan.new-leader-at-once | False
+Player.ini | DaysBeforeJoinAClan | l2nx.clan.join-after | 1 | 1d
+Player.ini | DaysBeforeCreateAClan | l2nx.clan.create-after | 10 | 10d
+Player.ini | DaysToPassToDissolveAClan | l2nx.clan.dissolved-after | 7 | 7d
+Player.ini | DaysBeforeJoinAllyWhenLeaved | l2nx.clan.alliance.join-after-leaving | 1 | 1d
+Player.ini | DaysBeforeJoinAllyWhenDismissed | l2nx.clan.alliance.join-after-expulsion | 1 | 1d
+Player.ini | DaysBeforeAcceptNewClanWhenDismissed | l2nx.clan.alliance.accept-after-expelling | 1 | 1d
+Player.ini | DaysBeforeCreateNewAllyWhenDissolved | l2nx.clan.alliance.create-after-dissolving | 1 | 1d
+Player.ini | AltMaxNumOfClansInAlly | l2nx.clan.alliance.clans | 3
+Player.ini | AltMembersCanWithdrawFromClanWH | l2nx.clan.members-take-from-warehouse | False
+Player.ini | RemoveCastleCirclets | l2nx.clan.takes-circlets-back | True
+Player.ini | AltClanMembersForWar | l2nx.clan.members-for-war | 15
+Player.ini | AltPartyRange | l2nx.party.range | 1500
+Player.ini | AltLeavePartyLeader | l2nx.party.outlives-its-leader | False
+Player.ini | AltKarmaPlayerCanBeKilledInPeaceZone | l2nx.karma.attackable-in-peace | False
+Player.ini | AltKarmaPlayerCanUseGK | l2nx.karma.uses-gatekeepers | False
+Player.ini | AltKarmaPlayerCanTeleport | l2nx.karma.teleports | True
+Player.ini | AltKarmaPlayerCanShop | l2nx.karma.shops | True
+Player.ini | AltKarmaPlayerCanTrade | l2nx.karma.trades | True
+Player.ini | AltKarmaPlayerCanUseWareHouse | l2nx.karma.uses-warehouses | True
+Player.ini | EnableFameSystem | l2nx.fame.enabled | True
+Player.ini | MaxPersonalFamePoints | l2nx.fame.most | 100000
+Player.ini | FortressZoneFameTaskFrequency | l2nx.fame.fortress.interval | 300 | 5m
+Player.ini | FortressZoneFameAquirePoints | l2nx.fame.fortress.amount | 31
+Player.ini | CastleZoneFameTaskFrequency | l2nx.fame.castle.interval | 300 | 5m
+Player.ini | CastleZoneFameAquirePoints | l2nx.fame.castle.amount | 125
+Player.ini | FameForDeadPlayers | l2nx.fame.for-the-dead | True

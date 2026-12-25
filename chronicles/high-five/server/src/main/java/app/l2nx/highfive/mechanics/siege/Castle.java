@@ -36,7 +36,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -428,7 +427,7 @@ public class Castle extends AbstractResidence {
         if ((ownerId > 0) && ((clan == null) || (clan.getId() != ownerId))) {
             final Clan oldOwner = ClanTable.getInstance().getClan(getOwnerId());
             if (oldOwner != null) {
-                if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+                if (GameSettings.CLAN.get().takesCircletsBack()) {
                     CastleManager.getInstance().removeCirclet(oldOwner, getResidenceId());
                 }
 
@@ -473,7 +472,7 @@ public class Castle extends AbstractResidence {
     public void removeOwner(Clan clan) {
         WorldPartition.assertOwner();
         if (clan != null) {
-            if (PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+            if (GameSettings.CLAN.get().takesCircletsBack()) {
                 CastleManager.getInstance().removeCirclet(clan, getResidenceId());
             }
 

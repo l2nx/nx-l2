@@ -66,7 +66,8 @@ class SettingsInDatapackPagesTest {
             "data/scripts/conquerablehalls/WildBeastReserve/35627-24.htm",
             "data/scripts/quests/Q00697_DefendTheHallOfErosion/32603-03.html",
             "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-02.html",
-            "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-03.html");
+            "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-03.html",
+            "data/scripts/village_master/ClanMaster/9000-04.htm");
 
     private static final File ROOT = ServerConfig.DATAPACK_ROOT;
     private static Map<String, String> pages;

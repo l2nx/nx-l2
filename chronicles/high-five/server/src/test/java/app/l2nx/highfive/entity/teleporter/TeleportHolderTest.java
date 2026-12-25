@@ -21,12 +21,12 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportType;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -61,8 +61,8 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
 @ResourceLock("GameSettings.TELEPORT")
+@ResourceLock("GameSettings.KARMA")
 class TeleportHolderTest {
     private static final int TOKEN = 13_722;
     private static final int GIRAN = 3;
@@ -77,11 +77,11 @@ class TeleportHolderTest {
     private final MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
     private final ChangedSetting<TeleportSettings> configured =
             ChangedSetting.of(GameSettings.TELEPORT, "free-up-to-level=40", "during-sieges=false");
-    private final boolean withKarma = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK;
+    private final ChangedSetting<KarmaSettings> withKarma =
+            ChangedSetting.of(GameSettings.KARMA, "uses-gatekeepers=false");
 
     @BeforeEach
     void comeToTheGatekeeper() {
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK = false;
         statics.add(clock);
         itIs(Calendar.WEDNESDAY, 12);
         final MockedStatic<PlayerClasses> bridge = mockStatic(PlayerClasses.class);
@@ -105,7 +105,7 @@ class TeleportHolderTest {
         statics.forEach(MockedStatic::close);
         items.close();
         configured.close();
-        PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK = withKarma;
+        withKarma.close();
     }
 
     private void itIs(int dayOfWeek, int hour) {

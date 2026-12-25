@@ -22,7 +22,6 @@ package app.l2nx.highfive.entity.groups;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -299,11 +298,10 @@ public class Party extends AbstractPlayerGroup {
         WorldPartition.assertOwner();
         if (members.contains(player)) {
             final boolean isLeader = isLeader(player);
+            final boolean outlivesItsLeader = GameSettings.PARTY.get().outlivesItsLeader();
             if (!disbanding
                     && ((members.size() == 2)
-                            || (isLeader
-                                    && !PlayerConfig.ALT_LEAVE_PARTY_LEADER
-                                    && (type != PartyMessageType.DISCONNECTED)))) {
+                            || (isLeader && !outlivesItsLeader && (type != PartyMessageType.DISCONNECTED)))) {
                 disbandParty();
                 return;
             }
@@ -360,9 +358,7 @@ public class Party extends AbstractPlayerGroup {
                 player.tell(ChannelClosed.INSTANCE);
             }
 
-            if (isLeader
-                    && (members.size() > 1)
-                    && (PlayerConfig.ALT_LEAVE_PARTY_LEADER || (type == PartyMessageType.DISCONNECTED))) {
+            if (isLeader && (members.size() > 1) && (outlivesItsLeader || (type == PartyMessageType.DISCONNECTED))) {
                 msg = MessageShown.builder(MessageKey.C1_HAS_BECOME_THE_PARTY_LEADER);
                 msg.text(getLeader().getName());
                 tell(msg.build());

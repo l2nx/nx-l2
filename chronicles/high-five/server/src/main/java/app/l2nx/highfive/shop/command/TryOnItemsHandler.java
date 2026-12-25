@@ -23,8 +23,8 @@ package app.l2nx.highfive.shop.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -71,8 +71,7 @@ class TryOnItemsHandler implements ContextCommandHandler<Player, TryOnItems> {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (command.itemTemplateIds().isEmpty()
-                || (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_SHOP && (Karma.of(player) > 0))) {
+        if (command.itemTemplateIds().isEmpty() || (!GameSettings.KARMA.get().shops() && (Karma.of(player) > 0))) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

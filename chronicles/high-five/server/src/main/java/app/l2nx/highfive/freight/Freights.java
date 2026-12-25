@@ -20,6 +20,7 @@
  */
 package app.l2nx.highfive.freight;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -73,7 +74,7 @@ public final class Freights {
             player.tell(MessageKey.YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
             return;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (Karma.of(player) > 0)) {
+        if (!GameSettings.KARMA.get().usesWarehouses() && (Karma.of(player) > 0)) {
             player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return;
         }

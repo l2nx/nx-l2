@@ -36,8 +36,9 @@ class SettingsOnPagesTest {
                 .orElseThrow();
         final String inTheGroup = name.substring(group.prefix().length() + 1);
 
-        try (ChangedSetting<?> _ =
-                ChangedSetting.of(group, inTheGroup + (name.endsWith("-after") ? "=4321m" : "=4321"))) {
+        final String unit = name.endsWith("-after") ? group == GameSettings.CLAN ? "d" : "m" : "";
+
+        try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321" + unit)) {
             assertThat(SettingsOnPages.fill("at least %" + name + "%, %objectId%"))
                     .isEqualTo("at least 4321, %objectId%");
         }

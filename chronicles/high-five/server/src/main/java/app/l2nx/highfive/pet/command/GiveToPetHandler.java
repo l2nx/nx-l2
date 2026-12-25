@@ -26,7 +26,7 @@ package app.l2nx.highfive.pet.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -86,7 +86,7 @@ class GiveToPetHandler implements ContextCommandHandler<Player, GiveToPet> {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE && Karma.of(player) > 0) {
+        if (!GameSettings.KARMA.get().trades() && Karma.of(player) > 0) {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }

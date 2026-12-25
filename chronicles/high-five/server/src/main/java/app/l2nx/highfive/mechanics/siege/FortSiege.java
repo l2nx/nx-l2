@@ -32,7 +32,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -74,6 +74,7 @@ import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -1183,15 +1184,15 @@ public class FortSiege implements Siegable {
     }
 
     @Override
-    public int getFameFrequency() {
+    public Duration getFameInterval() {
         WorldPartition.assertOwner();
-        return PlayerConfig.FORTRESS_ZONE_FAME_TASK_FREQUENCY;
+        return GameSettings.FAME.get().fortress().interval();
     }
 
     @Override
     public int getFameAmount() {
         WorldPartition.assertOwner();
-        return PlayerConfig.FORTRESS_ZONE_FAME_AQUIRE_POINTS;
+        return GameSettings.FAME.get().fortress().amount();
     }
 
     @Override

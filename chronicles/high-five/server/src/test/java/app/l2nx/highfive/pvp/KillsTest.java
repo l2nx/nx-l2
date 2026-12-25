@@ -9,10 +9,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.FAME")
 class KillsTest {
     /** Less than for its owner, 10,800 at most, and it is no murder that the client counts. */
     @ParameterizedTest(name = "{0} murders before: {1}")
@@ -52,8 +55,7 @@ class KillsTest {
     @Test
     void buyOffMurder_shouldTakeTheFameAndOneMurder_andNoneOfThePvpKills() {
         final Player player = mock(Player.class);
-        final int mostFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
-        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 100_000;
+        final ChangedSetting<FameSettings> mostFame = ChangedSetting.of(GameSettings.FAME, "most=100000");
         try {
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
                 Fame.set(player, 6_000);
@@ -66,7 +68,7 @@ class KillsTest {
             assertThat(actual).containsExactly(1_000, 2, 7);
             verify(player).updateUserInfo();
         } finally {
-            PlayerConfig.MAX_PERSONAL_FAME_POINTS = mostFame;
+            mostFame.close();
         }
     }
 }

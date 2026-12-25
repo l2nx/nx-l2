@@ -21,7 +21,7 @@
 package app.l2nx.highfive.warehouse;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -162,7 +162,7 @@ public final class Warehouses {
             EnchantWindows.cancelScroll(player);
             return null;
         }
-        if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_WAREHOUSE && (Karma.of(player) > 0)) {
+        if (!GameSettings.KARMA.get().usesWarehouses() && (Karma.of(player) > 0)) {
             player.tell(ServerText.CANNOT_USE_WAREHOUSE_WHILE_CHAOTIC);
             return null;
         }

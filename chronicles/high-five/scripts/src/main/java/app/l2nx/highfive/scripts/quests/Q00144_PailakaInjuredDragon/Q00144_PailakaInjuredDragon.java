@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -374,7 +374,7 @@ public class Q00144_PailakaInjuredDragon extends Quest {
         final QuestState qs = getQuestState(killer, false);
         if ((qs != null)
                 && qs.isCond(3)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)) {
+                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, killer, false)) {
             qs.setCond(4, true);
         }
     }
