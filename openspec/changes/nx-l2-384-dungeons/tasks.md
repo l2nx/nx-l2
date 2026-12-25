@@ -1,6 +1,7 @@
 # Tasks
 
 Groups 1, 2 and 3 are independent of each other. Group 4 needs 1 for its code and 3 to work on a server. Group 5 comes last.
+Group 6 needs `closeOnceEmpty` of group 4 and touches no file of the others.
 A script is broken once on purpose: a test turns red for that reason (design §8).
 
 ## 1. The common entry
@@ -44,3 +45,8 @@ A script is broken once on purpose: a test turns red for that reason (design §8
 - [ ] 5.5 The pages `GradeS.htm` to `GradeF.htm` go (design §6)
 - [ ] 5.6 `docs/specs/017-game-rules.md`: the run of the day of the three kinds and when it is taken; `docs/public/en/feature-map/reflection.md`: one
       script for the hideouts
+
+## 6. A finished run closes with its last player (l2nx/nx-l2#899), after group 4
+
+- [ ] 6.1 The quests 128, 129, 144 and 727 and `SufferingCourse` call `ReflectionScope.closeOnceEmpty` where they end a run, each with a
+      test that fails without the call (design §10)

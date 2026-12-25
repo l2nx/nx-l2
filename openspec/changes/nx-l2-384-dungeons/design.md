@@ -215,6 +215,18 @@ vanishes after 10 seconds; every cell of the chances above.
 - Nothing grows with the number of players online but `hasRun`, which walks over the open reflections once for a click at a captain, as the
   common entry does.
 
+## 10. A finished run closes with its last player (l2nx/nx-l2#899)
+
+`ReflectionScope.closeOnceEmpty` came with Kamaloka (§5). Five scripts that were converted before this change need it too: the quests of
+Pailaka (128, 129, 144), quest 727 and `SufferingCourse`. Their old classes set, at the end of a run, the duration and the empty time 0, so
+the run closed with the last player who left. The conversions kept only the duration (`endIn`): a finished run that everybody has left
+stays open for the empty time of its template, up to 5 minutes, or for the rest of its duration.
+
+- Each of the five calls `closeOnceEmpty` where it calls `endIn`.
+- The old class of each script is read in the history of its file first. A script whose old class did not set the empty time to 0 stays as
+  it is and is named in the report.
+- Each script gets a test that fails without the call.
+
 ## Open questions
 
 None.

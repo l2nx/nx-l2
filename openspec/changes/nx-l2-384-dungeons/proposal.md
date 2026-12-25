@@ -20,6 +20,8 @@ class) and Rim Kamaloka. What they are lies in the wrong places:
   small table in the script, one row for each dungeon.
 - One script `JiniaGuildHideout` with four rows replaces four classes.
 - `Kamaloka` and `RimKamaloka` are rewritten under their names; the grade of a run in Rim Kamaloka becomes a function without a world.
+- Five scripts converted earlier (Pailaka, quest 727, the Hall of Suffering) close a finished run with its last player again
+  (l2nx/nx-l2#899, design §10).
 
 The rules players know stay: who may enter, what a run costs, how long it lasts, what it pays. The few things they can notice are listed in
 design §7.
