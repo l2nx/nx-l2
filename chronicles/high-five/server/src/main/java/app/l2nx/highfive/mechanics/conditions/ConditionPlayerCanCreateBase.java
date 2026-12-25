@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
-import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -102,7 +102,7 @@ public class ConditionPlayerCanCreateBase extends Condition {
         }
         final SiegableHall hall = CHSiegeManager.getInstance().getNearbyClanHall(player);
         return (hall != null) && hall.isInSiege()
-                ? new Site(hall.getSiege(), ConquerableHallSiegeConfig.CHS_MAX_FLAGS_PER_CLAN)
+                ? new Site(hall.getSiege(), GameSettings.CLAN_HALL_SIEGE.get().flagsPerClan())
                 : null;
     }
 }

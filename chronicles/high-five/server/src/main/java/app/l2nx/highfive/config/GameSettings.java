@@ -11,6 +11,7 @@ import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
 import app.l2nx.highfive.html.LanguageSettings;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import jakarta.validation.Validation;
@@ -52,6 +53,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     public static final Setting<UndergroundColiseumSettings> UNDERGROUND_COLISEUM =
             Setting.of(UndergroundColiseumSettings.class);
 
+    public static final Setting<ClanHallSiegeSettings> CLAN_HALL_SIEGE = Setting.of(ClanHallSiegeSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -72,7 +75,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             CHAT_MODERATION,
             LANGUAGES,
             PRIVATE_STORE_DISTANCE,
-            UNDERGROUND_COLISEUM);
+            UNDERGROUND_COLISEUM,
+            CLAN_HALL_SIEGE);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
