@@ -20,6 +20,12 @@ public final class SettingsOnPages {
             Map.entry(
                     "l2nx.clan.create-after", () -> days(GameSettings.CLAN.get().createAfter())),
             Map.entry(
+                    "l2nx.clan.dissolution-again-after",
+                    () -> days(GameSettings.CLAN.get().dissolutionAgainAfter())),
+            Map.entry(
+                    "l2nx.clan.dissolved-after",
+                    () -> days(GameSettings.CLAN.get().dissolvedAfter())),
+            Map.entry(
                     "l2nx.clan-hall-siege.min-clan-level",
                     () -> GameSettings.CLAN_HALL_SIEGE.get().minClanLevel()),
             Map.entry(

@@ -73,11 +73,13 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.SkillList;
+import it.unimi.dsi.fastutil.ints.Int2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -150,6 +152,7 @@ public class Clan {
     private long charPenaltyExpiryTime;
 
     private long dissolvingExpiryTime;
+    private long dissolutionBanEndsAt;
 
     private long hallSaleBanEndsAt;
 
@@ -161,6 +164,9 @@ public class Clan {
 
     /** Ids of the clans this clan declared war on, in declaration order. */
     private final IntLinkedOpenHashSet warList = new IntLinkedOpenHashSet();
+
+    /** Until when, in epoch milliseconds, by the clan a war this one had declared was over with. */
+    private final Int2LongLinkedOpenHashMap truces = new Int2LongLinkedOpenHashMap();
 
     /** Ids of the clans that declared war on this clan, in declaration order. */
     private final IntLinkedOpenHashSet attackerList = new IntLinkedOpenHashSet();
@@ -694,6 +700,7 @@ public class Clan {
                 .allyPenaltyType(allyPenaltyExpiryTime == 0 ? null : nullIfZero(allyPenaltyType))
                 .characterPenaltyEndsAt(instantOrNull(charPenaltyExpiryTime))
                 .dissolvingEndsAt(instantOrNull(dissolvingExpiryTime))
+                .dissolutionBanEndsAt(instantOrNull(dissolutionBanEndsAt))
                 .hallSaleBanEndsAt(instantOrNull(hallSaleBanEndsAt))
                 .build();
     }
@@ -711,17 +718,21 @@ public class Clan {
                 .build());
     }
 
-    /** The wars the clan declared; a clan that left memory names no row. */
+    /** The wars the clan declared, also those with a truce; a clan that left memory names no row. */
     public List<ClanWar> warRows() {
         WorldPartition.assertOwner();
-        final List<ClanWar> rows = new ArrayList<>(warList.size());
-        warList.forEach(enemyClanId -> {
-            final UUID enemyId = idOrNull(enemyClanId);
-            if (enemyId != null) {
-                rows.add(new ClanWar(new ClanWar.Key(persistentId, enemyId)));
-            }
-        });
+        final List<ClanWar> rows = new ArrayList<>(warList.size() + truces.size());
+        warList.forEach(enemyClanId -> addWarRow(rows, enemyClanId, null));
+        truces.int2LongEntrySet()
+                .forEach(truce -> addWarRow(rows, truce.getIntKey(), Instant.ofEpochMilli(truce.getLongValue())));
         return rows;
+    }
+
+    private void addWarRow(List<ClanWar> rows, int enemyClanId, Instant truceEndsAt) {
+        final UUID enemyId = idOrNull(enemyClanId);
+        if (enemyId != null) {
+            rows.add(new ClanWar(new ClanWar.Key(persistentId, enemyId), truceEndsAt));
+        }
     }
 
     private void restore(StoredClan stored) {
@@ -746,6 +757,7 @@ public class Clan {
         }
 
         setDissolvingExpiryTime(epochMillisOrZero(clanData.dissolvingEndsAt()));
+        dissolutionBanEndsAt = epochMillisOrZero(clanData.dissolutionBanEndsAt());
         hallSaleBanEndsAt = epochMillisOrZero(clanData.hallSaleBanEndsAt());
 
         setCrestId(zeroIfNull(clanData.crestId()));
@@ -866,12 +878,13 @@ public class Clan {
 
     public void setEnemyClan(Clan clan) {
         WorldPartition.assertOwner();
-        warList.add(clan.id);
+        setEnemyClan(clan.id);
     }
 
     public void setEnemyClan(int id) {
         WorldPartition.assertOwner();
         warList.add(id);
+        truces.remove(id);
     }
 
     public void setAttackerClan(Clan clan) {
@@ -884,14 +897,31 @@ public class Clan {
         attackerList.add(clan);
     }
 
-    public void deleteEnemyClan(Clan clan) {
+    /** Nothing for a war this clan has not declared. @param truceEndsAt epoch milliseconds */
+    public void endWarWith(Clan enemy, long truceEndsAt) {
         WorldPartition.assertOwner();
-        warList.remove(clan.id);
+        if (warList.remove(enemy.id)) {
+            truces.put(enemy.id, truceEndsAt);
+        }
     }
 
+    /** @param endsAt epoch milliseconds */
+    public void restoreTruce(int enemyClanId, long endsAt) {
+        WorldPartition.assertOwner();
+        truces.put(enemyClanId, endsAt);
+    }
+
+    /** Whether a war this clan had declared was over too short a time ago for the next. */
+    public boolean hasTruceWith(Clan enemy) {
+        WorldPartition.assertOwner();
+        return truces.get(enemy.id) > ClockBridge.wallMillis();
+    }
+
+    /** For a clan that is no more: neither a war with it is left nor a truce. */
     public void deleteEnemyClan(int clanId) {
         WorldPartition.assertOwner();
         warList.remove(clanId);
+        truces.remove(clanId);
     }
 
     public void deleteAttackerClan(Clan clan) {
@@ -986,6 +1016,18 @@ public class Clan {
     public void setAuctionBiddedAt(int id) {
         WorldPartition.assertOwner();
         auctionBiddedAt = id;
+        WorldPartition.writeBehind().join(persistentId);
+    }
+
+    public boolean isBannedFromDissolution() {
+        WorldPartition.assertOwner();
+        return dissolutionBanEndsAt > ClockBridge.wallMillis();
+    }
+
+    /** @param endsAt epoch milliseconds */
+    public void banDissolutionUntil(long endsAt) {
+        WorldPartition.assertOwner();
+        dissolutionBanEndsAt = endsAt;
         WorldPartition.writeBehind().join(persistentId);
     }
 

@@ -91,7 +91,7 @@ class DeclareWarHandler implements ContextCommandHandler<Player, DeclareWar> {
         if (!mayBeAtWar(enemy)) {
             return MessageShown.of(TOO_SMALL);
         }
-        return clan.isAtWarWith(enemy)
+        return clan.isAtWarWith(enemy) || ClanWars.isTruceBetween(clan, enemy)
                 ? MessageShown.builder(
                                 MessageKey
                                         .YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN)

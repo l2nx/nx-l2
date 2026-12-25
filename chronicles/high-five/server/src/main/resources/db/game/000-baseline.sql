@@ -37,6 +37,8 @@ CREATE TABLE clans (
     ally_penalty_type         integer CHECK (ally_penalty_type BETWEEN 1 AND 4),
     character_penalty_ends_at timestamptz,
     dissolving_ends_at        timestamptz,
+    -- After a request for its dissolution, also one taken back, the clan may not ask for it again before.
+    dissolution_ban_ends_at   timestamptz,
     -- After a cancelled sale of its clan hall the clan may not sell one before.
     hall_sale_ban_ends_at     timestamptz,
     CONSTRAINT clans_name_key UNIQUE (name),
@@ -401,6 +403,8 @@ CREATE INDEX clan_subpledges_leader_character_id_idx ON clan_subpledges (leader_
 CREATE TABLE clan_wars (
     clan_id       uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
     enemy_clan_id uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
+    -- NULL: the war goes on. Else it is over, and neither clan may declare one on the other before.
+    truce_ends_at timestamptz,
     PRIMARY KEY (clan_id, enemy_clan_id),
     CHECK (clan_id <> enemy_clan_id)
 );

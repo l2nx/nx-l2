@@ -34,6 +34,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clan.ClanDissolution;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -295,8 +296,13 @@ public class ClanTable {
         for (ClanWar war : wars) {
             final int clanId = registry.handleOf(war.id().clanId());
             final int enemyClanId = registry.handleOf(war.id().enemyClanId());
-            getClan(clanId).setEnemyClan(enemyClanId);
-            getClan(enemyClanId).setAttackerClan(clanId);
+            if (war.truceEndsAt() == null) {
+                getClan(clanId).setEnemyClan(enemyClanId);
+                getClan(enemyClanId).setAttackerClan(clanId);
+            } else if (war.truceEndsAt().toEpochMilli() > ClockBridge.wallMillis()) {
+                // The next save of the clan takes the row of any other away.
+                getClan(clanId).restoreTruce(enemyClanId, war.truceEndsAt().toEpochMilli());
+            }
         }
     }
 

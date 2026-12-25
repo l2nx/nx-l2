@@ -11,7 +11,7 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
 public interface ClanWarRepository extends ListCrudRepository<ClanWar, ClanWar.Key> {
-    /** The wars the clan declared: the rows its aggregate holds. */
+    /** The wars the clan declared, and those that are over but for the truce: the rows its aggregate holds. */
     @Query("SELECT * FROM clan_wars WHERE clan_id = :clanId")
     List<ClanWar> findAllByClanId(UUID clanId);
 }

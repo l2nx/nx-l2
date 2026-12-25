@@ -418,7 +418,7 @@ class ClanDissolutionTest {
 
         @BeforeEach
         void setUp() {
-            days.to("dissolved-after=" + DAYS + "d");
+            days.to("dissolved-after=" + DAYS + "d", "dissolution-again-after=1d");
             when(leader.isClanLeader()).thenReturn(true);
             when(leader.getClan()).thenReturn(clan);
             findRowsToUpdate();
@@ -569,6 +569,27 @@ class ClanDissolutionTest {
             pass(Duration.ofDays(DAYS + 1));
 
             verify(clanRepository, never()).deleteById(any());
+        }
+
+        /** Counted from the request, not from the day it was taken back. */
+        @Test
+        void request_shouldBeRefused_forAsLongAsTheSettingSaysAfterThePreviousOne() {
+            days.to("dissolved-after=7d", "dissolution-again-after=7d");
+            request();
+            pass(Duration.ofDays(6));
+            takeBack();
+
+            request();
+            verify(leader)
+                    .tell(
+                            MessageKey
+                                    .YOU_CANNOT_APPLY_FOR_DISSOLUTION_AGAIN_WITHIN_SEVEN_DAYS_AFTER_A_PREVIOUS_APPLICATION_FOR_DISSOLUTION);
+            assertThat(dueTime()).isZero();
+            lostExp.verify(() -> LostExp.take(leader, null, false));
+
+            pass(Duration.ofDays(1).plusMinutes(1));
+            request();
+            assertThat(dueTime()).isPositive();
         }
 
         /** The timer of the first wish is still there. */

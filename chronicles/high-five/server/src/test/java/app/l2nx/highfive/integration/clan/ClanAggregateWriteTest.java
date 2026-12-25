@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
@@ -47,6 +48,7 @@ import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -76,6 +78,7 @@ import org.springframework.scheduling.TaskScheduler;
 class ClanAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final int ACADEMY = Clan.SUBUNIT_ACADEMY;
+    private static final Instant TRUCE_END = ClockBridgeExtension.WALL_START.plus(Duration.ofDays(5));
 
     private final ClanRepository clanRows = DATA.repository(ClanRepository.class);
     private final ClanNoticeRepository noticeRows = DATA.repository(ClanNoticeRepository.class);
@@ -194,6 +197,32 @@ class ClanAggregateWriteTest extends RepositoryTest {
                 .isEqualTo(2);
     }
 
+    @Test
+    void load_shouldKeepATruce_andForgetOneThatIsOver() {
+        JDBC.sql("UPDATE clan_wars SET truce_ends_at = ? WHERE clan_id = ?")
+                .params(JdbcTimes.utc(TRUCE_END), clanId)
+                .update();
+        JDBC.sql("INSERT INTO clan_wars (clan_id, enemy_clan_id, truce_ends_at) VALUES (?, ?, ?)")
+                .params(clanId, otherId, JdbcTimes.utc(ClockBridgeExtension.WALL_START))
+                .update();
+        WorldLoopExtension.runInPass(() -> {
+            for (UUID id : List.of(clanId, enemyId, otherId)) {
+                WorldPartition.writeBehind().unregister(id);
+            }
+            table.load();
+        });
+
+        final List<Boolean> actual = WorldLoopExtension.callInPass(() -> List.of(
+                clan(clanId).isAtWar(),
+                clan(clanId).hasTruceWith(clan(enemyId)),
+                clan(clanId).hasTruceWith(clan(otherId))));
+        save();
+
+        assertThat(actual).containsExactly(false, true, false);
+        assertThat(warRows.findAllByClanId(clanId))
+                .containsExactly(new ClanWar(new ClanWar.Key(clanId, enemyId), TRUCE_END));
+    }
+
     /** A change of one table in memory and what the database holds for that table after the save. */
     private interface TableChange {
         void change(ClanAggregateWriteTest test, Clan clan);
@@ -280,9 +309,14 @@ class ClanAggregateWriteTest extends RepositoryTest {
                             "clan_wars: insert, delete",
                             (t, clan) -> {
                                 clan.setEnemyClan(t.clan(t.otherId));
-                                clan.deleteEnemyClan(t.clan(t.enemyId));
+                                clan.deleteEnemyClan(t.clan(t.enemyId).getId());
                             },
-                            t -> assertThat(t.warRows.findAllByClanId(t.clanId)).containsExactly(t.war(t.otherId))));
+                            t -> assertThat(t.warRows.findAllByClanId(t.clanId)).containsExactly(t.war(t.otherId))),
+                    change(
+                            "clan_wars: update",
+                            (t, clan) -> clan.endWarWith(t.clan(t.enemyId), TRUCE_END.toEpochMilli()),
+                            t -> assertThat(t.warRows.findAllByClanId(t.clanId))
+                                    .containsExactly(new ClanWar(new ClanWar.Key(t.clanId, t.enemyId), TRUCE_END))));
         }
 
         private static Named<TableChange> change(
@@ -328,6 +362,6 @@ class ClanAggregateWriteTest extends RepositoryTest {
     }
 
     private ClanWar war(UUID enemy) {
-        return new ClanWar(new ClanWar.Key(clanId, enemy));
+        return new ClanWar(new ClanWar.Key(clanId, enemy), null);
     }
 }

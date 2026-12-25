@@ -38,4 +38,5 @@ public record ClanRow(
         Integer allyPenaltyType,
         Instant characterPenaltyEndsAt,
         Instant dissolvingEndsAt,
+        Instant dissolutionBanEndsAt,
         Instant hallSaleBanEndsAt) {}

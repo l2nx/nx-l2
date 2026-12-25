@@ -6,6 +6,8 @@ package app.l2nx.highfive.clan.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -111,8 +113,8 @@ class ClanWarCommandsTest {
     }
 
     private void verifyEnded(int times) {
-        verify(clan, times(times)).deleteEnemyClan(enemy);
-        verify(enemy, times(times)).deleteEnemyClan(clan);
+        verify(clan, times(times)).endWarWith(eq(enemy), anyLong());
+        verify(enemy, times(times)).endWarWith(eq(clan), anyLong());
     }
 
     @Test
@@ -165,6 +167,26 @@ class ClanWarCommandsTest {
         verify(clan, never()).setEnemyClan(clan);
     }
 
+    @ParameterizedTest(name = "the last war was declared by {0}")
+    @ValueSource(strings = {"Bears", "Wolves"})
+    void declaration_shouldBeRefused_duringATruce_whoeverDeclaredTheLastWar(String declared) {
+        if (declared.equals("Bears")) {
+            when(clan.hasTruceWith(enemy)).thenReturn(true);
+        } else {
+            when(enemy.hasTruceWith(clan)).thenReturn(true);
+        }
+
+        ann(new DeclareWarHandler(), new DeclareWar("Wolves"));
+
+        verifyDeclared(0);
+        verify(ann)
+                .tell(MessageShown.builder(
+                                MessageKey
+                                        .YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN)
+                        .text("Wolves")
+                        .build());
+    }
+
     @ParameterizedTest(name = "surrender {0}, a member fights {1}")
     @CsvSource({"false, false", "false, true", "true, false", "true, true"})
     void war_shouldEndForBoth_unlessAMemberFights(boolean surrendered, boolean fighting) {
@@ -192,7 +214,7 @@ class ClanWarCommandsTest {
                     return null;
                 })
                 .when(enemy)
-                .deleteEnemyClan(clan);
+                .endWarWith(eq(clan), anyLong());
 
         ann(new EndWarHandler(), new EndWar("Wolves", false));
 
