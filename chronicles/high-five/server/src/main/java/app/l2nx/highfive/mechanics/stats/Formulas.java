@@ -1085,21 +1085,28 @@ public class Formulas {
         return (ClockBridge.random().nextInt(100) < finalRate);
     }
 
-    private static double penaltyOfDamage(
+    static double penaltyOfDamage(
             Player player, Damageable target, Function<HigherMonsterSettings, List<Double>> byGap) {
         final HigherMonsterSettings higher = GameSettings.HIGHER_MONSTERS.get();
         return penalty(player, target, higher.damageFromLevel(), 2, byGap.apply(higher));
     }
 
-    /** @param player {@code null} when no player stands behind the attack */
+    static double penaltyOfResistance(Player player, Damageable target) {
+        final HigherMonsterSettings higher = GameSettings.HIGHER_MONSTERS.get();
+        return penalty(player, target, higher.resistanceFromLevel(), 3, higher.resistance());
+    }
+
+    /**
+     * @param player {@code null} when no player stands behind the attack
+     * @param byGap the first number is for the smallest gap, the last one for every larger one too
+     */
     private static double penalty(
             Player player, Damageable target, int fromLevel, int smallestGap, List<Double> byGap) {
         if ((player == null) || !isACommonMonster(target) || (target.getLevel() < fromLevel)) {
             return 1;
         }
         final int gap = target.getLevel() - player.getLevel();
-        // TODO: give the smallest gap the first number, as the setting says, when a change of balance is due.
-        return gap < smallestGap ? 1 : byGap.get(Math.min((gap - smallestGap) + 1, byGap.size() - 1));
+        return gap < smallestGap ? 1 : byGap.get(Math.min(gap - smallestGap, byGap.size() - 1));
     }
 
     public static boolean calcMagicSuccess(Creature attacker, Damageable target, Skill skill) {
@@ -1113,9 +1120,7 @@ public class Formulas {
                         - (GameSettings.COMBAT.get().magicSuccessBySkillLevel() && (skill.getMagicLevel() > 0)
                                 ? skill.getMagicLevel()
                                 : attacker.getLevel()));
-        final HigherMonsterSettings higher = GameSettings.HIGHER_MONSTERS.get();
-        final double targetModifier =
-                penalty(attacker.controller(), target, higher.resistanceFromLevel(), 3, higher.resistance());
+        final double targetModifier = penaltyOfResistance(attacker.controller(), target);
 
         final double resModifier = target.calcStat(Stat.MAGIC_SUCCESS_RES, 1, null, skill);
         final int rate = 100 - Math.round((float) (lvlModifier * targetModifier * resModifier));

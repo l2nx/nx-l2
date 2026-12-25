@@ -15,9 +15,12 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.type.ArmorType;
@@ -33,6 +36,7 @@ import org.mockito.MockedStatic;
 
 @ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.COMBAT")
+@ResourceLock("GameSettings.HIGHER_MONSTERS")
 class FormulasTest {
     private final boolean enabled = GeneralConfig.ENABLE_FALLING_DAMAGE;
 
@@ -88,6 +92,67 @@ class FormulasTest {
                 assertThat(Formulas.calcShldUse(attacker, target, null, false) == Formulas.SHIELD_DEFENSE_PERFECT_BLOCK)
                         .isEqualTo(expected);
             }
+        }
+    }
+
+    /** The first number of each list is for the smallest gap, the last one for every larger gap too. */
+    @Nested
+    class AgainstHigherMonsters {
+        private static Attackable monster(int level) {
+            final Attackable monster = mock(Attackable.class);
+            when(monster.getLevel()).thenReturn(level);
+            return monster;
+        }
+
+        private static Player player(int level) {
+            final Player player = mock(Player.class);
+            when(player.getLevel()).thenReturn(level);
+            return player;
+        }
+
+        private static double[] damage(Attackable monster, Player player) {
+            return new double[] {
+                Formulas.penaltyOfDamage(player, monster, HigherMonsterSettings::damage),
+                Formulas.penaltyOfDamage(player, monster, HigherMonsterSettings::criticalDamage),
+                Formulas.penaltyOfDamage(player, monster, HigherMonsterSettings::skillDamage)
+            };
+        }
+
+        @ParameterizedTest(name = "{0} levels: {1} of a blow, {2} of a critical one, {3} of a skill")
+        @CsvSource({
+            "-3, 1, 1, 1",
+            "1, 1, 1, 1",
+            "2, 0.7, 0.75, 0.8",
+            "3, 0.6, 0.65, 0.7",
+            "4, 0.6, 0.6, 0.65",
+            "5, 0.55, 0.58, 0.62",
+            "6, 0.55, 0.58, 0.62",
+            "40, 0.55, 0.58, 0.62"
+        })
+        void penaltyOfDamage_shouldFollowTheGapOfLevels(int gap, double blow, double critical, double skill) {
+            assertThat(damage(monster(80), player(80 - gap))).containsExactly(blow, critical, skill);
+        }
+
+        @ParameterizedTest(name = "{0} levels: {1} times as often")
+        @CsvSource({"2, 1", "3, 2.5", "4, 3.0", "5, 3.25", "6, 3.5", "7, 3.5", "40, 3.5"})
+        void penaltyOfResistance_shouldFollowTheGapOfLevels(int gap, double expected) {
+            assertThat(Formulas.penaltyOfResistance(player(80 - gap), monster(80)))
+                    .isEqualTo(expected);
+        }
+
+        @Test
+        void penalties_shouldBeOnlyForPlayers_againstCommonMonstersOfTheUpperLevels() {
+            final Attackable boss = monster(80);
+            when(boss.isRaid()).thenReturn(true);
+            final Attackable minion = monster(80);
+            when(minion.isRaidMinion()).thenReturn(true);
+
+            assertThat(damage(monster(77), player(60))).containsOnly(1);
+            assertThat(damage(monster(78), player(60))).doesNotContain(1);
+            assertThat(damage(boss, player(60))).containsOnly(1);
+            assertThat(damage(minion, player(60))).containsOnly(1);
+            assertThat(damage(monster(80), null)).containsOnly(1);
+            assertThat(Formulas.penaltyOfResistance(player(60), monster(77))).isEqualTo(1);
         }
     }
 
