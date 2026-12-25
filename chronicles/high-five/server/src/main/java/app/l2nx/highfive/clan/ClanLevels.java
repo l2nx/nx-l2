@@ -14,15 +14,14 @@ import java.util.TreeMap;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
+import org.xml.sax.SAXParseException;
 
 /** What each level of a clan costs. Read at the start only. */
 @Slf4j
 public final class ClanLevels implements IXmlReader {
     private final Map<Integer, Price> prices = new TreeMap<>();
 
-    private ClanLevels() {
-        load();
-    }
+    ClanLevels() {}
 
     /**
      * @param item {@code null} for none
@@ -31,6 +30,17 @@ public final class ClanLevels implements IXmlReader {
      */
     @Builder(toBuilder = true)
     public record Price(int sp, ItemHolder item, int reputation, int members, boolean territory) {}
+
+    /** What a clan has to pay is not guessed: a mistake in the file stops the start. */
+    @Override
+    public boolean refusesBadFiles() {
+        return true;
+    }
+
+    @Override
+    public void onSchemaError(File file, SAXParseException error) {
+        throw new IllegalArgumentException("line " + error.getLineNumber() + ": " + error.getMessage(), error);
+    }
 
     @Override
     public void load() {
@@ -77,5 +87,9 @@ public final class ClanLevels implements IXmlReader {
 
     private static final class Holder {
         private static final ClanLevels INSTANCE = new ClanLevels();
+
+        static {
+            INSTANCE.load();
+        }
     }
 }
