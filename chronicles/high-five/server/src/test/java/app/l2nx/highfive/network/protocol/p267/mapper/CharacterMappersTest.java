@@ -122,12 +122,17 @@ class CharacterMappersTest {
                             .plus(Duration.ofSeconds(90))
                             .toEpochMilli())
                     .build();
+            final CharacterSummary due = summary()
+                    .deleteTimer(ClockBridgeExtension.WALL_START
+                            .minus(Duration.ofMinutes(5))
+                            .toEpochMilli())
+                    .build();
             final CharacterSummary banned = summary().banned(true).build();
             final CharacterListShown event = CharacterListShown.builder()
                     .login("alice")
                     .playOk1(7)
-                    .characters(List.of(marked, banned))
-                    .activeSlot(1)
+                    .characters(List.of(marked, due, banned))
+                    .activeSlot(2)
                     .build();
 
             final ExperienceData experience = mock(ExperienceData.class);
@@ -140,6 +145,7 @@ class CharacterMappersTest {
                             ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
                             List.of(
                                     slot().deleteSeconds(90).active(false).build(),
+                                    slot().deleteSeconds(1).active(false).build(),
                                     slot().deleteSeconds(-1).active(true).build())));
         }
     }
