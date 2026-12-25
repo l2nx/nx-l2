@@ -23,11 +23,9 @@
  */
 package app.l2nx.highfive.hellbound;
 
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Door;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.hellbound.HellboundSpawns.Inhabitant;
 import app.l2nx.highfive.partition.InTurns;
@@ -95,30 +93,12 @@ public class HellboundIsland {
                 ofThisLevel.get(false).size());
     }
 
+    /** Who lives here already is left alone, and so is the body of one that comes back by its spawn. */
     private static void bring(Spawn spawn) {
         spawn.startRespawn();
-        final Npc npc = spawn.getLastSpawn();
-        if (npc == null) {
-            if (!spawn.isRespawnScheduled()) {
-                spawn.doSpawn();
-            }
-            return;
+        if ((spawn.getLastSpawn() == null) && !spawn.isRespawnScheduled()) {
+            spawn.doSpawn();
         }
-
-        // The one whose death has raised the level leaves its body to the hunters and comes back by its spawn.
-        if (npc.isDead()) {
-            return;
-        }
-
-        if (npc.isDecayed()) {
-            npc.setDecayed(false);
-        }
-
-        if (!npc.isSpawned()) {
-            npc.spawnMe();
-        }
-
-        Health.fillHpMp(npc);
     }
 
     private static void moveDoors(int level) {
