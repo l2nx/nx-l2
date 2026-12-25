@@ -143,7 +143,7 @@ public class Disconnection {
         WorldPartition.writeBehind().save(characterId, CommitMode.SYNCHRONOUS, outcome -> {
             switch (outcome) {
                 case SaveOutcome.Committed committed -> committed(characterId, pauses);
-                case SaveOutcome.Failed failed -> saveFailed(characterId, pauses, failed.cause());
+                case SaveOutcome.Failed failed -> saveFailed(characterId, pauses, failed);
             }
         });
     }
@@ -164,10 +164,20 @@ public class Disconnection {
                 .isPresent();
     }
 
-    private void saveFailed(UUID characterId, BackOffExecution pauses, Throwable failure) {
-        SAVE_FAILURES.increment();
+    private void saveFailed(UUID characterId, BackOffExecution pauses, SaveOutcome.Failed failed) {
         final long pause = pauses.nextBackOff();
-        log.error("Could not save {} on logout; it stays loaded and is saved again in {} ms", player, pause, failure);
+        if (failed.tried()) {
+            SAVE_FAILURES.increment();
+            log.error(
+                    "Could not save {} on logout; it stays loaded and is saved again in {} ms",
+                    player,
+                    pause,
+                    failed.cause());
+        } else {
+            // The log has said once that the database is away; thousands may leave meanwhile and come by here every few
+            // seconds.
+            log.debug("{} is not saved on logout yet: the database is away", player);
+        }
         WorldPartition.loop().schedule(() -> retry(characterId, pauses), pause, TimeUnit.MILLISECONDS);
         WorldPartition.loadedCharacters().markSaveRetried(characterId, player);
     }
