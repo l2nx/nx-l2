@@ -39,6 +39,18 @@ class SlavesTest {
     private final Hellbound hellbound = mock(Hellbound.class);
     private final Spawns spawns = mock(Spawns.class);
 
+    @ParameterizedTest(name = "on level {0}: without slaves {1}")
+    @CsvSource({"1, false", "4, false", "5, true"})
+    void watchman_shouldComeWithoutSlaves_fromTheFifthLevelOn(int level, boolean alone) {
+        when(hellbound.level()).thenReturn(level);
+        try (ScriptPlay play = play()) {
+            final Attackable watchman = play.npc(WATCHMAN);
+            play.spawn(watchman);
+
+            verify(spawns, times(alone ? 1 : 0)).dismissMinions(watchman);
+        }
+    }
+
     @ParameterizedTest(name = "on level {0}: trust {1} times")
     @CsvSource({"0, 0", "1, 1", "2, 1", "3, 0"})
     void slave_shouldBeFreed_andBringTrustOnTheFirstLevels(int level, int trusted) {
