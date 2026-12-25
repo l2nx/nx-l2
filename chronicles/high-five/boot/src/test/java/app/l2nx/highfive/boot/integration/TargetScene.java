@@ -59,20 +59,21 @@ final class TargetScene implements AutoCloseable {
     private static final int CAST_RANGE = 600;
     private static final int AFFECT_RANGE = 400;
     private static final int OUT_OF_RANGE = 1_000;
-    private static final int CENTRE = 200;
+    private static final int CENTRE = 199;
     private static final int DUEL = 1;
 
     private final Map<String, Damageable> objects = new LinkedHashMap<>();
     private final Player caster = player("caster", 0);
 
+    /** No two are equally far from where a skill is aimed: the last place of its limit would go to either of them. */
     TargetScene() {
         final Player mate = player("mate", 100);
         final Player farMate = player("farMate", OUT_OF_RANGE);
         final Player clanMate = player("clanMate", -150);
         final Player deadClanMate = player("deadClanMate", 120);
         final Player channelMate = player("channelMate", -90);
-        player("peaceful", 200);
-        PvpFlag.set(player("flagged", -200), 1);
+        player("peaceful", 199);
+        PvpFlag.set(player("flagged", -201), 1);
         player("chaotic", 250).setKarma(100);
         player("deadStranger", -130).vitals().setDead(true);
         deadClanMate.vitals().setDead(true);
@@ -88,14 +89,14 @@ final class TargetScene implements AutoCloseable {
         final Clan clan = new Clan(caster.getObjectId(), EntityIds.next(), "Targets");
         List.of(caster, clanMate, deadClanMate).forEach(member -> clan.addClanMember(member, 0));
 
-        servitor("servitor", caster, 40);
+        servitor("servitor", caster, 42);
         servitor("mateServitor", mate, 60);
-        npc("monster", new Monster(template(PET_CLAN_MONSTER)), 300);
+        npc("monster", new Monster(template(PET_CLAN_MONSTER)), 302);
         npc("monsterBehind", new Monster(template(OTHER_MONSTER)), -310);
         npc("monsterOfItsClan", new Monster(template(PET_CLAN_MONSTER)), 340);
         npc("farMonster", new Monster(template(OTHER_MONSTER)), -OUT_OF_RANGE);
         npc("deadMonster", new Monster(template(OTHER_MONSTER)), 180).vitals().setDead(true);
-        npc("folk", new Folk(template(FOLK)), 80);
+        npc("folk", new Folk(template(FOLK)), 81);
         npc("chest", new Chest(template(CHEST)), 70);
         npc("artefact", new Artefact(template(ARTEFACT)), 90);
         place("gate", new Door(new DoorTemplate(DoorData.getInstance().getDoorTemplate(GATE))), 220);
