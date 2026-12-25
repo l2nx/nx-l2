@@ -26,91 +26,83 @@
  */
 package app.l2nx.highfive.scripts.events.CharacterBirthday;
 
-import app.l2nx.highfive.clock.ClockBridge;
+import static app.l2nx.highfive.item.Items.item;
+
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CharacterBirthdayManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author Nyaran, Mobius
  */
-public class CharacterBirthday extends Script {
+@RequiredArgsConstructor
+public final class CharacterBirthday implements Script {
     private static final int ALEGRIA = 32600;
     private static final int[] GATEKEEPERS = {
         30006, 30059, 30080, 30134, 30146, 30177, 30233, 30256, 30320, 30540, 30576, 30836, 30848, 30878, 30899, 31275,
         31320, 31964, 32163
     };
 
+    private static final int EXPLORER_HAT = 10250;
+    private static final int BIRTHDAY_HAT = 21594;
+
+    private static final int TOO_CLOSE = 10;
+    private static final Duration ALEGRIA_STAYS = Duration.ofMinutes(3);
+
     /** At most three in the whole world. */
     private final List<CalledNpc> alegrias = List.of(new CalledNpc(), new CalledNpc(), new CalledNpc());
 
-    private CharacterBirthday() {
-        addStartNpc(ALEGRIA);
-        addStartNpc(GATEKEEPERS);
-        addTalkId(ALEGRIA);
-        addTalkId(GATEKEEPERS);
-    }
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final Death death;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if (event.equalsIgnoreCase("despawn_npc")) {
-            npc.doDie(null);
+    public void register(ScriptRegistration on) {
+        on.npc(GATEKEEPERS).talk(this::call);
+        on.npc(ALEGRIA).pages("32600-yes.htm", "32600-no.htm").link("change", this::changeTheHat);
+    }
 
-            htmltext = null;
-        } else if (event.equalsIgnoreCase("change")) {
-            if (hasQuestItems(player, 10250)) {
-                takeItems(player, 10250, 1); // Adventurer Hat (Event)
-                giveItems(player, 21594, 1); // Birthday Hat
-                htmltext = null;
+    private void call(Talk talk) {
+        final Optional<CalledNpc> free =
+                alegrias.stream().filter(alegria -> !alegria.isThere()).findFirst();
+        if (free.isEmpty()) {
+            talk.open("busy.htm");
+        } else if (LocationUtil.checkIfInRange(TOO_CLOSE, talk.npc(), talk.player(), true)) {
+            talk.open("tooclose.htm");
+        } else {
+            comeTo(talk.player(), free.get());
+        }
+    }
 
-                npc.doDie(player);
-            } else {
-                htmltext = "32600-nohat.htm";
+    private void comeTo(Player player, CalledNpc called) {
+        final Location place = new Location(player.getX() + 10, player.getY() + 10, player.getZ() + 20);
+        final Npc alegria = spawns.spawn(ALEGRIA, place, 0, false, true);
+        called.set(alegria, player);
+        timers.with(alegria).after(ALEGRIA_STAYS, () -> death.kill(alegria, null));
+    }
+
+    private void changeTheHat(Click click) {
+        switch (items.exchange(click.player(), item(EXPLORER_HAT, 1), item(BIRTHDAY_HAT, 1))) {
+            case DONE -> death.kill(click.npc(), click.player());
+            case NOT_ENOUGH -> click.open("32600-nohat.htm");
+            case REFUSED -> {
+                // The player has read why, and Alegria waits.
             }
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final CalledNpc free = alegrias.stream()
-                .filter(alegria -> !alegria.isThere())
-                .findFirst()
-                .orElse(null);
-        if (free == null) {
-            return "busy.htm";
-        }
-
-        if (!LocationUtil.checkIfInRange(10, npc, player, true)) {
-            final Npc spawned =
-                    addSpawn(32600, player.getX() + 10, player.getY() + 10, player.getZ() + 20, 0, false, 0, true);
-            free.set(spawned, player);
-            startQuestTimer("despawn_npc", 180000, spawned, null);
-        } else {
-            return "tooclose.htm";
-        }
-
-        return null;
-    }
-
-    @RegisterEvent(EventType.ON_DAILY_RESET)
-    @RegisterType(ListenerRegisterType.GLOBAL)
-    public void onDailyReset(OnDailyReset event) {
-        CharacterBirthdayManager.getInstance().sendGifts(ClockBridge.wallClock().instant());
-    }
-
-    public static void main(String[] args) {
-        new CharacterBirthday();
     }
 }

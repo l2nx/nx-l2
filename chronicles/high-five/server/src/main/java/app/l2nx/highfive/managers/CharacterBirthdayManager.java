@@ -47,8 +47,6 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class CharacterBirthdayManager {
-    private static CharacterBirthdayManager instance;
-
     private final CharacterRepository characterRepository;
     private final BackgroundQueries queries;
     private final WorldMail worldMail;
@@ -58,7 +56,6 @@ public class CharacterBirthdayManager {
         this.characterRepository = characterRepository;
         this.queries = queries;
         this.worldMail = worldMail;
-        instance = this;
     }
 
     /**
@@ -106,15 +103,5 @@ public class CharacterBirthdayManager {
     /** A repeated selection sends a character one gift per anniversary. */
     private static UUID giftKey(BirthdayCharacter character) {
         return UuidCreator.getNameBasedSha1(character.id(), MailType.BIRTHDAY.name() + " " + character.year());
-    }
-
-    // TODO: remove getInstance when callers receive the bean through their constructor (#41).
-    public static CharacterBirthdayManager getInstance() {
-        WorldPartition.assertOwner();
-        final CharacterBirthdayManager current = instance;
-        if (current == null) {
-            throw new IllegalStateException("CharacterBirthdayManager is used before the Spring context created it.");
-        }
-        return current;
     }
 }
