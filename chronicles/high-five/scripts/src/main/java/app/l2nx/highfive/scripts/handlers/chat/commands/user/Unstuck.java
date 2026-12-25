@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -44,12 +44,16 @@ import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import java.time.Duration;
 
 /**
  * Unstuck user command.
  */
 public class Unstuck implements IUserCommandHandler {
     private static final int[] COMMAND_IDS = {52};
+
+    /** The client has a message and a skill for it. */
+    private static final Duration RETAIL_ESCAPE = Duration.ofMinutes(5);
 
     @Override
     public boolean onCommand(int id, Player player) {
@@ -68,7 +72,8 @@ public class Unstuck implements IUserCommandHandler {
             return false;
         }
 
-        final int unstuckTimer = (player.getAccessLevel().isGm() ? 1000 : PlayerConfig.UNSTUCK_INTERVAL * 1000);
+        final Duration escapeAfter = GameSettings.TELEPORT.get().escapeAfter();
+        final int unstuckTimer = player.getAccessLevel().isGm() ? 1000 : (int) escapeAfter.toMillis();
         if (OlympiadMatches.isInArena(player)) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
@@ -92,7 +97,7 @@ public class Unstuck implements IUserCommandHandler {
             }
 
             player.tell(ScriptText.ESCAPE_IN_A_SECOND);
-        } else if ((PlayerConfig.UNSTUCK_INTERVAL == 300) && (escape != null)) {
+        } else if (escapeAfter.equals(RETAIL_ESCAPE) && (escape != null)) {
             // If unstuck is default (5min), send retail system message.
             player.tell(MessageKey.YOU_ARE_STUCK_YOU_WILL_BE_TRANSPORTED_TO_THE_NEAREST_VILLAGE_IN_FIVE_MINUTES);
             player.stopMove(null);
@@ -100,7 +105,7 @@ public class Unstuck implements IUserCommandHandler {
             player.doCast(escape);
             return true;
         } else {
-            if (PlayerConfig.UNSTUCK_INTERVAL > 100) {
+            if (escapeAfter.toSeconds() > 100) {
                 player.tell(ServerTextShown.builder(ScriptText.ESCAPE_IN_MINUTES)
                         .number(unstuckTimer / 60000)
                         .build());

@@ -22,7 +22,6 @@ import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RespawnSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -57,6 +56,7 @@ import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -704,7 +704,7 @@ abstract class SiegeScenes extends HighFiveServerTest {
             TIME_LIMIT {
                 @Override
                 void come(RecordedFight fight, Player player) {
-                    fight.play(Duration.ofSeconds(PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT + 1));
+                    fight.play(GameSettings.TELEPORT.get().loadLimit().plusSeconds(1));
                 }
             },
             LOGOUT {
@@ -830,14 +830,13 @@ abstract class SiegeScenes extends HighFiveServerTest {
         @Test
         void whatTheBagHasNoRoomFor_shouldLieWhereThePlayerCameFrom_whenItWaits() {
             assertThatWhatFallsLiesWhereThePlayerCameFrom(player -> {
-                final boolean limited = PlayerConfig.AUTO_LOOT_SLOT_LIMIT;
+                final ChangedSetting<LootSettings> limited = ChangedSetting.of(GameSettings.LOOT, "auto.stops-when-full=true");
                 // There is time for loot, though not for those who are sent away.
                 final MassWork waiting = MassWork.swap(new MassWork(() -> 0));
                 try {
-                    PlayerConfig.AUTO_LOOT_SLOT_LIMIT = true;
                     Loot.autoLoot(player, LONG_SWORD, player.getInventory().freeSlots(false) + 1L, null);
                 } finally {
-                    PlayerConfig.AUTO_LOOT_SLOT_LIMIT = limited;
+                    limited.close();
                     MassWork.swap(waiting);
                 }
             });

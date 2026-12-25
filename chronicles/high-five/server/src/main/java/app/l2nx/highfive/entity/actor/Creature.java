@@ -599,28 +599,25 @@ public abstract non-sealed class Creature extends Damageable {
 
         decayMe();
 
-        if (PlayerConfig.OFFSET_ON_TELEPORT_ENABLED || (randomOffset > 0)) {
+        if (randomOffset > 0) {
             final RandomGenerator random = ClockBridge.random();
-            x = xValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
-            y = yValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
-
-            int count = 0;
             final float collision = Math.min(getTemplate().getCollisionRadius() * 2, randomOffset);
-            while ((count++ < 100)
+            int count = 0;
+            do {
+                x = xValue + random.nextInt(-randomOffset, randomOffset + 1);
+                y = yValue + random.nextInt(-randomOffset, randomOffset + 1);
+            } while ((count++ < 100)
                     && ((LocationUtil.calculateDistance(xValue, yValue, zValue, x, y, z, true, false) < collision)
                             || !Geo.canSee(xValue, yValue, zValue, x, y, z, instanceId)
                             || !Geo.canMove(xValue, yValue, zValue, x, y, z, instanceId)
-                            || (!flying && Geo.overAnEdge(xValue, yValue, z, x, y, instanceId)))) {
-                x = xValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
-                y = yValue + (randomOffset > 0 ? random.nextInt(-randomOffset, randomOffset + 1) : -randomOffset);
-            }
+                            || (!flying && Geo.overAnEdge(xValue, yValue, z, x, y, instanceId))));
+        }
 
-            if (!flying) {
-                final Location validLocation = Geo.reachable(xValue, yValue, z, x, y, z, instanceId);
-                x = validLocation.getX();
-                y = validLocation.getY();
-                z = validLocation.getZ();
-            }
+        if (!flying) {
+            final Location validLocation = Geo.reachable(xValue, yValue, z, x, y, z, instanceId);
+            x = validLocation.getX();
+            y = validLocation.getY();
+            z = validLocation.getZ();
         }
 
         z += 5;
@@ -662,7 +659,13 @@ public abstract non-sealed class Creature extends Damageable {
 
     public void teleToLocation(int x, int y, int z, int heading, int instanceId, boolean randomOffset) {
         WorldPartition.assertOwner();
-        teleToLocation(x, y, z, heading, instanceId, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
+        teleToLocation(
+                x,
+                y,
+                z,
+                heading,
+                instanceId,
+                (randomOffset) ? GameSettings.TELEPORT.get().spread() : 0);
     }
 
     public void teleToLocation(int x, int y, int z, int heading, int instanceId) {
@@ -672,7 +675,13 @@ public abstract non-sealed class Creature extends Damageable {
 
     public void teleToLocation(int x, int y, int z, int heading, boolean randomOffset) {
         WorldPartition.assertOwner();
-        teleToLocation(x, y, z, heading, -1, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
+        teleToLocation(
+                x,
+                y,
+                z,
+                heading,
+                -1,
+                (randomOffset) ? GameSettings.TELEPORT.get().spread() : 0);
     }
 
     public void teleToLocation(int x, int y, int z, int heading) {
@@ -682,7 +691,8 @@ public abstract non-sealed class Creature extends Damageable {
 
     public void teleToLocation(int x, int y, int z, boolean randomOffset) {
         WorldPartition.assertOwner();
-        teleToLocation(x, y, z, 0, -1, (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
+        teleToLocation(
+                x, y, z, 0, -1, (randomOffset) ? GameSettings.TELEPORT.get().spread() : 0);
     }
 
     public void teleToLocation(int x, int y, int z) {
@@ -708,7 +718,7 @@ public abstract non-sealed class Creature extends Damageable {
                 loc.getZ(),
                 loc.getHeading(),
                 loc.getInstanceId(),
-                (randomOffset) ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
+                (randomOffset) ? GameSettings.TELEPORT.get().spread() : 0);
     }
 
     public void teleToLocation(ILocational loc) {

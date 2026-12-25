@@ -487,3 +487,18 @@ Player.ini | ExpertisePenalty | l2nx.grade-penalty.enabled | True
 Player.ini | StoreCharUiSettings | l2nx.key-mapping.kept | True
 Player.ini | SilenceModeExclude | l2nx.silence.admits-answers | False
 Player.ini | AltValidateTriggerSkills | l2nx.skill.trigger.obey-pvp-rules | False
+Player.ini | UnstuckInterval | l2nx.teleport.escape-after | 300 | 5m
+Player.ini | TeleportWatchdogTimeout | l2nx.teleport.load-limit | 120 | 2m
+Player.ini | PlayerSpawnProtection | l2nx.teleport.protection.after-entry | 600 | 10m
+Player.ini | PlayerTeleportProtection | l2nx.teleport.protection.after-teleport | 0 | 0s
+Player.ini | OffsetOnTeleportEnabled | (no setting any more, l2nx.teleport.spread: 0 turns the spread off) | True
+Player.ini | MaxOffsetOnTeleport | l2nx.teleport.spread | 50
+Player.ini | TeleportWhileSiegeInProgress | l2nx.teleport.during-sieges | False
+Player.ini | MaxFreeTeleportLevel | l2nx.teleport.free-up-to-level | 40
+Player.ini | AutoLootHerbs | l2nx.loot.auto.herbs | False
+Player.ini | AutoLoot | l2nx.loot.auto.monsters | False
+Player.ini | AutoLootRaids | l2nx.loot.auto.raids | False
+Player.ini | AutoLootSlotLimit | l2nx.loot.auto.stops-when-full | True
+Player.ini | RaidLootRightsInterval | l2nx.loot.raid-rights.lasts | 900 | 15m
+Player.ini | RaidLootRightsCCSize | l2nx.loot.raid-rights.channel-size | 45
+Player.ini | AutoLootItemIds | l2nx.loot.auto.items | 0 |

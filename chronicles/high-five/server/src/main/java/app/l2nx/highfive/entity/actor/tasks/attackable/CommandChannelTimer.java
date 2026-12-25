@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.actor.tasks.attackable;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.TimeUnit;
@@ -42,7 +42,7 @@ public class CommandChannelTimer implements Runnable {
         }
 
         if ((ClockBridge.gameMillis() - attackable.getCommandChannelLastAttack())
-                > PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL) {
+                > GameSettings.LOOT.get().raidRights().lasts().toMillis()) {
             attackable.setCommandChannelTimer(null);
             attackable.setFirstCommandChannelAttacked(null);
             attackable.setCommandChannelLastAttack(0);

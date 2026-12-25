@@ -24,25 +24,26 @@
 package app.l2nx.highfive.teleport;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.function.IntSupplier;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 
-/** Lasts for the seconds of its setting, or until the player does something. */
+/** Lasts for the time of its setting, or until the player does something. */
 @RequiredArgsConstructor
 public enum ArrivalProtection {
     /** Monsters leave the player alone, and nothing hurts its summon. */
-    SPAWN(() -> PlayerConfig.PLAYER_SPAWN_PROTECTION),
+    SPAWN(TeleportSettings.Protection::afterEntry),
     /** Nothing hurts the player. */
-    TELEPORT(() -> PlayerConfig.PLAYER_TELEPORT_PROTECTION);
+    TELEPORT(TeleportSettings.Protection::afterTeleport);
 
     private static final ComponentKey<Ends> ENDS = ComponentKey.of(Ends.class);
 
-    private final IntSupplier seconds;
+    private final Function<TeleportSettings.Protection, Duration> length;
 
     private static final class Ends {
         private final Map<ArrivalProtection, Long> atMillis = new EnumMap<>(ArrivalProtection.class);
@@ -54,7 +55,10 @@ public enum ArrivalProtection {
             ends = new Ends();
             ENDS.attach(player, ends);
         }
-        ends.atMillis.put(this, ClockBridge.gameMillis() + (seconds.getAsInt() * 1_000L));
+        ends.atMillis.put(
+                this,
+                ClockBridge.gameMillis()
+                        + length.apply(GameSettings.TELEPORT.get().protection()).toMillis());
     }
 
     public boolean isOn(Player player) {

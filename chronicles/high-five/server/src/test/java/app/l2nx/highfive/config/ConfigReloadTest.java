@@ -77,7 +77,6 @@ class ConfigReloadTest {
     @ParameterizedTest(name = "{1} = {2} in {0}")
     @CsvSource({
         "NPC.ini, RaidHpRegenMultiplier, fast",
-        "Player.ini, AutoLootItemIds, '57,adena'",
         "Player.ini, EnchantBlackList, '7816,none'",
         "Custom/Wedding.ini, AllowWedding, maybe"
     })

@@ -414,6 +414,33 @@ For each client protocol, in the order a player sees them. The letters of all fo
 | `offered.p267` | `ru, en, uk, es` | to a client of High Five    |
 | `offered.p557` | `ru, en, uk, es` | to a client of protocol 557 |
 
+## l2nx.loot
+
+`//reload config` changes these while the server runs.
+
+Who gets what a monster leaves.
+
+### auto
+
+What goes into the bag by itself instead of onto the ground.
+
+| Setting                | Default | Meaning                                                                                  |
+| ---------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `auto.monsters`        | `false` | what monsters leave                                                                      |
+| `auto.raids`           | `false` | what raid bosses leave                                                                   |
+| `auto.herbs`           | `false` | of any of them                                                                           |
+| `auto.items`           | none    | ids of those that always do                                                              |
+| `auto.stops-when-full` | `true`  | whether what a full bag has no room for is laid on the ground, or put in above the limit |
+
+### raid-rights
+
+The command channel that was the first to attack a raid boss has its loot for itself.
+
+| Setting                    | Default | Meaning                   |
+| -------------------------- | ------- | ------------------------- |
+| `raid-rights.lasts`        | `15m`   | after its last attack     |
+| `raid-rights.channel-size` | `45`    | players it needs at least |
+
 ## l2nx.mail
 
 Read at the start.
@@ -1051,6 +1078,29 @@ Skills that go off by themselves, as at a hit.
 | Setting          | Default | Meaning                                                                           |
 | ---------------- | ------- | --------------------------------------------------------------------------------- |
 | `obey-pvp-rules` | `false` | whether such a skill of a player asks, like one that is cast, whom it may land on |
+
+## l2nx.teleport
+
+`//reload config` changes these while the server runs.
+
+Whoever is moved from one place to another at once.
+
+| Setting            | Default | Meaning                                                                                                                                                            |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spread`           | `50`    | at most so far from the place, by chance, 0 for exactly there                                                                                                      |
+| `free-up-to-level` | `40`    | the gatekeepers take nothing                                                                                                                                       |
+| `during-sieges`    | `false` | whether the gatekeepers send to a town, or from one, whose castle is under siege                                                                                   |
+| `load-limit`       | `2m`    | the time a client has to load the place, 0 for no limit; after it the player stands there without the word of its client, and until then nobody sees or attacks it |
+| `escape-after`     | `5m`    | the command `/unstuck`                                                                                                                                             |
+
+### protection
+
+Until the player does something, at most so long, 0 for none.
+
+| Setting                     | Default | Meaning                                                                      |
+| --------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `protection.after-entry`    | `10m`   | into the game: monsters leave the player alone, and nothing hurts its summon |
+| `protection.after-teleport` | `0s`    | nothing hurts the player                                                     |
 
 ## l2nx.territory-war
 
