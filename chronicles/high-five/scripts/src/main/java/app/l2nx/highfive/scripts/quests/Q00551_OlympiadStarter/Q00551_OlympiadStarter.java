@@ -19,190 +19,130 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
-import app.l2nx.highfive.mechanics.olympiad.Participant;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.olympiad.OlympiadMatchFought;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Olympiad Starter (551)
  * @author Gnacik, Adry_85
  */
-public class Q00551_OlympiadStarter extends Quest {
+@RequiredArgsConstructor
+public final class Q00551_OlympiadStarter implements Script {
+    // NPC
     private static final int MANAGER = 31688;
 
-    private static final int CERT_3 = 17238;
-    private static final int CERT_5 = 17239;
-    private static final int CERT_10 = 17240;
-
-    private static final int OLY_CHEST = 17169;
+    // Items
+    private static final int CERTIFICATE_OF_3_MATCHES = 17238;
+    private static final int CERTIFICATE_OF_5_MATCHES = 17239;
+    private static final int CERTIFICATE_OF_10_MATCHES = 17240;
+    private static final int OLYMPIAD_CHEST = 17169;
     private static final int MEDAL_OF_GLORY = 21874;
 
-    public Q00551_OlympiadStarter() {
-        super(551);
-        addStartNpc(MANAGER);
-        addTalkId(MANAGER);
-        registerQuestItems(CERT_3, CERT_5, CERT_10);
-        addOlympiadMatchFinishId();
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int ALL_MATCHES = 10;
+
+    private static final int JOIN_MATCHES = 1;
+    private static final int COMPLETED_10_MATCHES = 2;
+
+    private static final QuestCounter MATCHES = QuestCounter.named("matches");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 551)
+                .items(CERTIFICATE_OF_3_MATCHES, CERTIFICATE_OF_5_MATCHES, CERTIFICATE_OF_10_MATCHES);
+        quest.start(MANAGER)
+                .daily("31688-05.html")
+                .requires(player -> (player.getLevel() >= MIN_LEVEL) && Ranks.isNoble(player), "31688-00.htm")
+                .offer("31688-01.htm")
+                .pages("31688-02.htm")
+                .accept("31688-03.html");
 
-        final String htmltext = event;
+        on.happened(OlympiadMatchFought.class, match -> match.fighters().forEach(this::countAMatch));
 
-        switch (event) {
-            case "31688-03.html": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                qs.setMemoStateEx(1, 0);
-                break;
-            }
-            case "31688-04.html": {
-                if ((getQuestItemsCount(player, CERT_3) + getQuestItemsCount(player, CERT_5)) > 0) {
-                    if (hasQuestItems(player, CERT_3)) {
-                        giveItems(player, OLY_CHEST, 1);
-                        takeItems(player, CERT_3, -1);
-                    }
-
-                    if (hasQuestItems(player, CERT_5)) {
-                        giveItems(player, OLY_CHEST, 1);
-                        giveItems(player, MEDAL_OF_GLORY, 3);
-                        takeItems(player, CERT_5, -1);
-                    }
-
-                    qs.exitQuest(QuestType.DAILY, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.giveAgain(items, MANAGER, CERTIFICATE_OF_3_MATCHES, progress -> progress.get(MATCHES) >= 3, JOIN_MATCHES);
+        quest.giveAgain(items, MANAGER, CERTIFICATE_OF_5_MATCHES, progress -> progress.get(MATCHES) >= 5, JOIN_MATCHES);
+        quest.talk(MANAGER)
+                .atStep(JOIN_MATCHES)
+                .run(talk -> talk.open(hasACertificate(talk.player()) ? "31688-07.html" : "31688-06.html"));
+        quest.link(MANAGER, "31688-04.html").atStep(JOIN_MATCHES).run(this::payForTheMatchesSoFar);
+        quest.talk(MANAGER).atStep(COMPLETED_10_MATCHES).run(this::payForAllMatches);
     }
 
-    @Override
-    public void onOlympiadLose(Player loser, CompetitionType type) {
-        if (loser != null) {
-            final QuestState qs = getQuestState(loser, false);
-            if ((qs != null) && qs.isStarted() && qs.isMemoState(1)) {
-                final int memoStateEx = qs.getMemoStateEx(1);
-                if (memoStateEx == 9) {
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    giveItems(loser, CERT_10, 1);
-                } else if (memoStateEx < 9) {
-                    if (qs.isMemoStateEx(1, 2)) {
-                        giveItems(loser, CERT_3, 1);
-                    } else if (qs.isMemoStateEx(1, 4)) {
-                        giveItems(loser, CERT_5, 1);
-                    }
+    private void countAMatch(Player player) {
+        final QuestProgress progress = quests.of(player, getClass());
+        if (!progress.isAtStep(JOIN_MATCHES)) {
+            return;
+        }
 
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    playSound(loser, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
+        final int matches = progress.get(MATCHES) + 1;
+        progress.set(MATCHES, matches);
+        switch (matches) {
+            case 3 -> certify(player, CERTIFICATE_OF_3_MATCHES);
+            case 5 -> certify(player, CERTIFICATE_OF_5_MATCHES);
+            case ALL_MATCHES -> {
+                items.give(player, CERTIFICATE_OF_10_MATCHES, 1);
+                progress.advanceTo(COMPLETED_10_MATCHES);
             }
+            default -> quests.playFound(player);
         }
     }
 
-    @Override
-    public void onOlympiadMatchFinish(Participant winner, Participant looser, CompetitionType type) {
-        if (winner != null) {
-            final Player player = winner.getPlayer();
-            if (player == null) {
-                return;
-            }
-
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted() && qs.isMemoState(1)) {
-                final int memoStateEx = qs.getMemoStateEx(1);
-                if (memoStateEx == 9) {
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    giveItems(player, CERT_10, 1);
-                } else if (memoStateEx < 9) {
-                    if (qs.isMemoStateEx(1, 2)) {
-                        giveItems(player, CERT_3, 1);
-                    } else if (qs.isMemoStateEx(1, 4)) {
-                        giveItems(player, CERT_5, 1);
-                    }
-
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void certify(Player player, int certificate) {
+        if (!items.has(player, certificate)) {
+            items.give(player, certificate, 1);
         }
+        quests.playFound(player);
+    }
 
-        if (looser != null) {
-            final Player player = looser.getPlayer();
-            if (player == null) {
-                return;
-            }
+    private boolean hasACertificate(Player player) {
+        return items.has(player, CERTIFICATE_OF_3_MATCHES) || items.has(player, CERTIFICATE_OF_5_MATCHES);
+    }
 
-            final QuestState qs = getQuestState(player, false);
-            if ((qs != null) && qs.isStarted() && qs.isMemoState(1)) {
-                final int memoStateEx = qs.getMemoStateEx(1);
-                if (memoStateEx == 9) {
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    giveItems(player, CERT_10, 1);
-                } else if (memoStateEx < 9) {
-                    if (qs.isMemoStateEx(1, 2)) {
-                        giveItems(player, CERT_3, 1);
-                    } else if (qs.isMemoStateEx(1, 4)) {
-                        giveItems(player, CERT_5, 1);
-                    }
-
-                    qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void payForTheMatchesSoFar(QuestClick click) {
+        final Player player = click.player();
+        final List<ItemHolder> certificates = new ArrayList<>();
+        final List<ItemHolder> reward = new ArrayList<>();
+        if (items.has(player, CERTIFICATE_OF_3_MATCHES)) {
+            certificates.add(Items.item(CERTIFICATE_OF_3_MATCHES, 1));
+            reward.add(Items.item(OLYMPIAD_CHEST, 1));
+        }
+        if (items.has(player, CERTIFICATE_OF_5_MATCHES)) {
+            certificates.add(Items.item(CERTIFICATE_OF_5_MATCHES, 1));
+            reward.add(Items.item(OLYMPIAD_CHEST, 1));
+            reward.add(Items.item(MEDAL_OF_GLORY, 3));
+        }
+        if (certificates.isEmpty()) {
+            click.openNothingHere();
+        } else if (items.exchange(player, certificates, reward).isDone()) {
+            click.progress().finish();
+            click.open("31688-04.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if ((player.getLevel() < 75) || !Ranks.isNoble(player)) {
-            htmltext = "31688-00.htm";
-        } else if (qs.isCreated()) {
-            htmltext = "31688-01.htm";
-        } else if (qs.isCompleted()) {
-            if (qs.isNowAvailable()) {
-                qs.setState(State.CREATED);
-                htmltext = (player.getLevel() < 75) || !Ranks.isNoble(player) ? "31688-00.htm" : "31688-01.htm";
-            } else {
-                htmltext = "31688-05.html";
-            }
-        } else if (qs.isStarted()) {
-            if (qs.isMemoState(1)) {
-                htmltext = (((getQuestItemsCount(player, CERT_3)
-                                        + getQuestItemsCount(player, CERT_5)
-                                        + getQuestItemsCount(player, CERT_10))
-                                > 0)
-                        ? "31688-07.html"
-                        : "31688-06.html");
-            } else if (qs.isMemoState(2)) {
-                giveItems(player, OLY_CHEST, 4);
-                giveItems(player, MEDAL_OF_GLORY, 5);
-                qs.exitQuest(QuestType.DAILY, true);
-                htmltext = "31688-04.html";
-            }
+    private void payForAllMatches(QuestTalk talk) {
+        if (items.exchange(
+                        talk.player(), List.of(), List.of(Items.item(OLYMPIAD_CHEST, 4), Items.item(MEDAL_OF_GLORY, 5)))
+                .isDone()) {
+            talk.progress().finish();
+            talk.open("31688-04.html");
         }
-
-        return htmltext;
     }
 }
