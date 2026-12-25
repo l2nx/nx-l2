@@ -52,6 +52,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.freight.FreightReceivers;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.view.InventoryInspected;
@@ -1156,7 +1157,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             throw new IllegalArgumentException("Player doesn't exist");
         }
 
-        final Map<Integer, String> chars = player.getAccountChars();
+        final Map<Integer, String> chars = FreightReceivers.of(player);
         final StringJoiner replyMSG = new StringJoiner("<br1>");
         chars.values().stream().forEachOrdered(replyMSG::add);
 
