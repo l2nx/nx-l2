@@ -6,9 +6,11 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -39,6 +41,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.EFFECTS")
 class CreatureStatTest {
     private static final int NPC_ID = 20_545;
 
@@ -160,7 +163,6 @@ class CreatureStatTest {
         void addMaxBuffCount_shouldRestoreTheBaseCount_whenAddedAndRemoved() {
             final int[] actual = WorldLoopExtension.callInPass(() -> {
                 final CreatureStat stat = creature().getStat();
-                stat.setMaxBuffCount(20);
                 stat.addMaxBuffCount(4);
                 final int added = stat.getMaxBuffCount();
                 stat.addMaxBuffCount(-4);
@@ -174,12 +176,24 @@ class CreatureStatTest {
         void addMaxBuffCount_shouldNotGoBelowZero_whenRemovedMoreThanTheBase() {
             final int actual = WorldLoopExtension.callInPass(() -> {
                 final CreatureStat stat = creature().getStat();
-                stat.setMaxBuffCount(2);
-                stat.addMaxBuffCount(-4);
+                stat.addMaxBuffCount(-24);
                 return stat.getMaxBuffCount();
             });
 
             assertThat(actual).isZero();
+        }
+
+        @Test
+        void getMaxBuffCount_shouldFollowTheSetting_alsoForACreatureThatIsThere() {
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                final CreatureStat stat = creature().getStat();
+                stat.addMaxBuffCount(4);
+                try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.EFFECTS, "buffs=30")) {
+                    return stat.getMaxBuffCount();
+                }
+            });
+
+            assertThat(actual).isEqualTo(34);
         }
     }
 

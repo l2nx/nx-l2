@@ -12,6 +12,7 @@ import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
 import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
@@ -130,6 +132,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<FakeDeathSettings> FAKE_DEATH = Setting.of(FakeDeathSettings.class);
 
+    public static final Setting<EffectSettings> EFFECTS = Setting.of(EffectSettings.class);
+
+    public static final Setting<CombatSettings> COMBAT = Setting.of(CombatSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -176,7 +182,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PARTY_XP,
             SKILL_LEARNING,
             SUBCLASS,
-            FAKE_DEATH);
+            FAKE_DEATH,
+            EFFECTS,
+            COMBAT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

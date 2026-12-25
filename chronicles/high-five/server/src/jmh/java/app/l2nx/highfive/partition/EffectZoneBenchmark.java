@@ -156,7 +156,6 @@ public class EffectZoneBenchmark {
             zone.setParameter("reuse", Long.toString(scene.interval.toMillis()));
             for (int n = 0; n < scene.monsters; n++) {
                 last = new Attackable(template);
-                last.getStat().setMaxBuffCount(20);
                 Bare.set(WorldObject.class, last, "location", new Location(500, 500, 500));
                 Bare.set(WorldObject.class, last, "worldRegion", region);
                 zone.revalidateInZone(last);

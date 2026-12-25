@@ -12,7 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.EffectSettings;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -34,13 +36,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.EFFECTS")
 class DispelAbnormalHandlerTest {
     private static final int PLAYER = 1;
     private static final int SUMMON = 2;
     private static final int ICON = 1_204;
 
-    private final boolean dancesMayBeCancelled = PlayerConfig.DANCE_CANCEL_BUFF;
+    private final ChangedSetting<EffectSettings> dancesMayBeCancelled =
+            ChangedSetting.of(GameSettings.EFFECTS, "dances-cancellable=false");
     private final Player player = mock(Player.class);
     private final Summon summon = mock(Summon.class);
     private final EffectList effects = mock(EffectList.class);
@@ -48,7 +51,6 @@ class DispelAbnormalHandlerTest {
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.DANCE_CANCEL_BUFF = false;
         replication = mockStatic(Replication.class);
         when(player.getObjectId()).thenReturn(PLAYER);
         when(player.getEffectList()).thenReturn(effects);
@@ -61,7 +63,7 @@ class DispelAbnormalHandlerTest {
     @AfterEach
     void tearDown() {
         replication.close();
-        PlayerConfig.DANCE_CANCEL_BUFF = dancesMayBeCancelled;
+        dancesMayBeCancelled.close();
     }
 
     @Test
@@ -124,7 +126,7 @@ class DispelAbnormalHandlerTest {
 
     @Test
     void handle_shouldTakeADanceOff_whenTheServerAllowsIt() {
-        PlayerConfig.DANCE_CANCEL_BUFF = true;
+        dancesMayBeCancelled.to("dances-cancellable=true");
         final BuffInfo dance = buff(skill -> when(skill.isDance()).thenReturn(true));
         when(effects.shownAs(ICON)).thenReturn(List.of(dance));
 

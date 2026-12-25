@@ -24,7 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.data.SchemeBufferTable;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -212,7 +212,8 @@ public class SchemeBuffer extends Npc {
                 }
 
                 if (skill.isDance()) {
-                    if (getCountOf(schemeSkills, true) < PlayerConfig.DANCES_MAX_AMOUNT) {
+                    if (getCountOf(schemeSkills, true)
+                            < GameSettings.EFFECTS.get().dances()) {
                         if (!schemeSkills.contains(skillId)) {
                             schemeBufferTable.addSkillToScheme(player.getObjectId(), schemeName, skillId);
                         }
@@ -416,7 +417,8 @@ public class SchemeBuffer extends Npc {
         html.replace(
                 "%count%",
                 getCountOf(schemeSkills, false) + " / " + player.getStat().getMaxBuffCount() + " buffs, "
-                        + getCountOf(schemeSkills, true) + " / " + PlayerConfig.DANCES_MAX_AMOUNT + " dances/songs");
+                        + getCountOf(schemeSkills, true) + " / "
+                        + GameSettings.EFFECTS.get().dances() + " dances/songs");
         html.replace("%typesframe%", getTypesFrame(groupType, schemeName));
         html.replace("%skilllistframe%", getGroupSkillList(player, groupType, schemeName, page));
         html.replace("%objectId%", getObjectId());

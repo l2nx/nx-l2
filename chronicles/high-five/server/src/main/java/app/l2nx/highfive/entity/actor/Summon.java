@@ -34,6 +34,7 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -305,7 +306,7 @@ public abstract class Summon extends Playable {
             }
 
             // Dances and songs are not kept in retail.
-            if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES) {
+            if (skill.isDance() && !GameSettings.EFFECTS.get().kept().dances()) {
                 continue;
             }
 

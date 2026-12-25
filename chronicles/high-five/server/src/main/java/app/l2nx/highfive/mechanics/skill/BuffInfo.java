@@ -27,7 +27,7 @@
 package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.view.EffectIcon;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -217,9 +218,10 @@ public class BuffInfo {
         if ((effected == null) || (skill == null)) {
             return;
         }
+        final EffectSettings settings = GameSettings.EFFECTS.get();
 
         if ((effected instanceof Player player)
-                && (player.hasEnteredWorld() || PlayerConfig.SHOW_EFFECT_MESSAGES_ON_LOGIN)
+                && (player.hasEnteredWorld() || settings.toldAtEntry())
                 && !skill.isPassive()) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_S_EFFECT_CAN_BE_FELT);
             sm.skill(skill.getId(), skill.getLevel());
@@ -255,7 +257,7 @@ public class BuffInfo {
 
             if (effect.getTicks() > 0) {
                 final long now = gameNow();
-                final long tickPeriod = (long) effect.getTicks() * PlayerConfig.EFFECT_TICK_RATIO;
+                final long tickPeriod = effect.getTicks() * settings.tick().toMillis();
                 timer.tick(effect, now + timing.firstTickDelay(now, tickPeriod), tickPeriod);
             }
 
