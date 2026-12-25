@@ -14,6 +14,7 @@ import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
@@ -70,6 +71,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<RaidBossSupportSettings> RAID_BOSS_SUPPORT = Setting.of(RaidBossSupportSettings.class);
 
+    public static final Setting<OlympiadSettings> OLYMPIAD = Setting.of(OlympiadSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -96,7 +99,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PVP,
             RAID_BOSS,
             GRACIA,
-            RAID_BOSS_SUPPORT);
+            RAID_BOSS_SUPPORT,
+            OLYMPIAD);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

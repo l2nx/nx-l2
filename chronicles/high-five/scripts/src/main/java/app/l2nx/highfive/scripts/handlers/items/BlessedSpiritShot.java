@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.autoshot.AutoShots;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -57,7 +57,8 @@ public class BlessedSpiritShot implements IItemHandler {
 
         final Player player = playable.asPlayer();
 
-        if (OlympiadMatches.isInArena(player) && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS) {
+        if (OlympiadMatches.isInArena(player)
+                && GameSettings.OLYMPIAD.get().match().blessedSpiritshotsBarred()) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }

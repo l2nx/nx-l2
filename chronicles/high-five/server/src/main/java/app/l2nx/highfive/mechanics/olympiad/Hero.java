@@ -37,7 +37,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.ClassListData;
@@ -158,7 +158,7 @@ public class Hero implements CharacterRowHolder {
 
     public void load() {
         WorldPartition.assertOwner();
-        if (OlympiadConfig.OLYMPIAD_ENABLED) {
+        if (GameSettings.OLYMPIAD.get().enabled()) {
             init();
         }
     }

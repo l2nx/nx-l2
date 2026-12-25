@@ -13,7 +13,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 /** The list of weapons may stay open while its conditions go. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("OlympiadConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class MonumentOfHeroesTest {
     private static final int MONUMENT = 31690;
@@ -38,13 +36,11 @@ class MonumentOfHeroesTest {
     private static final int INFINITY_SHOOTER = 9390;
 
     private final Items items = mock(Items.class);
-    private final boolean enabledBefore = OlympiadConfig.OLYMPIAD_ENABLED;
     private ScriptPlay play;
     private Player player;
 
     @BeforeEach
     void aHero() {
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
         play = new ScriptPlay(new MonumentOfHeroes(items));
         player = play.player();
         WorldLoopExtension.runInPass(() -> Ranks.keep(player, false, true));
@@ -53,7 +49,6 @@ class MonumentOfHeroesTest {
     @AfterEach
     void restore() {
         play.close();
-        OlympiadConfig.OLYMPIAD_ENABLED = enabledBefore;
     }
 
     @Test

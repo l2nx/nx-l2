@@ -28,7 +28,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -60,7 +60,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
         }
         final ActionType kind = shots.getTemplate().getDefaultAction();
         if (OlympiadMatches.isInArena(player)
-                && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS
+                && GameSettings.OLYMPIAD.get().match().blessedSpiritshotsBarred()
                 && (kind == ActionType.SPIRITSHOT)
                 && shots.getEtcItem().isBlessed()) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
