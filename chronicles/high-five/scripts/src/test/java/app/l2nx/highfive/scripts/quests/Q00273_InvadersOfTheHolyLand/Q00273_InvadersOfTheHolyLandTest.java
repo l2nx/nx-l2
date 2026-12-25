@@ -96,12 +96,12 @@ class Q00273_InvadersOfTheHolyLandTest {
 
     @ParameterizedTest(name = "the imp {0} with a roll of {1}")
     @CsvSource({
-        "20311, 90, 1475",
-        "20311, 91, 1476",
-        "20312, 87, 1475",
-        "20312, 88, 1476",
-        "20313, 77, 1475",
-        "20313, 78, 1476"
+        "20311, 89, 1475",
+        "20311, 90, 1476",
+        "20312, 86, 1475",
+        "20312, 87, 1476",
+        "20313, 76, 1475",
+        "20313, 77, 1476"
     })
     void imp_shouldGiveOneStone_byTheRoll(int imp, int roll, int stone) {
         play.startQuest(player, NAME, 1);

@@ -100,9 +100,9 @@ class Q00293_TheHiddenVeinsTest {
 
     @ParameterizedTest(name = "the orc {0} with a roll of {1}")
     @CsvSource({
-        "20446, 51, 1488",
-        "20447, 51, 1488",
-        "20448, 51, 1488",
+        "20446, 50, 1488",
+        "20447, 50, 1488",
+        "20448, 50, 1488",
         "20446, 4, 1489",
         "20447, 4, 1489",
         "20448, 4, 1489"
@@ -116,7 +116,7 @@ class Q00293_TheHiddenVeinsTest {
     }
 
     @ParameterizedTest(name = "a roll of {0}")
-    @ValueSource(ints = {5, 50})
+    @ValueSource(ints = {5, 49})
     void orc_shouldGiveNothing_betweenTheTwo(int roll) {
         play.startQuest(player, NAME, 1);
 

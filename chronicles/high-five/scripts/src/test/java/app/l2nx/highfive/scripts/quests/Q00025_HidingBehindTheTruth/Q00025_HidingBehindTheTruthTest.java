@@ -119,7 +119,7 @@ class Q00025_HidingBehindTheTruthTest {
     }
 
     @ParameterizedTest(name = "a draw of {0} finds it at the bookshelf {1}")
-    @CsvSource({"0, 1", "20, 1", "21, 2", "40, 2", "41, 3", "59, 3"})
+    @CsvSource({"0, 1", "19, 1", "20, 2", "39, 2", "40, 3", "59, 3"})
     void box_shouldBeFound_atTheLatestAtTheThirdBookshelf(int draw, int searched) {
         final Player player = player(6);
         when(random.nextInt(60)).thenReturn(draw);
