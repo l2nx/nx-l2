@@ -177,7 +177,7 @@ Packets
 | High Five | `UseItem` `19`                                                                                                     | `SystemMessage` `62`, `InventoryUpdate` `21`                                                                                                    |
 | Essence   | `UseItem` `19`, `ExRequestItemAutoPeel` `D0:0245`, `ExReadyItemAutoPeel` `D0:0244`, `ExStopItemAutoPeel` `D0:0246` | `SystemMessage` `62`, `InventoryUpdate` `21`, `ExResultItemAutoPeel` `FE:0304`, `ExReadyItemAutoPeel` `FE:0303`, `ExStopItemAutoPeel` `FE:0305` |
 
-Notes: `Config RateExtractable` scales counts.
+Notes: a rate scales the counts, in nx-l2 `l2nx.rates.extractable`.
 
 Known fixes: `l2j-server@3cc98d3a` (2007-10-02, crash-npe) — debugging npe in extractableitems; `l2j-server-dp@aadd2439` (2009-06-26, other) — extractable items fix
 
