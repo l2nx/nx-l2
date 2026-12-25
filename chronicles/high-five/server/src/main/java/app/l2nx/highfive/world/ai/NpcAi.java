@@ -64,6 +64,11 @@ public class NpcAi {
         npc.asAttackable().stopHating(one);
     }
 
+    /** @return whom it hates most; {@code null} while it fights nobody */
+    public Creature enemyOf(Npc npc) {
+        return npc.asAttackable().getMostHated();
+    }
+
     public Intention intentionOf(Npc npc) {
         return npc.getAI().getIntention();
     }
