@@ -225,6 +225,11 @@ public class Valakas extends Script {
         final StatSet info = bossManager.getStatSet(VALAKAS);
         final int status = bossManager.getStatus(VALAKAS);
 
+        // Only a raid that waits or fights may come back after the restart.
+        if ((status == STATUS_DEAD) || (status == STATUS_DORMANT)) {
+            lairZone().oustAllPlayers();
+        }
+
         if (status == STATUS_DEAD) {
             final long respawnTime = info.getLong("respawn_time");
             final long remaining = respawnTime - ClockBridge.wallMillis();
@@ -515,6 +520,7 @@ public class Valakas extends Script {
                 && ((lastAttackTime + INACTIVITY_TIMEOUT) < ClockBridge.gameMillis())) {
             npc.getAI().setIntentionIdle();
             npc.teleToLocation(LOC_VALAKAS_REGEN);
+            npc.setInvul(true);
             bossManager.setStatus(VALAKAS, STATUS_DORMANT);
             Health.fillHpMp(npc);
 

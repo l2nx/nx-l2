@@ -1437,6 +1437,193 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
     }
 
+    /** Two raids on Valakas: the first only looks at him until he goes back to sleep, the second slays him. */
+    @Nested
+    @Order(3)
+    class RaidsOnValakas {
+        private static final String SCRIPT = "Valakas";
+        private static final int VALAKAS = 29_028;
+        private static final int KLEIN = 31_540;
+        private static final int HEART_OF_VOLCANO = 31_385;
+        private static final int CUBE = 31_759;
+        private static final int LAIR = 12_010;
+        private static final int FLOATING_STONE = 7_267;
+        private static final int ASLEEP = 0;
+        private static final int WAITING = 1;
+        private static final int FIGHTING = 2;
+        private static final int DEAD = 3;
+        private static final Duration OPENING_SCENE = Duration.ofSeconds(27);
+        private static final List<String> RAID = List.of("hero", "mate");
+
+        @Test
+        void raid_shouldFindHimAsleepAgain_whetherItLeavesHimOrSlaysHim() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    putToSleep();
+                    for (String name : List.of("hero", "mate", "late")) {
+                        final Player player = fight.player(name, PlayerClass.WARLORD, 80, 0);
+                        player.setInvul(true);
+                        player.teleToLocation(World.getNpc(KLEIN).getLocation(), 0, 0);
+                        player.onTeleported();
+                    }
+                });
+                try {
+                    fight.act(() -> {
+                        askKlein(fight, "late");
+                        askTheHeart(fight, "late");
+                    });
+                    fight.require("nobody gets in without the stone", () -> !isInside(fight, "late"));
+
+                    wake(fight);
+                    fight.play(Duration.ofMinutes(17));
+                    fight.act(() -> arrive(fight));
+                    fight.require("nobody strikes him for a quarter of an hour", () -> status() == ASLEEP);
+                    fight.require("the raid is out", () -> RAID.stream().noneMatch(name -> isInside(fight, name)));
+
+                    wake(fight);
+                    fight.act(() -> strike(fight, boss().getMaxHp() + 1));
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require("he is slain", () -> status() == DEAD);
+                    fight.play(Duration.ofSeconds(17));
+                    fight.act(() -> {
+                        enter(fight, "late");
+                        click("EXIT", World.getNpc(CUBE), fight.creature("mate"));
+                        arrive(fight);
+                    });
+                    fight.require("nobody comes after his death", () -> !isInside(fight, "late"));
+                    fight.require("fifteen cubes lead out", () -> (standing(CUBE) == 15) && !isInside(fight, "mate"));
+                    fight.require("who wants to go", () -> isInside(fight, "hero"));
+                    fight.play(Duration.ofMinutes(15));
+                    fight.act(() -> arrive(fight));
+                    fight.require("after a quarter of an hour everybody is out", () -> !isInside(fight, "hero"));
+                    fight.require("with the cubes", () -> standing(CUBE) == 0);
+
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .valakas()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().valakas().respawnSpread()));
+                    fight.require("until his time has come", () -> (status() == ASLEEP) && (standing(VALAKAS) == 1));
+                } finally {
+                    fight.act(() -> {
+                        putToSleep();
+                        List.of("hero", "mate", "late").forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        @ParameterizedTest(name = "status {0}")
+        @CsvSource({"0, false", "1, true", "2, true", "3, false"})
+        void restart_shouldLetOnlyARaidBack_thatWaitsOrFights(int status, boolean comesBack) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    putToSleep();
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    lair().allowPlayerEntry(hero, 30);
+                    GrandBossManager.getInstance().setStatus(VALAKAS, status);
+                    boss().deleteMe();
+                    restartTheBoss(SCRIPT);
+                });
+                try {
+                    fight.require("who has left there", () -> lair().isPlayerAllowed(hero(fight)) == comesBack);
+                } finally {
+                    fight.act(() -> {
+                        putToSleep();
+                        lair().removePlayer(hero(fight));
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static BossZone lair() {
+            return ZoneManager.getInstance().getZoneById(LAIR, BossZone.class);
+        }
+
+        private void wake(RecordedFight fight) {
+            fight.act(() -> RAID.forEach(name -> enter(fight, name)));
+            fight.require("the raid is in his lair", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
+            fight.require("he waits for more of them", () -> status() == WAITING);
+            fight.play(GameSettings.RAID_BOSS.get().valakas().gathering().plusSeconds(2));
+            fight.act(() -> RAID.forEach(name -> {
+                final Player player = fight.creature(name);
+                player.teleToLocation(boss().getLocation(), 0, 0);
+                player.onTeleported();
+            }));
+            fight.require("nothing hurts him before the fight", () -> {
+                final double before = boss().getCurrentHp();
+                strike(fight, 1_000_000);
+                return boss().getCurrentHp() >= before;
+            });
+            fight.play(OPENING_SCENE);
+            fight.act(() -> enter(fight, "late"));
+            fight.require("he fights", () -> status() == FIGHTING);
+            fight.require("and nobody else gets in", () -> !isInside(fight, "late"));
+        }
+
+        /** Whatever another scene has left in the lair. */
+        private void putToSleep() {
+            World.getVisibleObjects().stream()
+                    .filter(object ->
+                            (object instanceof Npc npc) && Set.of(VALAKAS, CUBE).contains(npc.getId()))
+                    .toList()
+                    .forEach(npc -> ((Npc) npc).deleteMe());
+            callTheBoss(SCRIPT, "VALAKAS_UNLOCK");
+        }
+
+        private static void strike(RecordedFight fight, double damage) {
+            boss().reduceCurrentHp(damage, hero(fight), null);
+        }
+
+        private void enter(RecordedFight fight, String name) {
+            fight.give(fight.creature(name), FLOATING_STONE, 1);
+            askKlein(fight, name);
+            fight.<Player>creature(name).onTeleported();
+            askTheHeart(fight, name);
+            fight.<Player>creature(name).onTeleported();
+        }
+
+        private void askKlein(RecordedFight fight, String name) {
+            click("ENTER", World.getNpc(KLEIN), fight.creature(name));
+        }
+
+        private void askTheHeart(RecordedFight fight, String name) {
+            click("ENTER_LAIR", World.getNpc(HEART_OF_VOLCANO), fight.creature(name));
+        }
+
+        private void click(String event, Npc npc, Player player) {
+            final Quest old = ScriptManager.getInstance().getScript("ValakasTeleporters");
+            if (old == null) {
+                context.getBean(Scripts.class).click(SCRIPT, event, player, npc);
+            } else {
+                old.onEvent(event, npc, player);
+            }
+        }
+
+        private static void arrive(RecordedFight fight) {
+            RAID.forEach(name -> fight.<Player>creature(name).onTeleported());
+        }
+
+        private static boolean isInside(RecordedFight fight, String name) {
+            return ZoneManager.getInstance().getZoneById(LAIR).isInsideZone(fight.creature(name));
+        }
+
+        private static Npc boss() {
+            return World.getNpc(VALAKAS);
+        }
+
+        private static long standing(int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == id) && !npc.isDead())
+                    .count();
+        }
+
+        private static int status() {
+            return GrandBossManager.getInstance().getStatus(VALAKAS);
+        }
+    }
+
     /** The warden, the run and its raids are those of the server; only the fortress belongs to a clan of the scene. */
     @Nested
     @Order(3)
