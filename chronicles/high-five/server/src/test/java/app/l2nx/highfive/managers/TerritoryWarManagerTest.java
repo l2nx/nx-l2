@@ -17,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.Setting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -81,7 +83,8 @@ class TerritoryWarManagerTest {
                 mock(TerritoryWarRepository.class),
                 mock(TerritoryWarRuinRepository.class),
                 mock(TerritoryWarHeadquartersRepository.class),
-                mock(JdbcAggregateOperations.class));
+                mock(JdbcAggregateOperations.class),
+                Setting.of(TerritoryWarSettings.class).get());
     }
 
     @Nested
@@ -171,6 +174,7 @@ class TerritoryWarManagerTest {
             final Player mercenary = mock(Player.class);
             when(mercenary.getObjectId()).thenReturn(registry.handleOf(characterId));
             when(mercenary.getLevel()).thenReturn(85);
+            when(mercenary.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
 
             final List<TerritoryRegistration> actual = WorldLoopExtension.callInPass(() -> {
                 manager.registerClan(CASTLE_ID, clan);
@@ -241,8 +245,6 @@ class TerritoryWarManagerTest {
         void calcReward_shouldCountWhatWasDoneBefore_whenTheServerStartsAgainInTheMiddleOfAWar() {
             final int[] before = reward();
             ReflectionTestUtils.setField(
-                    manager, "warLength", Duration.ofHours(2).toMillis());
-            ReflectionTestUtils.setField(
                     manager,
                     "interrupted",
                     InterruptedWar.builder()
@@ -259,8 +261,6 @@ class TerritoryWarManagerTest {
 
         @Test
         void takeUp_shouldBeginLate_whenTheServerWasDownAtTheHourOfTheWar() {
-            ReflectionTestUtils.setField(
-                    manager, "warLength", Duration.ofHours(2).toMillis());
             ReflectionTestUtils.setField(manager, "nextWar", WAR);
 
             WorldLoopExtension.runInPass(manager::takeUp);

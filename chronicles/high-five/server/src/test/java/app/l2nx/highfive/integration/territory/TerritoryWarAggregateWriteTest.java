@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.Setting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.TerritoryData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -43,6 +45,7 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -82,8 +85,14 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
     private final TerritoryWarRuinRepository ruinRows = DATA.repository(TerritoryWarRuinRepository.class);
     private final TerritoryWarHeadquartersRepository headquartersRows =
             DATA.repository(TerritoryWarHeadquartersRepository.class);
-    private final TerritoryWarManager manager =
-            new TerritoryWarManager(registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
+    private final TerritoryWarManager manager = new TerritoryWarManager(
+            registrationRows,
+            stateRows,
+            warRows,
+            ruinRows,
+            headquartersRows,
+            DATA.template(),
+            Setting.of(TerritoryWarSettings.class).get());
     private final ClanTable clans = mock(ClanTable.class);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
@@ -186,6 +195,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(registry.handleOf(insertCharacter()));
             when(player.getLevel()).thenReturn(85);
+            when(player.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
             WorldLoopExtension.runInPass(() -> {
                 manager.addTerritoryWard(DION + 80, GLUDIO, DION, false);
                 manager.removeClan(GLUDIO, registered);
@@ -217,7 +227,13 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         void save_shouldInsertTheStates_whenTheDatabaseHasNone() {
             JDBC.sql("DELETE FROM territory_states").update();
             final TerritoryWarManager firstStart = new TerritoryWarManager(
-                    registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
+                    registrationRows,
+                    stateRows,
+                    warRows,
+                    ruinRows,
+                    headquartersRows,
+                    DATA.template(),
+                    Setting.of(TerritoryWarSettings.class).get());
             WorldLoopExtension.runInPass(firstStart::load);
 
             save();
@@ -238,7 +254,13 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
                     .param(insertClan())
                     .update();
             final TerritoryWarManager restarted = new TerritoryWarManager(
-                    registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
+                    registrationRows,
+                    stateRows,
+                    warRows,
+                    ruinRows,
+                    headquartersRows,
+                    DATA.template(),
+                    Setting.of(TerritoryWarSettings.class).get());
 
             WorldLoopExtension.runInPass(restarted::load);
 

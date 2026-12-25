@@ -20,6 +20,7 @@ import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
+import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import jakarta.validation.Validation;
@@ -118,7 +119,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             Setting.of(GameClientSettings.class),
             Setting.of(RegistrationSettings.class),
             Setting.of(SiegeSettings.class),
-            FORT_SIEGE);
+            FORT_SIEGE,
+            Setting.of(TerritoryWarSettings.class));
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

@@ -970,6 +970,29 @@ The siege of a castle. Its day and hour stand in `config/SiegeSchedule.xml`, the
 | `resurrection-delay` | `0s`    | of a fallen attacker, before it goes to the place it has chosen                         |
 | `blood-alliances`    | `1`     | what the clan gets that has kept its castle                                             |
 
+## l2nx.territory-war
+
+Read at the start.
+
+The war of the nine territories.
+
+| Setting                                 | Default | Meaning                                                                       |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `length`                                | `2h`    | after which every ward stays where it is                                      |
+| `ward-carrier-vulnerable-in-peace-zone` | `false` | whether who carries a ward can be killed in a peace zone, unlike anybody else |
+| `wards-stand-between-wars`              | `false` | whether the wards of a castle can be seen while there is no war               |
+| `wards-go-home-at-the-start`            | `true`  | whether each ward returns to its own castle when a war begins                 |
+
+### badges
+
+What is paid with the badges of a territory.
+
+| Setting                   | Default | Meaning                  |
+| ------------------------- | ------- | ------------------------ |
+| `badges.noblesse`         | `100`   | for the rank of a noble  |
+| `badges.strider`          | `50`    | for a strider            |
+| `badges.guardian-strider` | `80`    | for a Guardian's Strider |
+
 ## l2nx.trade.private-store-distance
 
 `//reload config` changes these while the server runs.
