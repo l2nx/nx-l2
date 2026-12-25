@@ -26,7 +26,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.AccountSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
@@ -35,6 +35,7 @@ import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import app.l2nx.protocol.game.p267.serverpackets.SCharacterSelectionInfo;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -47,6 +48,7 @@ public final class CharacterListShownMapper implements SharedMapper<CharacterLis
     private static final int BANNED = -1;
 
     private final ExperienceData experience;
+    private final Supplier<AccountSettings> settings;
 
     @Override
     public Class<CharacterListShown> eventType() {
@@ -62,7 +64,7 @@ public final class CharacterListShownMapper implements SharedMapper<CharacterLis
             slots.add(slot(event, characters.get(i), i == event.activeSlot(), now));
         }
         // 0 keeps the client from offering character creation.
-        return new SCharacterSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, slots);
+        return new SCharacterSelectionInfo(settings.get().maxCharacters(), slots);
     }
 
     @Override

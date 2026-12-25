@@ -12,6 +12,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.GameServer;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.CubicTemplate;
@@ -110,6 +111,7 @@ final class SingleWriterRules {
             LoginService.class.getName(),
             OnlineAccounts.class.getName(),
             ServerListing.class.getName(),
+            PacketLog.class.getName(),
             IXmlReader.class.getName());
 
     private static final DescribedPredicate<JavaClass> IN_GAME_CODE = DescribedPredicate.describe(

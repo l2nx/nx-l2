@@ -31,6 +31,7 @@ import app.l2nx.engine.core.session.command.SessionAddress;
 import app.l2nx.engine.core.session.command.SessionCommandHandler;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.command.ListCharacters;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
@@ -65,8 +66,8 @@ class AuthenticationResultHandlerTest {
 
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService =
-            new LoginService(port, accounts, new ServerListing(), mock(LoginCommandRepository.class));
+    private final LoginService loginService = new LoginService(
+            port, accounts, new ServerListing(GameSettings.LISTING), mock(LoginCommandRepository.class));
     private final AuthenticationResultHandler handler = new AuthenticationResultHandler(port, loginService, accounts);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);

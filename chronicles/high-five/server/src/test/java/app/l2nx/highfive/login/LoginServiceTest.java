@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.repository.LoginCommandRepository;
 import app.l2nx.highfive.login.system.OnlineAccounts;
@@ -52,7 +52,8 @@ class LoginServiceTest {
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
     private final LoginCommandRepository commands = mock(LoginCommandRepository.class);
-    private final LoginService service = new LoginService(port, accounts, new ServerListing(), commands);
+    private final LoginService service =
+            new LoginService(port, accounts, new ServerListing(GameSettings.LISTING), commands);
     private final GameClient client = mock(GameClient.class);
 
     @Nested
@@ -223,17 +224,13 @@ class LoginServiceTest {
 
         @Test
         void setAge_shouldStoreTheAgeAndPublishItsCode() {
-            final int age = ServerConfig.SERVER_LIST_AGE;
-            final int type = ServerConfig.SERVER_LIST_TYPE;
-            try {
-                service.setAge(12);
+            final int type = service.getType();
 
-                assertThat(ServerConfig.SERVER_LIST_AGE).isEqualTo(12);
-                assertThat(ServerConfig.SERVER_LIST_TYPE).as("the type stays").isEqualTo(type);
-                assertThat(port.getCalls()).containsExactly(Call.of("publishListing", Map.of(ListingAttribute.AGE, 0)));
-            } finally {
-                ServerConfig.SERVER_LIST_AGE = age;
-            }
+            service.setAge(12);
+
+            assertThat(service.getAge()).isEqualTo(12);
+            assertThat(service.getType()).as("the type stays").isEqualTo(type);
+            assertThat(port.getCalls()).containsExactly(Call.of("publishListing", Map.of(ListingAttribute.AGE, 0)));
         }
     }
 

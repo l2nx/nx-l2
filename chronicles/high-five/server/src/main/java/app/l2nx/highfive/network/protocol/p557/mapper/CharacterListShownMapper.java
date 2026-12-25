@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.AccountSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.item.Inventory;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
     private static final int USUAL_LIMIT = 7;
 
     private final ExperienceData experience;
+    private final Supplier<AccountSettings> settings;
 
     @Override
     public Class<CharacterListShown> eventType() {
@@ -48,7 +51,7 @@ public final class CharacterListShownMapper implements OutboundMapper<CharacterL
         for (int i = 0; i < characters.size(); i++) {
             slots.add(slot(event, characters.get(i), i == event.activeSlot(), now));
         }
-        final int limit = ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT;
+        final int limit = settings.get().maxCharacters();
         final int shown = characters.size();
         return SCharacterSelectionInfo.builder()
                 .maxCharacters((limit > 0) ? limit : Math.max(USUAL_LIMIT, shown + 1))

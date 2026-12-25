@@ -32,7 +32,7 @@ ENV GLIBC_TUNABLES=glibc.malloc.top_pad=67108864
 
 VOLUME ["/opt/game-server/data/geodata"]
 
-# 7777 game clients (GameserverPort in config/Server.ini), 8777 Actuator (server.port).
+# 7777 game clients (l2nx.game.client.port), 8777 Actuator (server.port).
 EXPOSE 7777 8777
 
 # The image has neither curl nor wget, so the probe speaks HTTP over bash's /dev/tcp.

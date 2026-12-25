@@ -7,6 +7,7 @@ package app.l2nx.highfive.login.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mockStatic;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.system.ServerListing;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class RegistrationResultHandlerTest {
             .hexId("1f")
             .build();
 
-    private final ServerListing listing = new ServerListing();
+    private final ServerListing listing = new ServerListing(GameSettings.LISTING);
     private final RegistrationResultHandler handler = new RegistrationResultHandler(listing);
 
     @Test

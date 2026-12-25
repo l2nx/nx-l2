@@ -24,7 +24,8 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.AccountSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -121,7 +122,7 @@ class CharacterMappersTest {
                 .build();
 
         final SCharacterSelectionInfo actual =
-                (SCharacterSelectionInfo) new CharacterListShownMapper(experience).map(event);
+                (SCharacterSelectionInfo) new CharacterListShownMapper(experience, GameSettings.ACCOUNTS).map(event);
 
         final SCharacterSelectionInfo.Slot slot = actual.slots().getFirst();
         // Item ids are 100 + the High Five slot; under, ear, weapon twice (one and two hands), talismans and belt.
@@ -210,21 +211,15 @@ class CharacterMappersTest {
     @ParameterizedTest(name = "limit {0}, {1} characters -> {2}, blocked {3}")
     @CsvSource({"7, 1, 7, false", "1, 1, 1, true", "0, 0, 7, false", "0, 9, 10, false"})
     void list_shouldOfferCreation_untilTheLimitOfTheServer(int limit, int count, int shown, boolean blocked) {
-        final int configured = ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT;
-        ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT = limit;
-        try {
-            final SCharacterSelectionInfo actual =
-                    (SCharacterSelectionInfo) new CharacterListShownMapper(mock(ExperienceData.class))
-                            .map(CharacterListShown.builder()
-                                    .login("alice")
-                                    .characters(Collections.nCopies(count, summary()))
-                                    .build());
+        final SCharacterSelectionInfo actual = (SCharacterSelectionInfo)
+                new CharacterListShownMapper(mock(ExperienceData.class), () -> new AccountSettings(limit))
+                        .map(CharacterListShown.builder()
+                                .login("alice")
+                                .characters(Collections.nCopies(count, summary()))
+                                .build());
 
-            assertThat(actual.maxCharacters()).isEqualTo(shown);
-            assertThat(actual.creationBlocked()).isEqualTo(blocked);
-        } finally {
-            ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT = configured;
-        }
+        assertThat(actual.maxCharacters()).isEqualTo(shown);
+        assertThat(actual.creationBlocked()).isEqualTo(blocked);
     }
 
     private record Unmapped() implements ViewEvent {}

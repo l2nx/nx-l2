@@ -481,11 +481,15 @@ import tools.jackson.databind.json.JsonMapper;
         properties = {
             "l2nx.gslink.secret=high-five-application-test-secret",
             // Port 1 refuses at once, so the GS-link only retries in the background; 9014 may be another session's.
-            "spring.grpc.client.channel.login.target=static://127.0.0.1:1"
+            "spring.grpc.client.channel.login.target=static://127.0.0.1:1",
+            // The system picks it: 7777 may be taken by another server on this machine.
+            "l2nx.game.client.port=0"
         })
 // Imported explicitly: the nested test classes would not detect a configuration nested in the outer one.
 @Import(HighFiveApplicationTest.LifecycleOrder.class)
 class HighFiveApplicationTest extends BootSmokeTest {
+    private static volatile int openPort;
+
     private static final int GREEN_LURE = 6_519;
     private static final int WIND_WALK = 1_204;
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -643,14 +647,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Test
         void clientPort_shouldAcceptTcp_whenStarted() throws Exception {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 assertThat(socket.isConnected()).isTrue();
             }
         }
 
         @Test
         void clientPort_shouldAnswerTheProtocolVersionWithTheKeyPacket() throws Exception {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 socket.getOutputStream().write(new byte[] {7, 0, 0x0E, 0x11, 0x01, 0, 0});
                 final DataInputStream in = new DataInputStream(socket.getInputStream());
                 final int length = in.readUnsignedByte() | (in.readUnsignedByte() << 8);
@@ -14543,7 +14547,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private Socket authenticatedClient(String login) throws IOException {
-            final Socket socket = connect(ServerConfig.PORT_GAME);
+            final Socket socket = connect(openPort);
             try {
                 socket.setSoTimeout(10_000);
                 final OutputStream out = socket.getOutputStream();
@@ -14636,8 +14640,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @EventListener
         void rememberTheOpenPort(ApplicationStartedEvent started) {
-            ServerConfig.PORT_GAME =
-                    OpenGamePort.of(started.getApplicationContext().getBean(GameServer.class));
+            openPort = OpenGamePort.of(started.getApplicationContext().getBean(GameServer.class));
         }
 
         @Bean
@@ -14667,9 +14670,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 @Override
                 public void load() {
                     super.load();
-                    // The port opens after the world loads. The system picks it: 7777 may be taken by another server on
-                    // this machine, and a port found free here may be taken until then.
-                    ServerConfig.PORT_GAME = 0;
                     EVENTS.add("load on " + Thread.currentThread().getName());
                 }
             };
@@ -14781,7 +14781,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static boolean listening() {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 return socket.isConnected();
             } catch (IOException e) {
                 return false;

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
@@ -36,8 +37,8 @@ class AuthenticateHandlerTest {
 
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService =
-            new LoginService(port, accounts, new ServerListing(), mock(LoginCommandRepository.class));
+    private final LoginService loginService = new LoginService(
+            port, accounts, new ServerListing(GameSettings.LISTING), mock(LoginCommandRepository.class));
     private final AuthenticateHandler handler = new AuthenticateHandler(loginService);
     private final GameClient client = mock(GameClient.class);
 

@@ -22,7 +22,7 @@ import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
@@ -110,9 +110,9 @@ class CharacterMappersTest {
                     .activeSlot(CharacterListShown.NO_SLOT)
                     .build();
 
-            assertThat(new CharacterListShownMapper(mock(ExperienceData.class)).map(event))
+            assertThat(new CharacterListShownMapper(mock(ExperienceData.class), GameSettings.ACCOUNTS).map(event))
                     .usingRecursiveComparison()
-                    .isEqualTo(new SCharacterSelectionInfo(ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT, List.of()));
+                    .isEqualTo(new SCharacterSelectionInfo(7, List.of()));
         }
 
         @Test
@@ -134,10 +134,10 @@ class CharacterMappersTest {
             when(experience.getExpForLevel(LEVEL)).thenReturn(LEVEL_EXP);
             when(experience.getExpForLevel(LEVEL + 1)).thenReturn(NEXT_LEVEL_EXP);
 
-            assertThat(new CharacterListShownMapper(experience).map(event))
+            assertThat(new CharacterListShownMapper(experience, GameSettings.ACCOUNTS).map(event))
                     .usingRecursiveComparison()
                     .isEqualTo(new SCharacterSelectionInfo(
-                            ServerConfig.MAX_CHARACTERS_NUMBER_PER_ACCOUNT,
+                            7,
                             List.of(
                                     slot().deleteSeconds(90).active(false).build(),
                                     slot().deleteSeconds(-1).active(true).build())));

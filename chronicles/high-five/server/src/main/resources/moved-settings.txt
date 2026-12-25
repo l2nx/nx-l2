@@ -21,3 +21,33 @@ GeoEngine.ini | HighWeight | l2nx.geo.weights.obstructed | 3
 GeoEngine.ini | AdvancedDiagonalStrategy | l2nx.geo.diagonal-steps | False
 GeoEngine.ini | DiagonalWeight | l2nx.geo.weights.diagonal | 0.707
 GeoEngine.ini | MaxPostfilterPasses | l2nx.geo.straightening-passes | 3
+Server.ini | GameserverHostname | l2nx.game.client.host | 0.0.0.0
+Server.ini | GameserverPort | l2nx.game.client.port | 7777
+Server.ini | RequestServerID | l2nx.game.registration.server-id | 1
+Server.ini | AcceptAlternateID | l2nx.game.registration.accept-other-id | True
+Server.ini | DatapackRoot | l2nx.game.datapack.folder | .
+Server.ini | ThreadsForLoading | l2nx.game.datapack.parse-in-parallel | False
+Server.ini | MaximumOnlineUsers | l2nx.game.listing.max-players | 2000
+Server.ini | ServerListType | l2nx.game.listing.types | Free
+Server.ini | ServerListAge | l2nx.game.listing.age | 0
+Server.ini | ServerListBrackets | l2nx.game.listing.brackets | False
+Server.ini | EnableHardwareInfo | l2nx.game.hardware-id.enabled | False
+Server.ini | KickMissingHWID | l2nx.game.hardware-id.required | False
+Server.ini | MaxPlayersPerHWID | l2nx.game.hardware-id.max-players | 0
+Server.ini | RequireFreshHWID | l2nx.game.hardware-id.fresh | False
+Server.ini | HwidCheckDelay | l2nx.game.hardware-id.check-delay | 5000 | 5s
+Server.ini | CnameTemplate | l2nx.game.names.character | .*
+Server.ini | PetNameTemplate | l2nx.game.names.pet | .*
+Server.ini | ClanNameTemplate | l2nx.game.names.clan | .*
+Server.ini | CharMaxNumber | l2nx.game.accounts.max-characters | 7
+Server.ini | PrecautionaryRestartEnabled | l2nx.game.restart.under-load.enabled | False
+Server.ini | PrecautionaryRestartCpu | l2nx.game.restart.under-load.cpu | True
+Server.ini | PrecautionaryRestartMemory | l2nx.game.restart.under-load.memory | False
+Server.ini | PrecautionaryRestartChecks | l2nx.game.restart.under-load.wait-for-events | True
+Server.ini | PrecautionaryRestartPercentage | l2nx.game.restart.under-load.percentage | 95
+Server.ini | PrecautionaryRestartDelay | l2nx.game.restart.under-load.interval | 60 | 60s
+Server.ini | ServerRestartScheduleEnabled | l2nx.game.restart.scheduled.enabled | False
+Server.ini | ServerRestartScheduleMessage | l2nx.game.restart.scheduled.announced | False
+Server.ini | ServerRestartScheduleCountdown | l2nx.game.restart.scheduled.countdown | 600 | 600s
+Server.ini | ServerRestartSchedule | l2nx.game.restart.scheduled.times | 08:00
+Server.ini | ServerRestartDays | l2nx.game.restart.scheduled.days | 4 | wednesday

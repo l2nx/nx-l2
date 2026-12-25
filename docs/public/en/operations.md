@@ -5,14 +5,14 @@ description: Configure, monitor, containerize and restart the nx-l2 login and ga
 
 Both servers run on Spring Boot. This page covers what an operator sets and watches. The login settings are
 `l2nx.login.*` keys of `application.yaml`, the network settings of both servers `l2nx.network.*`, the link between
-the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)); the
-other game settings stay in the `.ini` files of `config/`.
+the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)), the
+game server itself `l2nx.game.*` ([below](#game-server)); the other game settings stay in the `.ini` files of `config/`.
 
 ## Configuration
 
 | Where                     | What                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/*.ini`            | game settings, client ports (game server only)                                                                                                                |
+| `config/*.ini`            | game settings (game server only)                                                                                                                              |
 | `config/application.yaml` | database, management port and address, logging, `l2nx.login.*`, `l2nx.network.*`, the GS-link (`spring.grpc.*`, `l2nx.gslink.*`), the postbox (`l2nx.mail.*`) |
 | environment variables     | override the Spring Boot keys of the file and of the built-in defaults                                                                                        |
 
@@ -29,10 +29,50 @@ The server has no setting with this name:
 
 The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
 server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
-`Development.ini` (`l2nx.development.*`) and `GeoEngine.ini` (`l2nx.geo.*`) have moved.
+`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`) and `Server.ini` (`l2nx.game.*`) have moved.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
 logging switched by `//debug packets` stays as the game master has set it until the server stops.
+
+### Game server
+
+The names stand under `l2nx.game`. `//reload config` changes `listing`, `names`, `accounts` and `hardware-id`; the others need a
+start. What a game master has set by command for the server list holds until the server stops.
+
+| Setting                              | Default     | What it does                                                                                                     |
+| ------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `client.host`                        | `0.0.0.0`   | address for players, no name; every IPv4 address by default                                                      |
+| `client.port`                        | `7777`      | `0` takes a free one, the login server is told which                                                             |
+| `registration.server-id`             | `1`         | id asked for at the first registration; it also decides the name in the server list, `1` is Bartz                |
+| `registration.accept-other-id`       | `true`      | whether another id will do when this one is taken                                                                |
+| `listing.types`                      | `free`      | labels in the server list: `normal`, `relax`, `test`, `no-label`, `restricted`, `event`, `free`                  |
+| `listing.age`                        | `0`         | `15` or `18` shows an age limit                                                                                  |
+| `listing.brackets`                   | `false`     | `[]` before the name of the server                                                                               |
+| `listing.max-players`                | `2000`      | players at the same time                                                                                         |
+| `names.character`                    | `.*`        | regular expression for names of characters, such as `"[A-Z][a-z]*"`                                              |
+| `names.pet`                          | `.*`        | the same for pets                                                                                                |
+| `names.clan`                         | `.*`        | the same for clans and their subunits                                                                            |
+| `accounts.max-characters`            | `7`         | characters of one account, `0` for no limit; High Five shows 7 at most                                           |
+| `hardware-id.enabled`                | `false`     | whether the hardware id is checked; only a modified client sends one                                             |
+| `hardware-id.required`               | `false`     | who sends none has to leave                                                                                      |
+| `hardware-id.max-players`            | `0`         | players of one computer, `0` for no limit; a limit makes the hardware id required                                |
+| `hardware-id.fresh`                  | `false`     | it has to come at every entry, one from an earlier entry does not count                                          |
+| `hardware-id.check-delay`            | `5s`        | time the client has to send it                                                                                   |
+| `datapack.folder`                    | `.`         | where the datapack lies                                                                                          |
+| `datapack.parse-in-parallel`         | `false`     | a shorter start for more load on the processor                                                                   |
+| `restart.scheduled.enabled`          | `false`     | restart by schedule                                                                                              |
+| `restart.scheduled.times`            | `08:00`     | times of day, such as `"08:00, 20:00"`                                                                           |
+| `restart.scheduled.days`             | `wednesday` | days of the week, empty for every day                                                                            |
+| `restart.scheduled.countdown`        | `10m`       | how long before it players see the countdown                                                                     |
+| `restart.scheduled.announced`        | `false`     | tells a player at the entry when the next one is                                                                 |
+| `restart.under-load.enabled`         | `false`     | restart when the server uses too much                                                                            |
+| `restart.under-load.cpu`             | `true`      | looks at the processor of the machine                                                                            |
+| `restart.under-load.memory`          | `false`     | looks at the memory of the server                                                                                |
+| `restart.under-load.percentage`      | `95`        | in use, above which it restarts                                                                                  |
+| `restart.under-load.interval`        | `1m`        | time between two looks                                                                                           |
+| `restart.under-load.wait-for-events` | `true`      | no restart during a siege, nor while a player fights a raid boss, in the Olympiad, at an event or in an instance |
+
+### Rates and additions
 
 A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
 fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
