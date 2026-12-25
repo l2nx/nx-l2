@@ -57,6 +57,7 @@ import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.skill.SkillImmunities;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.CastRules;
@@ -784,7 +785,7 @@ public class Skill {
             return;
         }
 
-        if (effected.isInvulAgainst(id, level)) {
+        if (SkillImmunities.isImmune(effected, id, level)) {
             return;
         }
 
