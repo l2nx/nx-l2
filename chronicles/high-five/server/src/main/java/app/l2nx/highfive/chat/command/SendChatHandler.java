@@ -32,7 +32,7 @@ import app.l2nx.highfive.chat.ChatRefusal;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.chat.WordFilter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -182,7 +182,7 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             return;
         }
 
-        if (GeneralConfig.LOG_CHAT) {
+        if (GameSettings.AUDIT.get().chat()) {
             if (chatType == ChatType.WHISPER) {
                 CHAT_LOG.info("{} [{} to {}] {}", chatType.name(), player, target, text);
             } else {

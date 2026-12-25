@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.AdminSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.World;
@@ -371,7 +370,7 @@ public class AdminBuffs implements IAdminCommandHandler {
         html.replace("%skillSize%", skills.size());
         activeChar.showHtml(html);
 
-        if (GeneralConfig.GMAUDIT) {
+        if (GameSettings.AUDIT.get().gameMasters()) {
             GMAudit.logAction(
                     activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                     "getbuffs",
@@ -480,7 +479,7 @@ public class AdminBuffs implements IAdminCommandHandler {
             }
 
             showBuffs(activeChar, target, 0, false);
-            if (GeneralConfig.GMAUDIT) {
+            if (GameSettings.AUDIT.get().gameMasters()) {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                         "stopbuff",
@@ -496,7 +495,7 @@ public class AdminBuffs implements IAdminCommandHandler {
             target.stopAllEffects();
             activeChar.sendSysMessage("Removed all effects from " + target.getName() + " (" + objId + ")");
             showBuffs(activeChar, target, 0, false);
-            if (GeneralConfig.GMAUDIT) {
+            if (GameSettings.AUDIT.get().gameMasters()) {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                         "stopallbuffs",
@@ -528,7 +527,7 @@ public class AdminBuffs implements IAdminCommandHandler {
 
             // Send the packet
             activeChar.showHtml(new HtmlDialog(html.toString()));
-            if (GeneralConfig.GMAUDIT) {
+            if (GameSettings.AUDIT.get().gameMasters()) {
                 GMAudit.logAction(
                         activeChar.getName() + " [" + activeChar.getObjectId() + "]",
                         "viewblockedeffects",

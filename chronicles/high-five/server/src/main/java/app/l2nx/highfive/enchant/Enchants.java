@@ -21,7 +21,7 @@
 package app.l2nx.highfive.enchant;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
@@ -320,7 +320,7 @@ public final class Enchants {
 
     private static void write(
             EnchantResultType result, Player player, Item item, int levelBefore, Item scroll, Item support) {
-        if (GeneralConfig.LOG_ITEM_ENCHANTS) {
+        if (GameSettings.AUDIT.get().itemEnchants()) {
             ENCHANT_ITEMS_LOG.info(
                     "{}, character {} [{}], account {}, IP {}, {} [{}] +{} now +{}, scroll {}, support {}",
                     result,

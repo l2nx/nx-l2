@@ -35,7 +35,8 @@ import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.AuditSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -48,7 +49,6 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
-import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
@@ -127,10 +127,9 @@ public class ItemManager {
         if (item.isStackable() && (count > 1)) {
             item.setCount(count);
         }
+        final AuditSettings settings = GameSettings.AUDIT.get();
 
-        if ((GeneralConfig.LOG_ITEMS && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
-                || (GeneralConfig.LOG_ITEMS_SMALL_LOG && (item.isEquipable() || (item.getId() == Inventory.ADENA_ID)))
-                || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(item.getId()))) {
+        if (settings.writes(item.getTemplate())) {
             if (item.isEnchanted()) {
                 ITEM_LOG.info(
                         "CREATE:{}, item {}:+{} {}({}), {}, {}",
@@ -153,7 +152,7 @@ public class ItemManager {
             }
         }
 
-        if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
+        if ((actor != null) && actor.isGM() && settings.gameMasters()) {
             GMAudit.logItemAction(
                     actor,
                     process + "(id: " + itemId + " count: " + count + " name: " + item.getName() + " objId: "
@@ -184,11 +183,8 @@ public class ItemManager {
 
     private static void logDestroyed(ItemProcessType process, Item item, long old, Player actor, Object reference) {
         if ((process != null) && (process != ItemProcessType.NONE)) {
-            if ((GeneralConfig.LOG_ITEMS
-                            && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
-                    || (GeneralConfig.LOG_ITEMS_SMALL_LOG
-                            && (item.isEquipable() || (item.getId() == Inventory.ADENA_ID)))
-                    || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(item.getId()))) {
+            final AuditSettings settings = GameSettings.AUDIT.get();
+            if (settings.writes(item.getTemplate())) {
                 if (item.isEnchanted()) {
                     ITEM_LOG.info(
                             "DELETE:{}, item {}:+{} {}(0), PrevCount({}), {}, {}",
@@ -211,7 +207,7 @@ public class ItemManager {
                 }
             }
 
-            if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
+            if ((actor != null) && actor.isGM() && settings.gameMasters()) {
                 GMAudit.logItemAction(
                         actor,
                         process + "(id: " + item.getId() + " count: 0 itemObjId: " + item.getObjectId() + ")",

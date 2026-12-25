@@ -24,7 +24,7 @@ package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.admin.ValueDeed;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -127,7 +127,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
                 }
 
                 try {
-                    if (GeneralConfig.GMAUDIT) {
+                    if (GameSettings.AUDIT.get().gameMasters()) {
                         final WorldObject target = player.getTarget();
                         GMAudit.logAction(
                                 player.getName() + " [" + player.getObjectId() + "]",

@@ -168,6 +168,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<AdminSettings> ADMIN = Setting.of(AdminSettings.class);
 
+    public static final Setting<AuditSettings> AUDIT = Setting.of(AuditSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -226,7 +228,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             MONSTER,
             PET,
             SEVEN_SIGNS,
-            ADMIN);
+            ADMIN,
+            AUDIT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

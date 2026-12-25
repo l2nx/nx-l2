@@ -33,8 +33,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.value.PendingItems;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.AuditSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
@@ -315,10 +315,9 @@ public class Item {
     public void setOwnerId(ItemProcessType process, int ownerId, Player creator, Object reference) {
         WorldPartition.assertOwner();
         setOwnerId(ownerId);
+        final AuditSettings settings = GameSettings.AUDIT.get();
 
-        if ((GeneralConfig.LOG_ITEMS && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
-                || (GeneralConfig.LOG_ITEMS_SMALL_LOG && (template.isEquipable() || (template.getId() == ADENA_ID)))
-                || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(template.getId()))) {
+        if (settings.writes(template)) {
             if (row.enchantLevel() > 0) {
                 ITEM_LOG.info(
                         "SETOWNER:{}, item {}:+{} {}({}), {}, {}",
@@ -341,7 +340,7 @@ public class Item {
             }
         }
 
-        if ((creator != null) && creator.isGM() && GeneralConfig.GMAUDIT) {
+        if ((creator != null) && creator.isGM() && settings.gameMasters()) {
             GMAudit.logItemAction(creator, process + "(id: " + id + " name: " + getName() + ")", reference);
         }
     }
@@ -400,11 +399,8 @@ public class Item {
         }
 
         if ((process != null) && (process != ItemProcessType.NONE)) {
-            if ((GeneralConfig.LOG_ITEMS
-                            && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
-                    || (GeneralConfig.LOG_ITEMS_SMALL_LOG && (template.isEquipable() || (template.getId() == ADENA_ID)))
-                    || (GeneralConfig.LOG_ITEMS_IDS_ONLY
-                            && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(template.getId()))) {
+            final AuditSettings settings = GameSettings.AUDIT.get();
+            if (settings.writes(template)) {
                 if (row.enchantLevel() > 0) {
                     ITEM_LOG.info(
                             "CHANGE:{}, item {}:+{} {}({}), PrevCount({}), {}, {}",
@@ -429,7 +425,7 @@ public class Item {
                 }
             }
 
-            if ((creator != null) && creator.isGM() && GeneralConfig.GMAUDIT) {
+            if ((creator != null) && creator.isGM() && settings.gameMasters()) {
                 GMAudit.logItemAction(
                         creator,
                         process + "(id: " + id + " objId: " + getObjectId() + " name: " + getName() + " count: " + count

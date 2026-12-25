@@ -429,14 +429,14 @@ Files roll daily and at 100 MB and are compressed; compressed files older than 3
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
 `ecs`, `logstash` or `gelf`.
 
-`gmaudit.log` gets one line per Game Master action when `GMAudit = True` in `config/General.ini`:
+`gmaudit.log` gets one line per Game Master action when `l2nx.audit.game-masters` is `true`:
 `[21 Dec 20:15:04] Name [object id]>command>target>parameters`, without the last field when the action has no
 parameters. Punishments given from the punishment menu, instance zone commands and items a Game Master drops are logged
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
 `gmvalues.log` records the commands of a Game Master that give or take values: items, adena, experience, levels,
-points, skills, a rank, an access level, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
+points, skills, a rank, an access level, a clan or a residence. It does not depend on `l2nx.audit.game-masters`. The fields are separated by a tab:
 
 - who: `Name [object id]`;
 - whom it changes: `Name [object id]`, or `-` when the line is not about one player;
@@ -459,7 +459,7 @@ What this log does not see:
 - castles and halls: how much each member of the former clan and each bidder of an auctioned hall loses or gets back;
 - `//pledge dismiss`: which items lie in the warehouse beside the adena, only how many stacks.
 
-Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
+Punishments are in `gmaudit.log` whatever `l2nx.audit.game-masters` says: those of the menu with their kind, and the chat bans of a
 moderator.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
