@@ -727,6 +727,7 @@ public final class RecordedFight {
                 }
             }
             items.forEach(RecordedFight::remove);
+            LeftBehind.takeEffectsBack(loop);
             if (living != null) {
                 living.end();
             }
