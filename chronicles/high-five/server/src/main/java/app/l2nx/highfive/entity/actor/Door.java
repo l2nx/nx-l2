@@ -31,7 +31,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.stat.CreatureStat;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.managers.CastleManager;
@@ -185,7 +184,7 @@ public final class Door extends Damageable implements DamageRule {
     @Override
     public double getMDef(Damageable attacker, Skill skill) {
         WorldPartition.assertOwner();
-        return template.getBaseMDef() * CreatureStat.defenceAgainst(attacker, skill) * Gates.mDefMultiplier();
+        return template.getBaseMDef() * Gates.mDefMultiplier();
     }
 
     @Override

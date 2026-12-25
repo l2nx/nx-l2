@@ -476,7 +476,7 @@ Factors for single classes of players. Each setting takes a line for each class,
 
 ### pvp
 
-Against players, their servitors and their pets; here `physical-skill.defence` counts against blows without a skill too, on top of `attack.defence`.
+Against players, their servitors and their pets.
 
 ### pvp.magic
 
@@ -513,7 +513,7 @@ Blows without a skill.
 
 ### pvp.blow
 
-Skills for a dagger, such as Backstab.
+The deadly skills of a dagger, such as Mortal Blow; Backstab is one of the other skills.
 
 | Setting            | Default | Meaning                 |
 | ------------------ | ------- | ----------------------- |
@@ -531,7 +531,7 @@ Skills that spend Force.
 
 ### pve
 
-Against monsters; here `magic.defence` and `physical-skill.defence` are what the class makes of the magic defence of a monster that it hits with a skill.
+Against monsters.
 
 ### pve.magic
 
@@ -568,7 +568,7 @@ Blows without a skill.
 
 ### pve.blow
 
-Skills for a dagger, such as Backstab.
+The deadly skills of a dagger, such as Mortal Blow; Backstab is one of the other skills.
 
 | Setting            | Default | Meaning                 |
 | ------------------ | ------- | ----------------------- |

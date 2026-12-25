@@ -17,10 +17,8 @@ import org.springframework.validation.annotation.Validated;
  * Factors for single classes of players. Each setting takes a line for each class, such as {@code archmage: 1.1}; a class
  * that is not named has 1. The servitors and pets of a player count for its class.
  *
- * @param pvp against players, their servitors and their pets; here {@code physical-skill.defence} counts against blows
- *     without a skill too, on top of {@code attack.defence}
- * @param pve against monsters; here {@code magic.defence} and {@code physical-skill.defence} are what the class makes of the
- *     magic defence of a monster that it hits with a skill
+ * @param pvp against players, their servitors and their pets
+ * @param pve against monsters
  * @param healing how much a skill of the class heals, unless it takes an item
  * @param skillMastery the chance of a skill mastery
  * @param reuse the time until a skill can be cast again
@@ -49,7 +47,7 @@ public record ClassBalanceSettings(
      * @param magic spells
      * @param physicalSkill other skills
      * @param attack blows without a skill
-     * @param blow skills for a dagger, such as Backstab
+     * @param blow the deadly skills of a dagger, such as Mortal Blow; Backstab is one of the other skills
      * @param energy skills that spend Force
      */
     public record Hits(
