@@ -661,6 +661,23 @@ class GameExchangeTest {
         }
 
         @Test
+        void question_shouldBeAgreedTo_whenTheServerAsksWhetherACommandIsMeant() {
+            inWorld();
+
+            deliverRaw(out -> out.writeByte(0xF3)
+                    .writeIntLE(1987)
+                    .writeIntLE(1)
+                    .writeIntLE(0)
+                    .writeShortLE('?')
+                    .writeShortLE(0)
+                    .writeIntLE(0)
+                    .writeIntLE(0)
+                    .writeIntLE(99));
+
+            assertThat(sentHex()).isEqualTo("c6" + d(1987) + d(1) + d(99));
+        }
+
+        @Test
         void question_shouldBeNoOfferOfARaise_whenItIsAboutSomethingElse() {
             inWorld();
 
