@@ -101,6 +101,7 @@ class PlayerWalkTest {
         ships.close();
         WorldLoopExtension.runInPass(() -> {
             Movement.bind(null);
+            Geo.bind(null, null);
             // A step may have brought it into the world, where other tests would meet it.
             player.setWorldRegion(null);
         });
@@ -173,8 +174,6 @@ class PlayerWalkTest {
         assertThat(finishes()).as("the way is open").isFalse();
         open.set(false);
         assertThat(finishes()).as("a wall is ahead").isTrue();
-
-        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     private boolean finishes() {
@@ -198,7 +197,6 @@ class PlayerWalkTest {
         assertThat(finishes()).as("on its way").isFalse();
 
         verify(stat).getMoveSpeed();
-        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     /** The goal is on the floor above by the word of the client, near enough to count as reached. */
@@ -221,7 +219,6 @@ class PlayerWalkTest {
 
         assertThat(((Location) ReflectionTestUtils.getField(player, "location")).getZ())
                 .isEqualTo(8);
-        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     /** The ground is 900 lower: the bottom of the sea before a pier, or the foot of a cliff. */
