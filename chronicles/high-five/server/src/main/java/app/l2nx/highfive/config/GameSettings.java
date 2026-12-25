@@ -185,6 +185,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<ReflectionSettings> REFLECTION = Setting.of(ReflectionSettings.class);
 
+    public static final Setting<WorldRegionSettings> WORLD_REGIONS = Setting.of(WorldRegionSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -263,7 +265,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             FORT_SIEGE,
             Setting.of(TerritoryWarSettings.class),
             TUTORIAL,
-            SKILL_TIMES);
+            SKILL_TIMES,
+            WORLD_REGIONS);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

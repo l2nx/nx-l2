@@ -27,7 +27,6 @@
 package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -62,7 +61,7 @@ class BuyListReader implements IXmlReader {
     public void load() {
         parseDatapackDirectory("data/buylists", false);
         // The lists of an operator, who may have none.
-        if (GeneralConfig.CUSTOM_BUYLIST_LOAD && new File("data/buylists/custom").isDirectory()) {
+        if (GameSettings.DATAPACK.get().custom().shops() && new File("data/buylists/custom").isDirectory()) {
             parseDatapackDirectory("data/buylists/custom", false);
         }
     }

@@ -28,7 +28,6 @@ package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -70,7 +69,7 @@ public class WorldRegion {
 
     private final int regionZ;
 
-    private boolean active = GeneralConfig.GRIDS_ALWAYS_ON;
+    private boolean active = GameSettings.WORLD_REGIONS.get().alwaysAwake();
 
     private ScheduledFuture<?> neighborsTask = null;
     private int activeNeighbors;
@@ -161,7 +160,7 @@ public class WorldRegion {
 
     public boolean areNeighborsActive() {
         WorldPartition.assertOwner();
-        return GeneralConfig.GRIDS_ALWAYS_ON || (activeNeighbors > 0);
+        return GameSettings.WORLD_REGIONS.get().alwaysAwake() || (activeNeighbors > 0);
     }
 
     public boolean areNeighborsEmpty() {
@@ -179,7 +178,9 @@ public class WorldRegion {
     /** A new region sleeps: those a player has woken exist, see {@link #startActivation}. It counts the active ones. */
     void joinActivity() {
         // On the far edge of the world a region is in nobody's surroundings, so nobody would count it down again.
-        if (GeneralConfig.GRIDS_ALWAYS_ON || (surroundingRegions.length == 0) || (surroundingRegions[0] != this)) {
+        if (GameSettings.WORLD_REGIONS.get().alwaysAwake()
+                || (surroundingRegions.length == 0)
+                || (surroundingRegions[0] != this)) {
             return;
         }
 
@@ -227,7 +228,7 @@ public class WorldRegion {
                                 region.setActive(true);
                             }
                         },
-                        1000 * GeneralConfig.GRID_NEIGHBOR_TURNON_TIME,
+                        GameSettings.WORLD_REGIONS.get().neighborsWakeAfter().toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
@@ -247,7 +248,7 @@ public class WorldRegion {
                                 }
                             }
                         },
-                        1000 * GeneralConfig.GRID_NEIGHBOR_TURNOFF_TIME,
+                        GameSettings.WORLD_REGIONS.get().sleepAfter().toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
@@ -279,7 +280,7 @@ public class WorldRegion {
             }
         }
 
-        if (object.isPlayable() && !active && !GeneralConfig.GRIDS_ALWAYS_ON) {
+        if (object.isPlayable() && !active && !GameSettings.WORLD_REGIONS.get().alwaysAwake()) {
             startActivation();
         }
     }
@@ -316,7 +317,9 @@ public class WorldRegion {
             }
         }
 
-        if (object.isPlayable() && areNeighborsEmpty() && !GeneralConfig.GRIDS_ALWAYS_ON) {
+        if (object.isPlayable()
+                && areNeighborsEmpty()
+                && !GameSettings.WORLD_REGIONS.get().alwaysAwake()) {
             startDeactivation();
         }
     }

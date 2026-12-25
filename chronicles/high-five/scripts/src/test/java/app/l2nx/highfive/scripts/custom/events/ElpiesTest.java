@@ -13,7 +13,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.DatapackSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -39,19 +41,20 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.DATAPACK")
 class ElpiesTest {
-    private final boolean customNpcs = GeneralConfig.CUSTOM_NPC_DATA;
+    private final ChangedSetting<DatapackSettings> customNpcs = ChangedSetting.of(GameSettings.DATAPACK);
     private final List<Npc> come = new ArrayList<>();
     private long nanos;
 
     @AfterEach
     void restore() {
-        GeneralConfig.CUSTOM_NPC_DATA = customNpcs;
+        customNpcs.close();
     }
 
     @Test
     void onKill_shouldLeaveTheEventRunning_whenTheOthersHaveNotComeYet() {
-        GeneralConfig.CUSTOM_NPC_DATA = true;
+        customNpcs.to("custom.npcs=true");
         final Elpies event = mock(Elpies.class, CALLS_REAL_METHODS);
         ReflectionTestUtils.setField(event, "turns", new InTurns());
         ReflectionTestUtils.setField(event, "elpies", new LinkedHashSet<>());

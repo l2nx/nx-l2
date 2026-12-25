@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.DocumentBase;
@@ -101,7 +101,7 @@ public class SkillData {
     private void loadAllSkills(Map<Integer, Skill> allSkills) {
         final List<File> skillFiles = new ArrayList<>();
         processDirectory("data/stats/skills", skillFiles);
-        if (GeneralConfig.CUSTOM_SKILLS_LOAD) {
+        if (GameSettings.DATAPACK.get().custom().skills()) {
             processDirectory("data/stats/skills/custom", skillFiles);
         }
 

@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.custom.events.Rabbits;
 
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -115,7 +115,7 @@ public class Rabbits extends Event {
         }
 
         // Check starting conditions
-        if (!GeneralConfig.CUSTOM_NPC_DATA) {
+        if (!GameSettings.DATAPACK.get().custom().npcs()) {
             log.info("{}: Event can't be started, because custom NPCs are disabled!", getName());
             refuse(eventMaker, "Event " + getName() + " can't be started because custom NPCs are disabled!");
             return false;

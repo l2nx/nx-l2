@@ -24,7 +24,6 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.config.ExtraDrop;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
@@ -90,7 +89,7 @@ public class NpcData implements IXmlReader {
         loadingMasterMonsterIds = new HashSet<>();
         parseDatapackDirectory("data/stats/npcs", false);
         log.info("Loaded {} NPCs.", loadingNpcs.size());
-        if (GeneralConfig.CUSTOM_NPC_DATA) {
+        if (GameSettings.DATAPACK.get().custom().npcs()) {
             final int npcCount = loadingNpcs.size();
             parseDatapackDirectory("data/stats/npcs/custom", true);
             log.info("Loaded {} custom NPCs.", (loadingNpcs.size() - npcCount));

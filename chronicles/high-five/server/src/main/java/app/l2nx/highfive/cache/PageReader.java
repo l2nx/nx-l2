@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.cache;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.SettingsOnPages;
 import java.io.File;
@@ -88,7 +88,7 @@ class PageReader {
         final String path = file.toURI()
                 .getPath()
                 .substring(ServerConfig.DATAPACK_ROOT.toURI().getPath().length());
-        if (GeneralConfig.CHECK_HTML_ENCODING
+        if (GameSettings.DATAPACK.get().checksPages()
                 && !path.startsWith("data/lang")
                 && !StandardCharsets.US_ASCII.newEncoder().canEncode(page)) {
             log.warn("HTML encoding check: File {} contains non ASCII content.", path);

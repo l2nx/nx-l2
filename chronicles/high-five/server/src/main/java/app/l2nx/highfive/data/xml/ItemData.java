@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.EtcItem;
@@ -92,7 +92,7 @@ public class ItemData {
     public void load() {
         final List<File> itemFiles = new ArrayList<>();
         processDirectory("data/stats/items", itemFiles);
-        if (GeneralConfig.CUSTOM_ITEMS_LOAD) {
+        if (GameSettings.DATAPACK.get().custom().items()) {
             processDirectory("data/stats/items/custom", itemFiles);
         }
 
