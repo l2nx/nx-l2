@@ -322,6 +322,12 @@ public class World {
         return npcs.first(npcId);
     }
 
+    /** @return all of them, in the order they have come, in whatever instance */
+    public static List<Npc> getNpcs(int npcId) {
+        WorldPartition.checkOwner();
+        return npcs.all(npcId);
+    }
+
     /** @return how many NPCs there are of each template */
     public static Int2IntMap npcCounts() {
         WorldPartition.checkOwner();

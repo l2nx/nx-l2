@@ -103,6 +103,8 @@ final class ScriptRules {
             "ClockBridge.random",
             "ClockBridge.wallClock",
             "ClockBridge.wallMillis",
+            "GameTime.isNight",
+            "GameTime.until",
             "NpcData.getInstance",
             "NpcData.getTemplate",
             "World.findObject",

@@ -2,12 +2,10 @@ Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.BeastFarm$GrowthCapableMob.s
 Field <app.l2nx.highfive.scripts.ai.areas.BeastFarm.FeedableBeasts$GrowthCapableMob.spiceToMob> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds$OpenSeed.standing> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth.EkimusMouth$Mouths.all> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation$SeedRegion.activeBuff> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.lastHit> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.minions> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.sandstorm> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Antharas.Antharas$Fight.wave> is set after the start
-Field <app.l2nx.highfive.scripts.ai.others.AltarsOfSacrifice.AltarsOfSacrifice$Altar.spawnedBoss> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.itemsRequired> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.itemsRewarded> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.ClassMaster.ClassMaster$ClassChangeData.rewardHero> is set after the start
