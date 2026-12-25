@@ -151,6 +151,7 @@ import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
+import app.l2nx.highfive.residence.ResidencePrices;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -357,6 +358,7 @@ public class WorldLoader {
         FortSiegeManager.getInstance().load();
         FortManager.getInstance().activateInstances();
         SiegeScheduleData.getInstance();
+        ResidencePrices.getInstance();
         MerchantPriceConfigTable.getInstance().updateReferences();
         CastleManorManager.getInstance().init();
         MercTicketManager.getInstance().load();

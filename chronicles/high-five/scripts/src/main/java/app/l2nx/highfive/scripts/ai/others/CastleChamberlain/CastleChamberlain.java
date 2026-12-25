@@ -64,6 +64,11 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.CastlePart;
+import app.l2nx.highfive.residence.RentTerms;
+import app.l2nx.highfive.residence.Rental;
+import app.l2nx.highfive.residence.ResidenceKind;
+import app.l2nx.highfive.residence.ResidencePrices;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
@@ -183,8 +188,8 @@ public class CastleChamberlain extends Script {
                 html = getHtmlPacket(player, npc, "castledeco-0" + func + ".html");
                 html.replace(
                         "%AgitDecoCost%",
-                        "<fstring p1=\"" + getFunctionFee(func, level) + "\" p2=\""
-                                + (getFunctionRatio(func) / 86400000) + "\">6</fstring>");
+                        "<fstring p1=\"" + termsOf(func).feeOf(level) + "\" p2=\""
+                                + termsOf(func).days() + "\">6</fstring>");
                 html.replace("%AgitDecoEffect%", "<fstring p1=\"" + level + "\">" + fstring + "</fstring>");
                 html.replace("%AgitDecoSubmit%", func + " " + level);
             }
@@ -222,133 +227,43 @@ public class CastleChamberlain extends Script {
         }
     }
 
-    private int getFunctionFee(int func, int level) {
-        int fee = 0;
-        switch (func) {
-            case Castle.FUNC_RESTORE_EXP: {
-                fee = (level == 45) ? FeatureConfig.CS_EXPREG1_FEE : FeatureConfig.CS_EXPREG2_FEE;
-                break;
-            }
-            case Castle.FUNC_RESTORE_HP: {
-                fee = (level == 300) ? FeatureConfig.CS_HPREG1_FEE : FeatureConfig.CS_HPREG2_FEE;
-                break;
-            }
-            case Castle.FUNC_RESTORE_MP: {
-                fee = (level == 40) ? FeatureConfig.CS_MPREG1_FEE : FeatureConfig.CS_MPREG2_FEE;
-                break;
-            }
-            case Castle.FUNC_SUPPORT: {
-                fee = (level == 5) ? FeatureConfig.CS_SUPPORT1_FEE : FeatureConfig.CS_SUPPORT2_FEE;
-                break;
-            }
-            case Castle.FUNC_TELEPORT: {
-                fee = (level == 1) ? FeatureConfig.CS_TELE1_FEE : FeatureConfig.CS_TELE2_FEE;
-                break;
-            }
-        }
-
-        return fee;
+    private static RentTerms termsOf(int func) {
+        return ResidencePrices.getInstance()
+                .of(
+                        ResidenceKind.CASTLE,
+                        switch (func) {
+                            case Castle.FUNC_RESTORE_HP -> Rental.HP;
+                            case Castle.FUNC_RESTORE_MP -> Rental.MP;
+                            case Castle.FUNC_RESTORE_EXP -> Rental.EXP;
+                            case Castle.FUNC_TELEPORT -> Rental.TELEPORT;
+                            case Castle.FUNC_SUPPORT -> Rental.SUPPORT;
+                            default -> throw new IllegalArgumentException("A castle has no function " + func);
+                        });
     }
 
-    private long getFunctionRatio(int func) {
-        long ratio = 0;
-        switch (func) {
-            case Castle.FUNC_RESTORE_EXP: {
-                ratio = FeatureConfig.CS_EXPREG_FEE_RATIO;
-                break;
-            }
-            case Castle.FUNC_RESTORE_HP: {
-                ratio = FeatureConfig.CS_HPREG_FEE_RATIO;
-                break;
-            }
-            case Castle.FUNC_RESTORE_MP: {
-                ratio = FeatureConfig.CS_MPREG_FEE_RATIO;
-                break;
-            }
-            case Castle.FUNC_SUPPORT: {
-                ratio = FeatureConfig.CS_SUPPORT_FEE_RATIO;
-                break;
-            }
-            case Castle.FUNC_TELEPORT: {
-                ratio = FeatureConfig.CS_TELE_FEE_RATIO;
-                break;
-            }
-        }
-
-        return ratio;
+    /** @param part as the pages number it */
+    private static int getDoorUpgradePrice(int part, int level) {
+        return underTheSealOfStrife(ResidencePrices.getInstance()
+                .ofUpgrade(
+                        switch (part) {
+                            case 1 -> CastlePart.OUTER_DOOR;
+                            case 2 -> CastlePart.INNER_DOOR;
+                            case 3 -> CastlePart.WALL;
+                            default -> throw new IllegalArgumentException("A castle has no part " + part);
+                        },
+                        level));
     }
 
-    private int getDoorUpgradePrice(int type, int level) {
-        int price = 0;
-        switch (type) {
-            case 1: // Outer Door
-            {
-                switch (level) {
-                    case 2: {
-                        price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE2;
-                        break;
-                    }
-                    case 3: {
-                        price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE3;
-                        break;
-                    }
-                    case 5: {
-                        price = FeatureConfig.OUTER_DOOR_UPGRADE_PRICE5;
-                        break;
-                    }
-                }
-                break;
-            }
-            case 2: // Inner Door
-            {
-                switch (level) {
-                    case 2: {
-                        price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE2;
-                        break;
-                    }
-                    case 3: {
-                        price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE3;
-                        break;
-                    }
-                    case 5: {
-                        price = FeatureConfig.INNER_DOOR_UPGRADE_PRICE5;
-                        break;
-                    }
-                }
-                break;
-            }
-            case 3: // Wall
-            {
-                switch (level) {
-                    case 2: {
-                        price = FeatureConfig.WALL_UPGRADE_PRICE2;
-                        break;
-                    }
-                    case 3: {
-                        price = FeatureConfig.WALL_UPGRADE_PRICE3;
-                        break;
-                    }
-                    case 5: {
-                        price = FeatureConfig.WALL_UPGRADE_PRICE5;
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    private static int getTrapUpgradePrice(int level) {
+        return underTheSealOfStrife(ResidencePrices.getInstance().ofUpgrade(CastlePart.TRAP, level));
+    }
 
-        switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
-            case SevenSigns.CABAL_DUSK: {
-                price *= 3;
-                break;
-            }
-            case SevenSigns.CABAL_DAWN: {
-                price *= 0.8;
-                break;
-            }
-        }
-
-        return price;
+    private static int underTheSealOfStrife(int price) {
+        return switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
+            case SevenSigns.CABAL_DUSK -> price * 3;
+            case SevenSigns.CABAL_DAWN -> (int) (price * 0.8);
+            default -> price;
+        };
     }
 
     private String getSealOwner(int seal) {
@@ -389,41 +304,6 @@ public class CastleChamberlain extends Script {
         }
 
         return taxLimit;
-    }
-
-    private int getTrapUpgradePrice(int level) {
-        int price = 0;
-        switch (level) {
-            case 1: {
-                price = FeatureConfig.TRAP_UPGRADE_PRICE1;
-                break;
-            }
-            case 2: {
-                price = FeatureConfig.TRAP_UPGRADE_PRICE2;
-                break;
-            }
-            case 3: {
-                price = FeatureConfig.TRAP_UPGRADE_PRICE3;
-                break;
-            }
-            case 4: {
-                price = FeatureConfig.TRAP_UPGRADE_PRICE4;
-                break;
-            }
-        }
-
-        switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
-            case SevenSigns.CABAL_DUSK: {
-                price *= 3;
-                break;
-            }
-            case SevenSigns.CABAL_DAWN: {
-                price *= 0.8;
-                break;
-            }
-        }
-
-        return price;
     }
 
     private boolean isDomainFortressInContractStatus(int castleId) {
@@ -937,8 +817,8 @@ public class CastleChamberlain extends Script {
                             player,
                             func,
                             level,
-                            getFunctionFee(func, level),
-                            getFunctionRatio(func),
+                            termsOf(func).feeOf(level),
+                            termsOf(func).periodMillis(),
                             castle.getFunction(func) == null)) {
                         htmltext = "chamberlain-09.html";
                     }

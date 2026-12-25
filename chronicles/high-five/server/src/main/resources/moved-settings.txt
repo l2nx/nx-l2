@@ -652,3 +652,96 @@ General.ini | SkillCheckGM | l2nx.skill.check.game-masters | False
 General.ini | JailIsPvp | l2nx.jail.pvp | False
 General.ini | JailDisableChat | l2nx.jail.closes-chat | True
 General.ini | JailDisableTransaction | l2nx.jail.closes-trade | False
+Feature.ini | CastleHpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, castle, hp, days | 604800000 | 7
+Feature.ini | CastleHpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, castle, hp, 300 % | 12000
+Feature.ini | CastleHpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, castle, hp, 400 % | 20000
+Feature.ini | CastleMpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, castle, mp, days | 604800000 | 7
+Feature.ini | CastleMpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, castle, mp, 40 % | 45000
+Feature.ini | CastleMpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, castle, mp, 50 % | 65000
+Feature.ini | CastleExpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, castle, exp, days | 604800000 | 7
+Feature.ini | CastleExpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, castle, exp, 45 % | 63000
+Feature.ini | CastleExpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, castle, exp, 50 % | 70000
+Feature.ini | CastleTeleportFunctionFeeRatio | data/ResidenceFunctions.xml, castle, teleport, days | 604800000 | 7
+Feature.ini | CastleTeleportFunctionFeeLvl1 | data/ResidenceFunctions.xml, castle, teleport, 1 | 1000
+Feature.ini | CastleTeleportFunctionFeeLvl2 | data/ResidenceFunctions.xml, castle, teleport, 2 | 10000
+Feature.ini | CastleSupportFunctionFeeRatio | data/ResidenceFunctions.xml, castle, support, days | 604800000 | 7
+Feature.ini | CastleSupportFeeLvl1 | data/ResidenceFunctions.xml, castle, support, 5 | 49000
+Feature.ini | CastleSupportFeeLvl2 | data/ResidenceFunctions.xml, castle, support, 8 | 120000
+Feature.ini | OuterDoorUpgradePriceLvl2 | data/ResidenceFunctions.xml, castle, outer door, 2 | 3000000
+Feature.ini | OuterDoorUpgradePriceLvl3 | data/ResidenceFunctions.xml, castle, outer door, 3 | 4000000
+Feature.ini | OuterDoorUpgradePriceLvl5 | data/ResidenceFunctions.xml, castle, outer door, 5 | 5000000
+Feature.ini | InnerDoorUpgradePriceLvl2 | data/ResidenceFunctions.xml, castle, inner door, 2 | 750000
+Feature.ini | InnerDoorUpgradePriceLvl3 | data/ResidenceFunctions.xml, castle, inner door, 3 | 900000
+Feature.ini | InnerDoorUpgradePriceLvl5 | data/ResidenceFunctions.xml, castle, inner door, 5 | 1000000
+Feature.ini | WallUpgradePriceLvl2 | data/ResidenceFunctions.xml, castle, wall, 2 | 1600000
+Feature.ini | WallUpgradePriceLvl3 | data/ResidenceFunctions.xml, castle, wall, 3 | 1800000
+Feature.ini | WallUpgradePriceLvl5 | data/ResidenceFunctions.xml, castle, wall, 5 | 2000000
+Feature.ini | TrapUpgradePriceLvl1 | data/ResidenceFunctions.xml, castle, trap, 1 | 3000000
+Feature.ini | TrapUpgradePriceLvl2 | data/ResidenceFunctions.xml, castle, trap, 2 | 4000000
+Feature.ini | TrapUpgradePriceLvl3 | data/ResidenceFunctions.xml, castle, trap, 3 | 5000000
+Feature.ini | TrapUpgradePriceLvl4 | data/ResidenceFunctions.xml, castle, trap, 4 | 6000000
+Feature.ini | ClanHallHpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, hp, days | 86400000 | 1
+Feature.ini | ClanHallHpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, clan hall, hp, 20 % | 700
+Feature.ini | ClanHallHpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, clan hall, hp, 40 % | 800
+Feature.ini | ClanHallHpRegenerationFeeLvl3 | data/ResidenceFunctions.xml, clan hall, hp, 80 % | 1000
+Feature.ini | ClanHallHpRegenerationFeeLvl4 | data/ResidenceFunctions.xml, clan hall, hp, 100 % | 1166
+Feature.ini | ClanHallHpRegenerationFeeLvl5 | data/ResidenceFunctions.xml, clan hall, hp, 120 % | 1500
+Feature.ini | ClanHallHpRegenerationFeeLvl6 | data/ResidenceFunctions.xml, clan hall, hp, 140 % | 1750
+Feature.ini | ClanHallHpRegenerationFeeLvl7 | data/ResidenceFunctions.xml, clan hall, hp, 160 % | 2000
+Feature.ini | ClanHallHpRegenerationFeeLvl8 | data/ResidenceFunctions.xml, clan hall, hp, 180 % | 2250
+Feature.ini | ClanHallHpRegenerationFeeLvl9 | data/ResidenceFunctions.xml, clan hall, hp, 200 % | 2500
+Feature.ini | ClanHallHpRegenerationFeeLvl10 | data/ResidenceFunctions.xml, clan hall, hp, 220 % | 3250
+Feature.ini | ClanHallHpRegenerationFeeLvl11 | data/ResidenceFunctions.xml, clan hall, hp, 240 % | 3750
+Feature.ini | ClanHallHpRegenerationFeeLvl12 | data/ResidenceFunctions.xml, clan hall, hp, 260 % | 4250
+Feature.ini | ClanHallHpRegenerationFeeLvl13 | data/ResidenceFunctions.xml, clan hall, hp, 300 % | 5166
+Feature.ini | ClanHallMpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, mp, days | 86400000 | 1
+Feature.ini | ClanHallMpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, clan hall, mp, 5 % | 2000
+Feature.ini | ClanHallMpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, clan hall, mp, 10 % | 3750
+Feature.ini | ClanHallMpRegenerationFeeLvl3 | data/ResidenceFunctions.xml, clan hall, mp, 15 % | 6500
+Feature.ini | ClanHallMpRegenerationFeeLvl4 | data/ResidenceFunctions.xml, clan hall, mp, 30 % | 13750
+Feature.ini | ClanHallMpRegenerationFeeLvl5 | data/ResidenceFunctions.xml, clan hall, mp, 25 % and 40 % | 20000
+Feature.ini | ClanHallExpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, exp, days | 86400000 | 1
+Feature.ini | ClanHallExpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, clan hall, exp, 5 % | 3000
+Feature.ini | ClanHallExpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, clan hall, exp, 10 % | 6000
+Feature.ini | ClanHallExpRegenerationFeeLvl3 | data/ResidenceFunctions.xml, clan hall, exp, 15 % | 9000
+Feature.ini | ClanHallExpRegenerationFeeLvl4 | data/ResidenceFunctions.xml, clan hall, exp, 25 % | 15000
+Feature.ini | ClanHallExpRegenerationFeeLvl5 | data/ResidenceFunctions.xml, clan hall, exp, 35 % | 21000
+Feature.ini | ClanHallExpRegenerationFeeLvl6 | data/ResidenceFunctions.xml, clan hall, exp, 40 % | 23330
+Feature.ini | ClanHallExpRegenerationFeeLvl7 | data/ResidenceFunctions.xml, clan hall, exp, 30 % and 50 % | 30000
+Feature.ini | ClanHallTeleportFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, teleport, days | 604800000 | 7
+Feature.ini | ClanHallTeleportFunctionFeeLvl1 | data/ResidenceFunctions.xml, clan hall, teleport, 1 | 7000
+Feature.ini | ClanHallTeleportFunctionFeeLvl2 | data/ResidenceFunctions.xml, clan hall, teleport, 2 | 14000
+Feature.ini | ClanHallSupportFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, support, days | 86400000 | 1
+Feature.ini | ClanHallSupportFeeLvl1 | data/ResidenceFunctions.xml, clan hall, support, 1 | 2500
+Feature.ini | ClanHallSupportFeeLvl2 | data/ResidenceFunctions.xml, clan hall, support, 2 | 5000
+Feature.ini | ClanHallSupportFeeLvl3 | data/ResidenceFunctions.xml, clan hall, support, 3 | 7000
+Feature.ini | ClanHallSupportFeeLvl4 | data/ResidenceFunctions.xml, clan hall, support, 4 | 11000
+Feature.ini | ClanHallSupportFeeLvl5 | data/ResidenceFunctions.xml, clan hall, support, 5 | 21000
+Feature.ini | ClanHallSupportFeeLvl6 | data/ResidenceFunctions.xml, clan hall, support, 6, which no hall offers | 36000
+Feature.ini | ClanHallSupportFeeLvl7 | data/ResidenceFunctions.xml, clan hall, support, 7 | 37000
+Feature.ini | ClanHallSupportFeeLvl8 | data/ResidenceFunctions.xml, clan hall, support, 8 | 364000
+Feature.ini | ClanHallItemCreationFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, items, days | 86400000 | 1
+Feature.ini | ClanHallItemCreationFunctionFeeLvl1 | data/ResidenceFunctions.xml, clan hall, items, 1 | 30000
+Feature.ini | ClanHallItemCreationFunctionFeeLvl2 | data/ResidenceFunctions.xml, clan hall, items, 2 | 70000
+Feature.ini | ClanHallItemCreationFunctionFeeLvl3 | data/ResidenceFunctions.xml, clan hall, items, 3 | 140000
+Feature.ini | ClanHallCurtainFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, curtains, days | 604800000 | 7
+Feature.ini | ClanHallCurtainFunctionFeeLvl1 | data/ResidenceFunctions.xml, clan hall, curtains, 1 | 2000
+Feature.ini | ClanHallCurtainFunctionFeeLvl2 | data/ResidenceFunctions.xml, clan hall, curtains, 2 | 2500
+Feature.ini | ClanHallFrontPlatformFunctionFeeRatio | data/ResidenceFunctions.xml, clan hall, front platform, days | 259200000 | 3
+Feature.ini | ClanHallFrontPlatformFunctionFeeLvl1 | data/ResidenceFunctions.xml, clan hall, front platform, 1 | 1300
+Feature.ini | ClanHallFrontPlatformFunctionFeeLvl2 | data/ResidenceFunctions.xml, clan hall, front platform, 2 | 4000
+Feature.ini | FortressHpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, hp, days | 86400000 | 1
+Feature.ini | FortressHpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, fortress, hp, 300 % | 2000
+Feature.ini | FortressHpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, fortress, hp, 400 % | 3500
+Feature.ini | FortressMpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, mp, days | 86400000 | 1
+Feature.ini | FortressMpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, fortress, mp, 40 % | 6500
+Feature.ini | FortressMpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, fortress, mp, 50 % | 9300
+Feature.ini | FortressExpRegenerationFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, exp, days | 86400000 | 1
+Feature.ini | FortressExpRegenerationFeeLvl1 | data/ResidenceFunctions.xml, fortress, exp, 45 % | 9000
+Feature.ini | FortressExpRegenerationFeeLvl2 | data/ResidenceFunctions.xml, fortress, exp, 50 % | 10000
+Feature.ini | FortressTeleportFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, teleport, days | 604800000 | 7
+Feature.ini | FortressTeleportFunctionFeeLvl1 | data/ResidenceFunctions.xml, fortress, teleport, 1 | 1000
+Feature.ini | FortressTeleportFunctionFeeLvl2 | data/ResidenceFunctions.xml, fortress, teleport, 2 | 10000
+Feature.ini | FortressSupportFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, support, days | 86400000 | 1
+Feature.ini | FortressSupportFeeLvl1 | data/ResidenceFunctions.xml, fortress, support, 1 | 7000
+Feature.ini | FortressSupportFeeLvl2 | data/ResidenceFunctions.xml, fortress, support, 2 | 17000

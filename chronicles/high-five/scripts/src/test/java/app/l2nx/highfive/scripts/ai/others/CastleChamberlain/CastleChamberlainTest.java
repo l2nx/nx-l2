@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -141,6 +142,47 @@ class CastleChamberlainTest {
             }
 
             verify(chamberlain, times(given ? 1 : 0)).doCast(any(Skill.class));
+        }
+    }
+
+    @Nested
+    class Prices {
+        @BeforeEach
+        void letTheLordDecide() {
+            when(lord.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)).thenReturn(true);
+        }
+
+        @Test
+        void setFunc_shouldAskForTheFeeOfTheLevel() {
+            say("set_func " + Castle.FUNC_RESTORE_MP + " 50");
+
+            verify(castle)
+                    .updateFunctions(
+                            lord,
+                            Castle.FUNC_RESTORE_MP,
+                            50,
+                            65_000,
+                            Duration.ofDays(7).toMillis(),
+                            true);
+        }
+
+        @ParameterizedTest(name = "the Seal of Strife belongs to {0}: {1}")
+        @CsvSource({
+            SevenSigns.CABAL_NULL + ", 4000000",
+            SevenSigns.CABAL_DUSK + ", 12000000",
+            SevenSigns.CABAL_DAWN + ", 3200000"
+        })
+        void upgradeTrap_shouldCostWhatTheHolderOfTheSealMakesOfIt(int cabal, int price) {
+            when(SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)).thenReturn(cabal);
+            try (MockedStatic<TerritoryWarManager> wars = mockStatic(TerritoryWarManager.class)) {
+                wars.when(TerritoryWarManager::getInstance).thenReturn(mock(TerritoryWarManager.class));
+
+                when(lord.getAdena()).thenReturn((long) price - 1);
+                assertThat(say("upgrade_trap_confirm 1 2")).isEqualTo("chamberlain-09.html");
+
+                when(lord.getAdena()).thenReturn((long) price);
+                assertThat(say("upgrade_trap_confirm 1 2")).isEqualTo("chamberlain-20.html");
+            }
         }
     }
 

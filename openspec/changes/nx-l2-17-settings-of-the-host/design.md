@@ -32,6 +32,7 @@
 19. **Which changes of items are logged is one choice and a list,** `l2nx.audit.items` (none, valuable, all) and `l2nx.audit.listed-items`. Of the three switches of the old file two worked without the first one, against their description, and two at once meant both kinds. The list beside the choice can say all of that.
 20. **Rights for everybody are set by the profile `load-seed` as a property,** no longer by a class that switched them on after the start.
 21. **A server that goes down is a state of its own in the server list.** When the shutdown is called off, the list shows again what stood there before, by the settings or by a command. Before, the command had to write into the setting for that.
+22. **A row for each level is data, one rule of the server is a setting.** What a clan hall, a fortress and a castle rent and improve stands in `data/ResidenceFunctions.xml`: the fee beside what it gives, and the grades of the halls that offer it. The old file told the fee of "level 3", a `switch` in the code what that was, and the menus a third list. Read at the start only, as the castles are. Rejected: lists in the settings, where one number left out would shift all the others.
 
 ## Proof
 
