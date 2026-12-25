@@ -132,6 +132,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `addItemTalkId`, `onItemTalk`: an item begins the quest | `quest.startDailyByItem(item, doneTodayPage).requires(..).begin(startedPage, handler)`; outside of quests `on.itemOpened(item, handler)` |
 | the link of the yes also stands on a page of a later step | `.acceptAndShowAgain(page)` instead of `accept` |
 | `getNpcStringId()` overridden | `quests.define(on, id, number)` |
+| a refusal at the start that hangs on the NPC (the state of its fortress), or a page that names somebody | `.unless((player, npc) -> Refusal or null, pages...)` before `offer`; at a later step ask the same method in the talk |
 | an offer page that depends on the player | `.offer(player -> ...)` |
 | `onKill` that asks only `qs != null` | the same: a kill counts only for a started quest |
 | several kinds of trophies, each with a limit, and `ITEMSOUND_QUEST_MIDDLE` only when all are there | `if (items.collectUntil(player, npc, item, n, limit, chance, this::hasAll)) progress().advanceQuietlyTo(n)` |
@@ -146,6 +147,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |
 | `giveItems(player, sword, 1, Elementals.FIRE, 10)` | `items.give(player, sword, new Elementals(Elementals.FIRE, 10))` |
 | `getItemEquipped(player, PAPERDOLL_RHAND) == SWORD` | `player.getActiveWeaponItem().getId() == SWORD` |
+| `doSimultaneousCast`, `setUseRaidCurse(false)` | `casting.castBeside(npc, target, skill)`, `spawns.liftRaidCurse(boss)` |
 | `skill.applyEffects(player, player)` for a blessing | `casting.strikeEach(List.of(player), skill)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
 | `addEventReceivedId`, `npc.broadcastEvent("SCE_X", radius, reference)` | a record that is a `ScriptEvent`, `on.npc(..).hears(X.class, ..)`, `scriptEvents.send(npc, radius, new X(..))`; to the NPC itself: a call of a method |
