@@ -1931,7 +1931,7 @@ public class Player extends Playable {
             }
         }
 
-        if (PlayerConfig.STORE_SKILL_COOLTIME) {
+        if (GameSettings.EFFECTS.get().kept().afterLogout()) {
             restoreEffects();
         }
 

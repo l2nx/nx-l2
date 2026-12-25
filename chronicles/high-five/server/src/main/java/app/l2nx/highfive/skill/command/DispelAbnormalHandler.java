@@ -22,7 +22,7 @@ package app.l2nx.highfive.skill.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -74,6 +74,6 @@ class DispelAbnormalHandler implements ContextCommandHandler<Player, DispelAbnor
                 && !skill.isStayAfterDeath()
                 && !skill.isDebuff()
                 && (skill.getAbnormalType() != AbnormalType.TRANSFORM)
-                && (!skill.isDance() || PlayerConfig.DANCE_CANCEL_BUFF);
+                && (!skill.isDance() || GameSettings.EFFECTS.get().dancesCancellable());
     }
 }

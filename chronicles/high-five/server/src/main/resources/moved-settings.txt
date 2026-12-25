@@ -528,3 +528,20 @@ Player.ini | AltSubclassEverywhere | l2nx.subclass.at-every-master | False
 Player.ini | PlayerFakeDeathUpProtection | l2nx.fake-death.spared-after | 0 | 0s
 Player.ini | FakeDeathUntarget | l2nx.fake-death.loses-attackers | False
 Player.ini | FakeDeathDamageStand | l2nx.fake-death.ends-when-hurt | True
+Player.ini | MaxBuffAmount | l2nx.skill.effects.buffs | 20
+Player.ini | MaxTriggeredBuffAmount | l2nx.skill.effects.triggered | 12
+Player.ini | MaxDanceAmount | l2nx.skill.effects.dances | 12
+Player.ini | DanceCancelBuff | l2nx.skill.effects.dances-cancellable | False
+Player.ini | DanceConsumeAdditionalMP | l2nx.skill.effects.dances-cost-more | True
+Player.ini | ShowEffectMessagesOnLogin | l2nx.skill.effects.told-at-entry | False
+Player.ini | EffectTickRatio | l2nx.skill.effects.tick | 666 | 666ms
+Player.ini | StoreSkillCooltime | l2nx.skill.effects.kept.after-logout | True
+Player.ini | SubclassStoreSkillCooltime | l2nx.skill.effects.kept.subclass-effects | False
+Player.ini | AltStoreDances | l2nx.skill.effects.kept.dances | False
+Player.ini | AltStoreToggles | l2nx.skill.effects.kept.toggles | False
+Player.ini | AltGameCancelByHit | l2nx.combat.hit-interrupts | cast
+Player.ini | MagicFailures | l2nx.combat.magic-can-fail | True
+Player.ini | CalculateMagicSuccessBySkillMagicLevel | l2nx.combat.magic-success-by-skill-level | True
+Player.ini | AltShieldBlocks | l2nx.combat.shield-takes-from-damage | False
+Player.ini | AltPerfectShieldBlockRate | l2nx.combat.perfect-block | 10
+Player.ini | DistanceBowDamage | l2nx.combat.bow-by-distance | False

@@ -24,7 +24,7 @@
 package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.combat.view.AttackStarted;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -82,7 +82,7 @@ final class Swing {
             Ammunition.useOne(player);
         }
         // A bow does less from up close and more from afar, a crossbow does not.
-        final double percent = bolt || !PlayerConfig.CALCULATE_DISTANCE_BOW_DAMAGE
+        final double percent = bolt || !GameSettings.COMBAT.get().bowByDistance()
                 ? WHOLE
                 : WHOLE * ((attacker.calculateDistance3D(target) / 4_000) + 0.8);
         blow(target, misses, percent, millisToLand, true);

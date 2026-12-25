@@ -23,6 +23,8 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.HitInterrupts;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -500,10 +502,11 @@ public class Formulas {
             defence *= ClassBalanceConfig.PVP_PHYSICAL_SKILL_DEFENCE_MULTIPLIERS[
                     target.controller().getPlayerClass().getId()];
         }
+        final boolean shieldTakesFromDamage = GameSettings.COMBAT.get().shieldTakesFromDamage();
 
         switch (shld) {
             case SHIELD_DEFENSE_SUCCEED: {
-                if (!PlayerConfig.ALT_GAME_SHIELD_BLOCKS) {
+                if (!shieldTakesFromDamage) {
                     defence += target.getShldDef();
                 }
                 break;
@@ -554,7 +557,7 @@ public class Formulas {
             damage *= attacker.getRandomDamageMultiplier();
         }
 
-        if ((shld > 0) && PlayerConfig.ALT_GAME_SHIELD_BLOCKS) {
+        if ((shld > 0) && shieldTakesFromDamage) {
             damage -= target.getShldDef();
             if (damage < 0) {
                 damage = 0;
@@ -670,7 +673,7 @@ public class Formulas {
 
         double damage = ((91 * Math.sqrt(mAtk)) / mDef) * skill.getPower(attacker, target, isPvP, isPvE);
 
-        if (PlayerConfig.ALT_GAME_MAGICFAILURES && !calcMagicSuccess(attacker, target, skill)) {
+        if (GameSettings.COMBAT.get().magicCanFail() && !calcMagicSuccess(attacker, target, skill)) {
             if (attacker.isPlayer()) {
                 if (calcMagicSuccess(attacker, target, skill) && ((target.getLevel() - attacker.getLevel()) <= 9)) {
                     if (skill.hasEffectType(EffectType.HP_DRAIN)) {
@@ -772,7 +775,7 @@ public class Formulas {
         double damage = 91 * ((mAtk + skill.getPower(isPvP, isPvE)) / mDef);
 
         final Player owner = attacker.getOwner();
-        if (PlayerConfig.ALT_GAME_MAGICFAILURES && !calcMagicSuccess(owner, target, skill)) {
+        if (GameSettings.COMBAT.get().magicCanFail() && !calcMagicSuccess(owner, target, skill)) {
             if (calcMagicSuccess(owner, target, skill) && ((target.getLevel() - skill.getMagicLevel()) <= 9)) {
                 if (skill.hasEffectType(EffectType.HP_DRAIN)) {
                     owner.tell(MessageKey.DRAIN_WAS_ONLY_50_PERCENT_SUCCESSFUL);
@@ -873,12 +876,13 @@ public class Formulas {
         }
 
         double init = 0;
+        final HitInterrupts hitInterrupts = GameSettings.COMBAT.get().hitInterrupts();
 
-        if (PlayerConfig.ALT_GAME_CANCEL_CAST && target.isCastingNow()) {
+        if (hitInterrupts.areFor(HitInterrupts.CAST) && target.isCastingNow()) {
             init = 15;
         }
 
-        if (PlayerConfig.ALT_GAME_CANCEL_BOW && target.isAttackingNow()) {
+        if (hitInterrupts.areFor(HitInterrupts.BOW) && target.isAttackingNow()) {
             final Weapon wpn = target.getActiveWeaponItem();
             if ((wpn != null) && (wpn.getItemType() == WeaponType.BOW)) {
                 init = 15;
@@ -951,7 +955,7 @@ public class Formulas {
         }
 
         if ((shldRate > 0)
-                && ((100 - PlayerConfig.ALT_PERFECT_SHLD_BLOCK)
+                && ((100 - GameSettings.COMBAT.get().perfectBlock())
                         < ClockBridge.random().nextInt(100))) {
             shldSuccess = SHIELD_DEFENSE_PERFECT_BLOCK;
         } else if (shldRate > ClockBridge.random().nextInt(100)) {
@@ -1143,7 +1147,7 @@ public class Formulas {
         final double lvlModifier = MathUtil.pow(
                 1.3,
                 target.getLevel()
-                        - (PlayerConfig.CALCULATE_MAGIC_SUCCESS_BY_SKILL_MAGIC_LEVEL && (skill.getMagicLevel() > 0)
+                        - (GameSettings.COMBAT.get().magicSuccessBySkillLevel() && (skill.getMagicLevel() > 0)
                                 ? skill.getMagicLevel()
                                 : attacker.getLevel()));
         float targetModifier = 1;
@@ -1209,7 +1213,7 @@ public class Formulas {
             }
         }
 
-        if (PlayerConfig.ALT_GAME_MAGICFAILURES && !calcMagicSuccess(attacker, target, skill)) {
+        if (GameSettings.COMBAT.get().magicCanFail() && !calcMagicSuccess(attacker, target, skill)) {
             if (attacker.isPlayer()) {
                 final MessageShownBuilder sm =
                         MessageShown.builder(MessageKey.DAMAGE_IS_DECREASED_BECAUSE_C1_RESISTED_C2_S_MAGIC);

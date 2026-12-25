@@ -11,10 +11,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
@@ -48,7 +50,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.EFFECTS")
 class BuffInfoTest {
     private static final long TICK_RATIO = 1_000;
 
@@ -118,17 +120,12 @@ class BuffInfoTest {
 
     @Nested
     class Ticks {
-        private long tickRatio;
-
-        @BeforeEach
-        void tickRatio() {
-            tickRatio = PlayerConfig.EFFECT_TICK_RATIO;
-            PlayerConfig.EFFECT_TICK_RATIO = TICK_RATIO;
-        }
+        private final ChangedSetting<EffectSettings> tick =
+                ChangedSetting.of(GameSettings.EFFECTS, "tick=" + TICK_RATIO + "ms");
 
         @AfterEach
         void restoreConfig() {
-            PlayerConfig.EFFECT_TICK_RATIO = tickRatio;
+            tick.close();
         }
 
         private BuffInfo started(TickEffect effect, int seconds) {

@@ -25,7 +25,7 @@ package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -35,6 +35,7 @@ import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.skill.Cooldown;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.SkillCooldown;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -98,12 +99,11 @@ public final class SkillSaves {
 
     /** Keeps the effects and cooldowns of the class in play for the switch back to it. */
     public static void leave(Player player) {
-        if (PlayerConfig.STORE_SKILL_COOLTIME) {
+        final EffectSettings.Kept kept = GameSettings.EFFECTS.get().kept();
+        if (kept.afterLogout()) {
             final long now = ClockBridge.gameMillis();
             waiting(player)
-                    .put(
-                            PlayerClasses.of(player).getIndex(),
-                            frozen(live(player, PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now));
+                    .put(PlayerClasses.of(player).getIndex(), frozen(live(player, kept.subclassEffects(), now), now));
         }
     }
 
@@ -117,7 +117,7 @@ public final class SkillSaves {
     }
 
     private static boolean isLive(Player player) {
-        return PlayerConfig.STORE_SKILL_COOLTIME
+        return GameSettings.EFFECTS.get().kept().afterLogout()
                 && !waiting(player).containsKey(PlayerClasses.of(player).getIndex());
     }
 
@@ -128,14 +128,15 @@ public final class SkillSaves {
         if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
             return null;
         }
+        final EffectSettings.Kept kept = GameSettings.EFFECTS.get().kept();
 
         // Toggles are skipped, unless they are necessary to be always on.
-        if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES) {
+        if (skill.isToggle() && !kept.toggles()) {
             return null;
         }
 
         // Dances and songs are not kept in retail.
-        if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES) {
+        if (skill.isDance() && !kept.dances()) {
             return null;
         }
 

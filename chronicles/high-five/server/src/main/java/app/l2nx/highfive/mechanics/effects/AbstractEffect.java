@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.effects;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.handler.EffectHandler;
@@ -107,7 +107,7 @@ public abstract class AbstractEffect {
     }
 
     public double getTicksMultiplier() {
-        return (getTicks() * PlayerConfig.EFFECT_TICK_RATIO) / 1000f;
+        return (getTicks() * GameSettings.EFFECTS.get().tick().toMillis()) / 1000f;
     }
 
     /**

@@ -163,6 +163,7 @@ import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
@@ -215,6 +216,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.EFFECTS")
 class PlayerLoadTest {
     private static final int SWORD_ID = 20_000_070;
     private static final int COLLAR_ID = 20_000_071;
@@ -613,24 +615,18 @@ class PlayerLoadTest {
         @Test
         void reuseRows_shouldStayTheSame_whenTheWallClockDriftsFromGameTimeBetweenTwoSaves(ManualGameClock clock) {
             final Skill skill = skill(3, 1);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            try {
-                final List<List<List<?>>> actual = inWorld(() -> {
-                    final Player player = Player.load(stored(null));
-                    player.restoreEffects();
-                    Cooldowns.start(player, skill, 60_000);
-                    Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
-                    final List<List<?>> first = List.of(player.skillSaveRows(), player.itemReuseRows());
-                    clock.advanceWall(Duration.ofMillis(1));
-                    return List.of(first, List.of(player.skillSaveRows(), player.itemReuseRows()));
-                });
+            final List<List<List<?>>> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                player.restoreEffects();
+                Cooldowns.start(player, skill, 60_000);
+                Cooldowns.start(player, player.getInventory().getAdenaInstance(), 60_000);
+                final List<List<?>> first = List.of(player.skillSaveRows(), player.itemReuseRows());
+                clock.advanceWall(Duration.ofMillis(1));
+                return List.of(first, List.of(player.skillSaveRows(), player.itemReuseRows()));
+            });
 
-                assertThat(actual.get(0)).as("rows of the first save").noneMatch(List::isEmpty);
-                assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-            }
+            assertThat(actual.get(0)).as("rows of the first save").noneMatch(List::isEmpty);
+            assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
         }
 
         @Test
@@ -651,22 +647,16 @@ class PlayerLoadTest {
                     .reuseEndsAt(endsAt)
                     .buffOrder(1)
                     .build();
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            try {
-                final List<CharacterSkillSave> actual = inWorld(() -> {
-                    final Player player = Player.load(stored(null).toBuilder()
-                            .skillSaves(Map.of(0, List.of(reuse)))
-                            .build());
-                    player.restoreEffects();
-                    clock.advanceWall(Duration.ofMillis(1));
-                    return player.skillSaveRows();
-                });
+            final List<CharacterSkillSave> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null).toBuilder()
+                        .skillSaves(Map.of(0, List.of(reuse)))
+                        .build());
+                player.restoreEffects();
+                clock.advanceWall(Duration.ofMillis(1));
+                return player.skillSaveRows();
+            });
 
-                assertThat(actual).containsExactly(reuse);
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-            }
+            assertThat(actual).containsExactly(reuse);
         }
     }
 
@@ -1259,24 +1249,18 @@ class PlayerLoadTest {
         void skillSaveRows_shouldStayTheSame_whileTheRestoredEffectRuns(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            try {
-                final List<List<CharacterSkillSave>> actual = inWorld(() -> {
-                    final Player player = Player.load(withEffectsSavedAt(stored(null).toBuilder())
-                            .skillSaves(Map.of(0, List.of(effectSave(0))))
-                            .build());
-                    player.restoreEffects();
-                    final List<CharacterSkillSave> first = player.skillSaveRows();
-                    clock.advance(Duration.ofSeconds(5));
-                    return List.of(first, player.skillSaveRows());
-                });
+            final List<List<CharacterSkillSave>> actual = inWorld(() -> {
+                final Player player = Player.load(withEffectsSavedAt(stored(null).toBuilder())
+                        .skillSaves(Map.of(0, List.of(effectSave(0))))
+                        .build());
+                player.restoreEffects();
+                final List<CharacterSkillSave> first = player.skillSaveRows();
+                clock.advance(Duration.ofSeconds(5));
+                return List.of(first, player.skillSaveRows());
+            });
 
-                assertThat(actual.get(0)).as("rows of the first save").hasSize(1);
-                assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-            }
+            assertThat(actual.get(0)).as("rows of the first save").hasSize(1);
+            assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
         }
 
         @Test
@@ -1284,10 +1268,8 @@ class PlayerLoadTest {
         void setActiveClass_shouldKeepTheEffectsOfTheClassLeftStandingStill(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            final boolean subclassStoreSkillCooltime = PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME = true;
+            final ChangedSetting<EffectSettings> effects =
+                    ChangedSetting.of(GameSettings.EFFECTS, "kept.subclass-effects=true");
             try {
                 final List<List<CharacterSkillSave>> rows = inWorld(() -> {
                     final Player player = Player.load(withEffectsSavedAt(stored(null).toBuilder())
@@ -1320,8 +1302,7 @@ class PlayerLoadTest {
                                 .tickPhaseMillis(10_000)
                                 .build());
             } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-                PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME = subclassStoreSkillCooltime;
+                effects.close();
             }
         }
 
@@ -1332,8 +1313,6 @@ class PlayerLoadTest {
             final Skill heldBack = skill(4, 1);
             final Skill ofTheClan = skill(5, 1);
             when(skills.getSkill(3, 1)).thenReturn(used);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
             final SiegeManager sieges = mock(SiegeManager.class);
             when(sieges.getSiegeClanMinLevel()).thenReturn(5);
             try (MockedStatic<SiegeManager> manager = mockStatic(SiegeManager.class)) {
@@ -1370,8 +1349,6 @@ class PlayerLoadTest {
                     assertThat(Cooldowns.of(player, used).endsAt()).isEqualTo(end);
                     return null;
                 });
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
             }
         }
 
@@ -1405,36 +1382,30 @@ class PlayerLoadTest {
         void characterRow_shouldCarryTheSaveTime_onlyWhileAnEffectOfTheClassInPlayRuns(ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            try {
-                final List<Object> actual = inWorld(() -> {
-                    final Player player = Player.load(withEffectsSavedAt(stored(null).toBuilder())
-                            .skillSaves(Map.of(0, List.of(effectSave(0))))
-                            .build());
-                    final Long beforeEntry = player.characterRow().effectsSavedAtGameMs();
-                    final List<CharacterSkillSave> rowsBeforeEntry = player.skillSaveRows();
-                    player.restoreEffects();
-                    final Long running = player.characterRow().effectsSavedAtGameMs();
-                    player.stopAllEffects();
-                    return Arrays.asList(
-                            beforeEntry,
-                            rowsBeforeEntry,
-                            running,
-                            player.characterRow().effectsSavedAtGameMs());
-                });
+            final List<Object> actual = inWorld(() -> {
+                final Player player = Player.load(withEffectsSavedAt(stored(null).toBuilder())
+                        .skillSaves(Map.of(0, List.of(effectSave(0))))
+                        .build());
+                final Long beforeEntry = player.characterRow().effectsSavedAtGameMs();
+                final List<CharacterSkillSave> rowsBeforeEntry = player.skillSaveRows();
+                player.restoreEffects();
+                final Long running = player.characterRow().effectsSavedAtGameMs();
+                player.stopAllEffects();
+                return Arrays.asList(
+                        beforeEntry,
+                        rowsBeforeEntry,
+                        running,
+                        player.characterRow().effectsSavedAtGameMs());
+            });
 
-                assertThat(actual)
-                        .containsExactly(
-                                null,
-                                List.of(effectSave(0).toBuilder()
-                                        .frozenAtGameMs(EFFECTS_SAVED_AT)
-                                        .build()),
-                                clock.gameMillis(),
-                                null);
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-            }
+            assertThat(actual)
+                    .containsExactly(
+                            null,
+                            List.of(effectSave(0).toBuilder()
+                                    .frozenAtGameMs(EFFECTS_SAVED_AT)
+                                    .build()),
+                            clock.gameMillis(),
+                            null);
         }
     }
 
@@ -1534,30 +1505,22 @@ class PlayerLoadTest {
         void replace_shouldLeaveNoCooldownOfTheClassInPlay_butKeepThoseOfAnotherOne() {
             final Skill used = skill(3, 1);
             when(skills.getSkill(3, 1)).thenReturn(used);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
-            try {
-                inWorld(() -> {
-                    final Player player =
-                            Player.load(withSubclass(stored(null).toBuilder()).build());
-                    player.restoreEffects();
-                    Cooldowns.start(player, used, 600_000);
-                    Subclasses.change(player, 1);
-                    Cooldowns.start(player, used, 600_000);
+            inWorld(() -> {
+                final Player player =
+                        Player.load(withSubclass(stored(null).toBuilder()).build());
+                player.restoreEffects();
+                Cooldowns.start(player, used, 600_000);
+                Subclasses.change(player, 1);
+                Cooldowns.start(player, used, 600_000);
 
-                    Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
+                Subclasses.replace(player, 1, PlayerClass.WIZARD.getId());
 
-                    assertThat(Cooldowns.isReady(player, used))
-                            .as("the new class")
-                            .isTrue();
-                    assertThat(player.skillSaveRows())
-                            .extracting(save -> save.id().classIndex())
-                            .containsExactly(0);
-                    return null;
-                });
-            } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
-            }
+                assertThat(Cooldowns.isReady(player, used)).as("the new class").isTrue();
+                assertThat(player.skillSaveRows())
+                        .extracting(save -> save.id().classIndex())
+                        .containsExactly(0);
+                return null;
+            });
         }
 
         @Test
@@ -2075,9 +2038,7 @@ class PlayerLoadTest {
                 ManualGameClock clock) {
             final Skill buff = liveSkill(1068, 2);
             when(skills.getSkill(1068, 2)).thenReturn(buff);
-            final boolean storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
             final double hpRegenMultiplier = PlayerConfig.HP_REGEN_MULTIPLIER;
-            PlayerConfig.STORE_SKILL_COOLTIME = true;
             PlayerConfig.HP_REGEN_MULTIPLIER = 1;
             try {
                 final List<List<Object>> actual = withSingletons(() -> {
@@ -2103,7 +2064,6 @@ class PlayerLoadTest {
                         .hasSize(1);
                 assertThat(actual.get(1)).as("rows of the next save").isEqualTo(actual.get(0));
             } finally {
-                PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
                 PlayerConfig.HP_REGEN_MULTIPLIER = hpRegenMultiplier;
             }
         }

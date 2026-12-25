@@ -50,25 +50,7 @@ public class PlayerConfig {
     public static Map<Integer, Integer> SKILL_DURATION_LIST;
     public static boolean ENABLE_MODIFY_SKILL_REUSE;
     public static Map<Integer, Integer> SKILL_REUSE_LIST;
-    public static boolean SHOW_EFFECT_MESSAGES_ON_LOGIN;
-    public static byte BUFFS_MAX_AMOUNT;
-    public static byte TRIGGERED_BUFFS_MAX_AMOUNT;
-    public static byte DANCES_MAX_AMOUNT;
-    public static boolean DANCE_CANCEL_BUFF;
-    public static boolean DANCE_CONSUME_ADDITIONAL_MP;
-    public static boolean ALT_STORE_DANCES;
-    public static boolean ALT_STORE_TOGGLES;
-    public static boolean ALT_GAME_CANCEL_BOW;
-    public static boolean ALT_GAME_CANCEL_CAST;
-    public static boolean ALT_GAME_MAGICFAILURES;
-    public static boolean STORE_SKILL_COOLTIME;
-    public static boolean SUBCLASS_STORE_SKILL_COOLTIME;
     public static boolean SUMMON_STORE_SKILL_COOLTIME;
-    public static boolean ALT_GAME_SHIELD_BLOCKS;
-    public static int ALT_PERFECT_SHLD_BLOCK;
-    public static long EFFECT_TICK_RATIO;
-    public static boolean CALCULATE_MAGIC_SUCCESS_BY_SKILL_MAGIC_LEVEL;
-    public static boolean CALCULATE_DISTANCE_BOW_DAMAGE;
     public static boolean ES_SP_BOOK_NEEDED;
     public static boolean RESTORE_SERVITOR_ON_RECONNECT;
     public static boolean RESTORE_PET_ON_RECONNECT;
@@ -200,29 +182,8 @@ public class PlayerConfig {
         if (ENABLE_MODIFY_SKILL_REUSE) {
             SKILL_REUSE_LIST = config.getById("SkillReuseList", Integer::valueOf);
         }
-        SHOW_EFFECT_MESSAGES_ON_LOGIN = config.getBoolean("ShowEffectMessagesOnLogin", false);
-        BUFFS_MAX_AMOUNT = config.getByte("MaxBuffAmount", (byte) 20);
-        TRIGGERED_BUFFS_MAX_AMOUNT = config.getByte("MaxTriggeredBuffAmount", (byte) 12);
-        DANCES_MAX_AMOUNT = config.getByte("MaxDanceAmount", (byte) 12);
-        DANCE_CANCEL_BUFF = config.getBoolean("DanceCancelBuff", false);
-        DANCE_CONSUME_ADDITIONAL_MP = config.getBoolean("DanceConsumeAdditionalMP", true);
-        ALT_STORE_DANCES = config.getBoolean("AltStoreDances", false);
-        ALT_STORE_TOGGLES = config.getBoolean("AltStoreToggles", false);
-        ALT_GAME_CANCEL_BOW = config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("bow")
-                || config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("all");
-        ALT_GAME_CANCEL_CAST = config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("cast")
-                || config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("all");
-        ALT_GAME_MAGICFAILURES = config.getBoolean("MagicFailures", true);
-        STORE_SKILL_COOLTIME = config.getBoolean("StoreSkillCooltime", true);
-        SUBCLASS_STORE_SKILL_COOLTIME = config.getBoolean("SubclassStoreSkillCooltime", false);
         SUMMON_STORE_SKILL_COOLTIME = config.getBoolean("SummonStoreSkillCooltime", true);
-        ALT_GAME_SHIELD_BLOCKS = config.getBoolean("AltShieldBlocks", false);
-        ALT_PERFECT_SHLD_BLOCK = config.getInt("AltPerfectShieldBlockRate", 10);
-        EFFECT_TICK_RATIO = config.getPositiveLong("EffectTickRatio", 666);
 
-        CALCULATE_MAGIC_SUCCESS_BY_SKILL_MAGIC_LEVEL =
-                config.getBoolean("CalculateMagicSuccessBySkillMagicLevel", true);
-        CALCULATE_DISTANCE_BOW_DAMAGE = config.getBoolean("DistanceBowDamage", false);
         ES_SP_BOOK_NEEDED = config.getBoolean("EnchantSkillSpBookNeeded", true);
         RESTORE_SERVITOR_ON_RECONNECT = config.getBoolean("RestoreServitorOnReconnect", true);
         RESTORE_PET_ON_RECONNECT = config.getBoolean("RestorePetOnReconnect", true);

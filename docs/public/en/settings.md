@@ -75,6 +75,21 @@ For who stands in the battle.
 | `fame.amount`   | `0`     | each time                      |
 | `fame.interval` | `0s`    | between two times, 0 for never |
 
+## l2nx.combat
+
+`//reload config` changes these while the server runs.
+
+How blows and spells are reckoned.
+
+| Setting                        | Default | Meaning                                                                                 |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `hit-interrupts`               | `cast`  | the drawing of a bow, the casting of a skill, or both (`bow`, `cast`, `all`)            |
+| `magic-can-fail`               | `true`  | whether a spell does less, or nothing, to who resists it                                |
+| `magic-success-by-skill-level` | `true`  | whether the level of the skill counts for that, where it has one, or that of its caster |
+| `shield-takes-from-damage`     | `false` | whether a shield takes its defence off the damage, or adds it to the defence            |
+| `perfect-block`                | `10`    | in percent, of the blows a shield can stop; such a blow does nothing                    |
+| `bow-by-distance`              | `false` | whether a bow does less from up close and more from afar                                |
+
 ## l2nx.death
 
 `//reload config` changes these while the server runs.
@@ -1117,6 +1132,33 @@ The mode in which a player gets no whispers.
 | Setting          | Default | Meaning                                                         |
 | ---------------- | ------- | --------------------------------------------------------------- |
 | `admits-answers` | `false` | whether those may answer the player has written to in this mode |
+
+## l2nx.skill.effects
+
+`//reload config` changes these while the server runs.
+
+What skills leave on a creature for a while.
+
+| Setting              | Default | Meaning                                                                                 |
+| -------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `buffs`              | `20`    | at once, and one more for each level of Divine Inspiration                              |
+| `triggered`          | `12`    | at once, of those that go off by themselves                                             |
+| `dances`             | `12`    | at once, songs included                                                                 |
+| `dances-cancellable` | `false` | whether a player can take a dance or a song off itself                                  |
+| `dances-cost-more`   | `true`  | whether each dance and song costs more MP the more of them are on the player            |
+| `told-at-entry`      | `false` | whether a player reads in the chat which effects it still has when it enters the game   |
+| `tick`               | `666ms` | between two parts of what works little by little; how much each part does grows with it |
+
+### kept
+
+What a player finds again.
+
+| Setting                 | Default | Meaning                                                                                             |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `kept.after-logout`     | `true`  | whether effects and cooldowns are saved at all                                                      |
+| `kept.subclass-effects` | `false` | whether a class has its effects again when the player comes back to it; its cooldowns it always has |
+| `kept.dances`           | `false` | whether dances and songs are among the effects that are saved                                       |
+| `kept.toggles`          | `false` | whether those that stay on until they are taken off are                                             |
 
 ## l2nx.skill.learning
 

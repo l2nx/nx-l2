@@ -27,6 +27,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -386,6 +387,7 @@ class DailyResetManagerTest extends RepositoryTest {
         @Test
         void load_shouldDropTheDailySkillSavesEveryClassOfAHeldCharacterKeeps_atTheNextReset() {
             final Player player = mock(Player.class);
+            when(player.getEffectList()).thenReturn(mock(EffectList.class));
             final CharacterSkillSave cubic = CharacterSkillSave.builder()
                     .id(new CharacterSkillSave.Key(UUID.randomUUID(), 1, WONDROUS_CUBIC, 1))
                     .restoreType(SkillRestoreType.REUSE)

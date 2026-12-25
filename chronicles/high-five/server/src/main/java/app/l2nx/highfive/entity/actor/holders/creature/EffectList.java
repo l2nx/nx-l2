@@ -27,7 +27,7 @@
 package app.l2nx.highfive.entity.actor.holders.creature;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.view.EffectIcon;
 import app.l2nx.highfive.skill.view.HealingPotionShown;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -731,10 +732,11 @@ public class EffectList {
 
         if (!skill.isDebuff() && !skill.isToggle() && !skill.is7Signs() && !doesStack(skill)) {
             int buffsToRemove = -1;
+            final EffectSettings settings = GameSettings.EFFECTS.get();
             if (skill.isDance()) {
-                buffsToRemove = dances.size() - PlayerConfig.DANCES_MAX_AMOUNT;
+                buffsToRemove = dances.size() - settings.dances();
             } else if (skill.isTriggeredSkill()) {
-                buffsToRemove = triggered.size() - PlayerConfig.TRIGGERED_BUFFS_MAX_AMOUNT;
+                buffsToRemove = triggered.size() - settings.triggered();
             } else if (!skill.isHealingPotionSkill()) {
                 buffsToRemove = buffCount() - owner.getStat().getMaxBuffCount();
             }

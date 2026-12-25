@@ -15,12 +15,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -65,6 +66,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.EFFECTS")
 class EffectListTest {
     private static final int NPC_ID = 20_545;
 
@@ -272,9 +274,7 @@ class EffectListTest {
 
     @Test
     void add_shouldStopTheTicksOfTheReplacedPassive() {
-        final long ratio = PlayerConfig.EFFECT_TICK_RATIO;
-        PlayerConfig.EFFECT_TICK_RATIO = 1_000;
-        try {
+        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.EFFECTS, "tick=1s")) {
             final TickEffect replaced = new TickEffect();
             final TickEffect current = new TickEffect();
             final Creature creature = WorldLoopExtension.callInPass(EffectListTest::creature);
@@ -293,8 +293,6 @@ class EffectListTest {
             assertThat(List.of(replaced.ticks, current.ticks)).containsExactly(2, 3);
             assertThat(added).as("a timer more, though one has gone").isZero();
             WorldLoopExtension.runInPass(() -> creature.getEffectList().stopTimers());
-        } finally {
-            PlayerConfig.EFFECT_TICK_RATIO = ratio;
         }
     }
 
@@ -337,26 +335,19 @@ class EffectListTest {
         }
 
         @Test
-        @ResourceLock("PlayerConfig")
         void stopEffectsOnAction_shouldStopADanceEndingOnAction() {
-            final byte dancesMax = PlayerConfig.DANCES_MAX_AMOUNT;
-            PlayerConfig.DANCES_MAX_AMOUNT = 12;
-            try {
-                final int actual = WorldLoopExtension.callInPass(() -> {
-                    final Creature creature = creature();
-                    final EffectList effects = creature.getEffectList();
-                    final Skill dance = skill(3, AbnormalType.NONE);
-                    when(dance.isDance()).thenReturn(true);
-                    when(dance.isRemovedOnAnyActionExceptMove()).thenReturn(true);
-                    effects.add(new BuffInfo(creature, creature, dance));
-                    effects.stopEffectsOnAction();
-                    return effects.getDanceCount();
-                });
+            final int actual = WorldLoopExtension.callInPass(() -> {
+                final Creature creature = creature();
+                final EffectList effects = creature.getEffectList();
+                final Skill dance = skill(3, AbnormalType.NONE);
+                when(dance.isDance()).thenReturn(true);
+                when(dance.isRemovedOnAnyActionExceptMove()).thenReturn(true);
+                effects.add(new BuffInfo(creature, creature, dance));
+                effects.stopEffectsOnAction();
+                return effects.getDanceCount();
+            });
 
-                assertThat(actual).isZero();
-            } finally {
-                PlayerConfig.DANCES_MAX_AMOUNT = dancesMax;
-            }
+            assertThat(actual).isZero();
         }
     }
 

@@ -31,7 +31,7 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.clock.FixedClockBinding;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.HennaData;
@@ -193,7 +193,6 @@ final class CharacterFixture implements AutoCloseable {
     private StateReplication previousReplication;
     private MassWork previousWork;
     private FixedClockBinding clockBinding;
-    private boolean storeSkillCooltime;
     private ManualGameClock clock;
     private Loop loop;
     private IdentityRegistry registry;
@@ -244,9 +243,6 @@ final class CharacterFixture implements AutoCloseable {
                 Duration.ofSeconds(30),
                 Duration.ofDays(1),
                 new SimpleMeterRegistry()));
-        // The player config is not loaded here: these are the shipped values the save reads.
-        storeSkillCooltime = PlayerConfig.STORE_SKILL_COOLTIME;
-        PlayerConfig.STORE_SKILL_COOLTIME = true;
 
         registry = new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
         new IdManager(registry);
@@ -278,7 +274,8 @@ final class CharacterFixture implements AutoCloseable {
             for (int i = 0; i < others; i++) {
                 final Player other = Player.load(stored(EntityIds.next()));
                 other.restoreEffects();
-                other.getStat().setMaxBuffCount(MAX_BUFFS);
+                other.getStat()
+                        .addMaxBuffCount(MAX_BUFFS - GameSettings.EFFECTS.get().buffs());
                 crowd.add(other);
             }
         } finally {
@@ -320,7 +317,6 @@ final class CharacterFixture implements AutoCloseable {
 
     @Override
     public void close() {
-        PlayerConfig.STORE_SKILL_COOLTIME = storeSkillCooltime;
         clockBinding.close();
         WorldPartition.swap(previous);
         Replication.swap(previousReplication);
@@ -347,7 +343,7 @@ final class CharacterFixture implements AutoCloseable {
 
     private static void enterWorld(Player player, List<Skill> buffs, List<Skill> reused) {
         player.restoreEffects();
-        player.getStat().setMaxBuffCount(MAX_BUFFS);
+        player.getStat().addMaxBuffCount(MAX_BUFFS - GameSettings.EFFECTS.get().buffs());
         buffs.forEach(buff -> player.getEffectList().add(new BuffInfo(player, player, buff)));
         reused.forEach(skill -> Cooldowns.start(player, skill, 600_000));
         final List<Item> held = player.getInventory().getItems().stream().toList();

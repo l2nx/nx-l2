@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -63,7 +64,8 @@ public class CreatureStat {
     private final int[] defenceTraitsCount = new int[TraitType.values().length];
 
     private final int[] traitsInvul = new int[TraitType.values().length];
-    private int maxBuffCount = PlayerConfig.BUFFS_MAX_AMOUNT;
+    // To what the settings allow everybody.
+    private int moreBuffs;
     private double gmSpeedMultiplier = 1;
 
     public CreatureStat(Creature creature) {
@@ -111,15 +113,9 @@ public class CreatureStat {
         level = value;
     }
 
-    public void setMaxBuffCount(int value) {
-        WorldPartition.assertOwner();
-        maxBuffCount = value;
-    }
-
-    // Works on the base count: getMaxBuffCount adds the Divine Inspiration level, which must not be folded into it.
     public void addMaxBuffCount(int delta) {
         WorldPartition.assertOwner();
-        maxBuffCount = Math.max(0, maxBuffCount + delta);
+        moreBuffs += delta;
     }
 
     public void setGmSpeedMultiplier(double value) {
@@ -479,7 +475,7 @@ public class CreatureStat {
         double mpConsume = skill.getMpConsume();
         final double nextDanceMpCost = Math.ceil(skill.getMpConsume() / 2.);
         if (skill.isDance()
-                && PlayerConfig.DANCE_CONSUME_ADDITIONAL_MP
+                && GameSettings.EFFECTS.get().dancesCostMore()
                 && (activeChar != null)
                 && (activeChar.getDanceCount() > 0)) {
             mpConsume += activeChar.getDanceCount() * nextDanceMpCost;
@@ -657,6 +653,7 @@ public class CreatureStat {
 
     public int getMaxBuffCount() {
         WorldPartition.assertOwner();
-        return maxBuffCount + activeChar.getSkillLevel(DIVINE_INSPIRATION);
+        return Math.max(0, GameSettings.EFFECTS.get().buffs() + moreBuffs)
+                + activeChar.getSkillLevel(DIVINE_INSPIRATION);
     }
 }
