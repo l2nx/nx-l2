@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.highfive.config.ConfigLoader.Settings;
+import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import java.io.File;
@@ -60,11 +61,11 @@ class ConfigReloadTest {
     @Test
     void swap_shouldTakeTheFilesOfTheDatapack_andTheNewValue() throws Exception {
         final ConfigFiles files = reload.read();
-        file(files, "Player.ini").setProperty("HpRegenMultiplier", "750");
+        file(files, "Custom/Rebirth.ini").setProperty("RebirthItemAmount", "750");
 
         reload.swap(files);
 
-        assertThat(PlayerConfig.HP_REGEN_MULTIPLIER).isEqualTo(7.5);
+        assertThat(RebirthConfig.REBIRTH_ITEM_AMOUNT).isEqualTo(750);
     }
 
     @Test
@@ -78,11 +79,11 @@ class ConfigReloadTest {
         assertThat(ServerConfig.GAME_SERVER_HOSTS).isSameAs(hosts());
     }
 
-    /** The last class is read after all the others have been assigned. */
+    /** The class of Rebirth.ini is read when that of Banking.ini has been assigned. */
     @ParameterizedTest(name = "{1} = {2} in {0}")
     @CsvSource({
-        "Player.ini, HpRegenMultiplier, fast",
-        "Player.ini, EnchantBlackList, '7816,none'",
+        "Custom/Rebirth.ini, RebirthMin, fast",
+        "Custom/Rebirth.ini, RebirthSkillDeleteWhitelist, '7816,none'",
         "Custom/Banking.ini, BankingEnabled, maybe"
     })
     void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)
@@ -90,8 +91,8 @@ class ConfigReloadTest {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Player.ini").setProperty("HpRegenMultiplier", "77");
-        file(files, "Custom/Rebirth.ini").setProperty("RebirthMin", "76");
+        file(files, "Custom/Banking.ini").setProperty("BankingGoldbarCount", "77");
+        file(files, "Custom/Rebirth.ini").setProperty("RebirthMaxCount", "76");
         file(files, name).setProperty(key, value);
 
         assertThatThrownBy(() -> reload.swap(files))
@@ -106,10 +107,10 @@ class ConfigReloadTest {
         reload.swap(reload.read());
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
-        file(files, "Player.ini").setProperty("HpRegenMultiplier", "77");
-        files.settings().remove(ConfigReader.key(new File("config/Custom/Banking.ini")));
+        file(files, "Custom/Banking.ini").setProperty("BankingGoldbarCount", "77");
+        files.settings().remove(ConfigReader.key(new File("config/Custom/Rebirth.ini")));
 
-        assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Banking.ini");
+        assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Rebirth.ini");
 
         assertThat(contents()).isEqualTo(expected);
     }

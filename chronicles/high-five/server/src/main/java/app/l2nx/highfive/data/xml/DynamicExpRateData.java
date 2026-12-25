@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import java.io.File;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -52,8 +52,8 @@ public class DynamicExpRateData implements IXmlReader {
     @Override
     public void parseDocument(Document document, File file) {
         int count = 0;
-        final float[] newExpRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
-        final float[] newSpRates = new float[PlayerConfig.PLAYER_MAXIMUM_LEVEL + 1];
+        final float[] newExpRates = new float[GameSettings.LEVEL.get().end() + 1];
+        final float[] newSpRates = new float[GameSettings.LEVEL.get().end() + 1];
         Arrays.fill(newExpRates, 1f);
         Arrays.fill(newSpRates, 1f);
 

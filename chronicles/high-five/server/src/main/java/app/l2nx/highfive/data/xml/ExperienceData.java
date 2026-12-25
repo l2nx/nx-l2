@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import java.io.File;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -63,10 +63,10 @@ public class ExperienceData implements IXmlReader {
     @Override
     public void load() {
         parseDatapackFile("data/stats/players/experience.xml");
-        final int wanted = PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1;
+        final int wanted = GameSettings.LEVEL.get().last();
         if (wanted > lastLevel) {
             throw new IllegalStateException(
-                    "MaximumPlayerLevel is " + wanted + ", but experience.xml ends at level " + lastLevel);
+                    "l2nx.level.last is " + wanted + ", but experience.xml ends at level " + lastLevel);
         }
         log.info("Loaded {} levels.", (expTable.length - 1));
         log.info("Max Player Level is {}.", (maxLevel - 1));
@@ -81,9 +81,7 @@ public class ExperienceData implements IXmlReader {
             maxLevel = (byte) (lastLevel + 1);
             maxPetLevel =
                     (byte) (Byte.parseByte(tableAttr.getNamedItem("maxPetLevel").getNodeValue()) + 1);
-            if (maxLevel > PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
-                maxLevel = PlayerConfig.PLAYER_MAXIMUM_LEVEL;
-            }
+            maxLevel = (byte) Math.min(maxLevel, GameSettings.LEVEL.get().end());
 
             if (maxPetLevel > (maxLevel + 1)) {
                 maxPetLevel = (byte) (maxLevel + 1); // Pet level should not exceed owner level.
@@ -95,7 +93,7 @@ public class ExperienceData implements IXmlReader {
             forEach(tableNode, "experience", experienceNode -> {
                 final NamedNodeMap attrs = experienceNode.getAttributes();
                 final int level = parseInteger(attrs, "level");
-                if ((level > PlayerConfig.PLAYER_MAXIMUM_LEVEL) || (level > maxLevel)) {
+                if (level > maxLevel) {
                     return;
                 }
 
@@ -108,14 +106,10 @@ public class ExperienceData implements IXmlReader {
     /**
      * Retrieves the experience points required to reach the specified level.
      * @param level the level for which experience points are required
-     * @return the experience points needed to reach the specified level; if the specified level exceeds {@code Config.PLAYER_MAXIMUM_LEVEL}, returns the experience points for {@code Config.PLAYER_MAXIMUM_LEVEL}
+     * @return the experience points needed to reach the specified level; above the last level, those of the level after it
      */
     public long getExpForLevel(int level) {
-        if (level > PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
-            return expTable[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
-        }
-
-        return expTable[level];
+        return expTable[Math.min(level, GameSettings.LEVEL.get().end())];
     }
 
     public static ExperienceData getInstance() {

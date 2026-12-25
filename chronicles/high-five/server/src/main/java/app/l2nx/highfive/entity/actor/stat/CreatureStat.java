@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -146,7 +145,7 @@ public class CreatureStat {
         WorldPartition.assertOwner();
         double val = calc(Stat.CRITICAL_RATE, template().getBaseCritRate(), target, skill);
 
-        val = Math.min(val, PlayerConfig.MAX_PCRIT_RATE);
+        val = Math.min(val, GameSettings.STAT.get().most().physicalCritical());
 
         return (int) (val + .5);
     }
@@ -155,7 +154,7 @@ public class CreatureStat {
         WorldPartition.assertOwner();
         int val = (int) Math.round(calc(Stat.EVASION_RATE, 0, target, null));
 
-        val = Math.min(val, PlayerConfig.MAX_EVASION);
+        val = Math.min(val, GameSettings.STAT.get().most().evasion());
 
         return val;
     }
@@ -211,7 +210,8 @@ public class CreatureStat {
         }
 
         return Math.min(
-                calc(Stat.MAGIC_ATTACK, template().getBaseMAtk() * bonusAtk, target, skill), PlayerConfig.MAX_MATK);
+                calc(Stat.MAGIC_ATTACK, template().getBaseMAtk() * bonusAtk, target, skill),
+                GameSettings.STAT.get().most().magicAttack());
     }
 
     public int getMAtkSpd() {
@@ -223,7 +223,7 @@ public class CreatureStat {
 
         double val = calc(Stat.MAGIC_ATTACK_SPEED, template().getBaseMAtkSpd() * bonusSpdAtk, null, null);
 
-        val = Math.min(val, PlayerConfig.MAX_MATK_SPEED);
+        val = Math.min(val, GameSettings.STAT.get().most().castingSpeed());
 
         return (int) val;
     }
@@ -243,7 +243,7 @@ public class CreatureStat {
             }
         }
 
-        val = Math.min(val, PlayerConfig.MAX_MCRIT_RATE);
+        val = Math.min(val, GameSettings.STAT.get().most().magicCritical());
 
         return (int) (val + .5);
     }
@@ -388,7 +388,8 @@ public class CreatureStat {
         }
 
         return Math.min(
-                calc(Stat.POWER_ATTACK, template().getBasePAtk() * bonusAtk, target, null), PlayerConfig.MAX_PATK);
+                calc(Stat.POWER_ATTACK, template().getBasePAtk() * bonusAtk, target, null),
+                GameSettings.STAT.get().most().physicalAttack());
     }
 
     public double getPAtkSpd() {

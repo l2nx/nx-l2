@@ -546,6 +546,18 @@ What a player reads first.
 | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
 | `enabled` | `false` | whether `data/html/servnews.htm` opens for everybody who enters the game, unless its clan has a notice |
 
+## l2nx.experience
+
+`//reload config` changes these while the server runs.
+
+What players gather.
+
+| Setting         | Default      | Meaning                                                                                                 |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------- |
+| `most-sp`       | `2000000000` | skill points one can have, -1 for no limit; who has more keeps them, and gets no more                   |
+| `most-xp-bonus` | `3.5`        | vitality, recommendations and skills together multiply experience at most so many times, 0 for no limit |
+| `most-sp-bonus` | `3.5`        | the same for skill points                                                                               |
+
 ## l2nx.fake-death
 
 `//reload config` changes these while the server runs.
@@ -1050,6 +1062,16 @@ For each client protocol, in the order a player sees them. The letters of all fo
 | -------------- | ---------------- | --------------------------- |
 | `offered.p267` | `ru, en, uk, es` | to a client of High Five    |
 | `offered.p557` | `ru, en, uk, es` | to a client of protocol 557 |
+
+## l2nx.level
+
+Read at the start.
+
+Levels of players.
+
+| Setting | Default | Meaning                                                                |
+| ------- | ------- | ---------------------------------------------------------------------- |
+| `last`  | `85`    | one a player can reach, 85 at most: there the table of experience ends |
 
 ## l2nx.loot
 
@@ -2246,6 +2268,42 @@ Skills that go off by themselves, as at a hit.
 | Setting          | Default | Meaning                                                                           |
 | ---------------- | ------- | --------------------------------------------------------------------------------- |
 | `obey-pvp-rules` | `false` | whether such a skill of a player asks, like one that is cast, whom it may land on |
+
+## l2nx.stat
+
+`//reload config` changes these while the server runs.
+
+What the statistics of a character come to.
+
+| Setting           | Default | Meaning                                          |
+| ----------------- | ------- | ------------------------------------------------ |
+| `run-speed-bonus` | `0`     | on top of the speed of every player, walking too |
+| `load`            | `1`     | players and pets carry so many times the weight  |
+
+### regeneration
+
+In percent.
+
+| Setting           | Default | Meaning                                         |
+| ----------------- | ------- | ----------------------------------------------- |
+| `regeneration.hp` | `100`   | of everyone but raid bosses, so of monsters too |
+| `regeneration.mp` | `100`   | the same                                        |
+| `regeneration.cp` | `100`   | only players have them                          |
+
+### most
+
+For monsters too, but for the speeds of players. Game masters go beyond the running and the attack speed.
+
+| Setting                  | Default  | Meaning                                    |
+| ------------------------ | -------- | ------------------------------------------ |
+| `most.run-speed`         | `250`    | of a player, walking too                   |
+| `most.physical-attack`   | `999999` | P. Atk.                                    |
+| `most.magic-attack`      | `999999` | M. Atk.                                    |
+| `most.physical-critical` | `500`    | critical rate, 10 is one percent           |
+| `most.magic-critical`    | `200`    | critical rate of spells, 10 is one percent |
+| `most.attack-speed`      | `1500`   | of a player                                |
+| `most.casting-speed`     | `1999`   | of everyone                                |
+| `most.evasion`           | `250`    | of doors too                               |
 
 ## l2nx.subclass
 

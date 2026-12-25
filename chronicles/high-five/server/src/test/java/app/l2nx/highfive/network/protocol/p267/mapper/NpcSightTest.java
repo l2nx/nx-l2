@@ -129,7 +129,7 @@ class NpcSightTest {
 
     /** What stands between the brackets differs by the case; the others take {@link #USUAL}. */
     private static final String NPC = "0c" + "<handle>" + "81920f00" + "<attackable>" + PLACE + NONE
-            + NONE + "d5000000" + RUN_AND_WALK.repeat(2) + "<flight>" + MULTIPLIERS + SIZE + "<hands>"
+            + "81000000" + "d5000000" + RUN_AND_WALK.repeat(2) + "<flight>" + MULTIPLIERS + SIZE + "<hands>"
             + "01" + "00000000" + "ffffffff" + "<name>" + "ffffffff" + "<title>" + NONE.repeat(8) + "<medium>" + "00"
             + SIZE + "<glow>" + "<flies>" + NONE.repeat(2) + "<targetable><named>" + NONE.repeat(2);
 

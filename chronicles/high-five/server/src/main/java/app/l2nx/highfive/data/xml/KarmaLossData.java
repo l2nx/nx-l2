@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import java.io.File;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ public class KarmaLossData implements IXmlReader {
 
     @Override
     public void load() {
-        loadingLevelModifiers = new double[PlayerConfig.PLAYER_MAXIMUM_LEVEL];
+        loadingLevelModifiers = new double[GameSettings.LEVEL.get().end()];
         Arrays.fill(loadingLevelModifiers, 1d);
         parseDatapackFile("data/stats/players/karmaLoss.xml");
         levelModifiers = loadingLevelModifiers;
@@ -60,7 +60,7 @@ public class KarmaLossData implements IXmlReader {
                 listNode -> forEach(listNode, "modifier", modifierNode -> {
                     final NamedNodeMap attrs = modifierNode.getAttributes();
                     final int level = parseInteger(attrs, "level");
-                    if (level >= PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
+                    if (level >= GameSettings.LEVEL.get().end()) {
                         return;
                     }
 
@@ -75,7 +75,7 @@ public class KarmaLossData implements IXmlReader {
      * @return the {@code double} modifier associated with the specified level, used to calculate karma loss
      */
     public double getModifier(int level) {
-        if (level >= PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
+        if (level >= GameSettings.LEVEL.get().end()) {
             log.warn("Requested too high level ({}).", level);
             return levelModifiers[levelModifiers.length - 1];
         }

@@ -27,7 +27,7 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.combat.DamageRule;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.view.Revived;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -198,7 +198,8 @@ public final class Door extends Damageable implements DamageRule {
     public int getEvasionRate(Damageable attacker) {
         WorldPartition.assertOwner();
         return (int) Math.min(
-                Math.round(DerivedStats.evasion(0, template.getBaseDEX(), getLevel())), PlayerConfig.MAX_EVASION);
+                Math.round(DerivedStats.evasion(0, template.getBaseDEX(), getLevel())),
+                GameSettings.STAT.get().most().evasion());
     }
 
     @Override
