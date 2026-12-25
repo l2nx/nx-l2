@@ -31,12 +31,10 @@ public final class PathSearchThreads implements DisposableBean {
                 THREADS,
                 0,
                 TimeUnit.SECONDS,
-                // No bound: whoever hands out searches counts them, a refusal here would be an exception for
-                // each
-                // click. No lock: a search thread may lose its processor while it holds one, and the loop
-                // waits.
+                // No bound: whoever hands out searches counts them, and a refusal would be an exception a click.
+                // No lock: a search thread may lose its processor while it holds one, and the loop waits.
                 new LinkedTransferQueue<>(),
-                // Made by the loop, whose priority they would take over.
+                // One that dies is replaced by the loop, whose priority it would take over.
                 Thread.ofPlatform()
                         .name(NAME + "-", 0)
                         .daemon(true)
