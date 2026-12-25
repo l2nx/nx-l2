@@ -118,12 +118,12 @@ public final class Q10285_MeetingSirra implements Script {
         quest.talk(JINIA).atStep(RETURN_TO_JINIA).open("32760-04.html");
         quest.link(JINIA, "32760-05.html").atStep(RETURN_TO_JINIA).open();
         quest.link(JINIA, "32760-06.html").atStep(RETURN_TO_JINIA).run(click -> {
-            JiniaHideout.bringSirra(click.npc(), SIRRAS_WORDS);
+            JiniaHideout.bringSirra(spawns, click.npc(), SIRRAS_WORDS);
             click.progress().advanceTo(UNEXPECTED_VISIT);
             click.open("32760-06.html");
         });
         quest.talk(JINIA).atStep(UNEXPECTED_VISIT).run(talk -> {
-            JiniaHideout.bringSirra(talk.npc(), SIRRAS_WORDS);
+            JiniaHideout.bringSirra(spawns, talk.npc(), SIRRAS_WORDS);
             talk.open("32760-07.html");
         });
         quest.talk(JINIA).atStep(THE_UNFORGIVEN).open("32760-08.html");

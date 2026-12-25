@@ -70,6 +70,9 @@ class RunsAfterALogoutTest {
     private static final int GATEKEEPER_WITH_KEY = 18_352;
     private static final int JINIA = 32_760;
     private static final int SIRRA = 32_762;
+    /** Of the quests, which are made before the tests. */
+    private static final Spawns SPAWNS = mock(Spawns.class);
+
     private static final int T_REX = 22_215;
     private static final int GLUDIO_WARDEN = 36_403;
     private static final int GLUDIO_DUNGEON = 13;
@@ -177,9 +180,8 @@ class RunsAfterALogoutTest {
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {
-        final Script meeting =
-                new Q10285_MeetingSirra(new Quests(), new Bag(), mock(Movements.class), mock(Spawns.class));
-        final Script reunion = new Q10286_ReunionWithSirra(new Quests(), new Bag(), mock(Movements.class));
+        final Script meeting = new Q10285_MeetingSirra(new Quests(), new Bag(), mock(Movements.class), SPAWNS);
+        final Script reunion = new Q10286_ReunionWithSirra(new Quests(), new Bag(), mock(Movements.class), SPAWNS);
         return Stream.of(
                 arguments(meeting.name(), meeting, 5, "32760-07.html", true),
                 arguments(meeting.name(), meeting, 5, "32760-07.html", false),
@@ -193,13 +195,12 @@ class RunsAfterALogoutTest {
             String name, Script quest, int step, String page, boolean inARun) {
         final InstanceWorld run = inARun ? run(141) : null;
         final List<Integer> spawned = new ArrayList<>();
-        statics.add(mockStatic(Quest.class, call -> {
-            if (!call.getMethod().getName().equals("addSpawn")) {
-                return call.callRealMethod();
-            }
-            spawned.add(call.getArgument(0));
-            return mock(Npc.class);
-        }));
+        doAnswer(call -> {
+                    spawned.add(call.getArgument(0));
+                    return mock(Npc.class);
+                })
+                .when(SPAWNS)
+                .spawn(anyInt(), any(), anyInt());
 
         try (ScriptPlay play = new ScriptPlay(quest)) {
             final Player visitor = play.player();
