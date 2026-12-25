@@ -17,7 +17,6 @@ import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -38,17 +37,12 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.COMBAT")
 @ResourceLock("GameSettings.HIGHER_MONSTERS")
 class FormulasTest {
-    private final boolean enabled = GeneralConfig.ENABLE_FALLING_DAMAGE;
 
     @BeforeEach
-    void enable() {
-        GeneralConfig.ENABLE_FALLING_DAMAGE = true;
-    }
+    void enable() {}
 
     @AfterEach
-    void restore() {
-        GeneralConfig.ENABLE_FALLING_DAMAGE = enabled;
-    }
+    void restore() {}
 
     @Nested
     class CalcAttributeBonus {

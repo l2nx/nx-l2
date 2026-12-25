@@ -37,7 +37,6 @@ import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -473,7 +472,9 @@ public class Npc extends Creature {
 
     public boolean hasRandomAnimation() {
         WorldPartition.assertOwner();
-        return ((GeneralConfig.MAX_NPC_ANIMATION > 0) && isRandomAnimationEnabled() && (getAiType() != AIType.CORPSE));
+        return (GameSettings.NPC.get().idle().longest().isPositive()
+                && isRandomAnimationEnabled()
+                && (getAiType() != AIType.CORPSE));
     }
 
     public boolean isRandomAnimationEnabled() {

@@ -20,6 +20,10 @@ import org.springframework.validation.annotation.Validated;
  * @param shieldTakesFromDamage whether a shield takes its defence off the damage, or adds it to the defence
  * @param perfectBlock in percent, of the blows a shield can stop; such a blow does nothing
  * @param bowByDistance whether a bow does less from up close and more from afar
+ * @param fallingHurts whether a deep fall takes HP
+ * @param drowning whether players run out of breath under water
+ * @param debuffsResisted whether what the target has against a debuff makes it shorter, down to half of its time, or it always
+ *     lasts as long as the data of the skill say
  */
 @Validated
 @ConfigurationProperties("l2nx.combat")
@@ -29,4 +33,7 @@ public record CombatSettings(
         @DefaultValue("true") boolean magicSuccessBySkillLevel,
         @DefaultValue("false") boolean shieldTakesFromDamage,
         @DefaultValue("10") @Min(0) @Max(100) int perfectBlock,
-        @DefaultValue("false") boolean bowByDistance) {}
+        @DefaultValue("false") boolean bowByDistance,
+        @DefaultValue("true") boolean fallingHurts,
+        @DefaultValue("true") boolean drowning,
+        @DefaultValue("true") boolean debuffsResisted) {}

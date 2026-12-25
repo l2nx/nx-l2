@@ -31,7 +31,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -1509,7 +1508,7 @@ public class Attackable extends Npc {
     @Override
     public boolean hasRandomAnimation() {
         WorldPartition.assertOwner();
-        return ((GeneralConfig.MAX_MONSTER_ANIMATION > 0)
+        return (GameSettings.NPC.get().idleMonsters().longest().isPositive()
                 && isRandomAnimationEnabled()
                 && !(this instanceof GrandBoss));
     }

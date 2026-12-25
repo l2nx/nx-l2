@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
@@ -1328,7 +1327,7 @@ public class Formulas {
     }
 
     public static double calcFallDam(Creature creature, int fallHeight) {
-        if (!GeneralConfig.ENABLE_FALLING_DAMAGE || (fallHeight < 0)) {
+        if (!GameSettings.COMBAT.get().fallingHurts() || (fallHeight < 0)) {
             return 0;
         }
 
@@ -1426,7 +1425,7 @@ public class Formulas {
         if ((caster != null)
                 && (target != null)
                 && skill.isDebuff()
-                && GeneralConfig.DEBUFF_DURATION_USES_RESISTS
+                && GameSettings.COMBAT.get().debuffsResisted()
                 && (time > 0)) {
             final double statMod = skill.getBasicProperty().calcBonus(target);
             final double resMod = calcGeneralTraitBonus(caster, target, skill.getTraitType(), false);

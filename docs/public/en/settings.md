@@ -180,14 +180,17 @@ For who stands in the battle.
 
 How blows and spells are reckoned.
 
-| Setting                        | Default | Meaning                                                                                 |
-| ------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| `hit-interrupts`               | `cast`  | the drawing of a bow, the casting of a skill, or both (`bow`, `cast`, `all`)            |
-| `magic-can-fail`               | `true`  | whether a spell does less, or nothing, to who resists it                                |
-| `magic-success-by-skill-level` | `true`  | whether the level of the skill counts for that, where it has one, or that of its caster |
-| `shield-takes-from-damage`     | `false` | whether a shield takes its defence off the damage, or adds it to the defence            |
-| `perfect-block`                | `10`    | in percent, of the blows a shield can stop; such a blow does nothing                    |
-| `bow-by-distance`              | `false` | whether a bow does less from up close and more from afar                                |
+| Setting                        | Default | Meaning                                                                                                                                          |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hit-interrupts`               | `cast`  | the drawing of a bow, the casting of a skill, or both (`bow`, `cast`, `all`)                                                                     |
+| `magic-can-fail`               | `true`  | whether a spell does less, or nothing, to who resists it                                                                                         |
+| `magic-success-by-skill-level` | `true`  | whether the level of the skill counts for that, where it has one, or that of its caster                                                          |
+| `shield-takes-from-damage`     | `false` | whether a shield takes its defence off the damage, or adds it to the defence                                                                     |
+| `perfect-block`                | `10`    | in percent, of the blows a shield can stop; such a blow does nothing                                                                             |
+| `bow-by-distance`              | `false` | whether a bow does less from up close and more from afar                                                                                         |
+| `falling-hurts`                | `true`  | whether a deep fall takes HP                                                                                                                     |
+| `drowning`                     | `true`  | whether players run out of breath under water                                                                                                    |
+| `debuffs-resisted`             | `true`  | whether what the target has against a debuff makes it shorter, down to half of its time, or it always lasts as long as the data of the skill say |
 
 ## l2nx.combat.higher-monsters
 
@@ -881,6 +884,24 @@ What players see of NPCs and may do to them.
 | `random-enchant`       | `false` | a glow by chance on the weapon of every NPC, for the eye only                                                                          |
 | `speeds-without-bonus` | `true`  | whether it walks and casts as fast as its data say, or gets the bonus of DEX and WIT as players do; holds for all only after a restart |
 
+### idle
+
+For the eye only: by chance between the two times, in whole seconds.
+
+| Setting         | Default | Meaning                                 |
+| --------------- | ------- | --------------------------------------- |
+| `idle.shortest` | `5s`    | between two of these moves              |
+| `idle.longest`  | `1m`    | between two of these moves; 0 for never |
+
+### idle-monsters
+
+For the eye only: by chance between the two times, in whole seconds.
+
+| Setting                  | Default | Meaning                                 |
+| ------------------------ | ------- | --------------------------------------- |
+| `idle-monsters.shortest` | `5s`    | between two of these moves              |
+| `idle-monsters.longest`  | `1m`    | between two of these moves; 0 for never |
+
 ## l2nx.olympiad
 
 `//reload config` changes these while the server runs.
@@ -1084,9 +1105,10 @@ How many players may come from one address, 0 for no limit.
 
 Fights between players.
 
-| Setting           | Default | Meaning                                                         |
-| ----------------- | ------- | --------------------------------------------------------------- |
-| `murderer-counts` | `false` | whether a victory over a player with karma counts as one in PvP |
+| Setting           | Default     | Meaning                                                                                                                        |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `murderer-counts` | `false`     | whether a victory over a player with karma counts as one in PvP                                                                |
+| `peace-zones`     | `everybody` | whom towns and other zones of peace protect; holds for who comes in from now on (`everybody`, `all-but-siege-sides`, `nobody`) |
 
 ### flag
 

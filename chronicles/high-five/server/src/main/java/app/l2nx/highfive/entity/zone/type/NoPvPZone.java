@@ -27,7 +27,7 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpSettings.PeaceZones;
 import app.l2nx.highfive.siege.SiegeSides;
 
 /**
@@ -52,13 +53,14 @@ public class NoPvPZone extends ZoneType {
 
     @Override
     protected void onEnter(Creature creature) {
+        final PeaceZones peaceZones = GameSettings.PVP.get().peaceZones();
         if (creature instanceof Player player) {
-            if ((GeneralConfig.PEACE_ZONE_MODE == 1) && (SiegeSides.shown(player) != null)) {
+            if ((peaceZones == PeaceZones.ALL_BUT_SIEGE_SIDES) && (SiegeSides.shown(player) != null)) {
                 return;
             }
         }
 
-        if (GeneralConfig.PEACE_ZONE_MODE != 2) {
+        if (peaceZones != PeaceZones.NOBODY) {
             noPvp.give(creature);
         }
 

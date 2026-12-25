@@ -35,14 +35,8 @@ public class GeneralConfig {
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
     public static boolean AUTODELETE_INVALID_QUEST_DATA;
-    public static int MIN_NPC_ANIMATION;
-    public static int MAX_NPC_ANIMATION;
-    public static int MIN_MONSTER_ANIMATION;
-    public static int MAX_MONSTER_ANIMATION;
-    public static int PEACE_ZONE_MODE;
     public static boolean ALLOW_LOTTERY;
     public static boolean ALLOW_RACE;
-    public static boolean ALLOW_WATER;
     public static boolean ALLOW_RENTPET;
     public static boolean ALLOW_FISHING;
     public static boolean ALLOW_MANOR;
@@ -102,8 +96,6 @@ public class GeneralConfig {
     public static boolean BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS;
     public static boolean ENABLE_PRIME_SHOP;
     public static int PRIME_SHOP_ITEM_ID;
-    public static boolean ENABLE_FALLING_DAMAGE;
-    public static boolean DEBUFF_DURATION_USES_RESISTS;
 
     /** Runs once item templates are loaded; fails startup when the birthday gift names none. */
     public static void checkBirthdayGift(IntPredicate itemTemplateExists) {
@@ -116,14 +108,8 @@ public class GeneralConfig {
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
         AUTODELETE_INVALID_QUEST_DATA = config.getBoolean("AutoDeleteInvalidQuestData", false);
-        MIN_NPC_ANIMATION = config.getInt("MinNpcAnimation", 5);
-        MAX_NPC_ANIMATION = config.getInt("MaxNpcAnimation", 60);
-        MIN_MONSTER_ANIMATION = config.getInt("MinMonsterAnimation", 5);
-        MAX_MONSTER_ANIMATION = config.getInt("MaxMonsterAnimation", 60);
-        PEACE_ZONE_MODE = config.getInt("PeaceZoneMode", 0);
         ALLOW_LOTTERY = config.getBoolean("AllowLottery", true);
         ALLOW_RACE = config.getBoolean("AllowRace", true);
-        ALLOW_WATER = config.getBoolean("AllowWater", true);
         ALLOW_RENTPET = config.getBoolean("AllowRentPet", false);
         ALLOW_FISHING = config.getBoolean("AllowFishing", true);
         ALLOW_MANOR = config.getBoolean("AllowManor", true);
@@ -192,7 +178,5 @@ public class GeneralConfig {
         BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS = config.getBoolean("AllowReportsFromSameClanMembers", false);
         ENABLE_PRIME_SHOP = config.getBoolean("EnablePrimeShop", false);
         PRIME_SHOP_ITEM_ID = config.getInt("PrimeShopItemId", -1);
-        ENABLE_FALLING_DAMAGE = config.getBoolean("EnableFallingDamage", true);
-        DEBUFF_DURATION_USES_RESISTS = config.getBoolean("DebuffDurationUsesResists", true);
     }
 }
