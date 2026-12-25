@@ -12,6 +12,8 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.logging.RecordedLogs;
+import io.micrometer.core.instrument.MockClock;
+import io.micrometer.core.instrument.simple.SimpleConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -37,7 +39,8 @@ class AudienceTest {
     class AFailure {
         private static final Instant START = Instant.parse("2026-12-24T12:00:00Z");
 
-        private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        // By the real clock a pass on a slow machine is over its budget, and the loop logs that as well.
+        private final SimpleMeterRegistry registry = new SimpleMeterRegistry(SimpleConfig.DEFAULT, new MockClock());
         private final Loop loop =
                 new Loop("test", new ManualGameClock(START, ZoneOffset.UTC), 1L, EngineProperties.defaults(), registry);
         private final RecordingPort other = new RecordingPort();
