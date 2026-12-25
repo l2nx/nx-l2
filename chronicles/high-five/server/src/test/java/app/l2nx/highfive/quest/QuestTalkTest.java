@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -108,6 +109,23 @@ class QuestTalkTest {
             play.talk(player, GIVER);
 
             assertThat(play.pagesOf(player)).containsExactly("begun.htm", "go.htm");
+        }
+    }
+
+    @Test
+    void quest_shouldNotBegin_whileTheNpcHasAReason() {
+        try (ScriptPlay play = new ScriptPlay(new Guarded())) {
+            final Player player = play.player();
+            final Npc warden = play.npc(GIVER);
+            when(warden.getInstanceId()).thenReturn(Guarded.CLOSED);
+
+            play.talk(player, warden);
+            play.click(player, warden, "start.htm");
+            when(warden.getInstanceId()).thenReturn(0);
+            play.talk(player, warden);
+            play.click(player, warden, "start.htm");
+
+            assertThat(play.pagesOf(player)).containsExactly("shut.htm", "shut.htm", "offer.htm", "start.htm");
         }
     }
 
@@ -233,6 +251,19 @@ class QuestTalkTest {
     }
 
     /** Starts at one NPC, ends at another. */
+    private static final class Guarded implements Script {
+        private static final int CLOSED = 7;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER)
+                    .unless((_, npc) -> npc.getInstanceId() == CLOSED ? Refusal.of("shut.htm") : null, "shut.htm")
+                    .offer("offer.htm")
+                    .accept("start.htm");
+        }
+    }
+
     private static final class Errand implements Script {
         @Override
         public void register(ScriptRegistration on) {
