@@ -5,6 +5,7 @@
 package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -38,6 +39,10 @@ public class Speech {
     }
 
     /** Only this player hears it. */
+    public void announce(ServerLineShown line) {
+        World.broadcastToAllOnlinePlayers(line);
+    }
+
     public void whisper(Npc npc, Player player, NpcStringId line) {
         npc.sayTo(player, ChatType.WHISPER, line);
     }
