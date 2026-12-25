@@ -7,6 +7,7 @@ package app.l2nx.highfive.boot.integration.recording;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -455,8 +456,7 @@ public final class FightScenes {
         fight.record();
         strikeTheRival(fight);
         fight.require(
-                "the rival lies there and waits",
-                () -> fight.<Creature>creature("rival").isPendingRevive());
+                "the rival lies there and waits", () -> PendingRevivals.isPending(fight.<Creature>creature("rival")));
     }
 
     private static void cast(RecordedFight fight) {

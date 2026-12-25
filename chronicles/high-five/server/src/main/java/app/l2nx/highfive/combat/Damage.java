@@ -521,7 +521,7 @@ public final class Damage {
         }
         player.getStatus().stopHpMpRegeneration();
         player.vitals().setDead(true);
-        player.setIsPendingRevive(true);
+        PendingRevivals.begin(player);
         if (player.hasSummon()) {
             player.getSummon().getAI().setIntentionIdle();
         }
