@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 
 /** The experience the last death has cost, and what comes back of it. */
 public final class LostExp {
@@ -99,7 +100,7 @@ public final class LostExp {
                 percent *= player.calcStat(Stat.REDUCE_EXP_LOST_BY_PVP, 1);
             }
         }
-        return player.getKarma() > 0 ? percent * RatesConfig.RATE_KARMA_EXP_LOST : percent;
+        return Karma.of(player) > 0 ? percent * RatesConfig.RATE_KARMA_EXP_LOST : percent;
     }
 
     /** At the highest level, which has no next one, of the level before. */

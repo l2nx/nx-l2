@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.util.StatSet;
@@ -206,7 +207,7 @@ class TeleportHolderTest {
                                 .thenReturn(true)),
                 refusal(
                         "the player has killed players",
-                        test -> when(test.player.getKarma()).thenReturn(1)),
+                        test -> WorldLoopExtension.runInPass(() -> Karma.set(test.player, 1))),
                 refusal(
                         "the player carries a flag",
                         test -> WorldLoopExtension.runInPass(() -> CombatFlags.take(test.player))));

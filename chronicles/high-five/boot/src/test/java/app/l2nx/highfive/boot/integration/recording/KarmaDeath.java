@@ -8,6 +8,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 
 /** The death that costs all a death can cost: experience, one thing out of the bag, karma and a level of the penalty. */
@@ -18,7 +19,7 @@ public final class KarmaDeath {
     private KarmaDeath() {}
 
     public static void prepare(Player player) {
-        player.setKarma(KARMA);
+        Karma.set(player, KARMA);
         Kills.setMurders(player, PvpConfig.KARMA_PK_LIMIT);
         player.getStat().setExp(expBefore(player));
     }

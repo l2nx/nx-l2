@@ -51,6 +51,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.rank.Ranks;
@@ -154,7 +155,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt((int) player.getPAtkSpd());
         buffer.writeInt((int) player.getMDef(null, null));
         buffer.writeInt(PvpFlag.of(player));
-        buffer.writeInt(player.getKarma());
+        buffer.writeInt(Karma.of(player));
         buffer.writeInt(runSpd);
         buffer.writeInt(walkSpd);
         buffer.writeInt(swimRunSpd);

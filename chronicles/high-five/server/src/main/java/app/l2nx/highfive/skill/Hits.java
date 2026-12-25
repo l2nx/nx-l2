@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -266,7 +267,7 @@ public final class Hits {
             } else {
                 if (target instanceof Player other) {
                     if (!(other.equals(caster) || other.equals(player))
-                            && ((PvpFlag.of(other) > 0) || (other.getKarma() > 0))) {
+                            && ((PvpFlag.of(other) > 0) || (Karma.of(other) > 0))) {
                         PvpFlag.raise(player);
                     }
                 } else if (target.isAttackable()) {

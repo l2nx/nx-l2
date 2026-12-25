@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.pvp.Karma;
 
 /**
  * This class manages AI of Playable.<br>
@@ -50,7 +51,7 @@ public abstract class PlayableAI extends CreatureAI {
             if ((player != null) && (targetPlayer != null)) {
                 if (targetPlayer.isProtectionBlessingAffected()
                         && ((player.getLevel() - targetPlayer.getLevel()) >= 10)
-                        && (player.getKarma() > 0)
+                        && (Karma.of(player) > 0)
                         && !(target.isInsideZone(ZoneId.PVP))) {
                     // If attacker have karma and have level >= 10 than his target and target have Newbie Protection
                     // Buff.
@@ -61,7 +62,7 @@ public abstract class PlayableAI extends CreatureAI {
 
                 if (player.isProtectionBlessingAffected()
                         && ((targetPlayer.getLevel() - player.getLevel()) >= 10)
-                        && (targetPlayer.getKarma() > 0)
+                        && (Karma.of(targetPlayer) > 0)
                         && !(target.isInsideZone(ZoneId.PVP))) {
                     // If target have karma and have level >= 10 than his target and actor have Newbie Protection Buff.
                     player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
@@ -94,7 +95,7 @@ public abstract class PlayableAI extends CreatureAI {
             if ((player != null) && (targetPlayer != null)) {
                 if (targetPlayer.isProtectionBlessingAffected()
                         && ((player.getLevel() - targetPlayer.getLevel()) >= 10)
-                        && (player.getKarma() > 0)
+                        && (Karma.of(player) > 0)
                         && !target.isInsideZone(ZoneId.PVP)) {
                     // If attacker have karma and have level >= 10 than his target and target have Newbie Protection
                     // Buff.
@@ -105,7 +106,7 @@ public abstract class PlayableAI extends CreatureAI {
 
                 if (player.isProtectionBlessingAffected()
                         && ((targetPlayer.getLevel() - player.getLevel()) >= 10)
-                        && (targetPlayer.getKarma() > 0)
+                        && (Karma.of(targetPlayer) > 0)
                         && !target.isInsideZone(ZoneId.PVP)) {
                     // If target have karma and have level >= 10 than his target and actor have Newbie Protection Buff.
                     player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);

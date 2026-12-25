@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import java.util.ArrayList;
 import java.util.List;
@@ -281,7 +282,7 @@ class HitsOnOthersTest {
         @CsvSource({"1, 0, 1", "0, 100, 1", "0, 0, 0"})
         void hit_shouldFlagWhoHelpsAPlayerThatIsFlaggedOrAMurderer(int flagOfTheOther, int karma, int times) {
             WorldLoopExtension.runInPass(() -> PvpFlag.set(other, flagOfTheOther));
-            when(other.getKarma()).thenReturn(karma);
+            WorldLoopExtension.runInPass(() -> Karma.set(other, karma));
 
             hit(caster, heal(), other);
 

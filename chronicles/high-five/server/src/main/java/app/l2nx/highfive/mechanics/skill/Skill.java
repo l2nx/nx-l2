@@ -57,6 +57,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.SkillImmunities;
 import app.l2nx.highfive.util.LocationUtil;
@@ -665,7 +666,7 @@ public class Skill {
                 }
 
                 if (AutoPlayers.isPlaying(player)
-                        && ((PvpFlag.of(targetPlayer) == 0) || (targetPlayer.getKarma() < 1))) {
+                        && ((PvpFlag.of(targetPlayer) == 0) || (Karma.of(targetPlayer) < 1))) {
                     final int targetMode = AutoPlayChoices.huntOf(player).getNextTargetMode();
                     if ((targetMode != 0 /* Any Target */) && (targetMode != 2 /* Characters */)) {
                         return false;

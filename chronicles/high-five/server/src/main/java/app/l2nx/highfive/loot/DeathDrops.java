@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +59,7 @@ public final class DeathDrops {
         }
         final Player killingPlayer = killer.controller();
         if ((killingPlayer != null)
-                && (dead.isInsideZone(ZoneId.PVP) || ((dead.getKarma() <= 0) && isAtWar(killingPlayer, dead)))) {
+                && (dead.isInsideZone(ZoneId.PVP) || ((Karma.of(dead) <= 0) && isAtWar(killingPlayer, dead)))) {
             return;
         }
         final Chances chances = chances(dead, killer);
@@ -82,7 +83,7 @@ public final class DeathDrops {
                 log.info(
                         "{} with karma {} lost {} of the item {} by dying",
                         dead.getName(),
-                        dead.getKarma(),
+                        Karma.of(dead),
                         item.getCount(),
                         item.getId());
                 if (++fallen >= chances.limit()) {
@@ -100,7 +101,7 @@ public final class DeathDrops {
 
     /** @return {@code null} when nothing can fall */
     private static Chances chances(Player dead, Creature killer) {
-        if ((dead.getKarma() > 0) && (Kills.murders(dead) >= PvpConfig.KARMA_PK_LIMIT)) {
+        if ((Karma.of(dead) > 0) && (Kills.murders(dead) >= PvpConfig.KARMA_PK_LIMIT)) {
             return new Chances(
                     RatesConfig.KARMA_RATE_DROP,
                     RatesConfig.KARMA_RATE_DROP_EQUIP,

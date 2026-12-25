@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.List;
@@ -90,7 +91,7 @@ public final class DeathPenalty {
         } else if (killer.isPlayable()) {
             chance *= dead.calcStat(Stat.REDUCE_DEATH_PENALTY_BY_PVP, 1);
         }
-        if ((ClockBridge.random().nextInt(1, 101) <= chance) && (!killer.isPlayable() || (dead.getKarma() > 0))) {
+        if ((ClockBridge.random().nextInt(1, 101) <= chance) && (!killer.isPlayable() || (Karma.of(dead) > 0))) {
             raise(dead);
         }
     }

@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.PcCafePoints;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.skill.SkillSource;
@@ -41,7 +42,7 @@ final class Holdings {
         values.put("mall points", player.getGamePoints());
         values.put("PC cafe points", PcCafePoints.of(player));
         values.put("fame", Fame.of(player));
-        values.put("karma", player.getKarma());
+        values.put("karma", Karma.of(player));
         values.put("PK kills", Kills.murders(player));
         values.put("PvP kills", Kills.won(player));
         values.put("recommendations", Recommendations.receivedBy(player));

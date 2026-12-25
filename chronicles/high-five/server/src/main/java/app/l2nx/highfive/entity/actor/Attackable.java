@@ -80,6 +80,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
@@ -1467,7 +1468,7 @@ public class Attackable extends Npc {
 
         if (isFakePlayer()) {
             clearFakePlayerDrops();
-            setKarma(0);
+            Karma.set(this, 0);
             setScriptValue(0);
             setRunning();
         } else {

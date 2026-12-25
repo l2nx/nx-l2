@@ -99,7 +99,6 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
-import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
@@ -216,6 +215,7 @@ import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.Fists;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestLog;
@@ -660,28 +660,6 @@ public class Player extends Playable {
         }
 
         Compass.read(this);
-    }
-
-    @Override
-    public void setKarma(int value) {
-        WorldPartition.assertOwner();
-        int karma = value;
-        if (karma < 0) {
-            karma = 0;
-        }
-
-        if ((getKarma() == 0) && (karma > 0)) {
-            World.forEachVisibleObject(this, Guard.class, object -> {
-                if (object.getAI().getIntention() == Intention.IDLE) {
-                    object.getAI().setIntentionActive();
-                }
-            });
-        }
-
-        super.setKarma(karma);
-        updateUserInfo();
-
-        RelationUpdates.tellViewers(this);
     }
 
     public int getWeightPenalty() {
@@ -1407,7 +1385,7 @@ public class Player extends Playable {
                 .y(place.getY())
                 .z(place.getZ())
                 .heading(getHeading())
-                .karma(getKarma())
+                .karma(Karma.of(this))
                 .fame(Fame.of(this))
                 .pvpKills(Kills.won(this))
                 .pkKills(Kills.murders(this))
@@ -1494,7 +1472,7 @@ public class Player extends Playable {
 
         player.setHeading(character.heading());
 
-        player.setKarma(character.karma());
+        Karma.set(player, character.karma());
         Fame.set(player, character.fame());
         Kills.setWon(player, character.pvpKills());
         Kills.setMurders(player, character.pkKills());

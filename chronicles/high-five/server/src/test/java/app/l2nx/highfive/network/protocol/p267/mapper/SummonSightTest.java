@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
@@ -183,7 +184,7 @@ class SummonSightTest {
         final Player owner = summon.getOwner();
         when(summon.controller()).thenReturn(owner);
         WorldLoopExtension.runInPass(() -> PvpFlag.set(owner, 1));
-        when(summon.getKarma()).thenReturn(5);
+        WorldLoopExtension.runInPass(() -> Karma.set(owner, 5));
         when(summon.getMAtkSpd()).thenReturn(333);
         when(summon.getPAtkSpd()).thenReturn(444.9);
         when(summon.getMovementSpeedMultiplier()).thenReturn(1.25);
