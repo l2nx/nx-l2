@@ -221,10 +221,16 @@ public class DimensionalRift {
         WorldPartition.assertOwner();
         deadMemberList.remove(player);
 
-        left.remove(player);
+        final boolean stoodInside = !left.remove(player);
 
         if (areTooFewInside() || (party.getMemberCount() == 1)) {
-            end();
+            final List<Player> inside = membersInside();
+            // The party has let him go already. Of two it lets the leader go first, also when it is the other who
+            // leaves the game.
+            if (stoodInside) {
+                inside.add(player);
+            }
+            end(inside);
         }
     }
 
@@ -388,8 +394,16 @@ public class DimensionalRift {
 
     /** Whoever is still inside goes back to the waiting room. */
     private void end() {
+        end(membersInside());
+    }
+
+    private List<Player> membersInside() {
         final List<Player> inside = new ArrayList<>(party.getMembers());
         inside.removeAll(left);
+        return inside;
+    }
+
+    private void end(List<Player> inside) {
         // First, or each of them would be one more who leaves it.
         killRift();
         inside.forEach(this::teleportToWaitingRoom);
