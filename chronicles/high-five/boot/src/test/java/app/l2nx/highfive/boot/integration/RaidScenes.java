@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.combat.Health;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TeleporterData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -34,6 +36,7 @@ import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
@@ -53,6 +56,7 @@ import app.l2nx.highfive.raidboss.GrandBossData;
 import app.l2nx.highfive.raidboss.GrandBossManager;
 import app.l2nx.highfive.raidboss.GrandBossSpawn;
 import app.l2nx.highfive.raidboss.RaidBossPointsManager;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
@@ -743,19 +747,27 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final int CHAMBER = 12_018;
         private static final int ENTRANCE = 20_240_001;
         private static final int WAY_TO_THE_COFFIN = 20_240_002;
-        private static final Location IN_THE_CHAMBER = new Location(16_342, 209_557, -9_352);
+        private static final int CUBE = 32_376;
         private static final int ALIVE = 0;
-        private static final int ENTERED = 1;
+        private static final int GATHERING = 1;
         private static final int FIGHTING = 2;
         private static final int DEAD = 3;
         private static final int WAVES = 5;
 
         @Test
-        void beleth_shouldGiveOneRing_andOpenHisChamberToTheNextRaid() {
+        void beleth_shouldGiveOneRing_alsoAfterARestart_andOpenHisChamberToTheNextRaid() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                @SuppressWarnings("unchecked")
+                final ChangedSetting<RaidBossSettings>[] alone = new ChangedSetting[1];
                 fight.act(() -> {
-                    fight.player("hero", PlayerClass.WARRIOR, 0).setInvul(true);
-                    script().notifyEvent("BELETH_UNLOCK", null, null);
+                    alone[0] = ChangedSetting.of(GameSettings.RAID_BOSS, "beleth.min-players=1");
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    // Coming into the game begins it, and with it the timers of the player.
+                    Lives.begin(hero);
+                    hero.setParty(new Party(hero, PartyDistributionType.FINDERS_KEEPERS));
+                    new CommandChannel(hero);
+                    callTheBoss("Beleth", "BELETH_UNLOCK");
                 });
                 try {
                     enter(fight);
@@ -765,6 +777,9 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("the player looks on", () -> hero(fight).isImmobilized());
                     fight.play(Duration.ofSeconds(70));
                     fight.require("the player may move", () -> !hero(fight).isImmobilized());
+                    fight.require(
+                            "and is as invulnerable as before the scene",
+                            () -> hero(fight).isInvul());
                     for (int wave = 1; wave <= WAVES; wave++) {
                         final int now = wave;
                         fight.play(Duration.ofSeconds(62));
@@ -781,18 +796,25 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.play(Duration.ofSeconds(40));
                     fight.require("the way to the coffin is open", () -> isOpen(WAY_TO_THE_COFFIN));
                     fight.require("the player may go there", () -> !hero(fight).isImmobilized());
+                    fight.act(this::restart);
+                    fight.require(
+                            "the coffin stands there after a restart too",
+                            () -> (count(COFFIN) == 1) && isOpen(WAY_TO_THE_COFFIN));
                     fight.act(() -> {
                         talkToTheCoffin(fight);
                         talkToTheCoffin(fight);
                     });
-                    fight.require(
-                            "there is one ring",
-                            () -> hero(fight).getInventory().getInventoryItemCount(RING, -1) == 1);
+                    fight.require("there is one ring", () -> rings(fight) == 1);
+                    fight.act(() -> {
+                        restart();
+                        talkToTheCoffin(fight);
+                    });
+                    fight.require("and no other after another restart", () -> rings(fight) == 1);
 
                     fight.act(() -> {
                         hero(fight).teleToLocation(TeleportWhereType.TOWN);
                         hero(fight).onTeleported();
-                        script().notifyEvent("BELETH_UNLOCK", null, null);
+                        callTheBoss("Beleth", "BELETH_UNLOCK");
                     });
                     fight.require("he is back and his entrance is open", () -> (status() == ALIVE) && isOpen(ENTRANCE));
                     enter(fight);
@@ -806,26 +828,39 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("the next raid may enter", () -> isOpen(ENTRANCE));
                 } finally {
                     fight.act(() -> {
-                        script().cancelAllQuestTimers();
+                        GrandBossManager.getInstance().getFight(BELETH).abort();
                         chamber().getCharactersInside().stream()
                                 .filter(Npc.class::isInstance)
                                 .forEach(npc -> ((Npc) npc).deleteMe());
                         GrandBossManager.getInstance().setStatus(BELETH, ALIVE);
+                        alone[0].close();
                         forget(hero(fight));
                     });
                 }
             }));
         }
 
-        private static void enter(RecordedFight fight) {
+        private void enter(RecordedFight fight) {
             fight.act(() -> {
-                GrandBossManager.getInstance().setStatus(BELETH, ENTERED);
-                chamber().allowPlayerEntry(hero(fight), 30);
-                hero(fight).teleToLocation(IN_THE_CHAMBER);
+                final Npc cube = Quest.addSpawn(CUBE, hero(fight));
+                context.getBean(Scripts.class).talk("Beleth", hero(fight), cube);
                 hero(fight).onTeleported();
+                cube.deleteMe();
             });
             fight.play(Duration.ofSeconds(1));
-            fight.require("the raid has begun", () -> status() == FIGHTING);
+            fight.require(
+                    "the raid gathers in the chamber",
+                    () -> (status() == GATHERING) && chamber().isInsideZone(hero(fight)));
+        }
+
+        private void restart() {
+            World.getNpc(COFFIN).deleteMe();
+            Doors.close(DoorData.getInstance().getDoor(WAY_TO_THE_COFFIN));
+            restartTheBoss("Beleth");
+        }
+
+        private static long rings(RecordedFight fight) {
+            return hero(fight).getInventory().getInventoryItemCount(RING, -1);
         }
 
         private static void strikeDown(RecordedFight fight, int id) {
@@ -836,8 +871,8 @@ abstract class RaidScenes extends HighFiveServerTest {
                     .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
         }
 
-        private static void talkToTheCoffin(RecordedFight fight) {
-            script().onTalk(new Npc(NpcData.getInstance().getTemplate(COFFIN)), hero(fight));
+        private void talkToTheCoffin(RecordedFight fight) {
+            context.getBean(Scripts.class).talk("Beleth", hero(fight), World.getNpc(COFFIN));
         }
 
         private static long count(int id) {
@@ -856,10 +891,6 @@ abstract class RaidScenes extends HighFiveServerTest {
 
         private static BossZone chamber() {
             return ZoneManager.getInstance().getZoneById(CHAMBER, BossZone.class);
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("Beleth");
         }
     }
 

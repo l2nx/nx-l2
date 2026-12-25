@@ -4,9 +4,11 @@
  */
 package app.l2nx.highfive.world.combat;
 
+import app.l2nx.highfive.combat.SceneProtection;
 import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
 import java.time.Duration;
@@ -43,6 +45,15 @@ public class Death {
 
     public void allow(Npc npc) {
         npc.setInvul(false);
+    }
+
+    /** For a scene: nothing hurts the player until {@link #unprotect} or until they leave the game. */
+    public void protect(Player player) {
+        SceneProtection.begin(player);
+    }
+
+    public void unprotect(Player player) {
+        SceneProtection.end(player);
     }
 
     /** Blows wound the NPC, and others may heal it, but none kills it; under {@link #prevent} no blow does anything. */

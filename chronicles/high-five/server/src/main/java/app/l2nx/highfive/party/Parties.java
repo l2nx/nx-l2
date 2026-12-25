@@ -43,6 +43,12 @@ public class Parties {
         return (raid == null) || raid.isLeader(player);
     }
 
+    /** Who leads the largest group of the player; a player alone leads themselves. */
+    public Player leaderOfTheRaid(Player player) {
+        final AbstractPlayerGroup raid = largestGroupOf(player);
+        return raid == null ? player : raid.getLeader();
+    }
+
     /** @return {@code null} for a player alone */
     private static AbstractPlayerGroup largestGroupOf(Player player) {
         final Party party = player.getParty();
