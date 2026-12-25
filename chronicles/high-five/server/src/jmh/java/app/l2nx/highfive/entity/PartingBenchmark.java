@@ -129,7 +129,7 @@ public class PartingBenchmark {
         }
         for (int i = 0; crowd > NEAR && i < crowd; i++) {
             final Player shown = all.get(i);
-            final List<Player> near = new ArrayList<>(NEAR);
+            final ChosenViewers near = new ChosenViewers();
             for (int k = 1; k <= NEAR; k++) {
                 near.add(all.get((i + k) % crowd));
             }

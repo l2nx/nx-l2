@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.combat.StandIns;
@@ -36,6 +37,13 @@ public final class WorldTestObjects {
         final ClientView view = new ClientView(player, player.getObjectId());
         when(player.clientView()).thenReturn(view);
         ReflectionTestUtils.setField(player, "location", new Location(0, 0, 0));
+    }
+
+    /** For a mock that only stands among viewers: they are told apart by the numbers of their views. */
+    public static void numberView(Player player, int number) {
+        final ClientView view = mock(ClientView.class, withSettings().stubOnly());
+        when(view.number()).thenReturn(number);
+        when(player.clientView()).thenReturn(view);
     }
 
     /** For a mock that calls its real methods: its fields are empty. */

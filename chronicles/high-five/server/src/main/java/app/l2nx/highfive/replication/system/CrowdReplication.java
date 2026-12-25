@@ -7,6 +7,7 @@ package app.l2nx.highfive.replication.system;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.ChosenViewers;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -15,7 +16,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.AppearanceSender;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -47,7 +48,7 @@ final class CrowdReplication {
     private final PriorityQueue<Shown> due = new PriorityQueue<>(Comparator.comparingLong(shown -> shown.dueAt));
     // Seen by a crowd, and not prepared for one yet.
     private final ReferenceOpenHashSet<Player> forming = new ReferenceOpenHashSet<>();
-    private final ReferenceLinkedOpenHashSet<Player> chosen = new ReferenceLinkedOpenHashSet<>();
+    private final ChosenViewers chosen = new ChosenViewers();
     private long wakeUpAt = NO_WAKE_UP;
 
     private static final class Shown {
@@ -172,10 +173,16 @@ final class CrowdReplication {
                 summon.becomeCrowd();
             }
             if (summon != null && summon.crowd() != null) {
-                chosen.add(shown.player);
-                summon.crowd().forEachVictimSince(now - AttackStanceTaskManager.COMBAT_TIME, chosen::add);
-                chosen.removeIf(viewer -> !summon.crowd().isSeenBy(viewer));
-                showWholeToChosen(summon, summon.crowd());
+                final Crowd ofTheSummon = summon.crowd();
+                chosen.removeIf(viewer -> !ofTheSummon.isSeenBy(viewer));
+                final Consumer<Player> whoeverSeesIt = viewer -> {
+                    if (ofTheSummon.isSeenBy(viewer)) {
+                        chosen.add(viewer);
+                    }
+                };
+                whoeverSeesIt.accept(shown.player);
+                ofTheSummon.forEachVictimSince(now - AttackStanceTaskManager.COMBAT_TIME, whoeverSeesIt);
+                showWholeToChosen(summon, ofTheSummon);
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.warn("Problem choosing who sees {} whole", shown.player, e);

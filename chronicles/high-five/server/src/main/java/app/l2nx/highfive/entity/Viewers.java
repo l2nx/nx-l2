@@ -78,15 +78,12 @@ final class Viewers {
      * few of hundreds, and a list made anew makes the ports of all its groups anew, for the next broadcast.
      *
      * @param chosen each once
+     * @param next the numbers of their views
      * @return how many came or went
      */
-    int become(Iterable<Player> chosen) {
+    int become(Iterable<Player> chosen, BitSet next) {
         final BitSet now = new BitSet();
         collectNumbers(now);
-        final BitSet next = new BitSet();
-        for (Player viewer : chosen) {
-            next.set(numberOf(viewer));
-        }
         final BitSet changed = (BitSet) now.clone();
         changed.xor(next);
         if (changed.isEmpty()) {

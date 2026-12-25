@@ -11,6 +11,7 @@ import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.Bare;
+import app.l2nx.highfive.entity.ChosenViewers;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -20,7 +21,6 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -29,12 +29,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
@@ -42,7 +44,8 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
 /**
- * One choice of the viewers that see a player whole, with 2,500 players who all have each other in view, and 7,500 more spread over the world.
+ * One choice of the viewers that see a player whole, with a crowd whose players all have each other in view, and others spread over the
+ * world, 10,000 together.
  *
  * <p>The players are real objects without their constructor: the call of a mock costs more than what is measured, and
  * their views have to be as large as in a crowd, about 120 MB, so that they do not fit the cache.
@@ -57,14 +60,25 @@ import org.openjdk.jmh.annotations.Warmup;
 @State(Scope.Thread)
 public class CrowdChoiceBenchmark {
     private static final int ONLINE = 10_000;
-    private static final int CROWD = 2_500;
     private static final int NEAR = 400;
-    private static final int RING = 650;
+
+    /** Where the crowd stands: so close that a few cells hold everybody, or as spread as in a siege, with empty cells between. */
+    @RequiredArgsConstructor
+    public enum Place {
+        RING(2_500, 650),
+        SIEGE(1_000, 2_000);
+
+        private final int crowd;
+        private final int spread;
+    }
+
+    @Param
+    private Place place;
 
     private final List<Player> players = new ArrayList<>(ONLINE);
     private final CrowdGrid grid = new CrowdGrid();
-    private final ReferenceLinkedOpenHashSet<Player> chosen = new ReferenceLinkedOpenHashSet<>(2 * NEAR);
-    private final long[][] viewers = new long[CROWD][(ONLINE + Long.SIZE - 1) / Long.SIZE];
+    private final ChosenViewers chosen = new ChosenViewers();
+    private long[][] viewers;
     private Loop previous;
     private int next;
 
@@ -80,11 +94,13 @@ public class CrowdChoiceBenchmark {
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
 
+        final int crowd = place.crowd;
+        viewers = new long[crowd][(ONLINE + Long.SIZE - 1) / Long.SIZE];
         final SplittableRandom random = new SplittableRandom(42);
         final GameClient client = Bare.of(GameClient.class);
         final AccessLevel user = Bare.of(AccessLevel.class);
         for (int id = 0; id < ONLINE; id++) {
-            final int spread = id < CROWD ? RING : 100_000;
+            final int spread = id < crowd ? place.spread : 100_000;
             final Player player = Bare.of(Player.class);
             Bare.set(WorldObject.class, player, "objectId", id);
             Bare.set(
@@ -94,12 +110,14 @@ public class CrowdChoiceBenchmark {
                     new Location(random.nextInt(-spread, spread), random.nextInt(-spread, spread), 0));
             Bare.set(Player.class, player, "client", client);
             Bare.set(Player.class, player, "accessLevel", user);
-            Bare.set(Player.class, player, "clientView", new ClientView(player, id));
+            final ClientView view = new ClientView(player, id);
+            Bare.set(ClientView.class, view, "number", id);
+            Bare.set(Player.class, player, "clientView", view);
             Bare.set(Creature.class, player, "status", new PlayerStatus(player));
             players.add(player);
         }
-        for (int shown = 0; shown < CROWD; shown++) {
-            for (int viewer = 0; viewer < CROWD; viewer++) {
+        for (int shown = 0; shown < crowd; shown++) {
+            for (int viewer = 0; viewer < crowd; viewer++) {
                 if (shown != viewer) {
                     objects(players.get(viewer)).add(players.get(shown));
                     viewers[shown][viewer / Long.SIZE] |= 1L << viewer;
@@ -121,7 +139,7 @@ public class CrowdChoiceBenchmark {
 
     /** What {@code Crowd} does: a bit at the shown player. */
     @Benchmark
-    public Collection<Player> nearestByBit() {
+    public ChosenViewers nearestByBit() {
         final Player shown = nextShown();
         final long[] seenBy = viewers[shown.getObjectId()];
         chosen.clear();
@@ -135,16 +153,16 @@ public class CrowdChoiceBenchmark {
 
     /** Rejected: a question to the view of each viewer. */
     @Benchmark
-    public Collection<Player> nearestByView() {
+    public ChosenViewers nearestByView() {
         final Player shown = nextShown();
         chosen.clear();
         grid.nearest(shown, NEAR, viewer -> viewer.clientView().contains(shown), chosen);
         return chosen;
     }
 
-    // In no order the caches could learn: 1,009 has no factor in common with 2,500.
+    // In no order the caches could learn: 1,009 has no factor in common with 2,500 or 1,000.
     private Player nextShown() {
-        next = (next + 1_009) % CROWD;
+        next = (next + 1_009) % place.crowd;
         return players.get(next);
     }
 

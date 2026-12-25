@@ -11,7 +11,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.ChosenViewers;
 import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
@@ -21,8 +23,8 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -144,9 +146,9 @@ class WholeViewersTest {
         assertThat(chosen()).containsExactly(near);
     }
 
-    private Set<Player> chosen() {
-        final Set<Player> chosen = new LinkedHashSet<>();
-        WorldLoopExtension.runInPass(() -> {
+    private List<Player> chosen() {
+        return WorldLoopExtension.callInPass(() -> {
+            final ChosenViewers chosen = new ChosenViewers();
             final CrowdGrid grid = new CrowdGrid();
             final Crowd crowd = mock(Crowd.class);
             when(crowd.isSeenBy(any())).thenAnswer(call -> inView.contains(call.<Player>getArgument(0)));
@@ -159,13 +161,16 @@ class WholeViewersTest {
                     .when(crowd)
                     .forEachVictimSince(anyLong(), any());
             WholeViewers.choose(shown, crowd, grid, 1, NOW, chosen);
+            final List<Player> players = new ArrayList<>();
+            chosen.forEach(players::add);
+            return players;
         });
-        return chosen;
     }
 
     private Player player(int x) {
         final Player player = mock(Player.class);
         when(player.getX()).thenReturn(x);
+        WorldTestObjects.numberView(player, x);
         return player;
     }
 }

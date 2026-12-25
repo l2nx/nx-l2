@@ -6,6 +6,7 @@ package app.l2nx.highfive.replication.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -170,7 +172,10 @@ class CrowdReplicationTest {
 
     /** Its owner is a viewer of the summon, though not of itself. */
     @Test
-    void choose_shouldShowTheSummonWholeToItsOwner_andToWhoeverSeesTheOwnerWhole() {
+    void choose_shouldShowTheSummonWholeToItsOwnerAndItsVictim_andToWhoeverSeesTheOwnerWhole() {
+        final Player victim = player(4, 2_000);
+        // Its client is closing: it stands among the victims for some passes more.
+        final Player leaving = player(5, 2_000);
         final Summon summon = mock(Summon.class);
         final Crowd ofTheSummon = mock(Crowd.class);
         final List<Player> chosen = new ArrayList<>();
@@ -183,7 +188,13 @@ class CrowdReplicationTest {
                 })
                 .when(summon)
                 .becomeCrowd();
-        when(ofTheSummon.isSeenBy(any())).thenReturn(true);
+        when(ofTheSummon.isSeenBy(any())).thenAnswer(call -> call.getArgument(0) != leaving);
+        doAnswer(call -> {
+                    List.of(victim, leaving).forEach(call.<Consumer<Player>>getArgument(1));
+                    return null;
+                })
+                .when(ofTheSummon)
+                .forEachVictimSince(anyLong(), any());
         doAnswer(call -> {
                     chosen.clear();
                     call.<Iterable<Player>>getArgument(0).forEach(chosen::add);
@@ -195,7 +206,7 @@ class CrowdReplicationTest {
         WorldLoopExtension.passAfter(CrowdReplication.ROUND);
         WorldLoopExtension.passAfter(REFRESH);
 
-        assertThat(chosen).containsExactlyInAnyOrder(shown, near);
+        assertThat(chosen).containsExactlyInAnyOrder(shown, near, victim);
     }
 
     /** A crowd that forms or breaks up at once: thousands are due together, and nobody's HP may wait for them. */
@@ -236,6 +247,7 @@ class CrowdReplicationTest {
         when(player.isPlayer()).thenReturn(true);
         when(player.controller()).thenReturn(player);
         when(player.getX()).thenReturn(x);
+        WorldTestObjects.numberView(player, objectId);
         return player;
     }
 }

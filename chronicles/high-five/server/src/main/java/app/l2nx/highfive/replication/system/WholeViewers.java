@@ -4,19 +4,18 @@
  */
 package app.l2nx.highfive.replication.system;
 
+import app.l2nx.highfive.entity.ChosenViewers;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /** Who sees one player whole although a crowd sees it: each reason of {@code game/client-view/crowd} is a line here. */
 final class WholeViewers {
     private WholeViewers() {}
 
-    /** Adds them to a set, as one may have several reasons. */
-    static void choose(Player shown, Crowd crowd, CrowdGrid grid, int nearViewers, long now, Set<Player> into) {
+    static void choose(Player shown, Crowd crowd, CrowdGrid grid, int nearViewers, long now, ChosenViewers into) {
         grid.nearest(shown, nearViewers, crowd::isSeenBy, into);
 
         final Consumer<Player> atAnyDistance = player -> {
