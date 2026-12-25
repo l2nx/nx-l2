@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.MessageKey;
@@ -67,6 +68,11 @@ public class Nevit implements PlayerLifecycle {
 
     public static boolean isBlessed(Player player) {
         return NEVIT_BLESSING.get(player) != null;
+    }
+
+    /** The hourglass of Nevit is on the player: its recommendations do not run out. */
+    public static boolean hasHourglass(Player player) {
+        return player.getEffectList().getFirstEffect(EffectType.NEVITS_HOURGLASS) != null;
     }
 
     public static void addPoints(Player player, int value) {
