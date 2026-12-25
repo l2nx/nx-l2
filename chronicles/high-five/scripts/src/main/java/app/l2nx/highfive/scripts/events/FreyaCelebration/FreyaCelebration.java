@@ -19,118 +19,106 @@
  */
 package app.l2nx.highfive.scripts.events.FreyaCelebration;
 
-import app.l2nx.highfive.chat.ChatType;
+import static app.l2nx.highfive.item.Items.adena;
+import static app.l2nx.highfive.item.Items.item;
+
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.MessageParam.ItemTemplate;
+import app.l2nx.highfive.message.MessageParam.Numeric;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Messages;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
+import java.time.Duration;
 import java.util.List;
-import org.apache.commons.lang3.ArrayUtils;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Freya Celebration event AI.
  * @author Gnacik
  */
-public class FreyaCelebration extends LongTimeEvent {
-    // NPC
+@RequiredArgsConstructor
+public final class FreyaCelebration implements Script {
     private static final int FREYA = 13296;
 
-    // Items
-    private static final int FREYA_POTION = 15440;
-    private static final int FREYA_GIFT = 17138;
+    private static final int POTION = 15440;
+    private static final Duration UNTIL_THE_NEXT_POTION = Duration.ofHours(20);
+    private static final CharacterValue POTION_AGAIN_AT = CharacterValue.named("FreyaCelebration", "againAt");
 
-    // Misc
-    private static final CharacterValue AGAIN_AT = CharacterValue.named("FreyaCelebration", "againAt");
-    private static final int HOURS = 20;
+    private static final int GIFT = 17138;
+    /** Of the presents a player may throw at Freya. */
+    private static final Set<Integer> PRESENTS = Set.of(9150, 9151, 9152, 9153, 9154, 9155, 9156);
 
-    private static final int[] SKILLS = {9150, 9151, 9152, 9153, 9154, 9155, 9156};
+    private static final int GIFT_PERCENT = 5;
+    private static final int THANKS_OF_TEN = 2;
 
-    private static final NpcStringId[] FREYA_TEXT = {
-        NpcStringId.EVEN_THOUGH_YOU_BRING_SOMETHING_CALLED_A_GIFT_AMONG_YOUR_HUMANS_IT_WOULD_JUST_BE_PROBLEMATIC_FOR_ME,
-        NpcStringId
-                .I_JUST_DON_T_KNOW_WHAT_EXPRESSION_I_SHOULD_HAVE_IT_APPEARED_ON_ME_ARE_HUMAN_S_EMOTIONS_LIKE_THIS_FEELING,
-        NpcStringId.THE_FEELING_OF_THANKS_IS_JUST_TOO_MUCH_DISTANT_MEMORY_FOR_ME,
-        NpcStringId.BUT_I_KIND_OF_MISS_IT_LIKE_I_HAD_FELT_THIS_FEELING_BEFORE,
-        NpcStringId.I_AM_ICE_QUEEN_FREYA_THIS_FEELING_AND_EMOTION_ARE_NOTHING_BUT_A_PART_OF_MELISSA_A_MEMORIES
-    };
+    private static final List<NpcStringId> THANKS = List.of(
+            NpcStringId
+                    .EVEN_THOUGH_YOU_BRING_SOMETHING_CALLED_A_GIFT_AMONG_YOUR_HUMANS_IT_WOULD_JUST_BE_PROBLEMATIC_FOR_ME,
+            NpcStringId
+                    .I_JUST_DON_T_KNOW_WHAT_EXPRESSION_I_SHOULD_HAVE_IT_APPEARED_ON_ME_ARE_HUMAN_S_EMOTIONS_LIKE_THIS_FEELING,
+            NpcStringId.THE_FEELING_OF_THANKS_IS_JUST_TOO_MUCH_DISTANT_MEMORY_FOR_ME,
+            NpcStringId.BUT_I_KIND_OF_MISS_IT_LIKE_I_HAD_FELT_THIS_FEELING_BEFORE,
+            NpcStringId.I_AM_ICE_QUEEN_FREYA_THIS_FEELING_AND_EMOTION_ARE_NOTHING_BUT_A_PART_OF_MELISSA_A_MEMORIES);
 
-    private FreyaCelebration() {
-        addStartNpc(FREYA);
-        addFirstTalkId(FREYA);
-        addTalkId(FREYA);
-        addSkillSeeId(FREYA);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("give_potion")) {
-            if (getQuestItemsCount(player, Inventory.ADENA_ID) > 1) {
-                final long currentTime = ClockBridge.wallMillis();
-                final long reuseTime = AGAIN_AT.of(player);
-                if (currentTime > reuseTime) {
-                    takeItems(player, Inventory.ADENA_ID, 1);
-                    giveItems(player, FREYA_POTION, 1);
-                    AGAIN_AT.set(player, currentTime + (HOURS * 3600000));
-                } else {
-                    final long remainingTime = (reuseTime - currentTime) / 1000;
-                    final int hours = (int) (remainingTime / 3600);
-                    final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.item(FREYA_POTION);
-                    sm.number(hours);
-                    sm.number(minutes);
-                    player.tell(sm.build());
-                }
-            } else {
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED);
-                sm.item(Inventory.ADENA_ID);
-                sm.number(1);
-                player.tell(sm.build());
-            }
-        }
-
-        return null;
-    }
+    private final Events events;
+    private final Items items;
+    private final Messages messages;
+    private final Speech speech;
 
     @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if ((caster == null) || (npc == null)) {
+    public void register(ScriptRegistration on) {
+        events.define(on)
+                .npc(FREYA)
+                .firstTalk("13296.htm")
+                .link("give_potion", this::sellThePotion)
+                .skillSeen(this::thank);
+    }
+
+    private void sellThePotion(Click click) {
+        final Player player = click.player();
+        if (items.count(player, Inventory.ADENA_ID) <= 1) {
+            messages.show(
+                    player,
+                    MessageKey.S2_UNIT_S_OF_THE_ITEM_S1_IS_ARE_REQUIRED,
+                    new ItemTemplate(Inventory.ADENA_ID),
+                    new Numeric(1));
             return;
         }
 
-        if ((npc.getId() == FREYA) && targets.contains(npc) && ArrayUtils.contains(SKILLS, skill.getId())) {
-            if (getRandom(100) < 5) {
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId
-                                .DEAR_S1_THINK_OF_THIS_AS_MY_APPRECIATION_FOR_THE_GIFT_TAKE_THIS_WITH_YOU_THERE_S_NOTHING_STRANGE_ABOUT_IT_IT_S_JUST_A_BIT_OF_MY_CAPRICIOUSNESS,
-                        caster.getName());
-
-                Items.grant(ItemProcessType.REWARD, caster, FREYA_GIFT, 1, npc);
-            } else if (getRandom(10) < 2) {
-                npc.say(ChatType.NPC_GENERAL, getRandomEntry(FREYA_TEXT));
-            }
+        final long now = ClockBridge.wallMillis();
+        final Duration left = Duration.ofMillis(POTION_AGAIN_AT.of(player) - now);
+        if (!left.isNegative()) {
+            messages.showPause(player, new ItemTemplate(POTION), left);
+        } else if (items.exchange(player, adena(1), item(POTION, 1)).isDone()) {
+            POTION_AGAIN_AT.set(player, now + UNTIL_THE_NEXT_POTION.toMillis());
         }
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "13296.htm";
-    }
+    private void thank(SkillSeen seen) {
+        if (!seen.targets().contains(seen.npc())
+                || !PRESENTS.contains(seen.skill().getId())) {
+            return;
+        }
 
-    public static void main(String[] args) {
-        new FreyaCelebration();
+        if (ClockBridge.random().nextInt(100) < GIFT_PERCENT) {
+            speech.say(
+                    seen.npc(),
+                    NpcStringId
+                            .DEAR_S1_THINK_OF_THIS_AS_MY_APPRECIATION_FOR_THE_GIFT_TAKE_THIS_WITH_YOU_THERE_S_NOTHING_STRANGE_ABOUT_IT_IT_S_JUST_A_BIT_OF_MY_CAPRICIOUSNESS,
+                    seen.caster().getName());
+            items.give(seen.caster(), GIFT, 1);
+        } else if (ClockBridge.random().nextInt(10) < THANKS_OF_TEN) {
+            speech.say(seen.npc(), THANKS.get(ClockBridge.random().nextInt(THANKS.size())));
+        }
     }
 }

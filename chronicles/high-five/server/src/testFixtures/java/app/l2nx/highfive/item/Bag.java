@@ -117,6 +117,13 @@ public final class Bag extends Items {
         return new Draw(Exchanged.DONE, drawn);
     }
 
+    /** There is room for everything. */
+    @Override
+    public Exchanged exchangeForOneLotOf(
+            Player player, List<ItemHolder> cost, Collection<ItemHolder> possible, Supplier<ItemHolder> draw) {
+        return holds(cost) ? exchange(player, cost, List.of(draw.get())) : Exchanged.NOT_ENOUGH;
+    }
+
     private boolean holds(List<ItemHolder> items) {
         return items.stream().allMatch(item -> counts.getOrDefault(item.getId(), 0L) >= item.getCount());
     }

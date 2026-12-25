@@ -19,92 +19,87 @@
  */
 package app.l2nx.highfive.scripts.events.HeavyMedal;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
+import app.l2nx.highfive.event.EventRegistration;
+import app.l2nx.highfive.event.Events;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import java.util.Locale;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Heavy Medals event AI.
  * @author Gnacik
  */
-public class HeavyMedal extends LongTimeEvent {
-    private static final int CAT_ROY = 31228;
-    private static final int CAT_WINNIE = 31229;
+@RequiredArgsConstructor
+public final class HeavyMedal implements Script {
+    private static final int ROY = 31228;
+    private static final int WINNIE = 31229;
+
     private static final int GLITTERING_MEDAL = 6393;
+    private static final int LOSS_PERCENT = 49;
 
-    private static final int WIN_CHANCE = 50;
+    /** Each one is won with the one before it, the first with none. */
+    private static final List<Token> TOKENS =
+            List.of(new Token(6399, 5), new Token(6400, 10), new Token(6401, 20), new Token(6402, 40));
 
-    private static final int[] MEDALS = {5, 10, 20, 40};
-    private static final int[] BADGES = {6399, 6400, 6401, 6402};
+    private final Events events;
+    private final Items items;
 
-    private HeavyMedal() {
-        addStartNpc(CAT_ROY);
-        addStartNpc(CAT_WINNIE);
-        addTalkId(CAT_ROY);
-        addTalkId(CAT_WINNIE);
-        addFirstTalkId(CAT_ROY);
-        addFirstTalkId(CAT_WINNIE);
-    }
+    /** @param medals the stake of the game it is won in */
+    private record Token(int itemId, int medals) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        int level = checkLevel(player);
-        if (event.equalsIgnoreCase("game")) {
-            htmltext = getQuestItemsCount(player, GLITTERING_MEDAL) < MEDALS[level] ? "31229-no.htm" : "31229-game.htm";
-        } else if (event.equalsIgnoreCase("heads") || event.equalsIgnoreCase("tails")) {
-            if (getQuestItemsCount(player, GLITTERING_MEDAL) < MEDALS[level]) {
-                htmltext = "31229-" + event.toLowerCase(Locale.ROOT) + "-10.htm";
-            } else {
-                takeItems(player, GLITTERING_MEDAL, MEDALS[level]);
-                if (getRandom(100) > WIN_CHANCE) {
-                    level = 0;
-                } else {
-                    if (level > 0) {
-                        takeItems(player, BADGES[level - 1], -1);
-                    }
-
-                    giveItems(player, BADGES[level], 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    level++;
-                }
-
-                htmltext = "31229-" + event.toLowerCase(Locale.ROOT) + "-" + level + ".htm";
-            }
-        } else if (event.equalsIgnoreCase("talk")) {
-            htmltext = npc.getId() + "-lvl-" + level + ".htm";
+    public void register(ScriptRegistration on) {
+        final EventRegistration event = events.define(on);
+        for (int cat : new int[] {ROY, WINNIE}) {
+            event.npc(cat)
+                    .firstTalk(cat + ".htm")
+                    .pages(cat + ".htm", cat + "-1.htm", cat + "-2.htm")
+                    .link("talk", click -> click.open(cat + "-lvl-" + levelOf(click.player()) + ".htm"));
         }
-
-        return htmltext;
+        event.npc(WINNIE)
+                .link("game", this::offerTheGame)
+                .link("heads", click -> toss(click, "heads"))
+                .link("tails", click -> toss(click, "tails"));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (player.getQuestState(getName()) == null) {
-            newQuestState(player);
-        }
-
-        return npc.getId() + ".htm";
+    private void offerTheGame(Click click) {
+        final Token next = TOKENS.get(levelOf(click.player()));
+        click.open(items.count(click.player(), GLITTERING_MEDAL) < next.medals() ? "31229-no.htm" : "31229-game.htm");
     }
 
-    public int checkLevel(Player player) {
-        int level = 0;
-        if (hasQuestItems(player, 6402)) {
-            level = 4;
-        } else if (hasQuestItems(player, 6401)) {
-            level = 3;
-        } else if (hasQuestItems(player, 6400)) {
-            level = 2;
-        } else if (hasQuestItems(player, 6399)) {
-            level = 1;
+    private void toss(Click click, String side) {
+        final Player player = click.player();
+        final int level = levelOf(player);
+        final Token next = TOKENS.get(level);
+        if (!items.take(player, GLITTERING_MEDAL, next.medals())) {
+            click.open("31229-" + side + "-10.htm");
+            return;
         }
 
+        if (ClockBridge.random().nextInt(100) >= 100 - LOSS_PERCENT) {
+            click.open("31229-" + side + "-0.htm");
+            return;
+        }
+
+        if (level > 0) {
+            items.takeAll(player, TOKENS.get(level - 1).itemId());
+        }
+        items.give(player, next.itemId(), 1);
+        player.tell(QuestSound.ITEMSOUND_QUEST_ITEMGET.getEvent());
+        click.open("31229-" + side + "-" + (level + 1) + ".htm");
+    }
+
+    /** By the highest token the player has, 0 without one. */
+    private int levelOf(Player player) {
+        int level = TOKENS.size();
+        while ((level > 0) && !items.has(player, TOKENS.get(level - 1).itemId())) {
+            level--;
+        }
         return level;
-    }
-
-    public static void main(String[] args) {
-        new HeavyMedal();
     }
 }

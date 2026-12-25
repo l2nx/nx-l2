@@ -20,137 +20,118 @@
 package app.l2nx.highfive.scripts.events.GiftOfVitality;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
+import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.MessageParam.Skill;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Messages;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Gift of Vitality event AI.
  * @author Gnacik, Adry_85
  */
-public class GiftOfVitality extends LongTimeEvent {
-    // NPC
+@RequiredArgsConstructor
+public final class GiftOfVitality implements Script {
     private static final int STEVE_SHYAGEL = 4306;
 
-    // Skills
     private static final SkillHolder GIFT_OF_VITALITY = new SkillHolder(23179, 1);
     private static final SkillHolder JOY_OF_VITALITY = new SkillHolder(23180, 1);
+    private static final Duration UNTIL_THE_NEXT_GIFT = Duration.ofHours(5);
+    private static final CharacterValue GIFT_AGAIN_AT = CharacterValue.named("GiftOfVitality", "againAt");
 
-    private static final SkillHolder[] FIGHTER_SKILLS = {
-        new SkillHolder(5627, 1), // Wind Walk
-        new SkillHolder(5628, 1), // Shield
-        new SkillHolder(5637, 1), // Magic Barrier
-        new SkillHolder(5629, 1), // Bless the Body
-        new SkillHolder(5630, 1), // Vampiric Rage
-        new SkillHolder(5631, 1), // Regeneration
-        new SkillHolder(5632, 1), // Haste
-    };
+    private static final int LOWEST_LEVEL_FOR_MEMORIES = 76;
 
-    private static final SkillHolder[] MAGE_SKILLS = {
-        new SkillHolder(5627, 1), // Wind Walk
-        new SkillHolder(5628, 1), // Shield
-        new SkillHolder(5637, 1), // Magic Barrier
-        new SkillHolder(5633, 1), // Bless the Soul
-        new SkillHolder(5634, 1), // Acumen
-        new SkillHolder(5635, 1), // Concentration
-        new SkillHolder(5636, 1), // Empower
-    };
+    private static final SkillHolder WIND_WALK = new SkillHolder(5627, 1);
+    private static final SkillHolder SHIELD = new SkillHolder(5628, 1);
+    private static final SkillHolder BLESS_THE_BODY = new SkillHolder(5629, 1);
+    private static final SkillHolder VAMPIRIC_RAGE = new SkillHolder(5630, 1);
+    private static final SkillHolder REGENERATION = new SkillHolder(5631, 1);
+    private static final SkillHolder HASTE = new SkillHolder(5632, 1);
+    private static final SkillHolder BLESS_THE_SOUL = new SkillHolder(5633, 1);
+    private static final SkillHolder ACUMEN = new SkillHolder(5634, 1);
+    private static final SkillHolder CONCENTRATION = new SkillHolder(5635, 1);
+    private static final SkillHolder EMPOWER = new SkillHolder(5636, 1);
+    private static final SkillHolder MAGIC_BARRIER = new SkillHolder(5637, 1);
 
-    private static final SkillHolder[] SERVITOR_SKILLS = {
-        new SkillHolder(5627, 1), // Wind Walk
-        new SkillHolder(5628, 1), // Shield
-        new SkillHolder(5637, 1), // Magic Barrier
-        new SkillHolder(5629, 1), // Bless the Body
-        new SkillHolder(5633, 1), // Bless the Soul
-        new SkillHolder(5630, 1), // Vampiric Rage
-        new SkillHolder(5634, 1), // Acumen
-        new SkillHolder(5631, 1), // Regeneration
-        new SkillHolder(5635, 1), // Concentration
-        new SkillHolder(5632, 1), // Haste
-        new SkillHolder(5636, 1), // Empower
-    };
+    private static final List<SkillHolder> FOR_FIGHTERS =
+            List.of(WIND_WALK, SHIELD, MAGIC_BARRIER, BLESS_THE_BODY, VAMPIRIC_RAGE, REGENERATION, HASTE);
+    private static final List<SkillHolder> FOR_MAGES =
+            List.of(WIND_WALK, SHIELD, MAGIC_BARRIER, BLESS_THE_SOUL, ACUMEN, CONCENTRATION, EMPOWER);
+    private static final List<SkillHolder> FOR_SERVITORS = List.of(
+            WIND_WALK,
+            SHIELD,
+            MAGIC_BARRIER,
+            BLESS_THE_BODY,
+            BLESS_THE_SOUL,
+            VAMPIRIC_RAGE,
+            ACUMEN,
+            REGENERATION,
+            CONCENTRATION,
+            HASTE,
+            EMPOWER);
 
-    // Misc
-    private static final int HOURS = 5; // Reuse between buffs
-    private static final int MIN_LEVEL = 75;
-    private static final CharacterValue AGAIN_AT = CharacterValue.named("GiftOfVitality", "againAt");
-
-    private GiftOfVitality() {
-        addStartNpc(STEVE_SHYAGEL);
-        addFirstTalkId(STEVE_SHYAGEL);
-        addTalkId(STEVE_SHYAGEL);
-    }
+    private final Events events;
+    private final Casting casting;
+    private final Messages messages;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        switch (event) {
-            case "vitality": {
-                final long reuse = AGAIN_AT.of(player);
-                if (reuse > ClockBridge.wallMillis()) {
-                    final long remainingTime = (reuse - ClockBridge.wallMillis()) / 1000;
-                    final int hours = (int) (remainingTime / 3600);
-                    final int minutes = (int) ((remainingTime % 3600) / 60);
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                    sm.skill(23179, 1);
-                    sm.number(hours);
-                    sm.number(minutes);
-                    player.tell(sm.build());
-                    htmltext = "4306-notime.htm";
-                } else {
-                    player.doCast(GIFT_OF_VITALITY.getSkill());
-                    player.doSimultaneousCast(JOY_OF_VITALITY.getSkill());
-                    AGAIN_AT.set(player, ClockBridge.wallMillis() + (HOURS * 3600000));
-                    htmltext = "4306-okvitality.htm";
-                }
-                break;
-            }
-            case "memories_player": {
-                if (player.getLevel() <= MIN_LEVEL) {
-                    htmltext = "4306-nolevel.htm";
-                } else {
-                    final SkillHolder[] skills = (player.isMageClass()) ? MAGE_SKILLS : FIGHTER_SKILLS;
-                    npc.setTarget(player);
-                    for (SkillHolder sk : skills) {
-                        npc.doCast(sk.getSkill());
-                    }
+    public void register(ScriptRegistration on) {
+        events.define(on)
+                .npc(STEVE_SHYAGEL)
+                .firstTalk("4306.htm")
+                .pages("4306.htm", "4306-02.htm", "4306-03.htm", "4306-04.htm", "4306-05.htm")
+                .link("vitality", this::giveVitality)
+                .link("memories_player", this::blessThePlayer)
+                .link("memories_summon", this::blessTheServitor);
+    }
 
-                    htmltext = "4306-okbuff.htm";
-                }
-                break;
-            }
-            case "memories_summon": {
-                if (player.getLevel() <= MIN_LEVEL) {
-                    htmltext = "4306-nolevel.htm";
-                } else if (!player.hasServitor()) {
-                    htmltext = "4306-nosummon.htm";
-                } else {
-                    npc.setTarget(player.getSummon());
-                    for (SkillHolder sk : SERVITOR_SKILLS) {
-                        npc.doCast(sk.getSkill());
-                    }
-
-                    htmltext = "4306-okbuff.htm";
-                }
-                break;
-            }
+    private void giveVitality(Click click) {
+        final Player player = click.player();
+        final long now = ClockBridge.wallMillis();
+        final Duration left = Duration.ofMillis(GIFT_AGAIN_AT.of(player) - now);
+        if (left.isPositive()) {
+            messages.showPause(
+                    player, new Skill(GIFT_OF_VITALITY.getSkillId(), GIFT_OF_VITALITY.getSkillLevel()), left);
+            click.open("4306-notime.htm");
+            return;
         }
 
-        return htmltext;
+        casting.castThemselves(player, GIFT_OF_VITALITY);
+        casting.castThemselvesBeside(player, JOY_OF_VITALITY);
+        GIFT_AGAIN_AT.set(player, now + UNTIL_THE_NEXT_GIFT.toMillis());
+        click.open("4306-okvitality.htm");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "4306.htm";
+    private void blessThePlayer(Click click) {
+        final Player player = click.player();
+        if (player.getLevel() < LOWEST_LEVEL_FOR_MEMORIES) {
+            click.open("4306-nolevel.htm");
+        } else {
+            bless(click, player, player.isMageClass() ? FOR_MAGES : FOR_FIGHTERS);
+        }
     }
 
-    public static void main(String[] args) {
-        new GiftOfVitality();
+    private void blessTheServitor(Click click) {
+        final Player player = click.player();
+        if (player.getLevel() < LOWEST_LEVEL_FOR_MEMORIES) {
+            click.open("4306-nolevel.htm");
+        } else if (!player.hasServitor()) {
+            click.open("4306-nosummon.htm");
+        } else {
+            bless(click, player.getSummon(), FOR_SERVITORS);
+        }
+    }
+
+    private void bless(Click click, Creature blessed, List<SkillHolder> blessings) {
+        blessings.forEach(blessing -> casting.cast(click.npc(), blessed, blessing));
+        click.open("4306-okbuff.htm");
     }
 }
