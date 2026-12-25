@@ -32,7 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -120,7 +120,7 @@ public class CastleManorManager implements IXmlReader {
      */
     public void init() {
         WorldPartition.assertOwner();
-        if (GeneralConfig.ALLOW_MANOR) {
+        if (GameSettings.MANOR.get().enabled()) {
             load();
             loadDb();
 
@@ -253,14 +253,15 @@ public class CastleManorManager implements IXmlReader {
     }
 
     private static LocalTime refreshTime() {
-        return LocalTime.of(GeneralConfig.ALT_MANOR_REFRESH_TIME, GeneralConfig.ALT_MANOR_REFRESH_MIN);
+        return GameSettings.MANOR.get().changesAt();
     }
 
     private static LocalTime endOf(ManorMode mode) {
+        final ManorSettings settings = GameSettings.MANOR.get();
         return switch (mode) {
             case APPROVED -> refreshTime();
-            case MAINTENANCE -> refreshTime().plusMinutes(GeneralConfig.ALT_MANOR_MAINTENANCE_MIN);
-            case MODIFIABLE -> LocalTime.of(GeneralConfig.ALT_MANOR_APPROVE_TIME, GeneralConfig.ALT_MANOR_APPROVE_MIN);
+            case MAINTENANCE -> refreshTime().plus(settings.maintenance());
+            case MODIFIABLE -> settings.approvedAt();
             case DISABLED -> throw new IllegalStateException("A disabled manor changes no mode");
         };
     }
@@ -648,7 +649,7 @@ public class CastleManorManager implements IXmlReader {
 
     public void resetManorData(int castleId) {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALLOW_MANOR) {
+        if (!GameSettings.MANOR.get().enabled()) {
             return;
         }
 

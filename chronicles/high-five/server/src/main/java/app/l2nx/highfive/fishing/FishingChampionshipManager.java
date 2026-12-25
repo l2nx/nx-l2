@@ -32,7 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -70,6 +70,9 @@ import org.springframework.stereotype.Component;
 @Component
 @SingleWriter
 public class FishingChampionshipManager implements CharacterRowHolder {
+    private static final List<String> PLACES =
+            List.of("%prizeFirst%", "%prizeTwo%", "%prizeThree%", "%prizeFour%", "%prizeFive%");
+
     private static final UUID AGGREGATE_ID = AggregateIds.named(FishingChampionshipAggregate.TYPE);
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
@@ -196,7 +199,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
 
     public void newFish(Player pl, int lureId) {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED) {
+        if (!GameSettings.FISHING.get().championship().enabled()) {
             return;
         }
 
@@ -311,38 +314,18 @@ public class FishingChampionshipManager implements CharacterRowHolder {
     }
 
     private void reward(Player pl, Fisher fisher) {
+        final FishingSettings.Championship settings = GameSettings.FISHING.get().championship();
         int rewardCnt = 0;
-        for (int x = 0; x < winPlayers.size(); x++) {
+        for (int x = 0; x < Math.min(winPlayers.size(), settings.prizes().size()); x++) {
             if (winPlayers.get(x).getObjectId() == pl.getObjectId()) {
-                switch (x) {
-                    case 0: {
-                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_1;
-                        break;
-                    }
-                    case 1: {
-                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_2;
-                        break;
-                    }
-                    case 2: {
-                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3;
-                        break;
-                    }
-                    case 3: {
-                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4;
-                        break;
-                    }
-                    case 4: {
-                        rewardCnt = GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5;
-                        break;
-                    }
-                }
+                rewardCnt = settings.prizes().get(x);
             }
         }
 
         fisher.setRewardType(2);
         WorldPartition.writeBehind().join(AGGREGATE_ID);
         if (rewardCnt > 0) {
-            Items.grant(ItemProcessType.REWARD, pl, GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM, rewardCnt, null);
+            Items.grant(ItemProcessType.REWARD, pl, settings.prizeItem(), rewardCnt, null);
 
             final HtmlDialog html = new HtmlDialog();
             html.setFile(pl, "data/html/fisherman/championship/fish_event_reward001.htm");
@@ -373,17 +356,18 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         }
 
         html.replace("%TABLE%", str);
+        showPrizes(html);
+        pl.showHtml(html);
+    }
+
+    private static void showPrizes(HtmlDialog html) {
+        final FishingSettings.Championship settings = GameSettings.FISHING.get().championship();
         html.replace(
                 "%prizeItem%",
-                ItemData.getInstance()
-                        .getTemplate(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM)
-                        .getName());
-        html.replace("%prizeFirst%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_1));
-        html.replace("%prizeTwo%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_2));
-        html.replace("%prizeThree%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3));
-        html.replace("%prizeFour%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4));
-        html.replace("%prizeFive%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5));
-        pl.showHtml(html);
+                ItemData.getInstance().getTemplate(settings.prizeItem()).getName());
+        for (int i = 0; i < PLACES.size(); i++) {
+            html.replace(PLACES.get(i), String.valueOf(settings.prizes().get(i)));
+        }
     }
 
     public void showChampScreen(Player pl, Folk npc) {
@@ -399,16 +383,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
         }
 
         html.replace("%TABLE%", str);
-        html.replace(
-                "%prizeItem%",
-                ItemData.getInstance()
-                        .getTemplate(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_ITEM)
-                        .getName());
-        html.replace("%prizeFirst%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_1));
-        html.replace("%prizeTwo%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_2));
-        html.replace("%prizeThree%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_3));
-        html.replace("%prizeFour%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_4));
-        html.replace("%prizeFive%", String.valueOf(GeneralConfig.ALT_FISH_CHAMPIONSHIP_REWARD_5));
+        showPrizes(html);
         html.replace("%refresh%", String.valueOf(getTimeRemaining()));
         html.replace("%objectId%", String.valueOf(npc.getObjectId()));
         pl.showHtml(html);

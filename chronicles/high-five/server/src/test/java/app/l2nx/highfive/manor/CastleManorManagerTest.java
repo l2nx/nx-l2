@@ -45,7 +45,6 @@ import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -114,6 +113,7 @@ import org.xml.sax.InputSource;
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.MANOR")
 class CastleManorManagerTest {
     // A loop per test: a start leaves its timer and a save may leave its retry behind.
     @RegisterExtension
@@ -157,10 +157,11 @@ class CastleManorManagerTest {
     private final ItemContainer warehouse = mock(ItemContainer.class);
     private final Player leader = mock(Player.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private final int[] manorTimes = new int[5];
     private long treasury;
     private Instant periodStartedAt = LAST_CHANGE;
-    private boolean allowManor;
+    /** The clock starts at noon: the manor is approved, its period changes at 20:00. */
+    private final ChangedSetting<ManorSettings> manorSettings = ChangedSetting.of(GameSettings.MANOR);
+
     private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private CastleManorManager manor;
 
@@ -208,19 +209,6 @@ class CastleManorManagerTest {
         // Six of the ten crops the castle procures were sold: the clan gets them, the treasury the price of four.
         when(procurements.findAll()).thenReturn(List.of(PROCURED));
 
-        allowManor = GeneralConfig.ALLOW_MANOR;
-        GeneralConfig.ALLOW_MANOR = true;
-        manorTimes[0] = GeneralConfig.ALT_MANOR_REFRESH_TIME;
-        manorTimes[1] = GeneralConfig.ALT_MANOR_REFRESH_MIN;
-        manorTimes[2] = GeneralConfig.ALT_MANOR_MAINTENANCE_MIN;
-        manorTimes[3] = GeneralConfig.ALT_MANOR_APPROVE_TIME;
-        manorTimes[4] = GeneralConfig.ALT_MANOR_APPROVE_MIN;
-        // The clock starts at noon: the manor is approved, its period changes at 20:00.
-        GeneralConfig.ALT_MANOR_REFRESH_TIME = 20;
-        GeneralConfig.ALT_MANOR_REFRESH_MIN = 0;
-        GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = 6;
-        GeneralConfig.ALT_MANOR_APPROVE_TIME = 4;
-        GeneralConfig.ALT_MANOR_APPROVE_MIN = 30;
         manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template);
         final Document seeds = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
@@ -245,13 +233,8 @@ class CastleManorManagerTest {
 
     @AfterEach
     void tearDown() {
-        GeneralConfig.ALLOW_MANOR = allowManor;
+        manorSettings.close();
         rateSettings.close();
-        GeneralConfig.ALT_MANOR_REFRESH_TIME = manorTimes[0];
-        GeneralConfig.ALT_MANOR_REFRESH_MIN = manorTimes[1];
-        GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = manorTimes[2];
-        GeneralConfig.ALT_MANOR_APPROVE_TIME = manorTimes[3];
-        GeneralConfig.ALT_MANOR_APPROVE_MIN = manorTimes[4];
         bridges.forEach(MockedStatic::close);
     }
 
@@ -382,7 +365,7 @@ class CastleManorManagerTest {
 
         @Test
         void changeMode_shouldEndAnEmptyMaintenanceAtOnce_whenTheTimerFiresLate() {
-            GeneralConfig.ALT_MANOR_MAINTENANCE_MIN = 0;
+            manorSettings.to("maintenance=0s");
 
             try (FixedClockBinding _ = clockAt(NEXT_CHANGE.plusMillis(5), ZoneOffset.UTC)) {
                 WorldLoopExtension.runInPass(manor::changeMode);
@@ -423,7 +406,7 @@ class CastleManorManagerTest {
     class Approval {
         @BeforeEach
         void startBeforeTheApproval() {
-            GeneralConfig.ALT_MANOR_APPROVE_TIME = 13;
+            manorSettings.to("approved-at=13:30");
             restart(PROCURED, PLANNED);
         }
 
@@ -533,8 +516,7 @@ class CastleManorManagerTest {
         @ValueSource(strings = {"2026-03-29T01:30:00Z", "2026-10-25T00:30:00Z"})
         void init_shouldReadTheMomentTheTimerUsed_onADaylightSavingDay(Instant refresh) {
             final ZoneId warsaw = ZoneId.of("Europe/Warsaw");
-            GeneralConfig.ALT_MANOR_REFRESH_TIME = 2;
-            GeneralConfig.ALT_MANOR_REFRESH_MIN = 30;
+            manorSettings.to("changes-at=02:30");
             periodStartedAt = refresh.minus(Duration.ofDays(1));
 
             try (FixedClockBinding _ = clockAt(refresh.minus(Duration.ofHours(12)), warsaw)) {
