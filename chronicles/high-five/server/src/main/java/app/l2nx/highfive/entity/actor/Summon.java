@@ -127,7 +127,7 @@ public abstract class Summon extends Playable {
         super(template);
         setInstanceType(InstanceType.Summon);
         setInstanceId(owner.getInstanceId());
-        setShowSummonAnimation(true);
+        SummonAnimation.show(this);
         this.owner = owner;
         getAI();
 
@@ -175,7 +175,7 @@ public abstract class Summon extends Playable {
         RelationUpdates.tell(this, owner);
         PartyWindows.tellOthersOfASummon(this, PartySummonShown::new);
 
-        setShowSummonAnimation(false);
+        SummonAnimation.end(this);
 
         // If someone comes into range now, the animation shouldn't show any more.
         restoreSummon = false;
