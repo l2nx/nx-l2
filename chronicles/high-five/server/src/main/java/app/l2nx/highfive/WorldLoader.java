@@ -238,7 +238,7 @@ public class WorldLoader {
         ElementalAttributeData.getInstance();
         OptionData.getInstance();
         EnchantItemHPBonusData.getInstance();
-        MerchantPriceConfigTable.getInstance().loadInstances();
+        MerchantPriceConfigTable.getInstance().load();
         BuyListData.getInstance().load();
         BuyListData.getInstance().restoreStock();
         MultisellData.getInstance();

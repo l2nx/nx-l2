@@ -25,7 +25,6 @@ package app.l2nx.highfive.data.xml;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.util.DocumentBase;
 import app.l2nx.highfive.util.DocumentSkill;
 import java.io.File;
 import java.util.ArrayList;
@@ -58,17 +57,14 @@ public class SkillData {
 
     private void processDirectory(String dirName, List<File> list) {
         final File dir = new File(ServerConfig.DATAPACK_ROOT, dirName);
-        if (!dir.exists()) {
-            log.warn("Directory {} does not exist.", dir.getAbsolutePath());
-            return;
+        final File[] files = dir.listFiles();
+        if (files == null) {
+            throw new IllegalArgumentException(dir.getPath() + " is no folder that can be read");
         }
 
-        final File[] files = dir.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
-                    list.add(file);
-                }
+        for (File file : files) {
+            if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
+                list.add(file);
             }
         }
     }
@@ -109,12 +105,13 @@ public class SkillData {
         final List<Skill> loaded = new ArrayList<>();
         IXmlReader.parseAll(
                 skillFiles,
-                DocumentBase::read,
-                (file, document) -> document.ifPresent(read -> {
+                // Building the skills registers enchant routes: only the XML may be read on the parse pool.
+                IXmlReader::parseXml,
+                (file, document) -> {
                     final DocumentSkill skills = new DocumentSkill(file);
-                    skills.parse(read);
+                    skills.parse(document);
                     loaded.addAll(skills.getSkills());
-                }));
+                });
         for (Skill skill : loaded) {
             allSkills.put(SkillData.getSkillHashCode(skill), skill);
         }
