@@ -72,7 +72,6 @@ import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
-import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
@@ -170,6 +169,7 @@ import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OlympiadDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.PacketLog;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
 import app.l2nx.highfive.network.protocol.RecordDecoders;
 import app.l2nx.highfive.network.protocol.SecondaryPasswordDecoders;
@@ -310,13 +310,11 @@ import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import java.util.function.Supplier;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Ported packets decode to commands; every other packet of {@link ClientPackets}/{@link ExClientPackets} is a legacy
  * route. A ported packet leaves the enums, so a route is never both.
  */
-@Slf4j
 public final class P267Inbound {
     static final int EX_PREFIX = 0xD0;
     private static final int NET_PING_ANSWER = 0xB1;
@@ -946,9 +944,7 @@ public final class P267Inbound {
 
     private static InboundDecoder unimplemented(String name) {
         return (frame, connection) -> {
-            if (PacketLog.showsUnknown()) {
-                log.info("[C] unimplemented {}", name);
-            }
+            PacketLog.unknown(name);
             return OpcodeTable.IGNORED;
         };
     }

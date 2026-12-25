@@ -26,16 +26,14 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.PacketLog;
+import app.l2nx.highfive.network.protocol.PacketLog;
 import app.l2nx.highfive.session.GameContext;
 import java.util.function.Supplier;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius
  */
-@Slf4j
 public enum ClientPackets {
     REQUEST_REPLY_START_PLEDGE(0x04, null),
     REQUEST_REPLY_STOP_PLEDGE_WAR(0x06, null),
@@ -91,9 +89,7 @@ public enum ClientPackets {
     public ClientPacket newPacket() {
         final ClientPacket packet = packetSupplier.get();
         packet.requireContext(context);
-        if (PacketLog.showsClient(packet.getClass().getSimpleName())) {
-            log.info("[C] {}", packet.getClass().getSimpleName());
-        }
+        PacketLog.client(packet);
         return packet;
     }
 }
