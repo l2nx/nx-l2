@@ -80,7 +80,7 @@ restart:
 | Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
 | Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
 | The buffs of a clan hall cost no MP                                   | `l2nx.clan-hall`: `magic-costs-no-mp`                                   |
-| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `Feature.ini`: `StrictSevenSigns`, here `False` is the addition         |
+| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `l2nx.seven-signs`: `mammons-only-for-winners`, here `false` is the addition         |
 | Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                    |
 
 Four additions are on, each for a reason:

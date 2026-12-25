@@ -57,6 +57,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 /** Every table of a fort's aggregate: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("GameSettings.FORTRESS")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class FortAggregateWriteTest extends RepositoryTest {

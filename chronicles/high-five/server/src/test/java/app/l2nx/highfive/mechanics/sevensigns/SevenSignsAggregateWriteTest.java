@@ -12,7 +12,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -48,7 +47,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("FeatureConfig")
+@ResourceLock("GameSettings.SEVEN_SIGNS")
 class SevenSignsAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
@@ -60,13 +59,10 @@ class SevenSignsAggregateWriteTest extends RepositoryTest {
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private SevenSignsFestival festival;
-    private int maximumContribution;
     private int participant;
 
     @BeforeEach
     void storeSevenSigns() {
-        maximumContribution = FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB;
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = 1_000_000;
         new IdManager(registry);
         festival = new SevenSignsFestival(DATA.repository(SevenSignsFestivalScoreRepository.class), DATA.template());
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
@@ -95,9 +91,7 @@ class SevenSignsAggregateWriteTest extends RepositoryTest {
     }
 
     @AfterEach
-    void restoreConfig() {
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = maximumContribution;
-    }
+    void restoreConfig() {}
 
     private void save() {
         WorldLoopExtension.runInPass(

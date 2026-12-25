@@ -32,7 +32,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -1017,7 +1016,7 @@ public class SevenSigns implements CharacterRowHolder {
         final StatSet currPlayer = signsPlayerData.get(objectId);
         final long contribScore = calcContributionScore(blueCount, greenCount, redCount);
         final long totalContribScore = currPlayer.getLong("contribution_score") + contribScore;
-        if (totalContribScore > FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB) {
+        if (totalContribScore > GameSettings.SEVEN_SIGNS.get().maxContribution()) {
             return -1;
         }
 

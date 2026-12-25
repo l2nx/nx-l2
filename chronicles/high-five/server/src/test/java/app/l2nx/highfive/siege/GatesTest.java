@@ -33,7 +33,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -211,35 +212,21 @@ class GatesTest {
 
     @ParameterizedTest(name = "cabal {0}")
     @CsvSource({"0, 1, 1", "1, 0.5, 0.6", "2, 1.5, 1.6"})
-    @ResourceLock("FeatureConfig")
+    @ResourceLock("GameSettings.SEVEN_SIGNS")
     void multipliers_shouldDependOnWhoHoldsTheSealOfStrife(int cabal, double pDef, double mDef) {
-        final double[] before = {
-            FeatureConfig.ALT_SIEGE_DAWN_GATES_PDEF_MULT,
-            FeatureConfig.ALT_SIEGE_DUSK_GATES_PDEF_MULT,
-            FeatureConfig.ALT_SIEGE_DAWN_GATES_MDEF_MULT,
-            FeatureConfig.ALT_SIEGE_DUSK_GATES_MDEF_MULT
-        };
         final SevenSigns signs = mock(SevenSigns.class);
         when(signs.getSealOwner(SevenSigns.SEAL_STRIFE)).thenReturn(cabal);
-        try (MockedStatic<SevenSigns> sevenSigns = mockStatic(SevenSigns.class)) {
+        try (MockedStatic<SevenSigns> sevenSigns = mockStatic(SevenSigns.class);
+                ChangedSetting<?> _ = ChangedSetting.of(
+                        GameSettings.SEVEN_SIGNS,
+                        "gates.dusk-physical=0.5",
+                        "gates.dusk-magic=0.6",
+                        "gates.dawn-physical=1.5",
+                        "gates.dawn-magic=1.6")) {
             sevenSigns.when(SevenSigns::getInstance).thenReturn(signs);
-            set(cabal == SevenSigns.CABAL_DAWN, pDef, mDef);
 
             assertThat(Gates.pDefMultiplier()).isEqualTo(pDef);
             assertThat(Gates.mDefMultiplier()).isEqualTo(mDef);
-        } finally {
-            FeatureConfig.ALT_SIEGE_DAWN_GATES_PDEF_MULT = before[0];
-            FeatureConfig.ALT_SIEGE_DUSK_GATES_PDEF_MULT = before[1];
-            FeatureConfig.ALT_SIEGE_DAWN_GATES_MDEF_MULT = before[2];
-            FeatureConfig.ALT_SIEGE_DUSK_GATES_MDEF_MULT = before[3];
         }
-    }
-
-    /** The other side gets a number that would show if it were taken. */
-    private static void set(boolean dawn, double pDef, double mDef) {
-        FeatureConfig.ALT_SIEGE_DAWN_GATES_PDEF_MULT = dawn ? pDef : 9;
-        FeatureConfig.ALT_SIEGE_DUSK_GATES_PDEF_MULT = dawn ? 9 : pDef;
-        FeatureConfig.ALT_SIEGE_DAWN_GATES_MDEF_MULT = dawn ? mDef : 9;
-        FeatureConfig.ALT_SIEGE_DUSK_GATES_MDEF_MULT = dawn ? 9 : mDef;
     }
 }

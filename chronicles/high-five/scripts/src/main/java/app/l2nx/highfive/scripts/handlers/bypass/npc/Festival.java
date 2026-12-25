@@ -27,7 +27,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.FestivalGuide;
@@ -287,7 +287,8 @@ public class Festival implements IBypassHandler {
                     if (party.isLeader(player)) {
                         SevenSignsFestival.getInstance().updateParticipants(player, null);
                     } else {
-                        if (party.getMemberCount() > FeatureConfig.ALT_FESTIVAL_MIN_PLAYER) {
+                        if (party.getMemberCount()
+                                > GameSettings.SEVEN_SIGNS.get().festival().minParty()) {
                             party.removePartyMember(player, PartyMessageType.EXPELLED);
                         } else {
                             player.tell(ScriptText.FESTIVAL_ONLY_LEADER_LEAVES);
@@ -359,7 +360,7 @@ public class Festival implements IBypassHandler {
         }
 
         // Check to see if the party has at least 5 members.
-        if (party.getMemberCount() < FeatureConfig.ALT_FESTIVAL_MIN_PLAYER) {
+        if (party.getMemberCount() < GameSettings.SEVEN_SIGNS.get().festival().minParty()) {
             npc.showChatWindow(player, 2, "b", false);
             return false;
         }

@@ -19,7 +19,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,6 +30,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +51,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.SEVEN_SIGNS")
 class SignsPriestTest {
     private static final int BLUE = SevenSigns.SEAL_STONE_BLUE_ID;
     private static final int GREEN = SevenSigns.SEAL_STONE_GREEN_ID;
@@ -65,17 +66,10 @@ class SignsPriestTest {
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private SignsPriest talksTo = priest;
     private final ChangedSetting<ItemSettings> mostAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
-    private final int mostContribution = FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB;
-    private final int agreement = FeatureConfig.SSQ_MANORS_AGREEMENT_ID;
-    private final int fee = FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE;
-    private final boolean feeOfTheDawn = FeatureConfig.ALT_GAME_CASTLE_DAWN;
+    private final ChangedSetting<SevenSignsSettings> contest = ChangedSetting.of(GameSettings.SEVEN_SIGNS);
 
     @BeforeEach
     void comeToThePriest() {
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = 1_000_000;
-        FeatureConfig.SSQ_MANORS_AGREEMENT_ID = AGREEMENT;
-        FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE = FEE;
-        FeatureConfig.ALT_GAME_CASTLE_DAWN = true;
         final MockedStatic<SevenSigns> event = mockStatic(SevenSigns.class, CALLS_REAL_METHODS);
         statics.add(event);
         event.when(SevenSigns::getInstance).thenReturn(signs);
@@ -101,10 +95,7 @@ class SignsPriestTest {
         statics.forEach(MockedStatic::close);
         items.close();
         mostAdena.close();
-        FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB = mostContribution;
-        FeatureConfig.SSQ_MANORS_AGREEMENT_ID = agreement;
-        FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE = fee;
-        FeatureConfig.ALT_GAME_CASTLE_DAWN = feeOfTheDawn;
+        contest.close();
     }
 
     private void hold(int itemId, long count) {
@@ -281,6 +272,19 @@ class SignsPriestTest {
             verifyJoined(joins);
             assertThat(count(AGREEMENT)).isEqualTo(agreementsLeft);
             assertThat(count(Inventory.ADENA_ID)).isEqualTo(adenaLeft);
+        }
+
+        @Test
+        void join_shouldTakeNothing_whenDawnAsksForNoFee() {
+            contest.to("dawn-fee=0");
+            hold(AGREEMENT, 1);
+            hold(Inventory.ADENA_ID, FEE);
+
+            ask("4 2 1");
+
+            verifyJoined(true);
+            assertThat(count(AGREEMENT)).isEqualTo(1);
+            assertThat(count(Inventory.ADENA_ID)).isEqualTo(FEE);
         }
 
         @ParameterizedTest(name = "{0}, in the competition: {1}, a member already: {2}")
