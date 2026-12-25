@@ -903,7 +903,9 @@ public class CreatureAI extends AbstractAI {
         }
 
         try {
-            actor.removeSeenCreature(object);
+            if (actor instanceof Npc npc) {
+                npc.removeSeenCreature(object);
+            }
 
             // If the object was targeted and the Intention was INTERACT or PICK_UP, set the Intention to ACTIVE.
             if (getTarget() == object) {

@@ -24,7 +24,7 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
  */
 @SingleWriter
 public class CreatureSeeTaskManager implements Runnable {
-    private final ObjectLinkedOpenHashSet<Creature> creatures = new ObjectLinkedOpenHashSet<>();
+    private final ObjectLinkedOpenHashSet<Npc> npcs = new ObjectLinkedOpenHashSet<>();
 
     protected CreatureSeeTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -43,23 +43,23 @@ public class CreatureSeeTaskManager implements Runnable {
     @Override
     public void run() {
         WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Creature> toUpdate = ScratchBuffers.snapshot(creatures)) {
-            for (Creature creature : toUpdate) {
-                if (creatures.contains(creature)) {
-                    creature.updateSeenCreatures();
+        try (ScratchBuffers.Snapshot<Npc> toUpdate = ScratchBuffers.snapshot(npcs)) {
+            for (Npc npc : toUpdate) {
+                if (npcs.contains(npc)) {
+                    npc.updateSeenCreatures();
                 }
             }
         }
     }
 
-    public void add(Creature creature) {
+    public void add(Npc npc) {
         WorldPartition.assertOwner();
-        creatures.add(creature);
+        npcs.add(npc);
     }
 
-    public void remove(Creature creature) {
+    public void remove(Npc npc) {
         WorldPartition.assertOwner();
-        creatures.remove(creature);
+        npcs.remove(npc);
     }
 
     public static CreatureSeeTaskManager getInstance() {

@@ -93,7 +93,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.options.OptionSkillHolder;
@@ -142,7 +141,6 @@ import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.world.casting.CastRules;
@@ -210,15 +208,11 @@ public abstract non-sealed class Creature extends Damageable {
 
     private Team team = Team.NONE;
 
-    private boolean lethalable = true;
-
     private final Int2ObjectOpenHashMap<OptionSkillHolder> triggerSkills = new Int2ObjectOpenHashMap<>(1);
 
     private final Int2ObjectOpenHashMap<InvulSkillHolder> invulAgainstSkills = new Int2ObjectOpenHashMap<>(1);
 
     private final EffectList effectList = new EffectList(this);
-
-    private Creature summoner = null;
 
     private SkillChannelizer channelizer = null;
 
@@ -237,9 +231,6 @@ public abstract non-sealed class Creature extends Damageable {
     private WorldObject target;
     /** In game ticks. */
     private CreatureAI ai = null;
-
-    private ObjectOpenHashSet<Creature> seenCreatures = null;
-    private int seenCreatureRange = PlayerConfig.ALT_PARTY_RANGE;
 
     private final ObjectArrayList<GroundItem> fakePlayerDrops = new ObjectArrayList<>();
 
@@ -429,29 +420,9 @@ public abstract non-sealed class Creature extends Damageable {
         this.team = team;
     }
 
-    public boolean isLethalable() {
-        WorldPartition.assertOwner();
-        return lethalable;
-    }
-
-    public void setLethalable(boolean lethalable) {
-        WorldPartition.assertOwner();
-        this.lethalable = lethalable;
-    }
-
     public EffectList getEffectList() {
         WorldPartition.assertOwner();
         return effectList;
-    }
-
-    public Creature getSummoner() {
-        WorldPartition.assertOwner();
-        return summoner;
-    }
-
-    public void setSummoner(Creature summoner) {
-        WorldPartition.assertOwner();
-        this.summoner = summoner;
     }
 
     public int getAbnormalVisualEffects() {
@@ -512,11 +483,6 @@ public abstract non-sealed class Creature extends Damageable {
     public void clearFakePlayerDrops() {
         WorldPartition.assertOwner();
         fakePlayerDrops.clear();
-    }
-
-    public boolean isCoreAIDisabled() {
-        WorldPartition.assertOwner();
-        return coreAIDisabled;
     }
 
     public Inventory getInventory() {
@@ -1144,7 +1110,9 @@ public abstract non-sealed class Creature extends Damageable {
                 getAI().stopAITask();
             }
         } finally {
-            coreAIDisabled = false;
+            if (this instanceof Npc npc) {
+                npc.disableCoreAI(false);
+            }
             status.pauseRegeneration();
             super.decayMe();
         }
@@ -1159,11 +1127,6 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         effectList.stopAllEffectsWithoutExclusions(false, false);
-
-        if (seenCreatures != null) {
-            CreatureSeeTaskManager.getInstance().remove(this);
-            seenCreatures.clear();
-        }
 
         effectList.stopTimers();
 
@@ -1281,12 +1244,7 @@ public abstract non-sealed class Creature extends Damageable {
 
     public boolean isDisabled() {
         WorldPartition.assertOwner();
-        return coreAIDisabled
-                || isAlikeDead()
-                || isPhysicalAttackMuted()
-                || isStunned()
-                || isSleeping()
-                || isParalyzed();
+        return isAlikeDead() || isPhysicalAttackMuted() || isStunned() || isSleeping() || isParalyzed();
     }
 
     public boolean isConfused() {
@@ -2520,8 +2478,6 @@ public abstract non-sealed class Creature extends Damageable {
         return ((getLevel() + 89) / 100d);
     }
 
-    private boolean coreAIDisabled = false;
-
     public double getRandomDamageMultiplier() {
         WorldPartition.assertOwner();
         int random;
@@ -2826,11 +2782,6 @@ public abstract non-sealed class Creature extends Damageable {
     public int getDefenseElementValue(byte defenseAttribute) {
         WorldPartition.assertOwner();
         return stat.getDefenseElementValue(defenseAttribute);
-    }
-
-    public void disableCoreAI(boolean value) {
-        WorldPartition.assertOwner();
-        coreAIDisabled = value;
     }
 
     public boolean giveRaidCurse() {
@@ -3152,56 +3103,6 @@ public abstract non-sealed class Creature extends Damageable {
                 newZoneRegion.revalidateZones(this);
             }
         }
-    }
-
-    protected void initSeenCreatures() {
-        if (seenCreatures == null) {
-            if (isNpc()) {
-                final NpcTemplate template = asNpc().getTemplate();
-                if ((template != null) && (template.getAggroRange() > 0)) {
-                    seenCreatureRange = template.getAggroRange();
-                }
-            }
-
-            seenCreatures = new ObjectOpenHashSet<>(1);
-        }
-
-        CreatureSeeTaskManager.getInstance().add(this);
-    }
-
-    public void updateSeenCreatures() {
-        WorldPartition.assertOwner();
-        if ((seenCreatures == null) || vitals().isDead() || !isSpawned()) {
-            return;
-        }
-
-        final WorldRegion region = getWorldRegion();
-        if ((region == null) || !region.areNeighborsActive()) {
-            return;
-        }
-
-        World.forEachVisibleObjectInRange(this, Creature.class, seenCreatureRange, creature -> {
-            if (!creature.isInvisible()
-                    && seenCreatures.add(creature)
-                    && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SEE, this)) {
-                EventDispatcher.getInstance()
-                        .notifyEventAsync(
-                                OnCreatureSee.builder()
-                                        .creature(this)
-                                        .seen(creature)
-                                        .build(),
-                                this);
-            }
-        });
-    }
-
-    public void removeSeenCreature(WorldObject worldObject) {
-        WorldPartition.assertOwner();
-        if (seenCreatures == null) {
-            return;
-        }
-
-        seenCreatures.remove(worldObject);
     }
 
     public int getMinShopDistance() {

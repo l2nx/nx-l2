@@ -54,6 +54,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
@@ -91,6 +92,7 @@ import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcCanBeSeen;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcEventReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -124,6 +126,7 @@ import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
+import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.view.StoreSignShown;
@@ -131,6 +134,7 @@ import app.l2nx.highfive.world.combat.Disposition;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -200,6 +204,13 @@ public class Npc extends Creature {
     private int scriptValue = 0;
 
     private Int2ObjectOpenHashMap<Npc> summonedNpcs = null;
+    private Creature summoner;
+
+    private boolean lethalable = true;
+    private boolean coreAIDisabled = false;
+
+    /** {@code null} for one whose script does not ask whom it sees. */
+    private ObjectOpenHashSet<Creature> seenCreatures;
 
     private final List<QuestTimer> questTimers = new ArrayList<>();
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
@@ -223,6 +234,45 @@ public class Npc extends Creature {
 
     public Npc(int npcId) {
         this(NpcData.getInstance().getTemplate(npcId));
+    }
+
+    /** Whether a lethal blow can fell it. */
+    public boolean isLethalable() {
+        WorldPartition.assertOwner();
+        return lethalable;
+    }
+
+    public void setLethalable(boolean lethalable) {
+        WorldPartition.assertOwner();
+        this.lethalable = lethalable;
+    }
+
+    /** @return who has called it, {@code null} for nobody */
+    public Creature getSummoner() {
+        WorldPartition.assertOwner();
+        return summoner;
+    }
+
+    public void setSummoner(Creature summoner) {
+        WorldPartition.assertOwner();
+        this.summoner = summoner;
+    }
+
+    /** It neither thinks nor acts of its own accord; its script leads it. */
+    public boolean isCoreAIDisabled() {
+        WorldPartition.assertOwner();
+        return coreAIDisabled;
+    }
+
+    public void disableCoreAI(boolean value) {
+        WorldPartition.assertOwner();
+        coreAIDisabled = value;
+    }
+
+    @Override
+    public boolean isDisabled() {
+        WorldPartition.assertOwner();
+        return coreAIDisabled || super.isDisabled();
     }
 
     public Spawn getSpawn() {
@@ -1097,8 +1147,55 @@ public class Npc extends Creature {
         }
 
         if (CREATURE_SEE_IDS.contains(getId())) {
-            initSeenCreatures();
+            watchForCreatures();
         }
+    }
+
+    private void watchForCreatures() {
+        if (seenCreatures == null) {
+            seenCreatures = new ObjectOpenHashSet<>(1);
+        }
+        CreatureSeeTaskManager.getInstance().add(this);
+    }
+
+    private int rangeOfSight() {
+        final int aggroRange = getTemplate().getAggroRange();
+        return aggroRange > 0 ? aggroRange : PlayerConfig.ALT_PARTY_RANGE;
+    }
+
+    public void updateSeenCreatures() {
+        WorldPartition.assertOwner();
+        if ((seenCreatures == null) || vitals().isDead() || !isSpawned()) {
+            return;
+        }
+
+        final WorldRegion region = getWorldRegion();
+        if ((region == null) || !region.areNeighborsActive()) {
+            return;
+        }
+
+        World.forEachVisibleObjectInRange(this, Creature.class, rangeOfSight(), creature -> {
+            if (!creature.isInvisible()
+                    && seenCreatures.add(creature)
+                    && EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SEE, this)) {
+                EventDispatcher.getInstance()
+                        .notifyEventAsync(
+                                OnCreatureSee.builder()
+                                        .creature(this)
+                                        .seen(creature)
+                                        .build(),
+                                this);
+            }
+        });
+    }
+
+    public void removeSeenCreature(WorldObject worldObject) {
+        WorldPartition.assertOwner();
+        if (seenCreatures == null) {
+            return;
+        }
+
+        seenCreatures.remove(worldObject);
     }
 
     public static void addCreatureSeeId(int id) {
@@ -1153,6 +1250,11 @@ public class Npc extends Creature {
         }
 
         ZoneManager.getInstance().getRegion(this).removeFromZones(this);
+
+        if (seenCreatures != null) {
+            CreatureSeeTaskManager.getInstance().remove(this);
+            seenCreatures.clear();
+        }
 
         return super.deleteMe();
     }
