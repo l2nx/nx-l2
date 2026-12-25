@@ -36,13 +36,13 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.NpcSpoke;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.DynamicExpRateData;
@@ -1710,7 +1710,7 @@ public class Npc extends Creature {
     @Override
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
-        return PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_NPC;
+        return GameSettings.PRIVATE_STORE_DISTANCE.get().fromNpc();
     }
 
     public void addQuestTimer(QuestTimer questTimer) {

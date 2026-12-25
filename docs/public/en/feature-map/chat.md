@@ -103,12 +103,12 @@ Sub-features: in-game chat ban command · moderation config · punishment handle
 | Chronicle | Present | Builds (evidence)                                       | Difference                                                                                 |
 | --------- | ------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Interlude | differs | mobius-il (custom), acis, l2jfrozen (chat-admin voiced) | `Custom/ChatModeration.ini`, voiced `ChatAdmin`                                            |
-| High Five | differs | nx-l2 (custom), eternity (`ChatAdmin` voiced)           | `nx-l2:chronicles/high-five/datapack/config/Custom/ChatModeration.ini`: `ChatAdmin = True` |
+| High Five | differs | nx-l2 (custom), eternity (`ChatAdmin` voiced)           | `l2nx.chat.moderation.commands`, on |
 | Essence   | differs | mobius-ess (custom)                                     | `Custom/ChatModeration.ini`; punishment handler `ChatBanHandler`                           |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/ChatModeration.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeneralConfig.java` (`BAN_CHAT_CHANNELS`)
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/ChatModerationSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeneralConfig.java` (`BAN_CHAT_CHANNELS`)
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ChatAdmin.java`, `mobius-il:java/org/l2jmobius/gameserver/config/custom/ChatModerationConfig.java`; Mobius Essence: `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ChatAdmin.java`
 
 Packets

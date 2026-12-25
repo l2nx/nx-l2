@@ -20,7 +20,7 @@
  */
 package app.l2nx.highfive.html;
 
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -35,12 +35,12 @@ public final class LanguageWindow {
 
     /** Once, at the first entry: who closes the window without an answer keeps the default. */
     public static boolean offer(Player player) {
-        if (!MultilingualSupportConfig.MULTILANG_VOICED_ALLOW
+        if (!GameSettings.LANGUAGES.get().command()
                 || (player.getClient().languages().size() < 2)
                 || (player.getLang() != null)) {
             return false;
         }
-        player.setLang(MultilingualSupportConfig.MULTILANG_DEFAULT);
+        player.setLang(GameSettings.LANGUAGES.get().fallback());
         show(player);
         return true;
     }
@@ -51,13 +51,13 @@ public final class LanguageWindow {
         window.replace(
                 "%list%",
                 player.getClient().languages().stream()
-                        .map(language -> BUTTON.formatted(name(language), language))
+                        .map(language -> BUTTON.formatted(name(language), language.code()))
                         .collect(Collectors.joining()));
         player.showHtml(window);
     }
 
     /** With the code before the name, for a client without the letters of the name. */
-    private static String name(String language) {
-        return language.toUpperCase(Locale.ROOT) + " " + MultilingualSupportConfig.MULTILANG_NAMES.get(language);
+    private static String name(Language language) {
+        return language.code().toUpperCase(Locale.ROOT) + " " + language.name();
     }
 }
