@@ -12,6 +12,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -28,12 +30,15 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance.Q00501_ProofOfClanAlliance;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -108,6 +113,80 @@ class QuestConditionTest {
         WorldLoopExtension.runInPass(() -> quest.onKill(npc(graveGuard), player, false));
 
         assertThat(progress.memoState()).isEqualTo(after);
+    }
+
+    @ParameterizedTest(name = "{0} at the stage {1}")
+    @CsvSource({
+        "30645-03.html, 1000",
+        "30764-03.html, 4000",
+        "30868-04.html, 7000",
+        "30868-10.html, 8700",
+        "30760-22.html, 9000"
+    })
+    void clanAmbition_shouldAnswerALinkOfTheLeader_onlyAtItsStage(String link, int stage) {
+        final Quest quest = mock(Q00503_PursuitOfClanAmbition.class, CALLS_REAL_METHODS);
+        final Npc npc = npc(1);
+        when(player.isClanLeader()).thenReturn(true);
+
+        leadTheClan(stage - 500);
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent(link, npc, player)))
+                .isNull();
+        assertThat(progress.memoState()).isEqualTo(stage - 500);
+
+        leadTheClan(stage);
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent(link, npc, player)))
+                .isEqualTo(link);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"30761-02.html, 2100, 30761-03.html", "30762-02.html, 2110, 30762-03.html"})
+    void clanAmbition_shouldCallTheWyrmsOnce_whileTheCorpseLies(String link, int stage, String page) {
+        final Quest quest = mock(Q00503_PursuitOfClanAmbition.class, CALLS_REAL_METHODS);
+        doNothing().when(quest).startQuestTimer(any(), anyLong(), any(), any());
+        final Npc corpse = npc(30_761);
+        final int[] value = new int[1];
+        when(corpse.isScriptValue(1)).thenAnswer(_ -> value[0] == 1);
+        doAnswer(call -> value[0] = call.getArgument(0)).when(corpse).setScriptValue(anyInt());
+        quests.when(() -> Quest.addAttackDesire(any(), any(), anyInt())).thenAnswer(_ -> null);
+        final List<Integer> wyrms = new ArrayList<>();
+        quests.when(() -> Quest.addSpawn(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean(), anyLong()))
+                .thenAnswer(call -> {
+                    wyrms.add(call.getArgument(0));
+                    return null;
+                });
+        leadTheClan(stage);
+
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent(link, corpse, player)))
+                .isEqualTo(page);
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent(link, corpse, player)))
+                .isNull();
+        assertThat(wyrms).hasSize(2);
+    }
+
+    /** The boxes of the last game still stand, so none is put out here. */
+    @Test
+    void clanAlliance_shouldBeginAnotherGame_onlyWhenItIsPaid() {
+        final Quest quest = mock(Q00501_ProofOfClanAlliance.class, CALLS_REAL_METHODS);
+        final Npc athrea = npc(30_758);
+        final Function<String, String> click =
+                link -> WorldLoopExtension.callInPass(() -> quest.onEvent(link, athrea, player));
+        when(player.getAdena()).thenReturn(10_000L);
+        quests.when(() -> Quest.takeItems(any(), eq(57), anyLong())).thenReturn(true);
+        quests.when(() -> Quest.addSpawn(any(), anyInt(), any(), anyBoolean(), anyLong()))
+                .thenAnswer(_ -> npc(27_173));
+        leadTheClan(4);
+        progress.set("flag", 1);
+
+        assertThat(click.apply("30758-03.html")).isNull();
+        assertThat(click.apply("30758-07.html")).isEqualTo("30758-07.html");
+        assertThat(click.apply("30758-07.html")).isEqualTo("30758-07.html");
+        quests.verify(() -> Quest.takeItems(player, 57, 10_000));
+        when(athrea.getSummonedNpcCount()).thenReturn(4);
+        assertThat(click.apply("30758-03.html")).isEqualTo("30758-03a.html");
+
+        leadTheClan(5);
+        assertThat(click.apply("30758-03.html")).isNull();
+        assertThat(progress.memoState()).isEqualTo(5);
     }
 
     private void leadTheClan(int stage) {

@@ -28,6 +28,8 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Pursuit Of Clan Ambition (503)
@@ -80,6 +82,15 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
     private static final int IMPERIAL_GRAVEKEEPER = 27181;
     private static final int BLITZ_WYRM = 27178;
 
+    /** The first and the last stage a link of the leader belongs to. */
+    private static final Map<String, List<Integer>> STAGES_OF_LINKS = Map.of(
+            "30645-03.html", List.of(1000, 1000),
+            "30764-03.html", List.of(4000, 4000),
+            "30868-04.html", List.of(7000, 7000),
+            "30766-04.html", List.of(8000, 8000),
+            "30868-10.html", List.of(8700, 8700),
+            "30760-22.html", List.of(8700, 10000));
+
     public Q00503_PursuitOfClanAmbition() {
         super(503);
         addStartNpc(SIR_GUSTAV_ATHEBALDT);
@@ -127,6 +138,14 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if (qs == null) {
+            return null;
+        }
+
+        final List<Integer> stages = STAGES_OF_LINKS.get(event);
+        if ((stages != null)
+                && (!player.isClanLeader()
+                        || (qs.getMemoState() < stages.getFirst())
+                        || (qs.getMemoState() > stages.getLast()))) {
             return null;
         }
 
@@ -211,16 +230,22 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                     addAttackDesire(wyrm1, player);
                     final Npc wyrm2 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm2, player);
+                    npc.setScriptValue(1);
                     startQuestTimer("DESPAWN", 10000, npc, player);
                     htmltext = event;
                 } else if (qs.isMemoState(2100)
                         || qs.isMemoState(2111)
                         || qs.isMemoState(2110)
                         || qs.isMemoState(2101)) {
+                    if (npc.isScriptValue(1)) {
+                        return null;
+                    }
+
                     final Npc wyrm1 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm1, player);
                     final Npc wyrm2 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm2, player);
+                    npc.setScriptValue(1);
                     startQuestTimer("DESPAWN", 10000, npc, player);
                     htmltext = "30761-03.html";
                 }
@@ -235,16 +260,22 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                     addAttackDesire(wyrm1, player);
                     final Npc wyrm2 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm2, player);
+                    npc.setScriptValue(1);
                     startQuestTimer("DESPAWN", 10000, npc, player);
                     htmltext = event;
                 } else if (qs.isMemoState(2100)
                         || qs.isMemoState(2111)
                         || qs.isMemoState(2011)
                         || qs.isMemoState(2110)) {
+                    if (npc.isScriptValue(1)) {
+                        return null;
+                    }
+
                     final Npc wyrm1 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm1, player);
                     final Npc wyrm2 = addSpawn(BLITZ_WYRM, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     addAttackDesire(wyrm2, player);
+                    npc.setScriptValue(1);
                     startQuestTimer("DESPAWN", 10000, npc, player);
                     htmltext = "30762-03.html";
                 }

@@ -168,10 +168,11 @@ public class Q00501_ProofOfClanAlliance extends Quest {
             }
             case "30758-03.html": {
                 final QuestState lqs = getLeaderQuestState(player, getName());
-                if (lqs != null) {
+                if ((lqs != null) && (lqs.isMemoState(3) || (lqs.isMemoState(4) && (lqs.getInt("gamePaid") == 1)))) {
                     if (npc.getSummonedNpcCount() < 4) {
                         lqs.setMemoState(4);
                         lqs.set("flag", 0);
+                        lqs.set("gamePaid", 0);
                         npc.setScriptValue(0);
                         for (Location loc : LOCS) {
                             final Npc box =
@@ -188,11 +189,18 @@ public class Q00501_ProofOfClanAlliance extends Quest {
                 break;
             }
             case "30758-07.html": {
-                if (player.getAdena() >= ADENA_TO_RESTART_GAME) {
-                    if (npc.getSummonedNpcCount() < 4) {
-                        takeItems(player, Inventory.ADENA_ID, ADENA_TO_RESTART_GAME);
-                    }
+                final QuestState lqs = getLeaderQuestState(player, getName());
+                if ((lqs == null) || !lqs.isMemoState(4) || (lqs.getInt("flag") >= 4)) {
+                    break;
+                }
 
+                if (lqs.getInt("gamePaid") == 1) {
+                    htmltext = event;
+                } else if (npc.getSummonedNpcCount() >= 4) {
+                    htmltext = "30758-03a.html";
+                } else if (player.getAdena() >= ADENA_TO_RESTART_GAME) {
+                    takeItems(player, Inventory.ADENA_ID, ADENA_TO_RESTART_GAME);
+                    lqs.set("gamePaid", 1);
                     htmltext = event;
                 } else {
                     htmltext = "30758-06.html";
