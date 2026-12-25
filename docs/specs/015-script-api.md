@@ -138,6 +138,9 @@ service of its module, so `script` knows none of them and a boss does not depend
     summon would stay in memory with it. An ArchUnit rule checks it.
   - A counter counts. A second position beside the step (the old `memoState`) is kept as a counter only where a quest
     has two threads that move independently, and the quest says so. Elsewhere it only repeats the step.
+- **D7a. One certain character or item is kept by how long it is meant.** Until an NPC is gone: a `ScriptState` on that NPC
+  (`CalledNpc` for who called it). Until a quest ends, also through a restart: a `QuestSubject` of its `QuestProgress`, by the id
+  that outlives a restart. An object id is another one after a restart, so a `QuestCounter` never holds it.
 - **D8. No `ScriptContext`.** Not one object with all helpers: the services come through the constructor (`Items`,
   `Timers`, `Spawns`, `Quests`, `Parties`, ...). One context would again hold a hundred methods of twenty modules, and
   it would sit in the module `script`, which would then depend on all of them for the scripts' sake. A constructor says
