@@ -24,13 +24,10 @@
 package app.l2nx.highfive.clan;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -38,67 +35,10 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeManager;
 import java.util.List;
-import lombok.Builder;
 
 /** The level of a clan: what its leader pays for the next one, and what changes with it. */
 public final class ClanGrowth {
-    private static final int BLOOD_MARK = 1419;
-    private static final int SEAL_OF_ASPIRATION = 3870;
-    private static final int ALLIANCE_MANIFESTO = 3874;
-    private static final int BLOOD_OATH = 9910;
-    private static final int BLOOD_ALLIANCE = 9911;
-
-    /** The clan has to own a territory for the next one. */
-    private static final int LAST_LEVEL_WITHOUT_A_TERRITORY = 10;
-
     private ClanGrowth() {}
-
-    /** @param item {@code null} for none */
-    @Builder
-    private record Price(int sp, ItemHolder item, int reputation, int members) {}
-
-    /** @return {@code null} when there is no higher level */
-    private static Price priceAfter(int level) {
-        return switch (level) {
-            case 0 -> ofTheLeader(20_000, Inventory.ADENA_ID, 650_000);
-            case 1 -> ofTheLeader(100_000, Inventory.ADENA_ID, 2_500_000);
-            case 2 -> ofTheLeader(350_000, BLOOD_MARK, 1);
-            case 3 -> ofTheLeader(1_000_000, ALLIANCE_MANIFESTO, 1);
-            case 4 -> ofTheLeader(2_500_000, SEAL_OF_ASPIRATION, 1);
-            case 5 ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_6_COST, FeatureConfig.CLAN_LEVEL_6_REQUIREMENT)
-                        .build();
-            case 6 ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_7_COST, FeatureConfig.CLAN_LEVEL_7_REQUIREMENT)
-                        .build();
-            case 7 ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_8_COST, FeatureConfig.CLAN_LEVEL_8_REQUIREMENT)
-                        .build();
-            case 8 ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_9_COST, FeatureConfig.CLAN_LEVEL_9_REQUIREMENT)
-                        .item(new ItemHolder(BLOOD_OATH, 150))
-                        .build();
-            case 9 ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_10_COST, FeatureConfig.CLAN_LEVEL_10_REQUIREMENT)
-                        .item(new ItemHolder(BLOOD_ALLIANCE, 5))
-                        .build();
-            case LAST_LEVEL_WITHOUT_A_TERRITORY ->
-                ofTheClan(FeatureConfig.CLAN_LEVEL_11_COST, FeatureConfig.CLAN_LEVEL_11_REQUIREMENT)
-                        .build();
-            default -> null;
-        };
-    }
-
-    private static Price ofTheLeader(int sp, int itemTemplateId, long count) {
-        return Price.builder()
-                .sp(sp)
-                .item(new ItemHolder(itemTemplateId, count))
-                .build();
-    }
-
-    private static Price.PriceBuilder ofTheClan(int reputation, int members) {
-        return Price.builder().reputation(reputation).members(members);
-    }
 
     /**
      * One move: what the leader pays and the reputation spent commit with the new level.
@@ -121,7 +61,7 @@ public final class ClanGrowth {
                     MessageKey.AS_YOU_ARE_CURRENTLY_SCHEDULE_FOR_CLAN_DISSOLUTION_YOUR_CLAN_LEVEL_CANNOT_BE_INCREASED);
             return false;
         }
-        final Price price = priceAfter(clan.getLevel());
+        final ClanLevels.Price price = ClanLevels.getInstance().priceOf(clan.getLevel() + 1);
         if (price == null) {
             return false;
         }
@@ -147,11 +87,11 @@ public final class ClanGrowth {
         return true;
     }
 
-    private static boolean mayGrow(Player leader, Clan clan, Price price) {
+    private static boolean mayGrow(Player leader, Clan clan, ClanLevels.Price price) {
         return (leader.getSp() >= price.sp())
                 && (clan.getReputationScore() >= price.reputation())
                 && (clan.getMembersCount() >= price.members())
-                && ((clan.getLevel() != LAST_LEVEL_WITHOUT_A_TERRITORY) || ownsATerritory(clan));
+                && (!price.territory() || ownsATerritory(clan));
     }
 
     private static boolean ownsATerritory(Clan clan) {
@@ -159,7 +99,7 @@ public final class ClanGrowth {
                 .anyMatch(territory -> territory.getOwnerClan() == clan);
     }
 
-    private static boolean payItem(Player leader, Price price) {
+    private static boolean payItem(Player leader, ClanLevels.Price price) {
         return (price.item() == null)
                 || Items.chargeAll(ItemProcessType.FEE, leader, List.of(price.item()), leader.getTarget());
     }

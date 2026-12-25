@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 L2NX contributors
+  SPDX-License-Identifier: Apache-2.0
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:element name="list">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="level" maxOccurs="unbounded">
+					<xs:complexType>
+						<!-- The level the clan gets. The highest one here is the highest there is. -->
+						<xs:attribute name="value" type="xs:positiveInteger" use="required" />
+						<!-- What the leader pays. -->
+						<xs:attribute name="sp" type="xs:positiveInteger" />
+						<xs:attribute name="itemId" type="xs:positiveInteger" />
+						<xs:attribute name="itemCount" type="xs:positiveInteger" />
+						<!-- What the clan pays. -->
+						<xs:attribute name="reputation" type="xs:positiveInteger" />
+						<!-- What it has to have, at least. -->
+						<xs:attribute name="members" type="xs:positiveInteger" />
+						<xs:attribute name="territory" type="xs:boolean" />
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+		<xs:unique name="uniqueLevel">
+			<xs:selector xpath="level" />
+			<xs:field xpath="@value" />
+		</xs:unique>
+	</xs:element>
+</xs:schema>

@@ -850,3 +850,15 @@ Feature.ini | FortressTeleportFunctionFeeLvl2 | data/ResidenceFunctions.xml, for
 Feature.ini | FortressSupportFunctionFeeRatio | data/ResidenceFunctions.xml, fortress, support, days | 86400000 | 1
 Feature.ini | FortressSupportFeeLvl1 | data/ResidenceFunctions.xml, fortress, support, 1 | 7000
 Feature.ini | FortressSupportFeeLvl2 | data/ResidenceFunctions.xml, fortress, support, 2 | 17000
+Feature.ini | ClanLevel6Cost | data/ClanLevels.xml, level 6, reputation | 5000
+Feature.ini | ClanLevel7Cost | data/ClanLevels.xml, level 7, reputation | 10000
+Feature.ini | ClanLevel8Cost | data/ClanLevels.xml, level 8, reputation | 20000
+Feature.ini | ClanLevel9Cost | data/ClanLevels.xml, level 9, reputation | 40000
+Feature.ini | ClanLevel10Cost | data/ClanLevels.xml, level 10, reputation | 40000
+Feature.ini | ClanLevel11Cost | data/ClanLevels.xml, level 11, reputation | 75000
+Feature.ini | ClanLevel6Requirement | data/ClanLevels.xml, level 6, members | 30
+Feature.ini | ClanLevel7Requirement | data/ClanLevels.xml, level 7, members | 50
+Feature.ini | ClanLevel8Requirement | data/ClanLevels.xml, level 8, members | 80
+Feature.ini | ClanLevel9Requirement | data/ClanLevels.xml, level 9, members | 120
+Feature.ini | ClanLevel10Requirement | data/ClanLevels.xml, level 10, members | 140
+Feature.ini | ClanLevel11Requirement | data/ClanLevels.xml, level 11, members | 170
