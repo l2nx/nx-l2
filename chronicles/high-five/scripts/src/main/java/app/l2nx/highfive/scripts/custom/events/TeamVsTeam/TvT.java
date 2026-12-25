@@ -36,6 +36,7 @@ import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
@@ -592,7 +593,7 @@ public class TvT extends Event {
             case "ResurrectPlayer": {
                 if (player.isDead() && EventPlayers.isOn(player)) {
                     if (BLUE_TEAM.contains(player)) {
-                        player.setIsPendingRevive(true);
+                        PendingRevivals.begin(player);
                         player.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
 
                         // Make player invulnerable for 30 seconds.
@@ -601,7 +602,7 @@ public class TvT extends Event {
                         // Reset existing activity timers.
                         resetActivityTimers(player); // In case player died in peace zone.
                     } else if (RED_TEAM.contains(player)) {
-                        player.setIsPendingRevive(true);
+                        PendingRevivals.begin(player);
                         player.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
 
                         // Make player invulnerable for 30 seconds.
