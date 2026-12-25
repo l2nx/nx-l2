@@ -58,7 +58,7 @@ class CrowdTest {
     @Test
     void catchUp_shouldFindAFarViewerBehindOnce_whenTheAppearanceHasChanged() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near));
+            viewers.crowd().choose(chosen(near));
             viewers.crowd().appearanceSentToWhole();
 
             assertThat(viewers.crowd().catchUp(near)).isFalse();
@@ -71,7 +71,7 @@ class CrowdTest {
     @Test
     void changeShape_shouldLeaveNobodyBehind() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near));
+            viewers.crowd().choose(chosen(near));
             viewers.crowd().appearanceSentToWhole();
             turn(shown, 5);
 
@@ -98,10 +98,10 @@ class CrowdTest {
     @Test
     void choose_shouldKeepTheGroups_whenTheSameAreChosenAgain() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near, far));
+            viewers.crowd().choose(chosen(near, far));
             final List<ClientPort> before = wholePorts();
 
-            viewers.crowd().choose(List.of(far, near));
+            viewers.crowd().choose(chosen(far, near));
 
             assertThat(wholePorts()).containsExactlyElementsOf(before);
         });
@@ -113,11 +113,11 @@ class CrowdTest {
             final Player third = viewer(2);
             viewers.add(third, null);
 
-            assertThat(viewers.crowd().choose(List.of(near, far)))
+            assertThat(viewers.crowd().choose(chosen(near, far)))
                     .as("everybody saw it whole")
                     .isEqualTo(1);
-            assertThat(viewers.crowd().choose(List.of(far, near))).isZero();
-            assertThat(viewers.crowd().choose(List.of(near, third))).isEqualTo(2);
+            assertThat(viewers.crowd().choose(chosen(far, near))).isZero();
+            assertThat(viewers.crowd().choose(chosen(near, third))).isEqualTo(2);
             assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), third.getPort());
         });
     }
@@ -143,7 +143,7 @@ class CrowdTest {
     @Test
     void forEachWholePort_shouldReachOnlyTheChosen() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near));
+            viewers.crowd().choose(chosen(near));
 
             assertThat(wholePorts()).containsExactly(near.getPort());
         });
@@ -152,7 +152,7 @@ class CrowdTest {
     @Test
     void showWholeTo_shouldAddAFarViewerOnce_untilTheNextChoice() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near));
+            viewers.crowd().choose(chosen(near));
             assertThat(viewers.crowd().isFar(far)).isTrue();
 
             viewers.crowd().appearanceSentToWhole();
@@ -161,7 +161,7 @@ class CrowdTest {
             assertThat(viewers.crowd().isFar(far)).isFalse();
             assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), far.getPort());
 
-            viewers.crowd().choose(List.of(near));
+            viewers.crowd().choose(chosen(near));
             assertThat(viewers.crowd().isFar(far)).isTrue();
         });
     }
@@ -193,7 +193,7 @@ class CrowdTest {
     @Test
     void remove_shouldForgetAViewer_soThatTheNextOneWithItsNumberIsNotTakenForIt() {
         inPass(() -> {
-            viewers.crowd().choose(List.of(near, far));
+            viewers.crowd().choose(chosen(near, far));
 
             viewers.remove(far, null);
 
@@ -226,6 +226,13 @@ class CrowdTest {
         final List<ClientPort> ports = new ArrayList<>();
         viewers.crowd().forEachWholePort(ports::add);
         return ports;
+    }
+
+    /** Inside a pass. */
+    private static ChosenViewers chosen(Player... viewers) {
+        final ChosenViewers chosen = new ChosenViewers();
+        List.of(viewers).forEach(chosen::add);
+        return chosen;
     }
 
     private static void inPass(Runnable body) {

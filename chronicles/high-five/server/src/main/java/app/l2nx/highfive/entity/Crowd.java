@@ -79,17 +79,14 @@ public final class Crowd {
         return !viewer.clientView().isClosing() && all.includes(viewer);
     }
 
-    /**
-     * @param chosen viewers only, each once
-     * @return how many of the viewers begin or cease to see the player whole
-     */
-    public int choose(Iterable<Player> chosen) {
+    /** @return how many of the viewers begin or cease to see the player whole */
+    public int choose(ChosenViewers chosen) {
         WorldPartition.assertOwner();
         if (whole == null) {
             whole = Viewers.of(chosen);
             return all.size() - whole.size();
         }
-        return whole.become(chosen);
+        return whole.become(chosen, chosen.numbers());
     }
 
     /**

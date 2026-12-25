@@ -114,7 +114,7 @@ class ViewersTest {
             next.remove(goes);
             next.add(comes);
 
-            viewers.become(next);
+            viewers.become(next, numbersOf(next));
 
             assertThat(players()).containsExactlyInAnyOrderElementsOf(next);
             assertThat(ports()).hasSize(2).isEqualTo(before);
@@ -272,7 +272,7 @@ class ViewersTest {
 
         for (int i = 0; i < choices.size(); i++) {
             final List<Player> chosen = choices.get(i).stream().map(all::get).toList();
-            changed.become(chosen);
+            changed.become(chosen, numbersOf(chosen));
             anew = Viewers.of(chosen);
             // Somebody who selects it is added at once, whoever leaves the game is taken out.
             if (i < between.size()) {
@@ -408,6 +408,12 @@ class ViewersTest {
             viewers.add(viewer);
         }
         return viewers;
+    }
+
+    private static BitSet numbersOf(List<Player> players) {
+        final BitSet numbers = new BitSet();
+        players.forEach(player -> numbers.set(player.clientView().number()));
+        return numbers;
     }
 
     private void add(Player viewer) {
