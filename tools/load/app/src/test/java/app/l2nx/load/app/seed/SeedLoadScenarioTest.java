@@ -91,7 +91,7 @@ class SeedLoadScenarioTest {
                             new AdminCommand("create_item 10649 1000"),
                             new AdminCommand("create_item 40 1"),
                             new AdminCommand("create_item 734 30"),
-                            new AdminCommand("create_item 728 100"),
+                            new AdminCommand("create_item 728 145"),
                             new AdminCommand("create_item 3031 10000"),
                             new AdminTeleport(destination));
         }

@@ -45,8 +45,11 @@ public record CharacterKit(
     /** Gives 100 MP back. */
     public static final int MANA_POTION = 728;
 
-    /** Ten minutes of the normal battle. They weigh 180 each, and with half of its limit a Sorcerer gets a weight penalty. */
-    public static final int MANA_POTIONS = 100;
+    /**
+     * Sixteen minutes of the boss fight for the Sorcerer that drinks the most, 143 of them. They weigh 180 each, and with half of its
+     * limit a Sorcerer gets a weight penalty: from 149 on.
+     */
+    public static final int MANA_POTIONS = 145;
 
     /** Aura Flash uses up four at a time. */
     public static final int SPIRIT_ORE = 3031;
