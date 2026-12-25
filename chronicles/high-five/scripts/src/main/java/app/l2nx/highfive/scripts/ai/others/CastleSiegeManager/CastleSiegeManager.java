@@ -23,8 +23,9 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CastleSiegeManager;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.script.Script;
@@ -57,23 +58,33 @@ public final class CastleSiegeManager implements Script {
     }
 
     private void welcome(Talk talk) {
-        final Player player = talk.player();
-        final Npc npc = talk.npc();
-        if (player.isClanLeader() && (player.getClanId() == npc.getCastle().getOwnerId())) {
-            talk.open(isInSiege(npc) ? "CastleSiegeManager.html" : "CastleSiegeManager-01.html");
-        } else if (isInSiege(npc)) {
-            talk.open("CastleSiegeManager-02.html");
-        } else if (npc.getConquerableHall() != null) {
-            NpcServices.open(player, NpcService.HALL_SIEGE_REGISTRATION, npc);
-            npc.getConquerableHall().showSiegeInfo(player);
+        final SiegableHall hall = talk.npc().getConquerableHall();
+        if (hall != null) {
+            welcomeToTheHall(talk, hall);
         } else {
-            NpcServices.open(player, NpcService.SIEGE_REGISTRATION, npc);
-            npc.getCastle().getSiege().listRegisterClan(player);
+            welcomeToTheCastle(talk, talk.npc().getCastle());
         }
     }
 
-    private static boolean isInSiege(Npc npc) {
-        return ((npc.getConquerableHall() != null) && npc.getConquerableHall().isInSiege())
-                || npc.getCastle().getSiege().isInProgress();
+    private static void welcomeToTheHall(Talk talk, SiegableHall hall) {
+        if (hall.isInSiege()) {
+            talk.open("CastleSiegeManager-02.html");
+        } else {
+            NpcServices.open(talk.player(), NpcService.HALL_SIEGE_REGISTRATION, talk.npc());
+            hall.showSiegeInfo(talk.player());
+        }
+    }
+
+    private static void welcomeToTheCastle(Talk talk, Castle castle) {
+        final Player player = talk.player();
+        final boolean inSiege = castle.getSiege().isInProgress();
+        if (player.isClanLeader() && (player.getClanId() == castle.getOwnerId())) {
+            talk.open(inSiege ? "CastleSiegeManager.html" : "CastleSiegeManager-01.html");
+        } else if (inSiege) {
+            talk.open("CastleSiegeManager-02.html");
+        } else {
+            NpcServices.open(player, NpcService.SIEGE_REGISTRATION, talk.npc());
+            castle.getSiege().listRegisterClan(player);
+        }
     }
 }
