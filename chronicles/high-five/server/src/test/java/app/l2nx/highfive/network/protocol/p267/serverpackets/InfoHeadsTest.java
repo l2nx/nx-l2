@@ -169,8 +169,10 @@ class InfoHeadsTest {
             when(npc.getTeam()).thenReturn(Team.NONE);
             when(npc.isAlikeDead()).thenReturn(true);
 
-            final NpcInfoHead actual =
-                    head(new NpcInfo(NpcShown.of(npc, true)), GameServerOpcode.NPC_INFO, NpcInfoHead::read);
+            final NpcInfoHead actual = head(
+                    WorldLoopExtension.callInPass(() -> new NpcInfo(NpcShown.of(npc, true))),
+                    GameServerOpcode.NPC_INFO,
+                    NpcInfoHead::read);
 
             assertThat(actual)
                     .isEqualTo(NpcInfoHead.builder()
