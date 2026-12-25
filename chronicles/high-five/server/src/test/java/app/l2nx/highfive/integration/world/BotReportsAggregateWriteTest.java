@@ -10,12 +10,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.data.BotReportsAggregate;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.BotReportSettings;
 import app.l2nx.highfive.repository.social.BotReportRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -55,8 +57,8 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("bot_reports")
+@ResourceLock("GameSettings.BOT_REPORTS")
 class BotReportsAggregateWriteTest extends RepositoryTest {
     private static final UUID REPORTS_ID = AggregateIds.named(BotReportsAggregate.TYPE);
     private static final AtomicInteger IPS = new AtomicInteger();
@@ -71,23 +73,13 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
     private final Player first = player(firstId);
     private final Player third = player(insertCharacter());
 
-    private boolean enabled;
-    private String[] resetHour;
-    private long delay;
-    private boolean sameClan;
+    private final ChangedSetting<BotReportSettings> settings =
+            ChangedSetting.of(GameSettings.BOT_REPORTS, "points-at=12:00", "pause=0s", "own-clan=true");
     private BotReportTable table;
     private MockedStatic<SkillData> skills;
 
     @BeforeEach
     void storeReports() {
-        enabled = GeneralConfig.BOTREPORT_ENABLE;
-        resetHour = GeneralConfig.BOTREPORT_RESETPOINT_HOUR;
-        delay = GeneralConfig.BOTREPORT_REPORT_DELAY;
-        sameClan = GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS;
-        GeneralConfig.BOTREPORT_ENABLE = true;
-        GeneralConfig.BOTREPORT_RESETPOINT_HOUR = new String[] {"12", "00"};
-        GeneralConfig.BOTREPORT_REPORT_DELAY = 0;
-        GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS = true;
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),
@@ -105,10 +97,7 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
     @AfterEach
     void restoreConfig() {
         skills.close();
-        GeneralConfig.BOTREPORT_ENABLE = enabled;
-        GeneralConfig.BOTREPORT_RESETPOINT_HOUR = resetHour;
-        GeneralConfig.BOTREPORT_REPORT_DELAY = delay;
-        GeneralConfig.BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS = sameClan;
+        settings.close();
     }
 
     private Player player(UUID characterId) {

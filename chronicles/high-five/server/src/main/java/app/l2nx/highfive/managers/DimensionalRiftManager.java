@@ -25,7 +25,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.RiftRoomTemplate;
 import app.l2nx.highfive.data.holders.RiftSpawn;
@@ -46,6 +46,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -170,12 +171,13 @@ public class DimensionalRiftManager {
             handleCheat(player, npc);
             return;
         }
+        final int minParty = GameSettings.RIFT.get().minParty();
 
-        if (party.getMemberCount() < GeneralConfig.RIFT_MIN_PARTY_SIZE) {
+        if (party.getMemberCount() < minParty) {
             final HtmlDialog html = new HtmlDialog(npc.getObjectId());
             html.setFile(player, "data/html/seven_signs/rift/SmallParty.htm");
             html.replace("%npc_name%", npc.getName());
-            html.replace("%count%", Integer.toString(GeneralConfig.RIFT_MIN_PARTY_SIZE));
+            html.replace("%count%", Integer.toString(minParty));
             player.showHtml(html);
             return;
         }
@@ -229,29 +231,16 @@ public class DimensionalRiftManager {
     }
 
     private int getNeededItems(byte type) {
-        switch (type) {
-            case 1: {
-                return GeneralConfig.RIFT_ENTER_COST_RECRUIT;
-            }
-            case 2: {
-                return GeneralConfig.RIFT_ENTER_COST_SOLDIER;
-            }
-            case 3: {
-                return GeneralConfig.RIFT_ENTER_COST_OFFICER;
-            }
-            case 4: {
-                return GeneralConfig.RIFT_ENTER_COST_CAPTAIN;
-            }
-            case 5: {
-                return GeneralConfig.RIFT_ENTER_COST_COMMANDER;
-            }
-            case 6: {
-                return GeneralConfig.RIFT_ENTER_COST_HERO;
-            }
-            default: {
-                throw new IndexOutOfBoundsException();
-            }
-        }
+        final RiftSettings.Cost cost = GameSettings.RIFT.get().cost();
+        return switch (type) {
+            case 1 -> cost.recruit();
+            case 2 -> cost.soldier();
+            case 3 -> cost.officer();
+            case 4 -> cost.captain();
+            case 5 -> cost.commander();
+            case 6 -> cost.hero();
+            default -> throw new IndexOutOfBoundsException();
+        };
     }
 
     public void showHtmlFile(Player player, String file, Npc npc) {

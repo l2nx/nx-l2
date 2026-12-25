@@ -109,7 +109,6 @@ import org.xml.sax.InputSource;
 
 @ExtendWith(ClockBridgeExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.RATES")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)

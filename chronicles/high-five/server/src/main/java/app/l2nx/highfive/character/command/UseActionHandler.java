@@ -12,7 +12,7 @@ import app.l2nx.highfive.character.CoupleGestures;
 import app.l2nx.highfive.character.Gestures;
 import app.l2nx.highfive.character.ReportedBots;
 import app.l2nx.highfive.combat.FakeDeaths;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -100,7 +100,7 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
     }
 
     private static void reportBot(Player player) {
-        if (GeneralConfig.BOTREPORT_ENABLE) {
+        if (GameSettings.BOT_REPORTS.get().enabled()) {
             BotReportTable.getInstance().reportBot(player);
         } else {
             player.tell(ServerText.FEATURE_DISABLED);

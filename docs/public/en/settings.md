@@ -68,6 +68,43 @@ What the server writes to the files of `log` besides what it always writes.
 | `skill-enchants` | `false` | every enchantment of a skill, to `enchant-skills.log`                                                                                                                   |
 | `game-masters`   | `false` | every command of a game master and every item one makes, changes or destroys, to `gmaudit.log`; commands that give or take values are always written, to `gmvalues.log` |
 
+## l2nx.birthday
+
+`//reload config` changes these while the server runs.
+
+The mail a character gets on the day it was made, each year.
+
+| Setting   | Default                                                                                                                                                                                                                                          | Meaning                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `gift`    | `22187`                                                                                                                                                                                                                                          | the id of the item in it                                                  |
+| `subject` | `Happy Birthday!`                                                                                                                                                                                                                                | of the mail                                                               |
+| `text`    | `Hello Adventurer!! Seeing as you're one year older now, I thought I would send you some birthday cheer :) Please find your birthday pack attached. May these gifts bring you joy and happiness on this very special day.\n\nSincerely, Alegria` | of the mail; $c1 stands for the name of the character and $s1 for its age |
+
+## l2nx.block-checker
+
+`//reload config` changes these while the server runs.
+
+Handy's Block Checker on Fantasy Isle.
+
+| Setting    | Default | Meaning                                                         |
+| ---------- | ------- | --------------------------------------------------------------- |
+| `enabled`  | `true`  | whether it is played; read at the start                         |
+| `min-team` | `2`     | players each side needs at least                                |
+| `fair`     | `true`  | whether players are moved until both sides have the same number |
+
+## l2nx.bot-reports
+
+`//reload config` changes these while the server runs.
+
+The button by which players report a bot.
+
+| Setting     | Default | Meaning                                                                                                                                                    |
+| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`   | `true`  | whether it works; one that begins needs a restart                                                                                                          |
+| `points-at` | `00:00` | so late in the day everybody may report again as often as a day allows; a new time holds from the next day on. The client tells players that it is at noon |
+| `pause`     | `30m`   | between two reports of a player, and of an address                                                                                                         |
+| `own-clan`  | `false` | whether players may report members of their own clan                                                                                                       |
+
 ## l2nx.character.creation
 
 `//reload config` changes these while the server runs.
@@ -637,6 +674,16 @@ Delay before the game server opens a new stream after one ended: `initial`, doub
 | `reconnect-delay.initial` | `1s`    | before the first try |
 | `reconnect-delay.max`     | `30s`   | before any later one |
 
+## l2nx.hellbound
+
+`//reload config` changes these while the server runs.
+
+The island of Hellbound.
+
+| Setting         | Default | Meaning                                                         |
+| --------------- | ------- | --------------------------------------------------------------- |
+| `without-quest` | `false` | whether players may go there who have not done the quest for it |
+
 ## l2nx.item
 
 `//reload config` changes these while the server runs.
@@ -648,6 +695,18 @@ What holds for every item.
 | `max-adena`           | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more           |
 | `every-piece`         | `true`        | whether a count of items that do not stack makes so many of them, in a bag and on the ground, or one |
 | `destroying-anything` | `false`       | whether players can also destroy what the data of the items protect                                  |
+
+## l2nx.item-auction
+
+`//reload config` changes these while the server runs.
+
+Auctions of items, held by an NPC.
+
+| Setting          | Default | Meaning                                                                                                |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `enabled`        | `true`  | whether they are held; one that begins needs a restart                                                 |
+| `kept-for`       | `14d`   | so long after its beginning one that is over can be looked at                                          |
+| `longer-per-bid` | `0s`    | so much longer it lasts when another player bids after the last of the usual extensions, 0 for no more |
 
 ## l2nx.jail
 
@@ -1568,6 +1627,34 @@ Where a player comes back to.
 | ------------------ | ------- | ------------------------------------------------------------------- |
 | `anywhere-in-town` | `true`  | at one of the points of the town by chance, not always at the first |
 
+## l2nx.rift
+
+`//reload config` changes these while the server runs.
+
+The Dimensional Rift: a party goes through rooms full of monsters.
+
+| Setting          | Default | Meaning                                                            |
+| ---------------- | ------- | ------------------------------------------------------------------ |
+| `min-party`      | `2`     | players a party needs at least, also to stay                       |
+| `jumps`          | `4`     | to other rooms, of which the party may choose one itself           |
+| `monsters-after` | `10s`   | so long after the party has come into a room                       |
+| `shortest-stay`  | `8m`    | in a room, in whole seconds; the stay is by chance between the two |
+| `longest-stay`   | `10m`   | in a room, in whole seconds                                        |
+| `stay-with-boss` | `1.5`   | so many times longer in the room of the boss                       |
+
+### cost
+
+By the area, from the easiest one to the hardest.
+
+| Setting          | Default | Meaning                    |
+| ---------------- | ------- | -------------------------- |
+| `cost.recruit`   | `18`    | for the area of recruits   |
+| `cost.soldier`   | `21`    | for the area of soldiers   |
+| `cost.officer`   | `24`    | for the area of officers   |
+| `cost.captain`   | `27`    | for the area of captains   |
+| `cost.commander` | `30`    | for the area of commanders |
+| `cost.hero`      | `33`    | for the area of heroes     |
+
 ## l2nx.seven-signs
 
 `//reload config` changes these while the server runs.
@@ -1600,6 +1687,15 @@ How players look at weapons and armor before they buy them.
 | `trying-on.enabled` | `true`  | whether they can                  |
 | `trying-on.lasts`   | `5s`    | so long they see it on themselves |
 | `trying-on.price`   | `10`    | in Adena, for each thing          |
+
+### mall
+
+The item mall of the client.
+
+| Setting          | Default | Meaning                                                                |
+| ---------------- | ------- | ---------------------------------------------------------------------- |
+| `mall.enabled`   | `false` | whether it has anything to sell; read at the start                     |
+| `mall.paid-with` | `0`     | the id of the item players pay with, 0 for the points of their account |
 
 ## l2nx.siege
 
@@ -1667,6 +1763,17 @@ What a player finds again.
 | `kept.dances`           | `false` | whether dances and songs are among the effects that are saved                                       |
 | `kept.toggles`          | `false` | whether those that stay on until they are taken off are                                             |
 
+## l2nx.skill.enchant
+
+`//reload config` changes these while the server runs.
+
+Enchanting skills.
+
+| Setting     | Default | Meaning                                                               |
+| ----------- | ------- | --------------------------------------------------------------------- |
+| `cost`      | `1`     | so many times the SP and Adena of the data                            |
+| `safe-cost` | `5`     | the same for a safe enchantment, which leaves the level when it fails |
+
 ## l2nx.skill.learning
 
 `//reload config` changes these while the server runs.
@@ -1731,6 +1838,7 @@ Whoever is moved from one place to another at once.
 | `during-sieges`    | `false` | whether the gatekeepers send to a town, or from one, whose castle is under siege                                                                                   |
 | `load-limit`       | `2m`    | the time a client has to load the place, 0 for no limit; after it the player stands there without the word of its client, and until then nobody sees or attacks it |
 | `escape-after`     | `5m`    | the command `/unstuck`                                                                                                                                             |
+| `bookmark-item`    | `20033` | the id of the item that saving a place costs, 0 for none                                                                                                           |
 
 ### protection
 

@@ -6,12 +6,12 @@ package app.l2nx.highfive.boot.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -46,6 +46,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.awt.Point;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -953,15 +954,14 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private void stage(int count, BiConsumer<RecordedFight, List<Player>> scene) {
-            final int shortest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN;
-            final int longest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX;
-            final int spawnDelay = GeneralConfig.RIFT_SPAWN_DELAY;
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
                 final List<Player> members = new ArrayList<>();
+                final ChangedSetting<RiftSettings> settings = ChangedSetting.of(
+                        GameSettings.RIFT,
+                        "shortest-stay=" + JUMP_SECONDS + "s",
+                        "longest-stay=" + JUMP_SECONDS + "s",
+                        "monsters-after=1h");
                 try {
-                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = JUMP_SECONDS;
-                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_SECONDS;
-                    GeneralConfig.RIFT_SPAWN_DELAY = (int) Duration.ofHours(1).toMillis();
                     fight.act(() -> {
                         for (int i = 0; i < count; i++) {
                             members.add(fight.player("member" + i, PlayerClass.WARRIOR, 1 + 40 * i));
@@ -980,9 +980,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                             .filter(party -> party != null && party.isInDimensionalRift())
                             .findFirst()
                             .ifPresent(party -> party.getDimensionalRift().killRift()));
-                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = shortest;
-                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = longest;
-                    GeneralConfig.RIFT_SPAWN_DELAY = spawnDelay;
+                    settings.close();
                 }
             }));
         }

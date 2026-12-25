@@ -25,7 +25,7 @@ package app.l2nx.highfive.shop.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PrimeShopData;
@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.PrimeShopManager;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shop.view.GamePointsShown;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
@@ -75,7 +76,8 @@ class BuyMallProductHandler implements ContextCommandHandler<Player, BuyMallProd
             return;
         }
         final long totalPoints = (long) product.getPrice() * count;
-        final boolean paidWithPoints = GeneralConfig.PRIME_SHOP_ITEM_ID == -1;
+        final ShopSettings.Mall mall = GameSettings.SHOP.get().mall();
+        final boolean paidWithPoints = mall.paidWith() == 0;
         if (paidWithPoints && (totalPoints > player.getGamePoints())) {
             player.tell(new MallPurchaseEnded(Result.NOT_ENOUGH_POINTS));
             return;
@@ -90,7 +92,7 @@ class BuyMallProductHandler implements ContextCommandHandler<Player, BuyMallProd
         final List<Transfer> deal = new ArrayList<>(2);
         deal.add(Transfer.give(product.getItemId(), pieces, inventory));
         if (!paidWithPoints && (totalPoints > 0)) {
-            deal.add(Transfer.take(GeneralConfig.PRIME_SHOP_ITEM_ID, totalPoints, inventory));
+            deal.add(Transfer.take(mall.paidWith(), totalPoints, inventory));
         }
         // One move: the points or the items paid, what was bought and its record commit together.
         final Refusal refusal = WorldPartition.writeBehind().move(() -> {

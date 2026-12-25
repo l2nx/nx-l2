@@ -63,7 +63,6 @@ import org.mockito.Mockito;
 /** The client waits for an answer to what it sent: a refusal without one leaves the player standing. */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class RefusalsTest {
     private static final int HANDLE = 7;

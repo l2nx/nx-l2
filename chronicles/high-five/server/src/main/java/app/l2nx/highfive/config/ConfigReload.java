@@ -83,7 +83,7 @@ public class ConfigReload implements Reload<ConfigFiles> {
                 settings.forEach(one -> one.load().run());
             });
             ServerConfig.FILTER_LIST = files.chatFilter();
-            ConfigLoader.checkItemTemplates();
+            ConfigLoader.checkItemTemplates(files.moved().environment());
             // Last, since nothing puts it back: it has been read and checked, and cannot fail.
             files.moved().putInPlace().run();
             needsAStart = files.moved().start();

@@ -41,7 +41,8 @@ class GameSettingsTest {
         void defaults_shouldBeWhatTheOldFilesHeld(Setting<?> setting) {
             final Map<String, String> shipped = ofTheOldFiles().stream()
                     .filter(moved -> moved.name().startsWith(setting.prefix() + "."))
-                    .collect(Collectors.toMap(Moved::name, Moved::byDefault, (one, _) -> one));
+                    .collect(Collectors.toMap(
+                            Moved::name, moved -> moved.byDefault().replace("\\n", "\n"), (one, _) -> one));
             assertThat(shipped).isNotEmpty();
             // Another test may have put its own value into the constant.
             final Record expected = Setting.of(setting.get().getClass()).get();

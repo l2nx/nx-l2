@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -19,7 +20,7 @@ import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -31,6 +32,7 @@ import app.l2nx.highfive.itemauction.ItemAuction;
 import app.l2nx.highfive.itemauction.ItemAuctionAggregate;
 import app.l2nx.highfive.itemauction.ItemAuctionInstance;
 import app.l2nx.highfive.itemauction.ItemAuctionManager;
+import app.l2nx.highfive.itemauction.ItemAuctionSettings;
 import app.l2nx.highfive.itemauction.repository.ItemAuctionRepository;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -69,7 +71,7 @@ import org.xml.sax.InputSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.ITEM_AUCTION")
 class ItemAuctionAggregateWriteTest extends RepositoryTest {
     private static final int INSTANCE = 77_001;
     private static final Instant WALL = WorldLoopExtension.WALL_START;
@@ -88,7 +90,8 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
     private final Player second = bidder(secondId);
     private final Player third = bidder(insertCharacter());
 
-    private int expiredAfter;
+    private final ChangedSetting<ItemAuctionSettings> settings =
+            ChangedSetting.of(GameSettings.ITEM_AUCTION, "kept-for=7d");
     private int failures;
     private int startedId;
     private ItemAuctionManager manager;
@@ -96,8 +99,6 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
 
     @BeforeEach
     void storeAuctions() {
-        expiredAfter = GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER;
-        GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER = 7;
         final ItemData items = mock(ItemData.class);
         when(items.getTemplate(anyInt())).thenReturn(mock(ItemTemplate.class));
         final MockedStatic<ItemData> itemData = mockStatic(ItemData.class);
@@ -142,7 +143,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
     void restore() {
         WorldLoopExtension.runInPass(instance::shutdown);
         bridges.forEach(MockedStatic::close);
-        GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER = expiredAfter;
+        settings.close();
     }
 
     private Player bidder(UUID characterId) {

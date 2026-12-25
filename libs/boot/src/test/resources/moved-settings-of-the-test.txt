@@ -6,5 +6,6 @@ Trial.ini | Open | l2nx.trial.open | True
 Trial.ini | Words | l2nx.trial.words | a, b
 Trial.ini | Extra | l2nx.trial.extra |
 Trial.ini | Sizes | l2nx.trial.sizes | 1x2;3x4 | 1, 3
+Trial.ini | Letter | l2nx.trial.letter | Dear all,\n\nthe owner
 Mind.ini | Most | l2nx.trial.most | 300 | 300 | 99
 Mind.ini | Least | l2nx.trial.least | 1

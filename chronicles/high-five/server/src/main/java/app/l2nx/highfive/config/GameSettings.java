@@ -8,6 +8,7 @@ import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.ReloadableSettings;
 import app.l2nx.boot.settings.Setting;
 import app.l2nx.highfive.block.SilenceSettings;
+import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
@@ -20,17 +21,21 @@ import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.communityboard.CommunityBoardSettings;
 import app.l2nx.highfive.cursedweapon.CursedWeaponSettings;
 import app.l2nx.highfive.death.DeathSettings;
+import app.l2nx.highfive.enchant.SkillEnchantSettings;
 import app.l2nx.highfive.fame.FameSettings;
 import app.l2nx.highfive.fishing.FishingSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
+import app.l2nx.highfive.hellbound.HellboundSettings;
 import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.itemauction.ItemAuctionSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.manor.ManorSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.minigame.BlockCheckerSettings;
 import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.minigame.MonsterRaceSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
@@ -42,12 +47,14 @@ import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
+import app.l2nx.highfive.punishment.BotReportSettings;
 import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.QuestSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.reflection.ReflectionSettings;
+import app.l2nx.highfive.sevensigns.RiftSettings;
 import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shortcut.KeyMappingSettings;
@@ -214,6 +221,20 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<LotterySettings> LOTTERY = Setting.of(LotterySettings.class);
 
+    public static final Setting<ItemAuctionSettings> ITEM_AUCTION = Setting.of(ItemAuctionSettings.class);
+
+    public static final Setting<RiftSettings> RIFT = Setting.of(RiftSettings.class);
+
+    public static final Setting<SkillEnchantSettings> SKILL_ENCHANT = Setting.of(SkillEnchantSettings.class);
+
+    public static final Setting<BirthdaySettings> BIRTHDAY = Setting.of(BirthdaySettings.class);
+
+    public static final Setting<BlockCheckerSettings> BLOCK_CHECKER = Setting.of(BlockCheckerSettings.class);
+
+    public static final Setting<HellboundSettings> HELLBOUND = Setting.of(HellboundSettings.class);
+
+    public static final Setting<BotReportSettings> BOT_REPORTS = Setting.of(BotReportSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -287,7 +308,14 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             COMMUNITY_BOARD,
             ENTRY_NEWS,
             MANOR,
-            LOTTERY);
+            LOTTERY,
+            ITEM_AUCTION,
+            RIFT,
+            SKILL_ENCHANT,
+            BIRTHDAY,
+            BLOCK_CHECKER,
+            HELLBOUND,
+            BOT_REPORTS);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -309,7 +337,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     /** Files that move by parts: what is left in them is still read. */
     // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of("General.ini", "Player.ini");
+    static final Set<String> STILL_READ = Set.of("Player.ini");
 
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();

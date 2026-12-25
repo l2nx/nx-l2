@@ -42,7 +42,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 class WorldRegionsOnDemandTest {
     private static final int SIDE = 1 << World.SHIFT_BY;
     // The middle of a region, so one side to the east is the middle of the next.

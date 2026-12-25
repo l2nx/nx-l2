@@ -48,7 +48,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock("ServerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class CursedWeaponsManagerTest {
