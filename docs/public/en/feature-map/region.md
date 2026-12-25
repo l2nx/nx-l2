@@ -145,7 +145,7 @@ Sub-features: alliance level quests · support NPC (Ketra, Varka) · hostile beh
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/VarkaKetra.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/others/{Ketra,Varka}.xml`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/VarkaKetra/VarkaKetra.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/others/{Ketra,Varka}.xml`
 - `mobius-il:dist/game/data/scripts/ai/areas/KetraOrcOutpust/**`, `mobius-il:dist/game/data/scripts/ai/areas/VarkaSilenosBarracks/**`
 
 Packets
