@@ -40,19 +40,16 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 @Slf4j
-@RequiredArgsConstructor
 class MultisellReader implements IXmlReader {
     private static final Pattern XML_FILE_PATTERN = Pattern.compile("\\d+\\.xml");
 
     private final Map<Integer, ListContainer> lists = new HashMap<>();
-    private final boolean refusesBadFiles;
 
     Map<Integer, ListContainer> read() {
         load();
@@ -71,11 +68,6 @@ class MultisellReader implements IXmlReader {
     }
 
     @Override
-    public boolean refusesBadFiles() {
-        return refusesBadFiles;
-    }
-
-    @Override
     public void parseDocument(Document document, File file) {
         final int id = Integer.parseInt(file.getName().replace(".xml", ""));
         int entryId = 1;
@@ -87,7 +79,7 @@ class MultisellReader implements IXmlReader {
                 list.setApplyTaxes((att != null) && Boolean.parseBoolean(att.getNodeValue()));
                 att = n.getAttributes().getNamedItem("useRate");
                 if (att != null) {
-                    list.setUseRate(useRate(att.getNodeValue(), file));
+                    list.setUseRate(useRate(att.getNodeValue()));
                 }
 
                 att = n.getAttributes().getNamedItem("maintainEnchantment");
@@ -110,20 +102,12 @@ class MultisellReader implements IXmlReader {
         lists.put(id, list);
     }
 
-    private double useRate(String value, File file) {
-        try {
-            final double rate = Double.parseDouble(value);
-            if (rate > 1e-6) {
-                return rate;
-            }
-        } catch (NumberFormatException _) {
-            // Told below, like a rate that is zero or less.
-        }
-        if (refusesBadFiles) {
+    private static double useRate(String value) {
+        final double rate = Double.parseDouble(value);
+        if (rate <= 1e-6) {
             throw new IllegalArgumentException("useRate '" + value + "' is no rate above zero");
         }
-        log.warn("The useRate '{}' in {} is no rate above zero, 1 is used.", value, file.getName());
-        return 1;
+        return rate;
     }
 
     @Override

@@ -49,7 +49,7 @@ final class ErrandScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_errands.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_errands">
                 <npc id="%1$d" x="%3$d" y="%4$d" z="%5$d" heading="0" respawnDelay="60" />
                 <npc id="%2$d" x="%3$d" y="%4$d" z="%5$d" heading="0" respawnDelay="60" />
@@ -61,7 +61,7 @@ final class ErrandScenes {
                 gameDistribution.resolve("data/teleporters/others/" + ErrandClient.GATEKEEPER + ".xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list>
+                <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/teleporterData.xsd">
                 <npc id="%1$d">
                 <teleport name="%2$s" type="OTHER">
                 <location name="Here" x="%3$d" y="%5$d" z="%6$d" feeCount="%7$d" />

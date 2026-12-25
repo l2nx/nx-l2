@@ -13,6 +13,7 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,23 +47,20 @@ class MultisellReaderTest {
 
     @BeforeEach
     void writeGoodList() throws IOException {
-        Files.writeString(folder.resolve("1.xml"), "<list useRate=\"2.5\" />");
+        write(1, "useRate=\"2.5\" />");
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"<list><item>", "<list useRate=\"0\" />", "<list><npcs><npc>smith</npc></npcs></list>"})
-    void read_shouldNameTheFile_whenAReloadMeetsABadOne(String content) throws IOException {
-        Files.writeString(folder.resolve("2.xml"), content);
+    @ValueSource(strings = {"><item>", "useRate=\"0\" />", "><npcs><npc>smith</npc></npcs></list>"})
+    void read_shouldNameTheFile_whenItIsBad(String content) throws IOException {
+        write(2, content);
 
-        assertThatThrownBy(reader(true)::read).hasMessageContaining("2.xml");
+        assertThatThrownBy(reader()::read).hasMessageContaining("2.xml");
     }
 
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"<list><item>", "<list><npcs><npc>smith</npc></npcs></list>"})
-    void read_shouldSkipABadFile_atTheStart(String content) throws IOException {
-        Files.writeString(folder.resolve("2.xml"), content);
-
-        final Map<Integer, ListContainer> lists = reader(false).read();
+    @Test
+    void read_shouldTakeTheRate() {
+        final Map<Integer, ListContainer> lists = reader().read();
 
         assertThat(lists).containsOnlyKeys(1);
         assertThat(lists.get(1).getUseRate()).isEqualTo(2.5);
@@ -84,8 +82,8 @@ class MultisellReaderTest {
     void read_shouldRaiseAPriceInAdena_toWhatAnNpcGivesForAll(
             boolean corrects, String why, long price, int first, int second, long expected) throws IOException {
         shop.to("prices-raised=" + corrects);
-        Files.writeString(folder.resolve("2.xml"), """
-            <list><item>
+        write(2, """
+            ><item>
                 <ingredient id="57" count="%d" />
                 <production id="%d" count="1" />
                 %s
@@ -100,7 +98,7 @@ class MultisellReaderTest {
             items.template(CRYSTAL, "price", 9_000);
             items.weapon(SWORD, "price", 2_400, "crystal_type", "B", "crystal_count", 1);
 
-            assertThat(reader(true).read().get(2).getEntries())
+            assertThat(reader().read().get(2).getEntries())
                     .singleElement()
                     .extracting(entry -> entry.getIngredients().getFirst().getItemCount())
                     .isEqualTo(expected);
@@ -110,8 +108,8 @@ class MultisellReaderTest {
     @Test
     void read_shouldLeaveAPriceThatIsNotAdenaAlone() throws IOException {
         shop.to("prices-raised=true");
-        Files.writeString(folder.resolve("2.xml"), """
-            <list><item>
+        write(2, """
+            ><item>
                 <ingredient id="57" count="100" />
                 <ingredient id="2" count="1" />
                 <production id="1" count="1" />
@@ -121,17 +119,24 @@ class MultisellReaderTest {
         try (HeldItems items = new HeldItems()) {
             items.template(RING, "price", 600);
 
-            assertThat(reader(true).read().get(2).getEntries().getFirst().getIngredients())
+            assertThat(reader().read().get(2).getEntries().getFirst().getIngredients())
                     .extracting(Ingredient::getItemCount)
                     .containsExactly(100L, 1L);
         }
     }
 
-    private MultisellReader reader(boolean refusesBadFiles) {
-        return new MultisellReader(refusesBadFiles) {
+    /** @param rest of the list, from its attributes on */
+    private void write(int id, String rest) throws IOException {
+        Files.writeString(folder.resolve(id + ".xml"), """
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s" %s
+            """.formatted(new File("data/xsd/multisell.xsd").toURI(), rest));
+    }
+
+    private MultisellReader reader() {
+        return new MultisellReader() {
             @Override
-            public boolean parseDatapackDirectory(String path, boolean recursive) {
-                return parseDirectory(folder.toFile(), recursive, 1);
+            public void parseDatapackDirectory(String path, boolean recursive) {
+                parseDirectory(folder.toFile(), recursive, 1);
             }
         };
     }

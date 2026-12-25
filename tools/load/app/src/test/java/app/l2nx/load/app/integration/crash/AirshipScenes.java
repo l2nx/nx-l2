@@ -39,7 +39,7 @@ final class AirshipScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_airship.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_airship">
                 <npc id="%d" x="%d" y="%d" z="%d" heading="0" respawnDelay="60" />
                 </spawn>

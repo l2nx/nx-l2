@@ -64,18 +64,17 @@ public class BuyListData implements Reload<BuyLists> {
         instance = this;
     }
 
-    /** At the start: a bad file is skipped, the other shops open. */
     public void load() {
-        swap(reader(false).read());
+        swap(read());
     }
 
     @Override
     public BuyLists read() {
-        return reader(true).read();
+        return reader().read();
     }
 
-    BuyListReader reader(boolean refusesBadFiles) {
-        return new BuyListReader(refusesBadFiles);
+    BuyListReader reader() {
+        return new BuyListReader();
     }
 
     /** Keeps the stock memory holds, which the rows lag until the next save; the first load has none. */

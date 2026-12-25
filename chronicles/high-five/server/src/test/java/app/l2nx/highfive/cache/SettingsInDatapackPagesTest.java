@@ -109,7 +109,7 @@ class SettingsInDatapackPagesTest {
     @BeforeAll
     static void read() throws IOException {
         ServerConfig.DATAPACK_ROOT = new File(".").getCanonicalFile();
-        pages = new PageReader(true)
+        pages = new PageReader()
                 .read(new File(ServerConfig.DATAPACK_ROOT, "data"))
                 .namingSettings();
     }

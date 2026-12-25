@@ -26,7 +26,7 @@ class AdminDataTest {
     class Read {
         @Test
         void read_shouldRefuse_whenTheFilesGiveNoRights() {
-            final AccessReader empty = new AccessReader(true) {
+            final AccessReader empty = new AccessReader() {
                 @Override
                 public void load() {}
             };
@@ -37,7 +37,7 @@ class AdminDataTest {
         @Test
         void read_shouldNameTheFile_whenItIsNoXml(@TempDir Path folder) throws IOException {
             final Path broken = Files.writeString(folder.resolve("AccessLevels.xml"), "<list>\n<access");
-            final AccessReader reader = new AccessReader(true) {
+            final AccessReader reader = new AccessReader() {
                 @Override
                 public void load() {
                     parseFile(broken.toFile());

@@ -70,7 +70,7 @@ final class HallScenes {
                 gameDistribution.resolve("data/spawns/Others/crash_hall_auction.xml"),
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list enabled="true">
+                <list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
                 <spawn name="crash_hall_auction">
                 <npc id="%d" x="81070" y="149430" z="-3464" heading="0" respawnDelay="60" />
                 </spawn>

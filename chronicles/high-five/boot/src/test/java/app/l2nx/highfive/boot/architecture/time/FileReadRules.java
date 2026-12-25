@@ -38,7 +38,7 @@ public final class FileReadRules {
             Pattern.compile("exists|isFile|isDirectory|list|listFiles|length|canRead|lastModified|delete|mkdirs?");
 
     private static final String XML_READER = "app.l2nx.highfive.data.xml.IXmlReader";
-    private static final Pattern XML_READ = Pattern.compile("parse(File|Directory|DatapackFile|DatapackDirectory)");
+    private static final Pattern XML_READ = Pattern.compile("parse(File|Xml|Directory|DatapackFile|DatapackDirectory)");
     private static final String RELOAD = "app.l2nx.highfive.reload.Reload";
     private static final String START = "app.l2nx.highfive.WorldLoader";
     /** Steps of a load: who begins one is checked in its place. */

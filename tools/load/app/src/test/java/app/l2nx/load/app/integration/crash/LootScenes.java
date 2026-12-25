@@ -81,7 +81,7 @@ final class LootScenes extends TurnScenes {
 
     static final String MONSTER_DATA = """
             <?xml version="1.0" encoding="UTF-8"?>
-            <list>
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../xsd/npcs.xsd">
               <npc id="%d" level="36" type="Monster" name="Crash Test">
                 <race>ANIMAL</race>
                 <sex>MALE</sex>
