@@ -9670,6 +9670,38 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             assertThat(outcome).succeedsWithin(Duration.ofMinutes(1)).isEqualTo("done");
         }
+
+        /** The pages stay filled with what the settings were when they were loaded. */
+        @Test
+        void config_shouldFillThePagesAgain_thatNameASetting() {
+            final String command = "admin_reload config";
+            final Player master = mock(Player.class);
+            when(master.getName()).thenReturn("master");
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.OLYMPIAD, "match.buffs=3")) {
+                StatCalculation.onLoop(() -> {
+                    HtmCache.getInstance().settingsChanged();
+                    return null;
+                });
+                assertThat(buffsPage()).contains("Select 3 buffs");
+
+                StatCalculation.onLoop(() -> {
+                    ValueDeed.run(
+                            master,
+                            command,
+                            () -> AdminCommandHandler.getInstance()
+                                    .getHandler("admin_reload")
+                                    .onCommand(command, master));
+                    return null;
+                });
+
+                await().atMost(Duration.ofMinutes(1)).until(() -> buffsPage().contains("Select 5 buffs"));
+            }
+        }
+
+        private static String buffsPage() {
+            return StatCalculation.onLoop(
+                    () -> HtmCache.getInstance().getHtm(null, "data/html/olympiad/olympiad_buffs.htm"));
+        }
     }
 
     /** Whoever logs in inside a residence of somebody else comes into the game in the town of that place. */
