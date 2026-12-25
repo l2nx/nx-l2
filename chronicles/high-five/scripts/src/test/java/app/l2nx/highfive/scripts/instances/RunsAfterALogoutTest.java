@@ -7,14 +7,12 @@ package app.l2nx.highfive.scripts.instances;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -28,14 +26,17 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionEntry;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
 import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
@@ -44,6 +45,8 @@ import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -152,7 +155,8 @@ class RunsAfterALogoutTest {
     void hideout_shouldLetThePlayerIn_untilTheTalkWithJiniaIsOver() {
         final JiniaGuildHideout1 hideout = script(JiniaGuildHideout1.class);
         final QuestState quest = mock(QuestState.class);
-        when(quest.isMemoState(1)).thenReturn(true);
+        when(quest.isStarted()).thenReturn(true);
+        when(quest.getCond()).thenReturn(2);
         when(quest.isCond(2)).thenReturn(true);
         when(player.getQuestState("Q10284_AcquisitionOfDivineSword")).thenReturn(quest);
 
@@ -163,47 +167,40 @@ class RunsAfterALogoutTest {
     }
 
     static Stream<Arguments> talksAfterSirraHasCome() {
+        final Script meeting =
+                new Q10285_MeetingSirra(new Quests(), new Bag(), mock(Movements.class), mock(Spawns.class));
+        final Script reunion = new Q10286_ReunionWithSirra(new Quests(), new Bag(), mock(Movements.class));
         return Stream.of(
-                arguments(Q10285_MeetingSirra.class, 3, "32760-07.html", true),
-                arguments(Q10285_MeetingSirra.class, 3, "32760-07.html", false),
-                arguments(Q10286_ReunionWithSirra.class, 1, "32760-05.html", true),
-                arguments(Q10286_ReunionWithSirra.class, 1, "32760-05.html", false));
+                arguments(meeting.name(), meeting, 5, "32760-07.html", true),
+                arguments(meeting.name(), meeting, 5, "32760-07.html", false),
+                arguments(reunion.name(), reunion, 3, "32760-05.html", true),
+                arguments(reunion.name(), reunion, 3, "32760-05.html", false));
     }
 
-    @ParameterizedTest(name = "{0}, in a run: {3}")
+    @ParameterizedTest(name = "{0}, in a run: {4}")
     @MethodSource("talksAfterSirraHasCome")
     void jinia_shouldBringSirraToANewRun_andOnlyTalkInTheOpenWorld(
-            Class<? extends Quest> type, int stepOfTheTalk, String page, boolean inARun) {
-        final Quest quest = script(type);
-        final QuestState state = mock(QuestState.class);
-        when(state.getState()).thenReturn(State.STARTED);
-        when(state.isMemoState(1)).thenReturn(true);
-        when(state.getInt("ex")).thenReturn(stepOfTheTalk);
-        doReturn(state).when(quest).getQuestState(player, true);
-        when(npc.getId()).thenReturn(JINIA);
+            String name, Script quest, int step, String page, boolean inARun) {
         final InstanceWorld run = inARun ? run(141) : null;
-        when(manager.getWorld(npc)).thenReturn(run);
         final List<Integer> spawned = new ArrayList<>();
-        final MockedStatic<Quest> spawns = mockStatic(Quest.class);
-        spawns.when(() -> Quest.addSpawn(
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyInt(),
-                        anyBoolean(),
-                        anyLong(),
-                        anyBoolean(),
-                        anyInt()))
-                .thenAnswer(call -> {
-                    spawned.add(call.getArgument(0));
-                    return mock(Npc.class);
-                });
-        statics.add(spawns);
+        statics.add(mockStatic(Quest.class, call -> {
+            if (!call.getMethod().getName().equals("addSpawn")) {
+                return call.callRealMethod();
+            }
+            spawned.add(call.getArgument(0));
+            return mock(Npc.class);
+        }));
 
-        final String shown = WorldLoopExtension.callInPass(() -> quest.onTalk(npc, player));
+        try (ScriptPlay play = new ScriptPlay(quest)) {
+            final Player visitor = play.player();
+            final Npc jinia = play.npc(JINIA);
+            when(manager.getWorld(jinia)).thenReturn(run);
+            play.startQuest(visitor, name, step);
 
-        assertThat(shown).isEqualTo(page);
+            play.talk(visitor, jinia);
+
+            assertThat(play.pagesOf(visitor)).containsExactly(page);
+        }
         assertThat(spawned).isEqualTo(inARun ? List.of(SIRRA) : List.of());
     }
 

@@ -32,7 +32,11 @@ import app.l2nx.highfive.scripts.quests.Q00040_ASpecialOrder.Q00040_ASpecialOrde
 import app.l2nx.highfive.scripts.quests.Q00045_ToTalkingIsland.Q00045_ToTalkingIsland;
 import app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward.Q00060_GoodWorksReward;
 import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
+import app.l2nx.highfive.scripts.quests.Q00114_ResurrectionOfAnOldManager.Q00114_ResurrectionOfAnOldManager;
+import app.l2nx.highfive.scripts.quests.Q00120_PavelsLastResearch.Q00120_PavelsLastResearch;
 import app.l2nx.highfive.scripts.quests.Q00124_MeetingTheElroki.Q00124_MeetingTheElroki;
+import app.l2nx.highfive.scripts.quests.Q00125_TheNameOfEvil1.Q00125_TheNameOfEvil1;
+import app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 import app.l2nx.highfive.scripts.quests.Q00138_TempleChampionPart2.Q00138_TempleChampionPart2;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
@@ -58,6 +62,7 @@ import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
+import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
 import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
 import app.l2nx.highfive.scripts.quests.homesick.HomesickCourse;
 import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPassCourse;
@@ -137,6 +142,12 @@ class LostItemsTest {
         final Script witchcraft = new Q00229_TestOfWitchcraft(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script lord = new Q00232_TestOfTheLord(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers());
+        final Script oldManager = new Q00114_ResurrectionOfAnOldManager(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class), mock(Speech.class));
+        final Script research = new Q00120_PavelsLastResearch(new Quests(), bag, mock(Casting.class));
+        final Script firstEvil = new Q00125_TheNameOfEvil1(new Quests(), bag);
+        final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
+        final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         return List.of(
                 Arguments.of(new Q00006_StepIntoTheFuture(new TravelerPassCourse(new Quests(), bag)), 2, 30033, 7571),
                 Arguments.of(new Q00007_ATripBegins(new TravelerPassCourse(new Quests(), bag)), 2, 30148, 7572),
@@ -326,6 +337,23 @@ class LostItemsTest {
                 Arguments.of(witchcraft, 8, 30110, 3332),
                 Arguments.of(witchcraft, 9, 30110, 3332),
                 Arguments.of(lord, 3, 30565, 3412),
+                Arguments.of(oldManager, 14, 32050, 8287),
+                Arguments.of(oldManager, 17, 32041, 8090),
+                Arguments.of(oldManager, 21, 32041, 8288),
+                Arguments.of(research, 6, 32046, 8290),
+                Arguments.of(research, 23, 32046, 8291),
+                Arguments.of(research, 25, 32047, 8292),
+                Arguments.of(firstEvil, 2, 32114, 8782),
+                Arguments.of(firstEvil, 3, 32114, 8782),
+                Arguments.of(firstEvil, 4, 32114, 8782),
+                Arguments.of(firstEvil, 5, 32114, 8782),
+                Arguments.of(firstEvil, 6, 32114, 8782),
+                Arguments.of(firstEvil, 7, 32114, 8782),
+                Arguments.of(firstEvil, 8, 32121, 8781),
+                Arguments.of(secondEvil, 18, 32122, 8783),
+                Arguments.of(secondEvil, 19, 32122, 8783),
+                Arguments.of(secretMission, 1, 31350, 15529),
+                Arguments.of(secretMission, 2, 31350, 15529),
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),

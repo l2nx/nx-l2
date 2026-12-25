@@ -30,7 +30,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestProgress;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.reflection.ReflectionScope;
@@ -79,10 +78,6 @@ public final class MithrilMine implements Script {
     private static final int ENTER_THE_MINE = 4;
     private static final int PROTECT_KEGOR = 5;
     private static final int KEGOR_IS_SAFE = 6;
-
-    // Q10284 itself still asks for this number instead of the step.
-    private static final QuestCounter MEMO_STATE = QuestCounter.named("memoState");
-    private static final int MEMO_KEGOR_IS_SAFE = 3;
 
     // Misc
     private static final int TEMPLATE_ID = 138;
@@ -207,7 +202,6 @@ public final class MithrilMine implements Script {
         final QuestProgress sword = swordOf(kill.player());
         if (isLookingForKegor(sword)) {
             run.blessings.cancelAll();
-            sword.set(MEMO_STATE, MEMO_KEGOR_IS_SAFE);
             sword.advanceTo(KEGOR_IS_SAFE);
             final Player player = kill.player();
             final Npc kegor = mine.find(kill.npc(), KEGOR);
