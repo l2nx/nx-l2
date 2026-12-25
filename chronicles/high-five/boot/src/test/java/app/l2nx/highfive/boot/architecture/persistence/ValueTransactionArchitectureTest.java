@@ -26,14 +26,16 @@ class ValueTransactionArchitectureTest {
             .accessTargetWhere(isMethod(ValueTransactions.class, "submit"))
             .because("only the submitter first saves and holds the characters whose rows a transaction writes");
 
-    // The listed classes write rows that no memory holds, or hold them until their own row is stored.
+    // The listed classes write rows that no memory holds, or hold them until their own row is stored. OfflineRows is
+    // the one
+    // place for a statement over the rows of everybody: its mark is of no aggregate, and it spares whoever is loaded.
     @ArchTest
     static final ArchRule gameCodeTakesNoMarkOfItsOwn = noClasses()
             .that()
             .resideOutsideOfPackage("app.l2nx.engine.core.persistence..")
             .and()
             .haveNameNotMatching(".*\\.(CoupleManager|AnnouncementsTable|ClanDissolution|DailyResetManager"
-                    + "|PlayerPersistenceManager|PrimeShopManager|TransmogManager)")
+                    + "|OfflineRows|PlayerPersistenceManager|PrimeShopManager|TransmogManager)")
             .should()
             .accessTargetWhere(isMethod(InFlightAggregates.class, "tryBegin"))
             .because("a mark alone does not save what the character changed before; AggregateHolds does");

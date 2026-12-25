@@ -12,6 +12,7 @@ import app.l2nx.engine.core.loop.EngineProperties;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
+import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -202,6 +203,16 @@ public final class WorldLoopExtension
     public void afterEach(ExtensionContext context) {
         if (perTest) {
             unbind(context);
+        } else {
+            runInPass(WorldLoopExtension::letEverybodyIn);
+        }
+    }
+
+    // A test that never answers a statement over everybody's rows would hold up every load of the next one.
+    private static void letEverybodyIn() {
+        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
+        while (inFlight.isInFlight(OfflineRows.OF_EVERYBODY)) {
+            inFlight.end(OfflineRows.OF_EVERYBODY);
         }
     }
 

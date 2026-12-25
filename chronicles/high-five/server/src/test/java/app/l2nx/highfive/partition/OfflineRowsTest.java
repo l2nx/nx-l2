@@ -5,6 +5,7 @@
 package app.l2nx.highfive.partition;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -133,6 +134,41 @@ class OfflineRowsTest {
             assertThat(WorldLoopExtension.callInPass(() -> OfflineRows.isLoaded(handle)))
                     .as("released")
                     .isFalse();
+        }
+    }
+
+    @Nested
+    class WriteForEverybody {
+        private final List<Runnable> statements = new ArrayList<>();
+
+        @Test
+        void writeForEverybody_shouldBeginTheNextStatement_onlyAfterTheAnswerOfTheFirst() {
+            WorldLoopExtension.runInPass(() -> {
+                OfflineRows.writeForEverybody(statements::add);
+                OfflineRows.writeForEverybody(statements::add);
+            });
+            assertThat(statements).hasSize(1);
+
+            WorldLoopExtension.runInPass(statements.getFirst());
+            assertThat(statements).hasSize(2);
+
+            WorldLoopExtension.runInPass(statements.getLast());
+            assertThat(isUnderWay()).isFalse();
+        }
+
+        @Test
+        void writeForEverybody_shouldLetEverybodyIn_whenTheStatementCouldNotBegin() {
+            WorldLoopExtension.runInPass(() -> assertThatThrownBy(() -> OfflineRows.writeForEverybody(_ -> {
+                        throw new IllegalStateException("thrown by the test");
+                    }))
+                    .isInstanceOf(IllegalStateException.class));
+
+            assertThat(isUnderWay()).isFalse();
+        }
+
+        private static boolean isUnderWay() {
+            return WorldLoopExtension.callInPass(
+                    () -> WorldPartition.inFlightAggregates().isInFlight(OfflineRows.OF_EVERYBODY));
         }
     }
 }

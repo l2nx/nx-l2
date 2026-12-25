@@ -17,8 +17,8 @@ import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.ServerClosed;
-import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
@@ -135,15 +135,14 @@ class LobbyQueriesTest {
 
     @Test
     void await_shouldDisconnectNobody_whileTheDailyResetRuns() {
-        WorldLoopExtension.runInPass(
-                () -> WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID));
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().tryBegin(OfflineRows.OF_EVERYBODY));
         final GameClient client = client();
         WorldLoopExtension.runInPass(() -> lobby.await(client));
 
         passSeconds(60);
         assertDisconnected(client, false);
 
-        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(OfflineRows.OF_EVERYBODY));
         passSeconds(12);
         assertDisconnected(client, true);
     }
@@ -164,11 +163,11 @@ class LobbyQueriesTest {
     void await_shouldLeaveOutWhatPassesBefore_alsoWhenTheDailyResetRunsMeanwhile() {
         final GameClient fighter = client();
         WorldLoopExtension.runInPass(() -> {
-            WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID);
+            WorldPartition.inFlightAggregates().tryBegin(OfflineRows.OF_EVERYBODY);
             lobby.await(fighter, Duration.ofSeconds(15));
         });
         passSeconds(1);
-        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
+        WorldLoopExtension.runInPass(() -> WorldPartition.inFlightAggregates().end(OfflineRows.OF_EVERYBODY));
 
         passSeconds(22);
         assertDisconnected(fighter, false);

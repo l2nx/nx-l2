@@ -9,10 +9,10 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.query.EntryQueries;
 import app.l2nx.highfive.character.view.ServerClosed;
-import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.partition.WorldSystem;
 import java.time.Duration;
@@ -107,8 +107,8 @@ public class LobbyQueries implements WorldSystem {
 
     private void endLongWaits() {
         final long now = WorldPartition.loop().gameNow();
-        // Every load waits for the daily reset, long with many characters: that is no silence of the database.
-        if (WorldPartition.inFlightAggregates().isInFlight(DailyResetManager.OFFLINE_RESET_ID) && !isDatabaseAway()) {
+        // A load waits for a statement over the rows of everybody, long with many: that is no silence of the database.
+        if (WorldPartition.inFlightAggregates().isInFlight(OfflineRows.OF_EVERYBODY) && !isDatabaseAway()) {
             waits.values().forEach(wait -> wait.since = Math.max(wait.since, now));
             return;
         }

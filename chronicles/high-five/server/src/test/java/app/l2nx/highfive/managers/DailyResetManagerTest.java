@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.Period;
@@ -209,7 +210,7 @@ class DailyResetManagerTest extends RepositoryTest {
 
     private boolean resetInFlight() {
         return WorldLoopExtension.callInPass(
-                () -> WorldPartition.inFlightAggregates().isInFlight(DailyResetManager.OFFLINE_RESET_ID));
+                () -> WorldPartition.inFlightAggregates().isInFlight(OfflineRows.OF_EVERYBODY));
     }
 
     private void loadAfterTodaysReset() {

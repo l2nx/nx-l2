@@ -15,12 +15,12 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.KeptPetItems;
-import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -73,15 +73,15 @@ public class CharacterLoader {
         final UUID accountId = client.getAccountId();
         WorldPartition.loadedGameAccounts().pin(accountId);
         try {
-            // Rows of the account written off the loop (transmog unlocks) hold its mark, as does the offline daily
-            // reset: the read starts after them.
+            // Rows of the account written off the loop (transmog unlocks) hold its mark, and a statement over the
+            // rows of everybody has one of its own: the read starts after them.
             final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
             inFlight.whenIdle(
                     accountId,
                     () -> inFlight.whenIdle(
                             characterId,
                             () -> inFlight.whenIdle(
-                                    DailyResetManager.OFFLINE_RESET_ID,
+                                    OfflineRows.OF_EVERYBODY,
                                     () -> queries.run(
                                             client,
                                             () -> readStored(characterId),

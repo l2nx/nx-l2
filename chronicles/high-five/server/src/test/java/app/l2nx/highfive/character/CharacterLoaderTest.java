@@ -27,11 +27,11 @@ import app.l2nx.highfive.character.repository.StoredCharacterRepository;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.DailyResetManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.LoadedCharacters;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -304,7 +304,7 @@ class CharacterLoaderTest {
         @Test
         void load_shouldStartTheRead_afterTheDailyResetOfOfflineCharactersInFlight() {
             WorldLoopExtension.runInPass(() -> {
-                WorldPartition.inFlightAggregates().tryBegin(DailyResetManager.OFFLINE_RESET_ID);
+                WorldPartition.inFlightAggregates().tryBegin(OfflineRows.OF_EVERYBODY);
                 loader.load(characterId, client, built::add);
             });
             assertThat(executor)
@@ -312,7 +312,7 @@ class CharacterLoaderTest {
                     .isEmpty();
 
             WorldLoopExtension.runInPass(
-                    () -> WorldPartition.inFlightAggregates().end(DailyResetManager.OFFLINE_RESET_ID));
+                    () -> WorldPartition.inFlightAggregates().end(OfflineRows.OF_EVERYBODY));
             runExecutor();
 
             verify(rows).find(characterId);

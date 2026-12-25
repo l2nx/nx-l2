@@ -196,6 +196,8 @@ class ItemManagerTest {
         void destroyItemsOfTemplates_shouldPurgeTheMailOnce_forAllTheTemplates() {
             WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)));
             runOffLoop();
+            // One statement over everybody's rows after the other.
+            runOffLoop();
 
             verify(worldMail).purgeItemTemplates(eq(List.of(EVENT_ITEM, OTHER_EVENT_ITEM)), any());
             verify(items).deleteByItemIdExcept(OTHER_EVENT_ITEM, List.of(), Set.of());

@@ -29,7 +29,6 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.Aggregate;
-import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.character.CharacterAggregate;
@@ -44,6 +43,7 @@ import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.Period;
 import app.l2nx.highfive.period.PeriodKind;
@@ -82,12 +82,6 @@ public class DailyResetManager {
         2510, // Wondrous Cubic
         22180, // Wondrous Cubic - 1 time use
     };
-
-    /**
-     * In-flight mark of the reset of offline characters' rows: a character load waits for it, so it never reads the
-     * rows the reset is about to change.
-     */
-    public static final UUID OFFLINE_RESET_ID = AggregateIds.named("daily-reset");
 
     private final CharacterSkillSaveRepository skillSaveRepository;
     private final Recommendations recommendations;
@@ -148,9 +142,16 @@ public class DailyResetManager {
     }
 
     private void onReset() {
-        final DailyReset reset = begin();
-        resetOfflineRowsOffTheLoop(reset.spared(), reset.day(), reset.resetAt());
-        finish(reset);
+        OfflineRows.writeForEverybody(answered -> {
+            final DailyReset reset = begin();
+            resetOfflineRowsOffTheLoop(reset, answered);
+            try {
+                finish(reset);
+            } catch (RuntimeException | StackOverflowError | LinkageError e) {
+                // Whoever enters still has to wait for the statement.
+                log.error("The daily reset of those in the game has failed", e);
+            }
+        });
     }
 
     private DailyReset begin() {
@@ -228,24 +229,19 @@ public class DailyResetManager {
         periods.set(PeriodKind.DAILY_RESET, new Period(resetAt, 0));
     }
 
-    private void resetOfflineRowsOffTheLoop(Set<UUID> spared, LocalDate day, long resetAt) {
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        if (!inFlight.tryBegin(OFFLINE_RESET_ID)) {
-            inFlight.whenIdle(OFFLINE_RESET_ID, () -> resetOfflineRowsOffTheLoop(spared, day, resetAt));
-            return;
-        }
+    private void resetOfflineRowsOffTheLoop(DailyReset reset, Runnable answered) {
         queries.runUntilCommitted(
-                "Daily reset of offline characters on " + day,
+                "Daily reset of offline characters on " + reset.day(),
                 () -> {
-                    resetOfflineRows(spared, day);
-                    return OFFLINE_RESET_ID;
+                    resetOfflineRows(reset.spared(), reset.day());
+                    return reset;
                 },
                 WorldPartition::offer,
-                committed -> {
-                    recordReset(resetAt);
-                    inFlight.end(committed);
+                _ -> {
+                    recordReset(reset.resetAt());
+                    answered.run();
                 },
-                refused -> inFlight.end(OFFLINE_RESET_ID));
+                _ -> answered.run());
     }
 
     // Written again after a lost commit answer: the deletes find nothing, the recommendations skip the day's rows.

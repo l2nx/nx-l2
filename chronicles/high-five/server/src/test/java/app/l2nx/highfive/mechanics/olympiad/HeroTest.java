@@ -22,17 +22,24 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -49,8 +56,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -197,6 +206,105 @@ class HeroTest {
             verify(items).deleteExceptStaff(anyCollection(), anyCollection());
         }
 
+        @Test
+        void computeNewHeroes_shouldSpareWhoComesInWhileTheDeleteWaits() {
+            final UUID entered = UUID.randomUUID();
+            final List<Runnable> before = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                OfflineRows.writeForEverybody(before::add);
+                hero.computeNewHeroes(List.of());
+                WorldPartition.loadedCharacters().startLoading(entered);
+            });
+            offLoop.forEach(Runnable::run);
+            offLoop.clear();
+            verify(items, never()).deleteExceptStaff(anyCollection(), anyCollection());
+
+            try {
+                WorldLoopExtension.runInPass(before.getFirst());
+                offLoop.forEach(Runnable::run);
+
+                verify(items).deleteExceptStaff(anyCollection(), eq(Set.of(entered)));
+            } finally {
+                WorldLoopExtension.runInPass(
+                        () -> WorldPartition.loadedCharacters().loadEnded(entered));
+            }
+        }
+
+        /** The database did not answer, and the delete is made after the hero has taken the items of the new period and left. */
+        @Test
+        void computeNewHeroes_shouldLeaveTheItemsOfWhoIsAHeroByNow() {
+            final UUID characterId = UUID.randomUUID();
+            when(ids.findId(CHARACTER_ID)).thenReturn(Optional.of(characterId));
+            when(ids.findHandle(characterId)).thenReturn(OptionalInt.of(CHARACTER_ID));
+            when(items.findOwnersOfTemplates(anyCollection(), eq(Set.of(characterId))))
+                    .thenReturn(Set.of(characterId));
+            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+            bind(PlayerPersistenceManager.class, PlayerPersistenceManager::getInstance, persistence);
+            final List<Runnable> before = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                OfflineRows.writeForEverybody(before::add);
+                hero.computeNewHeroes(List.of(chosen(CHARACTER_ID)));
+                hero.getHeroes().get(CHARACTER_ID).set(Hero.CLAIMED, true);
+            });
+            offLoop.forEach(Runnable::run);
+            offLoop.clear();
+
+            WorldLoopExtension.runInPass(before.getFirst());
+            offLoop.forEach(Runnable::run);
+            WorldLoopExtension.runInPass(() -> {});
+
+            verify(items).deleteExceptStaff(anyCollection(), eq(Set.of(characterId)));
+            verifyNoInteractions(persistence);
+        }
+
+        /** The rows of who is loaded are spared, the items are not. */
+        @Test
+        void computeNewHeroes_shouldTakeTheItemsInMemory_ofWhoCameInBeforeTheDelete() {
+            final Player player = online(CHARACTER_ID);
+            final UUID characterId = player.getCharacterId();
+            final Item sword = mock(Item.class);
+            final PlayerInventory bag = player.getInventory();
+            when(sword.isHeroItem()).thenReturn(true);
+            when(sword.getCount()).thenReturn(1L);
+            when(bag.getItems()).thenReturn(List.of(sword));
+            when(player.getAccessLevel()).thenReturn(mock(AccessLevel.class));
+            when(ids.findHandle(characterId)).thenReturn(OptionalInt.of(CHARACTER_ID));
+            when(items.findOwnersOfTemplates(anyCollection(), eq(Set.of(characterId))))
+                    .thenReturn(Set.of(characterId));
+            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+            bind(PlayerPersistenceManager.class, PlayerPersistenceManager::getInstance, persistence);
+            doAnswer(call -> {
+                        call.<Consumer<Player>>getArgument(1).accept(player);
+                        return null;
+                    })
+                    .when(persistence)
+                    .applyToCharacter(eq(CHARACTER_ID), any(), any());
+            final List<Runnable> before = new ArrayList<>();
+            WorldLoopExtension.runInPass(() -> {
+                OfflineRows.writeForEverybody(before::add);
+                hero.computeNewHeroes(List.of());
+                WorldPartition.writeBehind()
+                        .register(CharacterAggregate.builder()
+                                .id(characterId)
+                                .player(player)
+                                .parts(List.of())
+                                .build());
+            });
+            offLoop.forEach(Runnable::run);
+            offLoop.clear();
+
+            try (MockedStatic<Items> charges = mockStatic(Items.class)) {
+                WorldLoopExtension.runInPass(before.getFirst());
+                offLoop.forEach(Runnable::run);
+                WorldLoopExtension.runInPass(() -> {});
+
+                verify(items).deleteExceptStaff(anyCollection(), eq(Set.of(characterId)));
+                charges.verify(() -> Items.charge(ItemProcessType.DESTROY, player, sword, 1, null));
+            } finally {
+                WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(characterId));
+            }
+        }
+
         /** Their own saves delete the items, and what fails for one of them must not stop the end of the period. */
         @Test
         void computeNewHeroes_shouldLeaveTheFormerHeroesOnlineToTheirSaves_alsoWhenOneOfThemFails() {
@@ -211,7 +319,9 @@ class HeroTest {
                     World.addObject(other);
                     hero.computeNewHeroes(List.of(chosen(CHARACTER_ID), chosen(CHARACTER_ID + 1)));
                 });
+                offLoop.forEach(Runnable::run);
                 offLoop.clear();
+                WorldLoopExtension.runInPass(() -> {});
 
                 WorldLoopExtension.runInPass(() -> hero.computeNewHeroes(List.of()));
                 offLoop.forEach(Runnable::run);

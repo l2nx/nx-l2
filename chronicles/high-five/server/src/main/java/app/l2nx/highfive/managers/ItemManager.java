@@ -55,6 +55,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -288,10 +289,11 @@ public class ItemManager {
 
     private void finishTemplates(List<Integer> templates) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        final KeptOwners kept = KeptOwners.now();
-        forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, kept, ScheduledRetry.pauses()));
+        forEachTemplate(templates, itemId -> destroyItemsOfTemplate(itemId, ScheduledRetry.pauses()));
 
-        final Set<UUID> transacting = inFlight.aggregates();
+        // No item comes out of a mail by a statement over everybody's rows.
+        final Set<UUID> transacting = new HashSet<>(inFlight.aggregates());
+        transacting.remove(OfflineRows.OF_EVERYBODY);
         if (transacting.isEmpty()) {
             purgeMails(templates);
             return;
@@ -323,6 +325,7 @@ public class ItemManager {
             final Set<UUID> unsettled =
                     new HashSet<>(WorldPartition.loadedCharacters().busy());
             unsettled.addAll(WorldPartition.inFlightAggregates().aggregates());
+            unsettled.remove(OfflineRows.OF_EVERYBODY);
             return new KeptOwners(
                     WorldPartition.writeBehind().aggregates().stream()
                             .map(Aggregate::id)
@@ -348,7 +351,12 @@ public class ItemManager {
     }
 
     // A failed delete is tried again on a loop timer, from the start: an owner kept by then may have an item in memory.
-    private void destroyItemsOfTemplate(int itemId, KeptOwners kept, BackOffExecution pauses) {
+    private void destroyItemsOfTemplate(int itemId, BackOffExecution pauses) {
+        OfflineRows.writeForEverybody(answered -> destroyItemsOfTemplate(itemId, pauses, answered));
+    }
+
+    private void destroyItemsOfTemplate(int itemId, BackOffExecution pauses, Runnable answered) {
+        final KeptOwners kept = KeptOwners.now();
         destroyLoaded(LiveItems.of(itemId));
         final List<Integer> stillLoaded = objectIds(LiveItems.of(itemId));
         queries.run(
@@ -358,6 +366,7 @@ public class ItemManager {
                 },
                 WorldPartition::offer,
                 _ -> {
+                    answered.run();
                     // Read before its row was deleted: an event ends while the server starts, and the items on the
                     // ground are loaded after it.
                     destroyLoaded(LiveItems.of(itemId));
@@ -368,13 +377,11 @@ public class ItemManager {
                                             .whenIdle(owner, () -> destroyItemsOfTemplateOf(owner, itemId))));
                 },
                 failure -> {
+                    answered.run();
                     final long pause = pauses.nextBackOff();
                     log.warn("Rows of item template {} not deleted, tried again in {} ms", itemId, pause, failure);
                     WorldPartition.loop()
-                            .schedule(
-                                    () -> destroyItemsOfTemplate(itemId, KeptOwners.now(), pauses),
-                                    pause,
-                                    TimeUnit.MILLISECONDS);
+                            .schedule(() -> destroyItemsOfTemplate(itemId, pauses), pause, TimeUnit.MILLISECONDS);
                 });
     }
 

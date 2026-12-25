@@ -29,11 +29,13 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.ScheduledRetry;
+import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -63,6 +65,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -738,16 +741,34 @@ public class Hero implements CharacterRowHolder {
     // A failed delete is tried again on a loop timer, with the owners busy then: one that loaded meanwhile holds rows.
     // The saves of the former heroes online delete theirs: a row gone before would fail the save of the whole end.
     private void deleteStoredItems(Set<UUID> online, BackOffExecution pauses) {
+        OfflineRows.writeForEverybody(answered -> deleteStoredItems(online, pauses, answered));
+    }
+
+    private void deleteStoredItems(Set<UUID> online, BackOffExecution pauses, Runnable answered) {
         final Set<UUID> spared = new HashSet<>(WorldPartition.loadedCharacters().busy());
         spared.addAll(online);
+        // Who came in since the period ended has the items in memory.
+        WorldPartition.writeBehind().aggregates().stream()
+                .filter(CharacterAggregate.class::isInstance)
+                .map(Aggregate::id)
+                .forEach(spared::add);
+        // By a later try a hero of the new period may have taken its items and left.
+        heroes.keySet().stream()
+                .filter(this::isHero)
+                .flatMap(hero -> IdManager.getInstance().findId(hero).stream())
+                .forEach(spared::add);
         queries.run(
                 () -> {
                     itemRepository.deleteExceptStaff(HERO_ITEM_IDS, spared);
                     return itemRepository.findOwnersOfTemplates(HERO_ITEM_IDS, spared);
                 },
                 WorldPartition::offer,
-                holders -> holders.forEach(this::removeHeroItems),
+                holders -> {
+                    answered.run();
+                    holders.forEach(this::removeHeroItems);
+                },
                 failure -> {
+                    answered.run();
                     final long pause = pauses.nextBackOff();
                     log.warn("Hero items of absent owners not deleted, tried again in {} ms", pause, failure);
                     WorldPartition.loop()
@@ -757,14 +778,15 @@ public class Hero implements CharacterRowHolder {
 
     private void removeHeroItems(UUID holder) {
         final OptionalInt handle = IdManager.getInstance().findHandle(holder);
-        if (handle.isEmpty()) {
+        if (handle.isEmpty() || isHero(handle.getAsInt())) {
             return;
         }
         PlayerPersistenceManager.getInstance()
                 .applyToCharacter(
                         handle.getAsInt(),
                         player -> {
-                            if (player.getAccessLevel().getLevel() <= 0) {
+                            // It may have become one while it loaded.
+                            if ((player.getAccessLevel().getLevel() <= 0) && !isHero(player.getObjectId())) {
                                 destroyHeroItems(player);
                             }
                         },
