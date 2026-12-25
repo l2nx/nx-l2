@@ -51,6 +51,7 @@ import app.l2nx.highfive.scripts.quests.Q00138_TempleChampionPart2.Q00138_Temple
 import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
+import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
@@ -411,6 +412,39 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        3,
+                        30420,
+                        4240),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        9,
+                        30437,
+                        4247),
+                Arguments.of(
+                        new Q00171_ActsOfEvil(
+                                new Quests(),
+                                bag,
+                                mock(Spawns.class),
+                                ScriptPlay.timers(),
+                                mock(Speech.class),
+                                mock(NpcAi.class)),
+                        9,
+                        30437,
+                        4248),
                 Arguments.of(
                         new Q00134_TempleMissionary(new Quests(), bag, mock(Spawns.class), ScriptPlay.timers()),
                         5,

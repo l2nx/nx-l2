@@ -37,20 +37,16 @@ import app.l2nx.highfive.scripts.quests.Q00129_PailakaDevilsLegacy.Q00129_Pailak
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
-import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00333_HuntOfTheBlackLion.Q00333_HuntOfTheBlackLion;
 import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
 import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
 import app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic.Q00336_CoinsOfMagic;
 import app.l2nx.highfive.scripts.quests.Q00337_AudienceWithTheLandDragon.Q00337_AudienceWithTheLandDragon;
-import app.l2nx.highfive.scripts.quests.Q00340_SubjugationOfLizardmen.Q00340_SubjugationOfLizardmen;
 import app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch.Q00348_AnArrogantSearch;
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import app.l2nx.highfive.scripts.quests.Q00384_WarehouseKeepersPastime.Q00384_WarehouseKeepersPastime;
 import app.l2nx.highfive.scripts.quests.Q00386_StolenDignity.Q00386_StolenDignity;
-import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
 import app.l2nx.highfive.scripts.quests.Q00421_LittleWingsBigAdventure.Q00421_LittleWingsBigAdventure;
 import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
@@ -109,7 +105,6 @@ public class QuestMasterHandler {
         Q00144_PailakaInjuredDragon.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
-        Q00171_ActsOfEvil.class,
         Q00176_StepsForHonor.class,
         Q00201_HumanFighterTutorial.class,
         Q00202_HumanMageTutorial.class,
@@ -121,17 +116,14 @@ public class QuestMasterHandler {
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
-        Q00333_HuntOfTheBlackLion.class,
         Q00334_TheWishingPotion.class,
         Q00335_TheSongOfTheHunter.class,
         Q00336_CoinsOfMagic.class,
         Q00337_AudienceWithTheLandDragon.class,
-        Q00340_SubjugationOfLizardmen.class,
         Q00348_AnArrogantSearch.class,
         Q00350_EnhanceYourWeapon.class,
         Q00384_WarehouseKeepersPastime.class,
         Q00386_StolenDignity.class,
-        Q00420_LittleWing.class,
         Q00421_LittleWingsBigAdventure.class,
         Q00422_RepentYourSins.class,
         Q00454_CompletelyLost.class,
