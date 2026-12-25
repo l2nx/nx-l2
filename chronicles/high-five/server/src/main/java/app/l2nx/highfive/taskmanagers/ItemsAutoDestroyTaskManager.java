@@ -55,11 +55,15 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
             };
             return (usual > 0) && (own > 0) ? own : usual;
         }
+
+        /** Whether there is a row to delete: a player's things have one, those of monsters by the settings. */
+        boolean isInTheDatabase() {
+            return (of == Of.PLAYER) || ((of == Of.MONSTER) && GeneralConfig.SAVE_DROPPED_ITEM);
+        }
     }
 
     private static final long PERIOD_MILLIS = 5_000;
-    // What was laid down together runs out together, so it is handed over in portions:
-    // no faster than a database deletes the rows.
+    // What was laid down together runs out together, so it is handed over in portions.
     private static final int AT_A_TIME = 200;
     /** So many are one piece of work and one transaction: with one for each the writes fell behind by hundreds of thousands. */
     private static final int IN_ONE_MOVE = 20;
@@ -84,15 +88,21 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
             return;
         }
 
-        final boolean more = destroy(AT_A_TIME);
-        WorldPartition.loop().schedule(this, more ? NEXT_PORTION_MILLIS : PERIOD_MILLIS, TimeUnit.MILLISECONDS);
+        final long pause = destroy(AT_A_TIME) ? NEXT_PORTION_MILLIS : PERIOD_MILLIS;
+        // After the portion, which may wait for a crowd: the next ones would pile up behind it, and the loot of a boss
+        // behind them.
+        MassWork.run(MassWork.Kind.LOOT, () -> WorldPartition.loop().schedule(this, pause, TimeUnit.MILLISECONDS));
     }
 
-    /** @return whether something is left that has lain long enough */
+    /** @return whether something may be left that has lain long enough */
     private boolean destroy(int most) {
         final long now = ClockBridge.wallMillis();
+        final boolean isDatabaseBehind = WorldPartition.writeBehind().isBehind();
         final List<GroundItem> over = new ArrayList<>();
         for (Map.Entry<Lifetime, LinkedHashSet<GroundItem>> of : items.entrySet()) {
+            if (isDatabaseBehind && of.getKey().isInTheDatabase()) {
+                continue;
+            }
             final long millis = of.getKey().millis();
             final LinkedHashSet<GroundItem> lying = of.getValue();
             if (millis <= 0) {
@@ -111,7 +121,7 @@ public class ItemsAutoDestroyTaskManager implements Runnable {
             final List<GroundItem> together = over.subList(from, Math.min(from + IN_ONE_MOVE, over.size()));
             MassWork.run(MassWork.Kind.LOOT, () -> vanish(together));
         }
-        return over.size() == most;
+        return isDatabaseBehind || (over.size() == most);
     }
 
     private static void vanish(List<GroundItem> together) {

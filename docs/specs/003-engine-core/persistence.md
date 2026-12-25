@@ -294,6 +294,9 @@ flowchart TB
 - **A window of 30 s per aggregate** (`write-behind-interval`), staggered by its id, each with a timer of its own. A
   walk over all once a second put 333 diffs into one pass at 10,000 characters, 40 to 195 ms (estimate); a global flush
   would be a load spike.
+- **Work on thousands of unheld items waits for the database** (`WriteBehind.isBehind`): each item is a row of its own, and
+  handed over faster than they are committed they would pile up without an end. What lies on the ground asks it before
+  each portion that vanishes. Aggregates need no such question: a second change of one waits for its first save.
 - **One write in flight per aggregate,** save or value transaction (§3.1). Different aggregates write in parallel.
 - **Every save waits for the disk** (`synchronous_commit=on` in the options of the connections, whatever the database is
   set to): the loop takes a row for stored once its commit is answered, and compares later changes with that.
