@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.admin.command.InspectPlayer;
@@ -27,7 +28,7 @@ import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.duel.DuelAnswer;
 import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
 import app.l2nx.highfive.duel.command.ChallengeToDuel;
@@ -46,6 +47,7 @@ import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.view.CalculatorShown;
 import app.l2nx.highfive.item.view.ChristmasSealShown;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
@@ -222,7 +224,6 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -235,18 +236,14 @@ import org.junit.jupiter.params.provider.MethodSource;
  * other one the fields are taken to be the same, and no real client has confirmed it.
  */
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 class BothClientsTest {
-    private final int mostRows = PlayerConfig.MAX_ITEM_IN_PACKET;
-
-    @BeforeEach
-    void allowRows() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
-    }
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=10", "slots.others=10", "slots.game-master=10");
 
     @AfterEach
     void restore() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = mostRows;
+        slots.close();
     }
 
     private static final SeedTraits SEED = new SeedTraits(5, 101, 102);

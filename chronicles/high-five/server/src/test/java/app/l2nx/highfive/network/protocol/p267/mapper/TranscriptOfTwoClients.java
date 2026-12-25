@@ -22,7 +22,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -41,6 +40,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
@@ -82,7 +82,7 @@ import org.springframework.core.ResolvableType;
  */
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 @ResourceLock(WorldLoopExtension.LOCK)
 abstract class TranscriptOfTwoClients {
     static final int SELLER = 0x1000_0001;
@@ -104,7 +104,8 @@ abstract class TranscriptOfTwoClients {
     Client seller;
     Client buyer;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
-    private int maxItems;
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=10", "slots.others=10", "slots.game-master=10");
 
     /**
      * @param beans one type of each package with the handlers and what they need
@@ -255,8 +256,6 @@ abstract class TranscriptOfTwoClients {
         bind(ItemData.class, ItemData::getInstance, items);
         bind(EnchantItemOptionsData.class, EnchantItemOptionsData::getInstance, mock(EnchantItemOptionsData.class));
         bind(CursedWeaponsManager.class, CursedWeaponsManager::getInstance, mock(CursedWeaponsManager.class));
-        maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
         seller = new Client(SELLER, "Seller");
         buyer = new Client(BUYER, "Buyer");
         WorldLoopExtension.runInPass(() -> {
@@ -284,6 +283,6 @@ abstract class TranscriptOfTwoClients {
         statics.forEach(MockedStatic::close);
         commands.close();
         maxAdena.close();
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
+        slots.close();
     }
 }

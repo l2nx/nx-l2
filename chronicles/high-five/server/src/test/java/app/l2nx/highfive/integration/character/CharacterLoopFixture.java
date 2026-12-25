@@ -30,7 +30,6 @@ import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.FishData;
@@ -236,7 +235,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     final List<MockedStatic<?>> bound = new ArrayList<>();
     private final List<Player> loggedIn = new ArrayList<>();
     private CharacterLoader loader;
-    private int inventoryMaximum;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
 
     @BeforeEach
@@ -289,8 +287,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         final MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class, CALLS_REAL_METHODS);
         lifecycles.when(PlayerLifecycles::current).thenReturn(slices);
         bound.add(lifecycles);
-        inventoryMaximum = PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF;
-        PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = 80;
         WorldLoopExtension.runInPass(World::init);
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
@@ -312,7 +308,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                     .forEach(World::removeObject));
         } finally {
             bound.forEach(MockedStatic::close);
-            PlayerConfig.INVENTORY_MAXIMUM_NO_DWARF = inventoryMaximum;
             maxAdena.close();
         }
     }

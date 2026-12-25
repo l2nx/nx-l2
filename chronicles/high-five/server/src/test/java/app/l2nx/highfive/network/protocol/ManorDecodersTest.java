@@ -7,14 +7,15 @@ package app.l2nx.highfive.network.protocol;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.mock;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -23,18 +24,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
 class ManorDecodersTest {
-    private final int most = PlayerConfig.MAX_ITEM_IN_PACKET;
-
-    @BeforeEach
-    void allowRows() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
-    }
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=10", "slots.others=10", "slots.game-master=10");
 
     @AfterEach
     void restore() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = most;
+        slots.close();
     }
 
     private static ByteBuf body(int... ints) {

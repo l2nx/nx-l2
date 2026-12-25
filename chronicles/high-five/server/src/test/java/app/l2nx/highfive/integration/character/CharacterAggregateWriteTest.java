@@ -37,7 +37,6 @@ import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -1137,13 +1136,10 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         private final List<FreightOutcome> told = new ArrayList<>();
         private MockedStatic<ItemData> itemData;
         private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
-        private int freightSlots;
         private WorldFreight freight;
 
         @BeforeEach
         void setUp() throws ReflectiveOperationException {
-            freightSlots = PlayerConfig.ALT_FREIGHT_SLOTS;
-            PlayerConfig.ALT_FREIGHT_SLOTS = 200;
             final ItemData templates = mock(ItemData.class);
             when(templates.getTemplate(SWORD.getId())).thenReturn(SWORD);
             when(templates.getTemplate(ADENA.getId())).thenReturn(ADENA);
@@ -1192,7 +1188,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             WorldLoopExtension.runInPass(() -> World.removeObject(player));
             itemData.close();
             maxAdena.close();
-            PlayerConfig.ALT_FREIGHT_SLOTS = freightSlots;
         }
 
         @ParameterizedTest(name = "bag {0} to {2}, warehouse {1} to {3}")

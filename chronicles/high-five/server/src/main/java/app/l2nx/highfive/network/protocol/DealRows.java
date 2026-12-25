@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.network.protocol;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ public final class DealRows {
     public static <T> List<T> read(ByteBuf in, int fewest, int bytes, Function<ByteBuf, T> row) {
         final int size = in.readIntLE();
         if ((size < fewest)
-                || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
+                || (size > GameSettings.INVENTORY.get().slots().most())
                 || (((long) size * bytes) != in.readableBytes())) {
             throw new PacketDecodeException("A deal with " + size + " rows");
         }

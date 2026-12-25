@@ -1323,7 +1323,7 @@ class CrashRunTest {
 
     private void startGame(Connection connection, Round round) throws Exception {
         servers.setGame("l2nx.loot.ground.monster-loot-saved", round.groundSaved());
-        servers.configureGame("Player.ini", Map.of("MaximumSlotsForDwarf", "200"));
+        servers.setGame("l2nx.inventory.slots.dwarf", 200);
         servers.setGame("l2nx.loot.auto.monsters", !round.groundSaved());
         CommitStream.mark(connection, StreamMark.STARTING);
         if (round.goodsOnlySold()) {

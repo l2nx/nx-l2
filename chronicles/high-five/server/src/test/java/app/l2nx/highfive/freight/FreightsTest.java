@@ -20,7 +20,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,8 +28,10 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.freight.view.FreightReceiversShown;
 import app.l2nx.highfive.freight.view.FreightReceiversShown.Receiver;
 import app.l2nx.highfive.freight.view.SendableFreightShown;
+import app.l2nx.highfive.item.FreightSettings;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.InventorySettings;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.karma.KarmaSettings;
@@ -59,7 +60,8 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.INVENTORY")
+@ResourceLock("GameSettings.FREIGHT")
 @ResourceLock("GameSettings.KARMA")
 class FreightsTest {
     private static final int MILK = 14_739;
@@ -70,16 +72,15 @@ class FreightsTest {
     private final HeldItems items = new HeldItems();
     private final Player player = mock(Player.class);
     private final WorldFreight freight = mock(WorldFreight.class);
-    private final int maxItems = PlayerConfig.MAX_ITEM_IN_PACKET;
-    private final int price = PlayerConfig.ALT_FREIGHT_PRICE;
+    private final ChangedSetting<InventorySettings> slots =
+            ChangedSetting.of(GameSettings.INVENTORY, "slots.dwarf=10", "slots.others=10", "slots.game-master=10");
+    private final ChangedSetting<FreightSettings> price = ChangedSetting.of(GameSettings.FREIGHT, "price=" + PRICE);
     private final ChangedSetting<KarmaSettings> outlaws = ChangedSetting.of(GameSettings.KARMA, "uses-warehouses=true");
     private MockedStatic<WorldFreight> slice;
     private Item milk;
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
-        PlayerConfig.ALT_FREIGHT_PRICE = PRICE;
         slice = mockStatic(WorldFreight.class);
         slice.when(WorldFreight::getInstance).thenReturn(freight);
         items.giveBag(player, 80, 20, 1_000);
@@ -93,8 +94,8 @@ class FreightsTest {
     void tearDown() {
         slice.close();
         items.close();
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItems;
-        PlayerConfig.ALT_FREIGHT_PRICE = price;
+        slots.close();
+        price.close();
         outlaws.close();
     }
 

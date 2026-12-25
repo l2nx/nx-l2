@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
@@ -47,7 +47,8 @@ public final class WarehouseDecoders {
     }
 
     static List<ItemAmount> items(List<WarehouseItem> sent) {
-        if (sent.isEmpty() || (sent.size() > PlayerConfig.MAX_ITEM_IN_PACKET)) {
+        if (sent.isEmpty()
+                || (sent.size() > GameSettings.INVENTORY.get().slots().most())) {
             throw new PacketDecodeException("A warehouse packet with " + sent.size() + " items");
         }
         return sent.stream()

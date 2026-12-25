@@ -21,7 +21,7 @@
 package app.l2nx.highfive.inventory.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.recipe.RecipeBooks;
@@ -48,13 +48,13 @@ public record StorageLimitsShown(
         return StorageLimitsShown.builder()
                 .bag(player.getInventoryLimit())
                 .warehouse(player.getWareHouseLimit())
-                .clanWarehouse(PlayerConfig.WAREHOUSE_SLOTS_CLAN)
+                .clanWarehouse(GameSettings.WAREHOUSE.get().slots().clan())
                 .sellStore(player.getPrivateSellStoreLimit())
                 .buyStore(player.getPrivateBuyStoreLimit())
                 .dwarvenRecipes(RecipeBooks.dwarvenLimitOf(player))
                 .commonRecipes(RecipeBooks.commonLimitOf(player))
                 .bagFromSkills((int) player.calcStat(Stat.INV_LIM, 0, null, null))
-                .questItems(PlayerConfig.INVENTORY_MAXIMUM_QUEST_ITEMS)
+                .questItems(GameSettings.INVENTORY.get().slots().questItems())
                 .build();
     }
 }
