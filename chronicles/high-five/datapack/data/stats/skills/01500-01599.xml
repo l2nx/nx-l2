@@ -2469,8 +2469,8 @@
 		<!-- Recovers the target and the 10 most injured allies around the target by 30% of their Max HP. The recovery amount decreases starting from the most injured person. Requires 4 Spirit Ore. -->
 		<icon>icon.skill1553</icon>
 		<operateType>A1</operateType> <!-- FIXME: value unconfirmed -->
-		<targetType>AREA_FRIENDLY</targetType>
-		<affectLimit>5-12</affectLimit>
+		<targetType>AREA_INJURED</targetType>
+		<affectLimit>11-0</affectLimit> <!-- The target and ten others -->
 		<affectRange>300</affectRange>
 		<castRange>900</castRange>
 		<effectPoint>398</effectPoint>

@@ -102,6 +102,7 @@ import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -13949,6 +13950,36 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id) {
             return SkillData.getInstance().getSkill(id, 1);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class ChainHeal {
+        private static final int CHAIN_HEAL = 1_553;
+
+        /** The nearest are hurt the least, so the order by distance would leave out the wrong ones. */
+        @Test
+        void chainHeal_shouldReachTheTenMostInjuredBesideItsTarget() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.CARDINAL, 85, 1);
+                    final Player target = fight.player("target", PlayerClass.CARDINAL, 85, 20);
+                    for (int i = 1; i <= 20; i++) {
+                        final Player friend = fight.player("friend" + i, PlayerClass.CARDINAL, 85, 20 + (i * 10));
+                        Health.setHp(friend, friend.getMaxHp() * (1 - (i * 0.02)));
+                    }
+
+                    final List<WorldObject> reached =
+                            SkillData.getInstance().getSkill(CHAIN_HEAL, 1).getTargetList(hero, false, target);
+
+                    assertThat(reached).first().isSameAs(target);
+                    assertThat(reached.subList(1, reached.size()))
+                            .containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(11, 20)
+                                    .mapToObj(i -> fight.<Player>creature("friend" + i))
+                                    .toList());
+                });
+            }));
         }
     }
 
