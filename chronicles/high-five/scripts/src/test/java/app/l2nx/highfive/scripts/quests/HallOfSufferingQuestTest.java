@@ -17,8 +17,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
@@ -58,7 +60,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class HallOfSufferingQuestTest {
     private static final int TEPIOS = 32530;
     private static final int TEPIOS_IN_TOWN = 32603;
@@ -78,7 +80,7 @@ class HallOfSufferingQuestTest {
     @Parameter(2)
     private int marks;
 
-    private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
     private final HeldItems items = new HeldItems();
     private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
     private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
@@ -101,7 +103,6 @@ class HallOfSufferingQuestTest {
     @BeforeEach
     void winTheHall() {
         pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
         for (int chest = 13777; chest <= 13786; chest++) {
             items.template(chest, "is_stackable", true);
         }
@@ -133,7 +134,7 @@ class HallOfSufferingQuestTest {
 
     @AfterEach
     void close() {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+        rateSettings.close();
         reentries.close();
         managers.close();
         items.close();

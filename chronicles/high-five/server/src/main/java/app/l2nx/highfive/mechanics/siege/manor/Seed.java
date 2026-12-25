@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.mechanics.siege.manor;
 
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.util.StatSet;
@@ -83,11 +83,11 @@ public class Seed {
     }
 
     public int getSeedLimit() {
-        return limitSeeds * RatesConfig.RATE_DROP_MANOR;
+        return limitSeeds * GameSettings.RATES.get().manor();
     }
 
     public int getCropLimit() {
-        return limitCrops * RatesConfig.RATE_DROP_MANOR;
+        return limitCrops * GameSettings.RATES.get().manor();
     }
 
     public int getSeedMaxPrice() {

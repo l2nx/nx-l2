@@ -14,10 +14,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -44,7 +46,7 @@ import org.mockito.ArgumentCaptor;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock("ClassBalanceConfig")
 @ResourceLock("PlayerConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 @ResourceLock(WorldLoopExtension.LOCK)
 class PartyTest {
     private final Player leader = player(268_200_001, "Leader");
@@ -117,7 +119,7 @@ class PartyTest {
         private final int[][] gaps = PlayerConfig.PARTY_XP_CUTOFF_GAPS;
         private final int[] percents = PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS;
         private final float[] expOfClass = ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS;
-        private final float rate = RatesConfig.RATE_PARTY_XP;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private BusyMassWork crowd;
 
         @BeforeEach
@@ -127,7 +129,6 @@ class PartyTest {
             PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = new int[] {100, 0};
             ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = new float[expOfClass.length];
             Arrays.fill(ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS, 1);
-            RatesConfig.RATE_PARTY_XP = 1;
             crowd = new BusyMassWork();
         }
 
@@ -137,7 +138,7 @@ class PartyTest {
             PlayerConfig.PARTY_XP_CUTOFF_GAPS = gaps;
             PlayerConfig.PARTY_XP_CUTOFF_GAP_PERCENTS = percents;
             ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS = expOfClass;
-            RatesConfig.RATE_PARTY_XP = rate;
+            rateSettings.close();
             crowd.close();
         }
 

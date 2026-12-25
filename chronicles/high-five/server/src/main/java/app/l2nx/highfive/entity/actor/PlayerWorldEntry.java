@@ -53,7 +53,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.HardwareIdSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.ScheduledRestartSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
@@ -358,7 +357,7 @@ public final class PlayerWorldEntry {
         SevenSigns.getInstance().giveSkillOfStrife(player);
 
         if (PlayerConfig.ENABLE_VITALITY && PlayerConfig.RECOVER_VITALITY_ON_RECONNECT) {
-            final float points = (RatesConfig.RATE_RECOVERY_ON_RECONNECT
+            final float points = (GameSettings.RATES.get().vitality().offline()
                             * (ClockBridge.wallMillis() - PlayTimes.previousAccessOf(player)))
                     / 60000;
             if (points > 0) {

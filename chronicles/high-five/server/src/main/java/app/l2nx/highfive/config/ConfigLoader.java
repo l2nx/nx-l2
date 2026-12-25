@@ -77,7 +77,6 @@ public class ConfigLoader {
             new Settings(GeneralConfig.class, GeneralConfig::load),
             new Settings(NpcConfig.class, NpcConfig::load),
             new Settings(PlayerConfig.class, PlayerConfig::load),
-            new Settings(RatesConfig.class, RatesConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
             new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),

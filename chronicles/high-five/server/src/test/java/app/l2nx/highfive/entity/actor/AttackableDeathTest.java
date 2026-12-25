@@ -18,12 +18,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.groups.Party;
@@ -63,7 +65,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
-@ResourceLock("RatesConfig")
+@ResourceLock("GameSettings.RATES")
 class AttackableDeathTest {
     private final List<String> log = new ArrayList<>();
     private int partyRange;
@@ -163,18 +165,17 @@ class AttackableDeathTest {
 
     @Nested
     class PayLater {
-        private final int maxLevelDifference = RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE;
+        private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
         private BusyMassWork crowd;
 
         @BeforeEach
         void letACrowdTakeTheTime() {
-            RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE = 11;
             crowd = new BusyMassWork();
         }
 
         @AfterEach
         void restore() {
-            RatesConfig.MONSTER_EXP_MAX_LEVEL_DIFFERENCE = maxLevelDifference;
+            rateSettings.close();
             crowd.close();
         }
 

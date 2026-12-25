@@ -12,7 +12,7 @@ import org.springframework.util.unit.DataSize;
 /**
  * How fast clients are shown a crowd that is new to them.
  *
- * @param fillRate bytes in a second for all clients together
+ * @param fillRate bytes in a second for all clients together; raise it on a line faster than one gigabit
  * @param unsentLimit a client that has not taken so much of what it was sent is passed over; more than
  *     {@code l2nx.network.outbound-limit} closes it
  */

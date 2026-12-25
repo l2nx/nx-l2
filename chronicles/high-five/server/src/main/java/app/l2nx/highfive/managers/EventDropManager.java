@@ -24,8 +24,8 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -69,7 +69,8 @@ public class EventDropManager {
         }
 
         final Player player = attacker.controller();
-        if ((player.getLevel() - attackable.getLevel()) > RatesConfig.EVENT_ITEM_MAX_LEVEL_DIFFERENCE) {
+        if ((player.getLevel() - attackable.getLevel())
+                > GameSettings.RATES.get().drop().eventLevelGap()) {
             return;
         }
 

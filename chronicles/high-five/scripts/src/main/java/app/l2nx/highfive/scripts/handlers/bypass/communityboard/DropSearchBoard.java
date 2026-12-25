@@ -23,7 +23,9 @@
 package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.Rates;
+import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -185,9 +187,10 @@ public class DropSearchBoard implements IParseBoardHandler {
                     // real time server rate calculations
                     double rateChance = 1;
                     double rateAmount = 1;
+                    final RatesSettings.Drop drop = GameSettings.RATES.get().drop();
                     if (cbDropHolder.spoil) {
-                        rateChance = RatesConfig.RATE_SPOIL_DROP_CHANCE_MULTIPLIER;
-                        rateAmount = RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER;
+                        rateChance = Rates.spoilChance();
+                        rateAmount = drop.amount().spoil();
 
                         // also check premium rates if available
                         if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
@@ -199,27 +202,27 @@ public class DropSearchBoard implements IParseBoardHandler {
                         rateChance *= spoilRateEffectBonus;
                     } else {
                         final ItemTemplate item = ItemData.getInstance().getTemplate(cbDropHolder.itemId);
-                        if (RatesConfig.RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId) != null) {
-                            rateChance *= RatesConfig.RATE_DROP_CHANCE_BY_ID.get(cbDropHolder.itemId);
+                        if (drop.chanceOf(cbDropHolder.itemId) != null) {
+                            rateChance *= drop.chanceOf(cbDropHolder.itemId);
                             if ((cbDropHolder.itemId == Inventory.ADENA_ID) && (rateChance > 100)) {
                                 rateChance = 100;
                             }
                         } else if (item.hasExImmediateEffect()) {
-                            rateChance *= RatesConfig.RATE_HERB_DROP_CHANCE_MULTIPLIER;
+                            rateChance *= drop.chance().herb();
                         } else if (cbDropHolder.raid) {
-                            rateChance *= RatesConfig.RATE_RAID_DROP_CHANCE_MULTIPLIER;
+                            rateChance *= drop.chance().raid();
                         } else {
-                            rateChance *= RatesConfig.RATE_DEATH_DROP_CHANCE_MULTIPLIER;
+                            rateChance *= drop.chance().monster();
                         }
 
-                        if (RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(cbDropHolder.itemId) != null) {
-                            rateAmount *= RatesConfig.RATE_DROP_AMOUNT_BY_ID.get(cbDropHolder.itemId);
+                        if (drop.amountOf(cbDropHolder.itemId) != null) {
+                            rateAmount *= drop.amountOf(cbDropHolder.itemId);
                         } else if (item.hasExImmediateEffect()) {
-                            rateAmount *= RatesConfig.RATE_HERB_DROP_AMOUNT_MULTIPLIER;
+                            rateAmount *= drop.amount().herb();
                         } else if (cbDropHolder.raid) {
-                            rateAmount *= RatesConfig.RATE_RAID_DROP_AMOUNT_MULTIPLIER;
+                            rateAmount *= drop.amount().raid();
                         } else {
-                            rateAmount *= RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER;
+                            rateAmount *= drop.amount().monster();
                         }
 
                         // also check premium rates if available
