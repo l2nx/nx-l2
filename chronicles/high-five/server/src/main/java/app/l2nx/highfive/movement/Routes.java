@@ -181,9 +181,9 @@ public final class Routes {
     }
 
     /** How much of the way that is left a tenth of a second takes. */
-    public static double partAhead(Creature creature, double dx, double dy) {
+    public static double partAhead(double speed, double dx, double dy) {
         final double left = Math.hypot(dx, dy);
-        return left == 0 ? 0 : Math.min(1, creature.getStat().getMoveSpeed() / 10 / left);
+        return left == 0 ? 0 : Math.min(1, speed / 10 / left);
     }
 
     /** Whether a player is in water; the moat of a castle is walked. */
