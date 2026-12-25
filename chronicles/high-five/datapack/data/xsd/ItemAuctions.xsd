@@ -12,8 +12,8 @@
 										<xs:element name="extra" minOccurs="0" maxOccurs="1">
 											<xs:complexType>
 												<xs:attribute name="augmentation_id" type="xs:positiveInteger" use="required" />
-												<xs:attribute name="augmentation_skill_id" type="xs:positiveInteger" use="required" />
-												<xs:attribute name="augmentation_skill_lvl" type="xs:positiveInteger" use="required" />
+												<xs:attribute name="augmentation_skill_id" type="xs:positiveInteger" />
+												<xs:attribute name="augmentation_skill_lvl" type="xs:positiveInteger" />
 											</xs:complexType>
 										</xs:element>
 									</xs:sequence>
@@ -25,7 +25,9 @@
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
-						<xs:attribute name="day_of_week" use="required">
+						<!-- In days, instead of a day of the week. -->
+						<xs:attribute name="interval" type="xs:positiveInteger" />
+						<xs:attribute name="day_of_week">
 							<xs:simpleType>
 								<xs:restriction base="xs:integer">
 									<xs:minInclusive value="1" />

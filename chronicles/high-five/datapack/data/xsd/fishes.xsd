@@ -3,7 +3,7 @@
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence maxOccurs="1" minOccurs="1">
-				<xs:element name="fish" maxOccurs="278" minOccurs="1">
+				<xs:element name="fish" maxOccurs="unbounded" minOccurs="1">
 					<xs:complexType>
 						<xs:attribute name="cheatingProb" type="xs:decimal" use="required" />
 						<xs:attribute name="combatDuration" type="xs:positiveInteger" use="required" />
@@ -36,14 +36,7 @@
 						</xs:attribute>
 						<xs:attribute name="fishGuts" type="xs:decimal" use="required" />
 						<xs:attribute name="fishHp" type="xs:positiveInteger" use="required" />
-						<xs:attribute name="fishId" use="required">
-							<xs:simpleType>
-								<xs:restriction base="xs:positiveInteger">
-									<xs:minInclusive value="1" />
-									<xs:maxInclusive value="278" />
-								</xs:restriction>
-							</xs:simpleType>
-						</xs:attribute>
+						<xs:attribute name="fishId" type="xs:positiveInteger" use="required" />
 						<xs:attribute name="fishLengthRate" type="xs:decimal" use="required" />
 						<xs:attribute name="fishLevel" type="xs:positiveInteger" use="required" />
 						<xs:attribute name="fishMaxLength" type="xs:nonNegativeInteger" use="required" />

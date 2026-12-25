@@ -34,8 +34,8 @@
 									</xs:sequence>
 									<xs:attribute type="xs:string" name="name" use="optional" />
 									<xs:attribute type="xs:string" name="shape" use="optional" />
-									<xs:attribute type="xs:short" name="minZ" use="required" />
-									<xs:attribute type="xs:short" name="maxZ" use="required" />
+									<xs:attribute type="xs:int" name="minZ" use="required" />
+									<xs:attribute type="xs:int" name="maxZ" use="required" />
 									<xs:attribute type="xs:int" name="rad" use="optional" />
 								</xs:complexType>
 							</xs:element>
@@ -54,8 +54,8 @@
 										</xs:element>
 									</xs:sequence>
 									<xs:attribute type="xs:string" name="shape" use="optional" />
-									<xs:attribute type="xs:short" name="minZ" use="required" />
-									<xs:attribute type="xs:short" name="maxZ" use="required" />
+									<xs:attribute type="xs:int" name="minZ" use="required" />
+									<xs:attribute type="xs:int" name="maxZ" use="required" />
 									<xs:attribute type="xs:int" name="rad" use="optional" />
 								</xs:complexType>
 							</xs:element>

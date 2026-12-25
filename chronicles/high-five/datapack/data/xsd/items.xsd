@@ -17,7 +17,7 @@
 									<xs:sequence>
 										<xs:element maxOccurs="unbounded" name="item">
 											<xs:complexType>
-												<xs:attribute name="id" type="xs:unsignedShort" use="required" />
+												<xs:attribute name="id" type="xs:nonNegativeInteger" use="required" />
 												<xs:attribute name="min" type="xs:unsignedInt" use="required" />
 												<xs:attribute name="max" type="xs:unsignedInt" use="required" />
 												<xs:attribute name="chance" type="xs:decimal" use="required" />
@@ -39,14 +39,14 @@
 												<xs:sequence>
 													<xs:element maxOccurs="unbounded" name="player">
 														<xs:complexType>
-															<xs:attribute name="castle" type="xs:byte" use="optional" />
-															<xs:attribute name="pledgeClass" type="xs:byte" use="optional" />
+															<xs:attribute name="castle" type="xs:int" use="optional" />
+															<xs:attribute name="pledgeClass" type="xs:int" use="optional" />
 															<xs:attribute name="races" type="xs:string" use="optional" />
-															<xs:attribute name="clanHall" type="xs:byte" use="optional" />
+															<xs:attribute name="clanHall" type="xs:int" use="optional" />
 															<xs:attribute name="isHero" type="xs:boolean" use="optional" />
 															<xs:attribute name="categoryType" type="xs:string" use="optional" />
 															<xs:attribute name="subclass" type="xs:boolean" use="optional" />
-															<xs:attribute name="level" type="xs:unsignedByte" use="optional" />
+															<xs:attribute name="level" type="xs:nonNegativeInteger" use="optional" />
 															<xs:attribute name="cloakStatus" type="xs:boolean" use="optional" />
 															<xs:attribute name="instanceId" type="xs:string" use="optional" />
 														</xs:complexType>
@@ -61,14 +61,14 @@
 												<xs:attribute name="isPvpFlagged" type="xs:boolean" use="optional" />
 												<xs:attribute name="categoryType" type="xs:string" use="optional" />
 												<xs:attribute name="isHero" type="xs:boolean" use="optional" />
-												<xs:attribute name="sex" type="xs:unsignedByte" use="optional" />
-												<xs:attribute name="pkCount" type="xs:unsignedByte" use="optional" />
-												<xs:attribute name="pledgeClass" type="xs:unsignedByte" use="optional" />
-												<xs:attribute name="level" type="xs:unsignedByte" use="optional" />
+												<xs:attribute name="sex" type="xs:nonNegativeInteger" use="optional" />
+												<xs:attribute name="pkCount" type="xs:nonNegativeInteger" use="optional" />
+												<xs:attribute name="pledgeClass" type="xs:nonNegativeInteger" use="optional" />
+												<xs:attribute name="level" type="xs:nonNegativeInteger" use="optional" />
 												<xs:attribute name="clanHall" type="xs:string" use="optional" />
-												<xs:attribute name="castle" type="xs:unsignedByte" use="optional" />
-												<xs:attribute name="SiegeZone" type="xs:unsignedByte" use="optional" />
-												<xs:attribute name="fort" type="xs:byte" use="optional" />
+												<xs:attribute name="castle" type="xs:nonNegativeInteger" use="optional" />
+												<xs:attribute name="SiegeZone" type="xs:nonNegativeInteger" use="optional" />
+												<xs:attribute name="fort" type="xs:int" use="optional" />
 												<xs:attribute name="chaotic" type="xs:boolean" use="optional" />
 												<xs:attribute name="instanceId" type="xs:string" use="optional" />
 												<xs:attribute name="cloakStatus" type="xs:boolean" use="optional" />
@@ -78,8 +78,8 @@
 											</xs:complexType>
 										</xs:element>
 									</xs:sequence>
-									<xs:attribute name="msgId" type="xs:unsignedShort" use="optional" />
-									<xs:attribute name="addName" type="xs:unsignedByte" use="optional" />
+									<xs:attribute name="msgId" type="xs:nonNegativeInteger" use="optional" />
+									<xs:attribute name="addName" type="xs:nonNegativeInteger" use="optional" />
 								</xs:complexType>
 							</xs:element>
 							<xs:element minOccurs="0" name="stats">
@@ -102,8 +102,8 @@
 									<xs:sequence>
 										<xs:element maxOccurs="unbounded" name="skill">
 											<xs:complexType>
-												<xs:attribute name="id" type="xs:unsignedShort" use="required" />
-												<xs:attribute name="level" type="xs:unsignedByte" use="required" />
+												<xs:attribute name="id" type="xs:nonNegativeInteger" use="required" />
+												<xs:attribute name="level" type="xs:nonNegativeInteger" use="required" />
 												<xs:attribute name="type" use="optional">
 													<xs:simpleType>
 														<xs:restriction base="xs:token">
@@ -116,14 +116,14 @@
 														</xs:restriction>
 													</xs:simpleType>
 												</xs:attribute>
-												<xs:attribute name="type_chance" type="xs:unsignedByte" use="optional" />
+												<xs:attribute name="type_chance" type="xs:nonNegativeInteger" use="optional" />
 											</xs:complexType>
 										</xs:element>
 									</xs:sequence>
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
-						<xs:attribute name="id" type="xs:unsignedShort" use="required" />
+						<xs:attribute name="id" type="xs:nonNegativeInteger" use="required" />
 						<xs:attribute name="type" type="xs:string" use="required" />
 						<xs:attribute name="name" type="xs:string" use="required" />
 					</xs:complexType>

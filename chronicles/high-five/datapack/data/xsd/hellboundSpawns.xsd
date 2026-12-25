@@ -31,8 +31,8 @@
 								<xs:complexType>
 									<xs:simpleContent>
 										<xs:extension base="xs:string">
-											<xs:attribute type="xs:byte" name="min" use="optional" />
-											<xs:attribute type="xs:byte" name="max" use="optional" />
+											<xs:attribute type="xs:int" name="min" use="optional" />
+											<xs:attribute type="xs:int" name="max" use="optional" />
 										</xs:extension>
 									</xs:simpleContent>
 								</xs:complexType>

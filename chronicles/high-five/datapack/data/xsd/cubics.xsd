@@ -11,18 +11,18 @@
 							</xs:restriction>
 						</xs:simpleType>
 					</xs:attribute>
-					<xs:attribute type="xs:byte" name="percent" use="required" />
+					<xs:attribute type="xs:int" name="percent" use="required" />
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="range" minOccurs="0">
 				<xs:complexType>
-					<xs:attribute type="xs:short" name="value" use="required" />
+					<xs:attribute type="xs:int" name="value" use="required" />
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="healthPercent" minOccurs="0">
 				<xs:complexType>
-					<xs:attribute type="xs:byte" name="min" use="required" />
-					<xs:attribute type="xs:byte" name="max" use="required" />
+					<xs:attribute type="xs:int" name="min" use="required" />
+					<xs:attribute type="xs:int" name="max" use="required" />
 				</xs:complexType>
 			</xs:element>
 		</xs:sequence>
@@ -40,18 +40,18 @@
 							</xs:restriction>
 						</xs:simpleType>
 					</xs:attribute>
-					<xs:attribute type="xs:byte" name="percent" use="required" />
+					<xs:attribute type="xs:int" name="percent" use="required" />
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="range" minOccurs="0">
 				<xs:complexType>
-					<xs:attribute type="xs:short" name="value" use="required" />
+					<xs:attribute type="xs:int" name="value" use="required" />
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="healthPercent" minOccurs="0">
 				<xs:complexType>
-					<xs:attribute type="xs:byte" name="min" use="required" />
-					<xs:attribute type="xs:byte" name="max" use="required" />
+					<xs:attribute type="xs:int" name="min" use="required" />
+					<xs:attribute type="xs:int" name="max" use="required" />
 				</xs:complexType>
 			</xs:element>
 		</xs:sequence>
@@ -72,8 +72,8 @@
 												<xs:sequence>
 													<xs:element name="conditions" minOccurs="0" type="skillConditions" />
 												</xs:sequence>
-												<xs:attribute type="xs:short" name="id" use="required" />
-												<xs:attribute type="xs:byte" name="level" use="required" />
+												<xs:attribute type="xs:int" name="id" use="required" />
+												<xs:attribute type="xs:int" name="level" use="required" />
 												<xs:attribute type="xs:positiveInteger" name="triggerRate" />
 												<xs:attribute name="target" use="optional">
 													<xs:simpleType>
@@ -92,13 +92,13 @@
 								</xs:complexType>
 							</xs:element>
 						</xs:sequence>
-						<xs:attribute type="xs:byte" name="id" use="required" />
-						<xs:attribute type="xs:byte" name="level" use="required" />
-						<xs:attribute type="xs:byte" name="slot" use="required" />
-						<xs:attribute type="xs:short" name="duration" use="required" />
+						<xs:attribute type="xs:int" name="id" use="required" />
+						<xs:attribute type="xs:int" name="level" use="required" />
+						<xs:attribute type="xs:int" name="slot" use="required" />
+						<xs:attribute type="xs:int" name="duration" use="required" />
 						<xs:attribute type="xs:nonNegativeInteger" name="delay" use="required" />
 						<xs:attribute type="xs:nonNegativeInteger" name="maxCount" use="required" />
-						<xs:attribute type="xs:byte" name="useUp" use="required" />
+						<xs:attribute type="xs:int" name="useUp" use="required" />
 						<xs:attribute type="xs:double" name="power" use="required" />
 						<xs:attribute name="selectionMode" use="optional">
 							<xs:simpleType>
