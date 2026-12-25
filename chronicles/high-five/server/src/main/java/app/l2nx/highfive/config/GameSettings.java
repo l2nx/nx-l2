@@ -28,8 +28,10 @@ import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
+import app.l2nx.highfive.manor.ManorSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.minigame.MonsterRaceSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
@@ -208,6 +210,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<EntryNewsSettings> ENTRY_NEWS = Setting.of(EntryNewsSettings.class);
 
+    public static final Setting<ManorSettings> MANOR = Setting.of(ManorSettings.class);
+
+    public static final Setting<LotterySettings> LOTTERY = Setting.of(LotterySettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -279,7 +285,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             CURSED_WEAPON,
             MONSTER_RACE,
             COMMUNITY_BOARD,
-            ENTRY_NEWS);
+            ENTRY_NEWS,
+            MANOR,
+            LOTTERY);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

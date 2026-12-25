@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -41,8 +41,10 @@ import app.l2nx.highfive.managers.games.LotteryManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.Lottery;
+import app.l2nx.highfive.minigame.LotterySettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
+import java.math.BigDecimal;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +96,7 @@ public class Loto implements IBypassHandler {
         final int npcId = npc.getTemplate().getId();
         String filename;
         final HtmlDialog html = new HtmlDialog(npc.getObjectId());
+        final LotterySettings settings = GameSettings.LOTTERY.get();
 
         if (value == 0) // 0 - first buy lottery ticket window
         {
@@ -149,7 +152,7 @@ public class Loto implements IBypassHandler {
                 return;
             }
 
-            final long price = GeneralConfig.ALT_LOTTERY_TICKET_PRICE;
+            final long price = settings.ticketPrice();
             final int lotonumber = LotteryManager.getInstance().getId();
             final IntSortedSet marked = Lottery.markedBy(player);
             if (marked.size() < Lottery.NUMBERS_ON_TICKET) {
@@ -287,11 +290,11 @@ public class Loto implements IBypassHandler {
         html.replace("%objectId%", String.valueOf(npc.getObjectId()));
         html.replace("%race%", Integer.toString(LotteryManager.getInstance().getId()));
         html.replace("%adena%", Long.toString(LotteryManager.getInstance().getPrize()));
-        html.replace("%ticket_price%", Long.toString(GeneralConfig.ALT_LOTTERY_TICKET_PRICE));
-        html.replace("%prize5%", Float.toString(GeneralConfig.ALT_LOTTERY_5_NUMBER_RATE * 100));
-        html.replace("%prize4%", Float.toString(GeneralConfig.ALT_LOTTERY_4_NUMBER_RATE * 100));
-        html.replace("%prize3%", Float.toString(GeneralConfig.ALT_LOTTERY_3_NUMBER_RATE * 100));
-        html.replace("%prize2%", Long.toString(GeneralConfig.ALT_LOTTERY_2_AND_1_NUMBER_PRIZE));
+        html.replace("%ticket_price%", Long.toString(settings.ticketPrice()));
+        html.replace("%prize5%", percent(settings.shareOfFive()));
+        html.replace("%prize4%", percent(settings.shareOfFour()));
+        html.replace("%prize3%", percent(settings.shareOfThree()));
+        html.replace("%prize2%", Long.toString(settings.prizeOfFewer()));
         html.replace(
                 "%enddate%",
                 DateFormat.getDateInstance().format(LotteryManager.getInstance().getEndDate()));
@@ -304,5 +307,9 @@ public class Loto implements IBypassHandler {
     @Override
     public String[] getCommandList() {
         return COMMANDS;
+    }
+
+    private static String percent(double share) {
+        return BigDecimal.valueOf(share).movePointRight(2).stripTrailingZeros().toPlainString();
     }
 }

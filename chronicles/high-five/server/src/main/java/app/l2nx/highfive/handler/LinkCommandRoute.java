@@ -27,7 +27,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -104,7 +104,7 @@ class LinkCommandRoute implements UntypedLinks {
 
     private static void selectManorMenu(Player player, SelectManorMenu menu) {
         final Npc manager = Talks.npcOf(player);
-        if (GeneralConfig.ALLOW_MANOR
+        if (GameSettings.MANOR.get().enabled()
                 && (manager != null)
                 && manager.canInteract(player)
                 && EventDispatcher.getInstance().hasListener(EventType.ON_NPC_MANOR_BYPASS, manager)) {

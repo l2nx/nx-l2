@@ -26,7 +26,6 @@ package app.l2nx.highfive.scripts.ai.others.CastleChamberlain;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Door;
@@ -741,7 +740,7 @@ public class CastleChamberlain extends Script {
             case "manage_vault": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_VAULT)) {
                     long seedIncome = 0;
-                    if (GeneralConfig.ALLOW_MANOR) {
+                    if (GameSettings.MANOR.get().enabled()) {
                         for (SeedProduction sp :
                                 CastleManorManager.getInstance().getSeedProduction(castle.getResidenceId(), false)) {
                             final long diff = sp.getStartAmount() - sp.getAmount();
@@ -1060,7 +1059,7 @@ public class CastleChamberlain extends Script {
                 break;
             }
             case "manor": {
-                if (GeneralConfig.ALLOW_MANOR) {
+                if (GameSettings.MANOR.get().enabled()) {
                     htmltext = (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANOR))
                             ? "manor.html"
                             : "chamberlain-21.html";

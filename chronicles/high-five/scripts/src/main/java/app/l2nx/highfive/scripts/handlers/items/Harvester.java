@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 public class Harvester implements IItemHandler {
     @Override
     public boolean onItemUse(Playable playable, Item item, boolean forceUse) {
-        if (!GeneralConfig.ALLOW_MANOR) {
+        if (!GameSettings.MANOR.get().enabled()) {
             return false;
         } else if (!playable.isPlayer()) {
             playable.tell(MessageKey.YOUR_PET_CANNOT_CARRY_THIS_ITEM);
