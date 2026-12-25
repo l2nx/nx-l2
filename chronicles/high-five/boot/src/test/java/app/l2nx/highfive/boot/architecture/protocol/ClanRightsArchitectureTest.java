@@ -19,6 +19,7 @@ import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunit;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clan.ClanWars;
+import app.l2nx.highfive.clan.CrestTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -57,6 +58,7 @@ class ClanRightsArchitectureTest {
             Clan.class,
             ClanMember.class,
             ClanTable.class,
+            CrestTable.class,
             ClanWars.class,
             ClanFounding.class,
             ClanDissolution.class,
