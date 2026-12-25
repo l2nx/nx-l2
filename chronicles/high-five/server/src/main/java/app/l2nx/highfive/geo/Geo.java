@@ -150,6 +150,20 @@ public final class Geo {
                 playable);
     }
 
+    /** For a thread that searches beside the loop; the loop has handed it something since the engine was bound. */
+    public static PathSearch newPathSearch() {
+        return engine().pathSearch();
+    }
+
+    /**
+     * Straightens a way found beside the loop, from where a player stands by now and past the doors as they are now.
+     *
+     * @param found from cell to cell
+     */
+    public static GeoPath straighten(GeoPath found, GeoPoint from, int instanceId) {
+        return engine().straighten(found, from, instanceId, true);
+    }
+
     public static GeoPath findPath(
             int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable) {
         final GeoPath path = installed(pathSearch).findPath(x, y, z, targetX, targetY, targetZ);
