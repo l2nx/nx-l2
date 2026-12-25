@@ -25,19 +25,25 @@ package app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra;
 
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.JiniaHideout;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Meeting Sirra (10285)
  * @author Adry_85
  */
-public class Q10285_MeetingSirra extends Quest {
+@RequiredArgsConstructor
+public final class Q10285_MeetingSirra implements Script {
     // NPCs
     private static final int RAFFORTY = 32020;
     private static final int FREYAS_STEWARD = 32029;
@@ -50,262 +56,154 @@ public class Q10285_MeetingSirra extends Quest {
     private static final int MIN_LEVEL = 82;
 
     // Locations
-    private static final Location EXIT_LOC = new Location(113793, -109342, -845, 0);
-    private static final Location FREYA_LOC = new Location(103045, -124361, -2768, 0);
+    private static final Location EXIT = new Location(113793, -109342, -845, 0);
+    private static final Location GARDEN_OF_FREYA = new Location(103045, -124361, -2768, 0);
+    private static final int OPEN_WORLD = 0;
 
     private static final NpcStringId SIRRAS_WORDS =
             NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE;
 
-    public Q10285_MeetingSirra() {
-        super(10285);
-        addStartNpc(RAFFORTY);
-        addTalkId(RAFFORTY, JINIA, KEGOR, SIRRA, JINIA2, FREYAS_STEWARD);
-    }
+    // JiniaGuildHideout2 sets step 2, IceQueensCastle 10; nobody is set to 9.
+    private static final int GO_TO_THE_HIDEOUT = 1;
+    private static final int MEET_JINIA = 2;
+    private static final int MEET_KEGOR = 3;
+    private static final int RETURN_TO_JINIA = 4;
+    private static final int UNEXPECTED_VISIT = 5;
+    private static final int THE_UNFORGIVEN = 6;
+    private static final int GO_TO_THE_GARDEN = 7;
+    private static final int GO_TO_THE_CASTLE = 8;
+    private static final int DEFEAT = 10;
+
+    private final Quests quests;
+    private final Items items;
+    private final Movements movements;
+    private final Spawns spawns;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10285);
 
-        String htmltext = null;
-        switch (event) {
-            case "32020-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32020-03.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "32760-02.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 0)) {
-                    qs.set("ex", 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-05.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-06.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 2)) {
-                    JiniaHideout.bringSirra(npc, SIRRAS_WORDS);
-                    qs.set("ex", 3);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-09.html":
-            case "32760-10.html":
-            case "32760-11.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 4)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-12.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 4)) {
-                    qs.set("ex", 5);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-13.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 5)) {
-                    qs.unset("ex");
-                    qs.setMemoState(2);
-                    JiniaHideout.leave(npc, player);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32760-14.html": {
-                if (qs.isMemoState(2)) {
-                    player.teleToLocation(EXIT_LOC, 0);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32761-02.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 1)) {
-                    qs.set("ex", 2);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32762-02.html":
-            case "32762-03.html":
-            case "32762-04.html":
-            case "32762-05.html":
-            case "32762-06.html":
-            case "32762-07.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32762-08.html": {
-                if (qs.isMemoState(1) && (qs.getInt("ex") == 3)) {
-                    qs.set("ex", 4);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                    npc.deleteMe();
-                }
-                break;
-            }
-            case "32781-02.html":
-            case "32781-03.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "TELEPORT": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    player.teleToLocation(FREYA_LOC, 0);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        registerRafforty(quest);
+        registerJinia(quest);
+        registerKegor(quest);
+        registerSirra(quest);
+        registerTheWayToTheCastle(quest);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (npc.getId() == RAFFORTY) {
-                    htmltext = "32020-05.htm";
-                }
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == RAFFORTY) {
-                    qs = player.getQuestState(Q10284_AcquisitionOfDivineSword.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "32020-01.htm"
-                            : "32020-04.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case RAFFORTY: {
-                        switch (qs.getMemoState()) {
-                            case 1: {
-                                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32020-06.html" : "32020-09.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "32020-07.html";
-                                break;
-                            }
-                            case 3: {
-                                giveAdena(player, 283425, true);
-                                addExpAndSp(player, 939075, 83855);
-                                qs.exitQuest(false, true);
-                                htmltext = "32020-08.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case JINIA: {
-                        if (qs.isMemoState(1)) {
-                            switch (qs.getInt("ex")) {
-                                case 0: {
-                                    htmltext = "32760-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "32760-03.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "32760-04.html";
-                                    break;
-                                }
-                                case 3: {
-                                    JiniaHideout.bringSirra(npc, SIRRAS_WORDS);
-                                    htmltext = "32760-07.html";
-                                    break;
-                                }
-                                case 4: {
-                                    htmltext = "32760-08.html";
-                                    break;
-                                }
-                                case 5: {
-                                    htmltext = "32760-15.html";
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    }
-                    case KEGOR: {
-                        if (qs.isMemoState(1)) {
-                            switch (qs.getInt("ex")) {
-                                case 1: {
-                                    htmltext = "32761-01.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "32761-03.html";
-                                    break;
-                                }
-                                case 3: {
-                                    htmltext = "32761-04.html";
-                                    break;
-                                }
-                            }
-                        }
-                        break;
-                    }
-                    case SIRRA: {
-                        if (qs.isMemoState(1)) {
-                            final int state = qs.getInt("ex");
-                            if (state == 3) {
-                                htmltext = "32762-01.html";
-                            } else if (state == 4) {
-                                htmltext = "32762-09.html";
-                            }
-                        }
-                        break;
-                    }
-                    case JINIA2: {
-                        if (qs.isMemoState(2)) {
-                            htmltext = "32781-01.html";
-                        } else if (qs.isMemoState(3)) {
-                            htmltext = "32781-04.html";
-                        }
-                        break;
-                    }
-                    case FREYAS_STEWARD: {
-                        if (qs.isMemoState(2)) {
-                            htmltext = "32029-01.html";
-                            qs.setCond(8, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    private void registerRafforty(QuestRegistration quest) {
+        quest.start(RAFFORTY)
+                .requires(
+                        player -> isStrongEnough(player)
+                                && quests.of(player, Q10284_AcquisitionOfDivineSword.class)
+                                        .isCompleted(),
+                        "32020-04.htm")
+                .offer("32020-01.htm")
+                .pages("32020-02.htm")
+                .accept("32020-03.htm");
+        quest.talk(RAFFORTY)
+                .atStep(GO_TO_THE_HIDEOUT, MEET_JINIA, MEET_KEGOR, RETURN_TO_JINIA, UNEXPECTED_VISIT, THE_UNFORGIVEN)
+                .run(talk -> talk.open(isStrongEnough(talk.player()) ? "32020-06.html" : "32020-09.html"));
+        quest.talk(RAFFORTY).atStep(GO_TO_THE_GARDEN, GO_TO_THE_CASTLE).open("32020-07.html");
+        quest.talk(RAFFORTY).atStep(DEFEAT).run(this::reward);
+        quest.talkAfterwards(RAFFORTY).open("32020-05.htm");
+    }
 
-        return htmltext;
+    private void registerJinia(QuestRegistration quest) {
+        quest.talk(JINIA).atStep(GO_TO_THE_HIDEOUT, MEET_JINIA).open("32760-01.html");
+        quest.link(JINIA, "32760-02.html").atStep(GO_TO_THE_HIDEOUT, MEET_JINIA).run(click -> {
+            click.progress().advanceTo(MEET_KEGOR);
+            click.open("32760-02.html");
+        });
+        quest.talk(JINIA).atStep(MEET_KEGOR).open("32760-03.html");
+        quest.talk(JINIA).atStep(RETURN_TO_JINIA).open("32760-04.html");
+        quest.link(JINIA, "32760-05.html").atStep(RETURN_TO_JINIA).open();
+        quest.link(JINIA, "32760-06.html").atStep(RETURN_TO_JINIA).run(click -> {
+            JiniaHideout.bringSirra(click.npc(), SIRRAS_WORDS);
+            click.progress().advanceTo(UNEXPECTED_VISIT);
+            click.open("32760-06.html");
+        });
+        quest.talk(JINIA).atStep(UNEXPECTED_VISIT).run(talk -> {
+            JiniaHideout.bringSirra(talk.npc(), SIRRAS_WORDS);
+            talk.open("32760-07.html");
+        });
+        quest.talk(JINIA).atStep(THE_UNFORGIVEN).open("32760-08.html");
+        quest.link(JINIA, "32760-09.html", "32760-10.html", "32760-11.html")
+                .atStep(THE_UNFORGIVEN)
+                .open();
+        quest.link(JINIA, "32760-12.html").atStep(THE_UNFORGIVEN).run(click -> {
+            click.progress().advanceTo(GO_TO_THE_GARDEN);
+            JiniaHideout.leave(click.npc(), click.player());
+            click.open("32760-12.html");
+        });
+        quest.talk(JINIA).atStep(GO_TO_THE_GARDEN).open("32760-15.html");
+        quest.link(JINIA, "32760-13.html").atStep(GO_TO_THE_GARDEN).open();
+        quest.link(JINIA, "32760-14.html")
+                .atStep(GO_TO_THE_GARDEN, GO_TO_THE_CASTLE)
+                .run(click -> {
+                    movements.teleport(click.player(), EXIT, OPEN_WORLD);
+                    click.open("32760-14.html");
+                });
+    }
+
+    private static void registerKegor(QuestRegistration quest) {
+        quest.talk(KEGOR).atStep(MEET_KEGOR).open("32761-01.html");
+        quest.link(KEGOR, "32761-02.html").atStep(MEET_KEGOR).run(click -> {
+            click.progress().advanceTo(RETURN_TO_JINIA);
+            click.open("32761-02.html");
+        });
+        quest.talk(KEGOR).atStep(RETURN_TO_JINIA).open("32761-03.html");
+        quest.talk(KEGOR).atStep(UNEXPECTED_VISIT).open("32761-04.html");
+    }
+
+    private void registerSirra(QuestRegistration quest) {
+        quest.talk(SIRRA).atStep(UNEXPECTED_VISIT).open("32762-01.html");
+        quest.link(
+                        SIRRA,
+                        "32762-02.html",
+                        "32762-03.html",
+                        "32762-04.html",
+                        "32762-05.html",
+                        "32762-06.html",
+                        "32762-07.html")
+                .atStep(UNEXPECTED_VISIT)
+                .open();
+        quest.link(SIRRA, "32762-08.html").atStep(UNEXPECTED_VISIT).run(click -> {
+            click.progress().advanceTo(THE_UNFORGIVEN);
+            click.open("32762-08.html");
+            spawns.despawn(click.npc());
+        });
+        quest.talk(SIRRA).atStep(THE_UNFORGIVEN).open("32762-09.html");
+    }
+
+    private void registerTheWayToTheCastle(QuestRegistration quest) {
+        quest.talk(FREYAS_STEWARD).atStep(GO_TO_THE_GARDEN).run(talk -> {
+            talk.progress().advanceTo(GO_TO_THE_CASTLE);
+            talk.open("32029-01.html");
+        });
+        quest.talk(FREYAS_STEWARD).atStep(GO_TO_THE_CASTLE).open("32029-01.html");
+        quest.link(FREYAS_STEWARD, "TELEPORT").atStep(GO_TO_THE_CASTLE).run(click -> {
+            if (isStrongEnough(click.player())) {
+                movements.teleport(click.player(), GARDEN_OF_FREYA, OPEN_WORLD);
+            } else {
+                click.openNothingHere();
+            }
+        });
+
+        quest.talk(JINIA2).atStep(GO_TO_THE_GARDEN, GO_TO_THE_CASTLE).open("32781-01.html");
+        quest.link(JINIA2, "32781-02.html", "32781-03.html")
+                .atStep(GO_TO_THE_GARDEN, GO_TO_THE_CASTLE)
+                .open();
+        quest.talk(JINIA2).atStep(DEFEAT).open("32781-04.html");
+    }
+
+    private static boolean isStrongEnough(Player player) {
+        return player.getLevel() >= MIN_LEVEL;
+    }
+
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 283_425);
+        quests.rewardExperience(talk.player(), 939_075, 83_855);
+        talk.progress().finish();
+        talk.open("32020-08.html");
     }
 }

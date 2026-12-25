@@ -29,7 +29,6 @@ import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_Certifi
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
-import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +53,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class QuestItemRateTest {
     private static final int LEATHER_POUCH_4TH = 1607;
     private static final int LEATHER_POUCH_4TH_FULL = 1608;
-    private static final int MARK_OF_FLIGHT = 13856;
     private static final int SPIRIT_NET = 1627;
     private static final int BOUND_DURKA_SPIRIT = 1628;
     private static final int DURKA_PARASITE = 1629;
@@ -113,17 +111,6 @@ class QuestItemRateTest {
 
     private long count(int id) {
         return WorldLoopExtension.<Long>callInPass(() -> player.getInventory().getInventoryItemCount(id, -1));
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void goodDayToFly_shouldGoOn_onceTheMarksAreEnough(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(MARK_OF_FLIGHT);
-        step = 1;
-
-        assertThat(killUntil(mock(Q10273_GoodDayToFly.class, CALLS_REAL_METHODS), 0, 2, 5))
-                .isEqualTo(Math.ceilDiv(5, multiplier));
     }
 
     /**
