@@ -108,7 +108,7 @@ Packets
 | --------- | --------------- | ------------------------------------------------------- |
 | High Five | —               | `ExPVPMatchRecord` `FE:7E`, `ExPVPMatchUserDie` `FE:7F` |
 
-Notes: schedule key is `BattleStartRrule`, `BattlePeriod`, `AllowAnnouncements`, `PartySize` in the HF config.
+Notes: in nx-l2 the schedule and the size of a party are `l2nx.underground-coliseum`.
 
 ### minigame.block-checker — Handy's Block Checker
 

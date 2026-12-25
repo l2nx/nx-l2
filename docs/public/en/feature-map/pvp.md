@@ -65,7 +65,7 @@ Packets
 | High Five | —               | `UserInfo` `32`/`CharInfo` `31` karma, counters                                                                |
 | Essence   | —               | `UserInfo` `32` mask `UserInfoType.SOCIAL` (bit `0x10`) (reputation, PK, PvP); `RelationChanged` `CE`          |
 
-Notes: `AwardPKKillPVPPoint` (IL/HF) is dropped in Essence.
+Notes: whether a victory over a murderer counts is a setting of Mobius IL and HF (in nx-l2 `l2nx.pvp.murderer-counts`), dropped in Essence.
 
 ### pvp.pk-drop — PK item drop
 

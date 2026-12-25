@@ -26,11 +26,13 @@
  */
 package app.l2nx.highfive.login;
 
+import app.l2nx.highfive.config.ServerType;
+
 /** An attribute of this server's entry in the login server's list. */
 public enum ListingAttribute {
     /** {@link ListingStatus#code()}. */
     STATUS,
-    /** Server type bit flags of {@code ServerListType}. */
+    /** The bits of {@link ServerType}. */
     TYPE,
     /** 1 shows the name in square brackets, 0 does not. */
     SQUARE_BRACKET,
