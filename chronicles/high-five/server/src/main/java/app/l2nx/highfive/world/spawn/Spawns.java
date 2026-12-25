@@ -155,8 +155,8 @@ public class Spawns {
     }
 
     /** One more, whether the data give the leader any or not. */
-    public void spawnMinion(Npc leader, int minionId) {
-        MinionList.spawnMinion(leader.asMonster(), minionId);
+    public Npc spawnMinion(Npc leader, int minionId) {
+        return MinionList.spawnMinion(leader.asMonster(), minionId);
     }
 
     /** Where it appears from now on; it stays where it stands. */

@@ -7,6 +7,7 @@ package app.l2nx.highfive.world;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.geo.Geo;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -22,6 +23,13 @@ public class Neighbours {
                         && !other.isDead()
                         && (other.getInstanceId() == npc.getInstanceId())
                         && IntStream.of(npcIds).anyMatch(id -> id == other.getId()))
+                .toList();
+    }
+
+    /** Those of {@link #of} that no wall hides from the NPC. */
+    public List<Npc> inSightOf(Npc npc, int radius, int... npcIds) {
+        return of(npc, radius, npcIds).stream()
+                .filter(other -> Geo.canSee(npc, other))
                 .toList();
     }
 

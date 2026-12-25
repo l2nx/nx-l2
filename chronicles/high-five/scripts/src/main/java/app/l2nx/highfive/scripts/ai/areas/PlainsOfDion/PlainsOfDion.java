@@ -19,68 +19,74 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PlainsOfDion;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.mechanics.script.Script;
-import org.apache.commons.lang3.ArrayUtils;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * AI for mobs in Plains of Dion (near Floran Village).
+ * Delu Lizardmen are having a duel: whoever interrupts it has all of them against them.
+ *
  * @author Gladicek
  */
-public class PlainsOfDion extends Script {
-    private static final int[] DELU_LIZARDMEN = {
-        21104, // Delu Lizardman Supplier
-        21105, // Delu Lizardman Special Agent
-        21107, // Delu Lizardman Commander
+@RequiredArgsConstructor
+public final class PlainsOfDion implements Script {
+    private static final int[] DELU_LIZARDMEN = {21104, 21105, 21107};
+    private static final NpcStringId[] TO_THE_PLAYER_BY_NAME = {
+        NpcStringId.S1_HOW_DARE_YOU_INTERRUPT_OUR_FIGHT_HEY_GUYS_HELP, NpcStringId.S1_HEY_WE_RE_HAVING_A_DUEL_HERE
     };
-
-    private static final NpcStringId[] MONSTERS_MSG = {
-        NpcStringId.S1_HOW_DARE_YOU_INTERRUPT_OUR_FIGHT_HEY_GUYS_HELP,
-        NpcStringId.S1_HEY_WE_RE_HAVING_A_DUEL_HERE,
+    private static final NpcStringId[] TO_THE_OTHERS = {
         NpcStringId.THE_DUEL_IS_OVER_ATTACK,
         NpcStringId.FOUL_KILL_THE_COWARD,
         NpcStringId.HOW_DARE_YOU_INTERRUPT_A_SACRED_DUEL_YOU_MUST_BE_TAUGHT_A_LESSON
     };
-
-    private static final NpcStringId[] MONSTERS_ASSIST_MSG = {
+    private static final NpcStringId[] ANSWERS = {
         NpcStringId.DIE_YOU_COWARD, NpcStringId.KILL_THE_COWARD, NpcStringId.WHAT_ARE_YOU_LOOKING_AT
     };
 
-    private PlainsOfDion() {
-        addAttackId(DELU_LIZARDMEN);
+    private final Neighbours neighbours;
+    private final NpcAi ai;
+    private final Speech speech;
+
+    private final ScriptState<Duel> duels = ScriptState.of(Duel.class, Duel::new);
+
+    private static final class Duel {
+        private boolean isOver;
     }
 
     @Override
-    public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            final int i = getRandom(5);
-            if (i < 2) {
-                npc.say(ChatType.NPC_GENERAL, MONSTERS_MSG[i], player.getName());
-            } else {
-                npc.say(ChatType.NPC_GENERAL, MONSTERS_MSG[i]);
-            }
-
-            World.forEachVisibleObjectInRange(
-                    npc, Monster.class, npc.getTemplate().getClanHelpRange(), obj -> {
-                        if (ArrayUtils.contains(DELU_LIZARDMEN, obj.getId())
-                                && !obj.isAttackingNow()
-                                && !obj.isDead()
-                                && Geo.canSee(npc, obj)) {
-                            addAttackDesire(obj, player);
-                            obj.say(ChatType.NPC_GENERAL, MONSTERS_ASSIST_MSG[getRandom(3)]);
-                        }
-                    });
-            npc.setScriptValue(1);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(DELU_LIZARDMEN).attack(this::callTheOthers);
     }
 
-    public static void main(String[] args) {
-        new PlainsOfDion();
+    private void callTheOthers(Attack attack) {
+        final Npc lizardman = attack.npc();
+        final Duel duel = duels.of(lizardman);
+        if (duel.isOver) {
+            return;
+        }
+        duel.isOver = true;
+
+        final RandomGenerator random = ClockBridge.random();
+        final int line = random.nextInt(TO_THE_PLAYER_BY_NAME.length + TO_THE_OTHERS.length);
+        if (line < TO_THE_PLAYER_BY_NAME.length) {
+            speech.say(lizardman, TO_THE_PLAYER_BY_NAME[line], attack.player().getName());
+        } else {
+            speech.say(lizardman, TO_THE_OTHERS[line - TO_THE_PLAYER_BY_NAME.length]);
+        }
+        for (Npc other : neighbours.inSightOf(lizardman, lizardman.getTemplate().getClanHelpRange(), DELU_LIZARDMEN)) {
+            if (!other.isAttackingNow()) {
+                ai.attack(other, attack.player());
+                speech.say(other, ANSWERS[random.nextInt(ANSWERS.length)]);
+            }
+        }
     }
 }

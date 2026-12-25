@@ -19,58 +19,54 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Isle of Prayer AI.
+ * The monsters of the isle of prayer leave shards of the seeds of evil.
+ *
  * @author Zoey76
  */
-public class IsleOfPrayer extends Script {
-    // Items
-    private static final int YELLOW_SEED_OF_EVIL_SHARD = 9593;
-    private static final int GREEN_SEED_OF_EVIL_SHARD = 9594;
-    private static final int BLUE_SEED_OF_EVIL_SHARD = 9595;
-    private static final int RED_SEED_OF_EVIL_SHARD = 9596;
+@RequiredArgsConstructor
+public final class IsleOfPrayer implements Script {
+    private static final int YELLOW = 9593;
+    private static final int GREEN = 9594;
+    private static final int BLUE = 9595;
+    private static final int RED = 9596;
+    private static final int ALWAYS = 10_000;
 
-    // Monsters
-    private static final Map<Integer, ItemChanceHolder> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Shard> SHARDS = Map.ofEntries(
+            Map.entry(22257, new Shard(YELLOW, 2088)),
+            Map.entry(22258, new Shard(YELLOW, 2148)),
+            Map.entry(22259, new Shard(YELLOW, 2643)),
+            Map.entry(22260, new Shard(YELLOW, 2293)),
+            Map.entry(22261, new Shard(GREEN, 1172)),
+            Map.entry(22262, new Shard(GREEN, 1174)),
+            Map.entry(22263, new Shard(GREEN, 1404)),
+            Map.entry(22264, new Shard(GREEN, 1208)),
+            Map.entry(22265, new Shard(RED, 576)),
+            Map.entry(22266, new Shard(RED, 494)),
+            Map.entry(22267, new Shard(RED, 771)),
+            Map.entry(22268, new Shard(BLUE, 988)),
+            Map.entry(22269, new Shard(BLUE, 996)),
+            Map.entry(22270, new Shard(BLUE, 1009)),
+            Map.entry(22271, new Shard(BLUE, 1009)));
 
-    static {
-        MONSTERS.put(22257, new ItemChanceHolder(YELLOW_SEED_OF_EVIL_SHARD, 2087)); // Island Guardian
-        MONSTERS.put(22258, new ItemChanceHolder(YELLOW_SEED_OF_EVIL_SHARD, 2147)); // White Sand Mirage
-        MONSTERS.put(22259, new ItemChanceHolder(YELLOW_SEED_OF_EVIL_SHARD, 2642)); // Muddy Coral
-        MONSTERS.put(22260, new ItemChanceHolder(YELLOW_SEED_OF_EVIL_SHARD, 2292)); // Kleopora
-        MONSTERS.put(22261, new ItemChanceHolder(GREEN_SEED_OF_EVIL_SHARD, 1171)); // Seychelles
-        MONSTERS.put(22262, new ItemChanceHolder(GREEN_SEED_OF_EVIL_SHARD, 1173)); // Naiad
-        MONSTERS.put(22263, new ItemChanceHolder(GREEN_SEED_OF_EVIL_SHARD, 1403)); // Sonneratia
-        MONSTERS.put(22264, new ItemChanceHolder(GREEN_SEED_OF_EVIL_SHARD, 1207)); // Castalia
-        MONSTERS.put(22265, new ItemChanceHolder(RED_SEED_OF_EVIL_SHARD, 575)); // Chrysocolla
-        MONSTERS.put(22266, new ItemChanceHolder(RED_SEED_OF_EVIL_SHARD, 493)); // Pythia
-        MONSTERS.put(22267, new ItemChanceHolder(RED_SEED_OF_EVIL_SHARD, 770)); // Dark Water Dragon
-        MONSTERS.put(22268, new ItemChanceHolder(BLUE_SEED_OF_EVIL_SHARD, 987)); // Shade
-        MONSTERS.put(22269, new ItemChanceHolder(BLUE_SEED_OF_EVIL_SHARD, 995)); // Shade
-        MONSTERS.put(22270, new ItemChanceHolder(BLUE_SEED_OF_EVIL_SHARD, 1008)); // Water Dragon Detractor
-        MONSTERS.put(22271, new ItemChanceHolder(BLUE_SEED_OF_EVIL_SHARD, 1008)); // Water Dragon Detractor
-    }
+    private final Drops drops;
 
-    private IsleOfPrayer() {
-        addKillId(MONSTERS.keySet());
-    }
+    /** @param chance of {@link #ALWAYS} */
+    private record Shard(int itemId, int chance) {}
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final ItemChanceHolder holder = MONSTERS.get(npc.getId());
-        if (getRandom(10000) <= holder.getChance()) {
-            npc.dropItem(killer, holder);
-        }
-    }
-
-    public static void main(String[] args) {
-        new IsleOfPrayer();
+    public void register(ScriptRegistration on) {
+        SHARDS.forEach((monsterId, shard) -> on.npc(monsterId).kill(kill -> {
+            if (ClockBridge.random().nextInt(ALWAYS) < shard.chance) {
+                drops.drop(kill.npc(), kill.player(), shard.itemId, 1);
+            }
+        }));
     }
 }

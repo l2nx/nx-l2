@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.script.Lives;
+import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,6 +17,20 @@ public class Death {
     /** @param killer {@code null} when nobody gets the credit */
     public void kill(Npc npc, Creature killer) {
         npc.doDie(killer);
+    }
+
+    /**
+     * Takes HP as a blow does, and may kill.
+     *
+     * @param by {@code null} when nobody gets the credit
+     */
+    public void wound(Npc npc, double hp, Creature by) {
+        npc.reduceCurrentHp(hp, by, null);
+    }
+
+    /** Scripts hear of a kill of this NPC so long after its death, and not after the usual while. */
+    public void tellOfTheKillAfter(Npc npc, Duration delay) {
+        npc.asAttackable().setOnKillDelay((int) delay.toMillis());
     }
 
     /** Nothing hurts the NPC until {@link #allow}; under {@link #survive} it is wounded. A respawn begins without that. */
