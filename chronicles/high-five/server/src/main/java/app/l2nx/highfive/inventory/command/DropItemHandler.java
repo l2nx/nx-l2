@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -114,7 +115,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
                 || !player.validateItemManipulation(command.itemHandle(), ItemProcessType.DROP)
                 || (!GeneralConfig.ALLOW_DISCARDITEM && !player.isGM())
                 || (!item.isDropable() && !restrictionsLifted)
-                || ((item.getItemType() == EtcItemType.PET_COLLAR) && player.havePetInvItems())
+                || ((item.getItemType() == EtcItemType.PET_COLLAR) && KeptPetItems.areControlItemsHeld(player))
                 || player.isInsideZone(ZoneId.NO_ITEM_DROP)) {
             player.tell(
                     (item != null) && item.isAugmented()

@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -223,7 +224,7 @@ class DropItemHandlerTest {
                                 .thenReturn(false)),
                 refusal("it is the collar of a pet that carries something", test -> {
                     when(test.arrows.getItemType()).thenReturn(EtcItemType.PET_COLLAR);
-                    when(test.player.havePetInvItems()).thenReturn(true);
+                    WorldLoopExtension.runInPass(() -> KeptPetItems.holdControlItems(test.player, true));
                 }),
                 refusal(
                         "nothing may be dropped in the zone",

@@ -55,6 +55,7 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.ItemType;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventoryHooks;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -657,7 +658,7 @@ public class Item {
                 && (allowNonTradeable
                         || (isTradeable()
                                 && (!((template.getItemType() == EtcItemType.PET_COLLAR)
-                                        && player.havePetInvItems())))));
+                                        && KeptPetItems.areControlItemsHeld(player))))));
     }
 
     public boolean isEnchanted() {

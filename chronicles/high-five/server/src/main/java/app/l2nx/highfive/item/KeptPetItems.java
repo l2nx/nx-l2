@@ -17,12 +17,28 @@ import java.util.List;
 /** The pet items while no pet carries them: stored under the master, they wait in memory for the next summon. */
 public final class KeptPetItems {
     private static final ComponentKey<Kept> KEPT = ComponentKey.of(Kept.class);
+    private static final ComponentKey<ControlItemsHeld> HELD = ComponentKey.of(ControlItemsHeld.class);
 
     private KeptPetItems() {}
+
+    private record ControlItemsHeld() {}
 
     public static List<Item> of(Player master) {
         final Kept kept = KEPT.get(master);
         return kept == null ? List.of() : List.copyOf(kept.items());
+    }
+
+    /** While a pet has something in its bag, the item that calls it is not sold, traded or dropped. */
+    public static void holdControlItems(Player master, boolean held) {
+        if (held) {
+            HELD.attach(master, new ControlItemsHeld());
+        } else {
+            HELD.detach(master);
+        }
+    }
+
+    public static boolean areControlItemsHeld(Player master) {
+        return HELD.get(master) != null;
     }
 
     /** The master keeps none of them any more. */
@@ -48,7 +64,7 @@ public final class KeptPetItems {
             return false;
         }
 
-        master.setPetInvItems(!kept.items().isEmpty());
+        holdControlItems(master, !kept.items().isEmpty());
         ItemManager.destroyItem(process, item, master, null);
         return true;
     }
