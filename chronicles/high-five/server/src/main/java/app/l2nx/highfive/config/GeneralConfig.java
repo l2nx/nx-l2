@@ -44,10 +44,6 @@ public class GeneralConfig {
     public static int GRID_NEIGHBOR_TURNON_TIME;
     public static int GRID_NEIGHBOR_TURNOFF_TIME;
     public static int PEACE_ZONE_MODE;
-    public static boolean ALLOW_REFUND;
-    public static boolean ALLOW_WEAR;
-    public static int WEAR_DELAY;
-    public static int WEAR_PRICE;
     public static int INSTANCE_FINISH_TIME;
     public static boolean RESTORE_PLAYER_INSTANCE;
     public static boolean ALLOW_SUMMON_IN_INSTANCE;
@@ -98,7 +94,6 @@ public class GeneralConfig {
     public static int RIFT_ENTER_COST_CAPTAIN;
     public static int RIFT_ENTER_COST_COMMANDER;
     public static int RIFT_ENTER_COST_HERO;
-    public static boolean ONLY_GM_ITEMS_FREE;
     public static boolean CUSTOM_NPC_DATA;
     public static boolean CUSTOM_SKILLS_LOAD;
     public static boolean CUSTOM_ITEMS_LOAD;
@@ -120,8 +115,6 @@ public class GeneralConfig {
     public static boolean BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS;
     public static boolean ENABLE_PRIME_SHOP;
     public static int PRIME_SHOP_ITEM_ID;
-    public static boolean CORRECT_PRICES;
-    public static long MULTISELL_AMOUNT_LIMIT;
     public static boolean ENABLE_FALLING_DAMAGE;
     public static boolean DEBUFF_DURATION_USES_RESISTS;
 
@@ -145,10 +138,6 @@ public class GeneralConfig {
         GRID_NEIGHBOR_TURNON_TIME = config.getInt("GridNeighborTurnOnTime", 1);
         GRID_NEIGHBOR_TURNOFF_TIME = config.getInt("GridNeighborTurnOffTime", 90);
         PEACE_ZONE_MODE = config.getInt("PeaceZoneMode", 0);
-        ALLOW_REFUND = config.getBoolean("AllowRefund", true);
-        ALLOW_WEAR = config.getBoolean("AllowWear", true);
-        WEAR_DELAY = config.getInt("WearDelay", 5);
-        WEAR_PRICE = config.getInt("WearPrice", 10);
         INSTANCE_FINISH_TIME = config.getInt("DefaultFinishTime", 300) * 1000;
         RESTORE_PLAYER_INSTANCE = config.getBoolean("RestorePlayerInstance", false);
         ALLOW_SUMMON_IN_INSTANCE = config.getBoolean("AllowSummonInInstance", false);
@@ -199,7 +188,6 @@ public class GeneralConfig {
         RIFT_ENTER_COST_CAPTAIN = config.getInt("CaptainCost", 27);
         RIFT_ENTER_COST_COMMANDER = config.getInt("CommanderCost", 30);
         RIFT_ENTER_COST_HERO = config.getInt("HeroCost", 33);
-        ONLY_GM_ITEMS_FREE = config.getBoolean("OnlyGMItemsFree", true);
         CUSTOM_NPC_DATA = config.getBoolean("CustomNpcData", false);
         CUSTOM_SKILLS_LOAD = config.getBoolean("CustomSkillsLoad", false);
         CUSTOM_ITEMS_LOAD = config.getBoolean("CustomItemsLoad", false);
@@ -230,8 +218,6 @@ public class GeneralConfig {
         BOTREPORT_ALLOW_REPORTS_FROM_SAME_CLAN_MEMBERS = config.getBoolean("AllowReportsFromSameClanMembers", false);
         ENABLE_PRIME_SHOP = config.getBoolean("EnablePrimeShop", false);
         PRIME_SHOP_ITEM_ID = config.getInt("PrimeShopItemId", -1);
-        CORRECT_PRICES = config.getBoolean("CorrectPrices", true);
-        MULTISELL_AMOUNT_LIMIT = config.getLong("MultisellAmountLimit", 10000);
         ENABLE_FALLING_DAMAGE = config.getBoolean("EnableFallingDamage", true);
         DEBUFF_DURATION_USES_RESISTS = config.getBoolean("DebuffDurationUsesResists", true);
     }

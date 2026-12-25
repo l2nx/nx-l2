@@ -1428,6 +1428,29 @@ The contest of the Seven Signs.
 | ------------------- | ------- | ----------------------------------------------------------------------------- |
 | `mammons-announced` | `false` | whether everybody is told where the merchant and the blacksmith of Mammon are |
 
+## l2nx.shop
+
+`//reload config` changes these while the server runs.
+
+Shops of NPCs.
+
+| Setting                      | Default | Meaning                                                                                                                                   |
+| ---------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `most-per-exchange`          | `10000` | how often a player can make the same exchange at once; the client lets nobody type more than 999999                                       |
+| `buying-back`                | `true`  | whether players can take back what they have just sold                                                                                    |
+| `free-only-for-game-masters` | `true`  | whether only game masters can buy something that costs nothing                                                                            |
+| `prices-raised`              | `true`  | whether a price for which a player could sell the thing again with a profit is raised to that; taken when the lists of the shops are read |
+
+### trying-on
+
+How players look at weapons and armor before they buy them.
+
+| Setting             | Default | Meaning                           |
+| ------------------- | ------- | --------------------------------- |
+| `trying-on.enabled` | `true`  | whether they can                  |
+| `trying-on.lasts`   | `5s`    | so long they see it on themselves |
+| `trying-on.price`   | `10`    | in Adena, for each thing          |
+
 ## l2nx.siege
 
 Read at the start.

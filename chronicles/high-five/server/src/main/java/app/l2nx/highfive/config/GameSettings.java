@@ -40,6 +40,7 @@ import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.sevensigns.SevenSignsSettings;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
@@ -179,6 +180,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<ChatSettings> CHAT = Setting.of(ChatSettings.class);
 
+    public static final Setting<ShopSettings> SHOP = Setting.of(ShopSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -241,7 +244,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             AUDIT,
             SKILL_CHECK,
             JAIL,
-            CHAT);
+            CHAT,
+            SHOP);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

@@ -667,3 +667,10 @@ General.ini | TradeChat | l2nx.chat.trade | ON | region
 General.ini | MinimumChatLevel | l2nx.chat.min-level | 0
 General.ini | UseChatFilter | l2nx.chat.word-filter.enabled | False
 General.ini | ChatFilterChars | l2nx.chat.word-filter.replacement | ^_^
+General.ini | MultisellAmountLimit | l2nx.shop.most-per-exchange | 10000
+General.ini | AllowRefund | l2nx.shop.buying-back | True
+General.ini | OnlyGMItemsFree | l2nx.shop.free-only-for-game-masters | True
+General.ini | CorrectPrices | l2nx.shop.prices-raised | True
+General.ini | AllowWear | l2nx.shop.trying-on.enabled | True
+General.ini | WearDelay | l2nx.shop.trying-on.lasts | 5 | 5s
+General.ini | WearPrice | l2nx.shop.trying-on.price | 10

@@ -26,7 +26,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
@@ -57,6 +56,7 @@ import app.l2nx.highfive.shop.BuyListData;
 import app.l2nx.highfive.shop.BuyListHolder;
 import app.l2nx.highfive.shop.Product;
 import app.l2nx.highfive.shop.Refunds;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.ShopTestObjects;
 import app.l2nx.highfive.shop.Shops;
@@ -88,6 +88,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.KARMA")
+@ResourceLock("GameSettings.SHOP")
 class ShopDealTest {
     private static final int LIST_ID = 1;
     private static final int ANOTHER_LIST_ID = 2;
@@ -120,8 +121,7 @@ class ShopDealTest {
     private final Siege siege = mock(Siege.class);
 
     private final ChangedSetting<KarmaSettings> karmaCanShop = ChangedSetting.of(GameSettings.KARMA, "shops=true");
-    private final boolean allowRefund = GeneralConfig.ALLOW_REFUND;
-    private final boolean onlyGmItemsFree = GeneralConfig.ONLY_GM_ITEMS_FREE;
+    private final ChangedSetting<ShopSettings> settings = ChangedSetting.of(GameSettings.SHOP);
     private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private final boolean zeroPrice = MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE;
@@ -130,9 +130,6 @@ class ShopDealTest {
 
     @BeforeEach
     void playerFacesATaxedMerchant() {
-        GeneralConfig.ALLOW_REFUND = true;
-        GeneralConfig.ONLY_GM_ITEMS_FREE = true;
-
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
@@ -180,8 +177,7 @@ class ShopDealTest {
         karmaCanShop.close();
         maxAdena.close();
         MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE = zeroPrice;
-        GeneralConfig.ALLOW_REFUND = allowRefund;
-        GeneralConfig.ONLY_GM_ITEMS_FREE = onlyGmItemsFree;
+        settings.close();
         CommunityBoardConfig.CUSTOM_CB_ENABLED = board;
     }
 
@@ -692,7 +688,7 @@ class ShopDealTest {
         @ParameterizedTest(name = "refund {0}")
         @ValueSource(booleans = {true, false})
         void sell_shouldPayThePriceAndTakeTheItem(boolean refund) {
-            GeneralConfig.ALLOW_REFUND = refund;
+            settings.to("buying-back=" + refund);
 
             WorldLoopExtension.runInPass(() -> {
                 final Item stack = items.hold(inventory, arrows, 10);

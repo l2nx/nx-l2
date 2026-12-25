@@ -26,7 +26,6 @@ package app.l2nx.highfive.shop.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -147,6 +146,8 @@ class BuyFromShopHandler implements ContextCommandHandler<Player, BuyFromShop> {
     }
 
     private static boolean isForbiddenGift(Player player, Product product) {
-        return (ShopPrices.offer(product, 0) == 0) && !player.isGM() && GeneralConfig.ONLY_GM_ITEMS_FREE;
+        return (ShopPrices.offer(product, 0) == 0)
+                && !player.isGM()
+                && GameSettings.SHOP.get().freeOnlyForGameMasters();
     }
 }

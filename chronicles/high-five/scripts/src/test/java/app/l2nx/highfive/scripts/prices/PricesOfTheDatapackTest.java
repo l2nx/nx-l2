@@ -6,7 +6,9 @@ package app.l2nx.highfive.scripts.prices;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.ConfigReader;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -32,8 +34,9 @@ class PricesOfTheDatapackTest {
     private static final boolean CUSTOM_ITEMS = GeneralConfig.CUSTOM_ITEMS_LOAD;
     private static final boolean CUSTOM_MULTISELLS = GeneralConfig.CUSTOM_MULTISELL_LOAD;
     private static final boolean CUSTOM_BUYLISTS = GeneralConfig.CUSTOM_BUYLIST_LOAD;
-    private static final boolean CORRECT_PRICES = GeneralConfig.CORRECT_PRICES;
     private static final int[] NOT_ENCHANTABLE = PlayerConfig.ENCHANT_BLACKLIST;
+
+    private static ChangedSetting<?> shop;
 
     @BeforeAll
     static void takeTheSettingsOfTheDatapack() {
@@ -42,7 +45,7 @@ class PricesOfTheDatapackTest {
         GeneralConfig.CUSTOM_MULTISELL_LOAD = general.getBoolean("CustomMultisellLoad", false);
         GeneralConfig.CUSTOM_BUYLIST_LOAD = general.getBoolean("CustomBuyListLoad", false);
         // Else the server would raise a price that is too low, and the list would keep it.
-        GeneralConfig.CORRECT_PRICES = false;
+        shop = ChangedSetting.of(GameSettings.SHOP, "prices-raised=false");
         PlayerConfig.ENCHANT_BLACKLIST = new int[0];
         WorldLoopExtension.runInPass(() -> {
             new ItemData().load();
@@ -57,7 +60,7 @@ class PricesOfTheDatapackTest {
         GeneralConfig.CUSTOM_ITEMS_LOAD = CUSTOM_ITEMS;
         GeneralConfig.CUSTOM_MULTISELL_LOAD = CUSTOM_MULTISELLS;
         GeneralConfig.CUSTOM_BUYLIST_LOAD = CUSTOM_BUYLISTS;
-        GeneralConfig.CORRECT_PRICES = CORRECT_PRICES;
+        shop.close();
         PlayerConfig.ENCHANT_BLACKLIST = NOT_ENCHANTABLE;
     }
 

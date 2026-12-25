@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,7 +46,7 @@ public class Wear implements IBypassHandler {
             return false;
         }
 
-        if (!GeneralConfig.ALLOW_WEAR) {
+        if (!GameSettings.SHOP.get().tryingOn().enabled()) {
             return false;
         }
 

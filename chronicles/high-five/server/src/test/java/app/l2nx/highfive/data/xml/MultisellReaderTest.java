@@ -7,7 +7,8 @@ package app.l2nx.highfive.data.xml;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.multisell.Ingredient;
 import app.l2nx.highfive.mechanics.multisell.ListContainer;
@@ -32,13 +33,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.SHOP")
 class MultisellReaderTest {
     private static final int RING = 1;
     private static final int NECKLACE = 2;
     private static final int SWORD = 3;
     private static final int CRYSTAL = 1460;
 
-    private final boolean correctsPrices = GeneralConfig.CORRECT_PRICES;
+    private final ChangedSetting<?> shop = ChangedSetting.of(GameSettings.SHOP);
 
     @TempDir
     private Path folder;
@@ -69,7 +71,7 @@ class MultisellReaderTest {
 
     @AfterEach
     void restore() {
-        GeneralConfig.CORRECT_PRICES = correctsPrices;
+        shop.close();
     }
 
     @ParameterizedTest(name = "{1}")
@@ -82,7 +84,7 @@ class MultisellReaderTest {
     })
     void read_shouldRaiseAPriceInAdena_toWhatAnNpcGivesForAll(
             boolean corrects, String why, long price, int first, int second, long expected) throws IOException {
-        GeneralConfig.CORRECT_PRICES = corrects;
+        shop.to("prices-raised=" + corrects);
         Files.writeString(folder.resolve("2.xml"), """
             <list><item>
                 <ingredient id="57" count="%d" />
@@ -108,7 +110,7 @@ class MultisellReaderTest {
 
     @Test
     void read_shouldLeaveAPriceThatIsNotAdenaAlone() throws IOException {
-        GeneralConfig.CORRECT_PRICES = true;
+        shop.to("prices-raised=true");
         Files.writeString(folder.resolve("2.xml"), """
             <list><item>
                 <ingredient id="57" count="100" />

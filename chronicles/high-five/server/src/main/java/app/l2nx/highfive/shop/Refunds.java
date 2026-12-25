@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.shop;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -41,7 +41,7 @@ public final class Refunds {
     /** @return in the order they were sold; nothing on a server that gives nothing back */
     public static List<Item> itemsOf(Player player) {
         final Sold sold = SOLD.get(player);
-        return (sold == null) || !GeneralConfig.ALLOW_REFUND
+        return (sold == null) || !GameSettings.SHOP.get().buyingBack()
                 ? List.of()
                 : List.copyOf(sold.things().getItems());
     }

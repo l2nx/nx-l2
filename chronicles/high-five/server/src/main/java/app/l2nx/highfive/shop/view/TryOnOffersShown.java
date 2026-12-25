@@ -5,7 +5,7 @@
 package app.l2nx.highfive.shop.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.shop.BuyListHolder;
 import app.l2nx.highfive.shop.Product;
@@ -28,7 +28,7 @@ public record TryOnOffersShown(int listId, long adena, long price, List<Integer>
         return builder()
                 .listId(list.getListId())
                 .adena(adena)
-                .price(GeneralConfig.WEAR_PRICE)
+                .price(GameSettings.SHOP.get().tryingOn().price())
                 .itemTemplateIds(list.getProducts().stream()
                         .map(Product::getItem)
                         .filter(item ->

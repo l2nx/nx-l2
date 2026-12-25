@@ -280,7 +280,7 @@ Packets
 | High Five | `RequestPreviewItem` `C7` | `ShopPreviewList` `F5`, `ShopPreviewInfo` `F6` |
 | Essence   | `RequestPreviewItem` `C7` | `ShopPreviewList` `F5`, `ShopPreviewInfo` `F6` |
 
-Notes: config `AllowWear = True` in all three (General.ini).
+Notes: on in all three (`AllowWear` in General.ini, in nx-l2 `l2nx.shop.trying-on.enabled`).
 
 ### trade.sell-buffs — Sell buffs
 

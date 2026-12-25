@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.multisell.Entry;
@@ -165,7 +166,7 @@ class MultisellReader implements IXmlReader {
         }
 
         // Only when adena is the whole price: what other ingredients are worth is not known here.
-        if (GeneralConfig.CORRECT_PRICES && (entry.getIngredients().size() == 1)) {
+        if (GameSettings.SHOP.get().pricesRaised() && (entry.getIngredients().size() == 1)) {
             final Ingredient ingredient = entry.getIngredients().get(0);
             if (ingredient.getItemId() == 57) {
                 long totalPrice = 0;
