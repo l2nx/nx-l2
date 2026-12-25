@@ -28,7 +28,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -188,7 +188,7 @@ public class ScriptManager {
         }
 
         loading().add(loading().quests(), quest.getName(), quest);
-        if (DevelopmentConfig.SHOW_QUEST_LOAD_IN_LOGS) {
+        if (GameSettings.DEVELOPMENT.get().logQuests()) {
             final String questName = quest.getName().contains("_")
                     ? quest.getName().substring(quest.getName().indexOf('_') + 1)
                     : quest.getName();
@@ -199,7 +199,7 @@ public class ScriptManager {
     public void addScript(Quest script) {
         WorldPartition.assertOwner();
         loading().add(loading().scripts(), script.getClass().getSimpleName(), script);
-        if (DevelopmentConfig.SHOW_SCRIPT_LOAD_IN_LOGS) {
+        if (GameSettings.DEVELOPMENT.get().logScripts()) {
             log.info("Loaded script {}.", separateWords(script.getClass().getSimpleName()));
         }
     }

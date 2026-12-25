@@ -27,6 +27,13 @@ The server has no setting with this name:
     l2nx.network.auth-timeot (URL [file:config/application.yaml] - 6:18)
 ```
 
+The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
+server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
+`Development.ini` has moved (`l2nx.development.*`).
+
+`//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
+logging switched by `//debug packets` stays as the game master has set it until the server stops.
+
 A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
 fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
 `0` gives none, and nobody gets more than the quest asks for. The rate multiplies quest items only: what a hunt gives that can be

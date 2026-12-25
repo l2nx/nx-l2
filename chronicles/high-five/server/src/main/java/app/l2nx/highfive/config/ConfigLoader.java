@@ -67,7 +67,6 @@ import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.reload.Reload;
 import java.util.List;
 
 /**
@@ -80,7 +79,6 @@ public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
             new Settings(ConquerableHallSiegeConfig.class, ConquerableHallSiegeConfig::load),
-            new Settings(DevelopmentConfig.class, DevelopmentConfig::load),
             new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(FloodProtectorConfig.class, FloodProtectorConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
@@ -149,7 +147,7 @@ public class ConfigLoader {
         DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = DualboxCheckConfig.readWhitelist(false);
     }
 
-    public static Reload<ConfigFiles> reload() {
+    public static ConfigReload reload() {
         return new ConfigReload(SETTINGS);
     }
 

@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.session.GameContext;
 import java.util.function.Supplier;
 import lombok.Getter;
@@ -91,11 +91,8 @@ public enum ClientPackets {
     public ClientPacket newPacket() {
         final ClientPacket packet = packetSupplier.get();
         packet.requireContext(context);
-        if (DevelopmentConfig.DEBUG_CLIENT_PACKETS) {
-            final String name = packet.getClass().getSimpleName();
-            if (!DevelopmentConfig.EXCLUDED_DEBUG_PACKETS.contains(name)) {
-                log.info("[C] {}", name);
-            }
+        if (PacketLog.showsClient(packet.getClass().getSimpleName())) {
+            log.info("[C] {}", packet.getClass().getSimpleName());
         }
         return packet;
     }
