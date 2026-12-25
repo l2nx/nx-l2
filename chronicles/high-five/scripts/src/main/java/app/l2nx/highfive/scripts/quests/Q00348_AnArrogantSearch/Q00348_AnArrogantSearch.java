@@ -23,90 +23,56 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00348_AnArrogantSearch;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.CalledNpcs;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * An Arrogant Search (348)
  * @author Adry_85
  * @since 2.6.0.0
  */
-public class Q00348_AnArrogantSearch extends Quest {
+@RequiredArgsConstructor
+public final class Q00348_AnArrogantSearch implements Script {
     // NPCs
-    private static final int HARNE = 30144;
-    private static final int MARTIEN = 30645;
     private static final int SIR_GUSTAV_ATHEBALDT = 30760;
     private static final int HARDIN = 30832;
     private static final int HANELLIN = 30864;
     private static final int IASON_HEINE = 30969;
-    private static final int HOLY_ARK_OF_SECRECY_1 = 30977;
-    private static final int HOLY_ARK_OF_SECRECY_2 = 30978;
-    private static final int HOLY_ARK_OF_SECRECY_3 = 30979;
-    private static final int ARK_GUARDIANS_CORPSE = 30980;
-    private static final int CLAUDIA_ATHEBALDT = 31001;
 
     // Items
     private static final int GREATER_HEALING_POTION = 1061;
     private static final int ANTIDOTE = 1831;
     private static final int TITANS_POWERSTONE = 4287;
-    private static final int HANELLINS_1ST_LETTER = 4288;
-    private static final int HANELLINS_2ND_LETTER = 4289;
-    private static final int HANELLINS_3RD_LETTER = 4290;
-    private static final int FIRST_KEY_OF_ARK = 4291;
-    private static final int SECOND_KEY_OF_ARK = 4292;
-    private static final int THIRD_KEY_OF_ARK = 4293;
-    private static final int WHITE_FABRIC_1 = 4294;
+    private static final int WHITE_FABRIC = 4294;
     private static final int BLOODED_FABRIC = 4295;
-    private static final int BOOK_OF_SAINT = 4397;
-    private static final int BLOOD_OF_SAINT = 4398;
-    private static final int BOUGH_OF_SAINT = 4399;
-    private static final int WHITE_FABRIC_2 = 4400;
+    private static final int WHITE_FABRIC_OF_COMPANIONS = 4400;
     private static final int SHELL_OF_MONSTERS = 14857;
-
-    // Misc
-    private static final int MIN_LEVEL = 60;
-    private static final double MIN_HP_PERCENTAGE = 0.3;
-
-    // Variables
-    private static final String I_QUEST0 = "I_QUEST0";
-
-    // Rewards
-    private static final int ANIMAL_BONE = 1872;
-    private static final int ORIHARUKON_ORE = 1874;
-    private static final int COKES = 1879;
-    private static final int COARSE_BONE_POWDER = 1881;
-    private static final int VARNISH_OF_PURITY = 1887;
-    private static final int SYNTHETIC_COKES = 1888;
-    private static final int ENRIA = 4042;
-    private static final int GREAT_SWORD_BLADE = 4104;
-    private static final int HEAVY_WAR_AXE_HEAD = 4105;
-    private static final int SPRITES_STAFF_HEAD = 4106;
-    private static final int KESHANBERK_BLADE = 4107;
-    private static final int SWORD_OF_VALHALLA_BLADE = 4108;
-    private static final int KRIS_EDGE = 4109;
-    private static final int HELL_KNIFE_EDGE = 4110;
-    private static final int ARTHRO_NAIL_BLADE = 4111;
-    private static final int DARK_ELVEN_LONGBOW_SHAFT = 4112;
-    private static final int GREAT_AXE_HEAD = 4113;
-    private static final int SWORD_OF_DAMASCUS_BLADE = 4114;
-    private static final int LANCE_BLADE = 4115;
-    private static final int ART_OF_BATTLE_AXE_BLADE = 4117;
-    private static final int EVIL_SPIRIT_HEAD = 4118;
-    private static final int DEMONS_DAGGER_EDGE = 4119;
-    private static final int BELLION_CESTUS_EDGE = 4120;
-    private static final int BOW_OF_PERIL_SHAFT = 4121;
-
-    // Quest Monsters
-    private static final int ARK_GUARDIAN_ELBEROTH = 27182;
-    private static final int ARK_GUARDIAN_SHADOWFANG = 27183;
-    private static final int ANGEL_KILLER = 27184;
 
     // Monsters
     private static final int YINTZU = 20647;
@@ -117,1274 +83,666 @@ public class Q00348_AnArrogantSearch extends Quest {
     private static final int SEAL_ANGEL_1 = 20831;
     private static final int SEAL_ANGEL_2 = 20860;
 
-    public Q00348_AnArrogantSearch() {
-        super(348);
-        addAttackId(
-                ARK_GUARDIAN_ELBEROTH,
-                ARK_GUARDIAN_SHADOWFANG,
-                ANGEL_KILLER,
-                PLATINUM_TRIBE_SHAMAN,
-                PLATINUM_TRIBE_OVERLORD);
-        addSpawnId(ARK_GUARDIAN_ELBEROTH, ARK_GUARDIAN_SHADOWFANG, ANGEL_KILLER);
-        addStartNpc(HANELLIN);
-        addTalkId(
+    // Misc
+    private static final int MIN_LEVEL = 60;
+    private static final int ANTIDOTES = 5;
+    private static final int CLOTHS = 10;
+    private static final double ANGEL_KILLER_FLEES = 0.3;
+    private static final Duration GUARDIAN_STAYS = Duration.ofMinutes(10);
+
+    // Blood for one cloth, and how much of it a monster has
+    private static final int BLOOD_TO_MEET_THE_EMPEROR = 60_000;
+    private static final int BLOOD_TO_MAKE_MONEY = 80_000;
+    private static final int BLOOD_OF_AN_OVERLORD = 700;
+    private static final int BLOOD_OF_A_SHAMAN = 600;
+    /** A blow gives a tenth of what the death gives. */
+    private static final int BLOWS_FOR_ONE_DEATH = 10;
+
+    private static final int BLOOD_OF_ANGELS = 375;
+    private static final int LEAST_BLOOD_OF_AN_ANGEL = 100;
+
+    // Payments
+    private static final int ADENA_TO_MEET_THE_EMPEROR = 49_000;
+    private static final int ADENA_FOR_A_DELIVERY = 12_000;
+    private static final int ADENA_FOR_TOO_FEW_CLOTHS = 4_000;
+    private static final int ADENA_FOR_A_CLOTH = 1_000;
+
+    private static final int HUNT_OF_LESSER_GIANTS = 2;
+    private static final int SEARCH_BY_YOURSELF = 4;
+    private static final int THREE_SACRED_RELICS = 5;
+    private static final int RELICS_FOUND = 21;
+    private static final int TIME_FOR_INVESTIGATION = 22;
+    private static final int BLOOD_FOR_THE_EMPEROR = 24;
+    private static final int BLOOD_FOR_MONEY = 25;
+    private static final int ANGELS_BLOOD = 26;
+    private static final int DELIVERY_OF_BLOOD = 27;
+    private static final int WILL_NEW_BLOOD_BE_SPILLED = 28;
+    private static final int BLOOD_CONTINUES_TO_BE_SPILT = 29;
+
+    /** 1 once Hanellin has taken the proof of the hunt. */
+    private static final QuestCounter STRENGTH_PROVEN = QuestCounter.named("strengthProven");
+
+    /** Of {@link #TIME_FOR_INVESTIGATION}. */
+    private static final QuestCounter INVESTIGATION = QuestCounter.named("investigation");
+
+    private static final int FABRIC_IS_WOVEN = 1;
+    private static final int PLATINUM_TRIBE_IS_EXPLAINED = 2;
+
+    /** On the one cloth for the Angelic Vortex. */
+    private static final QuestCounter PLATINUM_BLOOD = QuestCounter.named("platinumBlood");
+
+    /** What Hanellin tells after {@link #BLOOD_FOR_MONEY}. */
+    private static final QuestCounter SECRET = QuestCounter.named("hanellinsSecret");
+
+    private static final int FABRIC_IS_SOAKED = 1;
+    private static final int WORK_IS_PAID = 2;
+    private static final int ANGELS_ARE_EXPLAINED = 3;
+
+    /** On the cloth that is being soaked. */
+    private static final QuestCounter ANGEL_BLOOD = QuestCounter.named("angelBlood");
+
+    /** Who has ordered the blood of angels, served in any order. */
+    private enum Buyer {
+        GUSTAV(SIR_GUSTAV_ATHEBALDT, 3, "gustavIsServed", "30760-01.html", "30760-02.html", "30760-03.html"),
+        HARDIN(Q00348_AnArrogantSearch.HARDIN, 1, "hardinIsServed", "30832-01.html", "30832-02.html", "30832-03.html"),
+        IASON(IASON_HEINE, 6, "iasonIsServed", "30969-01.html", "30969-02.html", "30969-03.html");
+
+        private final int npcId;
+        private final int cloths;
+        private final QuestCounter isServed;
+        private final String thanks;
+        private final String tooFew;
+        private final String afterwards;
+
+        Buyer(int npcId, int cloths, String counter, String thanks, String tooFew, String afterwards) {
+            this.npcId = npcId;
+            this.cloths = cloths;
+            isServed = QuestCounter.named(counter);
+            this.thanks = thanks;
+            this.tooFew = tooFew;
+            this.afterwards = afterwards;
+        }
+
+        private static List<Buyer> waiting(QuestProgress progress) {
+            return Arrays.stream(values())
+                    .filter(buyer -> progress.get(buyer.isServed) == 0)
+                    .toList();
+        }
+    }
+
+    /** A guardian speaks at the first blow only. */
+    private static final class Voice {
+        private boolean used;
+    }
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final Speech speech;
+
+    /** Who has called a guardian. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    /** The guardians that have come to an ark or to the corpse. */
+    private final ScriptState<CalledNpcs> guardians = ScriptState.of(CalledNpcs.class, CalledNpcs::new);
+
+    private final ScriptState<Voice> voices = ScriptState.of(Voice.class, Voice::new);
+
+    @Override
+    public void register(ScriptRegistration on) {
+        // The blooded fabric is not among them: the player keeps it for the Angelic Vortex.
+        final QuestRegistration quest = quests.define(on, 348)
+                .items(
+                        SHELL_OF_MONSTERS,
+                        TITANS_POWERSTONE,
+                        Relic.BLOOD.letter(),
+                        Relic.BOOK.letter(),
+                        Relic.BOUGH.letter(),
+                        Relic.BLOOD.key(),
+                        Relic.BOOK.key(),
+                        Relic.BOUGH.key(),
+                        WHITE_FABRIC,
+                        Relic.BOOK.itemId(),
+                        Relic.BLOOD.itemId(),
+                        Relic.BOUGH.itemId(),
+                        WHITE_FABRIC_OF_COMPANIONS);
+
+        registerTheProofOfStrength(quest);
+        registerTheRelics(on, quest);
+        registerTheInvestigation(quest);
+        registerTheBloodOfThePlatinumTribe(on, quest);
+        registerTheBloodOfAngels(quest);
+        registerTheDelivery(quest);
+    }
+
+    private void registerTheProofOfStrength(QuestRegistration quest) {
+        quest.start(HANELLIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30864-05.html")
+                .offer("30864-01.htm")
+                .pages("30864-02.htm", "30864-03.htm")
+                .accept("30864-04.htm", click -> {
+                    click.progress().advanceQuietlyTo(HUNT_OF_LESSER_GIANTS);
+                    click.open("30864-04.htm");
+                });
+        quest.kill(YINTZU, PALIOTE)
+                .atStep(HUNT_OF_LESSER_GIANTS)
+                .byRandomMember(this::needsAProof)
+                .run(kill -> items.giveQuestItem(kill.player(), SHELL_OF_MONSTERS, 1));
+        quest.talk(HANELLIN).atStep(HUNT_OF_LESSER_GIANTS).run(this::showTheProof);
+        quest.link(HANELLIN, "30864-08.html").atStep(HUNT_OF_LESSER_GIANTS).run(this::decideToSearchAlone);
+    }
+
+    private void registerTheRelics(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(HANELLIN).atStep(SEARCH_BY_YOURSELF).run(talk -> {
+            takeTheLetters(talk.player());
+            talk.progress().advanceTo(THREE_SACRED_RELICS);
+            talk.open("30864-09.html");
+        });
+        quest.link(HANELLIN, "30864-09.html").atStep(SEARCH_BY_YOURSELF).run(click -> {
+            takeTheLetters(click.player());
+            click.progress().advanceQuietlyTo(THREE_SACRED_RELICS);
+            click.open("30864-09.html");
+        });
+        quest.link(HANELLIN, "30864-10.html", "30864-11.html", "30864-12.html")
+                .atStep(THREE_SACRED_RELICS)
+                .open();
+        quest.talk(HANELLIN)
+                .atStep(THREE_SACRED_RELICS)
+                .run(talk -> talk.open(Relic.arksOpened(talk.progress()) == 0 ? "30864-16.html" : "30864-20.html"));
+        quest.talk(HANELLIN).atStep(RELICS_FOUND).run(this::bringTheRelics);
+
+        for (Relic relic : Relic.ALL) {
+            quest.giveAgain(
+                    items,
+                    HANELLIN,
+                    relic.letter(),
+                    progress -> progress.get(relic.search()) == Relic.LETTER_NOT_READ,
+                    THREE_SACRED_RELICS);
+            quest.talk(relic.keeper()).atStep(THREE_SACRED_RELICS).run(talk -> visitTheKeeper(talk, relic));
+            quest.talk(relic.keeper()).atStep(RELICS_FOUND).open(relic.thanks());
+            quest.talk(relic.ark()).atStep(THREE_SACRED_RELICS).run(talk -> tryTheArk(talk, relic));
+            quest.talk(relic.ark()).atStep(RELICS_FOUND).open(relic.arkIsEmpty());
+        }
+        quest.link(Relic.BLOOD.keeper(), "30144-02.html")
+                .atStep(THREE_SACRED_RELICS)
+                .open();
+        quest.link(Relic.BOOK.keeper(), "31001-02.html")
+                .atStep(THREE_SACRED_RELICS)
+                .open();
+        quest.link(Relic.BOUGH.keeper(), "30645-02.html")
+                .atStep(THREE_SACRED_RELICS)
+                .open();
+
+        for (Relic relic : List.of(Relic.BOOK, Relic.BOUGH)) {
+            on.npc(relic.guardian()).attack(hit -> cryOut(hit.npc(), relic.whenStruck()));
+            quest.kill(relic.guardian())
+                    .atStep(THREE_SACRED_RELICS)
+                    .byEveryMember()
+                    .run(kill -> takeTheKey(kill, relic));
+        }
+
+        quest.talk(Relic.BLOOD.lair()).atStep(THREE_SACRED_RELICS).run(this::searchTheCorpse);
+        quest.talk(Relic.BLOOD.lair()).atStep(RELICS_FOUND).open("30980-01.html");
+        on.npc(Relic.BLOOD.guardian()).attack(this::strikeTheAngelKiller);
+    }
+
+    private void registerTheInvestigation(QuestRegistration quest) {
+        quest.talk(HANELLIN).atStep(TIME_FOR_INVESTIGATION).run(this::askForTheResult);
+        quest.link(HANELLIN, "30864-25.html").atStep(TIME_FOR_INVESTIGATION).open();
+        quest.link(HANELLIN, "30864-26.html").atStep(TIME_FOR_INVESTIGATION).run(this::hearOfThePlatinumTribe);
+        quest.link(HANELLIN, "30864-27.html")
+                .atStep(TIME_FOR_INVESTIGATION)
+                .run(click -> whenThePlatinumTribeIsExplained(click, () -> click.open("30864-28.html")));
+        quest.link(HANELLIN, "30864-29.html")
+                .atStep(TIME_FOR_INVESTIGATION)
+                .run(click -> whenThePlatinumTribeIsExplained(click, () -> {
+                    items.rewardAdena(click.player(), ADENA_TO_MEET_THE_EMPEROR);
+                    click.progress().advanceQuietlyTo(BLOOD_FOR_THE_EMPEROR);
+                    click.open("30864-29.html");
+                }));
+        quest.link(HANELLIN, "30864-30.html")
+                .atStep(TIME_FOR_INVESTIGATION)
+                .run(click -> whenThePlatinumTribeIsExplained(click, () -> {
+                    click.progress().advanceQuietlyTo(BLOOD_FOR_MONEY);
+                    click.open("30864-30.html");
+                }));
+        quest.giveAgain(
+                items,
                 HANELLIN,
-                IASON_HEINE,
-                HOLY_ARK_OF_SECRECY_1,
-                HOLY_ARK_OF_SECRECY_2,
-                HOLY_ARK_OF_SECRECY_3,
-                ARK_GUARDIANS_CORPSE,
-                CLAUDIA_ATHEBALDT,
-                HARNE,
-                MARTIEN,
-                SIR_GUSTAV_ATHEBALDT,
-                HARDIN);
-        addKillId(
-                ARK_GUARDIAN_ELBEROTH,
-                ARK_GUARDIAN_SHADOWFANG,
-                YINTZU,
-                PALIOTE,
-                PLATINUM_TRIBE_SHAMAN,
-                PLATINUM_TRIBE_OVERLORD,
-                GUARDIAN_ANGEL,
-                SEAL_ANGEL_1,
-                SEAL_ANGEL_2);
-        registerQuestItems(
-                SHELL_OF_MONSTERS,
-                TITANS_POWERSTONE,
-                HANELLINS_1ST_LETTER,
-                HANELLINS_2ND_LETTER,
-                HANELLINS_3RD_LETTER,
-                FIRST_KEY_OF_ARK,
-                SECOND_KEY_OF_ARK,
-                THIRD_KEY_OF_ARK,
-                WHITE_FABRIC_1,
-                BOOK_OF_SAINT,
-                BLOOD_OF_SAINT,
-                BOUGH_OF_SAINT,
-                WHITE_FABRIC_2);
+                WHITE_FABRIC,
+                Q00348_AnArrogantSearch::hasACleanCloth,
+                TIME_FOR_INVESTIGATION,
+                BLOOD_FOR_THE_EMPEROR,
+                BLOOD_FOR_MONEY);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (npc.getId()) {
-            case ARK_GUARDIAN_ELBEROTH:
-            case ARK_GUARDIAN_SHADOWFANG:
-            case ANGEL_KILLER: {
-                if ("DESPAWN".equals(event)) {
-                    npc.deleteMe();
-                    return super.onEvent(event, npc, player);
-                }
-            }
-        }
+    private void registerTheBloodOfThePlatinumTribe(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(HANELLIN).atStep(BLOOD_FOR_THE_EMPEROR).open("30864-31.html");
+        quest.talk(HANELLIN).atStep(BLOOD_FOR_MONEY).run(this::askForTheSecret);
+        quest.link(HANELLIN, "30864-43.html").atStep(BLOOD_FOR_MONEY).run(this::hearOfTheAngels);
+        quest.link(HANELLIN, "30864-44.html").atStep(BLOOD_FOR_MONEY).run(this::agreeToHuntAngels);
 
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30864-02.htm":
-            case "30864-03.htm":
-            case "30864-10.html":
-            case "30864-11.html":
-            case "30864-12.html":
-            case "30864-25.html":
-            case "31001-02.html":
-            case "30144-02.html":
-            case "30645-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30864-04.htm": {
-                qs.setMemoState(1);
-                qs.startQuest();
-                qs.setCond(2);
-                htmltext = event;
-                break;
-            }
-            case "30864-08.html": {
-                final int memoState = qs.getMemoState();
-                if (((memoState == 1) && hasAtLeastOneQuestItem(player, TITANS_POWERSTONE, SHELL_OF_MONSTERS))
-                        || (memoState == 2)) {
-                    qs.setMemoStateEx(0, 4);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setMemoState(4);
-                    qs.setCond(4);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-09.html": {
-                if (qs.isMemoState(4) && (qs.getMemoStateEx(1) == 0)) {
-                    giveItems(player, HANELLINS_1ST_LETTER, 1);
-                    giveItems(player, HANELLINS_2ND_LETTER, 1);
-                    giveItems(player, HANELLINS_3RD_LETTER, 1);
-                    qs.setMemoState(5);
-                    qs.setCond(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-26.html": {
-                if (qs.isMemoState(10) && (getQuestItemsCount(player, WHITE_FABRIC_1) == 1)) {
-                    qs.setMemoState(11);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-27.html": {
-                if (qs.isMemoState(11)
-                        && (getQuestItemsCount(player, WHITE_FABRIC_1) == 1)
-                        && (qs.getMemoStateEx(1) > 0)) {
-                    switch (qs.getMemoStateEx(1)) {
-                        case 1: {
-                            giveAdena(player, 43000, true);
-                            break;
-                        }
-                        case 2: {
-                            giveAdena(player, 4000, true);
-                            break;
-                        }
-                        case 3: {
-                            giveAdena(player, 13000, true);
-                            break;
-                        }
-                    }
-
-                    qs.setMemoStateEx(0, 12);
-                    qs.setMemoStateEx(1, 100);
-                    qs.setCond(24);
-                    htmltext = event;
-                } else {
-                    htmltext = "30864-28.html";
-                }
-                break;
-            }
-            case "30864-29.html": {
-                if (qs.isMemoState(11)
-                        && (qs.getMemoStateEx(1) == 0)
-                        && (getQuestItemsCount(player, WHITE_FABRIC_1) == 1)) {
-                    giveAdena(player, 49000, true);
-                    qs.setMemoState(12); // Custom line
-                    qs.setMemoStateEx(0, 12);
-                    qs.setMemoStateEx(1, 20000);
-                    qs.setCond(24);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-30.html": {
-                if (qs.isMemoState(11)
-                        && (qs.getMemoStateEx(1) == 0)
-                        && (getQuestItemsCount(player, WHITE_FABRIC_1) == 1)) {
-                    qs.setMemoState(13); // Custom line
-                    qs.setMemoStateEx(0, 13);
-                    qs.setMemoStateEx(1, 20000);
-                    qs.setCond(25);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-43.html": {
-                if (qs.isMemoState(15)) {
-                    qs.setMemoState(16);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-44.html": {
-                if (!qs.isMemoState(15) && !qs.isMemoState(16)) {
-                    return null;
-                }
-
-                if (hasQuestItems(player, BLOODED_FABRIC)) {
-                    giveItems(player, WHITE_FABRIC_1, 9);
-                } else {
-                    giveItems(player, WHITE_FABRIC_1, 10);
-                }
-
-                qs.setMemoState(17); // Custom line
-                qs.setMemoStateEx(0, 17);
-                qs.setMemoStateEx(1, 0);
-                qs.setCond(26);
-                htmltext = event;
-                break;
-            }
-            case "30864-47.html": {
-                if (qs.isMemoState(17)
-                        && (getQuestItemsCount(player, BLOODED_FABRIC) >= 10)
-                        && !hasQuestItems(player, WHITE_FABRIC_1)) {
-                    qs.setMemoState(18); // Custom line
-                    qs.setMemoStateEx(0, 18);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setCond(27);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-50.html": {
-                if (qs.isMemoState(19)) {
-                    giveItems(player, WHITE_FABRIC_1, 10);
-                    qs.setMemoState(17); // Custom line
-                    qs.setMemoStateEx(0, 17);
-                    qs.setMemoStateEx(1, 0);
-                    qs.setCond(29);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30864-51.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        registerAPlatinumMonster(on, quest, PLATINUM_TRIBE_SHAMAN, BLOOD_OF_A_SHAMAN);
+        registerAPlatinumMonster(on, quest, PLATINUM_TRIBE_OVERLORD, BLOOD_OF_AN_OVERLORD);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        switch (npc.getId()) {
-            case ARK_GUARDIAN_ELBEROTH: {
-                if (!npc.getVariables().getBoolean(I_QUEST0, false)) {
-                    npc.getVariables().set(I_QUEST0, true);
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.SORRY_ABOUT_THIS_BUT_I_MUST_KILL_YOU_NOW);
-                }
-                break;
+    /** Each blow counts as well, for one of the party like the death. */
+    private void registerAPlatinumMonster(ScriptRegistration on, QuestRegistration quest, int monster, int blood) {
+        on.npc(monster).attack(hit -> {
+            final Player drawn = PartyDraw.draw(hit.player(), hit.npc(), this::isSoakingInPlatinumBlood);
+            if (drawn != null) {
+                soakInPlatinumBlood(drawn, blood / BLOWS_FOR_ONE_DEATH);
             }
-            case ARK_GUARDIAN_SHADOWFANG: {
-                if (!npc.getVariables().getBoolean(I_QUEST0, false)) {
-                    npc.getVariables().set(I_QUEST0, true);
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.I_SHALL_DRENCH_THIS_MOUNTAIN_WITH_YOUR_BLOOD);
-                }
-                break;
-            }
-            case ANGEL_KILLER: {
-                final QuestState qs = getQuestState(attacker, false);
-                if ((qs != null)
-                        && (qs.getMemoStateEx(0) < 8)
-                        && !hasQuestItems(attacker, FIRST_KEY_OF_ARK)
-                        && !hasQuestItems(attacker, BLOOD_OF_SAINT)) {
-                    if ((((qs.getMemoStateEx(1) % 100) / 10) == 1)) {
-                        if (npc.getCurrentHp() < (npc.getMaxHp() * MIN_HP_PERCENTAGE)) {
-                            qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 10);
-                            if ((qs.getMemoStateEx(1) % 10) == 0) {
-                                clearRadar(attacker);
-                                addRadar(attacker, -2908, 44128, -2712);
-                            } else {
-                                qs.setCond(19, true);
-                            }
-
-                            npc.say(
-                                    ChatType.NPC_GENERAL,
-                                    NpcStringId.HA_THAT_WAS_FUN_IF_YOU_WISH_TO_FIND_THE_KEY_SEARCH_THE_CORPSE);
-                            npc.deleteMe();
-                        }
-                    } else if ((((qs.getMemoStateEx(1) % 100) / 10) == 2)) {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId
-                                        .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY);
-                        npc.deleteMe();
-                    }
-                } else if (hasAtLeastOneQuestItem(attacker, FIRST_KEY_OF_ARK, BLOOD_OF_SAINT)) {
-                    npc.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId
-                                    .WE_DON_T_HAVE_ANY_FURTHER_BUSINESS_TO_DISCUSS_HAVE_YOU_SEARCHED_THE_CORPSE_FOR_THE_KEY);
-                    npc.deleteMe();
-                }
-                break;
-            }
-            case PLATINUM_TRIBE_SHAMAN: {
-                final QuestState qs = getRandomPartyMemberState(attacker, -1, 3, npc);
-                if ((qs != null)
-                        && npc.isInsideRadius3D(attacker, PlayerConfig.ALT_PARTY_RANGE)
-                        && ((qs.getMemoStateEx(0) == 12) || (qs.getMemoStateEx(0) == 13))
-                        && hasQuestItems(qs.getPlayer(), WHITE_FABRIC_1)) {
-                    if (qs.getMemoStateEx(0) == 12) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 60);
-                        if ((qs.getMemoStateEx(1) + 60) > 80000) {
-                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                            takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            qs.exitQuest(true, true);
-                        }
-                    }
-
-                    if (qs.getMemoStateEx(0) == 13) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 60);
-                        if ((qs.getMemoStateEx(1) + 60) > 100000) {
-                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                            takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            qs.setMemoState(14); // Custom line
-                            qs.setMemoStateEx(0, 14);
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        }
-                    }
-                }
-                break;
-            }
-            case PLATINUM_TRIBE_OVERLORD: {
-                final QuestState qs = getRandomPartyMemberState(attacker, -1, 3, npc);
-                if ((qs != null)
-                        && npc.isInsideRadius3D(attacker, PlayerConfig.ALT_PARTY_RANGE)
-                        && ((qs.getMemoStateEx(0) == 12) || (qs.getMemoStateEx(0) == 13))
-                        && hasQuestItems(qs.getPlayer(), WHITE_FABRIC_1)) {
-                    if (qs.getMemoStateEx(0) == 12) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 70);
-                        if ((qs.getMemoStateEx(1) + 70) > 80000) {
-                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                            takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            qs.exitQuest(true, true);
-                        }
-                    }
-
-                    if (qs.getMemoStateEx(0) == 13) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 70);
-                        if ((qs.getMemoStateEx(1) + 70) > 100000) {
-                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                            takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            qs.setMemoState(14); // Custom line
-                            qs.setMemoStateEx(0, 14);
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        }
-                    }
-                }
-                break;
-            }
-        }
+        });
+        quest.kill(monster)
+                .atStep(BLOOD_FOR_THE_EMPEROR, BLOOD_FOR_MONEY)
+                .byRandomMember(this::isSoakingInPlatinumBlood)
+                .run(kill -> soakInPlatinumBlood(kill.player(), blood));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            switch (npc.getId()) {
-                case ARK_GUARDIAN_ELBEROTH: {
-                    if ((qs.getMemoStateEx(0) < 8)
-                            && (((qs.getMemoStateEx(1) % 1000) / 100) == 1)
-                            && !hasQuestItems(qs.getPlayer(), SECOND_KEY_OF_ARK)
-                            && !hasQuestItems(qs.getPlayer(), BOOK_OF_SAINT)) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 100);
-                        if ((qs.getMemoStateEx(1) % 10) != 0) {
-                            qs.setCond(11);
-                        }
-
-                        giveItems(qs.getPlayer(), SECOND_KEY_OF_ARK, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_FOOLS_WILL_GET_WHAT_S_COMING_TO_YOU);
-                    }
-                    break;
-                }
-                case ARK_GUARDIAN_SHADOWFANG: {
-                    if ((qs.getMemoStateEx(0) < 8)
-                            && (((qs.getMemoStateEx(1) % 10000) / 1000) == 1)
-                            && !hasQuestItems(qs.getPlayer(), THIRD_KEY_OF_ARK)
-                            && !hasQuestItems(qs.getPlayer(), BOUGH_OF_SAINT)) {
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1000);
-                        if ((qs.getMemoStateEx(1) % 10) != 0) {
-                            qs.setCond(15);
-                        }
-
-                        giveItems(qs.getPlayer(), THIRD_KEY_OF_ARK, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_WOULDN_T_KNOW_THE_SEVEN_SEALS_ARE_ARRRGH);
-                    }
-                    break;
-                }
-                case YINTZU:
-                case PALIOTE: {
-                    if (qs.isMemoState(1) && !hasQuestItems(qs.getPlayer(), SHELL_OF_MONSTERS)) {
-                        giveItems(qs.getPlayer(), SHELL_OF_MONSTERS, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                    break;
-                }
-                case PLATINUM_TRIBE_SHAMAN: {
-                    if (((qs.getMemoStateEx(0) == 12) || (qs.getMemoStateEx(0) == 13))
-                            && hasQuestItems(qs.getPlayer(), WHITE_FABRIC_1)) {
-                        if (qs.getMemoStateEx(0) == 12) {
-                            qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 600);
-                            if ((qs.getMemoStateEx(1) + 600) > 80000) {
-                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                                takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                                qs.exitQuest(true, true);
-                            }
-                        }
-
-                        if (qs.getMemoStateEx(0) == 13) {
-                            qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 600);
-                            if ((qs.getMemoStateEx(1) + 600) > 100000) {
-                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                                takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                                qs.setMemoState(14); // Custom line
-                                qs.setMemoStateEx(0, 14);
-                                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case PLATINUM_TRIBE_OVERLORD: {
-                    if (((qs.getMemoStateEx(0) == 12) || (qs.getMemoStateEx(0) == 13))
-                            && hasQuestItems(qs.getPlayer(), WHITE_FABRIC_1)) {
-                        if (qs.getMemoStateEx(0) == 12) {
-                            qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 700);
-                            if ((qs.getMemoStateEx(1) + 700) > 80000) {
-                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                                takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                                qs.exitQuest(true, true);
-                            }
-                        }
-
-                        if (qs.getMemoStateEx(0) == 13) {
-                            qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 700);
-                            if ((qs.getMemoStateEx(1) + 700) > 100000) {
-                                collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                                takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                                qs.setMemoState(14); // Custom line
-                                qs.setMemoStateEx(0, 14);
-                                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case GUARDIAN_ANGEL:
-                case SEAL_ANGEL_1:
-                case SEAL_ANGEL_2: {
-                    if ((qs.getMemoStateEx(0) == 17) && hasQuestItems(qs.getPlayer(), WHITE_FABRIC_1)) {
-                        final int i0 = qs.getMemoStateEx(1) + getRandom(100) + 100;
-                        qs.setMemoStateEx(1, i0);
-                        if ((qs.getMemoStateEx(1) + i0) > 750) {
-                            collectItems(qs.getPlayer(), BLOODED_FABRIC, 1);
-                            takeItems(qs.getPlayer(), WHITE_FABRIC_1, 1);
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-            }
-        }
+    private void registerTheBloodOfAngels(QuestRegistration quest) {
+        quest.kill(GUARDIAN_ANGEL, SEAL_ANGEL_1, SEAL_ANGEL_2)
+                .atStep(ANGELS_BLOOD, BLOOD_CONTINUES_TO_BE_SPILT)
+                .byRandomMember(player -> items.has(player, WHITE_FABRIC))
+                .run(this::soakInAngelBlood);
+        quest.talk(HANELLIN).atStep(ANGELS_BLOOD, BLOOD_CONTINUES_TO_BE_SPILT).run(this::showTheCloths);
+        quest.link(HANELLIN, "30864-47.html")
+                .atStep(ANGELS_BLOOD, BLOOD_CONTINUES_TO_BE_SPILT)
+                .run(this::agreeToDeliver);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        switch (npc.getId()) {
-            case ARK_GUARDIAN_ELBEROTH: {
-                npc.getVariables().set(I_QUEST0, false);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.THAT_DOESN_T_BELONG_TO_YOU_DON_T_TOUCH_IT);
-                startQuestTimer("DESPAWN", 600000, npc, null);
-                break;
-            }
-            case ARK_GUARDIAN_SHADOWFANG: {
-                npc.getVariables().set(I_QUEST0, false);
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.GET_OUT_OF_MY_SIGHT_YOU_INFIDELS);
-                startQuestTimer("DESPAWN", 600000, npc, null);
-                break;
-            }
-            case ANGEL_KILLER: {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.I_HAVE_THE_KEY_WHY_DON_T_YOU_COME_AND_TAKE_IT);
-                startQuestTimer("DESPAWN", 600000, npc, null);
-            }
+    private void registerTheDelivery(QuestRegistration quest) {
+        for (Buyer buyer : Buyer.values()) {
+            quest.talk(buyer.npcId).atStep(DELIVERY_OF_BLOOD).run(talk -> serve(talk, buyer));
+            quest.talk(buyer.npcId).atStep(WILL_NEW_BLOOD_BE_SPILLED).open(buyer.afterwards);
         }
+        quest.talk(HANELLIN).atStep(DELIVERY_OF_BLOOD).run(this::reportTheDelivery);
+        quest.talk(HANELLIN).atStep(WILL_NEW_BLOOD_BE_SPILLED).open("30864-49.html");
+        quest.link(HANELLIN, "30864-50.html").atStep(WILL_NEW_BLOOD_BE_SPILLED).run(this::goOn);
+        quest.link(HANELLIN, "30864-51.html").atStep(WILL_NEW_BLOOD_BE_SPILLED).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30864-51.html");
+        });
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30864-01.htm" : "30864-05.html";
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HANELLIN: {
-                    switch (qs.getMemoState()) {
-                        case 1:
-                        case 2: {
-                            final int memoState = qs.getMemoState();
-                            if ((memoState == 1)
-                                    && !hasQuestItems(player, TITANS_POWERSTONE)
-                                    && !hasQuestItems(player, SHELL_OF_MONSTERS)) {
-                                htmltext = "30864-06.html";
-                            } else if (((memoState == 1) && hasQuestItems(player, TITANS_POWERSTONE))
-                                    || hasQuestItems(player, SHELL_OF_MONSTERS)
-                                    || (memoState == 2)) {
-                                if (hasQuestItems(player, SHELL_OF_MONSTERS)) {
-                                    takeItems(player, SHELL_OF_MONSTERS, 1);
-                                }
-
-                                if (hasQuestItems(player, TITANS_POWERSTONE)) {
-                                    takeItems(player, TITANS_POWERSTONE, 1);
-                                }
-
-                                qs.setMemoState(2);
-                                htmltext = "30864-07.html";
-                            }
-                            break;
-                        }
-                        case 4: {
-                            switch (qs.getMemoStateEx(1)) {
-                                case 0: {
-                                    qs.setMemoState(5);
-                                    htmltext = "30864-09.html";
-                                    giveItems(player, HANELLINS_1ST_LETTER, 1);
-                                    giveItems(player, HANELLINS_2ND_LETTER, 1);
-                                    giveItems(player, HANELLINS_3RD_LETTER, 1);
-                                    qs.setCond(5, true);
-                                    break;
-                                }
-                                case 1: {
-                                    qs.setMemoState(5);
-                                    htmltext = "30864-13.html";
-                                    giveItems(player, HANELLINS_1ST_LETTER, 1);
-                                    qs.setCond(6, true);
-                                    break;
-                                }
-                                case 2: {
-                                    qs.setMemoState(5);
-                                    htmltext = "30864-14.html";
-                                    giveItems(player, HANELLINS_2ND_LETTER, 1);
-                                    qs.setCond(7, true);
-                                    break;
-                                }
-                                case 3: {
-                                    qs.setMemoState(5);
-                                    htmltext = "30864-15.html";
-                                    giveItems(player, HANELLINS_3RD_LETTER, 1);
-                                    qs.setCond(8, true);
-                                    break;
-                                }
-                            }
-                            break;
-                        }
-                        case 5: {
-                            if ((qs.getMemoStateEx(1) % 10) == 0) {
-                                htmltext = "30864-16.html";
-                            } else {
-                                switch (qs.getMemoStateEx(1)) {
-                                    case 1: {
-                                        htmltext = "30864-17.html";
-                                        break;
-                                    }
-                                    case 2: {
-                                        htmltext = "30864-18.html";
-                                        break;
-                                    }
-                                    case 3: {
-                                        htmltext = "30864-19.html";
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // Custom part
-                            if (hasQuestItems(player, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                takeItems(player, 1, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT);
-                                qs.setMemoState(9);
-                                htmltext = "30864-21.html";
-                                qs.setCond(22, true);
-                            }
-                            break;
-                        }
-                        case 6:
-                        case 7: {
-                            htmltext = "30864-20.html";
-                            break;
-                        }
-                        case 8: {
-                            if (hasQuestItems(player, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                takeItems(player, 1, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT);
-                                qs.setMemoState(9);
-                                htmltext = "30864-21.html";
-                                qs.setCond(22, true);
-                            } else {
-                                switch (qs.getMemoStateEx(1)) {
-                                    case 0: {
-                                        htmltext = "30864-22.html";
-                                        break;
-                                    }
-                                    case 1: {
-                                        if (hasQuestItems(player, BLOOD_OF_SAINT)
-                                                && !hasAtLeastOneQuestItem(player, BOOK_OF_SAINT, BOUGH_OF_SAINT)) {
-                                            htmltext = "30864-33.html";
-                                        } else if (!hasQuestItems(player, BLOOD_OF_SAINT, WHITE_FABRIC_2)) {
-                                            htmltext = "30864-36.html";
-                                        }
-                                        break;
-                                    }
-                                    case 2: {
-                                        if (hasQuestItems(player, BOOK_OF_SAINT)
-                                                && !hasAtLeastOneQuestItem(player, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                            htmltext = "30864-34.html";
-                                        } else if (!hasQuestItems(player, BOOK_OF_SAINT, WHITE_FABRIC_2)) {
-                                            htmltext = "30864-37.html";
-                                        }
-                                        break;
-                                    }
-                                    case 3: {
-                                        if (hasQuestItems(player, BOUGH_OF_SAINT)
-                                                && !hasAtLeastOneQuestItem(player, BLOOD_OF_SAINT, BOOK_OF_SAINT)) {
-                                            htmltext = "30864-35.html";
-                                        } else if (!hasQuestItems(player, BOUGH_OF_SAINT, WHITE_FABRIC_2)) {
-                                            htmltext = "30864-38.html";
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_FABRIC_2) > 1) && (qs.getMemoStateEx(1) > 0)) {
-                                htmltext = "30864-40.html";
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_FABRIC_2) == 1)
-                                    && (qs.getMemoStateEx(1) > 0)
-                                    && !hasQuestItems(player, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                giveItems(player, WHITE_FABRIC_1, 1);
-                                takeItems(player, WHITE_FABRIC_2, 1);
-                                qs.setMemoState(10);
-                                htmltext = "30864-41.html";
-                            }
-                            break;
-                        }
-                        case 9: {
-                            final long antidoteCount = getQuestItemsCount(player, ANTIDOTE);
-                            if ((antidoteCount < 5) || !hasQuestItems(player, GREATER_HEALING_POTION)) {
-                                htmltext = "30864-23.html";
-                            } else if ((antidoteCount >= 5) && hasQuestItems(player, GREATER_HEALING_POTION)) {
-                                if (qs.getMemoStateEx(1) == 0) {
-                                    htmltext = "30864-24.html";
-                                    giveItems(player, WHITE_FABRIC_1, 1);
-                                    qs.setMemoState(10);
-                                    takeItems(player, ANTIDOTE, 5);
-                                    takeItems(player, GREATER_HEALING_POTION, 1);
-                                } else {
-                                    giveItems(player, WHITE_FABRIC_2, 3);
-                                    takeItems(player, ANTIDOTE, 5);
-                                    takeItems(player, GREATER_HEALING_POTION, 1);
-                                    qs.setMemoState(10);
-                                    qs.setCond(23, true);
-                                    htmltext = "30864-39.html";
-                                }
-                            }
-                            break;
-                        }
-                        case 10: {
-                            if (getQuestItemsCount(player, WHITE_FABRIC_1) == 1) {
-                                htmltext = "30864-25.html";
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_FABRIC_2) > 1) && (qs.getMemoStateEx(1) > 0)) {
-                                htmltext = "30864-40.html";
-                            }
-
-                            if ((getQuestItemsCount(player, WHITE_FABRIC_2) == 1)
-                                    && (qs.getMemoStateEx(1) > 0)
-                                    && !hasQuestItems(player, BOOK_OF_SAINT, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                giveItems(player, WHITE_FABRIC_1, 1);
-                                takeItems(player, WHITE_FABRIC_2, 1);
-                                qs.setMemoState(10);
-                                htmltext = "30864-41.html";
-                            }
-                            break;
-                        }
-                        case 11: {
-                            if (getQuestItemsCount(player, WHITE_FABRIC_1) == 1) {
-                                if ((qs.getMemoStateEx(1) > 0)) {
-                                    switch (qs.getMemoStateEx(1)) {
-                                        case 1: {
-                                            giveAdena(player, 43000, true);
-                                            break;
-                                        }
-                                        case 2: {
-                                            giveAdena(player, 4000, true);
-                                            break;
-                                        }
-                                        case 3: {
-                                            giveAdena(player, 13000, true);
-                                            break;
-                                        }
-                                    }
-
-                                    qs.setMemoStateEx(0, 12);
-                                    qs.setMemoStateEx(1, 100);
-                                    qs.setCond(24, true);
-                                    htmltext = "30864-27.html";
-                                } else if ((qs.getMemoStateEx(1) == 0)) {
-                                    htmltext = "30864-28.html";
-                                }
-                            }
-                            break;
-                        }
-                        case 12: {
-                            if (getQuestItemsCount(player, WHITE_FABRIC_1) == 1) {
-                                htmltext = "30864-31.html";
-                            }
-                            break;
-                        }
-                        case 13: {
-                            if (getQuestItemsCount(player, WHITE_FABRIC_1) == 1) {
-                                htmltext = "30864-32.html";
-                            }
-                            break;
-                        }
-                        case 14: {
-                            getReward(player);
-                            qs.setMemoState(15);
-                            htmltext = "30864-42.html";
-                            break;
-                        }
-                        case 15: {
-                            htmltext = "30864-43.html";
-                            break;
-                        }
-                        case 16: {
-                            if (hasQuestItems(player, BLOODED_FABRIC)) {
-                                giveItems(player, WHITE_FABRIC_1, 9);
-                            } else {
-                                giveItems(player, WHITE_FABRIC_1, 10);
-                            }
-
-                            qs.setMemoState(17); // Custom line
-                            qs.setMemoStateEx(0, 17);
-                            qs.setMemoStateEx(1, 0);
-                            qs.setCond(26, true);
-                            htmltext = "30864-44.html";
-                            break;
-                        }
-                        case 17: {
-                            if (hasQuestItems(player, WHITE_FABRIC_1)) {
-                                htmltext = "30864-45.html";
-                            } else {
-                                final long bloodedFabricCount = getQuestItemsCount(player, BLOODED_FABRIC);
-                                if (bloodedFabricCount >= 10) {
-                                    htmltext = "30864-46.html";
-                                } else {
-                                    giveAdena(player, (bloodedFabricCount * 1000) + 4000, true);
-                                    takeItems(player, BLOODED_FABRIC, -1);
-                                    qs.exitQuest(true, true);
-                                    htmltext = "30864-48.html";
-                                }
-                            }
-                            break;
-                        }
-                        case 18: {
-                            final int memoStateEx = qs.getMemoStateEx(1);
-                            if ((memoStateEx % 10) < 7) {
-                                int i1 = 0;
-                                int i2 = 0;
-                                int i0 = memoStateEx % 10;
-                                if (i0 >= 4) {
-                                    i1 += 6;
-                                    i0 -= 4;
-                                    i2 += 1;
-                                }
-
-                                if (i0 >= 2) {
-                                    i0 -= 2;
-                                    i1 += 1;
-                                    i2 += 1;
-                                }
-
-                                if (i0 >= 1) {
-                                    i1 += 3;
-                                    i2 += 1;
-                                    i0 -= 1;
-                                }
-
-                                if (i0 == 0) {
-                                    final long bloodedFabricCount = getQuestItemsCount(player, BLOODED_FABRIC);
-                                    if ((bloodedFabricCount + i1) >= 10) {
-                                        htmltext = "30864-52.html";
-                                    } else {
-                                        htmltext = "30864-53.html";
-                                        if (i2 == 2) {
-                                            giveAdena(player, 24000, true);
-                                        } else if (i2 == 1) {
-                                            giveAdena(player, 12000, true);
-                                        }
-
-                                        qs.exitQuest(true, true);
-                                    }
-                                }
-                            } else if ((memoStateEx % 10) == 7) {
-                                htmltext = "30864-54.html";
-                                qs.setCond(28, true);
-                                getReward(player);
-                                qs.setMemoState(19);
-                            }
-                            break;
-                        }
-                        case 19: {
-                            htmltext = "30864-49.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case IASON_HEINE: {
-                    if (qs.getMemoStateEx(0) == 18) {
-                        if ((qs.getMemoStateEx(1) % 8) < 4) {
-                            if (getQuestItemsCount(player, BLOODED_FABRIC) >= 6) {
-                                takeItems(player, BLOODED_FABRIC, 6);
-                                qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 4);
-                                htmltext = "30969-01.html";
-                            } else {
-                                htmltext = "30969-02.html";
-                            }
-                        } else {
-                            htmltext = "30969-03.html";
-                        }
-                    }
-                    break;
-                }
-                case HOLY_ARK_OF_SECRECY_1: {
-                    if (hasQuestItems(player, FIRST_KEY_OF_ARK)) {
-                        giveItems(player, BLOOD_OF_SAINT, 1);
-                        clearRadar(player);
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            if (hasQuestItems(player, BOOK_OF_SAINT, BOUGH_OF_SAINT)) {
-                                qs.setCond(21, true);
-                            }
-                        } else {
-                            qs.setCond(20, true);
-                        }
-
-                        takeItems(player, FIRST_KEY_OF_ARK, 1);
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) - 20);
-                        if ((((qs.getMemoStateEx(1) - 20) % 100) / 10) == 0) {
-                            qs.setMemoStateEx(0, qs.getMemoStateEx(0) + 1);
-                        }
-
-                        if (((qs.getMemoStateEx(1) - 20) % 10) == 1) {
-                            qs.setMemoStateEx(0, 8);
-                        }
-
-                        htmltext = "30977-01.html";
-                    } else {
-                        if ((qs.getMemoState() <= 8)
-                                && (((qs.getMemoStateEx(1) % 100) / 10) == 0)
-                                && hasQuestItems(player, BLOOD_OF_SAINT)) {
-                            htmltext = "30977-02.html";
-                        } else if ((qs.getMemoState() < 8)
-                                && (((qs.getMemoStateEx(1) % 100) / 10) == 1)
-                                && !hasQuestItems(player, BLOOD_OF_SAINT)) {
-                            htmltext = "30977-03.html";
-                        }
-                    }
-                    break;
-                }
-                case HOLY_ARK_OF_SECRECY_2: {
-                    if (hasQuestItems(player, SECOND_KEY_OF_ARK)) {
-                        giveItems(player, BOOK_OF_SAINT, 1);
-                        takeItems(player, SECOND_KEY_OF_ARK, 1);
-                        clearRadar(player);
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            if (hasQuestItems(player, BLOOD_OF_SAINT, BOUGH_OF_SAINT)) {
-                                qs.setCond(21, true);
-                            }
-                        } else {
-                            qs.setCond(12, true);
-                        }
-
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) - 200);
-                        if ((((qs.getMemoStateEx(1) - 200) % 1000) / 100) == 0) {
-                            qs.setMemoStateEx(0, qs.getMemoStateEx(0) + 1);
-                        }
-
-                        if (((qs.getMemoStateEx(1) - 200) % 10) == 2) {
-                            qs.setMemoStateEx(0, 8);
-                        }
-
-                        htmltext = "30978-01.html";
-                    } else {
-                        if ((qs.getMemoState() < 8) && (((qs.getMemoStateEx(1) % 1000) / 100) == 1)) {
-                            htmltext = "30978-02.html";
-                            if ((qs.getMemoStateEx(1) % 10) != 0) {
-                                qs.setCond(10, true);
-                            }
-
-                            // TODO (Adry_85): Missing Question Mark
-                            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            addSpawn(
-                                    ARK_GUARDIAN_ELBEROTH,
-                                    player.getX(),
-                                    player.getY(),
-                                    player.getZ(),
-                                    0,
-                                    false,
-                                    0,
-                                    false); // ark_guardian_elberoth
-                        } else if ((qs.getMemoState() <= 8)
-                                && (((qs.getMemoStateEx(1) % 1000) / 100) == 0)
-                                && hasQuestItems(player, BOOK_OF_SAINT)) {
-                            htmltext = "30978-03.html";
-                        }
-                    }
-                    break;
-                }
-                case HOLY_ARK_OF_SECRECY_3: {
-                    if (hasQuestItems(player, THIRD_KEY_OF_ARK)) {
-                        giveItems(player, BOUGH_OF_SAINT, 1);
-                        takeItems(player, THIRD_KEY_OF_ARK, 1);
-                        clearRadar(player);
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            if (hasQuestItems(player, BLOOD_OF_SAINT, BOOK_OF_SAINT)) {
-                                qs.setCond(21, true);
-                            }
-                        } else {
-                            qs.setCond(16, true);
-                        }
-
-                        qs.setMemoStateEx(1, qs.getMemoStateEx(1) - 2000);
-                        if ((((qs.getMemoStateEx(1) - 2000) % 10000) / 1000) == 0) {
-                            qs.setMemoStateEx(0, qs.getMemoStateEx(0) + 1);
-                        }
-
-                        if (((qs.getMemoStateEx(1) - 2000) % 10) == 3) {
-                            qs.setMemoStateEx(0, 8);
-                        }
-
-                        htmltext = "30979-01.html";
-                    } else {
-                        if ((qs.getMemoState() < 8) && (((qs.getMemoStateEx(1) % 10000) / 1000) == 1)) {
-                            htmltext = "30979-02.html";
-                            if ((qs.getMemoStateEx(1) % 10) != 0) {
-                                qs.setCond(14, true);
-                            }
-
-                            // TODO (Adry_85): Missing Question Mark
-                            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            addSpawn(
-                                    ARK_GUARDIAN_SHADOWFANG,
-                                    player.getX(),
-                                    player.getY(),
-                                    player.getZ(),
-                                    0,
-                                    false,
-                                    0,
-                                    false); // ark_guardian_shadowfang
-                        } else if ((qs.getMemoState() <= 8)
-                                && (((qs.getMemoStateEx(1) % 10000) / 1000) == 0)
-                                && hasQuestItems(player, BOUGH_OF_SAINT)) {
-                            htmltext = "30979-03.html";
-                        }
-                    }
-                    break;
-                }
-                case ARK_GUARDIANS_CORPSE: {
-                    if ((qs.getMemoState() < 8)
-                            && (((qs.getMemoStateEx(1) % 100) / 10) == 1)
-                            && !hasQuestItems(player, FIRST_KEY_OF_ARK)
-                            && !hasQuestItems(player, BLOOD_OF_SAINT)) {
-                        htmltext = "30980-02.html";
-                        clearRadar(player);
-                        if ((qs.getMemoStateEx(1) % 10) != 0) {
-                            qs.setCond(18, true);
-                        }
-
-                        // TODO (Adry_85): Missing Question Mark
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        addSpawn(
-                                ANGEL_KILLER,
-                                player.getX(),
-                                player.getY(),
-                                player.getZ(),
-                                0,
-                                false,
-                                0,
-                                false); // angel_killer
-                    } else if ((qs.getMemoState() < 8)
-                            && (((qs.getMemoStateEx(1) % 100) / 10) == 2)
-                            && !hasQuestItems(player, FIRST_KEY_OF_ARK)
-                            && !hasQuestItems(player, BLOOD_OF_SAINT)) {
-                        giveItems(player, FIRST_KEY_OF_ARK, 1);
-                        addRadar(player, -418, 44174, -3568);
-                        htmltext = "30980-03.html";
-                    } else if (hasAtLeastOneQuestItem(player, FIRST_KEY_OF_ARK, BLOOD_OF_SAINT)) {
-                        htmltext = "30980-01.html";
-                    }
-                    break;
-                }
-                case CLAUDIA_ATHEBALDT: {
-                    if (hasQuestItems(player, HANELLINS_2ND_LETTER)) {
-                        final int i0 = qs.getMemoStateEx(1) + 100;
-                        if ((i0 % 10) == 0) {
-                            addRadar(player, 181472, 7158, -2725);
-                        } else {
-                            qs.setCond(9, true);
-                        }
-
-                        qs.setMemoStateEx(1, i0);
-                        takeItems(player, HANELLINS_2ND_LETTER, 1);
-                        htmltext = "31001-01.html";
-                    } else if ((qs.getMemoState() < 8)
-                            && (((qs.getMemoStateEx(1) % 1000) / 100) == 1)
-                            && !hasQuestItems(player, SECOND_KEY_OF_ARK)) {
-                        // retail typo
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 181472, 7158, -2725);
-                        }
-
-                        htmltext = "31001-03.html";
-                    } else if (hasQuestItems(player, SECOND_KEY_OF_ARK)) {
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 181472, 7158, -2725);
-                        }
-
-                        htmltext = "31001-04.html";
-                    } else if (hasQuestItems(player, BOOK_OF_SAINT)) {
-                        htmltext = "31001-05.html";
-                    }
-                    break;
-                }
-                case HARNE: {
-                    if (hasQuestItems(player, HANELLINS_1ST_LETTER)) {
-                        final int i0 = qs.getMemoStateEx(1) + 10;
-                        if ((i0 % 10) == 0) {
-                            addRadar(player, 2908, 44128, -2712);
-                        } else {
-                            qs.setCond(17, true);
-                        }
-
-                        qs.setMemoStateEx(1, i0);
-                        takeItems(player, HANELLINS_1ST_LETTER, 1);
-                        htmltext = "30144-01.html";
-                    } else if ((qs.getMemoState() < 8)
-                            && (((qs.getMemoStateEx(1) % 100) / 10) == 1)
-                            && !hasQuestItems(player, FIRST_KEY_OF_ARK)) {
-                        // retail typo
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 2908, 44128, -2712);
-                        }
-
-                        htmltext = "30144-03.html";
-                    } else if (hasQuestItems(player, FIRST_KEY_OF_ARK)) {
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 2908, 44128, -2712);
-                        }
-
-                        htmltext = "30144-04.html";
-                    } else if (hasQuestItems(player, BLOOD_OF_SAINT)) {
-                        htmltext = "30144-05.html";
-                    }
-                    break;
-                }
-                case MARTIEN: {
-                    if (hasQuestItems(player, HANELLINS_3RD_LETTER)) {
-                        final int i0 = qs.getMemoStateEx(1) + 1000;
-                        if ((i0 % 10) == 0) {
-                            addRadar(player, 50693, 158674, 376);
-                        } else {
-                            qs.setCond(13, true);
-                        }
-
-                        qs.setMemoStateEx(1, i0);
-                        takeItems(player, HANELLINS_3RD_LETTER, 1);
-                        htmltext = "30645-01.html";
-                    } else if ((qs.getMemoState() < 8)
-                            && (((qs.getMemoStateEx(1) % 10000) / 1000) == 1)
-                            && !hasQuestItems(player, THIRD_KEY_OF_ARK)) {
-                        // retail typo
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 50693, 158674, 376);
-                        }
-
-                        htmltext = "30645-03.html";
-                    } else if (hasQuestItems(player, THIRD_KEY_OF_ARK)) {
-                        if ((qs.getMemoStateEx(1) % 10) == 0) {
-                            addRadar(player, 50693, 158674, 376);
-                        }
-
-                        htmltext = "30645-04.html";
-                    } else if (hasQuestItems(player, BOUGH_OF_SAINT)) {
-                        htmltext = "30645-05.html";
-                    }
-                    break;
-                }
-                case SIR_GUSTAV_ATHEBALDT: {
-                    if (qs.getMemoStateEx(0) == 18) {
-                        if ((qs.getMemoStateEx(1) % 2) == 0) {
-                            if (getQuestItemsCount(player, BLOODED_FABRIC) >= 3) {
-                                takeItems(player, BLOODED_FABRIC, 3);
-                                qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 1);
-                                htmltext = "30760-01.html";
-                            } else {
-                                htmltext = "30760-02.html";
-                            }
-                        } else if ((qs.getMemoStateEx(1) % 2) == 1) {
-                            htmltext = "30760-03.html";
-                        }
-                    }
-                    break;
-                }
-                case HARDIN: {
-                    if (qs.getMemoStateEx(0) == 18) {
-                        if ((qs.getMemoStateEx(1) % 4) < 2) {
-                            if (getQuestItemsCount(player, BLOODED_FABRIC) >= 1) {
-                                takeItems(player, BLOODED_FABRIC, 1);
-                                qs.setMemoStateEx(1, qs.getMemoStateEx(1) + 2);
-                                htmltext = "30832-01.html";
-                            } else if (getQuestItemsCount(player, BLOODED_FABRIC) < 3) {
-                                htmltext = "30832-02.html";
-                            }
-                        } else {
-                            htmltext = "30832-03.html";
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
+    private boolean needsAProof(Player player) {
+        return (quests.of(player, getClass()).get(STRENGTH_PROVEN) == 0) && !items.has(player, SHELL_OF_MONSTERS);
     }
 
-    private void getReward(Player player) {
-        final PlayerClass playerClassId = player.getPlayerClass();
-        final int playerLevel = player.getLevel();
-        if ((playerClassId == PlayerClass.TREASURE_HUNTER)
-                || (playerClassId == PlayerClass.PLAINS_WALKER)
-                || (playerClassId == PlayerClass.ABYSS_WALKER)
-                || (playerClassId == PlayerClass.ADVENTURER)
-                || (playerClassId == PlayerClass.WIND_RIDER)
-                || (playerClassId == PlayerClass.GHOST_HUNTER)
-                || (playerClassId == PlayerClass.MALE_SOULBREAKER)
-                || (playerClassId == PlayerClass.FEMALE_SOULBREAKER)
-                || (playerClassId == PlayerClass.MALE_SOUL_HOUND)
-                || (playerClassId == PlayerClass.FEMALE_SOUL_HOUND)
-                || (playerClassId == PlayerClass.INSPECTOR)
-                || (playerClassId == PlayerClass.JUDICATOR)) {
-            if (playerLevel < 69) {
-                giveItems(player, KRIS_EDGE, 1);
-                giveItems(player, SYNTHETIC_COKES, 2);
-            } else {
-                giveItems(player, DEMONS_DAGGER_EDGE, 1);
-                giveItems(player, COKES, 2);
-            }
-        } else if ((playerClassId == PlayerClass.TYRANT) || (playerClassId == PlayerClass.GRAND_KHAVATARI)) {
-            if (playerLevel < 69) {
-                giveItems(player, ARTHRO_NAIL_BLADE, 1);
-                giveItems(player, SYNTHETIC_COKES, 2);
-                giveItems(player, COKES, 1);
-            } else {
-                giveItems(player, BELLION_CESTUS_EDGE, 1);
-                giveItems(player, ORIHARUKON_ORE, 2);
-            }
-        } else if ((playerClassId == PlayerClass.PALADIN)
-                || (playerClassId == PlayerClass.DARK_AVENGER)
-                || (playerClassId == PlayerClass.PROPHET)
-                || (playerClassId == PlayerClass.TEMPLE_KNIGHT)
-                || (playerClassId == PlayerClass.SWORDSINGER)
-                || (playerClassId == PlayerClass.SHILLIEN_KNIGHT)
-                || (playerClassId == PlayerClass.BLADEDANCER)
-                || (playerClassId == PlayerClass.SHILLIEN_ELDER)
-                || (playerClassId == PlayerClass.PHOENIX_KNIGHT)
-                || (playerClassId == PlayerClass.HELL_KNIGHT)
-                || (playerClassId == PlayerClass.HIEROPHANT)
-                || (playerClassId == PlayerClass.EVA_TEMPLAR)
-                || (playerClassId == PlayerClass.SWORD_MUSE)
-                || (playerClassId == PlayerClass.SHILLIEN_TEMPLAR)
-                || (playerClassId == PlayerClass.SPECTRAL_DANCER)
-                || (playerClassId == PlayerClass.SHILLIEN_SAINT)) {
-            if (playerLevel < 69) {
-                giveItems(player, KESHANBERK_BLADE, 1);
-                giveItems(player, SYNTHETIC_COKES, 2);
-            } else {
-                giveItems(player, SWORD_OF_DAMASCUS_BLADE, 1);
-                giveItems(player, ORIHARUKON_ORE, 2);
-            }
-        } else if ((playerClassId == PlayerClass.HAWKEYE)
-                || (playerClassId == PlayerClass.SILVER_RANGER)
-                || (playerClassId == PlayerClass.PHANTOM_RANGER)
-                || (playerClassId == PlayerClass.SAGITTARIUS)
-                || (playerClassId == PlayerClass.MOONLIGHT_SENTINEL)
-                || (playerClassId == PlayerClass.GHOST_SENTINEL)
-                || (playerClassId == PlayerClass.ARBALESTER)
-                || (playerClassId == PlayerClass.TRICKSTER)) {
-            if (playerLevel < 69) {
-                giveItems(player, DARK_ELVEN_LONGBOW_SHAFT, 1);
-                giveItems(player, SYNTHETIC_COKES, 2);
-            } else {
-                giveItems(player, BOW_OF_PERIL_SHAFT, 1);
-                giveItems(player, COARSE_BONE_POWDER, 9);
-            }
-        } else if ((playerClassId == PlayerClass.GLADIATOR)
-                || (playerClassId == PlayerClass.BISHOP)
-                || (playerClassId == PlayerClass.ELDER)
-                || (playerClassId == PlayerClass.DUELIST)
-                || (playerClassId == PlayerClass.CARDINAL)
-                || (playerClassId == PlayerClass.EVA_SAINT)) {
-            if (playerLevel < 69) {
-                giveItems(player, HEAVY_WAR_AXE_HEAD, 1);
-                giveItems(player, SYNTHETIC_COKES, 2);
-                giveItems(player, COKES, 1);
-            } else {
-                giveItems(player, ART_OF_BATTLE_AXE_BLADE, 1);
-                giveItems(player, ORIHARUKON_ORE, 2);
-            }
-        } else if ((playerClassId == PlayerClass.WARLORD)
-                || (playerClassId == PlayerClass.BOUNTY_HUNTER)
-                || (playerClassId == PlayerClass.WARSMITH)
-                || (playerClassId == PlayerClass.DREADNOUGHT)
-                || (playerClassId == PlayerClass.FORTUNE_SEEKER)
-                || (playerClassId == PlayerClass.MAESTRO)) {
-            if (playerLevel < 63) {
-                giveItems(player, GREAT_AXE_HEAD, 1);
-                giveItems(player, ENRIA, 1);
-                giveItems(player, COKES, 1);
-            } else {
-                giveItems(player, LANCE_BLADE, 1);
-                giveItems(player, ORIHARUKON_ORE, 2);
-            }
-        } else if ((playerClassId == PlayerClass.SORCERER)
-                || (playerClassId == PlayerClass.SPELLSINGER)
-                || (playerClassId == PlayerClass.OVERLORD)
-                || (playerClassId == PlayerClass.ARCHMAGE)
-                || (playerClassId == PlayerClass.MYSTIC_MUSE)
-                || (playerClassId == PlayerClass.DOMINATOR)) {
-            if (playerLevel < 63) {
-                giveItems(player, SPRITES_STAFF_HEAD, 1);
-                giveItems(player, ORIHARUKON_ORE, 4);
-                giveItems(player, COARSE_BONE_POWDER, 1);
-            } else {
-                giveItems(player, EVIL_SPIRIT_HEAD, 1);
-                giveItems(player, ANIMAL_BONE, 5);
-            }
-        } else if ((playerClassId == PlayerClass.NECROMANCER)
-                || (playerClassId == PlayerClass.SPELLHOWLER)
-                || (playerClassId == PlayerClass.SOULTAKER)
-                || (playerClassId == PlayerClass.STORM_SCREAMER)) {
-            giveItems(player, HELL_KNIFE_EDGE, 1);
-            giveItems(player, SYNTHETIC_COKES, 2);
-            giveItems(player, ANIMAL_BONE, 2);
-        } else if ((playerClassId == PlayerClass.DESTROYER)
-                || (playerClassId == PlayerClass.TITAN)
-                || (playerClassId == PlayerClass.BERSERKER)
-                || (playerClassId == PlayerClass.DOOMBRINGER)) {
-            giveItems(player, GREAT_SWORD_BLADE, 1);
-            giveItems(player, VARNISH_OF_PURITY, 2);
-            giveItems(player, SYNTHETIC_COKES, 2);
-        } else if ((playerClassId == PlayerClass.ELEMENTAL_SUMMONER)
-                || (playerClassId == PlayerClass.PHANTOM_SUMMONER)
-                || (playerClassId == PlayerClass.ELEMENTAL_MASTER)
-                || (playerClassId == PlayerClass.SPECTRAL_MASTER)) {
-            giveItems(player, SWORD_OF_DAMASCUS_BLADE, 1);
-            giveItems(player, ENRIA, 1);
-        } else if ((playerClassId == PlayerClass.WARCRYER) || (playerClassId == PlayerClass.DOOMCRYER)) {
-            giveItems(player, SWORD_OF_VALHALLA_BLADE, 1);
-            giveItems(player, ORIHARUKON_ORE, 1);
-            giveItems(player, VARNISH_OF_PURITY, 1);
-        } else if ((playerClassId == PlayerClass.WARLOCK) || (playerClassId == PlayerClass.ARCANA_LORD)) {
-            giveItems(player, ART_OF_BATTLE_AXE_BLADE, 1);
-            giveItems(player, ENRIA, 1);
+    private void showTheProof(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, SHELL_OF_MONSTERS) || items.has(player, TITANS_POWERSTONE)) {
+            items.takeAll(player, SHELL_OF_MONSTERS, TITANS_POWERSTONE);
+            talk.progress().set(STRENGTH_PROVEN, 1);
+        }
+        talk.open(talk.progress().get(STRENGTH_PROVEN) == 0 ? "30864-06.html" : "30864-07.html");
+    }
+
+    private void decideToSearchAlone(QuestClick click) {
+        if (click.progress().get(STRENGTH_PROVEN) == 0) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceQuietlyTo(SEARCH_BY_YOURSELF);
+        click.open("30864-08.html");
+    }
+
+    private void takeTheLetters(Player player) {
+        Relic.ALL.forEach(relic -> items.give(player, relic.letter(), 1));
+    }
+
+    private void visitTheKeeper(QuestTalk talk, Relic relic) {
+        final Player player = talk.player();
+        final QuestProgress progress = talk.progress();
+        if (progress.get(relic.search()) == Relic.ARK_OPENED) {
+            talk.open(relic.thanks());
+        } else if (relic.isSought(progress)) {
+            final boolean hasKey = items.has(player, relic.key());
+            mark(player, hasKey ? relic.arkPlace() : relic.lairPlace());
+            talk.open(hasKey ? relic.keyIsThere() : relic.stillSought());
+        } else if (items.take(player, relic.letter(), 1)) {
+            progress.set(relic.search(), Relic.GUARDIAN_SOUGHT);
+            mark(player, relic.lairPlace());
+            talk.open(relic.whereItIs());
         } else {
-            giveAdena(player, 49000, true);
+            talk.openNothingHere();
         }
+    }
+
+    private void tryTheArk(QuestTalk talk, Relic relic) {
+        final Player player = talk.player();
+        final QuestProgress progress = talk.progress();
+        if (items.take(player, relic.key(), 1)) {
+            items.give(player, relic.itemId(), 1);
+            Radar.clear(player);
+            progress.set(relic.search(), Relic.ARK_OPENED);
+            if (Relic.arksOpened(progress) == Relic.ALL.size()) {
+                progress.advanceTo(RELICS_FOUND);
+            }
+            talk.open(relic.arkOpens());
+        } else if (progress.get(relic.search()) == Relic.ARK_OPENED) {
+            talk.open(relic.arkIsEmpty());
+        } else if (relic.isSought(progress)) {
+            if (relic.isKeptByItsGuardian()) {
+                callTheGuardian(talk, relic);
+            }
+            talk.open(relic.arkIsLocked());
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void searchTheCorpse(QuestTalk talk) {
+        final Player player = talk.player();
+        switch (talk.progress().get(Relic.BLOOD.search())) {
+            case Relic.LETTER_NOT_READ -> talk.openNothingHere();
+            case Relic.GUARDIAN_SOUGHT -> {
+                Radar.clear(player);
+                callTheGuardian(talk, Relic.BLOOD);
+                talk.open("30980-02.html");
+            }
+            case Relic.GUARDIAN_BEATEN -> {
+                if (items.has(player, Relic.BLOOD.key())) {
+                    talk.open("30980-01.html");
+                    return;
+                }
+                items.give(player, Relic.BLOOD.key(), 1);
+                mark(player, Relic.BLOOD.arkPlace());
+                talk.open("30980-03.html");
+            }
+            default -> talk.open("30980-01.html");
+        }
+    }
+
+    private void callTheGuardian(QuestTalk talk, Relic relic) {
+        final Player player = talk.player();
+        final CalledNpcs called = guardians.of(talk.npc());
+        if (called.isAnyThereFor(player)) {
+            return;
+        }
+
+        quests.playMilestone(player);
+        final Npc guardian = spawns.spawn(relic.guardian(), player.getLocation());
+        called.add(guardian, player);
+        calls.of(guardian).set(guardian, player);
+        speech.say(guardian, relic.whenCalled());
+        timers.with(guardian).after(GUARDIAN_STAYS, () -> leave(guardian));
+    }
+
+    /** The kill of a dead one is told a while after the death. */
+    private void leave(Npc guardian) {
+        if (!guardian.isDead()) {
+            spawns.despawn(guardian);
+        }
+    }
+
+    private void cryOut(Npc guardian, NpcStringId line) {
+        final Voice voice = voices.of(guardian);
+        if (!voice.used) {
+            voice.used = true;
+            speech.say(guardian, line);
+        }
+    }
+
+    private void takeTheKey(QuestKill kill, Relic relic) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player)
+                || !relic.isSought(kill.progress())
+                || items.has(player, relic.key())) {
+            return;
+        }
+
+        kill.progress().set(relic.search(), Relic.GUARDIAN_BEATEN);
+        items.giveQuestItem(player, relic.key(), 1);
+        speech.say(kill.npc(), relic.whenDead());
+    }
+
+    /** It flees from its caller, whoever of the party strikes it. */
+    private void strikeTheAngelKiller(Attack hit) {
+        final Npc angelKiller = hit.npc();
+        if (angelKiller.getCurrentHp() >= (angelKiller.getMaxHp() * ANGEL_KILLER_FLEES)) {
+            return;
+        }
+
+        final Player caller = PartyDraw.draw(hit.player(), angelKiller, calls.of(angelKiller)::isCalledBy);
+        if (caller == null) {
+            return;
+        }
+
+        final QuestProgress progress = quests.of(caller, getClass());
+        if (!progress.isAtStep(THREE_SACRED_RELICS)
+                || (progress.get(Relic.BLOOD.search()) != Relic.GUARDIAN_SOUGHT)) {
+            return;
+        }
+
+        progress.set(Relic.BLOOD.search(), Relic.GUARDIAN_BEATEN);
+        mark(caller, Relic.BLOOD.lairPlace());
+        if (!angelKiller.isDead()) {
+            speech.say(angelKiller, NpcStringId.HA_THAT_WAS_FUN_IF_YOU_WISH_TO_FIND_THE_KEY_SEARCH_THE_CORPSE);
+            leave(angelKiller);
+        }
+    }
+
+    private static void mark(Player player, Location place) {
+        Radar.mark(player, place.getX(), place.getY(), place.getZ());
+    }
+
+    /** The step proves that the arks were opened. The relics can be traded, so they are not asked for. */
+    private void bringTheRelics(QuestTalk talk) {
+        Relic.ALL.forEach(relic -> items.takeAll(talk.player(), relic.itemId()));
+        talk.progress().advanceTo(TIME_FOR_INVESTIGATION);
+        talk.open("30864-21.html");
+    }
+
+    private void askForTheResult(QuestTalk talk) {
+        switch (talk.progress().get(INVESTIGATION)) {
+            case FABRIC_IS_WOVEN -> talk.open("30864-25.html");
+            case PLATINUM_TRIBE_IS_EXPLAINED -> talk.open("30864-28.html");
+            default -> bringTheAntidotes(talk);
+        }
+    }
+
+    private void bringTheAntidotes(QuestTalk talk) {
+        switch (items.exchange(
+                talk.player(),
+                List.of(Items.item(ANTIDOTE, ANTIDOTES), Items.item(GREATER_HEALING_POTION, 1)),
+                List.of(Items.item(WHITE_FABRIC, 1)))) {
+            case DONE -> {
+                talk.progress().set(INVESTIGATION, FABRIC_IS_WOVEN);
+                talk.open("30864-24.html");
+            }
+            case NOT_ENOUGH -> talk.open("30864-23.html");
+            case REFUSED -> {}
+        }
+    }
+
+    private void hearOfThePlatinumTribe(QuestClick click) {
+        if (click.progress().get(INVESTIGATION) == 0) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().set(INVESTIGATION, PLATINUM_TRIBE_IS_EXPLAINED);
+        click.open("30864-26.html");
+    }
+
+    private void whenThePlatinumTribeIsExplained(QuestClick click, Runnable answer) {
+        if (click.progress().get(INVESTIGATION) == PLATINUM_TRIBE_IS_EXPLAINED) {
+            answer.run();
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private static boolean hasACleanCloth(QuestProgress progress) {
+        return progress.isAtStep(TIME_FOR_INVESTIGATION)
+                ? progress.get(INVESTIGATION) != 0
+                : progress.get(SECRET) == 0;
+    }
+
+    private boolean isSoakingInPlatinumBlood(Player player) {
+        return quests.of(player, getClass()).isAtStep(BLOOD_FOR_THE_EMPEROR, BLOOD_FOR_MONEY)
+                && items.has(player, WHITE_FABRIC);
+    }
+
+    /** The cloth is soaked when one more portion would be too much. */
+    private void soakInPlatinumBlood(Player player, int portion) {
+        final QuestProgress progress = quests.of(player, getClass());
+        final boolean meetsTheEmperor = progress.isAtStep(BLOOD_FOR_THE_EMPEROR);
+        final int blood = progress.get(PLATINUM_BLOOD) + portion;
+        progress.set(PLATINUM_BLOOD, blood);
+        if ((blood + portion) <= (meetsTheEmperor ? BLOOD_TO_MEET_THE_EMPEROR : BLOOD_TO_MAKE_MONEY)) {
+            return;
+        }
+
+        soakACloth(player);
+        if (meetsTheEmperor) {
+            progress.finishRepeatable();
+        } else {
+            progress.set(SECRET, FABRIC_IS_SOAKED);
+            quests.playMilestone(player);
+        }
+    }
+
+    private void soakACloth(Player player) {
+        items.take(player, WHITE_FABRIC, 1);
+        items.give(player, BLOODED_FABRIC, 1);
+    }
+
+    private void askForTheSecret(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        switch (progress.get(SECRET)) {
+            case FABRIC_IS_SOAKED -> {
+                progress.set(SECRET, WORK_IS_PAID);
+                HanellinsReward.pay(items, talk.player());
+                talk.open("30864-42.html");
+            }
+            case WORK_IS_PAID -> talk.open("30864-43.html");
+            case ANGELS_ARE_EXPLAINED -> {
+                takeTheFirstCloths(talk.player());
+                progress.advanceTo(ANGELS_BLOOD);
+                talk.open("30864-44.html");
+            }
+            default -> talk.open("30864-32.html");
+        }
+    }
+
+    private void hearOfTheAngels(QuestClick click) {
+        if (click.progress().get(SECRET) < WORK_IS_PAID) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().set(SECRET, ANGELS_ARE_EXPLAINED);
+        click.open("30864-43.html");
+    }
+
+    private void agreeToHuntAngels(QuestClick click) {
+        if (click.progress().get(SECRET) < WORK_IS_PAID) {
+            click.openNothingHere();
+            return;
+        }
+
+        takeTheFirstCloths(click.player());
+        click.progress().advanceQuietlyTo(ANGELS_BLOOD);
+        click.open("30864-44.html");
+    }
+
+    /** The one in the blood of the platinum tribe makes ten with them. */
+    private void takeTheFirstCloths(Player player) {
+        items.give(player, WHITE_FABRIC, items.has(player, BLOODED_FABRIC) ? CLOTHS - 1 : CLOTHS);
+    }
+
+    private void soakInAngelBlood(QuestKill kill) {
+        final QuestProgress progress = kill.progress();
+        final int blood = progress.get(ANGEL_BLOOD)
+                + LEAST_BLOOD_OF_AN_ANGEL
+                + ClockBridge.random().nextInt(LEAST_BLOOD_OF_AN_ANGEL);
+        if (blood <= BLOOD_OF_ANGELS) {
+            progress.set(ANGEL_BLOOD, blood);
+            return;
+        }
+
+        progress.set(ANGEL_BLOOD, 0);
+        soakACloth(kill.player());
+        quests.playMilestone(kill.player());
+    }
+
+    private void showTheCloths(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, WHITE_FABRIC)) {
+            talk.open("30864-45.html");
+            return;
+        }
+
+        final long cloths = items.count(player, BLOODED_FABRIC);
+        if (cloths >= CLOTHS) {
+            talk.open("30864-46.html");
+            return;
+        }
+
+        items.takeAll(player, BLOODED_FABRIC);
+        items.rewardAdena(player, ADENA_FOR_TOO_FEW_CLOTHS + (cloths * ADENA_FOR_A_CLOTH));
+        talk.progress().finishRepeatable();
+        talk.open("30864-48.html");
+    }
+
+    private void agreeToDeliver(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, WHITE_FABRIC) || (items.count(player, BLOODED_FABRIC) < CLOTHS)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceQuietlyTo(DELIVERY_OF_BLOOD);
+        click.open("30864-47.html");
+    }
+
+    private void serve(QuestTalk talk, Buyer buyer) {
+        if (talk.progress().get(buyer.isServed) == 1) {
+            talk.open(buyer.afterwards);
+        } else if (items.take(talk.player(), BLOODED_FABRIC, buyer.cloths)) {
+            talk.progress().set(buyer.isServed, 1);
+            talk.open(buyer.thanks);
+        } else {
+            talk.open(buyer.tooFew);
+        }
+    }
+
+    private void reportTheDelivery(QuestTalk talk) {
+        final Player player = talk.player();
+        final List<Buyer> waiting = Buyer.waiting(talk.progress());
+        if (waiting.isEmpty()) {
+            talk.progress().advanceTo(WILL_NEW_BLOOD_BE_SPILLED);
+            HanellinsReward.pay(items, player);
+            talk.open("30864-54.html");
+            return;
+        }
+
+        final int clothsToDeliver =
+                waiting.stream().mapToInt(buyer -> buyer.cloths).sum();
+        if (items.count(player, BLOODED_FABRIC) >= clothsToDeliver) {
+            talk.open("30864-52.html");
+            return;
+        }
+
+        final int served = Buyer.values().length - waiting.size();
+        if (served > 0) {
+            items.rewardAdena(player, served * ADENA_FOR_A_DELIVERY);
+        }
+        talk.progress().finishRepeatable();
+        talk.open("30864-53.html");
+    }
+
+    private void goOn(QuestClick click) {
+        for (Buyer buyer : Buyer.values()) {
+            click.progress().set(buyer.isServed, 0);
+        }
+        click.progress().set(ANGEL_BLOOD, 0);
+        items.give(click.player(), WHITE_FABRIC, CLOTHS);
+        click.progress().advanceQuietlyTo(BLOOD_CONTINUES_TO_BE_SPILT);
+        click.open("30864-50.html");
     }
 }
