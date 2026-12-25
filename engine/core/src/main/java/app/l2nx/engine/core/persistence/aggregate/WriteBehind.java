@@ -534,6 +534,12 @@ public final class WriteBehind implements AggregateHolds {
     // A failed group retries on its own pauses and may merge into another meanwhile: the wait follows it.
     private void untilCommitted(LinkedGroup group, Runnable committed) {
         final LinkedGroup target = group.resolve();
+        // One with nothing to write ends at once, so the one before it may have let it end already: nobody would answer
+        // any more.
+        if (target.committed) {
+            committed.run();
+            return;
+        }
         target.waiters.add(outcome -> {
             noteFailure(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
