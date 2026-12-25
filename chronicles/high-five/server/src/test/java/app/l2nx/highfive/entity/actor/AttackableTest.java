@@ -18,12 +18,14 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
 import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -288,6 +290,42 @@ class AttackableTest {
             });
 
             assertThat(actual).containsExactly(false, false);
+        }
+    }
+
+    @Nested
+    class GetHating {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("whoCannotBeAttackedNow")
+        void getHating_shouldForgetTheHate_andKeepTheDamage(Consumer<Player> becomes) {
+            final Player attacker = WorldTestObjects.player(0x7ffe_0201);
+            when(attacker.isSpawned()).thenReturn(true);
+            final WorldRegion region = WorldLoopExtension.callInPass(AttackableTest::region);
+            when(attacker.getWorldRegion()).thenReturn(region);
+
+            WorldLoopExtension.runInPass(() -> {
+                final TestAttackable monster = spawnedIn(region, new TestAttackable());
+                monster.addDamageHate(attacker, 90, 10);
+                assertThat(monster.getMostHated()).isSameAs(attacker);
+
+                becomes.accept(attacker);
+
+                assertThat(monster.getHating(attacker)).isZero();
+                assertThat(monster.getMostHated()).isNull();
+                assertThat(monster.isInAggroList(attacker)).isTrue();
+                assertThat(monster.getAggroInfo(attacker).getDamage()).isEqualTo(90);
+            });
+        }
+
+        static Stream<Named<Consumer<Player>>> whoCannotBeAttackedNow() {
+            return Stream.of(
+                    Named.of("invulnerable", player -> when(player.isInvul()).thenReturn(true)),
+                    Named.of("invisible", player -> when(player.isInvisible()).thenReturn(true)),
+                    Named.of(
+                            "on its way by teleport",
+                            player -> when(player.isSpawned()).thenReturn(false)),
+                    Named.of("just arrived", ArrivalProtection.SPAWN::begin),
+                    Named.of("dead", player -> when(player.isAlikeDead()).thenReturn(true)));
         }
     }
 

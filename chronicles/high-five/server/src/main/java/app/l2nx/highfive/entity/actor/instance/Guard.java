@@ -115,7 +115,7 @@ public class Guard extends Attackable {
         if (getObjectId() != player.getTargetId()) {
             player.setTarget(this);
         } else if (interact) {
-            if (isInAggroList(player)) {
+            if (hates(player)) {
                 player.getAI().setIntentionAttack(this);
             } else {
                 if (!canInteract(player)) {

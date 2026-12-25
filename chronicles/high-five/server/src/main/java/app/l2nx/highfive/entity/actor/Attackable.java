@@ -1131,50 +1131,32 @@ public class Attackable extends Npc {
         }
     }
 
-    /**
-     * Whether it would attack this one of its attackers. Unlike {@link #getHating} it takes nobody off the list, with
-     * whom the damage would go that decides about the reward.
-     */
+    /** Whether it would attack this one of its attackers. Unlike {@link #getHating} it changes nothing. */
     public boolean hates(Creature attacker) {
         WorldPartition.assertOwner();
         final AggroInfo info = aggroList.get(attacker);
-        return (info != null)
-                && (info.getHate() > 0)
-                && attacker.isSpawned()
+        return (info != null) && (info.getHate() > 0) && canBeHated(info.getAttacker());
+    }
+
+    /** Whom it cannot attack now it hates no more. The damage stays: it decides about the reward when the monster dies. */
+    public long getHating(Creature target) {
+        WorldPartition.assertOwner();
+        final AggroInfo info = target == null ? null : aggroList.get(target);
+        if (info == null) {
+            return 0;
+        }
+
+        if (!canBeHated(info.getAttacker())) {
+            info.stopHate();
+        }
+        return info.getHate();
+    }
+
+    private static boolean canBeHated(Creature attacker) {
+        return attacker.isSpawned()
                 && !attacker.isAlikeDead()
                 && !attacker.isInvisible()
                 && !((attacker instanceof Player player) && (player.isInvul() || ArrivalProtection.SPAWN.isOn(player)));
-    }
-
-    public long getHating(Creature target) {
-        WorldPartition.assertOwner();
-        if (aggroList.isEmpty() || (target == null)) {
-            return 0;
-        }
-
-        final AggroInfo ai = aggroList.get(target);
-        if (ai == null) {
-            return 0;
-        }
-
-        if (ai.getAttacker() instanceof Player act) {
-            if (act.isInvisible() || act.isInvul() || ArrivalProtection.SPAWN.isOn(act)) {
-                aggroList.remove(target);
-                return 0;
-            }
-        }
-
-        if (!ai.getAttacker().isSpawned() || ai.getAttacker().isInvisible()) {
-            aggroList.remove(target);
-            return 0;
-        }
-
-        if (ai.getAttacker().isAlikeDead()) {
-            ai.stopHate();
-            return 0;
-        }
-
-        return ai.getHate();
     }
 
     public void addFakePlayerDrop(GroundItem drop) {

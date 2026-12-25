@@ -48,15 +48,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -160,6 +165,46 @@ class AttackableDeathTest {
                     actual.set(dead.get().getVitalityPoints(level.getValue(), damage.getValue(), maxHp.getValue())));
 
             assertThat(actual.get()).isEqualTo(-15f);
+        }
+    }
+
+    /** Or a skill put on a rival would take its share of the monster. */
+    @Nested
+    class SparedMeanwhile {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("spared")
+        void calculateRewards_shouldCountWhatWasDealtBefore(BiConsumer<Player, Boolean> spare) {
+            final Player first = player(0x7ffe_010b);
+            final Player second = player(0x7ffe_010c);
+            for (Player player : List.of(first, second)) {
+                when(player.isSpawned()).thenReturn(true);
+            }
+
+            WorldLoopExtension.runInPass(() -> {
+                final RecordingAttackable mob = new RecordingAttackable(log);
+                standAt(mob, first, second);
+                mob.addDamageHate(first, 900, 1);
+                spare.accept(first, true);
+                mob.getHating(first);
+                spare.accept(first, false);
+                mob.addDamageHate(second, 100, 1);
+                mob.calculateRewards(second);
+            });
+
+            assertThat(log).containsExactly("drop:" + 0x7ffe_010b);
+        }
+
+        static Stream<Named<BiConsumer<Player, Boolean>>> spared() {
+            return Stream.of(
+                    Named.of(
+                            "invulnerable",
+                            (player, on) -> when(player.isInvul()).thenReturn(on)),
+                    Named.of(
+                            "invisible",
+                            (player, on) -> when(player.isInvisible()).thenReturn(on)),
+                    Named.of(
+                            "on its way by teleport",
+                            (player, on) -> when(player.isSpawned()).thenReturn(!on)));
         }
     }
 

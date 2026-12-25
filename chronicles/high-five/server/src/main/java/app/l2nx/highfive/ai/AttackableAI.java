@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
+import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -795,8 +796,9 @@ public class AttackableAI extends CreatureAI {
             globalAggro = 0;
         }
 
-        // Add the attacker to the _aggroList of the actor if not present.
-        if (!me.isInAggroList(attacker)) {
+        // A miss brings no hate of its own, and without any the actor would not strike back.
+        final AggroInfo known = me.getAggroInfo(attacker);
+        if ((known == null) || (known.getHate() == 0)) {
             me.addDamageHate(attacker, 0, 1);
         }
 

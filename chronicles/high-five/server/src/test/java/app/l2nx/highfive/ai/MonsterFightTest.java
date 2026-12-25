@@ -6,6 +6,8 @@ package app.l2nx.highfive.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -14,6 +16,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.enums.npc.AIType;
+import app.l2nx.highfive.entity.actor.holders.npc.AggroInfo;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -391,6 +395,24 @@ class MonsterFightTest {
                 ai.thinkAttack();
             }
         });
+    }
+
+    /** Who could not be attacked for a while is on its list without any hate, and a miss brings none of its own. */
+    @ParameterizedTest(name = "hate before: {0}, added {1} times")
+    @CsvSource({"0, 1", "5, 0"})
+    void notifyActionAttacked_shouldHateWhoHasNoHateYet(long before, int added) {
+        final Monster monster = mock(Monster.class);
+        final FightScene scene = new FightScene(monster).enemyAt(50);
+
+        scene.play(s -> {
+            final AggroInfo known = new AggroInfo(s.enemy());
+            known.addHate(before);
+            when(monster.isInAggroList(s.enemy())).thenReturn(true);
+            when(monster.getAggroInfo(s.enemy())).thenReturn(known);
+            new RecordingAI(monster, s).notifyActionAttacked(s.enemy());
+        });
+
+        verify(monster, times(added)).addDamageHate(scene.enemy(), 0, 1);
     }
 
     private static String ordersOf(Monster monster, Consumer<FightScene> setting, boolean outOfPatience) {
