@@ -427,6 +427,12 @@ everything is stored within about 35 seconds.
 seconds. Watch `l2nx_persistence_unsaved_age_seconds`, the age of the oldest change that is not saved: with a healthy
 database it stays below a minute.
 
+### Where the database stands
+
+Keep the database in the same data center as the game server, less than 1 ms away. A save takes several round trips, so the way
+there counts more than the disk. By calculation from a measurement with 10 connections, a database 5 ms away stores what about
+7,800 players change; with more of them the saves fall behind for good, and `l2nx_persistence_unsaved_age_seconds` grows.
+
 ## Health and metrics
 
 Each server runs a small HTTP server that serves Spring Boot Actuator and nothing else. It listens on `127.0.0.1`:
