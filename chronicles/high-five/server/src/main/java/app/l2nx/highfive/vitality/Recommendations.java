@@ -20,7 +20,7 @@
  */
 package app.l2nx.highfive.vitality;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -192,7 +192,7 @@ public class Recommendations implements PlayerLifecycle {
     /** Not for the offline traders and players restored at the start of the server: they are supplied with nothing. */
     @Override
     public void entered(Player player) {
-        if (!PlayerConfig.NEVIT_ENABLED || player.isInOfflineMode()) {
+        if (!GameSettings.NEVIT.get().enabled() || player.isInOfflineMode()) {
             return;
         }
         startBonus(player);

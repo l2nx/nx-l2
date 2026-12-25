@@ -29,11 +29,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -63,25 +64,16 @@ import org.mockito.ArgumentCaptor;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.NEVIT")
 class NevitTest {
     private final Player player = WorldTestObjects.player(1);
     private final ClientPort port = mock(ClientPort.class);
     private final Nevit nevit = new Nevit(new NevitProgressTable(mock(CharacterNevitProgressRepository.class)));
 
-    private final boolean enabled = PlayerConfig.NEVIT_ENABLED;
-    private final int maxPoints = PlayerConfig.NEVIT_MAX_POINTS;
-    private final int blessingTime = PlayerConfig.NEVIT_BONUS_EFFECT_TIME;
-    private final int huntingTime = PlayerConfig.NEVIT_ADVENT_TIME;
-    private final boolean huntingTimeIgnored = PlayerConfig.NEVIT_IGNORE_ADVENT_TIME;
+    private final ChangedSetting<NevitSettings> settings = ChangedSetting.of(GameSettings.NEVIT);
 
     @BeforeEach
     void setUp() {
-        PlayerConfig.NEVIT_ENABLED = true;
-        PlayerConfig.NEVIT_MAX_POINTS = 7_200;
-        PlayerConfig.NEVIT_BONUS_EFFECT_TIME = 180;
-        PlayerConfig.NEVIT_ADVENT_TIME = 14_400;
-        PlayerConfig.NEVIT_IGNORE_ADVENT_TIME = false;
         when(player.getPort()).thenReturn(port);
         WorldLoopExtension.runInPass(() -> {
             PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START);
@@ -91,11 +83,7 @@ class NevitTest {
 
     @AfterEach
     void restore() {
-        PlayerConfig.NEVIT_ENABLED = enabled;
-        PlayerConfig.NEVIT_MAX_POINTS = maxPoints;
-        PlayerConfig.NEVIT_BONUS_EFFECT_TIME = blessingTime;
-        PlayerConfig.NEVIT_ADVENT_TIME = huntingTime;
-        PlayerConfig.NEVIT_IGNORE_ADVENT_TIME = huntingTimeIgnored;
+        settings.close();
     }
 
     private void hold(NevitProgress progress) {

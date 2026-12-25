@@ -71,17 +71,17 @@ Rate (`l2nx.rates`) может быть дробным. У `quest.item-drop` (п
 **Всё, что этот сервер добавляет к официальной игре, из коробки выключено.** Чтобы включить дополнение, поставьте его ключу `True` и
 перезапустите сервер:
 
-| Дополнение                                                              | Где                                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Личная лавка или мастерская работает после выхода игрока                | `l2nx.trade.offline`: `stores`, `workshops`                           |
-| Монстры появляются в случайном месте рядом со своим                     | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                |
-| `.expoff` и `.expon`: игрок на время перестаёт получать опыт            | `l2nx.chat.commands`: `experience`                                    |
-| `/time` показывает и время сервера                                      | `l2nx.chat.commands`: `server-time`                                   |
-| Nevit's Blessing не ограничен временем охоты                            | `Player.ini`: `NevitIgnoreAdventTime`                                 |
-| Песни и танцы сохраняются при выходе игрока                             | `Player.ini`: `AltStoreDances`                                        |
-| Баффы clan hall не тратят MP                                            | `l2nx.clan-hall`: `magic-costs-no-mp`                                 |
-| Торговать у Merchant и Blacksmith of Mammon может каждый                | `l2nx.seven-signs`: `mammons-only-for-winners`, здесь дополнение это `false`       |
-| Остальное в `Custom/`: auto play, premium, чемпионы и подобное          | файл с тем же названием                                               |
+| Дополнение                                                     | Где                                                                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Личная лавка или мастерская работает после выхода игрока       | `l2nx.trade.offline`: `stores`, `workshops`                                  |
+| Монстры появляются в случайном месте рядом со своим            | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                       |
+| `.expoff` и `.expon`: игрок на время перестаёт получать опыт   | `l2nx.chat.commands`: `experience`                                           |
+| `/time` показывает и время сервера                             | `l2nx.chat.commands`: `server-time`                                          |
+| Nevit's Blessing не ограничен временем охоты                   | `l2nx.nevit`: `blessed-any-time`                                             |
+| Песни и танцы сохраняются при выходе игрока                    | `l2nx.skill.effects.kept`: `dances`                                          |
+| Баффы clan hall не тратят MP                                   | `l2nx.clan-hall`: `magic-costs-no-mp`                                        |
+| Торговать у Merchant и Blacksmith of Mammon может каждый       | `l2nx.seven-signs`: `mammons-only-for-winners`, здесь дополнение это `false` |
+| Остальное в `Custom/`: auto play, premium, чемпионы и подобное | файл с тем же названием                                                      |
 
 Четыре дополнения включены намеренно:
 

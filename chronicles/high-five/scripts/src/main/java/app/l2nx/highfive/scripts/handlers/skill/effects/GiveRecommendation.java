@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -69,7 +69,7 @@ public class GiveRecommendation extends AbstractEffect {
                 sm.number(recommendationsGiven);
                 target.tell(sm.build());
                 target.updateUserInfo();
-                if (PlayerConfig.NEVIT_ENABLED) {
+                if (GameSettings.NEVIT.get().enabled()) {
                     Recommendations.show(target);
                 }
             } else {

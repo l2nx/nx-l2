@@ -25,7 +25,7 @@ package app.l2nx.highfive.vitality;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
@@ -77,10 +77,11 @@ public class Nevit implements PlayerLifecycle {
 
     public static void addPoints(Player player, int value) {
         final int points = isBlessed(player) ? 0 : pointsOf(player) + value;
-        final boolean earned = points > PlayerConfig.NEVIT_MAX_POINTS;
+        final NevitSettings settings = GameSettings.NEVIT.get();
+        final boolean earned = points > settings.pointsNeeded();
         change(player, progress -> progress.points(earned ? 0 : points));
         if (earned) {
-            bless(player, PlayerConfig.NEVIT_BONUS_EFFECT_TIME);
+            bless(player, (int) settings.blessingLasts().toSeconds());
         }
         switch (percentOf(player)) {
             case 45 -> tell(player, MessageKey.NEVIT_BLESSING_STARTS_TO_SHOW);
@@ -124,7 +125,7 @@ public class Nevit implements PlayerLifecycle {
     /** Not for the offline traders and players restored at the start of the server. */
     @Override
     public void entered(Player player) {
-        if (!PlayerConfig.NEVIT_ENABLED || player.isInOfflineMode()) {
+        if (!GameSettings.NEVIT.get().enabled() || player.isInOfflineMode()) {
             return;
         }
         if (wasAwayAtTheReset(player)) {
@@ -156,7 +157,8 @@ public class Nevit implements PlayerLifecycle {
 
     private static void tick(Player player) {
         NEVIT_HUNT.detach(player);
-        final int seconds = Math.min(PlayerConfig.NEVIT_ADVENT_TIME, huntingSecondsOf(player) + TICK_SECONDS);
+        final int seconds = Math.min(
+                (int) GameSettings.NEVIT.get().huntingTime().toSeconds(), huntingSecondsOf(player) + TICK_SECONDS);
         setHuntingSeconds(player, seconds);
         if (!hasHuntingTime(player)) {
             showHunt(player, true);
@@ -169,7 +171,7 @@ public class Nevit implements PlayerLifecycle {
     }
 
     private static void bless(Player player, int seconds) {
-        if ((seconds <= 0) || !(PlayerConfig.NEVIT_IGNORE_ADVENT_TIME || hasHuntingTime(player))) {
+        if ((seconds <= 0) || !(GameSettings.NEVIT.get().blessedAnyTime() || hasHuntingTime(player))) {
             return;
         }
         setBlessingSeconds(player, seconds);
@@ -185,7 +187,7 @@ public class Nevit implements PlayerLifecycle {
     private static void endBlessing(Player player) {
         NEVIT_BLESSING.detach(player);
         setBlessingSeconds(player, 0);
-        if (PlayerConfig.NEVIT_IGNORE_ADVENT_TIME) {
+        if (GameSettings.NEVIT.get().blessedAnyTime()) {
             setHuntingSeconds(player, 0);
         }
         show(player, new NevitBlessingShown(0));
@@ -211,7 +213,8 @@ public class Nevit implements PlayerLifecycle {
     }
 
     private static boolean hasHuntingTime(Player player) {
-        return huntingSecondsOf(player) < PlayerConfig.NEVIT_ADVENT_TIME;
+        return huntingSecondsOf(player)
+                < (int) GameSettings.NEVIT.get().huntingTime().toSeconds();
     }
 
     private static int huntingSecondsOf(Player player) {
@@ -237,7 +240,7 @@ public class Nevit implements PlayerLifecycle {
     }
 
     private static int percentOf(Player player) {
-        return (int) ((100.0 / PlayerConfig.NEVIT_MAX_POINTS) * pointsOf(player));
+        return (int) ((100.0 / GameSettings.NEVIT.get().pointsNeeded()) * pointsOf(player));
     }
 
     private static void showHunt(Player player, boolean paused) {

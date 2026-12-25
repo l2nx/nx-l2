@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
@@ -64,6 +64,6 @@ public class RaidBoss extends Boss {
     @Override
     public boolean useVitalityRate() {
         WorldPartition.assertOwner();
-        return PlayerConfig.RAIDBOSS_USE_VITALITY;
+        return GameSettings.EXPERIENCE.get().raidBossesWithBonus();
     }
 }

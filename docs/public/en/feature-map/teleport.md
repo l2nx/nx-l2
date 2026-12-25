@@ -24,7 +24,7 @@ Essence destination list window.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/TeleporterData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/teleporter/{TeleportHolder,TeleportLocation}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/Teleporter.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/**`, `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`MaxFreeTeleportLevel`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/TeleporterData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/teleporter/{TeleportHolder,TeleportLocation}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/Teleporter.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/**`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/teleport/TeleportSettings.java` (`l2nx.teleport.free-up-to-level`)
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/TeleporterData.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java`, `mobius-il:dist/game/data/teleporters/**`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/{TeleporterData,TeleportListData}.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/teleporter/TeleportHolder.java`, `mobius-ess:dist/game/data/TeleportListData.xml`, `mobius-ess:dist/game/data/teleporters/**`
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/TeleportTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/TeleportWatchdogTask.java`

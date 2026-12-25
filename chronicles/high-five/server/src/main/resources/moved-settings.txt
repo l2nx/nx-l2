@@ -1110,3 +1110,15 @@ Player.ini | DwarfRecipeLimit | l2nx.crafting.dwarven-recipes | 50
 Player.ini | CommonRecipeLimit | l2nx.crafting.common-recipes | 50
 Player.ini | AltBlacksmithUseRecipes | l2nx.shop.recipes-spent | True
 Player.ini | StoreRecipeShopList | l2nx.crafting.offers-kept | False
+Player.ini | SummonStoreSkillCooltime | l2nx.summon.effects-kept | True
+Player.ini | RestoreServitorOnReconnect | l2nx.summon.servitor-returns | True
+Player.ini | RestorePetOnReconnect | l2nx.summon.pet-returns | True
+Player.ini | EnableVitality | l2nx.vitality.enabled | True
+Player.ini | RecoverVitalityOnReconnect | l2nx.vitality.recovers-away | True
+Player.ini | StartingVitalityPoints | l2nx.vitality.first-points | 20000
+Player.ini | RaidbossUseVitality | l2nx.experience.raid-bosses-with-bonus | False
+Player.ini | NevitEnabled | l2nx.nevit.enabled | True
+Player.ini | NevitMaxPoints | l2nx.nevit.points-needed | 7200
+Player.ini | NevitBonusEffectTime | l2nx.nevit.blessing-lasts | 180 | 3m
+Player.ini | NevitAdventTime | l2nx.nevit.hunting-time | 14400 | 4h
+Player.ini | NevitIgnoreAdventTime | l2nx.nevit.blessed-any-time | False
