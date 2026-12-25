@@ -46,6 +46,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,6 +104,18 @@ class AntharasTest {
         when(nest.getCharactersInside()).thenAnswer(_ -> List.copyOf(inside));
         when(nest.isCharacterInZone(any())).thenReturn(true);
         when(scenes.in(any())).thenReturn(scene);
+        doAnswer(call -> {
+                    List.copyOf(inside).stream()
+                            .filter(Player.class::isInstance)
+                            .map(Player.class::cast)
+                            .filter(call.<Predicate<Player>>getArgument(1))
+                            .forEach(player -> movements.teleport(
+                                    player,
+                                    call.<Supplier<Location>>getArgument(2).get()));
+                    return null;
+                })
+                .when(movements)
+                .sendAway(any(), any(), any());
         when(scenes.everywhere()).thenReturn(scene);
         when(bosses.status(ANTHARAS)).thenAnswer(_ -> status);
         doAnswer(call -> status = call.getArgument(1)).when(bosses).setStatus(eq(ANTHARAS), any());

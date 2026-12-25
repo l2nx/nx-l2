@@ -163,7 +163,7 @@ public final class Baium implements Script, BossFight {
     @Override
     public void register(ScriptRegistration on) {
         on.npc(VORTEX).firstTalk("31862.html").pages("31862-04.html").link("ENTER", this::enter);
-        on.npc(TELEPORT_CUBE).link("EXIT", click -> putOut(click.player()));
+        on.npc(TELEPORT_CUBE).link("EXIT", click -> movements.teleport(click.player(), somewhereOutside()));
         on.npc(STATUE).link("WAKE_UP", this::wake);
         on.npc(BAIUM)
                 .attack(this::struck)
@@ -206,14 +206,12 @@ public final class Baium implements Script, BossFight {
         }
     }
 
-    private void putOut(Player player) {
+    private static Location somewhereOutside() {
         final Location place = OUTSIDE.get(ClockBridge.random().nextInt(OUTSIDE.size()));
-        movements.teleport(
-                player,
-                new Location(
-                        place.getX() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
-                        place.getY() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
-                        place.getZ()));
+        return new Location(
+                place.getX() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
+                place.getY() + ClockBridge.random().nextInt(OUTSIDE_SPREAD),
+                place.getZ());
     }
 
     private void wake(Click click) {
@@ -330,10 +328,9 @@ public final class Baium implements Script, BossFight {
     }
 
     private void clearTheRoof() {
+        movements.sendAway(roof(), _ -> true, Baium::somewhereOutside);
         for (Creature inside : roof().getCharactersInside()) {
-            if (inside instanceof Player player) {
-                putOut(player);
-            } else if (inside instanceof Npc npc) {
+            if (inside instanceof Npc npc) {
                 spawns.despawn(npc);
             }
         }

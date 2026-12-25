@@ -238,7 +238,7 @@ public final class Antharas implements Script, BossFight {
     @Override
     public void register(ScriptRegistration on) {
         on.npc(HEART_OF_WARDING).firstTalk("13001.html").link("ENTER", this::enter);
-        on.npc(TELEPORT_CUBE).link("EXIT", click -> putOut(click.player()));
+        on.npc(TELEPORT_CUBE).link("EXIT", click -> movements.teleport(click.player(), somewhereOutside()));
         on.npc(ANTHARAS).attack(this::struck).castFinished(this::castFinished).died(this::died);
         on.npc(BEHEMOTH, TERASQUE).kill(this::minionDied);
         on.npc(BOMBER)
@@ -387,12 +387,9 @@ public final class Antharas implements Script, BossFight {
     }
 
     private void emptyNest(Predicate<Player> leaves) {
+        movements.sendAway(nest(), leaves, Antharas::somewhereOutside);
         for (Creature inside : nest().getCharactersInside()) {
-            if (inside instanceof Player player) {
-                if (leaves.test(player)) {
-                    putOut(player);
-                }
-            } else if ((inside instanceof Npc npc) && (npc != boss)) {
+            if ((inside instanceof Npc npc) && (npc != boss)) {
                 spawns.despawn(npc);
             }
         }
@@ -672,8 +669,8 @@ public final class Antharas implements Script, BossFight {
         return true;
     }
 
-    private void putOut(Player player) {
-        movements.teleport(player, somewhere(79_800, 600, 151_200, 1_100, -3_534));
+    private static Location somewhereOutside() {
+        return somewhere(79_800, 600, 151_200, 1_100, -3_534);
     }
 
     private static Location somewhere(int x, int width, int y, int depth, int z) {

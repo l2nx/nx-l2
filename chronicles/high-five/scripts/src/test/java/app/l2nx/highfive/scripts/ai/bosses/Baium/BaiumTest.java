@@ -121,6 +121,18 @@ class BaiumTest {
         when(roof.getCharactersInside()).thenAnswer(_ -> List.copyOf(inside));
         when(roof.getPlayersInside()).thenReturn(List.of());
         when(scenes.in(any())).thenReturn(scene);
+        doAnswer(call -> {
+                    List.copyOf(inside).stream()
+                            .filter(Player.class::isInstance)
+                            .map(Player.class::cast)
+                            .filter(call.<Predicate<Player>>getArgument(1))
+                            .forEach(player -> movements.teleport(
+                                    player,
+                                    call.<Supplier<Location>>getArgument(2).get()));
+                    return null;
+                })
+                .when(movements)
+                .sendAway(any(), any(), any());
         when(casting.canCast(any(), any())).thenReturn(true);
 
         when(spawns.spawn(eq(STATUE), any())).thenAnswer(_ -> appear(STATUE, statues));

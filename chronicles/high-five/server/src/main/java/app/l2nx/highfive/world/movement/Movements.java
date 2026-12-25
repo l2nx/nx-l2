@@ -5,15 +5,19 @@
 package app.l2nx.highfive.world.movement;
 
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.util.LocationUtil;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -86,6 +90,20 @@ public class Movements {
     /** Every player in the zone. In portions: a whole siege may stand there. */
     public void sendAway(BossZone zone, Location place) {
         zone.movePlayersTo(place);
+    }
+
+    /**
+     * Those who are in the zone now. In portions: a whole raid may stand there. Who comes in later stays, and so does who is no longer
+     * there when their turn comes.
+     *
+     * @param leaves who of them has to go
+     * @param place asked for each of them, so that they may come out apart from one another
+     */
+    public void sendAway(ZoneType zone, Predicate<Player> leaves, Supplier<Location> place) {
+        Parting.sendAway(
+                zone.getPlayersInside(),
+                player -> zone.isCharacterInZone(player) && leaves.test(player),
+                player -> teleport(player, place.get()));
     }
 
     /** It turns, fights and casts, but does not leave its place until {@link #letGo} or its next life. */

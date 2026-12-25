@@ -17,27 +17,45 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({WorldLoopExtension.class, MockitoExtension.class})
 @ResourceLock(WorldLoopExtension.LOCK)
 class MovementsTest {
     private final Movements movements = new Movements();
     private final Npc npc = mock(Npc.class);
     private final CreatureAI ai = mock(CreatureAI.class);
+
+    @Captor
+    private ArgumentCaptor<Iterable<Player>> players;
+
+    @Captor
+    private ArgumentCaptor<Predicate<Player>> due;
+
+    @Captor
+    private ArgumentCaptor<Consumer<Player>> piece;
 
     @ParameterizedTest(name = "danger at {0} {1}")
     @CsvSource({"0, 100, 600, 100", "200, 100, -400, 100", "100, 0, 100, 600"})
@@ -75,6 +93,32 @@ class MovementsTest {
         assertThat(movements.fetchHome(npc, leash)).isEqualTo(fetched);
 
         verify(npc, times(fetched ? 1 : 0)).teleToLocation(home, 7, 0);
+    }
+
+    /** The list is taken at once, and each is asked again when their turn comes. */
+    @Test
+    void sendAway_shouldTakeWhoIsStillInTheZone_andHasToGo() {
+        final ZoneType zone = mock(ZoneType.class);
+        final Player raider = mock(Player.class);
+        final Player gone = mock(Player.class);
+        final Player gameMaster = mock(Player.class);
+        final Player late = mock(Player.class);
+        final List<Player> inside = new ArrayList<>(List.of(raider, gone, gameMaster));
+        when(zone.getPlayersInside()).thenReturn(List.copyOf(inside));
+        when(zone.isCharacterInZone(any())).thenAnswer(call -> inside.contains(call.<Player>getArgument(0)));
+        final Location outside = new Location(1, 2, 3);
+
+        try (MockedStatic<Parting> parting = mockStatic(Parting.class)) {
+            movements.sendAway(zone, player -> player != gameMaster, () -> outside);
+            inside.remove(gone);
+            inside.add(late);
+            parting.verify(() -> Parting.sendAway(players.capture(), due.capture(), piece.capture()));
+        }
+
+        assertThat(players.getValue()).containsExactly(raider, gone, gameMaster);
+        assertThat(players.getValue()).filteredOn(due.getValue()).containsExactly(raider);
+        piece.getValue().accept(raider);
+        verify(raider).teleToLocation(outside, 0, 0);
     }
 
     @Test
