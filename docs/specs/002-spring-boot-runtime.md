@@ -162,6 +162,13 @@ and `systemctl stop` are not restarted.
   each record. A setting without one fails the test. Rejected: the words of the metadata, which Boot's processor loses when only
   a part of a module is compiled again, and which it never has for a group.
 - **Stays in `.ini`:** the rules of the game, until they move the same way.
+- **A mistake in an XML file stops the start**, under `data` and `config`, with the file and the line, the id or the number:
+  a break of the schema, an id that does not exist, the same id twice. One reader does it for all (`IXmlReader`), and a rule
+  lets no other class parse XML. Skipped with a warning, a mistake was found by a player, months later: a clan that did not
+  grow, a shop that was gone. Rejected: a default for what cannot be read, which nobody knows of.
+- **A file in a `custom` folder replaces the shipped one of the same id**, whole, with an `INFO` line that names both: an item,
+  a skill, an NPC, an exchange, a shop. That is what the folder is for: the files of the server stay as they came. The same id
+  twice within one layer stops the start. Our own files in `custom` repeat no id of the official game.
 - **What this server adds to the official game is off out of the box** ([#784](https://github.com/l2nx/nx-l2/issues/784)),
   the default in the code included. On are four things (keys: [operations](../public/en/operations.md)):
   - the way back into an instance after a lost connection, the distance between private stores, and the four languages
