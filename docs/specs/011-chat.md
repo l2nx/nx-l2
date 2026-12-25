@@ -98,9 +98,9 @@ public record ChatChannel(
 
 | Channel | Who speaks | Who hears | Level | Pace | Factions |
 | --- | --- | --- | --- | --- | --- |
-| general | everybody | who sees the speaker within 1,250 | `MinimumChatLevel` | none | the other side gets scrambled text |
-| shout | everybody without a cursed weapon; game masters only, or nobody, as `GlobalChat` says | the map region and instance, or the server | `MinimumChatLevel` | global, server-wide only | own |
-| trade | as shout, by `TradeChat` | as shout | 20 | as shout | own |
+| general | everybody | who sees the speaker within 1,250 | `l2nx.chat.min-level` | none | the other side gets scrambled text |
+| shout | everybody without a cursed weapon; game masters only, or nobody, as `l2nx.chat.shout` says | the map region and instance, or the server | `l2nx.chat.min-level` | global, server-wide only | own |
+| trade | as shout, by `l2nx.chat.trade` | as shout | 20 | as shout | own |
 | hero | heroes, game masters | the server | none | hero, 10 s | own |
 | party, clan, alliance | members | members online | none | none | all |
 | command channel, two types | leader, party leaders | its members | none | none | all |

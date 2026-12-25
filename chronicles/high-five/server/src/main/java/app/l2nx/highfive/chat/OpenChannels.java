@@ -24,11 +24,10 @@
 package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.chat.ChatChannel.Factions;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
@@ -53,7 +52,7 @@ class OpenChannels {
                 .type(ChatType.GENERAL)
                 .refusal(speaker -> isBelowMinimum(speaker)
                         ? ChatRefusal.of(ServerTextShown.builder(ServerText.GENERAL_CHAT_LEVEL)
-                                .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
+                                .number(GameSettings.CHAT.get().minLevel())
                                 .build())
                         : refusedTooOften(speaker))
                 .audience(OpenChannels::whoSees)
@@ -69,9 +68,9 @@ class OpenChannels {
                     final ChatRefusal level = refusedByLevel(speaker);
                     return level != null
                             ? level
-                            : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, ServerText.SHOUT_TOO_OFTEN);
+                            : refusedBy(GameSettings.CHAT.get().shout(), speaker, ServerText.SHOUT_TOO_OFTEN);
                 })
-                .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker))
+                .audience(speaker -> reachedBy(GameSettings.CHAT.get().shout(), speaker))
                 .factions(Factions.OWN)
                 .build();
     }
@@ -84,8 +83,8 @@ class OpenChannels {
                         ? ChatRefusal.of(ServerTextShown.builder(ServerText.TRADE_CHAT_LEVEL)
                                 .number(TRADE_LEVEL)
                                 .build())
-                        : refusedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker, ServerText.TRADE_CHAT_TOO_OFTEN))
-                .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_TRADE_CHAT, speaker))
+                        : refusedBy(GameSettings.CHAT.get().trade(), speaker, ServerText.TRADE_CHAT_TOO_OFTEN))
+                .audience(speaker -> reachedBy(GameSettings.CHAT.get().trade(), speaker))
                 .factions(Factions.OWN)
                 .build();
     }
@@ -109,7 +108,7 @@ class OpenChannels {
     private static ChatRefusal refusedByLevel(Player speaker) {
         return isBelowMinimum(speaker)
                 ? ChatRefusal.of(ServerTextShown.builder(ServerText.SHOUT_LEVEL)
-                        .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
+                        .number(GameSettings.CHAT.get().minLevel())
                         .build())
                 : null;
     }
@@ -119,7 +118,7 @@ class OpenChannels {
     }
 
     private static boolean isBelowMinimum(Player speaker) {
-        return (speaker.getLevel() < GeneralConfig.MINIMUM_CHAT_LEVEL) && !speaker.isGM();
+        return (speaker.getLevel() < GameSettings.CHAT.get().minLevel()) && !speaker.isGM();
     }
 
     private static ChatRefusal refusedByHeroes(Player speaker) {
@@ -132,19 +131,19 @@ class OpenChannels {
                 : ChatRefusal.of(ServerText.HERO_CHANNEL_TOO_OFTEN);
     }
 
-    private static ChatRefusal refusedBy(ChatBroadcastType reach, Player speaker, TextKey tooOften) {
+    private static ChatRefusal refusedBy(ChatSettings.Reach reach, Player speaker, TextKey tooOften) {
         final ChatRefusal weapon = refusedByWeapon(speaker);
         if (weapon != null) {
             return weapon;
         }
         return switch (reach) {
-            case ON -> refusedTooOften(speaker);
-            case GM -> speaker.isGM() ? null : ChatRefusal.SILENT;
-            case GLOBAL ->
+            case REGION -> refusedTooOften(speaker);
+            case GAME_MASTERS_ONLY -> speaker.isGM() ? null : ChatRefusal.SILENT;
+            case SERVER ->
                 speaker.isGM() || speaker.getClient().getFloodProtectors().admits(PacketLimit.GLOBAL_CHAT)
                         ? null
                         : ChatRefusal.of(tooOften);
-            case OFF -> ChatRefusal.SILENT;
+            case NOBODY -> ChatRefusal.SILENT;
         };
     }
 
@@ -160,8 +159,8 @@ class OpenChannels {
         return audience;
     }
 
-    private static Collection<Player> reachedBy(ChatBroadcastType reach, Player speaker) {
-        if (reach == ChatBroadcastType.GLOBAL) {
+    private static Collection<Player> reachedBy(ChatSettings.Reach reach, Player speaker) {
+        if (reach == ChatSettings.Reach.SERVER) {
             return World.getPlayers();
         }
 
