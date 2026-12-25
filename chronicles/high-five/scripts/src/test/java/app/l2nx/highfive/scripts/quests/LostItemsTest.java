@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.loot.Drops;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scenes;
@@ -85,8 +86,15 @@ import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfThe
 import app.l2nx.highfive.scripts.quests.Q00417_PathOfTheScavenger.Q00417_PathOfTheScavenger;
 import app.l2nx.highfive.scripts.quests.Q00420_LittleWing.Q00420_LittleWing;
 import app.l2nx.highfive.scripts.quests.Q00422_RepentYourSins.Q00422_RepentYourSins;
+import app.l2nx.highfive.scripts.quests.Q00464_Oath.Q00464_Oath;
+import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
+import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
+import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
+import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
+import app.l2nx.highfive.scripts.quests.altar.OfferingCourse;
+import app.l2nx.highfive.scripts.quests.altar.SoulAltarCourse;
 import app.l2nx.highfive.scripts.quests.evilthoughts.EvilThoughtsFight;
 import app.l2nx.highfive.scripts.quests.homesick.HomesickCourse;
 import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPassCourse;
@@ -173,6 +181,12 @@ class LostItemsTest {
         final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+        final OfferingCourse offerings =
+                new OfferingCourse(new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers());
+        final Script daimon = new Q00604_DaimonTheWhiteEyedPart2(offerings);
+        final Script bumbalump = new Q00625_TheFinestIngredientsPart2(offerings);
+        final SoulAltarCourse souls = new SoulAltarCourse(
+                new Quests(), bag, mock(Spawns.class), mock(Speech.class), ScriptPlay.timers(), ScriptPlay.dates());
         final Script arrogantSearch = new Q00348_AnArrogantSearch(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
         final Script audience = new Q00337_AudienceWithTheLandDragon(
@@ -428,6 +442,15 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 1, 32596, 15538),
+                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 2, 32596, 15539),
+                Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 9, 32596, 15539),
+                Arguments.of(daimon, 1, 31683, 7193),
+                Arguments.of(daimon, 2, 31683, 7193),
+                Arguments.of(bumbalump, 1, 31521, 7209),
+                Arguments.of(bumbalump, 2, 31521, 7209),
+                Arguments.of(new Q00610_MagicalPowerOfWaterPart2(souls), 1, 31372, 7238),
+                Arguments.of(new Q00616_MagicalPowerOfFirePart2(souls), 1, 31379, 7243),
                 Arguments.of(arrogantSearch, 5, 30864, 4288),
                 Arguments.of(arrogantSearch, 5, 30864, 4289),
                 Arguments.of(arrogantSearch, 5, 30864, 4290),

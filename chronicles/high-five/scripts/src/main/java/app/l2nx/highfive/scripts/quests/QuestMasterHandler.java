@@ -49,14 +49,7 @@ import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderF
 import app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter.Q00551_OlympiadStarter;
 import app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran.Q00552_OlympiadVeteran;
 import app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated.Q00553_OlympiadUndefeated;
-import app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1.Q00603_DaimonTheWhiteEyedPart1;
-import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
-import app.l2nx.highfive.scripts.quests.Q00609_MagicalPowerOfWaterPart1.Q00609_MagicalPowerOfWaterPart1;
-import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
-import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
-import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
-import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
@@ -109,14 +102,7 @@ public class QuestMasterHandler {
         Q00551_OlympiadStarter.class,
         Q00552_OlympiadVeteran.class,
         Q00553_OlympiadUndefeated.class,
-        Q00603_DaimonTheWhiteEyedPart1.class,
-        Q00604_DaimonTheWhiteEyedPart2.class,
-        Q00609_MagicalPowerOfWaterPart1.class,
-        Q00610_MagicalPowerOfWaterPart2.class,
-        Q00615_MagicalPowerOfFirePart1.class,
-        Q00616_MagicalPowerOfFirePart2.class,
         Q00620_FourGoblets.class,
-        Q00625_TheFinestIngredientsPart2.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00693_DefeatingDragonkinRemnants.class,
         Q00694_BreakThroughTheHallOfSuffering.class,
