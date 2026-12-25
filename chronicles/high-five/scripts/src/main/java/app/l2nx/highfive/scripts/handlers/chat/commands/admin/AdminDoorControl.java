@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Door;
@@ -36,9 +37,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AdminDoorControl implements IAdminCommandHandler {
 
-    private static final Map<Player, Set<Integer>> PLAYER_SHOWN_DOORS = new LinkedHashMap<>();
+    private static final ComponentKey<ShownDoors> SHOWN_DOORS = ComponentKey.of(ShownDoors.class);
 
     private static final String[] ADMIN_COMMANDS = {
         "admin_open", "admin_close", "admin_openall", "admin_closeall", "admin_showdoors",
@@ -103,12 +102,12 @@ public class AdminDoorControl implements IAdminCommandHandler {
                 }
             } else if (command.contains("admin_showdoors")) {
                 if (command.contains("off")) {
-                    final Set<Integer> doorIds = PLAYER_SHOWN_DOORS.get(activeChar);
-                    if (doorIds == null) {
+                    final ShownDoors shown = SHOWN_DOORS.get(activeChar);
+                    if (shown == null) {
                         return true;
                     }
 
-                    for (int doorId : doorIds) {
+                    for (int doorId : shown.ids()) {
                         final Drawing exsp = new Drawing("Door" + doorId, activeChar.getX(), activeChar.getY(), -16000);
                         exsp.addLine(
                                 Color.BLACK,
@@ -121,10 +120,12 @@ public class AdminDoorControl implements IAdminCommandHandler {
                         activeChar.tell(exsp.shown());
                     }
 
-                    doorIds.clear();
-                    PLAYER_SHOWN_DOORS.remove(activeChar);
+                    SHOWN_DOORS.detach(activeChar);
                 } else {
-                    final Set<Integer> doorIds = PLAYER_SHOWN_DOORS.computeIfAbsent(activeChar, _ -> new HashSet<>());
+                    if (SHOWN_DOORS.get(activeChar) == null) {
+                        SHOWN_DOORS.attach(activeChar, new ShownDoors(new HashSet<>()));
+                    }
+                    final Set<Integer> doorIds = SHOWN_DOORS.require(activeChar).ids();
 
                     World.forEachVisibleObject(activeChar, Door.class, door -> {
                         if (doorIds.contains(door.getId())) {
@@ -251,6 +252,9 @@ public class AdminDoorControl implements IAdminCommandHandler {
 
         return true;
     }
+
+    /** By door id; goes with the player when it leaves the game, as the drawings do. */
+    private record ShownDoors(Set<Integer> ids) {}
 
     private static List<Door> everyDoor() {
         final List<Door> doors = new ArrayList<>(DoorData.getInstance().getDoors());
