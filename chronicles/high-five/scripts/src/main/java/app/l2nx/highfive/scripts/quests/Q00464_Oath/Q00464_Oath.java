@@ -19,249 +19,198 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00464_Oath;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.ItemOpened;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Oath (464)
  * @author malyelfik
  */
-public class Q00464_Oath extends Quest {
-    // NPCs @formatter:off
-    private static final int[][] NPC = {
-        // NPC id, EXP, SP, Adena
-        {32596, 0, 0, 0},
-        {30657, 15449, 17696, 42910},
-        {30839, 189377, 21692, 52599},
-        {30899, 249180, 28542, 69210},
-        {31350, 249180, 28542, 69210},
-        {30539, 19408, 47062, 169442},
-        {30297, 24146, 58551, 210806},
-        {31960, 15449, 17696, 42910},
-        {31588, 15449, 17696, 42910}
-    };
-    // @formatter:on
+@RequiredArgsConstructor
+public final class Q00464_Oath implements Script {
+    // NPC
+    private static final int LIBRARIAN_SOPHIA = 32596;
 
     // Items
-    private static final int STRONGBOX = 15537;
-    private static final int BOOK = 15538;
-    private static final int BOOK2 = 15539;
+    private static final int STRONGBOX_OF_PROMISE = 15537;
+    private static final int BOOK_OF_SILENCE = 15538;
+    private static final int BOOK_WITH_AN_OWNER = 15539;
+
+    /** The monks of the Monastery of Silence, with the permille of a strongbox. */
+    private static final Map<Integer, Integer> MONKS = Map.ofEntries(
+            Map.entry(22789, 5),
+            Map.entry(22790, 5),
+            Map.entry(22791, 4),
+            Map.entry(22792, 4),
+            Map.entry(22793, 5),
+            Map.entry(22794, 6),
+            Map.entry(22795, 8),
+            Map.entry(22796, 9),
+            Map.entry(22797, 7),
+            Map.entry(22798, 9),
+            Map.entry(22799, 9),
+            Map.entry(22800, 10));
 
     // Misc
     private static final int MIN_LEVEL = 82;
 
-    // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    private static final int WILL_OF_THE_BOOK = 1;
+    /** Each owner has a step of their own, in the order of {@link #OWNERS}. */
+    private static final int FIRST_OWNER = 2;
 
-    static {
-        MOBS.put(22799, 9);
-        MOBS.put(22794, 6);
-        MOBS.put(22800, 10);
-        MOBS.put(22796, 9);
-        MOBS.put(22798, 9);
-        MOBS.put(22795, 8);
-        MOBS.put(22797, 7);
-        MOBS.put(22789, 5);
-        MOBS.put(22791, 4);
-        MOBS.put(22790, 5);
-        MOBS.put(22792, 4);
-        MOBS.put(22793, 5);
-    }
+    /**
+     * @param letter of the pages on which Sophia names them
+     */
+    @Builder(toBuilder = true)
+    private record Owner(int npcId, String letter, long experience, int skillPoints, long adena) {}
 
-    public Q00464_Oath() {
-        super(464);
-        for (int[] npc : NPC) {
-            addTalkId(npc[0]);
-        }
+    private static final List<Owner> OWNERS = List.of(
+            Owner.builder()
+                    .npcId(30657) // Cardinal Seresin
+                    .letter("")
+                    .experience(15_449)
+                    .skillPoints(17_696)
+                    .adena(42_910)
+                    .build(),
+            Owner.builder()
+                    .npcId(30839) // Trader Holly
+                    .letter("a")
+                    .experience(189_377)
+                    .skillPoints(21_692)
+                    .adena(52_599)
+                    .build(),
+            Owner.builder()
+                    .npcId(30899) // Gatekeeper Flauen
+                    .letter("b")
+                    .experience(249_180)
+                    .skillPoints(28_542)
+                    .adena(69_210)
+                    .build(),
+            Owner.builder()
+                    .npcId(31350) // Priest Dominic
+                    .letter("c")
+                    .experience(249_180)
+                    .skillPoints(28_542)
+                    .adena(69_210)
+                    .build(),
+            Owner.builder()
+                    .npcId(30539) // Priest Chichirin
+                    .letter("d")
+                    .experience(19_408)
+                    .skillPoints(47_062)
+                    .adena(169_442)
+                    .build(),
+            Owner.builder()
+                    .npcId(30297) // Grand Master Tobias
+                    .letter("e")
+                    .experience(24_146)
+                    .skillPoints(58_551)
+                    .adena(210_806)
+                    .build(),
+            Owner.builder()
+                    .npcId(31960) // Blacksmith Buryun
+                    .letter("f")
+                    .experience(15_449)
+                    .skillPoints(17_696)
+                    .adena(42_910)
+                    .build(),
+            Owner.builder()
+                    .npcId(31588) // Saint of Light Agnes
+                    .letter("g")
+                    .experience(15_449)
+                    .skillPoints(17_696)
+                    .adena(42_910)
+                    .build());
 
-        addKillId(MOBS.keySet());
-        addItemTalkId(STRONGBOX);
-        registerQuestItems(BOOK, BOOK2);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "32596-04.html": {
-                if (!hasQuestItems(player, BOOK)) {
-                    return getNoQuestMsg(player);
-                }
-
-                final int cond = getRandom(2, 9);
-                qs.set("npc", String.valueOf(NPC[cond - 1][0]));
-                qs.setCond(cond, true);
-                takeItems(player, BOOK, 1);
-                giveItems(player, BOOK2, 1);
-                switch (cond) {
-                    case 2: {
-                        htmltext = "32596-04.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32596-04a.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "32596-04b.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "32596-04c.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "32596-04d.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "32596-04e.html";
-                        break;
-                    }
-                    case 8: {
-                        htmltext = "32596-04f.html";
-                        break;
-                    }
-                    case 9: {
-                        htmltext = "32596-04g.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case "end_quest": {
-                if (!hasQuestItems(player, BOOK2)) {
-                    return getNoQuestMsg(player);
-                }
-
-                final int i = qs.getCond() - 1;
-                addExpAndSp(player, NPC[i][1], NPC[i][2]);
-                giveAdena(player, NPC[i][3], true);
-                qs.exitQuest(QuestType.DAILY, true);
-                htmltext = npc.getId() + "-02.html";
-                break;
-            }
-            case "32596-02.html":
-            case "32596-03.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Drops drops;
 
     @Override
-    public String onItemTalk(Item item, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        boolean startQuest = false;
-        switch (qs.getState()) {
-            case State.CREATED: {
-                startQuest = true;
-                break;
-            }
-            case State.STARTED: {
-                htmltext = "strongbox-02.html";
-                break;
-            }
-            case State.COMPLETED: {
-                if (qs.isNowAvailable()) {
-                    qs.setState(State.CREATED);
-                    startQuest = true;
-                } else {
-                    htmltext = "strongbox-03.html";
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        MONKS.forEach((monk, permille) -> on.npc(monk).kill(kill -> leaveAStrongbox(kill, permille)));
 
-        if (startQuest) {
-            if (player.getLevel() >= MIN_LEVEL) {
-                qs.startQuest();
-                takeItems(player, STRONGBOX, 1);
-                giveItems(player, BOOK, 1);
-                htmltext = "strongbox-01.htm";
-            } else {
-                htmltext = "strongbox-00.htm";
-            }
-        }
+        final QuestRegistration quest = quests.define(on, 464).items(BOOK_OF_SILENCE, BOOK_WITH_AN_OWNER);
+        quest.startDailyByItem(STRONGBOX_OF_PROMISE, "strongbox-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "strongbox-00.htm")
+                .begin("strongbox-02.html", this::openTheStrongbox);
 
-        return htmltext;
-    }
+        quest.giveAgain(items, LIBRARIAN_SOPHIA, BOOK_OF_SILENCE, WILL_OF_THE_BOOK);
+        quest.talk(LIBRARIAN_SOPHIA).atStep(WILL_OF_THE_BOOK).open("32596-01.html");
+        quest.link(LIBRARIAN_SOPHIA, "32596-02.html", "32596-03.html")
+                .atStep(WILL_OF_THE_BOOK)
+                .open();
+        quest.link(LIBRARIAN_SOPHIA, "32596-04.html").atStep(WILL_OF_THE_BOOK).run(this::hearOfTheOwner);
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (getRandom(1000) < MOBS.get(npc.getId())) {
-            npc.dropItem(killer, STRONGBOX, 1);
+        quest.giveAgain(
+                items,
+                LIBRARIAN_SOPHIA,
+                BOOK_WITH_AN_OWNER,
+                FIRST_OWNER,
+                IntStream.range(1, OWNERS.size())
+                        .map(place -> FIRST_OWNER + place)
+                        .toArray());
+        for (int place = 0; place < OWNERS.size(); place++) {
+            registerAnOwner(quest, FIRST_OWNER + place, OWNERS.get(place));
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isStarted()) {
-            final int npcId = npc.getId();
-            if (npcId == NPC[0][0]) {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32596-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32596-05.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32596-05a.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "32596-05b.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "32596-05c.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "32596-05d.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "32596-05e.html";
-                        break;
-                    }
-                    case 8: {
-                        htmltext = "32596-05f.html";
-                        break;
-                    }
-                    case 9: {
-                        htmltext = "32596-05g.html";
-                        break;
-                    }
-                }
-            } else if ((qs.getCond() > 1) && (qs.getInt("npc") == npcId)) {
-                htmltext = npcId + "-01.html";
-            }
+    private void registerAnOwner(QuestRegistration quest, int step, Owner owner) {
+        quest.talk(LIBRARIAN_SOPHIA).atStep(step).open("32596-05" + owner.letter() + ".html");
+        quest.talk(owner.npcId()).atStep(step).open(owner.npcId() + "-01.html");
+        quest.link(owner.npcId(), "end_quest").atStep(step).run(click -> returnTheBook(click, owner));
+    }
+
+    private void leaveAStrongbox(Kill kill, int permille) {
+        if (ClockBridge.random().nextInt(1000) < permille) {
+            drops.drop(kill.npc(), kill.player(), STRONGBOX_OF_PROMISE, 1);
+        }
+    }
+
+    private void openTheStrongbox(ItemOpened opened) {
+        final Player player = opened.player();
+        items.take(player, STRONGBOX_OF_PROMISE, 1);
+        items.give(player, BOOK_OF_SILENCE, 1);
+        opened.open("strongbox-01.htm");
+    }
+
+    private void hearOfTheOwner(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, BOOK_OF_SILENCE, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(player, BOOK_WITH_AN_OWNER, 1);
+        final int place = ClockBridge.random().nextInt(OWNERS.size());
+        click.progress().advanceTo(FIRST_OWNER + place);
+        click.open("32596-04" + OWNERS.get(place).letter() + ".html");
+    }
+
+    private void returnTheBook(QuestClick click, Owner owner) {
+        final Player player = click.player();
+        if (!items.has(player, BOOK_WITH_AN_OWNER)) {
+            click.openNothingHere();
+            return;
+        }
+
+        quests.rewardExperience(player, owner.experience(), owner.skillPoints());
+        items.rewardAdena(player, owner.adena());
+        click.progress().finish();
+        click.open(owner.npcId() + "-02.html");
     }
 }

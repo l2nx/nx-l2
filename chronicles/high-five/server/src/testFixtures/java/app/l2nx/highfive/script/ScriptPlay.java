@@ -24,9 +24,11 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
@@ -38,6 +40,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
+import app.l2nx.highfive.mechanics.events.holders.item.OnItemTalk;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -66,6 +69,7 @@ public final class ScriptPlay implements AutoCloseable {
     private final WorldFacts facts = new WorldFacts(guard);
     private final Scripts scripts = new Scripts(guard, ScriptEventsFixture.events(), facts);
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
+    private final Map<Integer, ItemTemplate> itemTemplates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final List<Object> mocks = new ArrayList<>();
     private final Map<String, String> texts = new HashMap<>();
@@ -94,10 +98,8 @@ public final class ScriptPlay implements AutoCloseable {
         npcData.when(NpcData::getInstance).thenReturn(npcs);
         statics.add(npcData);
 
-        final ItemTemplate anyItem = mocked(ItemTemplate.class);
-        when(anyItem.isQuestItem()).thenReturn(true);
         final ItemData items = mocked(ItemData.class);
-        when(items.getTemplate(anyInt())).thenReturn(anyItem);
+        when(items.getTemplate(anyInt())).thenAnswer(call -> itemOf(call.getArgument(0)));
         final MockedStatic<ItemData> itemData = mockStatic(ItemData.class);
         itemData.when(ItemData::getInstance).thenReturn(items);
         statics.add(itemData);
@@ -110,6 +112,16 @@ public final class ScriptPlay implements AutoCloseable {
         final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
         cache.when(HtmCache::getInstance).thenReturn(pages);
         statics.add(cache);
+    }
+
+    private ItemTemplate itemOf(int itemId) {
+        return itemTemplates.computeIfAbsent(itemId, _ -> {
+            final ItemTemplate item = mocked(ItemTemplate.class);
+            when(item.isQuestItem()).thenReturn(true);
+            when(item.addListener(any())).thenCallRealMethod();
+            when(item.getListeners(any())).thenCallRealMethod();
+            return item;
+        });
     }
 
     private NpcTemplate templateOf(int npcId) {
@@ -191,6 +203,14 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void click(Player player, Npc npc, String event) {
         play(() -> scripts.click(script.name(), event, player, npc));
+    }
+
+    /** The player opens the item by the link of its page. */
+    public void open(Player player, int itemId) {
+        final OnItemTalk opened = new OnItemTalk(mocked(Item.class), player);
+        play(() -> itemOf(itemId)
+                .getListeners(EventType.ON_ITEM_TALK)
+                .forEach(listener -> listener.executeEvent(opened, null)));
     }
 
     /** The NPC appears; who it is comes from {@link #npc}. */

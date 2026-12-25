@@ -44,6 +44,19 @@ public final class QuestRegistration {
         return start;
     }
 
+    /** As {@link QuestStart#daily}, only that an item begins the quest and not a talk. */
+    public QuestItemStart startDailyByItem(int itemId, String doneTodayPage) {
+        on.requirePage(doneTodayPage);
+        repeatDaily();
+        return QuestItemStart.builder()
+                .quest(this)
+                .on(on)
+                .itemId(itemId)
+                .doneTodayPage(doneTodayPage)
+                .finished(on.begin("the start by the item " + itemId))
+                .build();
+    }
+
     public StepChoice<QuestTalkAnswer> talk(int npcId) {
         final QuestTalks talksOfNpc = talksAt(npcId);
         final Runnable finished = on.begin("a talk with the NPC " + npcId);
