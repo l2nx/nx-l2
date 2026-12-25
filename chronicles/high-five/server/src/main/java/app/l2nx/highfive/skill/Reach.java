@@ -31,21 +31,17 @@ public final class Reach {
             int limit,
             WorldObject selected,
             Predicate<? super T> counts) {
-        fill(
-                targets,
-                inRange,
-                limit,
-                candidate -> candidate == selected ? -1 : candidate.calculateDistance3D(centre),
-                counts);
+        fillByRank(targets, centre, inRange, limit, candidate -> candidate == selected ? 0 : 1, counts);
     }
 
     /**
      * Adds to the targets until there are as many as the limit.
      *
-     * @param rank the lowest comes first
+     * @param rank the lowest comes first, and of equal ones the nearest to the centre
      */
-    public static <T extends WorldObject> void fill(
+    public static <T extends WorldObject> void fillByRank(
             List<WorldObject> targets,
+            ILocational centre,
             List<T> inRange,
             int limit,
             ToDoubleFunction<? super T> rank,
@@ -64,7 +60,8 @@ public final class Reach {
 
         final List<Candidate<T>> candidates = new ArrayList<>(inRange.size());
         for (T candidate : inRange) {
-            candidates.add(new Candidate<>(candidate, rank.applyAsDouble(candidate)));
+            candidates.add(
+                    new Candidate<>(candidate, rank.applyAsDouble(candidate), candidate.calculateDistance3D(centre)));
         }
         // Made of the whole list a queue costs one walk over it, and each of the few taken the depth of a tree.
         final PriorityQueue<Candidate<T>> first = new PriorityQueue<>(candidates);
@@ -76,10 +73,11 @@ public final class Reach {
         }
     }
 
-    private record Candidate<T>(T object, double rank) implements Comparable<Candidate<T>> {
+    private record Candidate<T>(T object, double rank, double distance) implements Comparable<Candidate<T>> {
         @Override
         public int compareTo(Candidate<T> other) {
-            return Double.compare(rank, other.rank);
+            final int byRank = Double.compare(rank, other.rank);
+            return byRank == 0 ? Double.compare(distance, other.distance) : byRank;
         }
     }
 }
