@@ -193,6 +193,18 @@ A real siege of a real castle, with walls, two sides and people who do not all f
   stand.** The shares are settings and an assumption, not measured.
 - **Walks lead to places known to be good** (`siegePlaces`), since a random point may lie in a wall.
 - **Invalid without blows that land:** no blow lands when the siege did not begin.
+- **With `buffed` everybody fights under buffs** (off by default; in the snapshot too, §6). Real sides come to a siege
+  with every place for a buff taken, and each effect makes a question for a stat dearer, so numbers without them are
+  better than those of a real siege.
+  - Each kit has 20 buffs, 12 songs and dances and the Noblesse Blessing: as many as the server lets a character of level
+    75 have, less one place for the skill the kit casts on itself.
+  - A death takes all effects but those under the blessing, and ends the blessing. So whoever gets up blesses itself
+    again before it goes on, as players do; one hit out of that cast loses its buffs with the next death.
+  - **Nobody renews a song:** the servers let all buffs last an hour (`L2NX_LOAD_LONG_BUFFS`), while real songs are sung
+    anew every two minutes. That work is missing from the numbers.
+
+  > 🤖 Machine decision, 2026-12-25: the buffs are given by the seed and only the blessing is cast in the run, instead of
+  > singers in every party. Not validated by a human.
 
 ## 6. Accounts and characters
 
@@ -220,6 +232,8 @@ copy of its template, so runs start from the same state and never touch the deve
     from the others of its side, and the ground before the wall from the camp. Only Giran has them so far.
   - Clans have no royal guards and knights: the relation of two players is the same, the lists of members at
     an entry are shorter than in a real siege.
+  - With `buffed` everybody is a noble under the buffs of its kit, and every clan is of level 8 with the skills of its
+    level. The server saves effects with a character, but songs and dances only under `L2NX_LOAD_LONG_BUFFS`.
   - **The first load bot is the marshal,** the only game master who outlives the seed: he begins the siege of a run (§5.4).
   - Seed as many load bots as the run will have: the clans go by index, and the first are defenders.
 - The template holds the registration of the game server, so `l2nx.load.c621.server-id` names that one

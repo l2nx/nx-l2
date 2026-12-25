@@ -43,6 +43,7 @@ class SiegeScenariosTest extends SeededScenarios {
         assertFought(summary(play(
                 SiegeLoadScenario.ID,
                 "--l2nx.load.siege.castle=giran",
+                "--l2nx.load.siege.buffed=true",
                 "--l2nx.load.siege.gates-stand=60s",
                 "--l2nx.load.siege.measured-inside-within=5m")));
 

@@ -38,7 +38,7 @@ class SiegeLoadScenarioTest {
     private static final int GATE = 77;
     private static final Duration GATES_STAND = Duration.ofSeconds(30);
 
-    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, BOTS);
+    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, false, BOTS);
     private final SiegePlaces places = army.places();
 
     @Nested
