@@ -61,7 +61,7 @@ public class CastleLords {
     }
 
     public boolean isLord(Player player, int castleId) {
-        return player == lordOf(castleId);
+        return player.isClanLeader();
     }
 
     /** The chamberlain offers the quest to the lord, while no fortress is bound to the castle. */
