@@ -48,6 +48,15 @@ public class Casting {
         castBeside(npc, skill);
     }
 
+    /** The player casts it as if they had it, at the cost it has. */
+    public void castThemselves(Player player, SkillHolder skill) {
+        player.doCast(skill.getSkill());
+    }
+
+    public void castThemselvesBeside(Player player, SkillHolder skill) {
+        player.doSimultaneousCast(skill.getSkill());
+    }
+
     /** What the skill does to the target is over, whoever has cast it. */
     public void end(Creature target, SkillHolder skill) {
         target.stopSkillEffects(SkillFinishType.REMOVED, skill.getSkillId());

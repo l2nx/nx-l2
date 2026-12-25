@@ -427,11 +427,11 @@ public class Items {
      */
     public Draw exchangeForOneOf(
             Player player, List<ItemHolder> cost, Collection<Integer> possible, Supplier<OptionalInt> draw) {
-        for (int itemId : possible) {
-            final Refusal refusal = ItemTransfers.refusalOf(dealOf(player, cost, List.of(item(itemId, 1))));
-            if (refusal != null) {
-                return new Draw(outcomeOf(player, refusal), OptionalInt.empty());
-            }
+        final List<ItemHolder> lots =
+                possible.stream().map(itemId -> item(itemId, 1)).toList();
+        final Refusal refusal = refusalOfAny(player, cost, lots);
+        if (refusal != null) {
+            return new Draw(outcomeOf(player, refusal), OptionalInt.empty());
         }
         final OptionalInt drawn = draw.get();
         if (drawn.isPresent() && !possible.contains(drawn.getAsInt())) {
@@ -439,6 +439,24 @@ public class Items {
         }
         final List<ItemHolder> goods = drawn.isPresent() ? List.of(item(drawn.getAsInt(), 1)) : List.of();
         return new Draw(exchange(player, cost, goods), drawn);
+    }
+
+    /** As {@link #exchangeForOneOf}, for a lot of several of a kind; something is always drawn. */
+    public Exchanged exchangeForOneLotOf(
+            Player player, List<ItemHolder> cost, Collection<ItemHolder> possible, Supplier<ItemHolder> draw) {
+        final Refusal refusal = refusalOfAny(player, cost, possible);
+        return refusal == null ? exchange(player, cost, List.of(draw.get())) : outcomeOf(player, refusal);
+    }
+
+    private static @Nullable Refusal refusalOfAny(
+            Player player, List<ItemHolder> cost, Collection<ItemHolder> possible) {
+        for (ItemHolder lot : possible) {
+            final Refusal refusal = ItemTransfers.refusalOf(dealOf(player, cost, List.of(lot)));
+            if (refusal != null) {
+                return refusal;
+            }
+        }
+        return null;
     }
 
     private static List<Transfer> dealOf(Player player, List<ItemHolder> cost, List<ItemHolder> goods) {

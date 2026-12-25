@@ -5,72 +5,44 @@
 package app.l2nx.highfive.scripts.events.TheValentineEvent;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.LongTimeEvent;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.model.ScriptValues;
-import java.lang.reflect.Field;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.events.RunningEvent;
 import java.time.Instant;
-import java.util.Date;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TheValentineEventTest {
-    private static final String TAKE = "4301-3.htm";
-    private static final String TAKEN = "4301-4.htm";
+    private static final int MISS_QUEEN = 4301;
+    private static final int RECIPE = 20191;
 
     // A restart loads the event anew with the same start; a longer run moves only its end.
     @Test
-    void onEvent_shouldGiveTheRecipeOncePerRun_whenTheServerRestartsOrTheEventComesBack() {
-        final List<String> actual;
-        try (MockedStatic<Quest> _ = mockStatic(Quest.class)) {
-            actual = WorldLoopExtension.callInPass(() -> {
-                final Player player = playerWith(ScriptValues.NONE);
-                final String first = take(startingOn("2027-02-10T00:00:00Z"), player);
-                final Player loaded = playerWith(ScriptValues.KEY.require(player));
-                return List.of(
-                        first,
-                        take(startingOn("2027-02-10T00:00:00Z"), loaded),
-                        take(startingOn("2028-02-10T00:00:00Z"), loaded));
-            });
+    void recipe_shouldComeOncePerRun_whenTheServerRestartsOrTheEventComesBack() {
+        final Bag bag = new Bag();
+        final Player player;
+        try (ScriptPlay play =
+                new ScriptPlay(new TheValentineEvent(RunningEvent.since(Instant.parse("2027-02-10T00:00:00Z")), bag))) {
+            player = play.player();
+            play.click(player, MISS_QUEEN, "4301-3.htm");
+            play.click(player, MISS_QUEEN, "4301-3.htm");
         }
+        assertThat(bag.content()).isEqualTo(Map.of(RECIPE, 1L));
 
-        assertThat(actual).containsExactly(TAKE, TAKEN, TAKE);
-    }
-
-    private static Player playerWith(ScriptValues stored) {
-        final Player player = mock(Player.class);
-        ScriptValues.KEY.attach(player, stored);
-        return player;
-    }
-
-    private static String take(TheValentineEvent event, Player player) {
-        return event.onEvent(TAKE, mock(Npc.class), player);
-    }
-
-    private static TheValentineEvent startingOn(String start) {
-        final TheValentineEvent event = mock(TheValentineEvent.class, CALLS_REAL_METHODS);
-        try {
-            final Field startDate = LongTimeEvent.class.getDeclaredField("startDate");
-            startDate.setAccessible(true);
-            startDate.set(event, Date.from(Instant.parse(start)));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
+        try (ScriptPlay play =
+                new ScriptPlay(new TheValentineEvent(RunningEvent.since(Instant.parse("2028-02-10T00:00:00Z")), bag))) {
+            play.click(player, MISS_QUEEN, "4301-3.htm");
         }
-        return event;
+        assertThat(bag.content()).isEqualTo(Map.of(RECIPE, 2L));
     }
 }
