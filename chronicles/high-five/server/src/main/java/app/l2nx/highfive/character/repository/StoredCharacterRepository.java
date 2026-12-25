@@ -50,7 +50,6 @@ import app.l2nx.highfive.repository.character.model.CharacterRebirth;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;

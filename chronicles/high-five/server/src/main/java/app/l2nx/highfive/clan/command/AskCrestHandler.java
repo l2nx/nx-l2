@@ -6,8 +6,8 @@ package app.l2nx.highfive.clan.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
+import app.l2nx.highfive.clan.CrestTable;
 import app.l2nx.highfive.clan.view.CrestShown;
-import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.session.GameContexts;

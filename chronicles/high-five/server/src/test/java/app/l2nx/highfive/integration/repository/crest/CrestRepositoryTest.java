@@ -7,11 +7,11 @@ package app.l2nx.highfive.integration.repository.crest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.highfive.clan.repository.CrestRepository;
 import app.l2nx.highfive.entity.clan.Crest;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mechanics.captcha.Captcha;
-import app.l2nx.highfive.repository.crest.CrestRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
