@@ -11,10 +11,10 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -37,6 +37,11 @@ public final class MovedSettings {
     public record Moved(String file, String key, String name, String shipped, String now) {
         private static Moved of(String[] columns) {
             return new Moved(columns[0], columns[1], columns[2], columns[3], columns[columns.length - 1]);
+        }
+
+        private boolean isChangedIn(Properties old) {
+            final String value = old.getProperty(key);
+            return (value != null) && !value.trim().equalsIgnoreCase(shipped);
         }
 
         private String with(String value) {
@@ -72,34 +77,54 @@ public final class MovedSettings {
         return settings;
     }
 
-    /** @throws MovedFileException when one of the files still lies in the folder */
-    public void check(Path folder) {
-        final Map<String, List<String>> found = new TreeMap<>();
+    /**
+     * @param stillRead the files of which only a part has moved: they may stay, the settings that have moved may not
+     * @throws MovedFileException when an owner would believe in a setting that nobody reads
+     */
+    // TODO: stillRead goes with the last .ini file, when each file has moved as a whole.
+    public void check(Path folder, Set<String> stillRead) {
+        final Map<String, List<String>> files = new TreeMap<>();
+        final Map<String, List<String>> lines = new TreeMap<>();
         settings.stream().collect(Collectors.groupingBy(Moved::file)).forEach((file, moved) -> {
-            final Path old = folder.resolve(file);
-            if (Files.exists(old)) {
-                found.put(old.toString(), changesIn(old, moved));
+            final Path path = folder.resolve(file);
+            if (!Files.exists(path)) {
+                return;
+            }
+            final Properties old = read(path);
+            if (!stillRead.contains(file)) {
+                files.put(path.toString(), changesIn(old, moved));
+            } else if (moved.stream().anyMatch(setting -> old.containsKey(setting.key()))) {
+                lines.put(path.toString(), linesIn(old, moved));
             }
         });
-        if (!found.isEmpty()) {
-            throw new MovedFileException(found);
+        if (!files.isEmpty() || !lines.isEmpty()) {
+            throw new MovedFileException(files, lines);
         }
     }
 
-    private static List<String> changesIn(Path file, List<Moved> moved) {
+    private static Properties read(Path file) {
         final Properties old = new Properties();
         try (Reader reader = Files.newBufferedReader(file)) {
             old.load(reader);
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read " + file, e);
         }
-        final List<String> changes = new ArrayList<>();
-        for (Moved setting : moved) {
-            final String value = old.getProperty(setting.key());
-            if ((value != null) && !value.trim().equalsIgnoreCase(setting.shipped())) {
-                changes.add(setting.with(value.trim()));
-            }
-        }
-        return changes;
+        return old;
+    }
+
+    private static List<String> changesIn(Properties old, List<Moved> moved) {
+        return moved.stream()
+                .filter(setting -> setting.isChangedIn(old))
+                .map(setting -> setting.with(old.getProperty(setting.key()).trim()))
+                .toList();
+    }
+
+    private static List<String> linesIn(Properties old, List<Moved> moved) {
+        return moved.stream()
+                .filter(setting -> old.containsKey(setting.key()))
+                .map(setting -> setting.isChangedIn(old)
+                        ? setting.with(old.getProperty(setting.key()).trim())
+                        : setting.key() + ": as we shipped it, only delete the line")
+                .toList();
     }
 }
