@@ -7,5 +7,5 @@
 
 ## 2. Proof
 
-- [ ] 2.1 Two bots of protocol 557 lead a party each: one forms a channel, the other comes in and leaves.
+- [x] 2.1 Two bots of protocol 557 lead a party each: one forms a channel, the other comes in and leaves.
 - [ ] 2.2 A real 557 client shows the window of the channel.
