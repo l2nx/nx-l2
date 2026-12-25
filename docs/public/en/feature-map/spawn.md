@@ -200,12 +200,12 @@ Sub-features: per-kind multipliers · config toggle.
 | Chronicle | Present | Builds (evidence)                | Difference                            |
 | --------- | ------- | -------------------------------- | ------------------------------------- |
 | Interlude | differs | mobius-il (custom backport only) | not found in aCis / L2jFrozen         |
-| High Five | yes     | nx-l2 (`NpcStatMultipliers.ini`) | baseline                              |
+| High Five | yes     | nx-l2 (`l2nx.npc.multipliers`)   | baseline                              |
 | Essence   | yes     | mobius-ess                       | same config, applied in `NpcTemplate` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/NpcStatMultipliersConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/NpcStatMultipliers.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/npc/NpcMultipliersSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/NpcStatMultipliersConfig.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/NpcStatMultipliersConfig.java`
 
