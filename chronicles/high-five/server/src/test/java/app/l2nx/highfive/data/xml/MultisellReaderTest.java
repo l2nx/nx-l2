@@ -42,16 +42,20 @@ class MultisellReaderTest {
 
     private final ChangedSetting<?> shop = ChangedSetting.of(GameSettings.SHOP);
 
+    /** Fame for fame: no item has to be known. */
+    private static final String ENTRY =
+            "<item><ingredient id=\"-300\" count=\"1\" /><production id=\"-300\" count=\"1\" /></item></list>";
+
     @TempDir
     private Path folder;
 
     @BeforeEach
     void writeGoodList() throws IOException {
-        write(1, "useRate=\"2.5\" />");
+        write(1, "useRate=\"2.5\">" + ENTRY);
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"><item>", "useRate=\"0\" />", "><npcs><npc>smith</npc></npcs></list>"})
+    @ValueSource(strings = {"><item>", "useRate=\"0\">" + ENTRY, "><npcs><npc>smith</npc></npcs>" + ENTRY})
     void read_shouldNameTheFile_whenItIsBad(String content) throws IOException {
         write(2, content);
 

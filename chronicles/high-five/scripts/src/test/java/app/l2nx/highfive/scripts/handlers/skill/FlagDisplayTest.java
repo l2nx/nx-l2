@@ -118,7 +118,10 @@ class FlagDisplayTest {
         near(true);
         doCallRealMethod().when(leader).doCast(any(Skill.class));
 
-        final Path file = Files.writeString(folder.resolve("skill.xml"), "<list>" + textOfTheSkill() + "</list>");
+        final Path file = Files.writeString(
+                folder.resolve("skill.xml"),
+                "<list xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\""
+                        + Path.of("data/xsd/skills.xsd").toUri() + "\">" + textOfTheSkill() + "</list>");
         WorldLoopExtension.runInPass(() -> {
             TargetHandler.getInstance().registerHandler(new FlagPole());
             EffectHandler.getInstance().registerHandler(TakeFortStart.class);

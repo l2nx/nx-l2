@@ -74,17 +74,14 @@ public class ItemData {
 
     private void processDirectory(String dirName, List<File> list) {
         final File dir = new File(ServerConfig.DATAPACK_ROOT, dirName);
-        if (!dir.exists()) {
-            log.warn("Directory {} does not exist.", dir.getAbsolutePath());
-            return;
+        final File[] files = dir.listFiles();
+        if (files == null) {
+            throw new IllegalArgumentException(dir.getPath() + " is no folder that can be read");
         }
 
-        final File[] files = dir.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
-                    list.add(file);
-                }
+        for (File file : files) {
+            if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
+                list.add(file);
             }
         }
     }

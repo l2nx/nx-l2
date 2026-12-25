@@ -37,6 +37,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -76,13 +77,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 /**
  * @author Micht
@@ -90,12 +90,13 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
+public class CursedWeaponsManager implements CharacterRowHolder, IXmlReader, PickUpRule {
     private static final UUID AGGREGATE_ID = AggregateIds.named(CursedWeaponsAggregate.TYPE);
 
     private static CursedWeaponsManager instance;
 
     private Int2ObjectMap<CursedWeapon> cursedWeapons = Int2ObjectMaps.emptyMap();
+    private Int2ObjectMap<CursedWeapon> loadingWeapons;
 
     private final CursedWeaponRepository cursedWeaponRepository;
     private final CharacterRepository characterRepository;
@@ -129,84 +130,45 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
             return;
         }
 
-        final Int2ObjectMap<CursedWeapon> loaded = new Int2ObjectLinkedOpenHashMap<>();
-        load(loaded);
-        restore(loaded);
+        load();
+        restore(loadingWeapons);
+        loadingWeapons = null;
         controlPlayers();
         log.info("Loaded : {} cursed weapon(s).", cursedWeapons.size());
     }
 
-    private void load(Int2ObjectMap<CursedWeapon> loaded) {
-        try {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setValidating(false);
-            factory.setIgnoringComments(true);
+    @Override
+    public void load() {
+        WorldPartition.assertOwner();
+        loadingWeapons = new Int2ObjectLinkedOpenHashMap<>();
+        parseFile(new File(ServerConfig.DATAPACK_ROOT, "data/CursedWeapons.xml"));
+    }
 
-            final File file = new File(ServerConfig.DATAPACK_ROOT + "/data/CursedWeapons.xml");
-            if (!file.exists()) {
-                log.warn("Couldn't find data/{}", file.getName());
-                return;
-            }
-
-            for (Node n = factory.newDocumentBuilder().parse(file).getFirstChild(); n != null; n = n.getNextSibling()) {
-                if ("list".equalsIgnoreCase(n.getNodeName())) {
-                    for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                        if ("item".equalsIgnoreCase(d.getNodeName())) {
-                            NamedNodeMap attrs = d.getAttributes();
-                            final int id =
-                                    Integer.parseInt(attrs.getNamedItem("id").getNodeValue());
-                            final int skillId = Integer.parseInt(
-                                    attrs.getNamedItem("skillId").getNodeValue());
-                            final String name = attrs.getNamedItem("name").getNodeValue();
-                            final CursedWeapon cw = new CursedWeapon(id, skillId, name);
-                            int val;
-                            int durationLost = 0;
-                            for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
-                                if ("dropRate".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    val = Integer.parseInt(
-                                            attrs.getNamedItem("val").getNodeValue());
-                                    cw.setDropRate(val);
-                                } else if ("duration".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    val = Integer.parseInt(
-                                            attrs.getNamedItem("val").getNodeValue());
-                                    cw.setDuration(val);
-                                } else if ("durationLost".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    val = Integer.parseInt(
-                                            attrs.getNamedItem("val").getNodeValue());
-                                    cw.setDurationLost(val);
-                                    durationLost = val;
-                                } else if ("disapearChance".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    val = Integer.parseInt(
-                                            attrs.getNamedItem("val").getNodeValue());
-                                    cw.setDisapearChance(val);
-                                } else if ("stageKills".equalsIgnoreCase(cd.getNodeName())) {
-                                    attrs = cd.getAttributes();
-                                    val = Integer.parseInt(
-                                            attrs.getNamedItem("val").getNodeValue());
-                                    cw.setStageKills(val);
-                                }
-                            }
-
-                            if (durationLost <= 0) {
-                                log.warn(
-                                        "Skipping cursed weapon {}: durationLost must be positive, was {}.",
-                                        id,
-                                        durationLost);
-                                continue;
-                            }
-
-                            loaded.put(id, cw);
+    @Override
+    public void parseDocument(Document document, File file) {
+        WorldPartition.assertOwner();
+        forEach(
+                document,
+                "list",
+                list -> forEach(list, "item", item -> {
+                    final NamedNodeMap attributes = item.getAttributes();
+                    final int id = parseInteger(attributes, "id");
+                    final CursedWeapon weapon =
+                            new CursedWeapon(id, parseInteger(attributes, "skillId"), parseString(attributes, "name"));
+                    forEach(item, IXmlReader::isNode, node -> {
+                        final int value = parseInteger(node.getAttributes(), "val");
+                        switch (node.getNodeName()) {
+                            case "dropRate" -> weapon.setDropRate(value);
+                            case "duration" -> weapon.setDuration(value);
+                            case "durationLost" -> weapon.setDurationLost(value);
+                            case "disapearChance" -> weapon.setDisapearChance(value);
+                            case "stageKills" -> weapon.setStageKills(value);
+                            default ->
+                                throw new IllegalArgumentException("a cursed weapon has no " + node.getNodeName());
                         }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.error("Error parsing cursed weapons file.", e);
-        }
+                    });
+                    loadingWeapons.put(id, weapon);
+                }));
     }
 
     /** Reads the weapons in play once at startup; the rows read are the first saved-rows of the aggregate. */

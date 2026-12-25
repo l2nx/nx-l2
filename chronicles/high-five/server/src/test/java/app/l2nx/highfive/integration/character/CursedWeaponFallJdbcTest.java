@@ -60,16 +60,17 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     @BeforeEach
     void giveTheWeapon() throws IOException {
         Files.writeString(Files.createDirectories(datapack.resolve("data")).resolve("CursedWeapons.xml"), """
-            <list>
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
               <item id="%d" name="Cursed" skillId="1">
                 <disapearChance val="-1"/>
+                <dropRate val="1"/>
                 <duration val="300"/>
                 <durationLost val="3"/>
                 <stageKills val="10"/>
               </item>
             </list>
             """.formatted(
-                        STONE_ID));
+                        new File("data/xsd/CursedWeapons.xsd").toURI(), STONE_ID));
         final Skill skill = mock(Skill.class);
         when(skills.getSkill(anyInt(), anyInt())).thenReturn(skill);
 

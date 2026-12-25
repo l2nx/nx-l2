@@ -23,6 +23,7 @@ import app.l2nx.highfive.augmentation.LifeStone;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -32,11 +33,9 @@ import app.l2nx.highfive.mechanics.options.Options;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
@@ -44,7 +43,8 @@ import org.w3c.dom.Node;
  * @author durgus, Gigiikun
  */
 @Slf4j
-public class AugmentationData {
+public class AugmentationData implements IXmlReader {
+    private static final String ACCESSORY_CHANCES = "retailchances_accessory.xml";
 
     // stats
     private static final int STAT_BLOCKSIZE = 3640;
@@ -87,7 +87,7 @@ public class AugmentationData {
     private List<List<Integer>> redSkills = new ArrayList<>();
 
     private List<AugmentationChance> augmentationChances = new ArrayList<>();
-    private List<augmentationChanceAcc> augmentationChancesAcc = new ArrayList<>();
+    private List<AugmentationChance> augmentationChancesAcc = new ArrayList<>();
 
     protected AugmentationData() {
         for (int i = 0; i < 10; i++) {
@@ -152,285 +152,66 @@ public class AugmentationData {
         }
     }
 
-    public class augmentationChanceAcc {
-        @Getter
-        private final String weaponType;
-
-        @Getter
-        private final int stoneId;
-
-        @Getter
-        private final int variationId;
-
-        @Getter
-        private final int categoryChance;
-
-        @Getter
-        private final int augmentId;
-
-        @Getter
-        private final float augmentChance;
-
-        public augmentationChanceAcc(
-                String weaponType,
-                int stoneId,
-                int variationId,
-                int categoryChance,
-                int augmentId,
-                float augmentChance) {
-            this.weaponType = weaponType;
-            this.stoneId = stoneId;
-            this.variationId = variationId;
-            this.categoryChance = categoryChance;
-            this.augmentId = augmentId;
-            this.augmentChance = augmentChance;
+    @Override
+    public void load() {
+        if (weaponsByTable) {
+            read("retailchances.xml");
+        } else {
+            read("augmentation_skillmap.xml");
+        }
+        if (jewelryByTable) {
+            read(ACCESSORY_CHANCES);
         }
     }
 
-    private void load() {
-        // Load the skillmap
-        // Note: the skillmap data is only used when generating new augmentations the client expects a different id in
-        // order to display the skill in the items description...
-        if (!weaponsByTable) {
-            try {
-                int badAugmantData = 0;
-                final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                factory.setValidating(false);
-                factory.setIgnoringComments(true);
+    private void read(String name) {
+        parseFile(new File(ServerConfig.DATAPACK_ROOT, "data/stats/augmentation/" + name));
+    }
 
-                final File file =
-                        new File(ServerConfig.DATAPACK_ROOT + "/data/stats/augmentation/augmentation_skillmap.xml");
-                if (!file.exists()) {
-                    log.warn("ERROR The augmentation skillmap file is missing.");
-                    return;
-                }
+    @Override
+    public void parseDocument(Document document, File file) {
+        final List<AugmentationChance> chances =
+                file.getName().equals(ACCESSORY_CHANCES) ? augmentationChancesAcc : augmentationChances;
+        forEach(document, "list", list -> {
+            forEach(list, "augmentation", this::readSkill);
+            forEach(list, "weapon", weapon -> forEach(weapon, "stone", stone -> readStone(weapon, stone, chances)));
+        });
+    }
 
-                final Document document = factory.newDocumentBuilder().parse(file);
-                for (Node n = document.getFirstChild(); n != null; n = n.getNextSibling()) {
-                    if ("list".equalsIgnoreCase(n.getNodeName())) {
-                        for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                            if ("augmentation".equalsIgnoreCase(d.getNodeName())) {
-                                NamedNodeMap attrs = d.getAttributes();
-                                int skillId = 0;
-                                final int augmentationId = Integer.parseInt(
-                                        attrs.getNamedItem("id").getNodeValue());
-                                int skillLevel = 0;
-                                String type = "blue";
-                                for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
-                                    if ("skillId".equalsIgnoreCase(cd.getNodeName())) {
-                                        attrs = cd.getAttributes();
-                                        skillId = Integer.parseInt(
-                                                attrs.getNamedItem("val").getNodeValue());
-                                    } else if ("skillLevel".equalsIgnoreCase(cd.getNodeName())) {
-                                        attrs = cd.getAttributes();
-                                        skillLevel = Integer.parseInt(
-                                                attrs.getNamedItem("val").getNodeValue());
-                                    } else if ("type".equalsIgnoreCase(cd.getNodeName())) {
-                                        attrs = cd.getAttributes();
-                                        type = attrs.getNamedItem("val").getNodeValue();
-                                    }
-                                }
+    /** Only new augmentations need these; the client expects another id to show the skill of an item. */
+    private void readSkill(Node augmentation) {
+        final int id = parseInteger(augmentation.getAttributes(), "id");
+        final int lifeStoneLevel = (id - BLUE_START) / SKILLS_BLOCKSIZE;
+        forEach(augmentation, "type", type -> {
+            final List<List<Integer>> skills = switch (parseString(type.getAttributes(), "val")) {
+                case "blue" -> blueSkills;
+                case "purple" -> purpleSkills;
+                default -> redSkills;
+            };
+            skills.get(lifeStoneLevel).add(id);
+        });
+    }
 
-                                if (skillId == 0) {
-                                    badAugmantData++;
-                                    continue;
-                                } else if (skillLevel == 0) {
-                                    badAugmantData++;
-                                    continue;
-                                }
-
-                                final int k = (augmentationId - BLUE_START) / SKILLS_BLOCKSIZE;
-                                if (type.equalsIgnoreCase("blue")) {
-                                    blueSkills.get(k).add(augmentationId);
-                                } else if (type.equalsIgnoreCase("purple")) {
-                                    purpleSkills.get(k).add(augmentationId);
-                                } else {
-                                    redSkills.get(k).add(augmentationId);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (badAugmantData != 0) {
-                    log.info("{} negative effect skill(s) were skipped.", badAugmantData);
-                }
-            } catch (Exception e) {
-                log.warn("ERROR parsing augmentation_skillmap.xml.", e);
-                return;
-            }
-        } else {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setValidating(false);
-            factory.setIgnoringComments(true);
-
-            final File file = new File(ServerConfig.DATAPACK_ROOT + "/data/stats/augmentation/retailchances.xml");
-            if (file.exists()) {
-                Document document = null;
-                try {
-                    document = factory.newDocumentBuilder().parse(file);
-                } catch (Exception e) {
-                    log.warn("Problem with AugmentationData: {}", e.getMessage());
-                    return;
-                }
-
-                String weaponType = null;
-                int stoneId = 0;
-                int variationId = 0;
-                int categoryChance = 0;
-                int augmentId = 0;
-                float augmentChance = 0;
-                for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {
-                    if (node.getNodeName().equals("list")) {
-                        NamedNodeMap nodeAttributes = null;
-
-                        // System.out.println("We're going through the list now.");
-                        for (Node n = node.getFirstChild(); n != null; n = n.getNextSibling()) {
-                            if (n.getNodeName().equals("weapon")) {
-                                nodeAttributes = n.getAttributes();
-                                weaponType = nodeAttributes.getNamedItem("type").getNodeValue();
-
-                                // System.out.println("Now showing Augmentations for " + aWeaponType + " Weapons.");
-                                for (Node c = n.getFirstChild(); c != null; c = c.getNextSibling()) {
-                                    if (c.getNodeName().equals("stone")) {
-                                        nodeAttributes = c.getAttributes();
-                                        stoneId = Integer.parseInt(nodeAttributes
-                                                .getNamedItem("id")
-                                                .getNodeValue());
-                                        for (Node v = c.getFirstChild(); v != null; v = v.getNextSibling()) {
-                                            if (v.getNodeName().equals("variation")) {
-                                                nodeAttributes = v.getAttributes();
-                                                variationId = Integer.parseInt(nodeAttributes
-                                                        .getNamedItem("id")
-                                                        .getNodeValue());
-                                                for (Node j = v.getFirstChild(); j != null; j = j.getNextSibling()) {
-                                                    if (j.getNodeName().equals("category")) {
-                                                        nodeAttributes = j.getAttributes();
-                                                        categoryChance = Integer.parseInt(nodeAttributes
-                                                                .getNamedItem("probability")
-                                                                .getNodeValue());
-
-                                                        // System.out.println("Stone Id: " + aStoneId + ", Variation Id:
-                                                        // " + aVariationId + ", Category Chances: " + aCategoryChance);
-                                                        for (Node e = j.getFirstChild();
-                                                                e != null;
-                                                                e = e.getNextSibling()) {
-                                                            if (e.getNodeName().equals("augment")) {
-                                                                nodeAttributes = e.getAttributes();
-                                                                augmentId = Integer.parseInt(nodeAttributes
-                                                                        .getNamedItem("id")
-                                                                        .getNodeValue());
-                                                                augmentChance = Float.parseFloat(nodeAttributes
-                                                                        .getNamedItem("chance")
-                                                                        .getNodeValue());
-                                                                augmentationChances.add(new AugmentationChance(
-                                                                        weaponType,
-                                                                        stoneId,
-                                                                        variationId,
-                                                                        categoryChance,
-                                                                        augmentId,
-                                                                        augmentChance));
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                log.warn("ERROR The retailchances.xml data file is missing.");
-                return;
-            }
-        }
-
-        if (jewelryByTable) {
-            final DocumentBuilderFactory factory3 = DocumentBuilderFactory.newInstance();
-            factory3.setValidating(false);
-            factory3.setIgnoringComments(true);
-
-            final File aFile3 =
-                    new File(ServerConfig.DATAPACK_ROOT + "/data/stats/augmentation/retailchances_accessory.xml");
-            if (aFile3.exists()) {
-                Document aDoc = null;
-
-                try {
-                    aDoc = factory3.newDocumentBuilder().parse(aFile3);
-                } catch (Exception e) {
-                    log.warn("Problem with AugmentationData: {}", e.getMessage());
-                    return;
-                }
-
-                String aWeaponType = null;
-                int aStoneId = 0;
-                int aVariationId = 0;
-                int aCategoryChance = 0;
-                int aAugmentId = 0;
-                float aAugmentChance = 0;
-                for (Node l = aDoc.getFirstChild(); l != null; l = l.getNextSibling()) {
-                    if (l.getNodeName().equals("list")) {
-                        NamedNodeMap aNodeAttributes = null;
-                        for (Node n = l.getFirstChild(); n != null; n = n.getNextSibling()) {
-                            if (n.getNodeName().equals("weapon")) {
-                                aNodeAttributes = n.getAttributes();
-                                aWeaponType =
-                                        aNodeAttributes.getNamedItem("type").getNodeValue();
-                                for (Node c = n.getFirstChild(); c != null; c = c.getNextSibling()) {
-                                    if (c.getNodeName().equals("stone")) {
-                                        aNodeAttributes = c.getAttributes();
-                                        aStoneId = Integer.parseInt(aNodeAttributes
-                                                .getNamedItem("id")
-                                                .getNodeValue());
-                                        for (Node v = c.getFirstChild(); v != null; v = v.getNextSibling()) {
-                                            if (v.getNodeName().equals("variation")) {
-                                                aNodeAttributes = v.getAttributes();
-                                                aVariationId = Integer.parseInt(aNodeAttributes
-                                                        .getNamedItem("id")
-                                                        .getNodeValue());
-                                                for (Node j = v.getFirstChild(); j != null; j = j.getNextSibling()) {
-                                                    if (j.getNodeName().equals("category")) {
-                                                        aNodeAttributes = j.getAttributes();
-                                                        aCategoryChance = Integer.parseInt(aNodeAttributes
-                                                                .getNamedItem("probability")
-                                                                .getNodeValue());
-                                                        for (Node e = j.getFirstChild();
-                                                                e != null;
-                                                                e = e.getNextSibling()) {
-                                                            if (e.getNodeName().equals("augment")) {
-                                                                aNodeAttributes = e.getAttributes();
-                                                                aAugmentId = Integer.parseInt(aNodeAttributes
-                                                                        .getNamedItem("id")
-                                                                        .getNodeValue());
-                                                                aAugmentChance = Float.parseFloat(aNodeAttributes
-                                                                        .getNamedItem("chance")
-                                                                        .getNodeValue());
-                                                                augmentationChancesAcc.add(new augmentationChanceAcc(
-                                                                        aWeaponType,
-                                                                        aStoneId,
-                                                                        aVariationId,
-                                                                        aCategoryChance,
-                                                                        aAugmentId,
-                                                                        aAugmentChance));
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                log.warn("ERROR The retailchances_accessory.xml data file is missing.");
-            }
-        }
+    private void readStone(Node weapon, Node stone, List<AugmentationChance> chances) {
+        final String weaponType = parseString(weapon.getAttributes(), "type");
+        final int stoneId = parseInteger(stone.getAttributes(), "id");
+        forEach(
+                stone,
+                "variation",
+                variation -> forEach(variation, "category", category -> {
+                    final int variationId = parseInteger(variation.getAttributes(), "id");
+                    final int categoryChance = parseInteger(category.getAttributes(), "probability");
+                    forEach(
+                            category,
+                            "augment",
+                            augment -> chances.add(new AugmentationChance(
+                                    weaponType,
+                                    stoneId,
+                                    variationId,
+                                    categoryChance,
+                                    parseInteger(augment.getAttributes(), "id"),
+                                    parseFloat(augment.getAttributes(), "chance"))));
+                }));
     }
 
     /**
@@ -715,9 +496,9 @@ public class AugmentationData {
         int stat12 = 0;
         int stat34 = 0;
         if (jewelryByTable) {
-            final List<augmentationChanceAcc> selectedChances12 = new ArrayList<>();
-            final List<augmentationChanceAcc> selectedChances34 = new ArrayList<>();
-            for (augmentationChanceAcc ac : augmentationChancesAcc) {
+            final List<AugmentationChance> selectedChances12 = new ArrayList<>();
+            final List<AugmentationChance> selectedChances34 = new ArrayList<>();
+            for (AugmentationChance ac : augmentationChancesAcc) {
                 if (ac.getWeaponType().equals("warrior") && (ac.getStoneId() == lifeStoneId)) {
                     if (ac.getVariationId() == 1) {
                         selectedChances12.add(ac);
@@ -729,7 +510,7 @@ public class AugmentationData {
 
             int r = ClockBridge.random().nextInt(10000);
             float s = 10000;
-            for (augmentationChanceAcc ac : selectedChances12) {
+            for (AugmentationChance ac : selectedChances12) {
                 if (s > r) {
                     s -= (ac.getAugmentChance() * 100);
                     stat12 = ac.getAugmentId();
@@ -747,8 +528,8 @@ public class AugmentationData {
                 c = 1;
             }
 
-            final List<augmentationChanceAcc> selectedChances34final = new ArrayList<>();
-            for (augmentationChanceAcc ac : selectedChances34) {
+            final List<AugmentationChance> selectedChances34final = new ArrayList<>();
+            for (AugmentationChance ac : selectedChances34) {
                 if (ac.getCategoryChance() == c) {
                     selectedChances34final.add(ac);
                 }
@@ -756,7 +537,7 @@ public class AugmentationData {
 
             r = ClockBridge.random().nextInt(10000);
             s = 10000;
-            for (augmentationChanceAcc ac : selectedChances34final) {
+            for (AugmentationChance ac : selectedChances34final) {
                 if (s > r) {
                     s -= (ac.getAugmentChance() * 100);
                     stat34 = ac.getAugmentId();

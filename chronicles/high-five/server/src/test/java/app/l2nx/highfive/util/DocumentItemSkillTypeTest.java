@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -64,15 +65,17 @@ class DocumentItemSkillTypeTest {
         final Path file = dir.resolve("items.xml");
         Files.writeString(file, """
             <?xml version="1.0" encoding="UTF-8"?>
-            <list>
+            <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
                 <item id="1" type="%s" name="Item">
-                    <stats />
+                    <set name="crystal_type" val="NONE" />
+                    <stats><stat type="pAtk">1</stat></stats>
                     <skills>
                         <skill id="%d" level="%d" %s />
                     </skills>
                 </item>
             </list>
-            """.formatted(itemClass, SKILL_ID, SKILL_LEVEL, skillAttributes));
+            """.formatted(
+                        new File("data/xsd/items.xsd").toURI(), itemClass, SKILL_ID, SKILL_LEVEL, skillAttributes));
         final DocumentItem document = new DocumentItem(file.toFile());
         document.parse();
         assertThat(document.getItemList()).hasSize(1);
