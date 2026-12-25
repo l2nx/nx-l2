@@ -16,7 +16,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,6 +33,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -46,8 +49,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class TerritoryWarSuperClassTest {
     private static final int TERRITORY = 81;
@@ -239,6 +243,28 @@ class TerritoryWarSuperClassTest {
 
             isRewarded(rewarded);
             verify(manager, times(kills)).giveTWPoint(killer, ENEMY_TERRITORY, 1);
+        }
+
+        @Test
+        void onDeath_shouldRewardOnceADay(ManualGameClock clock) {
+            kill(KILLS);
+            isRewarded(true);
+            progress = QuestProgress.of(killer);
+            progress.set("max", KILLS);
+
+            kill(2 * KILLS);
+            isRewarded(1);
+            assertThat(progress.hasEnded()).isFalse();
+            verify(manager, times(3 * KILLS)).giveTWPoint(killer, ENEMY_TERRITORY, 1);
+
+            clock.advance(Duration.ofDays(1));
+            kill(KILLS);
+            isRewarded(2);
+        }
+
+        private void isRewarded(int times) {
+            gifts.verify(() -> Quest.addExpAndSp(killer, 534_000, 51_000), times(times));
+            verify(manager, times(times)).giveTWQuestPoint(killer);
         }
 
         @ParameterizedTest(name = "the killer of territory {0}, the victim of level {1}")

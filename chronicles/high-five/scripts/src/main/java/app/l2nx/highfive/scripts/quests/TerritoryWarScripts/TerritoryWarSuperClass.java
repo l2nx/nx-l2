@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
@@ -99,54 +100,43 @@ public class TerritoryWarSuperClass extends Quest {
     }
 
     private void handleKillTheQuest(Player player) {
+        // Not with the quest, which the reward ends.
+        final CharacterValue rewardedOn = CharacterValue.named("TerritoryWar", "rewardedOn" + getId());
+        if (rewardedOn.of(player) == today()) {
+            return;
+        }
+
         final QuestState qs = getQuestState(player, true);
         int kill = 1;
-        int max = 10;
-        if (!qs.isCompleted()) {
-            if (!qs.isStarted()) {
-                qs.setState(State.STARTED);
-                qs.setCond(1);
-                qs.set("kill", "1");
-                max = getRandom(RANDOM_MIN, RANDOM_MAX);
-                qs.set("max", String.valueOf(max));
-            } else {
-                kill = qs.getInt("kill") + 1;
-                max = qs.getInt("max");
-            }
-
-            if (kill >= max) {
-                TerritoryWarManager.getInstance().giveTWQuestPoint(player);
-                addExpAndSp(player, 534000, 51000);
-                qs.set("doneDate", String.valueOf(ClockBridge.calendar().get(Calendar.DAY_OF_YEAR)));
-                qs.exitQuest(true);
-                player.tell(ScreenLineShown.of(npcString[1], Duration.ofSeconds(10)));
-            } else {
-                qs.set("kill", String.valueOf(kill));
-
-                player.tell(ScreenLineShown.of(
-                        npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
-            }
-        } else if (qs.getInt("doneDate") != ClockBridge.calendar().get(Calendar.DAY_OF_YEAR)) {
+        final int max;
+        if (qs.isStarted()) {
+            kill = qs.getInt("kill") + 1;
+            max = qs.getInt("max");
+        } else {
             qs.setState(State.STARTED);
             qs.setCond(1);
-            qs.set("kill", "1");
             max = getRandom(RANDOM_MIN, RANDOM_MAX);
             qs.set("max", String.valueOf(max));
+        }
 
-            player.tell(ScreenLineShown.of(
-                    npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
-        } else if (player.isGM()) {
-            // just for test
-            player.sendMessage("Cleaning " + getName() + " Territory War quest by force!");
-            qs.setState(State.STARTED);
-            qs.setCond(1);
-            qs.set("kill", "1");
-            max = getRandom(RANDOM_MIN, RANDOM_MAX);
-            qs.set("max", String.valueOf(max));
+        if (kill >= max) {
+            rewardedOn.set(player, today());
+            TerritoryWarManager.getInstance().giveTWQuestPoint(player);
+            addExpAndSp(player, 534000, 51000);
+            qs.exitQuest(true);
+            player.tell(ScreenLineShown.of(npcString[1], Duration.ofSeconds(10)));
+        } else {
+            qs.set("kill", String.valueOf(kill));
 
             player.tell(ScreenLineShown.of(
                     npcString[0], Duration.ofSeconds(10), String.valueOf(max), String.valueOf(kill)));
         }
+    }
+
+    /** The day of the server, which ends at midnight. */
+    private static long today() {
+        final Calendar now = ClockBridge.calendar();
+        return (now.get(Calendar.YEAR) * 1_000L) + now.get(Calendar.DAY_OF_YEAR);
     }
 
     @Override
