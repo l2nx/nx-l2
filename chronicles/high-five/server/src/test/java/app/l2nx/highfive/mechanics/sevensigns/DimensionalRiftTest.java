@@ -21,11 +21,14 @@ import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyTestObjects;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -411,6 +414,75 @@ class DimensionalRiftTest {
 
             assertThat(occupied().isEmpty()).isEqualTo(!inside);
             assertThat(way.get(members.getLast()).contains(WAITING_ROOM)).isEqualTo(!inside);
+        }
+    }
+
+    /** The party itself decides in which order it lets its members go. */
+    @Nested
+    class WithARealParty {
+        private final int minParty = GeneralConfig.RIFT_MIN_PARTY_SIZE;
+        private final Player leader = member(268_210_001, "Leader");
+        private final Player second = member(268_210_002, "Second");
+        private final Player third = member(268_210_003, "Third");
+        private final List<Player> sentOut = new ArrayList<>();
+        private MockedStatic<ScriptManager> scripts;
+
+        private static Player member(int objectId, String name) {
+            final Player player = mock(Player.class);
+            when(player.getPort()).thenReturn(ClientPort.DETACHED);
+            when(player.getObjectId()).thenReturn(objectId);
+            when(player.getName()).thenReturn(name);
+            return PartyTestObjects.shownInAParty(player);
+        }
+
+        @BeforeEach
+        void allowTwo() {
+            GeneralConfig.RIFT_MIN_PARTY_SIZE = 2;
+            scripts = mockStatic(ScriptManager.class);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
+            doAnswer(call -> sentOut.add(call.getArgument(0))).when(manager).teleportToWaitingRoom(any());
+        }
+
+        @AfterEach
+        void restoreTheLeast() {
+            scripts.close();
+            GeneralConfig.RIFT_MIN_PARTY_SIZE = minParty;
+        }
+
+        private void leavesTheGame(Player gone, Player... members) {
+            WorldLoopExtension.runInPass(() -> {
+                final Party together = new Party(members[0], PartyDistributionType.FINDERS_KEEPERS);
+                for (int i = 1; i < members.length; i++) {
+                    together.addPartyMember(members[i]);
+                }
+                entered = new DimensionalRift(together, TYPE, ROOM);
+                together.removePartyMember(gone, PartyMessageType.DISCONNECTED);
+            });
+        }
+
+        @Test
+        void theOther_shouldComeOut_whenTheLeaderOfTwoLeavesTheGame() {
+            leavesTheGame(leader, leader, second);
+
+            assertThat(sentOut).contains(second).doesNotHaveDuplicates();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isFalse();
+        }
+
+        @Test
+        void theLeader_shouldComeOut_whenTheOtherOfTwoLeavesTheGame() {
+            leavesTheGame(second, leader, second);
+
+            assertThat(sentOut).contains(leader).doesNotHaveDuplicates();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isFalse();
+        }
+
+        @Test
+        void two_shouldStayInside_whenTheThirdLeavesTheGame() {
+            leavesTheGame(third, leader, second, third);
+
+            assertThat(sentOut).isEmpty();
+            assertThat(WorldLoopExtension.callInPass(room::isPartyInside)).isTrue();
         }
     }
 
