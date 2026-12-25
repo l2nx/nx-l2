@@ -19,6 +19,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.TransmogConfig;
@@ -522,8 +523,7 @@ class CharacterPartsTest {
                             "character_summons",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.summons(List.of(summonGone)),
-                            (Consumer<Player>)
-                                    player -> when(player.summonRows()).thenReturn(List.of(summonAdded)),
+                            (Consumer<Player>) player -> StoredServitors.keep(player, summonAdded),
                             summonGone,
                             summonAdded),
                     Arguments.of(
