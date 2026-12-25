@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,117 +23,94 @@
  */
 package app.l2nx.highfive.scripts.village_master.FirstClassTransferTalk;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.instance.VillageMasterFighter;
-import app.l2nx.highfive.entity.actor.instance.VillageMasterPriest;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.stream.Stream;
 
-/**
- * This script manages the dialogs of the headmasters of all newbie villages.<br>
- * None of them provide actual class transfers, they only talk about it.
- * @author jurchiks, xban1x
- */
-public class FirstClassTransferTalk extends Script {
-    private static final Map<Integer, Race> MASTERS = new HashMap<>();
+/** The head masters of the villages where characters begin tell of the first class transfer, and transfer nobody. */
+public final class FirstClassTransferTalk implements Script {
+    private static final String FIGHTER = "fighter";
+    private static final String MYSTIC = "mystic";
 
-    static {
-        MASTERS.put(30026, Race.HUMAN); // Blitz, TI Fighter Guild Head Master
-        MASTERS.put(30031, Race.HUMAN); // Biotin, TI Einhasad Temple High Priest
-        MASTERS.put(30154, Race.ELF); // Asterios, Elven Village Tetrarch
-        MASTERS.put(30358, Race.DARK_ELF); // Thifiell, Dark Elf Village Tetrarch
-        MASTERS.put(30565, Race.ORC); // Kakai, Orc Village Flame Lord
-        MASTERS.put(30520, Race.DWARF); // Reed, Dwarven Village Warehouse Chief
-        MASTERS.put(30525, Race.DWARF); // Bronk, Dwarven Village Head Blacksmith
-        // Kamael Village NPCs
-        MASTERS.put(32171, Race.DWARF); // Hoffa, Warehouse Chief
-        MASTERS.put(32158, Race.DWARF); // Fisler, Dwarf Guild Warehouse Chief
-        MASTERS.put(32157, Race.DWARF); // Moka, Dwarf Guild Head Blacksmith
-        MASTERS.put(32160, Race.DARK_ELF); // Devon, Dark Elf Guild Grand Magister
-        MASTERS.put(32147, Race.ELF); // Rivian, Elf Guild Grand Master
-        MASTERS.put(32150, Race.ORC); // Took, Orc Guild High Prefect
-        MASTERS.put(32153, Race.HUMAN); // Prana, Human Guild High Priest
-        MASTERS.put(32154, Race.HUMAN); // Aldenia, Human Guild Grand Master
-    }
+    private static final List<HeadMaster> HEAD_MASTERS = List.of(
+            // Blitz, Biotin, Asterios, Thifiell, Kakai, Reed, Bronk
+            new HeadMaster(30026, Race.HUMAN, List.of(FIGHTER), parts("warrior", "knight", "rogue")),
+            new HeadMaster(30031, Race.HUMAN, List.of(MYSTIC), parts("human_wizard", "cleric")),
+            new HeadMaster(
+                    30154,
+                    Race.ELF,
+                    List.of(FIGHTER, MYSTIC),
+                    parts("elven_knight", "elven_scout", "elven_wizard", "elven_oracle")),
+            new HeadMaster(
+                    30358,
+                    Race.DARK_ELF,
+                    List.of(FIGHTER, MYSTIC),
+                    parts("palus_knight", "assassin", "dark_wizard", "shillien_oracle")),
+            new HeadMaster(30565, Race.ORC, List.of(FIGHTER, MYSTIC), parts("orc_raider", "monk", "orc_shaman")),
+            new HeadMaster(30520, Race.DWARF, List.of(FIGHTER), List.of("artisan", "scavenger_01", "scavenger_02")),
+            new HeadMaster(30525, Race.DWARF, List.of(FIGHTER), List.of("scavenger", "artisan_01", "artisan_02")),
+            // Kamael Village: Rivian, Took, Prana, Aldenia, Moka, Fisler, Devon, Hoffa
+            new HeadMaster(
+                    32147,
+                    Race.ELF,
+                    List.of(FIGHTER, MYSTIC),
+                    parts("elven_knight", "elven_scout", "elven_wizard", "oracle")),
+            new HeadMaster(32150, Race.ORC, List.of(FIGHTER, MYSTIC), parts("orc_raider", "orc_monk", "orc_shaman")),
+            new HeadMaster(32153, Race.HUMAN, List.of(MYSTIC), parts("wizard", "cleric")),
+            new HeadMaster(32154, Race.HUMAN, List.of(FIGHTER), parts("warrior", "knight", "rogue")),
+            new HeadMaster(32157, Race.DWARF, List.of(FIGHTER), List.of("scavenger", "artisan_01", "artisan_02")),
+            new HeadMaster(32158, Race.DWARF, List.of(FIGHTER), List.of("artisan", "scavenger_01", "scavenger_02")),
+            new HeadMaster(
+                    32160,
+                    Race.DARK_ELF,
+                    List.of(FIGHTER, MYSTIC),
+                    parts("palus_knight", "assassin", "dark_wizard", "shillien_oracle")),
+            new HeadMaster(32171, Race.DWARF, List.of(FIGHTER), List.of("artisan", "scavenger_01", "scavenger_02")));
 
-    private FirstClassTransferTalk() {
-        addStartNpc(MASTERS.keySet());
-        addTalkId(MASTERS.keySet());
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = npc.getId() + "_";
-        if (MASTERS.get(npc.getId()) != player.getRace()) {
-            return htmltext += "no.html";
-        }
-
-        final Race race = MASTERS.get(npc.getId());
-        switch (race) {
-            case HUMAN: {
-                if (player.getPlayerClass().level() == 0) {
-                    if (player.isMageClass()) {
-                        if (npc instanceof VillageMasterPriest) {
-                            htmltext += "mystic.html";
-                        } else {
-                            htmltext += "no.html";
+    /**
+     * @param beginners whom they tell of the classes to choose from
+     * @param classes the pages about those classes
+     */
+    private record HeadMaster(int npcId, Race race, List<String> beginners, List<String> classes) {
+        String greet(PlayerClass played) {
+            if (played.getRace() != race) {
+                return page("no");
+            }
+            return page(
+                    switch (played.level()) {
+                        case 0 -> {
+                            final String beginner = played.isMage() ? MYSTIC : FIGHTER;
+                            yield beginners.contains(beginner) ? beginner : "no";
                         }
-                    } else if (npc instanceof VillageMasterFighter) {
-                        htmltext += "fighter.html";
-                    } else {
-                        htmltext += "no.html";
-                    }
-                } else if (player.getPlayerClass().level() == 1) {
-                    htmltext += "transfer_1.html";
-                } else {
-                    htmltext += "transfer_2.html";
-                }
-                break;
-            }
-            case ELF:
-            case DARK_ELF:
-            case ORC: {
-                if (player.getPlayerClass().level() == 0) {
-                    if (player.isMageClass()) {
-                        htmltext += "mystic.html";
-                    } else {
-                        htmltext += "fighter.html";
-                    }
-                } else if (player.getPlayerClass().level() == 1) {
-                    htmltext += "transfer_1.html";
-                } else {
-                    htmltext += "transfer_2.html";
-                }
-                break;
-            }
-            case DWARF: {
-                if (player.getPlayerClass().level() == 0) {
-                    htmltext += "fighter.html";
-                } else if (player.getPlayerClass().level() == 1) {
-                    htmltext += "transfer_1.html";
-                } else {
-                    htmltext += "transfer_2.html";
-                }
-                break;
-            }
-            default: {
-                htmltext += "no.html";
-                break;
-            }
+                        case 1 -> "transfer_1";
+                        default -> "transfer_2";
+                    });
         }
 
-        return htmltext;
+        String page(String name) {
+            return npcId + "_" + name + ".html";
+        }
     }
 
-    public static void main(String[] args) {
-        new FirstClassTransferTalk();
+    /** Each class has two pages. */
+    private static List<String> parts(String... classes) {
+        return Stream.of(classes)
+                .flatMap(name -> Stream.of(name + "_01", name + "_02"))
+                .toList();
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        for (HeadMaster master : HEAD_MASTERS) {
+            Stream.of("no", "transfer_1", "transfer_2").map(master::page).forEach(on::requirePage);
+            on.npc(master.npcId())
+                    .talk(talk -> talk.open(master.greet(talk.player().getPlayerClass())))
+                    .pages(Stream.concat(master.beginners().stream(), master.classes().stream())
+                            .map(master::page)
+                            .toArray(String[]::new));
+        }
     }
 }

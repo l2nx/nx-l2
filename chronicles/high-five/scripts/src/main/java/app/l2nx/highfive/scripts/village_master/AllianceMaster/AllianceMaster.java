@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,51 +23,27 @@
  */
 package app.l2nx.highfive.scripts.village_master.AllianceMaster;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.village_master.ClanAdvisers;
 
-/**
- * @author UnAfraid
- */
-public class AllianceMaster extends Script {
-    // @formatter:off
-    private static final int[] NPCS = {
-        30026, 30031, 30037, 30066, 30070, 30109, 30115, 30120, 30154, 30174,
-        30175, 30176, 30187, 30191, 30195, 30288, 30289, 30290, 30297, 30358,
-        30373, 30462, 30474, 30498, 30499, 30500, 30503, 30504, 30505, 30508,
-        30511, 30512, 30513, 30520, 30525, 30565, 30594, 30595, 30676, 30677,
-        30681, 30685, 30687, 30689, 30694, 30699, 30704, 30845, 30847, 30849,
-        30854, 30857, 30862, 30865, 30894, 30897, 30900, 30905, 30910, 30913,
-        31269, 31272, 31276, 31279, 31285, 31288, 31314, 31317, 31321, 31324,
-        31326, 31328, 31331, 31334, 31336, 31755, 31958, 31961, 31965, 31968,
-        31974, 31977, 31996, 32092, 32093, 32094, 32095, 32096, 32097, 32098,
-        32145, 32146, 32147, 32150, 32153, 32154, 32157, 32158, 32160, 32171,
-        32193, 32196, 32199, 32202, 32205, 32206, 32209, 32210, 32213, 32214,
-        32217, 32218, 32221, 32222, 32225, 32226, 32229, 32230, 32233, 32234
-    };
-    // @formatter:on
-
-    private AllianceMaster() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-    }
+public final class AllianceMaster implements Script {
+    private static final String WITHOUT_A_CLAN = "9001-04.htm";
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (!"9001-01.htm".equals(event) && (player.getClan() == null)) {
-            return "9001-04.htm";
-        }
-
-        return event;
+    public void register(ScriptRegistration on) {
+        on.requirePage("9001-02.htm");
+        on.requirePage("9001-03.htm");
+        on.requirePage(WITHOUT_A_CLAN);
+        on.npc(ClanAdvisers.npcIds())
+                .talk(talk -> talk.open("9001-01.htm"))
+                .pages("9001-01.htm")
+                .link("9001-02.htm", click -> openToAClan(click, "9001-02.htm"))
+                .link("9001-03.htm", click -> openToAClan(click, "9001-03.htm"));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        return "9001-01.htm";
-    }
-
-    public static void main(String[] args) {
-        new AllianceMaster();
+    private static void openToAClan(Click click, String page) {
+        click.open(click.player().getClan() == null ? WITHOUT_A_CLAN : page);
     }
 }

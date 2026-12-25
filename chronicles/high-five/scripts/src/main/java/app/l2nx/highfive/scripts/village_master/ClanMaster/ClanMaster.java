@@ -24,77 +24,62 @@
 package app.l2nx.highfive.scripts.village_master.ClanMaster;
 
 import app.l2nx.highfive.clan.ClanSubunitManagement;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.village_master.ClanAdvisers;
 import java.util.Map;
-import org.apache.commons.lang3.math.NumberUtils;
 
-/**
- * @author UnAfraid
- */
-public class ClanMaster extends Script {
-    // @formatter:off
-    private static final int[] NPCS = {
-        30026, 30031, 30037, 30066, 30070, 30109, 30115, 30120, 30154, 30174,
-        30175, 30176, 30187, 30191, 30195, 30288, 30289, 30290, 30297, 30358,
-        30373, 30462, 30474, 30498, 30499, 30500, 30503, 30504, 30505, 30508,
-        30511, 30512, 30513, 30520, 30525, 30565, 30594, 30595, 30676, 30677,
-        30681, 30685, 30687, 30689, 30694, 30699, 30704, 30845, 30847, 30849,
-        30854, 30857, 30862, 30865, 30894, 30897, 30900, 30905, 30910, 30913,
-        31269, 31272, 31276, 31279, 31285, 31288, 31314, 31317, 31321, 31324,
-        31326, 31328, 31331, 31334, 31336, 31755, 31958, 31961, 31965, 31968,
-        31974, 31977, 31996, 32092, 32093, 32094, 32095, 32096, 32097, 32098,
-        32145, 32146, 32147, 32150, 32153, 32154, 32157, 32158, 32160, 32171,
-        32193, 32196, 32199, 32202, 32205, 32206, 32209, 32210, 32213, 32214,
-        32217, 32218, 32221, 32222, 32225, 32226, 32229, 32230, 32233, 32234
-    };
-    // @formatter:on
-    private static final Map<String, String> LEADER_REQUIRED = new HashMap<>();
-    /** The type of the order follows. */
-    private static final String REINFORCE = "reinforce ";
+public final class ClanMaster implements Script {
+    private static final String LEADERS_ONLY = "9000-07-no.htm";
 
-    static {
-        LEADER_REQUIRED.put("9000-03.htm", "9000-03-no.htm");
-        LEADER_REQUIRED.put("9000-04.htm", "9000-04-no.htm");
-        LEADER_REQUIRED.put("9000-05.htm", "9000-05-no.htm");
-        LEADER_REQUIRED.put("9000-07.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-12a.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-12b.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-13a.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-13b.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-14a.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-14b.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-14g.htm", "9000-07-no.htm");
-        LEADER_REQUIRED.put("9000-15.htm", "9000-07-no.htm");
-    }
+    /** What only a clan leader may read, and what the others read instead. */
+    private static final Map<String, String> FOR_LEADERS = Map.ofEntries(
+            Map.entry("9000-03.htm", "9000-03-no.htm"),
+            Map.entry("9000-04.htm", "9000-04-no.htm"),
+            Map.entry("9000-05.htm", "9000-05-no.htm"),
+            Map.entry("9000-07.htm", LEADERS_ONLY),
+            Map.entry("9000-12a.htm", LEADERS_ONLY),
+            Map.entry("9000-12b.htm", LEADERS_ONLY),
+            Map.entry("9000-13a.htm", LEADERS_ONLY),
+            Map.entry("9000-13b.htm", LEADERS_ONLY),
+            Map.entry("9000-14a.htm", LEADERS_ONLY),
+            Map.entry("9000-14b.htm", LEADERS_ONLY),
+            Map.entry("9000-14g.htm", LEADERS_ONLY),
+            Map.entry("9000-15.htm", LEADERS_ONLY));
 
-    private ClanMaster() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-    }
+    private static final int[] ORDERS_OF_KNIGHTS = {1001, 1002, 2001, 2002};
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.startsWith(REINFORCE)) {
-            ClanSubunitManagement.reinforce(player, NumberUtils.toInt(event.substring(REINFORCE.length())));
-            return null;
+    public void register(ScriptRegistration on) {
+        final NpcHooks advisers = on.npc(ClanAdvisers.npcIds())
+                .talk(talk -> talk.open("9000-01.htm"))
+                .pages(
+                        "9000-01.htm",
+                        "9000-02.htm",
+                        "9000-06.htm",
+                        "9000-06a.htm",
+                        "9000-12.htm",
+                        "9000-13.htm",
+                        "9000-13c.htm",
+                        "9000-13d.htm",
+                        "9000-14.htm",
+                        "9000-14c.htm",
+                        "9000-14d.htm",
+                        "9000-14e.htm",
+                        "9000-14f.htm",
+                        "9000-14h.htm",
+                        "9000-14i.htm",
+                        "9000-14j.htm",
+                        "9000-14k.htm",
+                        "9000-16.htm");
+        FOR_LEADERS.forEach((page, refusal) -> {
+            on.requirePage(page);
+            on.requirePage(refusal);
+            advisers.link(page, click -> click.open(click.player().isClanLeader() ? page : refusal));
+        });
+        for (int order : ORDERS_OF_KNIGHTS) {
+            advisers.link("reinforce " + order, click -> ClanSubunitManagement.reinforce(click.player(), order));
         }
-
-        if (LEADER_REQUIRED.containsKey(event) && !player.isClanLeader()) {
-            return LEADER_REQUIRED.get(event);
-        }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        return "9000-01.htm";
-    }
-
-    public static void main(String[] args) {
-        new ClanMaster();
     }
 }
