@@ -26,11 +26,11 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -59,16 +59,17 @@ public class DecayTaskManager implements Runnable {
         }
 
         long delay;
+        final MonsterSettings.Corpse corpse = GameSettings.MONSTER.get().corpse();
         if (creature.getTemplate() instanceof NpcTemplate) {
             delay = ((NpcTemplate) creature.getTemplate()).getCorpseTime();
         } else {
-            delay = NpcConfig.DEFAULT_CORPSE_TIME;
+            delay = corpse.time().toSeconds();
         }
 
         if (creature.isAttackable()
                 && (creature.asAttackable().isSpoiled()
                         || creature.asAttackable().isSeeded())) {
-            delay += NpcConfig.SPOILED_CORPSE_EXTEND_TIME;
+            delay += corpse.spoiledLonger().toSeconds();
         }
 
         if (creature instanceof Player player) {

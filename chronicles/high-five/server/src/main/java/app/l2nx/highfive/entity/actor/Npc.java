@@ -38,7 +38,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
@@ -220,7 +219,7 @@ public class Npc extends Creature {
 
         leftHandItem = getTemplate().getLHandId();
         rightHandItem = getTemplate().getRHandId();
-        enchantEffect = NpcConfig.ENABLE_RANDOM_ENCHANT_EFFECT
+        enchantEffect = GameSettings.NPC.get().randomEnchant()
                 ? ClockBridge.random().nextInt(4, 22)
                 : getTemplate().getWeaponEnchant();
 
@@ -1012,7 +1011,7 @@ public class Npc extends Creature {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
         if (this instanceof Merchant) {
-            if (NpcConfig.LIST_PET_RENT_NPC.contains(npcId)) {
+            if (GameSettings.PET.get().rentedAt().contains(npcId)) {
                 html.replace("_Quest", "_RentPet\">Rent Pet</a><br><a action=\"bypass Script");
             }
         }

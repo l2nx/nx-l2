@@ -24,6 +24,9 @@
     > 🤖 Machine decision, 2026-12-25: the comparison follows the setting, instead of the setting being told as 9. Not validated by a human.
 13. **Times of single skills are one table, without a switch,** `l2nx.skill.times`: empty for none. The old file held 105 durations that were switched off. An owner who had switched them on is told at the start where they go now; the load stand has them in the profile `long-buffs`.
 14. **Waits of a clan are times, not whole days,** `l2nx.clan`: `36h` is a value too. The client names some of them in its own messages (a day, 10 days, 15 members); the setting stays and its description says what the client says. The page of the clan master takes its numbers from the settings.
+15. **Percentages of the strength of raid bosses and pets stay percentages.** As factors, a value of 150 copied from the old file would make a boss a hundred times stronger than meant.
+16. **When the slaves, the prisoners and the servitors of Hellbound come back is data of their leaders.** The old file set it for 16 minions over data that said never. The setting `l2nx.monster.minions.respawn` is empty and still goes before the data.
+17. **The patience of a raid boss is a number of turns.** The old file called it seconds; the server always counted turns.
 
 ## Proof
 

@@ -38,9 +38,10 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Vitals;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ClientView;
@@ -81,6 +82,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerevent.EventPlayers;
@@ -112,6 +114,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.MONSTER")
 class HostilityTest {
     private static final int CASTLE_ID = 1;
     private static final int FORT_ID = 101;
@@ -135,7 +138,8 @@ class HostilityTest {
     private final boolean factionGuards = FactionSystemConfig.FACTION_GUARDS_ENABLED;
     private final String evilTeam = FactionSystemConfig.FACTION_EVIL_TEAM_NAME;
     private final String goodTeam = FactionSystemConfig.FACTION_GOOD_TEAM_NAME;
-    private final boolean guardsHunt = NpcConfig.GUARD_ATTACK_AGGRO_MOB;
+    private final ChangedSetting<MonsterSettings> configured =
+            ChangedSetting.of(GameSettings.MONSTER, "aggression.hunted-by-guards=true");
 
     private static <T> T real(Class<T> type) {
         return mock(type, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
@@ -176,7 +180,6 @@ class HostilityTest {
         FactionSystemConfig.FACTION_GUARDS_ENABLED = true;
         FactionSystemConfig.FACTION_EVIL_TEAM_NAME = "evil";
         FactionSystemConfig.FACTION_GOOD_TEAM_NAME = "good";
-        NpcConfig.GUARD_ATTACK_AGGRO_MOB = true;
         warManager.when(TerritoryWarManager::getInstance).thenReturn(war);
         when(siege.getCastle()).thenReturn(castle);
         final CastleManager castles = mock(CastleManager.class);
@@ -201,7 +204,7 @@ class HostilityTest {
         FactionSystemConfig.FACTION_GUARDS_ENABLED = factionGuards;
         FactionSystemConfig.FACTION_EVIL_TEAM_NAME = evilTeam;
         FactionSystemConfig.FACTION_GOOD_TEAM_NAME = goodTeam;
-        NpcConfig.GUARD_ATTACK_AGGRO_MOB = guardsHunt;
+        configured.close();
     }
 
     /** Both stand in the zone of the residence. */
@@ -568,13 +571,9 @@ class HostilityTest {
             doReturn(false).when(monster).isChampion();
             doReturn(true).when(monster).isAggressive();
             targetZones.add(town);
-            final boolean before = NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE;
-            NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE = allowed;
-            try {
-                assertThat(attacksAlone(monster)).isEqualTo(allowed);
-            } finally {
-                NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE = before;
-            }
+            configured.to("aggression.in-peace-zones=" + allowed);
+
+            assertThat(attacksAlone(monster)).isEqualTo(allowed);
         }
 
         @Test

@@ -8,7 +8,7 @@
 			<param name="Party_Type" value="2" />
 			<param name="OutOfTerritory" value="1" />
 			<minions name="Privates">
-				<npc id="25596" count="2" respawnTime="0" weightPoint="1" /> <!-- Ocular Servitor -->
+				<npc id="25596" count="2" respawnTime="30" weightPoint="1" /> <!-- Ocular Servitor -->
 			</minions>
 			<param name="Skill01_Probablity" value="1000" />
 			<param name="Skill02_Probablity" value="1000" />
@@ -88,7 +88,7 @@
 			<param name="Party_Type" value="2" />
 			<param name="OutOfTerritory" value="1" />
 			<minions name="Privates">
-				<npc id="25596" count="2" respawnTime="0" weightPoint="1" /> <!-- Ocular Servitor -->
+				<npc id="25596" count="2" respawnTime="30" weightPoint="1" /> <!-- Ocular Servitor -->
 			</minions>
 			<param name="Skill01_Probablity" value="1000" />
 			<param name="Skill02_Probablity" value="1000" />
@@ -171,7 +171,7 @@
 			<param name="Party_Type" value="2" />
 			<param name="OutOfTerritory" value="1" />
 			<minions name="Privates">
-				<npc id="25596" count="2" respawnTime="0" weightPoint="1" /> <!-- Ocular Servitor -->
+				<npc id="25596" count="2" respawnTime="30" weightPoint="1" /> <!-- Ocular Servitor -->
 			</minions>
 			<param name="Skill01_Check_Dist" value="1" />
 			<param name="Skill01_Dist_Min" value="200" />

@@ -38,7 +38,6 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
@@ -1731,7 +1730,9 @@ public abstract non-sealed class Creature extends Damageable {
         WorldPartition.assertOwner();
         if (!force
                 && (calculateDistance3D(lastZoneValidateLocation)
-                        < (isNpc() && !isInCombat() ? NpcConfig.MAX_DRIFT_RANGE : 100))) {
+                        < (isNpc() && !isInCombat()
+                                ? GameSettings.MONSTER.get().leash().drift()
+                                : 100))) {
             return;
         }
 

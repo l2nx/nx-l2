@@ -57,7 +57,7 @@ vampiric · lethal · level penalty for NPCs.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Formulas.java`, `nx-l2:chronicles/high-five/datapack/config/NPC.ini` (level penalties)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/stats/Formulas.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/HigherMonsterSettings.java` (level penalties)
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java`, `mobius-ess:dist/game/config/Player.ini` (`MaxPSkillCritRate`, `VampiricAttackWorkWithSkills`)
 

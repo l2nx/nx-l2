@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -63,7 +63,13 @@ public class ConditionPlayerCanSweep extends Condition {
                             if (target.isSpoiled()) {
                                 canSweep = target.checkSpoilOwner(sweeper, true);
                                 canSweep &= !target.isOldCorpse(
-                                        sweeper, NpcConfig.CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY, true);
+                                        sweeper,
+                                        (int) GameSettings.MONSTER
+                                                .get()
+                                                .corpse()
+                                                .unusableBefore()
+                                                .toMillis(),
+                                        true);
                                 canSweep &= sweeper.getInventory()
                                         .checkInventorySlotsAndWeight(target.getSpoilLootItems(), true, true);
                             } else {

@@ -30,7 +30,7 @@ import app.l2nx.highfive.ai.system.AttackableThinkSystem;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -398,7 +399,7 @@ public class AttackableAI extends CreatureAI {
         return (before == null)
                 || before.isInvisible()
                 || ((before instanceof Player player)
-                        && !NpcConfig.ATTACKABLES_CAMP_PLAYER_CORPSES
+                        && !GameSettings.MONSTER.get().aggression().staysAtTheDead()
                         && player.isAlikeDead());
     }
 
@@ -631,15 +632,16 @@ public class AttackableAI extends CreatureAI {
     }
 
     private static boolean mayNotStray(Attackable npc) {
+        final MonsterSettings.Leash leash = GameSettings.MONSTER.get().leash();
         return npc.isMonster()
                 && !npc.isWalker()
                 && !(npc instanceof GrandBoss)
-                && (npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAIDS : NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED)
-                && (NpcConfig.AGGRO_DISTANCE_CHECK_INSTANCES || !npc.isInInstance());
+                && (npc.isRaid() ? leash.raidBosses() : leash.enabled())
+                && (leash.inInstances() || !npc.isInInstance());
     }
 
     private static void giveUp(Attackable npc, Spawn spawn) {
-        if (NpcConfig.AGGRO_DISTANCE_CHECK_RESTORE_LIFE) {
+        if (GameSettings.MONSTER.get().leash().restoresLife()) {
             Health.fillHpMp(npc);
         }
 

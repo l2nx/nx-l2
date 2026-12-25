@@ -27,7 +27,6 @@ import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.combat.HitInterrupts;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
@@ -180,7 +179,8 @@ public class Formulas {
 
             init *= creature.getLevelMod() * BaseStat.CON.calcBonus(creature);
         } else if (creature.isPet()) {
-            init = creature.asPet().getPetLevelData().getPetRegenHP() * NpcConfig.PET_HP_REGEN_MULTIPLIER;
+            init = creature.asPet().getPetLevelData().getPetRegenHP()
+                    * (GameSettings.PET.get().hpRegeneration() / 100);
         }
 
         return (creature.calcStat(Stat.REGENERATE_HP_RATE, Math.max(1, init), null, null) * hpRegenMultiplier)
@@ -264,7 +264,8 @@ public class Formulas {
 
             init *= creature.getLevelMod() * BaseStat.MEN.calcBonus(creature);
         } else if (creature.isPet()) {
-            init = creature.asPet().getPetLevelData().getPetRegenMP() * NpcConfig.PET_MP_REGEN_MULTIPLIER;
+            init = creature.asPet().getPetLevelData().getPetRegenMP()
+                    * (GameSettings.PET.get().mpRegeneration() / 100);
         }
 
         return (creature.calcStat(Stat.REGENERATE_MP_RATE, Math.max(1, init), null, null) * mpRegenMultiplier)

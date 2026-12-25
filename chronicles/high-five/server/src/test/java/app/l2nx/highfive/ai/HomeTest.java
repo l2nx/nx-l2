@@ -13,18 +13,20 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.time.ZoneOffset;
@@ -43,6 +45,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.MONSTER")
 class HomeTest {
     private static final int WALL = -9_999;
 
@@ -142,12 +145,11 @@ class HomeTest {
     @Test
     void wander_shouldGoToTheSpawn_whenItMayNotDrift() {
         when(spawn.getX()).thenReturn(70);
-        final int drift = NpcConfig.MAX_DRIFT_RANGE;
-        NpcConfig.MAX_DRIFT_RANGE = 0;
+        final ChangedSetting<MonsterSettings> drift = ChangedSetting.of(GameSettings.MONSTER, "leash.drift=0");
         try {
             play(home -> assertThat(home.wander()).isEqualTo(new Location(70, 0, 0)));
         } finally {
-            NpcConfig.MAX_DRIFT_RANGE = drift;
+            drift.close();
         }
     }
 

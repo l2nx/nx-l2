@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.actions.shiftclick;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -197,7 +197,7 @@ public class NpcShiftClick implements IActionShiftHandler {
             }
 
             player.showHtml(html);
-        } else if (NpcConfig.ALT_GAME_VIEWNPC) {
+        } else if (GameSettings.NPC.get().statsForPlayers()) {
             if (!target.isNpc() || target.isFakePlayer()) {
                 return false;
             }

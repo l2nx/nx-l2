@@ -26,14 +26,18 @@ import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
+import app.l2nx.highfive.npc.MonsterSettings;
+import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
+import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
@@ -154,6 +158,14 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<HigherMonsterSettings> HIGHER_MONSTERS = Setting.of(HigherMonsterSettings.class);
 
+    public static final Setting<NpcSettings> NPC = Setting.of(NpcSettings.class);
+
+    public static final Setting<MonsterSettings> MONSTER = Setting.of(MonsterSettings.class);
+
+    public static final Setting<PetSettings> PET = Setting.of(PetSettings.class);
+
+    public static final Setting<SevenSignsSettings> SEVEN_SIGNS = Setting.of(SevenSignsSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -207,7 +219,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PARTY,
             KARMA,
             FAME,
-            HIGHER_MONSTERS);
+            HIGHER_MONSTERS,
+            NPC,
+            MONSTER,
+            PET,
+            SEVEN_SIGNS);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -228,7 +244,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     /** Files that move by parts: what is left in them is still read. */
     // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of("NPC.ini", "Player.ini");
+    static final Set<String> STILL_READ = Set.of("Player.ini");
 
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();

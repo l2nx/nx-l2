@@ -18,12 +18,13 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Folk;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -69,6 +71,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.NPC")
 class NpcSightTest {
     private static final Map<String, Object> BASE = Map.of(
             "id", 20_545,
@@ -86,7 +89,7 @@ class NpcSightTest {
     private final List<String> received = new ArrayList<>();
     private MockedStatic<Hostility> hostility;
     private MockedStatic<InstanceManager> instances;
-    private boolean levels;
+    private final ChangedSetting<NpcSettings> npcSettings = ChangedSetting.of(GameSettings.NPC);
 
     @BeforeEach
     void setUp() {
@@ -96,7 +99,6 @@ class NpcSightTest {
         when(manager.getInstance(anyInt())).thenReturn(mock(Instance.class));
         instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
-        levels = NpcConfig.SHOW_NPC_LEVEL;
         final ClientPort port = mock(ClientPort.class);
         when(viewer.getPort()).thenReturn(port);
         doAnswer(call -> new P267Mappers(List.of(), List.of(new ReplicationMappers()))
@@ -112,7 +114,7 @@ class NpcSightTest {
 
     @AfterEach
     void tearDown() {
-        NpcConfig.SHOW_NPC_LEVEL = levels;
+        npcSettings.close();
         instances.close();
         hostility.close();
     }
@@ -227,12 +229,14 @@ class NpcSightTest {
             Map<String, Object> changes,
             boolean attackable,
             String frame) {
+        npcSettings.to("speeds-without-bonus=false");
+
         assertThat(sight(kind, changes, attackable)).containsExactly(frame);
     }
 
     @Test
     void sendInfo_shouldPutTheLevelIntoTheTitle_whenTheServerIsSetToShowIt() {
-        NpcConfig.SHOW_NPC_LEVEL = true;
+        npcSettings.to("level-shown=true");
 
         assertThat(sight(Monster::new, Map.of("level", 40), false).getFirst()).contains(utf16("Lv 40"));
     }

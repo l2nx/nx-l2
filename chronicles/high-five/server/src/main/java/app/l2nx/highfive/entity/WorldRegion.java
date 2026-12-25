@@ -27,8 +27,8 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -121,7 +121,9 @@ public class WorldRegion {
             mob.clearAttackByList();
 
             final Spawn spawn = mob.getSpawn();
-            if ((spawn != null) && (mob.calculateDistance2D(spawn) > NpcConfig.MAX_DRIFT_RANGE)) {
+            if ((spawn != null)
+                    && (mob.calculateDistance2D(spawn)
+                            > GameSettings.MONSTER.get().leash().drift())) {
                 mob.teleToLocation(spawn);
             }
 

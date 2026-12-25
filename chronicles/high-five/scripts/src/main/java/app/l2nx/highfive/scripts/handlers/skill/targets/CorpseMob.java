@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.targets;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -54,7 +54,13 @@ public class CorpseMob implements ITargetTypeHandler {
         if (skill.hasEffectType(EffectType.HP_DRAIN)
                 && target.asAttackable()
                         .isOldCorpse(
-                                creature.asPlayer(), NpcConfig.CORPSE_CONSUME_SKILL_ALLOWED_TIME_BEFORE_DECAY, true)) {
+                                creature.asPlayer(),
+                                (int) GameSettings.MONSTER
+                                        .get()
+                                        .corpse()
+                                        .unusableBefore()
+                                        .toMillis(),
+                                true)) {
             return Collections.emptyList();
         }
 

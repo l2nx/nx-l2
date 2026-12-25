@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -55,7 +55,7 @@ public class RentPet implements IBypassHandler {
             return false;
         }
 
-        if (!NpcConfig.LIST_PET_RENT_NPC.contains(target.getId())) {
+        if (!GameSettings.PET.get().rentedAt().contains(target.getId())) {
             return false;
         }
 

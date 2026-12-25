@@ -24,7 +24,7 @@
 package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.random.RandomGenerator;
 
@@ -65,7 +66,8 @@ final class Home {
         final NpcSpawnTerritory area = spawn.getSpawnTerritory();
         return area != null
                 ? !area.isInsideZone(npc.getX(), npc.getY())
-                : npc.calculateDistance2D(spawn) > NpcConfig.MAX_DRIFT_RANGE;
+                : npc.calculateDistance2D(spawn)
+                        > GameSettings.MONSTER.get().leash().drift();
     }
 
     /** So far that it goes back although nobody sees it. */
@@ -77,7 +79,9 @@ final class Home {
         final NpcSpawnTerritory area = spawn.getSpawnTerritory();
         return area != null
                 ? !area.isInsideZone(npc.getX(), npc.getY())
-                : !npc.isInsideRadius3D(spawn.getLocation(), 2 * NpcConfig.MAX_DRIFT_RANGE);
+                : !npc.isInsideRadius3D(
+                        spawn.getLocation(),
+                        2 * GameSettings.MONSTER.get().leash().drift());
     }
 
     /** Has followed an enemy farther than it may. To leave its area alone is not too far. */
@@ -86,9 +90,10 @@ final class Home {
         if (spawn == null) {
             return false;
         }
+        final MonsterSettings.Leash leash = GameSettings.MONSTER.get().leash();
         final int range = spawn.getChaseRange() > 0
-                ? Math.max(NpcConfig.MAX_DRIFT_RANGE, spawn.getChaseRange())
-                : npc.isRaid() ? NpcConfig.AGGRO_DISTANCE_CHECK_RAID_RANGE : NpcConfig.AGGRO_DISTANCE_CHECK_RANGE;
+                ? Math.max(leash.drift(), spawn.getChaseRange())
+                : npc.isRaid() ? leash.raidBossRange() : leash.range();
         final NpcSpawnTerritory area = spawn.getSpawnTerritory();
         return (npc.calculateDistance2D(spawn.getLocation()) > range)
                 && ((area == null) || !area.isInsideZone(npc.getX(), npc.getY()));
@@ -101,13 +106,14 @@ final class Home {
         if (area != null) {
             return wanderIn(area);
         }
+        final MonsterSettings.Leash leash = GameSettings.MONSTER.get().leash();
 
         // Too far away it walks to the spawn itself.
-        final boolean near = npc.isInsideRadius2D(spawn.getX(), spawn.getY(), 0, NpcConfig.MAX_DRIFT_RANGE);
+        final boolean near = npc.isInsideRadius2D(spawn.getX(), spawn.getY(), 0, leash.drift());
         final Location goal = near
                 ? reachable(drift(spawn.getX(), spawn.getY()))
                 : reachable(new Location(spawn.getX(), spawn.getY(), spawn.getZ()));
-        return LocationUtil.calculateDistance(spawn, goal, false, false) <= NpcConfig.MAX_DRIFT_RANGE ? goal : null;
+        return LocationUtil.calculateDistance(spawn, goal, false, false) <= leash.drift() ? goal : null;
     }
 
     private Location wanderIn(NpcSpawnTerritory area) {
@@ -125,7 +131,7 @@ final class Home {
     }
 
     private Location drift(int x, int y) {
-        final int range = NpcConfig.MAX_DRIFT_RANGE;
+        final int range = GameSettings.MONSTER.get().leash().drift();
         final int diameter = 2 * range;
         final RandomGenerator random = ClockBridge.random();
         final int deltaX = diameter > 0 ? random.nextInt(diameter) : 0;
