@@ -109,7 +109,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Blows, casts, buffs and what they are reckoned from. */
 abstract class CombatScenes extends HighFiveServerTest {
     @Nested
-    @Order(3)
+    @Order(893)
     class Casts {
         @ParameterizedTest(name = "skill {0}")
         @CsvSource({"1171, 6, 17", "103, 10, 19"})
@@ -300,7 +300,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** Force and souls as the client counts them. */
     @Nested
-    @Order(3)
+    @Order(879)
     class ChargesAndSouls {
         private static final int SONIC_FOCUS = 8;
         private static final int BREAK_DURESS = 461;
@@ -465,7 +465,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** A skill at more than {@code CrowdHit.AT_ONCE}: some are hit at once, the turn of the others comes later. */
     @Nested
-    @Order(3)
+    @Order(67)
     class CrowdHits {
         private static final int CROWD = 30;
         private static final int ANTHARAS_STUN = 4_106;
@@ -707,7 +707,7 @@ abstract class CombatScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(103)
     class CubicsOfAPlayer {
         private static final int STORM = 10;
         private static final int VAMPIRIC = 22;
@@ -822,7 +822,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** Only by {@code measureFights}: it takes a minute and checks nothing but that every blow and skill lands. */
     @Nested
-    @Order(3)
+    @Order(96)
     @Tag("fight-speed")
     class FightSpeed {
         @Test
@@ -862,7 +862,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** What the clients of protocol 267 get in a fight. The files are what the packets did before combat had events. */
     @Nested
-    @Order(3)
+    @Order(379)
     class Fights {
         static Stream<String> scenes() {
             return FightScenes.all().keySet().stream();
@@ -952,7 +952,7 @@ abstract class CombatScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(865)
     class HitsNobody {
         private static final int BLINK = 1_448;
         private static final int BLINK_RADIUS = 400;
@@ -997,7 +997,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** Healers learn a skill of each other for it. It is given with the class; the login only makes up for what is missing. */
     @Nested
-    @Order(3)
+    @Order(183)
     class HolyPomanders {
         @ParameterizedTest(name = "{1}")
         @CsvSource({
@@ -1043,7 +1043,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** The energy that is left is just enough for one more cast, which takes four seconds. */
     @Nested
-    @Order(3)
+    @Order(763)
     class LastChargeOfATalisman {
         private static final int BRACELET = 9_592;
         private static final int WILD_MAGIC = 9_915;
@@ -1163,7 +1163,7 @@ abstract class CombatScenes extends HighFiveServerTest {
      * file from the temporary directory.
      */
     @Nested
-    @Order(3)
+    @Order(838)
     class SkillTargets {
         @Test
         void targets_shouldStayAsRecorded_forEveryTargetType() throws IOException {
@@ -1184,7 +1184,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** Skills by who gives them, with the real skills of classes and transformations. */
     @Nested
-    @Order(3)
+    @Order(695)
     class SourcesOfSkills {
         private static final int SOULSHOT = 1_835;
         // The packets as the client of High Five gets them: ShortCutInit, and ExAutoSoulShot of the shot above, on.
@@ -1329,7 +1329,7 @@ abstract class CombatScenes extends HighFiveServerTest {
      * change take the file the test leaves in the temporary directory.
      */
     @Nested
-    @Order(3)
+    @Order(884)
     class StatCalculation {
         static final int WARRIOR = 0;
         private static final int BAGUETTE_SHIELD = 14_791;
@@ -1596,7 +1596,7 @@ abstract class CombatScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(325)
     class Traps {
         // Its attack speed stretches the cast to 1.9 s, longer than the hit time the trap waited for.
         private static final int SLOW_TRAP = 18_737;
@@ -1634,7 +1634,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
     /** What wearing an item does: the skills, the stats, the delays and the packets of every change. */
     @Nested
-    @Order(3)
+    @Order(267)
     class Worn {
         private static final int DISMISS_AGATHION = 3_267;
         private static final int TRANSFORM_DISPEL = 3_499;

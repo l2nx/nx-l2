@@ -102,7 +102,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 abstract class ScriptScenes extends HighFiveServerTest {
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
     @Nested
-    @Order(3)
+    @Order(196)
     class FileReloads {
         static Stream<Arguments> kinds() {
             return Stream.of(
@@ -130,7 +130,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
     /** A castle has changed hands, and the server went down before every former owner had lost its circlet. */
     @Nested
-    @Order(3)
+    @Order(466)
     class LeftoverCirclets {
         private static final int CIRCLET_OF_GLUDIO = 6_838;
         private static final int CIRCLET_OF_RUNE = 8_182;
@@ -170,6 +170,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     }
 
     @Nested
+    @Order(617)
     class MenusOfNpcs {
         private static final Pattern PAGE_OF_AN_NPC = Pattern.compile("(\\d{4,6})\\b.*\\.html?");
 
@@ -212,7 +213,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
     /** Every event that changes what players are to each other; the scene itself ends with the check of what they were told. */
     @Nested
-    @Order(3)
+    @Order(825)
     class RelationsAfterAnEvent {
         static Set<String> events() {
             return RelationScenes.all().keySet();
@@ -227,7 +228,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(434)
     class RightsOfCommands {
         /** Commands of the chat with a dot, which ask for the same rights. */
         private static final Set<String> VOICED =
@@ -252,7 +253,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(762)
     class ScriptZones {
         /** A script that waits for an unknown zone is told nothing, and what it does there never happens. */
         @Test
@@ -312,7 +313,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(547)
     class SpawnFiles {
         private static final int FIRST_FAKE_PLAYER = 80_000;
         private static final int UNKNOWN = 99_999;
@@ -346,7 +347,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
     /** Only a bean has the transaction its annotation asks for. */
     @Nested
-    @Order(2)
+    @Order(791)
     class TransactionOfARepository {
         @Autowired
         CharacterRepository characters;
@@ -388,7 +389,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
     /** What a game master gives or takes is written down with what was there before and after. */
     @Nested
-    @Order(3)
+    @Order(382)
     class ValuesOfGameMasters {
         private static final int SWORD = 52;
         private static final String END = "end of the scene";
@@ -710,7 +711,7 @@ abstract class ScriptScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(818)
     class ValuesOfScripts {
         /** Two scripts that share a name would overwrite what the other one has stored. */
         @ParameterizedTest(name = "{0}")
