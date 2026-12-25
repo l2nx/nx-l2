@@ -23,75 +23,68 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CrimsonHatuOtis;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * AI for Kamaloka (33) - Crimson Hatu Otis
+ * Crimson Hatu Otis of the Kamaloka for level 33.
+ *
  * @author Gladicek
  */
-public class CrimsonHatuOtis extends Script {
-    // Npc
+@RequiredArgsConstructor
+public final class CrimsonHatuOtis implements Script {
     private static final int CRIMSON_HATU_OTIS = 18558;
+    private static final SkillHolder SPINNING_SLASH = new SkillHolder(4737, 1);
+    private static final SkillHolder HASTE = new SkillHolder(4175, 1);
+    private static final Duration UNTIL_THE_FIRST_SLASH = Duration.ofSeconds(5);
+    private static final Duration BETWEEN_SLASHES = Duration.ofSeconds(60);
+    private static final Duration UNTIL_THE_HASTE = Duration.ofSeconds(1);
 
-    // Skills
-    private static final SkillHolder BOSS_SPINING_SLASH = new SkillHolder(4737, 1);
-    private static final SkillHolder BOSS_HASTE = new SkillHolder(4175, 1);
+    private final Casting casting;
+    private final Speech speech;
+    private final Timers timers;
 
-    private CrimsonHatuOtis() {
-        addAttackId(CRIMSON_HATU_OTIS);
-        addKillId(CRIMSON_HATU_OTIS);
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+
+    private static final class Fight {
+        private boolean begun;
+        private boolean angry;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "SKILL": {
-                if (npc.isDead()) {
-                    cancelQuestTimer("SKILL", npc, null);
-                    return null;
+    public void register(ScriptRegistration on) {
+        on.npc(CRIMSON_HATU_OTIS).attack(this::struck);
+    }
+
+    private void struck(Attack attack) {
+        final Npc otis = attack.npc();
+        final Fight fight = fights.of(otis);
+        if (!fight.begun) {
+            fight.begun = true;
+            timers.with(otis).every(UNTIL_THE_FIRST_SLASH, BETWEEN_SLASHES, () -> {
+                if (!otis.isDead()) {
+                    // All around: it aims at nobody.
+                    casting.cast(otis, null, SPINNING_SLASH);
                 }
-
-                npc.setTarget(player);
-                npc.doCast(BOSS_SPINING_SLASH.getSkill());
-                startQuestTimer("SKILL", 60000, npc, null);
-                break;
-            }
-            case "BUFF": {
-                if (npc.isScriptValue(2)) {
-                    npc.setTarget(npc);
-                    npc.doCast(BOSS_HASTE.getSkill());
+            });
+        } else if (!fight.angry && !otis.isDead() && (otis.getCurrentHp() < (otis.getMaxHp() * 0.3))) {
+            fight.angry = true;
+            speech.say(otis, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
+            timers.with(otis).after(UNTIL_THE_HASTE, () -> {
+                if (!otis.isDead()) {
+                    casting.cast(otis, otis, HASTE);
                 }
-                break;
-            }
+            });
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.setScriptValue(1);
-            startQuestTimer("SKILL", 5000, npc, null);
-        } else if (!npc.isDead() && npc.isScriptValue(1) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.I_VE_HAD_IT_UP_TO_HERE_WITH_YOU_I_LL_TAKE_CARE_OF_YOU);
-            npc.setScriptValue(2);
-            startQuestTimer("BUFF", 1000, npc, null);
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        cancelQuestTimer("SKILL", npc, null);
-        cancelQuestTimer("BUFF", npc, null);
-    }
-
-    public static void main(String[] args) {
-        new CrimsonHatuOtis();
     }
 }
