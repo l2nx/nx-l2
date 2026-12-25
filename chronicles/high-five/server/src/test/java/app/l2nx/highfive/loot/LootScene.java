@@ -13,9 +13,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
@@ -62,16 +64,13 @@ final class LootScene implements AutoCloseable {
     final List<String> told = new ArrayList<>();
 
     private final long maxAdena = PlayerConfig.MAX_ADENA;
-    private final boolean autoLootSlotLimit = PlayerConfig.AUTO_LOOT_SLOT_LIMIT;
-    private final Set<Integer> autoLootItems = PlayerConfig.AUTO_LOOT_ITEM_IDS;
+    final ChangedSetting<LootSettings> loot = ChangedSetting.of(GameSettings.LOOT);
     private final boolean multipleItemDrop = GeneralConfig.MULTIPLE_ITEM_DROP;
     private final Set<Integer> protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     LootScene() {
         PlayerConfig.MAX_ADENA = MAX_ADENA;
-        PlayerConfig.AUTO_LOOT_SLOT_LIMIT = true;
-        PlayerConfig.AUTO_LOOT_ITEM_IDS = Set.of();
         GeneralConfig.MULTIPLE_ITEM_DROP = true;
         GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
 
@@ -110,8 +109,7 @@ final class LootScene implements AutoCloseable {
         bridges.forEach(MockedStatic::close);
         held.close();
         PlayerConfig.MAX_ADENA = maxAdena;
-        PlayerConfig.AUTO_LOOT_SLOT_LIMIT = autoLootSlotLimit;
-        PlayerConfig.AUTO_LOOT_ITEM_IDS = autoLootItems;
+        loot.close();
         GeneralConfig.MULTIPLE_ITEM_DROP = multipleItemDrop;
         GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
     }

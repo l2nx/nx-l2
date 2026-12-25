@@ -20,6 +20,7 @@
 package app.l2nx.highfive.entity.teleporter;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -159,7 +160,7 @@ public class TeleportHolder {
         }
 
         // Check if castle is in siege.
-        if (!PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS) {
+        if (!GameSettings.TELEPORT.get().duringSieges()) {
             for (int castleId : loc.getCastleId()) {
                 if (CastleManager.getInstance()
                         .getCastleById(castleId)
@@ -173,7 +174,7 @@ public class TeleportHolder {
 
         // Validate conditions for NORMAL teleport.
         if (isNormalTeleport()) {
-            if (!PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS
+            if (!GameSettings.TELEPORT.get().duringSieges()
                     && npc.getCastle().getSiege().isInProgress()) {
                 final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
                 msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
@@ -217,7 +218,7 @@ public class TeleportHolder {
      */
     private boolean shouldPayFee(Player player, TeleportLocation loc) {
         return !isNormalTeleport()
-                || (((player.getLevel() > PlayerConfig.MAX_FREE_TELEPORT_LEVEL)
+                || (((player.getLevel() > GameSettings.TELEPORT.get().freeUpToLevel())
                                 || PlayerClasses.of(player).isSubclassInPlay())
                         && ((loc.getFeeId() != 0) && (loc.getFeeCount() > 0)));
     }
@@ -233,7 +234,7 @@ public class TeleportHolder {
     private long calculateFee(Player player, TeleportLocation loc) {
         if (isNormalTeleport()) {
             if (!PlayerClasses.of(player).isSubclassInPlay()
-                    && (player.getLevel() <= PlayerConfig.MAX_FREE_TELEPORT_LEVEL)) {
+                    && (player.getLevel() <= GameSettings.TELEPORT.get().freeUpToLevel())) {
                 return 0;
             }
 

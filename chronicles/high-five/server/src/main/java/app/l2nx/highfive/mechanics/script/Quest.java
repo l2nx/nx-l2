@@ -27,7 +27,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -3514,10 +3514,11 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param player the player to teleport
      * @param loc the {@link Location} object containing the destination coordinates
      * @param instanceId the ID of the instance to teleport the player to (0 to teleport out of an instance)
-     * @param allowRandomOffset if {@code true}, will randomize the teleport coordinates by +/-Config.MAX_OFFSET_ON_TELEPORT
+     * @param allowRandomOffset if {@code true}, will randomize the teleport coordinates by the spread of the settings, either way
      */
     public void teleportPlayer(Player player, Location loc, int instanceId, boolean allowRandomOffset) {
-        player.teleToLocation(loc, instanceId, allowRandomOffset ? PlayerConfig.MAX_OFFSET_ON_TELEPORT : 0);
+        player.teleToLocation(
+                loc, instanceId, allowRandomOffset ? GameSettings.TELEPORT.get().spread() : 0);
     }
 
     /**

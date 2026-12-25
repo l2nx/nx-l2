@@ -24,10 +24,8 @@ package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.entity.groups.PartyExpType;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * This class loads all the player related configurations.
@@ -58,7 +56,6 @@ public class PlayerConfig {
     public static boolean AUTO_LEARN_SKILLS_WITHOUT_ITEMS;
     public static boolean AUTO_LEARN_FS_SKILLS;
     public static boolean SHOW_EFFECT_MESSAGES_ON_LOGIN;
-    public static boolean AUTO_LOOT_HERBS;
     public static byte BUFFS_MAX_AMOUNT;
     public static byte TRIGGERED_BUFFS_MAX_AMOUNT;
     public static byte DANCES_MAX_AMOUNT;
@@ -192,20 +189,6 @@ public class PlayerConfig {
     public static byte STARTING_LEVEL;
     public static int STARTING_SP;
     public static long MAX_ADENA;
-    public static boolean AUTO_LOOT;
-    public static boolean AUTO_LOOT_RAIDS;
-    public static boolean AUTO_LOOT_SLOT_LIMIT;
-    public static int LOOT_RAIDS_PRIVILEGE_INTERVAL;
-    public static int LOOT_RAIDS_PRIVILEGE_CC_SIZE;
-    public static Set<Integer> AUTO_LOOT_ITEM_IDS;
-    public static int UNSTUCK_INTERVAL;
-    public static int TELEPORT_WATCHDOG_TIMEOUT;
-    public static int PLAYER_SPAWN_PROTECTION;
-    public static int PLAYER_TELEPORT_PROTECTION;
-    public static boolean OFFSET_ON_TELEPORT_ENABLED;
-    public static int MAX_OFFSET_ON_TELEPORT;
-    public static boolean TELEPORT_WHILE_SIEGE_IN_PROGRESS;
-    public static int MAX_FREE_TELEPORT_LEVEL;
     public static int DELETE_DAYS;
     public static PartyExpType PARTY_XP_CUTOFF_METHOD;
     public static double PARTY_XP_CUTOFF_PERCENT;
@@ -249,7 +232,6 @@ public class PlayerConfig {
         AUTO_LEARN_SKILLS_WITHOUT_ITEMS = config.getBoolean("AutoLearnSkillsWithoutItems", false);
         AUTO_LEARN_FS_SKILLS = config.getBoolean("AutoLearnForgottenScrollSkills", false);
         SHOW_EFFECT_MESSAGES_ON_LOGIN = config.getBoolean("ShowEffectMessagesOnLogin", false);
-        AUTO_LOOT_HERBS = config.getBoolean("AutoLootHerbs", false);
         BUFFS_MAX_AMOUNT = config.getByte("MaxBuffAmount", (byte) 20);
         TRIGGERED_BUFFS_MAX_AMOUNT = config.getByte("MaxTriggeredBuffAmount", (byte) 12);
         DANCES_MAX_AMOUNT = config.getByte("MaxDanceAmount", (byte) 12);
@@ -429,32 +411,6 @@ public class PlayerConfig {
         if (MAX_ADENA < 0) {
             MAX_ADENA = Long.MAX_VALUE;
         }
-        AUTO_LOOT = config.getBoolean("AutoLoot", false);
-        AUTO_LOOT_RAIDS = config.getBoolean("AutoLootRaids", false);
-        AUTO_LOOT_SLOT_LIMIT = config.getBoolean("AutoLootSlotLimit", false);
-        LOOT_RAIDS_PRIVILEGE_INTERVAL = config.getInt("RaidLootRightsInterval", 900) * 1000;
-        LOOT_RAIDS_PRIVILEGE_CC_SIZE = config.getInt("RaidLootRightsCCSize", 45);
-        final String[] autoLootItemIds =
-                config.getString("AutoLootItemIds", "0").split(",");
-        AUTO_LOOT_ITEM_IDS = new HashSet<>(autoLootItemIds.length);
-        for (String item : autoLootItemIds) {
-            try {
-                final int id = Integer.parseInt(item);
-                if (id != 0) {
-                    AUTO_LOOT_ITEM_IDS.add(id);
-                }
-            } catch (NumberFormatException e) {
-                config.badValue("AutoLootItemIds", item);
-            }
-        }
-        UNSTUCK_INTERVAL = config.getInt("UnstuckInterval", 300);
-        TELEPORT_WATCHDOG_TIMEOUT = config.getInt("TeleportWatchdogTimeout", 120);
-        PLAYER_SPAWN_PROTECTION = config.getInt("PlayerSpawnProtection", 0);
-        PLAYER_TELEPORT_PROTECTION = config.getInt("PlayerTeleportProtection", 0);
-        OFFSET_ON_TELEPORT_ENABLED = config.getBoolean("OffsetOnTeleportEnabled", true);
-        MAX_OFFSET_ON_TELEPORT = config.getInt("MaxOffsetOnTeleport", 50);
-        TELEPORT_WHILE_SIEGE_IN_PROGRESS = config.getBoolean("TeleportWhileSiegeInProgress", true);
-        MAX_FREE_TELEPORT_LEVEL = config.getInt("MaxFreeTeleportLevel", 40);
         DELETE_DAYS = config.getInt("DeleteCharAfterDays", 1);
         PARTY_XP_CUTOFF_METHOD = Enum.valueOf(
                 PartyExpType.class,

@@ -17,8 +17,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,6 +35,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -59,6 +62,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.TELEPORT")
 class TeleportHolderTest {
     private static final int TOKEN = 13_722;
     private static final int GIRAN = 3;
@@ -71,14 +75,12 @@ class TeleportHolderTest {
     private final CastleManager castles = mock(CastleManager.class, RETURNS_DEEP_STUBS);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS);
-    private final int freeLevel = PlayerConfig.MAX_FREE_TELEPORT_LEVEL;
-    private final boolean duringSieges = PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS;
+    private final ChangedSetting<TeleportSettings> configured =
+            ChangedSetting.of(GameSettings.TELEPORT, "free-up-to-level=40", "during-sieges=false");
     private final boolean withKarma = PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK;
 
     @BeforeEach
     void comeToTheGatekeeper() {
-        PlayerConfig.MAX_FREE_TELEPORT_LEVEL = 40;
-        PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS = false;
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK = false;
         statics.add(clock);
         itIs(Calendar.WEDNESDAY, 12);
@@ -102,8 +104,7 @@ class TeleportHolderTest {
     void close() {
         statics.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.MAX_FREE_TELEPORT_LEVEL = freeLevel;
-        PlayerConfig.TELEPORT_WHILE_SIEGE_IN_PROGRESS = duringSieges;
+        configured.close();
         PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_USE_GK = withKarma;
     }
 

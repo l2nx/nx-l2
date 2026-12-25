@@ -14,7 +14,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -56,13 +55,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.LOOT")
 class MonsterLootTest {
-    private final boolean autoLoot = PlayerConfig.AUTO_LOOT;
-    private final boolean autoLootHerbs = PlayerConfig.AUTO_LOOT_HERBS;
     private final LootScene scene = new LootScene();
     private final Player player = scene.player;
     private final PlayerInventory bag = player.getInventory();
     private final Attackable monster = mock(Attackable.class);
+    /** Beside whether the player takes it by itself. */
+    private final List<String> rules = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -74,8 +74,6 @@ class MonsterLootTest {
     @AfterEach
     void tearDown() {
         scene.close();
-        PlayerConfig.AUTO_LOOT = autoLoot;
-        PlayerConfig.AUTO_LOOT_HERBS = autoLootHerbs;
     }
 
     @Nested
@@ -94,7 +92,7 @@ class MonsterLootTest {
 
         @Test
         void doItemDrop_shouldFillTheBagAboveItsLimit_whenTheSettingSaysSo() {
-            PlayerConfig.AUTO_LOOT_SLOT_LIMIT = false;
+            rules.add("auto.stops-when-full=false");
 
             assertThat(play(t -> t.scene.fill(t.bag), t -> new ItemHolder(t.scene.ring.getId(), 1), true))
                     .isEqualTo("bag 1: YOU_HAVE_OBTAINED_S1");
@@ -107,7 +105,7 @@ class MonsterLootTest {
             when(skills.getSkill(2278, 1)).thenReturn(effect);
             scene.bind(SkillData.class, SkillData::getInstance, skills);
             final EtcItem herb = scene.held.template(20_000_067, "ex_immediate_effect", true, "item_skill", "2278-1");
-            PlayerConfig.AUTO_LOOT_HERBS = true;
+            rules.add("auto.herbs=true");
 
             assertThat(play(t -> t.scene.fill(t.bag), _ -> new ItemHolder(herb.getId(), 1), true))
                     .isEqualTo("nowhere: YOU_HAVE_OBTAINED_S1");
@@ -138,7 +136,6 @@ class MonsterLootTest {
             final MassWork previous = MassWork.swap(
                     new MassWork(() -> nanos[0] += Duration.ofMillis(3).toNanos()));
             try {
-                PlayerConfig.AUTO_LOOT = false;
                 final NpcTemplate template = mock(NpcTemplate.class);
                 final List<ItemHolder> loot = List.of(
                         new ItemHolder(scene.ring.getId(), 1),
@@ -167,7 +164,6 @@ class MonsterLootTest {
                     new MassWork(() -> nanos[0] += Duration.ofMillis(5).toNanos()));
             try {
                 GeneralConfig.MULTIPLE_ITEM_DROP = true;
-                PlayerConfig.AUTO_LOOT = false;
                 final NpcTemplate template = mock(NpcTemplate.class);
                 when(template.calculateDrops(DropType.DROP, monster, player))
                         .thenReturn(new ArrayList<>(List.of(new ItemHolder(scene.ring.getId(), 3))));
@@ -357,7 +353,8 @@ class MonsterLootTest {
 
     private String play(
             Consumer<MonsterLootTest> before, Function<MonsterLootTest, ItemHolder> left, boolean takenByItself) {
-        PlayerConfig.AUTO_LOOT = takenByItself;
+        rules.add("auto.monsters=" + takenByItself);
+        scene.loot.to(rules.toArray(String[]::new));
         return WorldLoopExtension.callInPass(() -> {
             before.accept(this);
             scene.told.clear();

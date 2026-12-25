@@ -1173,13 +1173,21 @@ public class Attackable extends Npc {
                     for (ItemHolder drop : deathItems) {
                         final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
 
-                        if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(item.getId())
+                        if (GameSettings.LOOT.get().auto().items().contains(item.getId())
                                 || isFlying()
                                 || (!item.hasExImmediateEffect()
-                                        && ((!raid && PlayerConfig.AUTO_LOOT)
-                                                || (raid && PlayerConfig.AUTO_LOOT_RAIDS)))) {
+                                        && ((!raid
+                                                        && GameSettings.LOOT
+                                                                .get()
+                                                                .auto()
+                                                                .monsters())
+                                                || (raid
+                                                        && GameSettings.LOOT
+                                                                .get()
+                                                                .auto()
+                                                                .raids())))) {
                             // Do nothing.
-                        } else if (PlayerConfig.AUTO_LOOT_HERBS && item.hasExImmediateEffect()) {
+                        } else if (GameSettings.LOOT.get().auto().herbs() && item.hasExImmediateEffect()) {
                             for (SkillHolder skillHolder : item.getSkills()) {
                                 doSimultaneousCast(skillHolder.getSkill());
                             }
@@ -1212,11 +1220,17 @@ public class Attackable extends Npc {
             for (ItemHolder drop : deathItems) {
                 final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
 
-                if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(item.getId())
+                if (GameSettings.LOOT.get().auto().items().contains(item.getId())
                         || isFlying()
                         || (!item.hasExImmediateEffect()
-                                && ((!raid && PlayerConfig.AUTO_LOOT) || (raid && PlayerConfig.AUTO_LOOT_RAIDS)))
-                        || (item.hasExImmediateEffect() && PlayerConfig.AUTO_LOOT_HERBS)) {
+                                && ((!raid && GameSettings.LOOT.get().auto().monsters())
+                                        || (raid
+                                                && GameSettings.LOOT
+                                                        .get()
+                                                        .auto()
+                                                        .raids())))
+                        || (item.hasExImmediateEffect()
+                                && GameSettings.LOOT.get().auto().herbs())) {
                     Loot.autoLoot(player, drop.getId(), drop.getCount(), this);
                 } else {
                     GroundItems.dropInPortions(this, player, drop.getId(), drop.getCount());

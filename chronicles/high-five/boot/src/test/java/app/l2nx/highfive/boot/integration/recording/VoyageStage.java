@@ -4,9 +4,10 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -17,6 +18,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.Voyages;
@@ -57,12 +59,11 @@ final class VoyageStage {
         final Int2IntMap docks = (Int2IntMap) read(BoatManager.class, manager(fight), "heldDocks");
         final Int2IntMap heldByTheServer = new Int2IntOpenHashMap(docks);
         final int[] instance = new int[1];
-        final int offset = PlayerConfig.MAX_OFFSET_ON_TELEPORT;
+        final ChangedSetting<TeleportSettings> offset = ChangedSetting.of(GameSettings.TELEPORT, "spread=0");
         fight.act(() -> {
             Movement.bind(ofTheScene());
             docks.clear();
             // How many random numbers were drawn before depends on what else the server does.
-            PlayerConfig.MAX_OFFSET_ON_TELEPORT = 0;
             instance[0] = InstanceManager.getInstance().createDynamicInstance(0).getId();
         });
         final VoyageStage voyages = new VoyageStage(fight, instance[0]);
@@ -73,7 +74,7 @@ final class VoyageStage {
                 voyages.end();
                 docks.clear();
                 docks.putAll(heldByTheServer);
-                PlayerConfig.MAX_OFFSET_ON_TELEPORT = offset;
+                offset.close();
                 Movement.bind(ofTheServer);
             });
         }

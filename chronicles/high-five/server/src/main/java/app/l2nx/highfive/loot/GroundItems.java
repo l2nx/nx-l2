@@ -26,8 +26,8 @@ package app.l2nx.highfive.loot;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
@@ -255,17 +255,20 @@ public final class GroundItems {
 
     /** @return {@code null} when everybody may take it at once */
     private static Looter looterOf(Npc npc, Creature killer, int itemTemplateId) {
-        if (PlayerConfig.AUTO_LOOT_ITEM_IDS.contains(itemTemplateId)) {
+        if (GameSettings.LOOT.get().auto().items().contains(itemTemplateId)) {
             return null;
         }
         if ((npc instanceof Attackable raid) && raid.isRaid()) {
             final CommandChannel channel = raid.getFirstCommandChannelAttacked();
-            return (channel != null) && !PlayerConfig.AUTO_LOOT_RAIDS
-                    ? new Looter(channel.getLeaderObjectId(), PlayerConfig.LOOT_RAIDS_PRIVILEGE_INTERVAL)
+            return (channel != null) && !GameSettings.LOOT.get().auto().raids()
+                    ? new Looter(
+                            channel.getLeaderObjectId(),
+                            GameSettings.LOOT.get().raidRights().lasts().toMillis())
                     : null;
         }
         final boolean leftToTheKiller = (killer != null)
-                && (!PlayerConfig.AUTO_LOOT || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()));
+                && (!GameSettings.LOOT.get().auto().monsters()
+                        || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()));
         return leftToTheKiller ? new Looter(killer.getObjectId(), LOOTER_ALONE_MILLIS) : null;
     }
 
