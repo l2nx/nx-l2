@@ -6,7 +6,7 @@ package app.l2nx.highfive.olympiad;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
-import app.l2nx.highfive.script.WorldFact;
+import app.l2nx.highfive.partition.WorldFact;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.Builder;

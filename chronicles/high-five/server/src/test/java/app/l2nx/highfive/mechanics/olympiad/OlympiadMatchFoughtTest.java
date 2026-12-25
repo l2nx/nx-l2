@@ -10,18 +10,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.engine.core.event.DomainEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.olympiad.OlympiadMatchFought;
-import app.l2nx.highfive.partition.DomainEvent;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -35,24 +36,17 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class OlympiadMatchFoughtTest {
     private final Participant one = participant("One");
     private final Participant two = participant("Two");
 
-    private final int maxPoints = OlympiadConfig.OLYMPIAD_MAX_POINTS;
-    private final int divider = OlympiadConfig.OLYMPIAD_DIVIDER_NON_CLASSED;
-
-    @BeforeEach
-    void aSideMayLosePoints() {
-        OlympiadConfig.OLYMPIAD_MAX_POINTS = 10;
-        OlympiadConfig.OLYMPIAD_DIVIDER_NON_CLASSED = 5;
-    }
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, new String[0]);
 
     @AfterEach
     void restore() {
-        OlympiadConfig.OLYMPIAD_MAX_POINTS = maxPoints;
-        OlympiadConfig.OLYMPIAD_DIVIDER_NON_CLASSED = divider;
+        olympiadSettings.close();
     }
 
     private static Participant participant(String name) {

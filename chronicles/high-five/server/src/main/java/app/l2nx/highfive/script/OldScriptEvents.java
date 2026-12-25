@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.partition.WorldFact;
 import app.l2nx.highfive.script.model.LastScriptNpc;
 import java.util.function.Consumer;
 

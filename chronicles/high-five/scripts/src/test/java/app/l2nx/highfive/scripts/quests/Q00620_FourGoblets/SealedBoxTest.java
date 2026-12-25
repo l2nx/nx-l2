@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.quests.Q00620_FourGoblets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -62,10 +63,12 @@ class SealedBoxTest {
     @Test
     void box_shouldBeOfOneOfFiveKinds_andTheFirstHasAdenaAlways() {
         final List<Integer> bounds = new ArrayList<>();
-        when(random.nextInt(anyInt())).thenAnswer(call -> {
-            bounds.add(call.getArgument(0));
-            return bounds.size() == 1 ? 0 : NEVER;
-        });
+        doAnswer(call -> {
+                    bounds.add(call.getArgument(0));
+                    return bounds.size() == 1 ? 0 : NEVER;
+                })
+                .when(random)
+                .nextInt(anyInt());
 
         assertThat(open()).containsExactly("57x10000");
         assertThat(bounds.getFirst()).isEqualTo(5);
