@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -184,8 +185,8 @@ public class AdminFightCalculator implements IAdminCommandHandler {
         double dmg2 = 0;
 
         // ATTACK speed in milliseconds.
-        int sAtk1 = npc1.calculateTimeBetweenAttacks();
-        int sAtk2 = npc2.calculateTimeBetweenAttacks();
+        int sAtk1 = Attacks.millisOfASwing(npc1.getStat().getPAtkSpd());
+        int sAtk2 = Attacks.millisOfASwing(npc2.getStat().getPAtkSpd());
 
         // number of ATTACK per 100 seconds.
         sAtk1 = 100000 / sAtk1;

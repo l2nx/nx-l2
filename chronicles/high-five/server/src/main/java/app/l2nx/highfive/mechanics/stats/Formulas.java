@@ -1317,8 +1317,9 @@ public class Formulas {
             attackAttribute = attacker.getAttackElementValue(skill.getElement()) + skill.getElementPower();
             defenceAttribute = target.getDefenseElementValue(skill.getElement());
         } else {
-            attackAttribute = attacker.getAttackElementValue(attacker.getAttackElement());
-            defenceAttribute = target.getDefenseElementValue(attacker.getAttackElement());
+            final byte element = attacker.getAttackElement();
+            attackAttribute = attacker.getAttackElementValue(element);
+            defenceAttribute = target.getDefenseElementValue(element);
         }
 
         final int diff = attackAttribute - defenceAttribute;

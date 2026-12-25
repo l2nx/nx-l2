@@ -9,13 +9,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,6 +35,22 @@ class FormulasTest {
     @AfterEach
     void restore() {
         GeneralConfig.ENABLE_FALLING_DAMAGE = enabled;
+    }
+
+    @Nested
+    class CalcAttributeBonus {
+        /** Without an elemental weapon the question works out six stats. */
+        @Test
+        void calcAttributeBonus_shouldAskForTheElementOnce() {
+            final Creature attacker = mock(Creature.class);
+            final Creature target = mock(Creature.class);
+            when(attacker.getAttackElement()).thenReturn(Elementals.WATER);
+            when(attacker.getAttackElementValue(Elementals.WATER)).thenReturn(300);
+            when(target.getDefenseElementValue(Elementals.WATER)).thenReturn(300);
+
+            assertThat(Formulas.calcAttributeBonus(attacker, target, null)).isEqualTo(1);
+            verify(attacker).getAttackElement();
+        }
     }
 
     @Nested

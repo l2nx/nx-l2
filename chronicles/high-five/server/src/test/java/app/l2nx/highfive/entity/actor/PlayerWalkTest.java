@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -179,6 +180,25 @@ class PlayerWalkTest {
     private boolean finishes() {
         WorldLoopExtension.passAfter(Duration.ofMillis(passMillis));
         return WorldLoopExtension.callInPass(player::updatePosition);
+    }
+
+    /** Each question works the speed out anew, twenty times a second for everybody who walks. */
+    @Test
+    void updatePosition_shouldAskForTheSpeedOnce() {
+        final GeoEngine geo = mock(GeoEngine.class);
+        ReflectionTestUtils.setField(player, "spawned", true);
+        doNothing().when(player).revalidateZone(anyBoolean());
+        doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            player.moveToLocation(3_150, 0, 0, 0);
+        });
+        clearInvocations(stat);
+
+        assertThat(finishes()).as("on its way").isFalse();
+
+        verify(stat).getMoveSpeed();
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     /** The goal is on the floor above by the word of the client, near enough to count as reached. */
