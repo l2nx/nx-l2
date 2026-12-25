@@ -7,10 +7,17 @@
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence>
-				<xs:element name="level" maxOccurs="unbounded">
+				<!-- From 1 to 11, none may be missing. -->
+				<xs:element name="level" minOccurs="11" maxOccurs="11">
 					<xs:complexType>
-						<!-- The level the clan gets. The highest one here is the highest there is. -->
-						<xs:attribute name="value" type="xs:positiveInteger" use="required" />
+						<!-- The level the clan gets. -->
+						<xs:attribute name="value" use="required">
+							<xs:simpleType>
+								<xs:restriction base="xs:positiveInteger">
+									<xs:maxInclusive value="11" />
+								</xs:restriction>
+							</xs:simpleType>
+						</xs:attribute>
 						<!-- What the leader pays. -->
 						<xs:attribute name="sp" type="xs:positiveInteger" />
 						<xs:attribute name="itemId" type="xs:positiveInteger" />

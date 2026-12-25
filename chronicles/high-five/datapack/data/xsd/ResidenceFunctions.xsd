@@ -11,11 +11,18 @@
 			<xs:enumeration value="EXP" />
 			<xs:enumeration value="TELEPORT" />
 			<xs:enumeration value="SUPPORT" />
-			<!-- Only a clan hall has these three. -->
-			<xs:enumeration value="ITEMS" />
-			<xs:enumeration value="CURTAINS" />
-			<xs:enumeration value="FRONT_PLATFORM" />
 		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="hallFunction">
+		<xs:union memberTypes="function">
+			<xs:simpleType>
+				<xs:restriction base="xs:string">
+					<xs:enumeration value="ITEMS" />
+					<xs:enumeration value="CURTAINS" />
+					<xs:enumeration value="FRONT_PLATFORM" />
+				</xs:restriction>
+			</xs:simpleType>
+		</xs:union>
 	</xs:simpleType>
 	<xs:simpleType name="part">
 		<xs:restriction base="xs:string">
@@ -66,7 +73,7 @@
 		<xs:sequence>
 			<xs:element name="level" type="hallLevel" maxOccurs="unbounded" />
 		</xs:sequence>
-		<xs:attribute name="name" type="function" use="required" />
+		<xs:attribute name="name" type="hallFunction" use="required" />
 		<xs:attribute name="days" type="xs:positiveInteger" use="required" />
 	</xs:complexType>
 	<!-- Paid once. The Seal of Strife makes it cheaper or dearer. -->
@@ -76,30 +83,67 @@
 		</xs:sequence>
 		<xs:attribute name="part" type="part" use="required" />
 	</xs:complexType>
+	<!-- Every residence of a kind has all of its functions, and every castle all of its parts: none may be missing here. -->
 	<xs:element name="list">
 		<xs:complexType>
 			<xs:sequence>
 				<xs:element name="castle">
 					<xs:complexType>
 						<xs:sequence>
-							<xs:element name="function" type="rented" maxOccurs="unbounded" />
-							<xs:element name="upgrade" type="upgrade" maxOccurs="unbounded" />
+							<xs:element name="function" type="rented" minOccurs="5" maxOccurs="5">
+								<xs:unique name="castleFunctionLevels">
+									<xs:selector xpath="level" />
+									<xs:field xpath="@value" />
+								</xs:unique>
+							</xs:element>
+							<xs:element name="upgrade" type="upgrade" minOccurs="4" maxOccurs="4">
+								<xs:unique name="castleUpgradeLevels">
+									<xs:selector xpath="level" />
+									<xs:field xpath="@value" />
+								</xs:unique>
+							</xs:element>
 						</xs:sequence>
 					</xs:complexType>
+					<xs:unique name="castleFunctions">
+						<xs:selector xpath="function" />
+						<xs:field xpath="@name" />
+					</xs:unique>
+					<xs:unique name="castleUpgrades">
+						<xs:selector xpath="upgrade" />
+						<xs:field xpath="@part" />
+					</xs:unique>
 				</xs:element>
 				<xs:element name="clanHall">
 					<xs:complexType>
 						<xs:sequence>
-							<xs:element name="function" type="rentedInAHall" maxOccurs="unbounded" />
+							<xs:element name="function" type="rentedInAHall" minOccurs="8" maxOccurs="8">
+								<xs:unique name="clanHallFunctionLevels">
+									<xs:selector xpath="level" />
+									<xs:field xpath="@value" />
+								</xs:unique>
+							</xs:element>
 						</xs:sequence>
 					</xs:complexType>
+					<xs:unique name="clanHallFunctions">
+						<xs:selector xpath="function" />
+						<xs:field xpath="@name" />
+					</xs:unique>
 				</xs:element>
 				<xs:element name="fortress">
 					<xs:complexType>
 						<xs:sequence>
-							<xs:element name="function" type="rented" maxOccurs="unbounded" />
+							<xs:element name="function" type="rented" minOccurs="5" maxOccurs="5">
+								<xs:unique name="fortressFunctionLevels">
+									<xs:selector xpath="level" />
+									<xs:field xpath="@value" />
+								</xs:unique>
+							</xs:element>
 						</xs:sequence>
 					</xs:complexType>
+					<xs:unique name="fortressFunctions">
+						<xs:selector xpath="function" />
+						<xs:field xpath="@name" />
+					</xs:unique>
 				</xs:element>
 			</xs:sequence>
 		</xs:complexType>
