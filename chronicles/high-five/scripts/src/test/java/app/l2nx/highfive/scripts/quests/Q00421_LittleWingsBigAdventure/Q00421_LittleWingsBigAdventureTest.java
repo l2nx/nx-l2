@@ -236,6 +236,22 @@ class Q00421_LittleWingsBigAdventureTest {
         assertThat(step()).isEqualTo(2);
     }
 
+    @Test
+    void blowsAgainstOneTree_shouldNotCountForTheNextOne() {
+        startedWith(flute(FLUTE_OF_WIND, 55), 2);
+        bag.with(LEAF, 4);
+        whenDrawn(100, 0);
+        blows(play.npc(TREE_OF_WIND), 27, true);
+        assertThat(bag.count(player, LEAF)).isEqualTo(3);
+        final Attackable twilight = play.npc(TREE_OF_TWILIGHT);
+
+        blows(twilight, 14, true);
+        assertThat(bag.count(player, LEAF)).isEqualTo(3);
+        blows(twilight, 1, true);
+
+        assertThat(bag.count(player, LEAF)).isEqualTo(2);
+    }
+
     @ParameterizedTest(name = "without the tree {0}")
     @ValueSource(ints = {27185, 27186, 27187, 27188})
     void hatchling_shouldDrinkFromAllFourTrees(int missing) {
