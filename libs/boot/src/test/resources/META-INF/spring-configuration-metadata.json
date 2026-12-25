@@ -1,5 +1,6 @@
 {
   "properties": [
+    {"name": "l2nx.fixed.folder", "type": "java.lang.String"},
     {"name": "l2nx.trial.port", "type": "java.lang.Integer"},
     {"name": "l2nx.trial.rate-limit", "type": "java.time.Duration"},
     {"name": "l2nx.trial.addresses", "type": "java.util.List<java.lang.String>"},

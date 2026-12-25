@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.SpawnGroupTable;
 import app.l2nx.highfive.data.SpawnTable;
@@ -75,7 +75,7 @@ public class SpawnData implements IXmlReader {
 
     @Override
     public void load() {
-        if (!DevelopmentConfig.NO_SPAWNS) {
+        if (!GameSettings.DEVELOPMENT.get().withoutSpawns()) {
             parsedFiles = new HashSet<>();
             loadingSpawnTemplates = new HashMap<>(spawnTemplates);
             NpcPersonalAIData.getInstance().startLoading();

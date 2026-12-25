@@ -2,4 +2,4 @@
 # SPDX-License-Identifier: Apache-2.0
 org.springframework.boot.EnvironmentPostProcessor=app.l2nx.boot.DefaultsEnvironmentPostProcessor
 org.springframework.context.ApplicationContextInitializer=app.l2nx.boot.settings.UnknownSettings
-org.springframework.boot.diagnostics.FailureAnalyzer=app.l2nx.boot.settings.UnknownSettingFailureAnalyzer
+org.springframework.boot.diagnostics.FailureAnalyzer=app.l2nx.boot.settings.MovedFileFailureAnalyzer,app.l2nx.boot.settings.UnknownSettingFailureAnalyzer

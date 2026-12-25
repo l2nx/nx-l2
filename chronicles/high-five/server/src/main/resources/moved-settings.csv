@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 L2NX contributors
+# SPDX-License-Identifier: Apache-2.0
+# file;old key;new name;value we shipped
+Development.ini;LogServerLoadTimes;l2nx.development.log-load-times;False
+Development.ini;NoQuests;l2nx.development.without-quests;False
+Development.ini;NoSpawns;l2nx.development.without-spawns;False
+Development.ini;ShowQuestLoadInLogs;l2nx.development.log-quests;False
+Development.ini;ShowScriptLoadInLogs;l2nx.development.log-scripts;False
+Development.ini;DebugClientPackets;l2nx.development.packets.log-client;False
+Development.ini;DebugExClientPackets;l2nx.development.packets.log-extended-client;False
+Development.ini;DebugServerPackets;l2nx.development.packets.log-server;False
+Development.ini;DebugUnknownPackets;l2nx.development.packets.log-unknown;True
+Development.ini;ExcludedPacketList;l2nx.development.packets.not-logged;AbnormalStatusUpdate, AcquireSkillList, Attack, AutoAttackStart, AutoAttackStop, DeleteObject, ExAutoSoulShot, ExPacket, ExStorageMaxCount, ExUserInfoAbnormalVisualEffect, ExUserInfoEquipSlot, NpcInfo, NpcSay, SkillCoolTime, SocialAction, StatusUpdate, UserInfo, ValidatePosition

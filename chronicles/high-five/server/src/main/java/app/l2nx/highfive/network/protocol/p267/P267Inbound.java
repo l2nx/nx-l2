@@ -72,7 +72,7 @@ import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
@@ -946,7 +946,7 @@ public final class P267Inbound {
 
     private static InboundDecoder unimplemented(String name) {
         return (frame, connection) -> {
-            if (DevelopmentConfig.DEBUG_UNKNOWN_PACKETS) {
+            if (PacketLog.showsUnknown()) {
                 log.info("[C] unimplemented {}", name);
             }
             return OpcodeTable.IGNORED;
