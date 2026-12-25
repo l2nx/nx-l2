@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
+import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.OnlineInfoConfig;
@@ -124,6 +125,7 @@ import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminGoto;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminGraciaSeeds;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminGrandBoss;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHeal;
+import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHelp;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHide;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHtml;
@@ -194,6 +196,7 @@ import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Banking;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ChangePassword;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ChatAdmin;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.ExperienceGain;
+import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.HellboundStatus;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Lang;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Offline;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.OfflinePlay;
@@ -352,6 +355,7 @@ public class MasterHandler {
             AdminGraciaSeeds.class,
             AdminGrandBoss.class,
             AdminHeal.class,
+            AdminHellbound.class,
             AdminHelp.class,
             AdminHide.class,
             AdminHtml.class,
@@ -506,6 +510,7 @@ public class MasterHandler {
             AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
             GameSettings.CHAT_MODERATION.get().commands() ? ChatAdmin.class : null,
+            HellboundStatusConfig.HELLBOUND_STATUS ? HellboundStatus.class : null,
             GameSettings.LANGUAGES.get().command() ? Lang.class : null,
             PasswordChangeConfig.ALLOW_CHANGE_PASSWORD ? ChangePassword.class : null,
             OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND ? OfflinePlay.class : null,
