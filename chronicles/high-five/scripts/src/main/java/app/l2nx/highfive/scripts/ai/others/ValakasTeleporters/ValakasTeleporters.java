@@ -26,7 +26,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ValakasTeleporters;
 
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -108,7 +108,11 @@ public class ValakasTeleporters extends Script {
                                 valakasAI()
                                         .startQuestTimer(
                                                 "VALAKAS_START_ENCOUNTER",
-                                                GrandBossConfig.VALAKAS_WAIT_TIME * 60000,
+                                                GameSettings.RAID_BOSS
+                                                        .get()
+                                                        .valakas()
+                                                        .gathering()
+                                                        .toMillis(),
                                                 valakas,
                                                 null);
                                 GrandBossManager.getInstance().setStatus(29028, 1);

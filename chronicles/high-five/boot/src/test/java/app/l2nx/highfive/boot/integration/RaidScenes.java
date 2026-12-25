@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -154,8 +154,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("with the cube and the angels", () -> standing(CUBE) + standing(ARCHANGEL) == 0);
                     fight.require("and he does not stand there yet", () -> standing(STONE) == 0);
 
-                    fight.skip(Duration.ofHours(
-                            GrandBossConfig.BAIUM_SPAWN_INTERVAL + GrandBossConfig.BAIUM_SPAWN_RANDOM));
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .baium()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().baium().respawnSpread()));
                     fight.require("until his time has come", () -> (status() == ASLEEP) && (standing(STONE) == 1));
                     fight.act(() -> assertThat(enter(fight, "late")).isNull());
                     fight.require("for who has kept the fabric", () -> isInside(fight, "late"));
@@ -929,8 +932,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                             "after a quarter of an hour the nest is empty",
                             () -> !isInside(fight, "hero") && (World.getNpc(CUBE) == null));
 
-                    fight.skip(Duration.ofHours(
-                            GrandBossConfig.ANTHARAS_SPAWN_INTERVAL + GrandBossConfig.ANTHARAS_SPAWN_RANDOM));
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .antharas()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().antharas().respawnSpread()));
                     fight.require(
                             "until his time has come",
                             () -> (status() == BossStatus.ALIVE) && antharas().isInsideRadius2D(IDLE, 300));
@@ -951,7 +957,7 @@ abstract class RaidScenes extends HighFiveServerTest {
             fight.act(() -> enter(fight, "hero"));
             fight.require("the leader takes the raid in", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
             fight.require("before he comes", () -> status() == BossStatus.WAITING);
-            fight.skip(Duration.ofMinutes(GrandBossConfig.ANTHARAS_WAIT_TIME));
+            fight.skip(GameSettings.RAID_BOSS.get().antharas().gathering());
             fight.play(OPENING_SCENE);
             fight.require(
                     "he comes into the nest",
@@ -1056,8 +1062,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.play(Duration.ofMinutes(15));
                     fight.require("and the cubes", () -> standing(Set.of(CUBE)) == 0);
 
-                    fight.skip(
-                            Duration.ofHours(GrandBossConfig.CORE_SPAWN_INTERVAL + GrandBossConfig.CORE_SPAWN_RANDOM));
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .core()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().core().respawnSpread()));
                     fight.require(
                             "it returns with all of them",
                             () -> (status(CORE) == ALIVE) && (standing(Set.of(CORE)) == 1) && (guards() == 17));
@@ -1096,8 +1105,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("she is slain in her nest", () -> status(ORFEN) != ALIVE);
                     fight.require("her guards are gone", () -> standing(Set.of(RAIKEL_LEOS)) == 0);
 
-                    fight.skip(Duration.ofHours(
-                            GrandBossConfig.ORFEN_SPAWN_INTERVAL + GrandBossConfig.ORFEN_SPAWN_RANDOM));
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .orfen()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().orfen().respawnSpread()));
                     fight.require(
                             "the next one comes with hers",
                             () -> (status(ORFEN) == ALIVE) && (standing(Set.of(RAIKEL_LEOS)) == 4));
@@ -1142,8 +1154,11 @@ abstract class RaidScenes extends HighFiveServerTest {
                     slay(fight, QUEEN_ANT);
                     fight.require("she is slain", () -> status(QUEEN_ANT) != ALIVE);
                     fight.require("and nobody of hers is left", () -> standing(Set.of(LARVA, NURSE, COURT_GUARD)) == 0);
-                    fight.skip(Duration.ofHours(
-                            GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL + GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM));
+                    fight.skip(GameSettings.RAID_BOSS
+                            .get()
+                            .queenAnt()
+                            .respawn()
+                            .plus(GameSettings.RAID_BOSS.get().queenAnt().respawnSpread()));
                     fight.require(
                             "the next one comes with all of them",
                             () -> (status(QUEEN_ANT) == ALIVE)

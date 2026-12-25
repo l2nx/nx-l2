@@ -108,3 +108,25 @@ PVP.ini | PvPVsPvPTime | l2nx.pvp.flag.after-flagged | 60000 | 60s
 PVP.ini | FlagPlayerOnRaidAttack | l2nx.pvp.flag.at-raids | false
 PVP.ini | FlagPlayerOnChampionAttack | l2nx.pvp.flag.at-champions | false
 PVP.ini | FlagPlayerOnSummonPetRaidChampionAttack | l2nx.pvp.flag.by-servitor | false
+GrandBoss.ini | AntharasWaitTime | l2nx.raid-boss.antharas.gathering | 20 | 20m
+GrandBoss.ini | IntervalOfAntharasSpawn | l2nx.raid-boss.antharas.respawn | 120 | 120h
+GrandBoss.ini | RandomOfAntharasSpawn | l2nx.raid-boss.antharas.respawn-spread | 24 | 24h
+GrandBoss.ini | AntharasRecognizeHero | l2nx.raid-boss.antharas.greets-heroes | True
+GrandBoss.ini | ValakasWaitTime | l2nx.raid-boss.valakas.gathering | 30 | 30m
+GrandBoss.ini | IntervalOfValakasSpawn | l2nx.raid-boss.valakas.respawn | 120 | 120h
+GrandBoss.ini | RandomOfValakasSpawn | l2nx.raid-boss.valakas.respawn-spread | 24 | 24h
+GrandBoss.ini | ValakasRecognizeHero | l2nx.raid-boss.valakas.greets-heroes | True
+GrandBoss.ini | IntervalOfBaiumSpawn | l2nx.raid-boss.baium.respawn | 120 | 120h
+GrandBoss.ini | RandomOfBaiumSpawn | l2nx.raid-boss.baium.respawn-spread | 3 | 3h
+GrandBoss.ini | BaiumRecognizeHero | l2nx.raid-boss.baium.greets-heroes | True
+GrandBoss.ini | IntervalOfCoreSpawn | l2nx.raid-boss.core.respawn | 30 | 30h
+GrandBoss.ini | RandomOfCoreSpawn | l2nx.raid-boss.core.respawn-spread | 2 | 2h
+GrandBoss.ini | IntervalOfOrfenSpawn | l2nx.raid-boss.orfen.respawn | 48 | 48h
+GrandBoss.ini | RandomOfOrfenSpawn | l2nx.raid-boss.orfen.respawn-spread | 2 | 2h
+GrandBoss.ini | IntervalOfQueenAntSpawn | l2nx.raid-boss.queen-ant.respawn | 24 | 24h
+GrandBoss.ini | RandomOfQueenAntSpawn | l2nx.raid-boss.queen-ant.respawn-spread | 2 | 2h
+GrandBoss.ini | IntervalOfBelethSpawn | l2nx.raid-boss.beleth.respawn | 120 | 120h
+GrandBoss.ini | RandomOfBelethSpawn | l2nx.raid-boss.beleth.respawn-spread | 24 | 24h
+GrandBoss.ini | BelethMinPlayers | l2nx.raid-boss.beleth.min-players | 36
+GrandBoss.ini | DisableRaidBossHealFromPlayers | l2nx.raid-boss.support.heals-refused | false
+GrandBoss.ini | DisableRaidBossBuffFromPlayers | l2nx.raid-boss.support.buffs-refused | false

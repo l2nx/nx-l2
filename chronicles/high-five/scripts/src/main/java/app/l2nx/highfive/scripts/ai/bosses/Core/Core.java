@@ -29,12 +29,13 @@ package app.l2nx.highfive.scripts.ai.bosses.Core;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Script;
@@ -125,9 +126,10 @@ public final class Core implements Script {
             timers.with(cube).after(CUBES_STAY, () -> spawns.despawn(cube));
         }
 
-        final long chance = Duration.ofHours(GrandBossConfig.CORE_SPAWN_RANDOM).toMillis();
+        final RaidBossSettings.Core settings = GameSettings.RAID_BOSS.get().core();
+        final long chance = settings.respawnSpread().toMillis();
         final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(Duration.ofHours(GrandBossConfig.CORE_SPAWN_INTERVAL))
+                .plus(settings.respawn())
                 .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
         bosses.died(CORE, comesBack, this::comeBack);
     }

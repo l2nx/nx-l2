@@ -13,14 +13,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ServerValuesFixture;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.RAID_BOSS")
 class CoreTest {
     private static final int CORE = 29_006;
     private static final int CUBE = 899_099;
@@ -48,15 +51,13 @@ class CoreTest {
     private final Spawns spawns = mock(Spawns.class);
     private final Movements movements = mock(Movements.class);
     private final Speech speech = mock(Speech.class);
-    private final int interval = GrandBossConfig.CORE_SPAWN_INTERVAL;
-    private final int random = GrandBossConfig.CORE_SPAWN_RANDOM;
+    private final ChangedSetting<RaidBossSettings> settings =
+            ChangedSetting.of(GameSettings.RAID_BOSS, "core.respawn=60h", "core.respawn-spread=24h");
     private ScriptPlay play;
 
     @BeforeEach
     void setUp() {
         ServerValuesFixture.startEmpty();
-        GrandBossConfig.CORE_SPAWN_INTERVAL = 60;
-        GrandBossConfig.CORE_SPAWN_RANDOM = 24;
         when(spawns.spawn(eq(CUBE), any())).thenAnswer(_ -> {
             final Npc cube = play.npc(CUBE);
             Lives.begin(cube);
@@ -67,8 +68,7 @@ class CoreTest {
 
     @AfterEach
     void close() {
-        GrandBossConfig.CORE_SPAWN_INTERVAL = interval;
-        GrandBossConfig.CORE_SPAWN_RANDOM = random;
+        settings.close();
         play.close();
     }
 
