@@ -42,6 +42,9 @@ public class JailZone extends ZoneType {
     private static final Location JAIL_IN_LOC = new Location(-114356, -249645, -2984);
     private static final Location JAIL_OUT_LOC = new Location(17836, 170178, -3507);
 
+    private final ZoneMark pvp = new ZoneMark(ZoneId.PVP);
+    private final ZoneMark noStore = new ZoneMark(ZoneId.NO_STORE);
+
     public JailZone(int id) {
         super(id);
     }
@@ -53,12 +56,12 @@ public class JailZone extends ZoneType {
             creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, true);
             final JailSettings settings = GameSettings.JAIL.get();
             if (settings.pvp()) {
-                creature.setInsideZone(ZoneId.PVP, true);
+                pvp.give(creature);
                 creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
             }
 
             if (settings.closesTrade()) {
-                creature.setInsideZone(ZoneId.NO_STORE, true);
+                noStore.give(creature);
             }
         }
     }
@@ -68,10 +71,8 @@ public class JailZone extends ZoneType {
         if (creature instanceof Player player) {
             player.setInsideZone(ZoneId.JAIL, false);
             player.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
-            final JailSettings settings = GameSettings.JAIL.get();
 
-            if (settings.pvp()) {
-                creature.setInsideZone(ZoneId.PVP, false);
+            if (pvp.takeBack(creature)) {
                 creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             }
 
@@ -81,9 +82,7 @@ public class JailZone extends ZoneType {
                 creature.tell(ServerText.CANNOT_ESCAPE_JAIL);
             }
 
-            if (settings.closesTrade()) {
-                creature.setInsideZone(ZoneId.NO_STORE, false);
-            }
+            noStore.takeBack(creature);
         }
     }
 
