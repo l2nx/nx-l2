@@ -79,7 +79,7 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
      */
     public void change(int type, int level, int lease, long rate, boolean added, LongFunction<F> endingAt) {
         WorldPartition.assertOwner();
-        if (!added && (level == 0) && (lease == 0)) {
+        if ((level == 0) && (lease == 0)) {
             remove(type);
         } else if (added || (lease > byType.get(type).getLease())) {
             put(endingAt.apply(ClockBridge.wallMillis() + rate));
