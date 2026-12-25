@@ -77,7 +77,7 @@ public class Quests {
      * @return {@code null} when the other is not in the game, not of the same party or clan, or not on the quest
      */
     public CompanionProgress ofCompanion(Player player, Player other, Class<?> quest) {
-        if ((other == null) || (other == player) || !other.isOnline() || !areTogether(player, other)) {
+        if ((other == null) || (other == player) || !areTogether(player, other)) {
             return null;
         }
 

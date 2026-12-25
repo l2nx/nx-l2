@@ -87,7 +87,7 @@ public class ClanOathCourse {
                 7853),
         LIGHT(
                 HELP_WITH_LIGHT_ARMOR,
-                771,
+                772,
                 Pages.builder()
                         .chosen("05e")
                         .withoutASponsor("06b")
@@ -258,7 +258,7 @@ public class ClanOathCourse {
         }
 
         final Armor armor = Armor.madeAt(apprentice);
-        if ((armor == null) || !quests.isNear(apprenticeOf(sponsor), click.npc())) {
+        if (armor == null) {
             click.open(page(oath, answerTheSponsor(apprentice, sponsor, click.npc())));
         } else if (items.take(sponsor, CRYSTAL_D, armor.crystals)) {
             apprentice.advance(armor.step, HEAR_THE_MESSAGE);
