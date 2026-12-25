@@ -7,6 +7,7 @@ package app.l2nx.highfive.boot.architecture.protocol;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.ReloadableSettingBeans;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -41,7 +42,12 @@ class P557AdapterCompletenessTest {
 
     private static P557Adapter adapter() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
-            context.register(ExperienceData.class, ItemData.class, SkillData.class, P557Adapter.class);
+            context.register(
+                    ExperienceData.class,
+                    ItemData.class,
+                    SkillData.class,
+                    P557Adapter.class,
+                    ReloadableSettingBeans.class);
             context.registerBean(ServerTexts.class, () -> new ServerTexts(null, null, null, null));
             context.scan(P557Mappers.class.getPackageName());
             context.refresh();

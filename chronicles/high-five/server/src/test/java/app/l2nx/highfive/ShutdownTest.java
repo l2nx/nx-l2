@@ -14,6 +14,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
@@ -48,7 +49,7 @@ import org.springframework.context.support.GenericApplicationContext;
 @ResourceLock("Shutdown")
 class ShutdownTest {
     private final RecordingExit exit = new RecordingExit();
-    private final ServerListing listing = new ServerListing();
+    private final ServerListing listing = new ServerListing(GameSettings.LISTING);
     private RecordingShutdown shutdown;
     private final RecordedLogs logs = RecordedLogs.of(Shutdown.class);
     private ManualGameClock clock;

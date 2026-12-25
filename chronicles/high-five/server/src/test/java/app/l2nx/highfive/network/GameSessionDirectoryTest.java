@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.SessionAddress;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.login.repository.LoginCommandRepository;
@@ -28,8 +29,11 @@ class GameSessionDirectoryTest {
             SessionKey.builder().loginOk1(1).loginOk2(2).playOk1(3).playOk2(4).build();
 
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final GameSessionDirectory directory = new GameSessionDirectory(
-            new LoginService(new FakeLoginPort(), accounts, new ServerListing(), mock(LoginCommandRepository.class)));
+    private final GameSessionDirectory directory = new GameSessionDirectory(new LoginService(
+            new FakeLoginPort(),
+            accounts,
+            new ServerListing(GameSettings.LISTING),
+            mock(LoginCommandRepository.class)));
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
 

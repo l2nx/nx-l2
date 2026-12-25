@@ -23,8 +23,8 @@ import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
@@ -44,7 +44,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -63,8 +62,8 @@ import org.mockito.MockedStatic;
 class CreateCharacterHandlerTest {
     private static final int OBJECT_ID = 7;
 
-    private final CreateCharacterHandler handler =
-            new CreateCharacterHandler(mock(CharacterService.class), mock(CharacterLoader.class));
+    private final CreateCharacterHandler handler = new CreateCharacterHandler(
+            mock(CharacterService.class), mock(CharacterLoader.class), GameSettings.ACCOUNTS);
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final IdManager ids = mock(IdManager.class);
@@ -73,13 +72,11 @@ class CreateCharacterHandlerTest {
     private final Player created = mock(Player.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final String[] forbiddenNames = PlayerConfig.FORBIDDEN_NAMES;
-    private final Pattern namePattern = ServerConfig.CHARNAME_TEMPLATE_PATTERN;
     private final boolean humansAllowed = AllowedPlayerRacesConfig.ALLOW_HUMAN;
 
     @BeforeEach
     void setUp() {
         PlayerConfig.FORBIDDEN_NAMES = new String[0];
-        ServerConfig.CHARNAME_TEMPLATE_PATTERN = Pattern.compile(".*");
         AllowedPlayerRacesConfig.ALLOW_HUMAN = true;
         when(client.port()).thenReturn(port);
         when(client.session()).thenReturn(mock(Session.class));
@@ -116,7 +113,6 @@ class CreateCharacterHandlerTest {
     void tearDown() {
         statics.forEach(MockedStatic::close);
         PlayerConfig.FORBIDDEN_NAMES = forbiddenNames;
-        ServerConfig.CHARNAME_TEMPLATE_PATTERN = namePattern;
         AllowedPlayerRacesConfig.ALLOW_HUMAN = humansAllowed;
     }
 

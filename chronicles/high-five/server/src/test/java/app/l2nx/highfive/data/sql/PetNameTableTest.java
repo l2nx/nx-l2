@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.pet.PetRepository;
@@ -43,8 +44,8 @@ class PetNameTableTest {
             final PetRepository pets = mock(PetRepository.class);
             when(pets.nameExists("Rex", COLLAR_ID)).thenReturn(true);
             final List<Runnable> offLoop = new ArrayList<>();
-            final PetNameTable table =
-                    new PetNameTable(pets, new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)));
+            final PetNameTable table = new PetNameTable(
+                    pets, new BackgroundQueries(offLoop::add, mock(TaskScheduler.class)), GameSettings.NAMES);
             final PetDataTable petData = mock(PetDataTable.class);
             when(petData.getPetItemsByNpc(PET_NPC_ID)).thenReturn(COLLAR_ID);
             final List<Boolean> answers = new ArrayList<>();

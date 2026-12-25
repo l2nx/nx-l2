@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.command.SessionAddress;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.FakeLoginPort.Call;
 import app.l2nx.highfive.login.LoginService;
@@ -38,8 +39,8 @@ import org.mockito.MockedStatic;
 class KickAccountHandlerTest {
     private final FakeLoginPort port = new FakeLoginPort();
     private final OnlineAccounts accounts = new OnlineAccounts();
-    private final LoginService loginService =
-            new LoginService(port, accounts, new ServerListing(), mock(LoginCommandRepository.class));
+    private final LoginService loginService = new LoginService(
+            port, accounts, new ServerListing(GameSettings.LISTING), mock(LoginCommandRepository.class));
     private final KickAccountHandler handler = new KickAccountHandler(loginService);
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);

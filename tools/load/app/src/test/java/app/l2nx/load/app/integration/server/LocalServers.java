@@ -61,7 +61,6 @@ public final class LocalServers implements AutoCloseable {
         this.database = database;
         this.logs = logs;
         Files.deleteIfExists(gameDistribution.resolve("config").resolve("hexid.txt"));
-        configureGame("Server.ini", Map.of("GameserverPort", "0", "GameserverHostname", "127.0.0.1"));
     }
 
     /** Of the pets in this file of the datapack, which lie for a day. Takes effect at the next start. */
@@ -185,7 +184,11 @@ public final class LocalServers implements AutoCloseable {
     /** The login server must be running. */
     public void startGame(String phase, String profiles, String... options) throws IOException, InterruptedException {
         final List<String> arguments = arguments(
-                "game", profiles, "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort);
+                "game",
+                profiles,
+                "--l2nx.game.client.host=127.0.0.1",
+                "--l2nx.game.client.port=0",
+                "--spring.grpc.client.channel.login.target=static://127.0.0.1:" + gsLinkPort);
         arguments.addAll(List.of(options));
         final long startedAt = System.nanoTime();
         game = ServerProcess.start(

@@ -15,7 +15,6 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
@@ -229,14 +228,14 @@ class HighFiveApplicationTest extends HighFiveServerTest {
 
         @Test
         void clientPort_shouldAcceptTcp_whenStarted() throws Exception {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 assertThat(socket.isConnected()).isTrue();
             }
         }
 
         @Test
         void clientPort_shouldAnswerTheProtocolVersionWithTheKeyPacket() throws Exception {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 socket.getOutputStream().write(new byte[] {7, 0, 0x0E, 0x11, 0x01, 0, 0});
                 final DataInputStream in = new DataInputStream(socket.getInputStream());
                 final int length = in.readUnsignedByte() | (in.readUnsignedByte() << 8);
@@ -589,7 +588,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         }
 
         private Socket authenticatedClient(String login) throws IOException {
-            final Socket socket = connect(ServerConfig.PORT_GAME);
+            final Socket socket = connect(openPort);
             try {
                 socket.setSoTimeout(10_000);
                 final OutputStream out = socket.getOutputStream();

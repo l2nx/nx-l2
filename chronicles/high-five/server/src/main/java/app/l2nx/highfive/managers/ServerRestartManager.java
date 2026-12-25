@@ -24,12 +24,18 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.ScheduledRestartSettings;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.time.Instant;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Calendar;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -43,69 +49,47 @@ public class ServerRestartManager {
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     @Getter
-    private String nextRestartTime = "unknown";
+    private final String nextRestartTime;
 
     protected ServerRestartManager() {
-        try {
-            final Calendar currentTime = ClockBridge.calendar();
-            final Calendar restartTime = ClockBridge.calendar();
-            Calendar lastRestart = null;
-            long delay = 0;
-            long lastDelay = 0;
-
-            for (String scheduledTime : ServerConfig.SERVER_RESTART_SCHEDULE) {
-                final String[] splitTime = scheduledTime.trim().split(":");
-                restartTime.set(Calendar.HOUR_OF_DAY, Integer.parseInt(splitTime[0]));
-                restartTime.set(Calendar.MINUTE, Integer.parseInt(splitTime[1]));
-                restartTime.set(Calendar.SECOND, 00);
-
-                if (restartTime.getTimeInMillis() < currentTime.getTimeInMillis()) {
-                    restartTime.add(Calendar.DAY_OF_WEEK, 1);
-                }
-
-                if (!ServerConfig.SERVER_RESTART_DAYS.isEmpty()) {
-                    while (!ServerConfig.SERVER_RESTART_DAYS.contains(restartTime.get(Calendar.DAY_OF_WEEK))) {
-                        restartTime.add(Calendar.DAY_OF_WEEK, 1);
-                    }
-                }
-
-                delay = restartTime.getTimeInMillis() - currentTime.getTimeInMillis();
-                if (lastDelay == 0) {
-                    lastDelay = delay;
-                    lastRestart = restartTime;
-                }
-
-                if (delay < lastDelay) {
-                    lastDelay = delay;
-                    lastRestart = restartTime;
-                }
-            }
-
-            if (lastRestart != null) {
-                if (ServerConfig.SERVER_RESTART_DAYS.isEmpty() || (ServerConfig.SERVER_RESTART_DAYS.size() == 7)) {
-                    nextRestartTime = TIME_FORMAT.format(Instant.ofEpochMilli(lastRestart.getTimeInMillis())
-                            .atZone(ClockBridge.wallClock().getZone()));
-                } else {
-                    nextRestartTime = DateTimeFormatter.ofPattern(
-                                    "MMMM d'" + getDayNumberSuffix(lastRestart.get(Calendar.DAY_OF_MONTH)) + "' HH:mm",
-                                    Locale.UK)
-                            .format(Instant.ofEpochMilli(lastRestart.getTimeInMillis())
-                                    .atZone(ClockBridge.wallClock().getZone()));
-                }
-
-                WorldPartition.loop()
-                        .schedule(
-                                new ServerRestartTask(),
-                                lastDelay - (ServerConfig.SERVER_RESTART_SCHEDULE_COUNTDOWN * 1000),
-                                TimeUnit.MILLISECONDS);
-                log.info("Scheduled server restart at {}.", lastRestart.getTime());
-            }
-        } catch (Exception e) {
-            log.info("The scheduled server restart config is not set properly, please correct it!");
-        }
+        final ScheduledRestartSettings settings = GameSettings.SCHEDULED_RESTART.get();
+        final ZonedDateTime now = ZonedDateTime.now(ClockBridge.wallClock());
+        final ZonedDateTime next = next(now, settings.times(), settings.days());
+        nextRestartTime = isEveryDay(settings.days())
+                ? TIME_FORMAT.format(next)
+                : DateTimeFormatter.ofPattern(
+                                "MMMM d'" + getDayNumberSuffix(next.getDayOfMonth()) + "' HH:mm", Locale.UK)
+                        .format(next);
+        WorldPartition.loop()
+                .schedule(
+                        () -> Shutdown.getInstance()
+                                .startShutdown(
+                                        null,
+                                        Math.toIntExact(settings.countdown().toSeconds()),
+                                        true),
+                        Duration.between(now, next).minus(settings.countdown()).toMillis(),
+                        TimeUnit.MILLISECONDS);
+        log.info("Scheduled server restart at {}.", next);
     }
 
-    private String getDayNumberSuffix(int day) {
+    private static boolean isEveryDay(Set<DayOfWeek> days) {
+        return days.isEmpty() || (days.size() == DayOfWeek.values().length);
+    }
+
+    static ZonedDateTime next(ZonedDateTime now, List<LocalTime> times, Set<DayOfWeek> days) {
+        return times.stream()
+                .map(time -> {
+                    ZonedDateTime day = now.with(time);
+                    while (day.isBefore(now) || !(days.isEmpty() || days.contains(day.getDayOfWeek()))) {
+                        day = day.plusDays(1);
+                    }
+                    return day;
+                })
+                .min(Comparator.naturalOrder())
+                .orElseThrow();
+    }
+
+    private static String getDayNumberSuffix(int day) {
         switch (day) {
             case 1:
             case 21:
@@ -123,13 +107,6 @@ public class ServerRestartManager {
             default: {
                 return "th";
             }
-        }
-    }
-
-    class ServerRestartTask implements Runnable {
-        @Override
-        public void run() {
-            Shutdown.getInstance().startShutdown(null, ServerConfig.SERVER_RESTART_SCHEDULE_COUNTDOWN, true);
         }
     }
 

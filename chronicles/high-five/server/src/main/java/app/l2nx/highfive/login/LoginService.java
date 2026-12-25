@@ -252,9 +252,17 @@ public class LoginService {
         port.publishListing(Map.of(ListingAttribute.MAX_PLAYERS, maxPlayers));
     }
 
+    public int getType() {
+        return listing.getType();
+    }
+
     public void setType(int type) {
         listing.setType(type);
         port.publishListing(Map.of(ListingAttribute.TYPE, type));
+    }
+
+    public int getAge() {
+        return listing.getAge();
     }
 
     public void setAge(int age) {

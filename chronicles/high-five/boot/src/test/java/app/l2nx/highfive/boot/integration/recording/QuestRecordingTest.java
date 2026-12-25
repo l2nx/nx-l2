@@ -8,20 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.integration.BootSmokeTest;
-import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.boot.integration.recording.QuestRecorder.QuestRecord;
-import app.l2nx.highfive.config.GeoSettings;
-import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.gracia.GraciaSeeds;
-import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.network.LoginWarmUp;
-import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.period.ServerPeriods;
-import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.Scripts;
-import app.l2nx.highfive.script.ServerValues;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,11 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.util.TestSocketUtils;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -62,7 +48,9 @@ import tools.jackson.databind.json.JsonMapper;
         webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = {
             "l2nx.gslink.secret=quest-recording-integration-test-secret",
-            "spring.grpc.client.channel.login.target=static://127.0.0.1:1"
+            "spring.grpc.client.channel.login.target=static://127.0.0.1:1",
+            // The system picks it: 7777 may be taken by another server on this machine.
+            "l2nx.game.client.port=0"
         })
 class QuestRecordingTest extends BootSmokeTest {
     private static final Path RECORDS = Path.of(System.getProperty("quest.records", "quest-records"));
@@ -204,41 +192,5 @@ class QuestRecordingTest extends BootSmokeTest {
         });
         assertThat(accepted).as("the world loop runs").isTrue();
         return done.get(QUEST_TIMEOUT_MINUTES, TimeUnit.MINUTES);
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class FreePort {
-        @Bean
-        @Primary
-        WorldLoader portChoosingWorldLoader(
-                ServerExit serverExit,
-                MeterRegistry meterRegistry,
-                ScriptLoader scripts,
-                ServerValues serverValues,
-                ServerPeriods serverPeriods,
-                GraciaSeeds graciaSeeds,
-                SeedOfInfinity seedOfInfinity,
-                TextFiles texts,
-                LoginWarmUp loginWarmUp,
-                GeoSettings geoSettings) {
-            return new WorldLoader(
-                    serverExit,
-                    meterRegistry,
-                    scripts,
-                    serverValues,
-                    serverPeriods,
-                    graciaSeeds,
-                    seedOfInfinity,
-                    texts,
-                    loginWarmUp,
-                    geoSettings) {
-                @Override
-                public void load() {
-                    super.load();
-                    // The port opens after the world loads; 7777 may be taken by another server on this machine.
-                    ServerConfig.PORT_GAME = TestSocketUtils.findAvailableTcpPort();
-                }
-            };
-        }
     }
 }

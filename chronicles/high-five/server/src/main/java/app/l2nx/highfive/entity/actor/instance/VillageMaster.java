@@ -34,8 +34,8 @@ import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -229,6 +229,6 @@ public class VillageMaster extends Folk {
     }
 
     private static boolean isValidName(String name) {
-        return ServerConfig.CLAN_NAME_TEMPLATE_PATTERN.matcher(name).matches();
+        return GameSettings.NAMES.get().clan().matcher(name).matches();
     }
 }

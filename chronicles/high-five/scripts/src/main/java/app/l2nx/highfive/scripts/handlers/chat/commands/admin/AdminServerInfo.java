@@ -23,13 +23,13 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -68,7 +68,9 @@ public class AdminServerInfo implements IAdminCommandHandler {
             html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/serverinfo.htm"));
             html.replace("%os_name%", System.getProperty("os.name"));
             html.replace("%os_ver%", System.getProperty("os.version"));
-            html.replace("%slots%", getPlayersCount("ALL") + "/" + ServerConfig.MAXIMUM_ONLINE_USERS);
+            html.replace(
+                    "%slots%",
+                    getPlayersCount("ALL") + "/" + LoginService.getInstance().getMaxPlayers());
             html.replace("%gameTime%", GameTime.hour() + ":" + GameTime.minute());
             html.replace("%dayNight%", GameTimeTaskManager.getInstance().isNight() ? "Night" : "Day");
             html.replace("%geodata%", Geo.pathfinding() ? "Enabled" : "Disabled");
