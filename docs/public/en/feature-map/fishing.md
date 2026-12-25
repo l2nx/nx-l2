@@ -57,8 +57,8 @@ Sub-features: fish table · fishing monsters · rewards per bait/rod · Essence 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/{fishes,fishingMonsters}.xml`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WarriorFishingBlock.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00426_QuestForFishingShot`
-- `mobius-il:dist/game/data/stats/fishing/{fishes,fishingMonsters}.xml`, `mobius-il:dist/game/data/scripts/ai/others/WarriorFishingBlock.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/{fishes,fishingMonsters}.xml`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WarriorFishingBlock/WarriorFishingBlock.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00426_QuestForFishingShot`
+- `mobius-il:dist/game/data/stats/fishing/{fishes,fishingMonsters}.xml`, `mobius-il:dist/game/data/scripts/ai/others/WarriorFishingBlock/WarriorFishingBlock.java`
 - `mobius-ess:dist/game/data/Fishing.xml`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/fishing/FishingCatch.java`
 
 Packets
