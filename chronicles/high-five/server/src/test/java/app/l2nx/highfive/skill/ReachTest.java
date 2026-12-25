@@ -72,6 +72,15 @@ class ReachTest {
         assertThat(targets).containsExactly(aim, near);
     }
 
+    @Test
+    void fillByRank_shouldTakeTheNearest_ofThoseWithTheSameRank() {
+        final List<WorldObject> targets = new ArrayList<>();
+
+        Reach.fillByRank(targets, centre, List.of(between, near, far), 2, object -> object == far ? 0 : 1, _ -> true);
+
+        assertThat(targets).containsExactly(far, near);
+    }
+
     private List<WorldObject> reached(int limit, WorldObject selected, Predicate<WorldObject> counts) {
         final List<WorldObject> targets = new ArrayList<>();
         Reach.fill(targets, centre, inRange, limit, selected, counts);
