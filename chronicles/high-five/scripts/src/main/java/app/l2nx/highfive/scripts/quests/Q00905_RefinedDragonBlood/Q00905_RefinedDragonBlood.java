@@ -19,23 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Refined Dragon Blood (905)
  * @author Zoey76
  */
-public class Q00905_RefinedDragonBlood extends Quest {
+@RequiredArgsConstructor
+public final class Q00905_RefinedDragonBlood implements Script {
     // NPCs
     private static final int[] SEPARATED_SOULS = {32864, 32865, 32866, 32867, 32868, 32869, 32870, 32891};
 
@@ -46,144 +48,90 @@ public class Q00905_RefinedDragonBlood extends Quest {
     private static final int REFINED_BLUE_DRAGON_BLOOD = 21904;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(22844, UNREFINED_BLUE_DRAGON_BLOOD); // Dragon Knight
-        MONSTERS.put(22845, UNREFINED_BLUE_DRAGON_BLOOD); // Dragon Knight
-        MONSTERS.put(22846, UNREFINED_BLUE_DRAGON_BLOOD); // Elite Dragon Knight
-        MONSTERS.put(22847, UNREFINED_RED_DRAGON_BLOOD); // Dragon Knight Warrior
-        MONSTERS.put(22848, UNREFINED_RED_DRAGON_BLOOD); // Drake Leader
-        MONSTERS.put(22849, UNREFINED_RED_DRAGON_BLOOD); // Drake Warrior
-        MONSTERS.put(22850, UNREFINED_RED_DRAGON_BLOOD); // Drake Scout
-        MONSTERS.put(22851, UNREFINED_RED_DRAGON_BLOOD); // Drake Mage
-        MONSTERS.put(22852, UNREFINED_BLUE_DRAGON_BLOOD); // Dragon Guard
-        MONSTERS.put(22853, UNREFINED_BLUE_DRAGON_BLOOD); // Dragon Mage
-    }
+    private static final Map<Integer, Integer> BLOOD_OF = Map.ofEntries(
+            Map.entry(22844, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight
+            Map.entry(22845, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight
+            Map.entry(22846, UNREFINED_BLUE_DRAGON_BLOOD), // Elite Dragon Knight
+            Map.entry(22847, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Knight Warrior
+            Map.entry(22848, UNREFINED_RED_DRAGON_BLOOD), // Drake Leader
+            Map.entry(22849, UNREFINED_RED_DRAGON_BLOOD), // Drake Warrior
+            Map.entry(22850, UNREFINED_RED_DRAGON_BLOOD), // Drake Scout
+            Map.entry(22851, UNREFINED_RED_DRAGON_BLOOD), // Drake Mage
+            Map.entry(22852, UNREFINED_BLUE_DRAGON_BLOOD), // Dragon Guard
+            Map.entry(22853, UNREFINED_BLUE_DRAGON_BLOOD)); // Dragon Mage
 
     // Misc
     private static final int MIN_LEVEL = 83;
-    private static final int DRAGON_BLOOD_COUNT = 10;
+    private static final int BLOOD_NEEDED = 10;
 
-    public Q00905_RefinedDragonBlood() {
-        super(905);
-        addStartNpc(SEPARATED_SOULS);
-        addTalkId(SEPARATED_SOULS);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(UNREFINED_RED_DRAGON_BLOOD, UNREFINED_BLUE_DRAGON_BLOOD);
-    }
+    private static final int COLLECT_BLOOD = 1;
+    private static final int RETURN = 2;
+
+    /** Set once the player has been told that the refining takes time. */
+    private static final QuestCounter REFINING = QuestCounter.named("refining");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            final int itemId = MONSTERS.get(npc.getId());
-            if (getQuestItemsCount(player, itemId) < DRAGON_BLOOD_COUNT) {
-                collectItems(player, itemId, 1);
-                if ((getQuestItemsCount(player, UNREFINED_RED_DRAGON_BLOOD) >= DRAGON_BLOOD_COUNT)
-                        && (getQuestItemsCount(player, UNREFINED_BLUE_DRAGON_BLOOD) >= DRAGON_BLOOD_COUNT)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 905).items(UNREFINED_RED_DRAGON_BLOOD, UNREFINED_BLUE_DRAGON_BLOOD);
+
+        for (int soul : SEPARATED_SOULS) {
+            quest.start(soul)
+                    .daily("32864-03.html")
+                    .requires(player -> player.getLevel() >= MIN_LEVEL, "32864-02.html")
+                    .offer("32864-01.htm")
+                    .pages("32864-04.htm")
+                    .accept("32864-05.htm");
+            quest.talk(soul).atStep(COLLECT_BLOOD).open("32864-06.html");
+            quest.talk(soul).atStep(RETURN).run(this::refine);
+            quest.link(soul, "32864-09.html", "32864-10.html").atStep(RETURN).open();
+            quest.link(soul, "32864-11.html")
+                    .atStep(RETURN)
+                    .run(click -> reward(click, REFINED_RED_DRAGON_BLOOD, "32864-11.html"));
+            quest.link(soul, "32864-12.html")
+                    .atStep(RETURN)
+                    .run(click -> reward(click, REFINED_BLUE_DRAGON_BLOOD, "32864-12.html"));
+        }
+
+        quest.kill(BLOOD_OF.keySet().stream().mapToInt(Integer::intValue).toArray())
+                .atStep(COLLECT_BLOOD)
+                .byEveryMember()
+                .run(this::collectBlood);
+    }
+
+    private void refine(QuestTalk talk) {
+        if (talk.progress().get(REFINING) == 0) {
+            talk.progress().set(REFINING, 1);
+            talk.open("32864-07.html");
+        } else {
+            talk.open("32864-08.html");
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    private void collectBlood(QuestKill kill) {
+        final int blood = BLOOD_OF.get(kill.npc().getId());
+        if (items.collectUntil(kill.player(), kill.npc(), blood, 1, BLOOD_NEEDED, 1, this::hasBothBloods)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
-
-        String htmltext = null;
-        if (player.getLevel() >= MIN_LEVEL) {
-            switch (event) {
-                case "32864-04.htm":
-                case "32864-09.html":
-                case "32864-10.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "32864-05.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "32864-11.html": {
-                    if (qs.getCond() != 2) {
-                        return null;
-                    }
-
-                    giveItems(player, REFINED_RED_DRAGON_BLOOD, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    qs.exitQuest(QuestType.DAILY, true);
-                    htmltext = event;
-                    break;
-                }
-                case "32864-12.html": {
-                    if (qs.getCond() != 2) {
-                        return null;
-                    }
-
-                    giveItems(player, REFINED_BLUE_DRAGON_BLOOD, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    qs.exitQuest(QuestType.DAILY, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
+    private boolean hasBothBloods(Player player) {
+        return (items.count(player, UNREFINED_RED_DRAGON_BLOOD) >= BLOOD_NEEDED)
+                && (items.count(player, UNREFINED_BLUE_DRAGON_BLOOD) >= BLOOD_NEEDED);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "32864-02.html" : "32864-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32864-06.html";
-                        break;
-                    }
-                    case 2: {
-                        if (!qs.isSet("wait")) {
-                            htmltext = "32864-07.html";
-                            qs.set("wait", 1);
-                        } else {
-                            htmltext = "32864-08.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "32864-03.html";
-                } else {
-                    qs.setState(State.CREATED);
-                    htmltext = (player.getLevel() < MIN_LEVEL) ? "32864-02.html" : "32864-01.htm";
-                }
-                break;
-            }
+    private void reward(QuestClick click, int refinedBlood, String page) {
+        if (click.player().getLevel() < MIN_LEVEL) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), refinedBlood, 1);
+        quests.playFound(click.player());
+        click.progress().finish();
+        click.open(page);
     }
 }

@@ -39,11 +39,6 @@ import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q0
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
-import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
-import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
-import app.l2nx.highfive.scripts.quests.Q00463_IMustBeaGenius.Q00463_IMustBeaGenius;
-import app.l2nx.highfive.scripts.quests.Q00464_Oath.Q00464_Oath;
 import app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance.Q00501_ProofOfClanAlliance;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.scripts.quests.Q00508_AClansReputation.Q00508_AClansReputation;
@@ -51,8 +46,6 @@ import app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame;
 import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
-import app.l2nx.highfive.scripts.quests.Q00636_TruthBeyond.Q00636_TruthBeyond;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
@@ -71,7 +64,6 @@ import app.l2nx.highfive.scripts.quests.Q00715_PathToBecomingALordGoddard.Q00715
 import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_PathToBecomingALordRune;
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
-import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_RefinedDragonBlood;
 
 /**
  * @author NosBit, Mobius
@@ -96,11 +88,6 @@ public class QuestMasterHandler {
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
-        Q00454_CompletelyLost.class,
-        Q00456_DontKnowDontCare.class,
-        Q00458_PerfectForm.class,
-        Q00463_IMustBeaGenius.class,
-        Q00464_Oath.class,
         Q00501_ProofOfClanAlliance.class,
         Q00503_PursuitOfClanAmbition.class,
         Q00508_AClansReputation.class,
@@ -108,8 +95,6 @@ public class QuestMasterHandler {
         Q00510_AClansPrestige.class,
         Q00511_AwlUnderFoot.class,
         Q00512_BladeUnderFoot.class,
-        Q00620_FourGoblets.class,
-        Q00636_TruthBeyond.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00693_DefeatingDragonkinRemnants.class,
         Q00694_BreakThroughTheHallOfSuffering.class,
@@ -128,7 +113,6 @@ public class QuestMasterHandler {
         Q00716_PathToBecomingALordRune.class,
         Q00726_LightWithinTheDarkness.class,
         Q00727_HopeWithinTheDarkness.class,
-        Q00905_RefinedDragonBlood.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {
