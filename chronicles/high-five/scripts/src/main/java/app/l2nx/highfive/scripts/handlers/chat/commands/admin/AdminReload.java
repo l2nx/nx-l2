@@ -81,7 +81,10 @@ public class AdminReload implements IAdminCommandHandler {
                 case "buylist" -> reload(activeChar, "Buylists", BuyListData.getInstance());
                 case "config" -> {
                     final ConfigReload config = ConfigLoader.reload();
-                    reload(activeChar, "Configs", config, () -> tellWhatNeedsAStart(activeChar, config));
+                    reload(activeChar, "Configs", config, () -> {
+                        HtmCache.getInstance().settingsChanged();
+                        tellWhatNeedsAStart(activeChar, config);
+                    });
                 }
                 case "htm", "html" -> {
                     if (st.hasMoreTokens()) {

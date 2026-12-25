@@ -7,6 +7,8 @@ package app.l2nx.highfive.cache;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reload.Reload;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("ServerConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class HtmCacheTest {
     private static final String PAGE = "data/html/default/30001.htm";
 
@@ -94,6 +97,45 @@ class HtmCacheTest {
                 () -> pages.only(file.resolveSibling("30003.htm").toFile()));
 
         assertThatThrownBy(missing::read).hasMessageContaining("30003.htm");
+    }
+
+    @Test
+    void getHtm_shouldShowTheNewValue_afterTheSettingsHaveChanged() throws IOException {
+        Files.writeString(file, "<html>Select %l2nx.olympiad.match.buffs% buffs</html>");
+        try (ChangedSetting<?> buffs = ChangedSetting.of(GameSettings.OLYMPIAD, "match.buffs=3")) {
+            final HtmCache pages = WorldLoopExtension.callInPass(HtmCache::new);
+            assertThat(shown(pages)).isEqualTo("<html>Select 3 buffs</html>");
+
+            buffs.to("match.buffs=8");
+            WorldLoopExtension.runInPass(pages::settingsChanged);
+
+            assertThat(shown(pages)).isEqualTo("<html>Select 8 buffs</html>");
+        }
+    }
+
+    @Test
+    void settingsChanged_shouldKeepThePage_thatNamesNoSettingAnyMore() throws IOException {
+        Files.writeString(file, "<html>Select %l2nx.olympiad.match.buffs% buffs</html>");
+        final HtmCache pages = WorldLoopExtension.callInPass(HtmCache::new);
+        Files.writeString(file, "<html>Select some buffs</html>");
+        reload(WorldLoopExtension.callInPass(() -> pages.only(file.toFile())));
+
+        WorldLoopExtension.runInPass(pages::settingsChanged);
+
+        assertThat(shown(pages)).isEqualTo("<html>Select some buffs</html>");
+    }
+
+    @Test
+    void load_shouldRefuseAPage_thatNamesAnUnknownSetting() throws IOException {
+        Files.writeString(file, "<html>%l2nx.olympiad.match.buff%</html>");
+
+        assertThatThrownBy(() -> WorldLoopExtension.callInPass(HtmCache::new))
+                .hasStackTraceContaining("30001.htm")
+                .hasStackTraceContaining("l2nx.olympiad.match.buff");
+    }
+
+    private static String shown(HtmCache pages) {
+        return WorldLoopExtension.callInPass(() -> pages.getHtm(null, PAGE));
     }
 
     private static <T> void reload(Reload<T> reload) {

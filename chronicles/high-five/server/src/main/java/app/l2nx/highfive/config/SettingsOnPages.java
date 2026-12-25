@@ -1,0 +1,130 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.config;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** The settings a page may name between percent signs, as {@code %l2nx.olympiad.match.buffs%}. */
+public final class SettingsOnPages {
+    private static final Pattern NAME = Pattern.compile("%(l2nx[^%\\s]*)%");
+
+    private static final Map<String, IntSupplier> VALUES = Map.ofEntries(
+            Map.entry(
+                    "l2nx.gracia.destruction.min-players",
+                    () -> GameSettings.GRACIA.get().destruction().minPlayers()),
+            Map.entry(
+                    "l2nx.gracia.destruction.max-players",
+                    () -> GameSettings.GRACIA.get().destruction().maxPlayers()),
+            Map.entry(
+                    "l2nx.gracia.erosion-attack.min-players",
+                    () -> GameSettings.GRACIA.get().erosionAttack().minPlayers()),
+            Map.entry(
+                    "l2nx.gracia.erosion-attack.max-players",
+                    () -> GameSettings.GRACIA.get().erosionAttack().maxPlayers()),
+            Map.entry(
+                    "l2nx.gracia.erosion-defence.min-players",
+                    () -> GameSettings.GRACIA.get().erosionDefence().minPlayers()),
+            Map.entry(
+                    "l2nx.gracia.erosion-defence.max-players",
+                    () -> GameSettings.GRACIA.get().erosionDefence().maxPlayers()),
+            Map.entry(
+                    "l2nx.gracia.heart-attack.min-players",
+                    () -> GameSettings.GRACIA.get().heartAttack().minPlayers()),
+            Map.entry(
+                    "l2nx.gracia.heart-attack.max-players",
+                    () -> GameSettings.GRACIA.get().heartAttack().maxPlayers()),
+            Map.entry(
+                    "l2nx.gracia.heart-defence.min-players",
+                    () -> GameSettings.GRACIA.get().heartDefence().minPlayers()),
+            Map.entry(
+                    "l2nx.gracia.heart-defence.max-players",
+                    () -> GameSettings.GRACIA.get().heartDefence().maxPlayers()),
+            Map.entry(
+                    "l2nx.gracia.heart-defence.devourer-limit",
+                    () -> GameSettings.GRACIA.get().heartDefence().devourerLimit()),
+            Map.entry(
+                    "l2nx.olympiad.match.buffs",
+                    () -> GameSettings.OLYMPIAD.get().match().buffs()),
+            Map.entry(
+                    "l2nx.olympiad.passes.hero",
+                    () -> GameSettings.OLYMPIAD.get().passes().hero()),
+            Map.entry(
+                    "l2nx.olympiad.passes.min-matches",
+                    () -> GameSettings.OLYMPIAD.get().passes().minMatches()),
+            Map.entry(
+                    "l2nx.olympiad.passes.per-point",
+                    () -> GameSettings.OLYMPIAD.get().passes().perPoint()),
+            Map.entry(
+                    "l2nx.olympiad.passes.rank1",
+                    () -> GameSettings.OLYMPIAD.get().passes().rank1()),
+            Map.entry(
+                    "l2nx.olympiad.passes.rank2",
+                    () -> GameSettings.OLYMPIAD.get().passes().rank2()),
+            Map.entry(
+                    "l2nx.olympiad.passes.rank3",
+                    () -> GameSettings.OLYMPIAD.get().passes().rank3()),
+            Map.entry(
+                    "l2nx.olympiad.passes.rank4",
+                    () -> GameSettings.OLYMPIAD.get().passes().rank4()),
+            Map.entry(
+                    "l2nx.olympiad.passes.rank5",
+                    () -> GameSettings.OLYMPIAD.get().passes().rank5()),
+            Map.entry(
+                    "l2nx.olympiad.points.divider-classed",
+                    () -> GameSettings.OLYMPIAD.get().points().dividerClassed()),
+            Map.entry(
+                    "l2nx.olympiad.points.divider-non-classed",
+                    () -> GameSettings.OLYMPIAD.get().points().dividerNonClassed()),
+            Map.entry(
+                    "l2nx.olympiad.points.max-per-match",
+                    () -> GameSettings.OLYMPIAD.get().points().maxPerMatch()),
+            Map.entry(
+                    "l2nx.olympiad.points.start",
+                    () -> GameSettings.OLYMPIAD.get().points().start()),
+            Map.entry(
+                    "l2nx.olympiad.points.weekly",
+                    () -> GameSettings.OLYMPIAD.get().points().weekly()),
+            Map.entry(
+                    "l2nx.pvp.drop.min-murders",
+                    () -> GameSettings.PVP.get().drop().minMurders()),
+            Map.entry(
+                    "l2nx.raid-boss.beleth.min-players",
+                    () -> GameSettings.RAID_BOSS.get().beleth().minPlayers()),
+            Map.entry(
+                    "l2nx.underground-coliseum.party-size",
+                    () -> GameSettings.UNDERGROUND_COLISEUM.get().partySize()));
+
+    private SettingsOnPages() {}
+
+    public static Set<String> names() {
+        return VALUES.keySet();
+    }
+
+    /**
+     * @return whether the page names any
+     * @throws IllegalArgumentException when it names one that is not on the list
+     */
+    public static boolean areNamedIn(String page) {
+        final Matcher names = NAME.matcher(page);
+        boolean any = false;
+        while (names.find()) {
+            if (!VALUES.containsKey(names.group(1))) {
+                throw new IllegalArgumentException("a page cannot show the setting " + names.group(1));
+            }
+            any = true;
+        }
+        return any;
+    }
+
+    /** Of a page whose names are known, see {@link #areNamedIn}. */
+    public static String fill(String page) {
+        return NAME.matcher(page)
+                .replaceAll(name -> String.valueOf(VALUES.get(name.group(1)).getAsInt()));
+    }
+}
