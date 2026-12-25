@@ -22,7 +22,8 @@ The server SHALL let everybody who is in the game play on while the database doe
 
 ### Requirement: An entry ends within a limit
 
-The server SHALL answer within 10 s who enters the game, asks for its characters or creates one, or close the connection.
+The server SHALL close the connection of a client that waits to enter the game, to see its characters or to create one when the database has answered nobody in the lobby for 10 s. It SHALL NOT close
+it because others are served first.
 
 #### Scenario: The database is silent and nobody knows yet
 
@@ -34,7 +35,12 @@ The server SHALL answer within 10 s who enters the game, asks for its characters
 
 - **WHEN** a player has left, the save of the exit has not gone through, and the player chooses the character again
 - **THEN** the character is not loaded from the stored rows
-- **AND** the client is refused within 10 s
+- **AND** the client is refused 10 s after its choice
+
+#### Scenario: Everybody comes at once
+
+- **WHEN** 2,000 clients choose a character in one moment and the database answers
+- **THEN** all of them come into the world and no connection is closed
 
 ### Requirement: A database known to be away refuses at once
 
