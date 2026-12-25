@@ -7,6 +7,7 @@ package app.l2nx.highfive.raidboss;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -29,9 +30,9 @@ public record RaidBossSettings(
      * @param greetsHeroes says something else when a hero is among those who came
      */
     public record Antharas(
-            @DefaultValue("20m") @NotNull Duration gathering,
-            @DefaultValue("120h") @NotNull Duration respawn,
-            @DefaultValue("24h") @NotNull Duration respawnSpread,
+            @DefaultValue("20m") @NotNull @DurationMin Duration gathering,
+            @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("24h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("true") boolean greetsHeroes) {}
 
     /**
@@ -41,9 +42,9 @@ public record RaidBossSettings(
      * @param greetsHeroes says something else when a hero is among those who came
      */
     public record Valakas(
-            @DefaultValue("30m") @NotNull Duration gathering,
-            @DefaultValue("120h") @NotNull Duration respawn,
-            @DefaultValue("24h") @NotNull Duration respawnSpread,
+            @DefaultValue("30m") @NotNull @DurationMin Duration gathering,
+            @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("24h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("true") boolean greetsHeroes) {}
 
     /**
@@ -52,8 +53,8 @@ public record RaidBossSettings(
      * @param greetsHeroes says something else when a hero is among those who came
      */
     public record Baium(
-            @DefaultValue("120h") @NotNull Duration respawn,
-            @DefaultValue("3h") @NotNull Duration respawnSpread,
+            @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("3h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("true") boolean greetsHeroes) {}
 
     /**
@@ -61,24 +62,24 @@ public record RaidBossSettings(
      * @param respawnSpread so much earlier or later at most, by chance
      */
     public record Core(
-            @DefaultValue("30h") @NotNull Duration respawn,
-            @DefaultValue("2h") @NotNull Duration respawnSpread) {}
+            @DefaultValue("30h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("2h") @NotNull @DurationMin Duration respawnSpread) {}
 
     /**
      * @param respawn after its death
      * @param respawnSpread so much earlier or later at most, by chance
      */
     public record Orfen(
-            @DefaultValue("48h") @NotNull Duration respawn,
-            @DefaultValue("2h") @NotNull Duration respawnSpread) {}
+            @DefaultValue("48h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("2h") @NotNull @DurationMin Duration respawnSpread) {}
 
     /**
      * @param respawn after its death
      * @param respawnSpread so much earlier or later at most, by chance
      */
     public record QueenAnt(
-            @DefaultValue("24h") @NotNull Duration respawn,
-            @DefaultValue("2h") @NotNull Duration respawnSpread) {}
+            @DefaultValue("24h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("2h") @NotNull @DurationMin Duration respawnSpread) {}
 
     /**
      * @param respawn after its death
@@ -86,7 +87,7 @@ public record RaidBossSettings(
      * @param minPlayers of the command channel that wants to enter
      */
     public record Beleth(
-            @DefaultValue("120h") @NotNull Duration respawn,
-            @DefaultValue("24h") @NotNull Duration respawnSpread,
+            @DefaultValue("120h") @NotNull @DurationMin Duration respawn,
+            @DefaultValue("24h") @NotNull @DurationMin Duration respawnSpread,
             @DefaultValue("36") @PositiveOrZero int minPlayers) {}
 }

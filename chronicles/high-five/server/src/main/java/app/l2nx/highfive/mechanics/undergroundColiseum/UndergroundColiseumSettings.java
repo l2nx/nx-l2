@@ -8,6 +8,7 @@ import app.l2nx.highfive.schedule.RecurrenceSchedule;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -28,7 +29,9 @@ public record UndergroundColiseumSettings(
         @DefaultValue("FREQ=WEEKLY;BYDAY=FR,SA,SU;BYHOUR=21;BYMINUTE=0") @NotNull
         RecurrenceSchedule start,
 
-        @DefaultValue("2h") @NotNull Duration length,
+        @DefaultValue("2h") @NotNull @DurationMin(minutes = 1)
+        Duration length,
+
         @DefaultValue("false") boolean announced,
         @DefaultValue("7") @Min(1) int partySize,
-        @DefaultValue("10s") @NotNull Duration resurrectionDelay) {}
+        @DefaultValue("10s") @NotNull @DurationMin Duration resurrectionDelay) {}

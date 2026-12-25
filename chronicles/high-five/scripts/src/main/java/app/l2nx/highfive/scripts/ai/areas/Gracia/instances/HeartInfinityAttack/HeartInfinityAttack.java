@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -398,11 +399,10 @@ public class HeartInfinityAttack extends Script {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
+        final GraciaSettings.HeartAttack heartAttack = GameSettings.GRACIA.get().heartAttack();
 
-        if ((party.getCommandChannel().getMemberCount()
-                        < GameSettings.GRACIA.get().heartAttack().minPlayers())
-                || (party.getCommandChannel().getMemberCount()
-                        > GameSettings.GRACIA.get().heartAttack().maxPlayers())) {
+        if ((party.getCommandChannel().getMemberCount() < heartAttack.minPlayers())
+                || (party.getCommandChannel().getMemberCount() > heartAttack.maxPlayers())) {
             EntryRefusals.tell(
                     player,
                     party.getCommandChannel(),

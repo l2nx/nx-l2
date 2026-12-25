@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -303,11 +304,11 @@ public class HallOfErosionDefence extends Script {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
         }
+        final GraciaSettings.ErosionDefence erosionDefence =
+                GameSettings.GRACIA.get().erosionDefence();
 
-        if ((party.getCommandChannel().getMemberCount()
-                        < GameSettings.GRACIA.get().erosionDefence().minPlayers())
-                || (party.getCommandChannel().getMemberCount()
-                        > GameSettings.GRACIA.get().erosionDefence().maxPlayers())) // 18 27
+        if ((party.getCommandChannel().getMemberCount() < erosionDefence.minPlayers())
+                || (party.getCommandChannel().getMemberCount() > erosionDefence.maxPlayers())) // 18 27
         {
             EntryRefusals.tell(
                     player,
@@ -497,15 +498,16 @@ public class HallOfErosionDefence extends Script {
 
         final Npc seed = Collections.min(world.seeds, Comparator.comparingDouble(tumor::calculateDistance2D));
         final String route = ROUTE_TO_SEED + (world.seeds.indexOf(seed) + 1);
+        final GraciaSettings.ErosionDefence erosionDefence =
+                GameSettings.GRACIA.get().erosionDefence();
         world.undead.stream()
                 .filter(npc -> !npc.isDead() && npc.isSpawned() && !world.marches.includes(npc))
                 .sorted(Comparator.comparingDouble(tumor::calculateDistance2D))
                 .takeWhile(npc -> npc.isInsideRadius2D(tumor, ROOM_OF_A_TUMOR))
-                .limit(GameSettings.GRACIA.get().erosionDefence().undead())
+                .limit(erosionDefence.undead())
                 .toList()
                 .forEach(npc -> world.marches.send(npc, seed, tumor, route));
-        world.timers()
-                .after(GameSettings.GRACIA.get().erosionDefence().undeadInterval(), () -> callUndead(world, tumor));
+        world.timers().after(erosionDefence.undeadInterval(), () -> callUndead(world, tumor));
     }
 
     protected void stopDeadTumors(HEDWorld world) {
