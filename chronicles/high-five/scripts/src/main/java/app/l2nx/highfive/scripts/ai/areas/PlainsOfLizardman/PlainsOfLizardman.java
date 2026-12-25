@@ -23,199 +23,205 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PlainsOfLizardman;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Map;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Plains of Lizardmen AI.
+ * The plants and frogs of the Plains of the Lizardmen help whoever strikes them, and a killed Tanta Lizardman may leave a blessing.
+ *
  * @author Gnacik, malyelfik
  */
-public class PlainsOfLizardman extends Script {
-    // NPCs
-    private static final int INVISIBLE_NPC = 18919;
+@RequiredArgsConstructor
+public final class PlainsOfLizardman implements Script {
+    private static final int SPIRIT = 18919;
     private static final int TANTA_GUARD = 18862;
     private static final int FANTASY_MUSHROOM = 18864;
-    private static final int STICKY_MUSHROOM = 18865;
-    private static final int RAINBOW_FROG = 18866;
-    private static final int ENERGY_PLANT = 18868;
     private static final int TANTA_SCOUT = 22768;
     private static final int TANTA_MAGICIAN = 22773;
     private static final int TANTA_SUMMONER = 22774;
     private static final int[] TANTA_LIZARDMEN = {
-        22768, // Tanta Lizardman Scout
-        22769, // Tanta Lizardman Warrior
-        22770, // Tanta Lizardman Soldier
-        22771, // Tanta Lizardman Berserker
-        22772, // Tanta Lizardman Archer
-        22773, // Tanta Lizardman Magician
-        22774, // Tanta Lizardman Summoner
+        TANTA_SCOUT, 22769, 22770, 22771, 22772, TANTA_MAGICIAN, TANTA_SUMMONER
     };
 
-    // Skills
-    private static final SkillHolder STUN_EFFECT = new SkillHolder(6622, 1);
+    private static final SkillHolder STUN = new SkillHolder(6622, 1);
     private static final SkillHolder DEMOTIVATION_HEX = new SkillHolder(6425, 1);
-    private static final SkillHolder FANTASY_MUSHROOM_SKILL = new SkillHolder(6427, 1);
-    private static final SkillHolder RAINBOW_FROG_SKILL = new SkillHolder(6429, 1);
-    private static final SkillHolder STICKY_MUSHROOM_SKILL = new SkillHolder(6428, 1);
-    private static final SkillHolder ENERGY_PLANT_SKILL = new SkillHolder(6430, 1);
+    private static final SkillHolder EXPLOSION = new SkillHolder(6427, 1);
+    /** Of a sticky mushroom, a rainbow frog and an energy plant. */
+    private static final Map<Integer, SkillHolder> LAST_GIFTS =
+            Map.of(18865, new SkillHolder(6428, 1), 18866, new SkillHolder(6429, 1), 18868, new SkillHolder(6430, 1));
 
-    // Misc
-    private static final double HP_PERCENTAGE = 0.60;
-
-    // Buffs
-    private static final SkillHolder[] BUFFS = {
-        new SkillHolder(6625, 1), // Energy of Life
-        new SkillHolder(6626, 2), // Energy of Life's Power
-        new SkillHolder(6627, 3), // Energy of Life's Highest Power
-        new SkillHolder(6628, 1), // Energy of Mana
-        new SkillHolder(6629, 2), // Energy of Mana's Power
-        new SkillHolder(6630, 3), // Energy of Mana's Highest Power
-        new SkillHolder(6631, 1), // Energy of Power
-        new SkillHolder(6633, 1), // Energy of Attack Speed
-        new SkillHolder(6635, 1), // Energy of Crt Rate
-        new SkillHolder(6636, 1), // Energy of Moving Speed
-        new SkillHolder(6638, 1), // Aura of Mystery
-        new SkillHolder(6639, 1), // Bane of Auras - Damage
-        new SkillHolder(6640, 1), // Energizing Aura
-        new SkillHolder(6674, 1), // Energy of Range Increment
+    private static final SkillHolder[] ENERGIES_OF_LIFE = {
+        new SkillHolder(6625, 1), new SkillHolder(6626, 2), new SkillHolder(6627, 3)
     };
+    private static final SkillHolder[] ENERGIES_OF_MANA = {
+        new SkillHolder(6628, 1), new SkillHolder(6629, 2), new SkillHolder(6630, 3)
+    };
+    private static final SkillHolder POWER = new SkillHolder(6631, 1);
+    private static final SkillHolder ATTACK_SPEED = new SkillHolder(6633, 1);
+    private static final SkillHolder CRITICAL_RATE = new SkillHolder(6635, 1);
+    private static final SkillHolder MOVING_SPEED = new SkillHolder(6636, 1);
+    private static final SkillHolder AURA_OF_MYSTERY = new SkillHolder(6638, 1);
+    private static final SkillHolder BANE_OF_AURAS = new SkillHolder(6639, 1);
+    private static final SkillHolder ENERGIZING_AURA = new SkillHolder(6640, 1);
+    private static final SkillHolder RANGE = new SkillHolder(6674, 1);
+    private static final SkillHolder[] AURAS = {MOVING_SPEED, AURA_OF_MYSTERY, ENERGIZING_AURA};
+    private static final SkillHolder[] ANY = {POWER, ATTACK_SPEED, CRITICAL_RATE, BANE_OF_AURAS, RANGE};
 
-    // Misc
-    // @formatter:off
-    private static final int[] BUFF_LIST = {6, 7, 8, 11, 13};
-    // @formatter:on
+    private static final int GUARD_CHANCE_OF_1000 = 1;
+    private static final double LIFE_AT_WHICH_IT_SUMMONS = 0.6;
+    private static final int SMELL = 1_000;
+    private static final int REACH_OF_THE_EXPLOSION = 200;
+    private static final Duration UNTIL_THE_EXPLOSION = Duration.ofSeconds(4);
+    private static final Duration SPIRIT_STAYS = Duration.ofSeconds(6);
 
-    private PlainsOfLizardman() {
-        addAttackId(FANTASY_MUSHROOM, RAINBOW_FROG, STICKY_MUSHROOM, ENERGY_PLANT, TANTA_SUMMONER);
-        addKillId(TANTA_LIZARDMEN);
+    private final Casting casting;
+    private final Death death;
+    private final Movements movements;
+    private final Neighbours neighbours;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<Struck> struck = ScriptState.of(Struck.class, Struck::new);
+
+    private static final class Struck {
+        private boolean hasAnswered;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("fantasy_mushroom") && (npc != null) && (player != null)) {
-            npc.doCast(FANTASY_MUSHROOM_SKILL.getSkill());
-            World.forEachVisibleObjectInRange(npc, Attackable.class, 200, monster -> {
-                npc.setTarget(monster);
-                npc.doCast(STUN_EFFECT.getSkill());
-                addAttackDesire(monster, player);
-            });
-            npc.doDie(player);
-        }
-
-        return null;
+    public void register(ScriptRegistration on) {
+        on.npc(TANTA_SUMMONER).attack(this::summon);
+        on.npc(FANTASY_MUSHROOM).attack(this::lure);
+        LAST_GIFTS.forEach((npcId, gift) -> on.npc(npcId).attack(attack -> {
+            death.kill(attack.npc(), attack.player());
+            casting.cast(spirit(attack.npc()), attack.player(), gift);
+        }));
+        on.npc(TANTA_LIZARDMEN).kill(this::leaveBlessings);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        switch (npc.getId()) {
-            case TANTA_SUMMONER: {
-                if (!npc.isDead() && (npc.getCurrentHp() < (npc.getMaxHp() * HP_PERCENTAGE)) && npc.isScriptValue(0)) {
-                    npc.setScriptValue(1);
-                    npc.doCast(DEMOTIVATION_HEX.getSkill());
-                    addAttackDesire(
-                            addSpawn(TANTA_SCOUT, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0, false), attacker);
-                    addAttackDesire(
-                            addSpawn(TANTA_SCOUT, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0, false), attacker);
-                }
-                break;
-            }
-            case RAINBOW_FROG: {
-                castSkill(npc, attacker, RAINBOW_FROG_SKILL);
-                break;
-            }
-            case ENERGY_PLANT: {
-                castSkill(npc, attacker, ENERGY_PLANT_SKILL);
-                break;
-            }
-            case STICKY_MUSHROOM: {
-                castSkill(npc, attacker, STICKY_MUSHROOM_SKILL);
-                break;
-            }
-            case FANTASY_MUSHROOM: {
-                if (npc.isScriptValue(0)) {
-                    npc.setScriptValue(1);
-                    npc.setInvul(true);
-                    World.forEachVisibleObjectInRange(npc, Attackable.class, 1000, monster -> {
-                        if ((monster.getId() == TANTA_MAGICIAN) || (monster.getId() == TANTA_SCOUT)) {
-                            monster.setRunning();
-                            monster.getAI().setIntentionMoveTo(new Location(npc.getX(), npc.getY(), npc.getZ()));
-                        }
-                    });
-                    startQuestTimer("fantasy_mushroom", 4000, npc, attacker);
-                }
-                break;
-            }
+    private void summon(Attack attack) {
+        final Npc summoner = attack.npc();
+        final Struck state = struck.of(summoner);
+        if (state.hasAnswered
+                || summoner.isDead()
+                || (summoner.getCurrentHp() >= (summoner.getMaxHp() * LIFE_AT_WHICH_IT_SUMMONS))) {
+            return;
+        }
+        state.hasAnswered = true;
+        casting.cast(summoner, DEMOTIVATION_HEX);
+        for (int scout = 0; scout < 2; scout++) {
+            ai.attack(spawns.spawn(TANTA_SCOUT, placeOf(summoner)), attack.player());
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        // Tanta Guard
-        if (getRandom(1000) == 0) {
-            addAttackDesire(addSpawn(TANTA_GUARD, npc), killer);
+    private static Location placeOf(Npc npc) {
+        return new Location(npc.getX(), npc.getY(), npc.getZ());
+    }
+
+    /** Its smell brings lizardmen, and then it bursts among them. */
+    private void lure(Attack attack) {
+        final Npc mushroom = attack.npc();
+        final Struck state = struck.of(mushroom);
+        if (state.hasAnswered) {
+            return;
+        }
+        state.hasAnswered = true;
+        death.prevent(mushroom);
+        neighbours
+                .of(mushroom, SMELL, TANTA_MAGICIAN, TANTA_SCOUT)
+                .forEach(lizardman -> movements.runTo(lizardman, placeOf(mushroom)));
+        final int playerHandle = attack.player().getObjectId();
+        timers.with(mushroom).after(UNTIL_THE_EXPLOSION, () -> burst(mushroom, World.getPlayer(playerHandle)));
+    }
+
+    /** @param player {@code null} when they have left the game */
+    private void burst(Npc mushroom, Player player) {
+        casting.cast(mushroom, EXPLOSION);
+        neighbours.forEach(mushroom, REACH_OF_THE_EXPLOSION, Attackable.class, monster -> {
+            if (monster.isDead()) {
+                return;
+            }
+            casting.cast(mushroom, monster, STUN);
+            if (player != null) {
+                ai.attack(monster, player);
+            }
+        });
+        death.kill(mushroom, player);
+    }
+
+    private void leaveBlessings(Kill kill) {
+        final RandomGenerator random = ClockBridge.random();
+        final Npc lizardman = kill.npc();
+        final Player killer = kill.player();
+        if (random.nextInt(1000) < GUARD_CHANCE_OF_1000) {
+            ai.attack(spawns.spawn(TANTA_GUARD, lizardman.getLocation(), lizardman.getInstanceId()), killer);
         }
 
-        // Invisible buff npc
-        final int random = getRandom(100);
-        final Npc buffer = addSpawn(INVISIBLE_NPC, npc.getLocation(), false, 6000);
-        buffer.setTarget(killer);
-
-        if (random <= 42) {
-            castRandomBuff(buffer, 7, 45, BUFFS[0], BUFFS[1], BUFFS[2]);
+        // One roll for all of them: the rarer the blessing, the more of the others come with it.
+        final int roll = random.nextInt(100);
+        final Npc spirit = spirit(lizardman);
+        if (roll < 43) {
+            casting.cast(spirit, killer, oneOf(ENERGIES_OF_LIFE, 8, 46));
         }
-
-        if (random <= 11) {
-            castRandomBuff(buffer, 8, 60, BUFFS[3], BUFFS[4], BUFFS[5]);
-            castRandomBuff(buffer, 3, 6, BUFFS[9], BUFFS[10], BUFFS[12]);
+        if (roll < 12) {
+            casting.cast(spirit, killer, oneOf(ENERGIES_OF_MANA, 9, 61));
+            casting.cast(spirit, killer, oneOf(AURAS, 4, 7));
         }
-
-        if (random <= 25) {
-            buffer.doCast(BUFFS[getRandomEntry(BUFF_LIST)].getSkill());
+        if (roll < 26) {
+            casting.cast(spirit, killer, ANY[random.nextInt(ANY.length)]);
         }
-
-        if (random <= 10) {
-            buffer.doCast(BUFFS[13].getSkill());
+        if (roll < 11) {
+            casting.cast(spirit, killer, RANGE);
         }
-
-        if (random <= 1) {
-            final int i = getRandom(100);
-            if (i <= 34) {
-                buffer.doCast(BUFFS[6].getSkill());
-                buffer.doCast(BUFFS[7].getSkill());
-                buffer.doCast(BUFFS[8].getSkill());
-            } else if (i < 67) {
-                buffer.doCast(BUFFS[13].getSkill());
+        if (roll < 2) {
+            final int best = random.nextInt(100);
+            if (best < 35) {
+                casting.cast(spirit, killer, POWER);
+                casting.cast(spirit, killer, ATTACK_SPEED);
+                casting.cast(spirit, killer, CRITICAL_RATE);
+            } else if (best < 67) {
+                casting.cast(spirit, killer, RANGE);
             } else {
-                buffer.doCast(BUFFS[2].getSkill());
-                buffer.doCast(BUFFS[5].getSkill());
+                casting.cast(spirit, killer, ENERGIES_OF_LIFE[2]);
+                casting.cast(spirit, killer, ENERGIES_OF_MANA[2]);
             }
         }
     }
 
-    private void castRandomBuff(Npc npc, int chance1, int chance2, SkillHolder... buffs) {
-        final int rand = getRandom(100);
-        if (rand <= chance1) {
-            npc.doCast(buffs[2].getSkill());
-        } else if (rand <= chance2) {
-            npc.doCast(buffs[1].getSkill());
-        } else {
-            npc.doCast(buffs[0].getSkill());
+    /** @param forTheBest of 100; {@code forEither} is for the second one as well, and the first one has the rest */
+    private static SkillHolder oneOf(SkillHolder[] blessings, int forTheBest, int forEither) {
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll < forTheBest) {
+            return blessings[2];
         }
+        return roll < forEither ? blessings[1] : blessings[0];
     }
 
-    @Override
-    protected void castSkill(Npc npc, Playable target, SkillHolder skill) {
-        npc.doDie(target);
-        super.castSkill(addSpawn(INVISIBLE_NPC, npc, false, 6000), target, skill);
-    }
-
-    public static void main(String[] args) {
-        new PlainsOfLizardman();
+    /** Nobody sees it; it casts what a dead one cannot. */
+    private Npc spirit(Npc of) {
+        final Npc spirit = spawns.spawn(SPIRIT, of.getLocation(), of.getInstanceId());
+        timers.with(spirit).after(SPIRIT_STAYS, () -> spawns.despawn(spirit));
+        return spirit;
     }
 }

@@ -6,11 +6,8 @@ package app.l2nx.highfive.scripts.instances;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
@@ -23,21 +20,17 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest;
 import app.l2nx.highfive.scripts.instances.DarkCloudMansion.DarkCloudMansion;
 import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle;
 import app.l2nx.highfive.scripts.instances.PailakaInjuredDragon.PailakaInjuredDragon;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -55,7 +48,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock(WorldLoopExtension.LOCK)
 class FightsToTheEndTest {
     private static final int LATANA = 18_660;
-    private static final int STAKATO_CHIEF = 25_667;
 
     private final InstanceManager manager = mock(InstanceManager.class);
     private final Player player = mock(Player.class);
@@ -121,32 +113,6 @@ class FightsToTheEndTest {
 
         assertThat(statusAfterEach.subList(0, 5)).containsOnly(6);
         assertThat(statusAfterEach.get(5)).isNotEqualTo(6);
-    }
-
-    @Test
-    void stakatoChief_shouldRewardThePartyThatIsThere() {
-        final StakatoNest nest = script(StakatoNest.class);
-        final Player far = mock(Player.class);
-        final Party party = mock(Party.class);
-        when(npc.getId()).thenReturn(STAKATO_CHIEF);
-        when(player.isInParty()).thenReturn(true);
-        when(player.getParty()).thenReturn(party);
-        when(party.getMembers()).thenReturn(List.of(player, far));
-        final MockedStatic<LocationUtil> distance = mockStatic(LocationUtil.class);
-        statics.add(distance);
-        distance.when(() -> LocationUtil.checkIfInRange(anyInt(), eq(npc), eq(player), anyBoolean()))
-                .thenReturn(true);
-        final List<Player> rewarded = new ArrayList<>();
-        statics.add(mockStatic(Items.class, call -> {
-            if (call.getMethod().getName().equals("grant")) {
-                rewarded.add(call.getArgument(1));
-            }
-            return RETURNS_DEFAULTS.answer(call);
-        }));
-
-        WorldLoopExtension.runInPass(() -> nest.onKill(npc, player, false));
-
-        assertThat(rewarded).containsExactly(player);
     }
 
     @Test

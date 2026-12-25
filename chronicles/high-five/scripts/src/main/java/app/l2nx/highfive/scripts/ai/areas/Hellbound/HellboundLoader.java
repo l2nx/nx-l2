@@ -22,10 +22,6 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.OutpostCaptain.OutpostCaptain;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku.Ranku;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Slaves.Slaves;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Typhoon.Typhoon;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.BaseTower.BaseTower;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.TowerOfInfinitum.TowerOfInfinitum;
@@ -48,10 +44,6 @@ public class HellboundLoader {
     private static final Class<?>[] SCRIPTS = {
         // AIs
         HellboundCore.class,
-        OutpostCaptain.class,
-        Ranku.class,
-        Slaves.class,
-        Typhoon.class,
 
         // NPCs
         Quarry.class,

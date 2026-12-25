@@ -26,230 +26,166 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.StakatoNest;
 
-import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashSet;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.List;
-import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Stakato Nest AI.
- * @author Gnacik, Mobius
+ * Stakato grow into something worse when their young, their mates or their cocoons are touched.
+ *
+ * @author Gnacik
  */
-public class StakatoNest extends Script {
-    // Cocoons
-    private static final Set<Integer> COCOONS = new HashSet<>();
+@RequiredArgsConstructor
+public final class StakatoNest implements Script {
+    private static final int[] COCOONS = {18793, 18794, 18795, 18796, 18797, 18798};
+    private static final int GUARD = 22619;
+    private static final int FEMALE = 22620;
+    private static final int MALE = 22621;
+    private static final int ENRAGED_MALE = 22622;
+    private static final int CANNIBAL = 22625;
+    private static final int CAPTAIN = 22629;
+    private static final int NURSE = 22630;
+    private static final int ENRAGED_NURSE = 22631;
+    private static final int BABY = 22632;
+    private static final int CHIEF = 25667;
 
-    static {
-        COCOONS.add(18793);
-        COCOONS.add(18794);
-        COCOONS.add(18795);
-        COCOONS.add(18796);
-        COCOONS.add(18797);
-        COCOONS.add(18798);
-    }
-
-    // Cannibalistic Stakato Leader
-    private static final int STAKATO_LEADER = 22625;
-
-    // Spike Stakato Nurse
-    private static final int STAKATO_NURSE = 22630;
-
-    // Spike Stakato Nurse (Changed)
-    private static final int STAKATO_NURSE_2 = 22631;
-
-    // Spiked Stakato Baby
-    private static final int STAKATO_BABY = 22632;
-
-    // Spiked Stakato Captain
-    private static final int STAKATO_CAPTAIN = 22629;
-
-    // Female Spiked Stakato
-    private static final int STAKATO_FEMALE = 22620;
-
-    // Male Spiked Stakato
-    private static final int STAKATO_MALE = 22621;
-
-    // Male Spiked Stakato (Changed)
-    private static final int STAKATO_MALE_2 = 22622;
-
-    // Spiked Stakato Guard
-    private static final int STAKATO_GUARD = 22619;
-
-    // Cannibalistic Stakato Chief
-    private static final int STAKATO_CHIEF = 25667;
-
-    // Growth Accelerator
     private static final int GROWTH_ACCELERATOR = 2905;
+    private static final int RAGE = 2046;
+    private static final SkillHolder EATING_FOLLOWER = new SkillHolder(4484, 1);
+    private static final double HUNGRY_BELOW = 0.3;
+    private static final int CHANCE_TO_EAT = 10;
+    private static final int AVENGERS = 3;
+    private static final Duration UNTIL_THE_CHANGE = Duration.ofSeconds(5);
 
-    // Small Stakato Cocoon
     private static final int SMALL_COCOON = 14833;
-
-    // Large Stakato Cocoon
     private static final int LARGE_COCOON = 14834;
+    private static final int LARGE_COCOON_CHANCE = 19;
 
-    // Subordinate skill
-    private static final SkillHolder DEVOUR_SUBORDINATE = new SkillHolder(4484, 1);
+    private final Casting casting;
+    private final Death death;
+    private final Items items;
+    private final NpcAi ai;
+    private final Parties parties;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    private StakatoNest() {
-        addAttackId(STAKATO_LEADER);
-        addSkillSeeId(COCOONS);
-        addKillId(STAKATO_NURSE, STAKATO_BABY, STAKATO_MALE, STAKATO_FEMALE, STAKATO_CHIEF);
+    private final ScriptState<Grief> griefs = ScriptState.of(Grief.class, Grief::new);
+
+    private static final class Grief {
+        private boolean isChanging;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc == null) || (player == null) || npc.isDead()) {
-            return null;
-        }
-
-        int npcId = 0;
-        switch (event) {
-            case "nurse_change": {
-                npcId = STAKATO_NURSE_2;
-                break;
-            }
-            case "male_change": {
-                npcId = STAKATO_MALE_2;
-                break;
-            }
-        }
-
-        if (npcId > 0) {
-            npc.getSpawn().decreaseCount(npc);
-            final Npc spawned = addSpawn(npcId, npc.getX(), npc.getY(), npc.getZ(), npc.getHeading(), false, 0, true);
-            addAttackDesire(spawned, player);
-            npc.deleteMe();
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(COCOONS).skillSeen(this::hatch);
+        on.npc(CANNIBAL).attack(this::eatAFollower);
+        on.npc(NURSE).kill(kill -> avenge(kill, CAPTAIN));
+        on.npc(MALE).kill(kill -> avenge(kill, GUARD));
+        on.npc(BABY).kill(kill -> enrageTheLeader(kill, ENRAGED_NURSE));
+        on.npc(FEMALE).kill(kill -> enrageTheLeader(kill, ENRAGED_MALE));
+        on.npc(CHIEF).kill(this::handOutCocoons);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (!npc.isDead() && (getRandom(100) < 10) && (npc.getCurrentHp() < (npc.getMaxHp() * 0.3))) {
-            final Monster follower = checkMinion(npc);
-            if (follower != null) {
-                final double hp = follower.getCurrentHp();
-                if (hp > (follower.getMaxHp() * 0.3)) {
-                    npc.abortAttack();
-                    npc.abortCast();
-                    npc.setHeading(LocationUtil.calculateHeadingFrom(npc, follower));
-                    npc.doCast(DEVOUR_SUBORDINATE.getSkill());
-                    Health.giveHp(npc, hp);
-                    follower.doDie(follower);
-                    follower.deleteMe();
-                }
-            }
+    private void hatch(SkillSeen seen) {
+        final Npc cocoon = seen.npc();
+        if ((seen.skill().getId() != GROWTH_ACCELERATOR) || !seen.targets().contains(cocoon) || cocoon.isDead()) {
+            return;
+        }
+        death.kill(cocoon, seen.caster());
+        final Location place = new Location(
+                cocoon.getX(), cocoon.getY(), cocoon.getZ(), LocationUtil.calculateHeadingFrom(cocoon, seen.caster()));
+        ai.attack(spawns.spawn(CHIEF, place, 0, false, true), seen.caster());
+    }
+
+    private void eatAFollower(Attack attack) {
+        final Npc cannibal = attack.npc();
+        if (cannibal.isDead()
+                || (ClockBridge.random().nextInt(100) >= CHANCE_TO_EAT)
+                || (cannibal.getCurrentHp() >= (cannibal.getMaxHp() * HUNGRY_BELOW))) {
+            return;
+        }
+        final Npc follower = livingFollowerOf(cannibal);
+        if ((follower != null) && (follower.getCurrentHp() > (follower.getMaxHp() * HUNGRY_BELOW))) {
+            ai.breakOff(cannibal);
+            casting.cast(cannibal, cannibal, EATING_FOLLOWER);
+            death.kill(follower, follower);
+            spawns.despawn(follower);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case STAKATO_NURSE: {
-                final Monster monster = checkMinion(npc);
-                if (monster != null) {
-                    Replication.emit(npc, SkillAnimationPlayed.of(npc, 2046, 1, 1000));
-                    for (int i = 0; i < 3; i++) {
-                        final Npc spawned = addSpawn(STAKATO_CAPTAIN, monster, true);
-                        addAttackDesire(spawned, killer);
-                    }
-                }
-                break;
-            }
-            case STAKATO_BABY: {
-                final Monster monster = npc.asMonster().getLeader();
-                if ((monster != null) && !monster.isDead()) {
-                    startQuestTimer("nurse_change", 5000, monster, killer);
-                }
-                break;
-            }
-            case STAKATO_MALE: {
-                final Monster monster = checkMinion(npc);
-                if (monster != null) {
-                    Replication.emit(npc, SkillAnimationPlayed.of(npc, 2046, 1, 1000));
-                    for (int i = 0; i < 3; i++) {
-                        final Npc spawned = addSpawn(STAKATO_GUARD, monster, true);
-                        addAttackDesire(spawned, killer);
-                    }
-                }
-                break;
-            }
-            case STAKATO_FEMALE: {
-                final Monster monster = npc.asMonster().getLeader();
-                if ((monster != null) && !monster.isDead()) {
-                    startQuestTimer("male_change", 5000, monster, killer);
-                }
-                break;
-            }
-            case STAKATO_CHIEF: {
-                if (killer.isInParty()) {
-                    final List<Player> party = killer.getParty().getMembers();
-                    for (Player member : party) {
-                        if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, member, true)) {
-                            giveCocoon(member, npc);
-                        }
-                    }
-                } else {
-                    giveCocoon(killer, npc);
-                }
-                break;
+    /** @return {@code null} when there is none */
+    private Npc livingFollowerOf(Npc leader) {
+        for (Npc follower : spawns.minionsOf(leader)) {
+            if (!follower.isDead()) {
+                return follower;
             }
         }
-    }
-
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (targets.contains(npc) && (skill.getId() == GROWTH_ACCELERATOR)) {
-            npc.doDie(caster);
-            final Npc spawned = addSpawn(
-                    STAKATO_CHIEF,
-                    npc.getX(),
-                    npc.getY(),
-                    npc.getZ(),
-                    LocationUtil.calculateHeadingFrom(npc, caster),
-                    false,
-                    0,
-                    true);
-            addAttackDesire(spawned, caster);
-        }
-    }
-
-    private static Monster checkMinion(Npc npc) {
-        final Monster monster = npc.asMonster();
-        if (monster.hasMinions()) {
-            final MinionList minionList = monster.getMinionList();
-            if (minionList.getSpawnedMinionCount() > 0) {
-                for (Monster minion : minionList.getSpawnedMinions()) {
-                    if ((minion != null) && !minion.isDead()) {
-                        return minion;
-                    }
-                }
-            }
-        }
-
         return null;
     }
 
-    private void giveCocoon(Player player, Npc npc) {
-        Items.grant(ItemProcessType.REWARD, player, ((getRandom(100) > 80) ? LARGE_COCOON : SMALL_COCOON), 1, npc);
+    private void avenge(Kill kill, int avengerId) {
+        final Npc follower = livingFollowerOf(kill.npc());
+        if (follower != null) {
+            Replication.emit(kill.npc(), SkillAnimationPlayed.of(kill.npc(), RAGE, 1, 1_000));
+            for (int avenger = 0; avenger < AVENGERS; avenger++) {
+                ai.attack(spawns.spawn(avengerId, follower.getLocation(), 0, false, true), kill.player());
+            }
+        }
     }
 
-    public static void main(String[] args) {
-        new StakatoNest();
+    private void enrageTheLeader(Kill kill, int enragedId) {
+        final Npc leader = spawns.leaderOf(kill.npc());
+        if ((leader == null) || leader.isDead() || griefs.of(leader).isChanging) {
+            return;
+        }
+        griefs.of(leader).isChanging = true;
+        final int killerHandle = kill.player().getObjectId();
+        timers.with(leader).after(UNTIL_THE_CHANGE, () -> change(leader, enragedId, World.getPlayer(killerHandle)));
+    }
+
+    /** @param killer {@code null} when they have left the game */
+    private void change(Npc leader, int enragedId, Player killer) {
+        if (leader.isDead()) {
+            return;
+        }
+        final Npc enraged = spawns.spawn(enragedId, leader.getLocation(), 0, false, true);
+        if (killer != null) {
+            ai.attack(enraged, killer);
+        }
+        spawns.despawn(leader);
+    }
+
+    private void handOutCocoons(Kill kill) {
+        final List<Player> hunters = parties.partyOf(kill.player());
+        for (Player member : hunters) {
+            if ((hunters.size() == 1)
+                    || LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, kill.npc(), member, true)) {
+                final boolean large = ClockBridge.random().nextInt(100) < LARGE_COCOON_CHANCE;
+                items.give(member, large ? LARGE_COCOON : SMALL_COCOON, 1);
+            }
+        }
     }
 }
