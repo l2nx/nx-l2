@@ -22,34 +22,31 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.CryptsOfDisgrace;
 
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Legend Orc Buff AI.
+ * Blesses whoever comes near it in the Crypts of Disgrace.
+ *
  * @author Altur
  */
-public class LegendOrcBuff extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class LegendOrcBuff implements Script {
     private static final int LEGEND_ORC_BUFF = 18837;
-
-    // Skill
     private static final SkillHolder BLESSED_FOCUS = new SkillHolder(6235, 1);
 
-    private LegendOrcBuff() {
-        addCreatureSeeId(LEGEND_ORC_BUFF);
-    }
+    private final Casting casting;
 
     @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (creature.isPlayer()) {
-            BLESSED_FOCUS.getSkill().applyEffects(npc, creature);
-        }
-    }
-
-    public static void main(String[] args) {
-        new LegendOrcBuff();
+    public void register(ScriptRegistration on) {
+        on.npc(LEGEND_ORC_BUFF).sees(sight -> {
+            if (sight.seen() instanceof Player player) {
+                casting.strike(sight.npc(), player, BLESSED_FOCUS);
+            }
+        });
     }
 }

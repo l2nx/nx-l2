@@ -19,77 +19,84 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.GiantsCave;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Giant's Cave AI.
+ * The scouts of the Giants' Cave: six seconds after one has noticed an intruder, about half of those around it attack.
+ *
  * @author Gnacik, St3eT
  */
-public class GiantsCave extends Script {
-    // NPC
-    private static final int[] SCOUTS = {
-        22668, // Gamlin (Scout)
-        22669, // Leogul (Scout)
-    };
+@RequiredArgsConstructor
+public final class GiantsCave implements Script {
+    private static final int GAMLIN = 22668;
+    private static final int LEOGUL = 22669;
+    private static final Duration UNTIL_THE_ALARM = Duration.ofSeconds(6);
+    private static final Duration UNTIL_IT_WATCHES_AGAIN = Duration.ofMinutes(2);
+    private static final int HEARD_WITHIN = 450;
 
-    private GiantsCave() {
-        addAttackId(SCOUTS);
-        addAggroRangeEnterId(SCOUTS);
+    private final Speech speech;
+    private final NpcAi ai;
+    private final Neighbours neighbours;
+    private final Timers timers;
+
+    private final ScriptState<Watch> watches = ScriptState.of(Watch.class, Watch::new);
+
+    private static final class Watch {
+        private boolean noticed;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("ATTACK") && (player != null) && (npc != null) && !npc.isDead()) {
-            if (npc.getId() == SCOUTS[0]) // Gamlin
-            {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.INTRUDER_DETECTED);
-            } else {
-                npc.say(ChatType.NPC_SHOUT, NpcStringId.OH_GIANTS_AN_INTRUDER_HAS_BEEN_DISCOVERED);
+    public void register(ScriptRegistration on) {
+        on.npc(GAMLIN, LEOGUL)
+                .attack(attack -> notice(attack.npc(), attack.player()))
+                .aggroRange(approach -> {
+                    if (notice(approach.npc(), approach.player())) {
+                        speech.say(
+                                approach.npc(),
+                                ClockBridge.random().nextBoolean()
+                                        ? NpcStringId.YOU_GUYS_ARE_DETECTED
+                                        : NpcStringId.WHAT_KIND_OF_CREATURES_ARE_YOU);
+                    }
+                });
+    }
+
+    private boolean notice(Npc scout, Player intruder) {
+        final Watch watch = watches.of(scout);
+        if (watch.noticed) {
+            return false;
+        }
+        watch.noticed = true;
+        timers.with(scout, intruder).after(UNTIL_THE_ALARM, () -> raiseTheAlarm(scout, intruder));
+        timers.with(scout).after(UNTIL_IT_WATCHES_AGAIN, () -> watch.noticed = false);
+        return true;
+    }
+
+    private void raiseTheAlarm(Npc scout, Player intruder) {
+        if (scout.isDead()) {
+            return;
+        }
+        speech.shout(
+                scout,
+                scout.getId() == GAMLIN
+                        ? NpcStringId.INTRUDER_DETECTED
+                        : NpcStringId.OH_GIANTS_AN_INTRUDER_HAS_BEEN_DISCOVERED);
+        neighbours.forEach(scout, HEARD_WITHIN, Attackable.class, other -> {
+            if (ClockBridge.random().nextBoolean()) {
+                ai.attack(other, intruder);
             }
-
-            World.forEachVisibleObjectInRange(npc, Attackable.class, 450, characters -> {
-                if ((getRandomBoolean())) {
-                    addAttackDesire(characters, player);
-                }
-            });
-        } else if (event.equals("CLEAR") && (npc != null) && !npc.isDead()) {
-            npc.setScriptValue(0);
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.setScriptValue(1);
-            startQuestTimer("ATTACK", 6000, npc, attacker);
-            startQuestTimer("CLEAR", 120000, npc, null);
-        }
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (npc.isScriptValue(0)) {
-            npc.setScriptValue(1);
-            if (getRandomBoolean()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_GUYS_ARE_DETECTED);
-            } else {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.WHAT_KIND_OF_CREATURES_ARE_YOU);
-            }
-
-            startQuestTimer("ATTACK", 6000, npc, player);
-            startQuestTimer("CLEAR", 120000, npc, null);
-        }
-    }
-
-    public static void main(String[] args) {
-        new GiantsCave();
+        });
     }
 }
