@@ -197,6 +197,25 @@ class QuestTalkTest {
     }
 
     @Test
+    void talkToHelper_shouldComeBeforeTheOfferAndTheThanks_butNotIntoTheOwnQuest() {
+        try (ScriptPlay play = new ScriptPlay(new Favor())) {
+            final Player helper = play.player();
+            final Player stranger = play.player();
+            when(helper.getLevel()).thenReturn(40);
+
+            play.talk(stranger, GIVER);
+            play.talk(helper, GIVER);
+            play.finishQuest(helper, "Favor");
+            play.talk(helper, GIVER);
+            play.startQuest(helper, "Favor", 1);
+            play.talk(helper, GIVER);
+
+            assertThat(play.pagesOf(stranger)).containsExactly("offer.htm");
+            assertThat(play.pagesOf(helper)).containsExactly("help.htm", "help.htm", "go.htm");
+        }
+    }
+
+    @Test
     void register_shouldFail_whenTwoHandlersAnswerTheSameStep() {
         assertThatThrownBy(() -> new ScriptPlay(new TwoAnswers()))
                 .isInstanceOf(AssertionError.class)
@@ -312,6 +331,16 @@ class QuestTalkTest {
             quest.talk(HELPER).atStep(1);
             quest.link(HELPER, "next.htm").atAnyStep();
             quest.kill(MONSTER).atStep(1).byKiller();
+        }
+    }
+
+    private static final class Favor implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).offer("offer.htm").accept("start.htm");
+            quest.talk(GIVER).atStep(1).open("go.htm");
+            quest.talkToHelper(GIVER, player -> player.getLevel() >= 40, talk -> talk.open("help.htm"));
         }
     }
 }
