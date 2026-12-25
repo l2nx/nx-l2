@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.custom.SellBuff;
 
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
@@ -73,7 +73,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     };
 
     private SellBuffBypassHandler() {
-        if (SellBuffsConfig.SELLBUFF_ENABLED) {
+        if (GameSettings.BUFF_SALE.get().enabled()) {
             addHandler(BypassHandler.getInstance(), this);
         }
     }
@@ -100,7 +100,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     }
 
     private boolean onCommand(String command, Player player, String params) {
-        if (!SellBuffsConfig.SELLBUFF_ENABLED) {
+        if (!GameSettings.BUFF_SALE.get().enabled()) {
             return false;
         }
 
@@ -234,9 +234,10 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
                     final Skill skillToAdd = player.getKnownSkill(skillId);
                     if ((skillToAdd == null) || !isPriceAllowed(player, price)) {
                         return false;
-                    } else if (BuffSales.offersOf(player).size() >= SellBuffsConfig.SELLBUFF_MAX_BUFFS) {
+                    } else if (BuffSales.offersOf(player).size()
+                            >= GameSettings.BUFF_SALE.get().maxBuffs()) {
                         player.tell(ServerTextShown.builder(ScriptText.BUFF_SALE_FULL)
-                                .number(SellBuffsConfig.SELLBUFF_MAX_BUFFS)
+                                .number(GameSettings.BUFF_SALE.get().maxBuffs())
                                 .build());
                         return false;
                     } else if (BuffSales.offerOf(player, skillToAdd.getId()) == null) {
@@ -292,16 +293,16 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
     }
 
     private static boolean isPriceAllowed(Player player, long price) {
-        if (price < SellBuffsConfig.SELLBUFF_MIN_PRICE) {
+        if (price < GameSettings.BUFF_SALE.get().minPrice()) {
             player.tell(ServerTextShown.builder(ScriptText.BUFF_PRICE_TOO_LOW)
-                    .number(SellBuffsConfig.SELLBUFF_MIN_PRICE)
+                    .number(GameSettings.BUFF_SALE.get().minPrice())
                     .build());
             return false;
         }
 
-        if (price > SellBuffsConfig.SELLBUFF_MAX_PRICE) {
+        if (price > GameSettings.BUFF_SALE.get().maxPrice()) {
             player.tell(ServerTextShown.builder(ScriptText.BUFF_PRICE_TOO_HIGH)
-                    .number(SellBuffsConfig.SELLBUFF_MAX_PRICE)
+                    .number(GameSettings.BUFF_SALE.get().maxPrice())
                     .build());
             return false;
         }
@@ -326,7 +327,8 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
             return false;
         }
 
-        final int mpConsume = skill.getMpConsume() * SellBuffsConfig.SELLBUFF_MP_MULTIPLER;
+        final int mpConsume =
+                skill.getMpConsume() * GameSettings.BUFF_SALE.get().mpMultiplier();
         if (seller.getCurrentMp() < mpConsume) {
             player.tell(ServerTextShown.builder(ScriptText.SELLER_LACKS_MANA)
                     .text(seller.getName())
@@ -381,7 +383,7 @@ public class SellBuffBypassHandler extends Script implements IBypassHandler {
 
     /** @param consumingSkill the skill whose items the seller uses up, {@code null} when it needs none */
     private static boolean pay(Player buyer, Player seller, long price, Skill consumingSkill) {
-        final int payment = SellBuffsConfig.SELLBUFF_PAYMENT_ID;
+        final int payment = GameSettings.BUFF_SALE.get().paymentItem();
         final List<Transfer> deal = new ArrayList<>(2);
         if (price > 0) {
             deal.add(Transfer.move(payment, price, buyer.getInventory(), seller.getInventory()));

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -20,6 +21,7 @@ import org.springframework.validation.annotation.Validated;
  * @param strength in percent of what their data say
  * @param respawn of those that are no grand bosses
  * @param patience of a boss and its minions with who fights them
+ * @param announcements that everybody in the game reads
  * @param ranking what the players with the most points of the week bring their clans
  */
 @Validated
@@ -28,6 +30,7 @@ public record RaidBossSettings(
         @DefaultValue Strength strength,
         @DefaultValue Respawn respawn,
         @DefaultValue Patience patience,
+        @DefaultValue Announcements announcements,
         @DefaultValue Ranking ranking,
         @DefaultValue Antharas antharas,
         @DefaultValue Valakas valakas,
@@ -76,6 +79,42 @@ public record RaidBossSettings(
             @DefaultValue("30") @PositiveOrZero int raidBoss,
             @DefaultValue("30") @PositiveOrZero int grandBoss,
             @DefaultValue("30") @PositiveOrZero int minion) {}
+
+    /**
+     * @param raidBoss of the raid bosses that are no grand bosses
+     * @param grandBoss of the grand bosses
+     * @param silentSpawns ids of those of either kind whose coming is never announced
+     * @param silentDeaths ids of those of either kind whose death is never announced
+     */
+    public record Announcements(
+            @DefaultValue Announced raidBoss,
+            @DefaultValue Announced grandBoss,
+            @DefaultValue Set<Integer> silentSpawns,
+            @DefaultValue Set<Integer> silentDeaths) {
+        public boolean tellOfSpawn(int bossId, boolean grand, boolean inInstance) {
+            final Announced kind = kindOf(grand);
+            return kind.spawn() && (!inInstance || kind.inInstances()) && !silentSpawns.contains(bossId);
+        }
+
+        public boolean tellOfDeath(int bossId, boolean grand, boolean inInstance) {
+            final Announced kind = kindOf(grand);
+            return kind.death() && (!inInstance || kind.inInstances()) && !silentDeaths.contains(bossId);
+        }
+
+        private Announced kindOf(boolean grand) {
+            return grand ? grandBoss : raidBoss;
+        }
+    }
+
+    /**
+     * @param spawn that one has come
+     * @param death that one is defeated
+     * @param inInstances both also of those in an instance
+     */
+    public record Announced(
+            @DefaultValue("false") boolean spawn,
+            @DefaultValue("false") boolean death,
+            @DefaultValue("false") boolean inInstances) {}
 
     /**
      * Points of reputation, given every Monday.

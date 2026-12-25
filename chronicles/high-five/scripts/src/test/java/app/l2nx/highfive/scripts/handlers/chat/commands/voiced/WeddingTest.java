@@ -17,8 +17,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
+import app.l2nx.highfive.couple.CoupleSettings;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,12 +50,14 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.COUPLE")
 @ResourceLock("GameSettings.ITEM")
 class WeddingTest {
     private static final int PARTNER = 268_200_002;
     private static final UUID PAYER = UUID.randomUUID();
 
-    private final int costs = WeddingConfig.WEDDING_DIVORCE_COSTS;
+    private final ChangedSetting<CoupleSettings> divorces =
+            ChangedSetting.of(GameSettings.COUPLE, "divorce-percent=20");
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=10000");
     private final HeldItems items = new HeldItems();
     private final EtcItem adena = items.adena();
@@ -68,7 +70,6 @@ class WeddingTest {
 
     @BeforeEach
     void marry() {
-        WeddingConfig.WEDDING_DIVORCE_COSTS = 20;
         when(leaving.getAdena()).thenAnswer(_ -> leaving.getInventory().getAdena());
         when(leaving.getCharacterId()).thenReturn(PAYER);
         when(leaving.getName()).thenReturn("Leaving");
@@ -85,7 +86,7 @@ class WeddingTest {
     void close() {
         statics.forEach(MockedStatic::close);
         items.close();
-        WeddingConfig.WEDDING_DIVORCE_COSTS = costs;
+        divorces.close();
         maxAdena.close();
     }
 

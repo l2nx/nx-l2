@@ -13,8 +13,8 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -232,7 +232,8 @@ public class CharacterParts {
                             CharacterPremium::characterId,
                             CharacterPremium::characterId)));
         }
-        if (TransmogConfig.ENABLE_TRANSMOG && !TransmogConfig.TRANSMOG_SHARE_ACCOUNT) {
+        if (GameSettings.TRANSMOG.get().enabled()
+                && !GameSettings.TRANSMOG.get().sharedInAccount()) {
             parts.add(part(
                     "character_transmogs",
                     worldEntry.transmogItemIds().stream()

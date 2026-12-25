@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -106,7 +106,8 @@ public class Wedding implements IVoicedCommandHandler {
         long adenaAmount = 0;
         if (Couples.isMarried(activeChar)) {
             activeChar.tell(ScriptText.DIVORCED);
-            adenaAmount = (activeChar.getAdena() / 100) * WeddingConfig.WEDDING_DIVORCE_COSTS;
+            adenaAmount =
+                    (activeChar.getAdena() / 100) * GameSettings.COUPLE.get().divorcePercent();
             ItemTransfers.take(ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, adenaAmount, null);
         } else {
             activeChar.tell(ScriptText.ENGAGEMENT_BROKEN);
@@ -144,7 +145,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         } else if (Couples.isInCouple(activeChar)) {
             activeChar.tell(ScriptText.ALREADY_ENGAGED);
-            if (WeddingConfig.WEDDING_PUNISH_INFIDELITY) {
+            if (GameSettings.COUPLE.get().punishesInfidelity()) {
                 VisualEffects.start(activeChar, true, AbnormalVisualEffect.BIG_HEAD);
 
                 int skillId;
@@ -191,7 +192,7 @@ public class Wedding implements IVoicedCommandHandler {
         }
 
         if ((ptarget.getAppearance().isFemale() == activeChar.getAppearance().isFemale())
-                && !WeddingConfig.WEDDING_SAMESEX) {
+                && !GameSettings.COUPLE.get().sameSex()) {
             activeChar.tell(ScriptText.SAME_SEX_MARRIAGE_NOT_ALLOWED);
             return false;
         }
@@ -219,9 +220,10 @@ public class Wedding implements IVoicedCommandHandler {
     }
 
     public boolean goToLove(Player activeChar) {
-        final int teleportTimer = WeddingConfig.WEDDING_TELEPORT_DURATION * 1000;
+        final int teleportTimer =
+                Math.toIntExact(GameSettings.COUPLE.get().teleport().castTime().toMillis());
 
-        if (!WeddingConfig.WEDDING_TELEPORT) {
+        if (!GameSettings.COUPLE.get().teleport().enabled()) {
             activeChar.tell(ScriptText.GO_TO_LOVE_DISABLED);
             return false;
         }
@@ -384,7 +386,11 @@ public class Wedding implements IVoicedCommandHandler {
         }
 
         if (!Items.charge(
-                ItemProcessType.FEE, activeChar, Inventory.ADENA_ID, WeddingConfig.WEDDING_TELEPORT_PRICE, null)) {
+                ItemProcessType.FEE,
+                activeChar,
+                Inventory.ADENA_ID,
+                GameSettings.COUPLE.get().teleport().price(),
+                null)) {
             return false;
         }
 

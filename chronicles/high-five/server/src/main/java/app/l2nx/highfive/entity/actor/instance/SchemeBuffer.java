@@ -25,7 +25,6 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.data.SchemeBufferTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -150,7 +149,12 @@ public class SchemeBuffer extends Npc {
                 return;
             }
 
-            if (Items.charge(ItemProcessType.FEE, player, SchemeBufferConfig.BUFFER_ITEM_ID, cost, this)) {
+            if (Items.charge(
+                    ItemProcessType.FEE,
+                    player,
+                    GameSettings.SCHEME_BUFFER.get().paymentItem(),
+                    cost,
+                    this)) {
                 for (int skillId : scheme) {
                     final BuffSkillHolder holder = schemeBufferTable.getAvailableBuff(skillId);
                     if (holder == null) {
@@ -258,7 +262,7 @@ public class SchemeBuffer extends Npc {
 
             final Map<String, List<Integer>> playerSchemes = schemeBufferTable.getPlayerSchemes(player.getObjectId());
             if (playerSchemes != null) {
-                if (playerSchemes.size() >= SchemeBufferConfig.BUFFER_MAX_SCHEMES) {
+                if (playerSchemes.size() >= GameSettings.SCHEME_BUFFER.get().maxSchemes()) {
                     player.tell(ServerText.SCHEMES_FULL);
                     return;
                 }
@@ -403,7 +407,7 @@ public class SchemeBuffer extends Npc {
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, getHtmlPath(getId(), 1));
         html.replace("%schemes%", htmlBuilder.toString());
-        html.replace("%max_schemes%", SchemeBufferConfig.BUFFER_MAX_SCHEMES);
+        html.replace("%max_schemes%", GameSettings.SCHEME_BUFFER.get().maxSchemes());
         html.replace("%objectId%", getObjectId());
         player.showHtml(html);
     }
@@ -859,8 +863,8 @@ public class SchemeBuffer extends Npc {
     }
 
     private static int getFee(List<Integer> list) {
-        if (SchemeBufferConfig.BUFFER_STATIC_BUFF_COST > 0) {
-            return list.size() * SchemeBufferConfig.BUFFER_STATIC_BUFF_COST;
+        if (GameSettings.SCHEME_BUFFER.get().pricePerBuff() > 0) {
+            return list.size() * GameSettings.SCHEME_BUFFER.get().pricePerBuff();
         }
 
         int fee = 0;

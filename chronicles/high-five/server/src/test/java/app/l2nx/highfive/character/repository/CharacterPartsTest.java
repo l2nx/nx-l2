@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
@@ -20,9 +21,9 @@ import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.item.PremiumItems;
+import app.l2nx.highfive.item.TransmogSettings;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -103,6 +105,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.TRANSMOG")
 @ResourceLock("OfflineTradeConfig")
 class CharacterPartsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
@@ -249,22 +252,16 @@ class CharacterPartsTest {
         void aggregate_shouldListThePartsReferencingItems_last() {
             final boolean premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
             final boolean accountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
-            final boolean transmog = TransmogConfig.ENABLE_TRANSMOG;
-            final boolean shared = TransmogConfig.TRANSMOG_SHARE_ACCOUNT;
             PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
             PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
-            TransmogConfig.ENABLE_TRANSMOG = true;
-            TransmogConfig.TRANSMOG_SHARE_ACCOUNT = false;
             final List<String> actual;
-            try {
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true")) {
                 actual = parts.aggregate(stored().build(), player).parts().stream()
                         .map(AggregatePart::table)
                         .toList();
             } finally {
                 PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
                 PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = accountWide;
-                TransmogConfig.ENABLE_TRANSMOG = transmog;
-                TransmogConfig.TRANSMOG_SHARE_ACCOUNT = shared;
             }
 
             assertThat(actual)
@@ -359,19 +356,16 @@ class CharacterPartsTest {
 
     @Nested
     class TransmogRows {
-        private final boolean enabled = TransmogConfig.ENABLE_TRANSMOG;
-        private final boolean shared = TransmogConfig.TRANSMOG_SHARE_ACCOUNT;
+        private final ChangedSetting<TransmogSettings> transmog =
+                ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true");
 
         @AfterEach
         void restoreConfig() {
-            TransmogConfig.ENABLE_TRANSMOG = enabled;
-            TransmogConfig.TRANSMOG_SHARE_ACCOUNT = shared;
+            transmog.close();
         }
 
         @Test
         void changes_shouldInsertTheUnlockOfTheCharacter() {
-            TransmogConfig.ENABLE_TRANSMOG = true;
-            TransmogConfig.TRANSMOG_SHARE_ACCOUNT = false;
             final CharacterTransmog added = new CharacterTransmog(new CharacterTransmog.Key(CHARACTER_ID, 6379));
             WorldLoopExtension.runInPass(() -> Transmogs.load(player, List.of(6378, 6379)));
             final StoredCharacter stored = stored().worldEntry(StoredCharacter.WorldEntry.builder()
@@ -387,8 +381,7 @@ class CharacterPartsTest {
 
         @Test
         void aggregate_shouldHaveNoTransmogPart_whenTheUnlocksAreSharedByTheAccount() {
-            TransmogConfig.ENABLE_TRANSMOG = true;
-            TransmogConfig.TRANSMOG_SHARE_ACCOUNT = true;
+            transmog.to("enabled=true", "shared-in-account=true");
 
             assertThat(parts.aggregate(stored().build(), player).parts())
                     .extracting(AggregatePart::table)

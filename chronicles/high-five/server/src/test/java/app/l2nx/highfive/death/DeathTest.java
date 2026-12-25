@@ -22,7 +22,6 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -44,6 +43,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
@@ -66,17 +66,14 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("PlayerConfig")
 @ResourceLock("FakePlayersConfig")
-@ResourceLock("PvpAnnounceConfig")
+@ResourceLock("GameSettings.PVP")
 @ResourceLock("GameSettings.DEATH")
 class DeathTest {
     private final boolean losesExp = PlayerConfig.PLAYER_DELEVEL;
     private final ChangedSetting<DeathSettings> leavesTheGame =
             ChangedSetting.of(GameSettings.DEATH, "disconnects-after-an-hour=false");
+    private final ChangedSetting<PvpSettings> fights = ChangedSetting.of(GameSettings.PVP);
     private final boolean fakeKarma = FakePlayersConfig.FAKE_PLAYER_KILL_KARMA;
-    private final boolean announced = PvpAnnounceConfig.ANNOUNCE_PK_PVP;
-    private final boolean announcedAsAMessage = PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE;
-    private final String murderText = PvpAnnounceConfig.ANNOUNCE_PK_MSG;
-    private final String fightText = PvpAnnounceConfig.ANNOUNCE_PVP_MSG;
 
     private final Player dead = WorldTestObjects.player(1);
     private final Player killer = WorldTestObjects.player(2);
@@ -96,10 +93,6 @@ class DeathTest {
     void setUp() {
         PlayerConfig.PLAYER_DELEVEL = false;
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = true;
-        PvpAnnounceConfig.ANNOUNCE_PK_PVP = false;
-        PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE = false;
-        PvpAnnounceConfig.ANNOUNCE_PK_MSG = "$killer has murdered $target";
-        PvpAnnounceConfig.ANNOUNCE_PVP_MSG = "$killer has defeated $target";
         when(dead.getName()).thenReturn("Dead");
         when(killer.getName()).thenReturn("Killer");
         world = open(World.class);
@@ -122,11 +115,8 @@ class DeathTest {
         statics.forEach(MockedStatic::close);
         PlayerConfig.PLAYER_DELEVEL = losesExp;
         leavesTheGame.close();
+        fights.close();
         FakePlayersConfig.FAKE_PLAYER_KILL_KARMA = fakeKarma;
-        PvpAnnounceConfig.ANNOUNCE_PK_PVP = announced;
-        PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE = announcedAsAMessage;
-        PvpAnnounceConfig.ANNOUNCE_PK_MSG = murderText;
-        PvpAnnounceConfig.ANNOUNCE_PVP_MSG = fightText;
     }
 
     private <T> MockedStatic<T> open(Class<T> type) {
@@ -209,9 +199,9 @@ class DeathTest {
         }
 
         @ParameterizedTest(name = "the dead flagged {0}: {1}")
-        @CsvSource({"0, Killer has murdered Dead", "1, Killer has defeated Dead"})
+        @CsvSource({"0, Killer has slaughtered Dead", "1, Killer has defeated Dead"})
         void of_shouldTellEverybodyWhoHasKilledWhom(int flag, String text) {
-            PvpAnnounceConfig.ANNOUNCE_PK_PVP = true;
+            fights.to("announcements.enabled=true", "announcements.as-system-message=false");
             WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
 
             die(killer);
@@ -221,17 +211,17 @@ class DeathTest {
 
         @Test
         void of_shouldTellEverybodyOfAFakePlayer() {
-            PvpAnnounceConfig.ANNOUNCE_PK_PVP = true;
+            fights.to("announcements.enabled=true", "announcements.as-system-message=false");
 
             die(fakePlayer());
 
-            world.verify(() -> World.broadcastToAllOnlinePlayers("Fake has murdered Dead", false));
+            world.verify(() -> World.broadcastToAllOnlinePlayers("Fake has slaughtered Dead", false));
         }
 
         @ParameterizedTest(name = "killed by a game master: {0}")
         @ValueSource(booleans = {true, false})
         void of_shouldTellNobody_whenAGameMasterOrAMonsterHasKilled(boolean gameMaster) {
-            PvpAnnounceConfig.ANNOUNCE_PK_PVP = true;
+            fights.to("announcements.enabled=true", "announcements.as-system-message=false");
             when(killer.isGM()).thenReturn(true);
 
             die(gameMaster ? killer : monster);

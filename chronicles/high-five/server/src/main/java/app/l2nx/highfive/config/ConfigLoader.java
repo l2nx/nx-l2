@@ -26,9 +26,7 @@ import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
-import app.l2nx.highfive.config.custom.BossAnnouncementsConfig;
 import app.l2nx.highfive.config.custom.CancelReturnConfig;
-import app.l2nx.highfive.config.custom.CaptchaConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
@@ -45,17 +43,12 @@ import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
-import app.l2nx.highfive.config.custom.SchemeBufferConfig;
-import app.l2nx.highfive.config.custom.SellBuffsConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
-import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import java.util.List;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -74,9 +67,7 @@ public class ConfigLoader {
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
             new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),
-            new Settings(BossAnnouncementsConfig.class, BossAnnouncementsConfig::load),
             new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
-            new Settings(CaptchaConfig.class, CaptchaConfig::load),
             new Settings(ChampionMonstersConfig.class, ChampionMonstersConfig::load),
             new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
             new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
@@ -93,17 +84,12 @@ public class ConfigLoader {
             new Settings(OfflineTradeConfig.class, OfflineTradeConfig::load),
             new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
             new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
-            new Settings(PvpAnnounceConfig.class, PvpAnnounceConfig::load),
             new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),
             new Settings(PvpTitleColorConfig.class, PvpTitleColorConfig::load),
             new Settings(RandomSpawnsConfig.class, RandomSpawnsConfig::load),
             new Settings(RebirthConfig.class, RebirthConfig::load),
-            new Settings(SchemeBufferConfig.class, SchemeBufferConfig::load),
-            new Settings(SellBuffsConfig.class, SellBuffsConfig::load),
             new Settings(StartingTitleConfig.class, StartingTitleConfig::load),
-            new Settings(TransmogConfig.class, TransmogConfig::load),
-            new Settings(WalkerBotProtectionConfig.class, WalkerBotProtectionConfig::load),
-            new Settings(WeddingConfig.class, WeddingConfig::load));
+            new Settings(WalkerBotProtectionConfig.class, WalkerBotProtectionConfig::load));
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
     public static void checkItemTemplates() {

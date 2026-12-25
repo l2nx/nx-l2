@@ -29,7 +29,6 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -105,13 +104,20 @@ public final class Death {
         if (player != null) {
             KillRewards.give(player, dead, murder);
         }
-        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
+        if (GameSettings.PVP.get().announcements().enabled()
+                && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
             announce(
                     murder
-                            ? PvpAnnounceConfig.ANNOUNCE_PK_MSG
+                            ? GameSettings.PVP
+                                    .get()
+                                    .announcements()
+                                    .murder()
                                     .replace("$killer", player == null ? killer.getName() : player.getName())
                                     .replace("$target", dead.getName())
-                            : PvpAnnounceConfig.ANNOUNCE_PVP_MSG
+                            : GameSettings.PVP
+                                    .get()
+                                    .announcements()
+                                    .victory()
                                     .replace("$killer", killer.getName())
                                     .replace("$target", dead.getName()));
         }
@@ -122,7 +128,7 @@ public final class Death {
     }
 
     private static void announce(String text) {
-        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
+        if (GameSettings.PVP.get().announcements().asSystemMessage()) {
             World.broadcastToAllOnlinePlayers(
                     MessageShown.builder(MessageKey.S1).text(text).build());
         } else {

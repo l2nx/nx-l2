@@ -20,6 +20,7 @@ import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
 import app.l2nx.highfive.communityboard.CommunityBoardSettings;
+import app.l2nx.highfive.couple.CoupleSettings;
 import app.l2nx.highfive.cursedweapon.CursedWeaponSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.enchant.SkillEnchantSettings;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.hellbound.HellboundSettings;
 import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
+import app.l2nx.highfive.item.TransmogSettings;
 import app.l2nx.highfive.item.WarehouseSettings;
 import app.l2nx.highfive.itemauction.ItemAuctionSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
@@ -45,6 +47,7 @@ import app.l2nx.highfive.mount.MountSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.npc.NpcSettings;
+import app.l2nx.highfive.npcservice.SchemeBufferSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.party.PartySettings;
 import app.l2nx.highfive.party.PartyXpSettings;
@@ -52,6 +55,7 @@ import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.punishment.BotReportSettings;
+import app.l2nx.highfive.punishment.CaptchaSettings;
 import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.QuestSettings;
@@ -75,6 +79,7 @@ import app.l2nx.highfive.skill.TriggerSkillSettings;
 import app.l2nx.highfive.subclass.SubclassSettings;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
+import app.l2nx.highfive.trade.BuffSaleSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
 import app.l2nx.highfive.vehicle.VehicleSettings;
@@ -265,6 +270,16 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<WelcomeSettings> WELCOME = Setting.of(WelcomeSettings.class);
 
+    public static final Setting<SchemeBufferSettings> SCHEME_BUFFER = Setting.of(SchemeBufferSettings.class);
+
+    public static final Setting<BuffSaleSettings> BUFF_SALE = Setting.of(BuffSaleSettings.class);
+
+    public static final Setting<TransmogSettings> TRANSMOG = Setting.of(TransmogSettings.class);
+
+    public static final Setting<CoupleSettings> COUPLE = Setting.of(CoupleSettings.class);
+
+    public static final Setting<CaptchaSettings> CAPTCHA = Setting.of(CaptchaSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -340,7 +355,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             FORTRESS,
             MOUNT,
             WAREHOUSE,
-            WELCOME);
+            WELCOME,
+            SCHEME_BUFFER);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
@@ -356,7 +372,11 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             TUTORIAL,
             SKILL_TIMES,
             WORLD_REGIONS,
-            PLAYER_COMMANDS);
+            PLAYER_COMMANDS,
+            BUFF_SALE,
+            TRANSMOG,
+            COUPLE,
+            CAPTCHA);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";

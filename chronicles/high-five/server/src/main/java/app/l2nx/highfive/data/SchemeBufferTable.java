@@ -30,7 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.highfive.config.custom.SchemeBufferConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.holders.npc.BuffSkillHolder;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -186,7 +186,7 @@ public class SchemeBufferTable implements CharacterRowHolder {
 
         final Map<String, List<Integer>> schemes =
                 schemesTable.computeIfAbsent(playerId, _ -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
-        if ((schemes.size() >= SchemeBufferConfig.BUFFER_MAX_SCHEMES) && !schemes.containsKey(schemeName)) {
+        if ((schemes.size() >= GameSettings.SCHEME_BUFFER.get().maxSchemes()) && !schemes.containsKey(schemeName)) {
             return;
         }
 
