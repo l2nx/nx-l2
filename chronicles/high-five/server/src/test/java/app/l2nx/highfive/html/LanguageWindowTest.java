@@ -5,6 +5,7 @@
 package app.l2nx.highfive.html;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -13,15 +14,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.boot.settings.Setting;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.html.LanguageSettings.Offered;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -32,26 +35,23 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-@ResourceLock("MultilingualSupportConfig")
+@ResourceLock("GameSettings.LANGUAGES")
 class LanguageWindowTest {
-    private final boolean command = MultilingualSupportConfig.MULTILANG_VOICED_ALLOW;
-    private final Map<String, List<String>> allowed = MultilingualSupportConfig.MULTILANG_ALLOWED;
-    private final Map<String, String> names = MultilingualSupportConfig.MULTILANG_NAMES;
+    private static final Offered ONE_OR_TWO =
+            new Offered(List.of(Language.of("en")), List.of(Language.of("ru"), Language.of("en")));
+
+    private final ChangedSetting<LanguageSettings> languages =
+            ChangedSetting.of(GameSettings.LANGUAGES, new LanguageSettings(ONE_OR_TWO, "en", true));
     private final Player player = mock(Player.class);
 
     @BeforeEach
     void setUp() {
-        MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = true;
-        MultilingualSupportConfig.MULTILANG_ALLOWED = Map.of("p267", List.of("en"), "p557", List.of("ru", "en"));
-        MultilingualSupportConfig.MULTILANG_NAMES = Map.of("ru", "русский", "en", "English");
         playOn("p557");
     }
 
     @AfterEach
     void tearDown() {
-        MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = command;
-        MultilingualSupportConfig.MULTILANG_ALLOWED = allowed;
-        MultilingualSupportConfig.MULTILANG_NAMES = names;
+        languages.close();
     }
 
     @Nested
@@ -92,7 +92,7 @@ class LanguageWindowTest {
 
         @Test
         void offer_shouldNotAsk_whenTheCommandOfTheButtonsIsOff() {
-            MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = false;
+            languages.to(new LanguageSettings(ONE_OR_TWO, "en", false));
 
             assertNotAsked();
         }
@@ -105,24 +105,24 @@ class LanguageWindowTest {
     }
 
     @Nested
-    class Names {
+    class Settings {
         @Test
-        void load_shouldKnowWhatEachAllowedLanguageCallsItself() {
-            final String defaultLanguage = MultilingualSupportConfig.MULTILANG_DEFAULT;
-            try {
-                MultilingualSupportConfig.load();
+        void default_shouldOfferAllFour_byWhatTheyCallThemselves() {
+            assertThat(Setting.of(LanguageSettings.class).get().offered().p267())
+                    .extracting(Language::name)
+                    .containsExactly("русский", "English", "українська", "español");
+        }
 
-                assertThat(MultilingualSupportConfig.MULTILANG_NAMES)
-                        .containsExactlyInAnyOrderEntriesOf(
-                                Map.of("ru", "русский", "en", "English", "uk", "українська", "es", "español"));
-            } finally {
-                MultilingualSupportConfig.MULTILANG_DEFAULT = defaultLanguage;
-            }
+        @Test
+        void settings_shouldRefuseAFallbackThatAProtocolDoesNotOffer() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> new LanguageSettings(ONE_OR_TWO, "ru", true))
+                    .withMessageContaining("ru");
         }
     }
 
     @Nested
-    class Language {
+    class Read {
         @ParameterizedTest(name = "{1} chosen, {2} read on {0}")
         @CsvSource({"p557, ru, ru", "p267, ru, en", "p557, el, en", "p557, , en"})
         void language_shouldBeTheDefault_whenTheProtocolDoesNotHaveTheChosenOne(
@@ -131,6 +131,14 @@ class LanguageWindowTest {
 
             assertThat(playOn(protocol).language()).isEqualTo(expected);
         }
+    }
+
+    @Test
+    void language_shouldBeTheFallback_beforeTheClientHasNamedItsProtocol() {
+        final GameConnection connection = mock(GameConnection.class);
+        when(connection.channel()).thenReturn(new EmbeddedChannel());
+
+        assertThat(new GameClient(connection).language()).isEqualTo("en");
     }
 
     private GameClient playOn(String protocol) {

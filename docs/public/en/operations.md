@@ -29,7 +29,7 @@ The server has no setting with this name:
 
 The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
 server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
-`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`) and `Server.ini` (`l2nx.game.*`) have moved.
+`Development.ini` (`l2nx.development.*`), `GeoEngine.ini` (`l2nx.geo.*`), `Server.ini` (`l2nx.game.*`) and three files of `Custom/` have moved.
 
 `//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
 logging switched by `//debug packets` stays as the game master has set it until the server stops. Without the command it is a
@@ -98,12 +98,12 @@ restart:
 
 Four additions are on, each for a reason:
 
-| Addition                                                                       | Where                                                              | Why it is on                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------- |
-| Whoever lost the connection comes back into the instance                       | `General.ini`: `RestorePlayerInstance`                             | a broken line throws nobody out of a raid       |
-| Private stores keep a distance of 50 from each other and 100 from an NPC       | `Custom/PrivateStoreRange.ini`                                     | the towns stay passable                         |
-| Four languages, asked for at the first login and changed with `.lang`          | `Custom/MultilingualSupport.ini`                                   | they change texts and no rule                   |
-| Tools for the staff, as chat bans by voiced commands                           | `Custom/ChatModeration.ini`, `GMStartup*` in `General.ini`         | no player can use them                          |
+| Addition                                                                 | Where                                                                   | Why it is on                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------- |
+| Whoever lost the connection comes back into the instance                 | `General.ini`: `RestorePlayerInstance`                                  | a broken line throws nobody out of a raid |
+| Private stores keep a distance of 50 from each other and 100 from an NPC | `l2nx.trade.private-store-distance`: `from-player`, `from-npc`          | the towns stay passable                   |
+| Four languages, asked for at the first login and changed with `.lang`    | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | they change texts and no rule             |
+| Tools for the staff, as chat bans by voiced commands                     | `l2nx.chat.moderation.commands`, `GMStartup*` in `General.ini`          | no player can use them                    |
 
 A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
 `OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.

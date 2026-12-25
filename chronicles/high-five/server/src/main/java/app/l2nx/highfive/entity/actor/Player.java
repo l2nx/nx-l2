@@ -66,12 +66,12 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -992,7 +992,7 @@ public class Player extends Playable {
     @Override
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
-        return Seats.isSitting(this) ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
+        return Seats.isSitting(this) ? GameSettings.PRIVATE_STORE_DISTANCE.get().fromPlayer() : 0;
     }
 
     @Override

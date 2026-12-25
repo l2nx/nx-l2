@@ -27,6 +27,7 @@ dependencies {
     implementation(libs.spring.boot.starter.data.jdbc)
     implementation(libs.spring.boot.starter.validation)
     testImplementation(testFixtures(project(":engine:core")))
+    testImplementation(testFixtures(project(":libs:boot")))
     testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(testFixtures(project(":libs:database")))
     testImplementation(testFixtures(project(":libs:network")))

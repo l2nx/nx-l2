@@ -55,7 +55,7 @@ Sub-features: sell · buy · package sale · store message · range between stor
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/`, `nx-l2:chronicles/high-five/datapack/config/Custom/PrivateStoreRange.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/` (`l2nx.trade.private-store-distance`)
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListSell.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/enums/player/PrivateStoreType.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/SetPrivateStoreListSell.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExPrivateStoreSellingResult.java`
 

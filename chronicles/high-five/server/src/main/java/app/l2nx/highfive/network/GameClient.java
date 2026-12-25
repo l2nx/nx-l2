@@ -28,13 +28,15 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.MultilingualSupportConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.html.Language;
+import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -127,12 +129,14 @@ public class GameClient {
     public String language() {
         final Player reader = player;
         final String chosen = (reader == null) ? null : reader.getLang();
-        return (chosen != null) && languages().contains(chosen) ? chosen : MultilingualSupportConfig.MULTILANG_DEFAULT;
+        final LanguageSettings settings = GameSettings.LANGUAGES.get();
+        // Without a player there may be no protocol yet either.
+        return chosen == null ? settings.fallback() : settings.read(protocol(), chosen);
     }
 
     /** Those the server allows for the protocol of this client. */
-    public List<String> languages() {
-        return MultilingualSupportConfig.MULTILANG_ALLOWED.getOrDefault(protocol(), List.of());
+    public List<Language> languages() {
+        return GameSettings.LANGUAGES.get().offered().to(protocol());
     }
 
     public String protocol() {
