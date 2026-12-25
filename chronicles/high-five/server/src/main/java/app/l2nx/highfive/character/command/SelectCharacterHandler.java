@@ -31,6 +31,7 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.LobbyQueries;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
@@ -60,6 +61,7 @@ import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.teleport.EntryPlace;
 import app.l2nx.highfive.util.PacketLimit;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -76,12 +78,15 @@ import org.springframework.stereotype.Component;
 class SelectCharacterHandler implements ContextCommandHandler<GameClient, SelectCharacter> {
     private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
     private static final int MINUTES_PER_DAY = 24 * 60;
+    private static final Duration LONGEST_FIGHT = Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME);
     private static final String IP_RESTRICTION = "data/html/mods/IPRestriction.htm";
     private static final String STILL_FIGHTING = "data/html/mods/StillFighting.htm";
+    private static final String DATABASE_AWAY = "data/html/mods/DatabaseAway.htm";
     private static final String FACTION_LIMIT = "data/html/mods/Faction/ExceededOnlineLimit.htm";
 
     private final IdentityRegistry registry;
     private final CharacterLoader loader;
+    private final LobbyQueries lobby;
 
     @Override
     public ContextResolver<GameClient> context() {
@@ -117,7 +122,12 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             return;
         }
 
-        client.session().hold();
+        if (lobby.isDatabaseAway()) {
+            showHtml(client, DATABASE_AWAY, Map.of());
+            return;
+        }
+
+        lobby.await(client);
         WorldPartition.inFlightAggregates()
                 .whenIdle(characterId.get(), () -> afterOtherLoads(client, command.slot(), characterId.get()));
     }
@@ -165,6 +175,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             // A new connection must not be a way out of a fight.
             if (fights(previous) && WorldPartition.loadedCharacters().isStaying(characterId)) {
                 showHtml(client, STILL_FIGHTING, Map.of());
+                lobby.await(client, LONGEST_FIGHT);
                 WorldPartition.loadedCharacters()
                         .whenReleased(characterId, () -> afterOtherLoads(client, slot, characterId));
                 return true;

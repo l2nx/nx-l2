@@ -7,7 +7,6 @@ package app.l2nx.highfive.character;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.StoredCharacterRepository;
@@ -46,7 +45,7 @@ public class CharacterLoader {
     private final CharacterParts parts;
     private final IdentityRegistry registry;
     private final CharInfoTable characters;
-    private final BackgroundQueries queries;
+    private final LobbyQueries queries;
     private final TransactionTemplate transactions;
 
     public CharacterLoader(
@@ -54,7 +53,7 @@ public class CharacterLoader {
             CharacterParts parts,
             IdentityRegistry registry,
             CharInfoTable characters,
-            BackgroundQueries queries,
+            LobbyQueries queries,
             PlatformTransactionManager transactionManager) {
         this.rows = rows;
         this.parts = parts;
@@ -84,8 +83,8 @@ public class CharacterLoader {
                             () -> inFlight.whenIdle(
                                     DailyResetManager.OFFLINE_RESET_ID,
                                     () -> queries.run(
+                                            client,
                                             () -> readStored(characterId),
-                                            WorldPartition::offer,
                                             stored -> MassWork.run(
                                                     Kind.LOGIN,
                                                     () -> built(characterId, accountId, client, stored, onBuilt)),

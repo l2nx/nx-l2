@@ -77,6 +77,7 @@ public final class Session implements InputSource {
     private final AtomicBoolean closeHandled = new AtomicBoolean();
     // Drain thread only, like the reads of poll and hasInput.
     private boolean held;
+    private int holds;
     private boolean heldForGood;
     // Off the queue but not yet run, so the item that is ordered by its arrival is the item that runs.
     private Input pulled;
@@ -260,7 +261,15 @@ public final class Session implements InputSource {
      * (character loading) runs after it.
      */
     public void hold() {
+        if (!held) {
+            holds++;
+        }
         held = true;
+    }
+
+    /** Drain thread only: tells one hold from the next, {@code 0} while nobody holds the session. */
+    public int currentHold() {
+        return held ? holds : 0;
     }
 
     /**
