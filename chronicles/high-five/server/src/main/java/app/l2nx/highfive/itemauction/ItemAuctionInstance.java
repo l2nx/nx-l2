@@ -75,7 +75,7 @@ public class ItemAuctionInstance {
 
     private boolean creating;
 
-    public ItemAuctionInstance(int instanceId, Node node) throws Exception {
+    public ItemAuctionInstance(int instanceId, Node node) {
         this.instanceId = instanceId;
 
         final NamedNodeMap nanode = node.getAttributes();

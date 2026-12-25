@@ -30,6 +30,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.itemauction.repository.BidOfAuction;
 import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
@@ -50,12 +51,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 /**
  * @author Forsaiken
@@ -63,7 +61,7 @@ import org.w3c.dom.Node;
 @Slf4j
 @Component
 @SingleWriter
-public class ItemAuctionManager implements CharacterRowHolder {
+public class ItemAuctionManager implements CharacterRowHolder, IXmlReader {
     private static ItemAuctionManager instance;
 
     private Int2ObjectMap<ItemAuctionInstance> managerInstances = Int2ObjectMaps.emptyMap();
@@ -80,6 +78,7 @@ public class ItemAuctionManager implements CharacterRowHolder {
         instance = this;
     }
 
+    @Override
     public void load() {
         WorldPartition.assertOwner();
         if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
@@ -87,42 +86,24 @@ public class ItemAuctionManager implements CharacterRowHolder {
             return;
         }
 
-        final File file = new File(ServerConfig.DATAPACK_ROOT, "data/ItemAuctions.xml");
-        if (!file.exists()) {
-            log.warn("Missing ItemAuctions.xml!");
-            return;
-        }
+        parseFile(new File(ServerConfig.DATAPACK_ROOT, "data/ItemAuctions.xml"));
+        log.info("Loaded {} instance(s).", managerInstances.size());
+    }
 
-        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(false);
-        factory.setIgnoringComments(true);
-
+    @Override
+    public void parseDocument(Document document, File file) {
+        WorldPartition.assertOwner();
         final Int2ObjectMap<ItemAuctionInstance> loading = new Int2ObjectLinkedOpenHashMap<>();
-        try {
-            final Document document = factory.newDocumentBuilder().parse(file);
-            for (Node na = document.getFirstChild(); na != null; na = na.getNextSibling()) {
-                if ("list".equalsIgnoreCase(na.getNodeName())) {
-                    for (Node nb = na.getFirstChild(); nb != null; nb = nb.getNextSibling()) {
-                        if ("instance".equalsIgnoreCase(nb.getNodeName())) {
-                            final NamedNodeMap nab = nb.getAttributes();
-                            final int instanceId =
-                                    Integer.parseInt(nab.getNamedItem("id").getNodeValue());
-
-                            if (loading.containsKey(instanceId)) {
-                                throw new Exception("Dublicated instanceId " + instanceId);
-                            }
-
-                            loading.put(instanceId, new ItemAuctionInstance(instanceId, nb));
-                        }
+        forEach(
+                document,
+                "list",
+                list -> forEach(list, "instance", node -> {
+                    final int instanceId = parseInteger(node.getAttributes(), "id");
+                    if (loading.containsKey(instanceId)) {
+                        throw new IllegalArgumentException("the auctioneer " + instanceId + " is there twice");
                     }
-                }
-            }
-
-            log.info("Loaded {} instance(s).", loading.size());
-        } catch (Exception e) {
-            log.error("Failed loading auctions from xml.", e);
-        }
-
+                    loading.put(instanceId, new ItemAuctionInstance(instanceId, node));
+                }));
         managerInstances = Int2ObjectMaps.unmodifiable(loading);
     }
 

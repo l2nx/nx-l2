@@ -11,7 +11,8 @@
 									<xs:attribute name="val" use="required">
 										<xs:simpleType>
 											<xs:restriction base="xs:integer">
-												<xs:minInclusive value="0" />
+												<!-- -1 for never. -->
+												<xs:minInclusive value="-1" />
 												<xs:maxInclusive value="100" />
 											</xs:restriction>
 										</xs:simpleType>

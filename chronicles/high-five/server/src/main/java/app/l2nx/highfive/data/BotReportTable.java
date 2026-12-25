@@ -32,6 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -51,7 +52,6 @@ import app.l2nx.highfive.repository.social.BotReportRepository;
 import app.l2nx.highfive.repository.social.model.BotReport;
 import app.l2nx.network.channel.guard.SourceAddress;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -60,15 +60,13 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import javax.xml.parsers.SAXParser;
-import javax.xml.parsers.SAXParserFactory;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.xml.sax.Attributes;
-import org.xml.sax.helpers.DefaultHandler;
+import org.w3c.dom.Document;
+import org.w3c.dom.NamedNodeMap;
 
 /**
  * @author BiggBoss
@@ -76,7 +74,7 @@ import org.xml.sax.helpers.DefaultHandler;
 @Slf4j
 @Component
 @SingleWriter
-public class BotReportTable implements CharacterRowHolder {
+public class BotReportTable implements CharacterRowHolder, IXmlReader {
     private static BotReportTable instance;
 
     private static final UUID AGGREGATE_ID = AggregateIds.named(BotReportsAggregate.TYPE);
@@ -101,25 +99,16 @@ public class BotReportTable implements CharacterRowHolder {
         instance = this;
     }
 
+    @Override
     public void load() {
         WorldPartition.assertOwner();
         if (GeneralConfig.BOTREPORT_ENABLE) {
             ipRegistry = new HashMap<>();
             charRegistry = new HashMap<>();
             reports = new HashMap<>();
-            this.punishments = new HashMap<>();
+            punishments = new HashMap<>();
 
-            try {
-                final File punishments = new File("./config/BotReportPunishments.xml");
-                if (!punishments.exists()) {
-                    throw new FileNotFoundException(punishments.getName());
-                }
-
-                final SAXParser parser = SAXParserFactory.newInstance().newSAXParser();
-                parser.parse(punishments, new PunishmentsLoader());
-            } catch (Exception e) {
-                log.warn("Could not load punishments from /config/BotReportPunishments.xml", e);
-            }
+            parseDatapackFile("config/BotReportPunishments.xml");
 
             final List<BotReport> stored = loadReportedCharData();
             reportPart = AggregatePart.keyed(
@@ -403,6 +392,23 @@ public class BotReportTable implements CharacterRowHolder {
         }
     }
 
+    @Override
+    public void parseDocument(Document document, File file) {
+        WorldPartition.assertOwner();
+        forEach(
+                document,
+                "list",
+                list -> forEach(list, "punishment", node -> {
+                    final NamedNodeMap attributes = node.getAttributes();
+                    final Integer messageId = parseInteger(attributes, "sysMessageId", null);
+                    addPunishment(
+                            parseInteger(attributes, "neededReportCount"),
+                            parseInteger(attributes, "skillId"),
+                            parseInteger(attributes, "skillLevel", 1),
+                            messageId == null ? null : DatapackMessages.key(messageId));
+                }));
+    }
+
     /**
      * Adds a debuff punishment into the punishments record. If skill does not exist, will log it and return
      * @param neededReports (report count to trigger this debuff)
@@ -535,40 +541,6 @@ public class BotReportTable implements CharacterRowHolder {
             }
 
             return false;
-        }
-    }
-
-    /**
-     * SAX loader to parse /config/BotReportPunishments.xml file
-     */
-    private class PunishmentsLoader extends DefaultHandler {
-        PunishmentsLoader() {}
-
-        @Override
-        public void startElement(String uri, String localName, String qName, Attributes attr) {
-            if (qName.equals("punishment")) {
-                int reportCount = -1;
-                int skillId = -1;
-                int skillLevel = 1;
-                MessageKey sysMessage = null;
-                try {
-                    reportCount = Integer.parseInt(attr.getValue("neededReportCount"));
-                    skillId = Integer.parseInt(attr.getValue("skillId"));
-                    final String level = attr.getValue("skillLevel");
-                    final String systemMessageId = attr.getValue("sysMessageId");
-                    if (level != null) {
-                        skillLevel = Integer.parseInt(level);
-                    }
-
-                    if (systemMessageId != null) {
-                        sysMessage = DatapackMessages.key(Integer.parseInt(systemMessageId));
-                    }
-                } catch (Exception e) {
-                    log.warn("Problem with BotReportTable: {}", e.getMessage());
-                }
-
-                addPunishment(reportCount, skillId, skillLevel, sysMessage);
-            }
         }
     }
 

@@ -20,34 +20,29 @@
 package app.l2nx.highfive.data;
 
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import java.io.File;
-import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
-import org.w3c.dom.Node;
-import org.xml.sax.SAXException;
+import org.w3c.dom.NamedNodeMap;
 
 /**
  * @author KenM
  */
 @Slf4j
-public class MerchantPriceConfigTable {
+public class MerchantPriceConfigTable implements IXmlReader {
 
     public static MerchantPriceConfigTable getInstance() {
         return SingletonHolder.INSTANCE;
     }
-
-    private static final String MPCS_FILE = "MerchantPriceConfig.xml";
 
     private Map<Integer, MerchantPriceConfig> mpcs = Map.of();
     private MerchantPriceConfig defaultMpc;
@@ -66,95 +61,37 @@ public class MerchantPriceConfigTable {
         return mpcs.get(id);
     }
 
-    public void loadXML() throws SAXException, IOException, ParserConfigurationException {
-        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setValidating(false);
-        factory.setIgnoringComments(true);
-        final File file = new File(ServerConfig.DATAPACK_ROOT + "/data/" + MPCS_FILE);
-        if (file.exists()) {
-            int defaultPriceConfigId;
-            final Document document = factory.newDocumentBuilder().parse(file);
+    @Override
+    public void load() {
+        parseFile(new File(ServerConfig.DATAPACK_ROOT, "data/MerchantPriceConfig.xml"));
+        log.info("Loaded {} merchant price configs.", mpcs.size());
+    }
 
-            Node n = document.getDocumentElement();
-            final Node dpcNode = n.getAttributes().getNamedItem("defaultPriceConfig");
-            if (dpcNode == null) {
-                throw new IllegalStateException("merchantPriceConfig must define an 'defaultPriceConfig'");
-            }
+    @Override
+    public void parseDocument(Document document, File file) {
+        final Map<Integer, MerchantPriceConfig> loading = new HashMap<>();
+        forEach(document, "merchantPriceConfig", list -> {
+            forEach(list, "priceConfig", node -> {
+                final NamedNodeMap attributes = node.getAttributes();
+                final int id = parseInteger(attributes, "id");
+                loading.put(
+                        id,
+                        new MerchantPriceConfig(
+                                id,
+                                parseString(attributes, "name"),
+                                parseInteger(attributes, "baseTax"),
+                                parseInteger(attributes, "castleId", -1),
+                                parseInteger(attributes, "zoneId", -1)));
+            });
 
-            defaultPriceConfigId = Integer.parseInt(dpcNode.getNodeValue());
-
-            final Map<Integer, MerchantPriceConfig> loadingMpcs = new HashMap<>();
-            MerchantPriceConfig mpc;
-            for (n = n.getFirstChild(); n != null; n = n.getNextSibling()) {
-                mpc = parseMerchantPriceConfig(n);
-                if (mpc != null) {
-                    loadingMpcs.put(mpc.getId(), mpc);
-                }
-            }
-
-            final MerchantPriceConfig defaultMpc = loadingMpcs.get(defaultPriceConfigId);
+            final int defaultId = parseInteger(list.getAttributes(), "defaultPriceConfig");
+            defaultMpc = loading.get(defaultId);
             if (defaultMpc == null) {
-                throw new IllegalStateException("'defaultPriceConfig' points to an non-loaded priceConfig");
+                throw new IllegalArgumentException("defaultPriceConfig names " + defaultId + ", which is not there");
             }
-
-            // A view, not Map.copyOf: the first zone match of a merchant keeps an order independent of the JVM run.
-            mpcs = Collections.unmodifiableMap(loadingMpcs);
-            this.defaultMpc = defaultMpc;
-        }
-    }
-
-    private MerchantPriceConfig parseMerchantPriceConfig(Node n) {
-        if (n.getNodeName().equals("priceConfig")) {
-            final int id;
-            final int baseTax;
-            int castleId = -1;
-            int zoneId = -1;
-            final String name;
-
-            Node node = n.getAttributes().getNamedItem("id");
-            if (node == null) {
-                throw new IllegalStateException("Must define the priceConfig 'id'");
-            }
-
-            id = Integer.parseInt(node.getNodeValue());
-
-            node = n.getAttributes().getNamedItem("name");
-            if (node == null) {
-                throw new IllegalStateException("Must define the priceConfig 'name'");
-            }
-
-            name = node.getNodeValue();
-
-            node = n.getAttributes().getNamedItem("baseTax");
-            if (node == null) {
-                throw new IllegalStateException("Must define the priceConfig 'baseTax'");
-            }
-
-            baseTax = Integer.parseInt(node.getNodeValue());
-
-            node = n.getAttributes().getNamedItem("castleId");
-            if (node != null) {
-                castleId = Integer.parseInt(node.getNodeValue());
-            }
-
-            node = n.getAttributes().getNamedItem("zoneId");
-            if (node != null) {
-                zoneId = Integer.parseInt(node.getNodeValue());
-            }
-
-            return new MerchantPriceConfig(id, name, baseTax, castleId, zoneId);
-        }
-
-        return null;
-    }
-
-    public void loadInstances() {
-        try {
-            loadXML();
-            log.info("Loaded {} merchant price configs.", mpcs.size());
-        } catch (Exception e) {
-            log.error("Failed loading MerchantPriceConfigTable. Reason: {}", e.getMessage(), e);
-        }
+        });
+        // A view, not Map.copyOf: the first zone match of a merchant keeps an order independent of the JVM run.
+        mpcs = Collections.unmodifiableMap(loading);
     }
 
     public void updateReferences() {

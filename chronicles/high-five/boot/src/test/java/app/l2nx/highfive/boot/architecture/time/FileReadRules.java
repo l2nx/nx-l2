@@ -51,8 +51,6 @@ public final class FileReadRules {
 
     /** Classes, or their methods as {@code Class#method}, that read or write a file while the world runs. */
     static final Map<String, String> WHILE_THE_WORLD_RUNS = Map.of(
-            "app.l2nx.highfive.util.DocumentBase#read",
-            "the reader of skills and items, called by their load",
             "app.l2nx.highfive.config.ServerConfig#saveHexid",
             "once, when the login server has registered a new game server",
             "app.l2nx.highfive.managers.ZoneBuildManager#buildZone",

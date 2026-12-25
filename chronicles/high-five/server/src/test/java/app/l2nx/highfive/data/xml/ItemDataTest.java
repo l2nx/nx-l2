@@ -51,15 +51,16 @@ class ItemDataTest {
         @MethodSource("incompleteLures")
         void load_shouldFailNamingTheLure_whenALureLacksItsFishingData(String defect, String sets) throws IOException {
             final Path items = Files.createDirectories(datapack.resolve("data/stats/items"));
-            Files.writeString(items.resolve("06500-06599.xml"), """
+            Files.writeString(
+                    items.resolve("06500-06599.xml"), """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <list>
+                <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="%s">
                 	<item id="6528" type="EtcItem" name="Event bait">
                 		<set name="etcitem_type" val="LURE" />
                 		%s
                 	</item>
                 </list>
-                """.formatted(sets));
+                """.formatted(new File("data/xsd/items.xsd").toURI(), sets));
 
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> new ItemData().load()))
                     .isInstanceOf(IllegalStateException.class)
