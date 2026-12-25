@@ -93,6 +93,7 @@ public final class LoadBot implements LoadBotView {
     private final LatencyRecorder latencies;
     private final long intentTimeoutNanos;
     private final long lifecycleTimeoutNanos;
+    private final KnownNearest knownNearest;
     private final Runnable onStopped;
     private final SplittableRandom random;
     private final Map<IntentKind, ArrayDeque<Pending>> pending = new EnumMap<>(IntentKind.class);
@@ -140,7 +141,10 @@ public final class LoadBot implements LoadBotView {
     private Union invitation;
     private boolean inClan;
 
-    /** @param onStopped called once, on the event loop, when the load bot reached {@code STOPPED} */
+    /**
+     * @param knownNearest {@code null} when the run does not ask
+     * @param onStopped called once, on the event loop, when the load bot reached {@code STOPPED}
+     */
     public LoadBot(
             LoadBotIdentity identity,
             long seed,
@@ -151,6 +155,7 @@ public final class LoadBot implements LoadBotView {
             LatencyRecorder latencies,
             Duration intentTimeout,
             Duration lifecycleTimeout,
+            KnownNearest knownNearest,
             Runnable onStopped) {
         this.identity = identity;
         this.loop = loop;
@@ -162,6 +167,7 @@ public final class LoadBot implements LoadBotView {
         this.latencies = latencies;
         intentTimeoutNanos = intentTimeout.toNanos();
         lifecycleTimeoutNanos = lifecycleTimeout.toNanos();
+        this.knownNearest = knownNearest;
         this.onStopped = onStopped;
         random = new SplittableRandom(seedOf(seed, identity.index()));
         enteredAt = timeline.startAt(identity.index());
@@ -989,6 +995,9 @@ public final class LoadBot implements LoadBotView {
         state = LoadBotState.STOPPED;
         stoppedOnError = onError;
         stoppedAt = timeline.now();
+        if (knownNearest != null) {
+            knownNearest.leave(identity.index());
+        }
         endArrival();
         cancelActions();
         if (leaveTask != null) {
@@ -1053,6 +1062,13 @@ public final class LoadBot implements LoadBotView {
         @Override
         public void failed(Throwable cause) {
             fail(cause);
+        }
+
+        @Override
+        public void placeReported(Position place) {
+            if (knownNearest != null && !finished) {
+                knownNearest.ask(identity.index(), place, visibleView, timeline.now());
+            }
         }
 
         @Override

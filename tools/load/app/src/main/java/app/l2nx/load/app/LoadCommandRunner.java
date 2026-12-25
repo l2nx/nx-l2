@@ -192,7 +192,8 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
                 .maxGeneratorLagP99(properties.maxGeneratorLagP99())
                 .gate(thresholds())
                 .serverCommit(properties.serverCommit())
-                .cpuAffinity(properties.cpuAffinity());
+                .cpuAffinity(properties.cpuAffinity())
+                .knownNearest(properties.knownNearest());
         if (properties.eventLoopThreads() != null) {
             settings.eventLoopThreads(properties.eventLoopThreads());
         }
