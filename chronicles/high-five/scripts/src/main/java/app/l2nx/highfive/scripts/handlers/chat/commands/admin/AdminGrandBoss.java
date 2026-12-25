@@ -44,7 +44,6 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -66,9 +65,6 @@ public class AdminGrandBoss implements IAdminCommandHandler {
     private static final int ZAKEN_ZONE = 70053; // Zaken Ship
     private static final int FRINTEZZA = 29045; // Frintezza
     private static final int FRINTEZZA_ZONE = 70054; // Frintezza Hall
-
-    /** Their scripts are of the old API and store a dead one as 1. */
-    private static final Set<Integer> ALIVE_OR_DEAD = Set.of(QUEENANT, CORE, ZAKEN);
 
     private static final String[] ADMIN_COMMANDS = {
         "admin_grandboss",
@@ -265,8 +261,7 @@ public class AdminGrandBoss implements IAdminCommandHandler {
     }
 
     private static BossStatus statusOf(int bossId) {
-        final int stored = GrandBossManager.getInstance().getStatus(bossId);
-        return ALIVE_OR_DEAD.contains(bossId) && (stored == 1) ? BossStatus.DEAD : BossStatus.values()[stored];
+        return BossStatus.values()[GrandBossManager.getInstance().getStatus(bossId)];
     }
 
     private static String textOf(BossStatus status) {
