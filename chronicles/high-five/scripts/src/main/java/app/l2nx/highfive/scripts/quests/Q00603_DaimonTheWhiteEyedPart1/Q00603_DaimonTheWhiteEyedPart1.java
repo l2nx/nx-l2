@@ -22,173 +22,153 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Daimon the White-Eyed - Part 1 (603)
  * @author Mobius
  */
-public class Q00603_DaimonTheWhiteEyedPart1 extends Quest {
-    // NPC
+@RequiredArgsConstructor
+public final class Q00603_DaimonTheWhiteEyedPart1 implements Script {
+    // NPCs
     private static final int EYE_OF_ARGOS = 31683;
-    private static final int TABLET_1 = 31548;
-    private static final int TABLET_2 = 31549;
-    private static final int TABLET_3 = 31550;
-    private static final int TABLET_4 = 31551;
-    private static final int TABLET_5 = 31552;
+    /** The stone tablets; 1 once the player has read this one. */
+    private static final Map<Integer, QuestCounter> TABLETS = Map.of(
+            31548, QuestCounter.named("firstTabletRead"),
+            31549, QuestCounter.named("secondTabletRead"),
+            31550, QuestCounter.named("thirdTabletRead"),
+            31551, QuestCounter.named("fourthTabletRead"),
+            31552, QuestCounter.named("fifthTabletRead"));
 
     // Items
     private static final int SPIRIT_OF_DARKNESS = 7190;
     private static final int BROKEN_CRYSTAL = 7191;
 
     // Monsters
-    private static final Map<Integer, Double> MONSTER_CHANCES = new HashMap<>();
-
-    static {
-        MONSTER_CHANCES.put(21297, 0.5); // Canyon Bandersnatch Slave
-        MONSTER_CHANCES.put(21299, 0.519); // Buffalo Slave
-        MONSTER_CHANCES.put(21304, 0.673); // Grendel Slave
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_SPIRIT = Map.of(
+            21297, 0.5, // Canyon Bandersnatch Slave
+            21299, 0.519, // Buffalo Slave
+            21304, 0.673); // Grendel Slave
 
     // Reward
     private static final int UNFINISHED_CRYSTAL = 7192;
 
     // Misc
     private static final int MIN_LEVEL = 73;
+    private static final int SPIRITS_NEEDED = 200;
 
-    public Q00603_DaimonTheWhiteEyedPart1() {
-        super(603);
-        addStartNpc(EYE_OF_ARGOS);
-        addTalkId(EYE_OF_ARGOS, TABLET_1, TABLET_2, TABLET_3, TABLET_4, TABLET_5);
-        addKillId(MONSTER_CHANCES.keySet());
-        registerQuestItems(SPIRIT_OF_DARKNESS, BROKEN_CRYSTAL);
-    }
+    private static final int READ_THE_FIRST_TABLET = 1;
+    private static final int READ_THE_SECOND_TABLET = 2;
+    private static final int READ_THE_THIRD_TABLET = 3;
+    private static final int READ_THE_FOURTH_TABLET = 4;
+    private static final int READ_THE_FIFTH_TABLET = 5;
+    private static final int TELL_OF_THE_TABLETS = 6;
+    private static final int COLLECT_SPIRITS = 7;
+    private static final int BRING_THE_SPIRITS = 8;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31683-03.htm": {
-                if (qs.isCreated()) {
-                    qs.set("tablet_" + TABLET_1, 0);
-                    qs.set("tablet_" + TABLET_2, 0);
-                    qs.set("tablet_" + TABLET_3, 0);
-                    qs.set("tablet_" + TABLET_4, 0);
-                    qs.set("tablet_" + TABLET_5, 0);
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31548-02.html":
-            case "31549-02.html":
-            case "31550-02.html":
-            case "31551-02.html":
-            case "31552-02.html": {
-                if (qs.getCond() < 6) {
-                    giveItems(player, BROKEN_CRYSTAL, 1);
-                    qs.set("TABLET_" + npc.getId(), 1);
-                    qs.setCond(qs.getCond() + 1, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31683-06.html": {
-                if (qs.isCond(6) && (getQuestItemsCount(player, BROKEN_CRYSTAL) >= 5)) {
-                    takeItems(player, BROKEN_CRYSTAL, -1);
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31683-10.html": {
-                if (qs.isCond(8)) {
-                    if (getQuestItemsCount(player, SPIRIT_OF_DARKNESS) >= 200) {
-                        takeItems(player, SPIRIT_OF_DARKNESS, -1);
-                        giveItems(player, UNFINISHED_CRYSTAL, 1);
-                        qs.exitQuest(true, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "31683-11.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == EYE_OF_ARGOS) {
-                    htmltext = ((talker.getLevel() < MIN_LEVEL) ? "31683-02.html" : "31683-01.htm");
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == EYE_OF_ARGOS) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3:
-                        case 4:
-                        case 5: {
-                            htmltext = "31683-04.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "31683-05.html";
-                            break;
-                        }
-                        case 7: {
-                            htmltext = "31683-07.html";
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "31683-08.html";
-                            break;
-                        }
-                    }
-                } else if (qs.getInt("TABLET_" + npc.getId()) == 0) {
-                    htmltext = npc.getId() + "-01.html";
-                } else {
-                    htmltext = npc.getId() + "-03.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(talker);
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 603).items(SPIRIT_OF_DARKNESS, BROKEN_CRYSTAL);
 
-        return htmltext;
+        quest.start(EYE_OF_ARGOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31683-02.html")
+                .offer("31683-01.htm")
+                .accept("31683-03.htm");
+        quest.talk(EYE_OF_ARGOS)
+                .atStep(
+                        READ_THE_FIRST_TABLET,
+                        READ_THE_SECOND_TABLET,
+                        READ_THE_THIRD_TABLET,
+                        READ_THE_FOURTH_TABLET,
+                        READ_THE_FIFTH_TABLET)
+                .open("31683-04.html");
+        TABLETS.forEach((tablet, read) -> registerTablet(quest, tablet, read));
+
+        quest.talk(EYE_OF_ARGOS).atStep(TELL_OF_THE_TABLETS).open("31683-05.html");
+        quest.link(EYE_OF_ARGOS, "31683-06.html").atStep(TELL_OF_THE_TABLETS).run(this::handOverTheCrystals);
+        quest.talk(EYE_OF_ARGOS).atStep(COLLECT_SPIRITS).open("31683-07.html");
+        quest.talk(EYE_OF_ARGOS).atStep(BRING_THE_SPIRITS).open("31683-08.html");
+        quest.link(EYE_OF_ARGOS, "31683-10.html").atStep(BRING_THE_SPIRITS).run(this::reward);
+
+        CHANCES_OF_A_SPIRIT.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT_SPIRITS, BRING_THE_SPIRITS)
+                .byRandomMember(player -> items.count(player, SPIRIT_OF_DARKNESS) < SPIRITS_NEEDED)
+                .run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 7, 3, npc);
-        if (qs != null) {
-            if (giveItemRandomly(
-                    qs.getPlayer(), npc, SPIRIT_OF_DARKNESS, 1, 200, MONSTER_CHANCES.get(npc.getId()), true)) {
-                qs.setCond(8, true);
-            }
+    private void registerTablet(QuestRegistration quest, int tablet, QuestCounter read) {
+        quest.talk(tablet)
+                .atStep(
+                        READ_THE_FIRST_TABLET,
+                        READ_THE_SECOND_TABLET,
+                        READ_THE_THIRD_TABLET,
+                        READ_THE_FOURTH_TABLET,
+                        READ_THE_FIFTH_TABLET)
+                .run(talk -> talk.open(tablet + (talk.progress().get(read) == 0 ? "-01.html" : "-03.html")));
+        quest.talk(tablet)
+                .atStep(TELL_OF_THE_TABLETS, COLLECT_SPIRITS, BRING_THE_SPIRITS)
+                .open(tablet + "-03.html");
+        quest.link(tablet, tablet + "-02.html")
+                .atStep(
+                        READ_THE_FIRST_TABLET,
+                        READ_THE_SECOND_TABLET,
+                        READ_THE_THIRD_TABLET,
+                        READ_THE_FOURTH_TABLET,
+                        READ_THE_FIFTH_TABLET)
+                .run(click -> read(click, tablet, read));
+    }
+
+    private void read(QuestClick click, int tablet, QuestCounter read) {
+        final QuestProgress progress = click.progress();
+        if (progress.get(read) != 0) {
+            click.open(tablet + "-03.html");
+            return;
         }
+
+        progress.set(read, 1);
+        items.give(click.player(), BROKEN_CRYSTAL, 1);
+        int step = READ_THE_FIRST_TABLET;
+        while (!progress.isAtStep(step)) {
+            step++;
+        }
+        progress.advanceTo(step + 1);
+        click.open(tablet + "-02.html");
+    }
+
+    /** The step proves that all tablets are read: a crystal that was lost is not asked for. */
+    private void handOverTheCrystals(QuestClick click) {
+        items.takeAll(click.player(), BROKEN_CRYSTAL);
+        click.progress().advanceTo(COLLECT_SPIRITS);
+        click.open("31683-06.html");
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), SPIRIT_OF_DARKNESS, 1, SPIRITS_NEEDED, chance)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_SPIRITS);
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), SPIRIT_OF_DARKNESS) < SPIRITS_NEEDED) {
+            click.open("31683-11.html");
+            return;
+        }
+
+        items.give(click.player(), UNFINISHED_CRYSTAL, 1);
+        click.progress().finishRepeatable();
+        click.open("31683-10.html");
     }
 }
