@@ -10,6 +10,7 @@ import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.integration.BootSmokeTest;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.boot.integration.recording.QuestRecorder.QuestRecord;
+import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
@@ -218,7 +219,8 @@ class QuestRecordingTest extends BootSmokeTest {
                 GraciaSeeds graciaSeeds,
                 SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
-                LoginWarmUp loginWarmUp) {
+                LoginWarmUp loginWarmUp,
+                GeoSettings geoSettings) {
             return new WorldLoader(
                     serverExit,
                     meterRegistry,
@@ -228,7 +230,8 @@ class QuestRecordingTest extends BootSmokeTest {
                     graciaSeeds,
                     seedOfInfinity,
                     texts,
-                    loginWarmUp) {
+                    loginWarmUp,
+                    geoSettings) {
                 @Override
                 public void load() {
                     super.load();

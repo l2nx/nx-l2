@@ -29,7 +29,7 @@ final class GroundWithoutDoors {
     private GroundWithoutDoors() {}
 
     static GeoEngine load(Path geodata) throws Exception {
-        // The defaults of GeoEngine.ini.
+        // The defaults of l2nx.geo, but with diagonal steps.
         final ClassicGeoSettings settings = ClassicGeoSettings.builder()
                 .pathfinding(true)
                 .pathBufferSizes(List.of(100, 128, 192, 256, 320, 384, 500))

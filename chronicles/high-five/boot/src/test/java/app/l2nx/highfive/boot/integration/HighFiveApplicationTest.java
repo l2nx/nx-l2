@@ -77,6 +77,7 @@ import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -14650,7 +14651,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 GraciaSeeds graciaSeeds,
                 SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
-                LoginWarmUp loginWarmUp) {
+                LoginWarmUp loginWarmUp,
+                GeoSettings geoSettings) {
             return new WorldLoader(
                     serverExit,
                     meterRegistry,
@@ -14660,7 +14662,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     graciaSeeds,
                     seedOfInfinity,
                     texts,
-                    loginWarmUp) {
+                    loginWarmUp,
+                    geoSettings) {
                 @Override
                 public void load() {
                     super.load();

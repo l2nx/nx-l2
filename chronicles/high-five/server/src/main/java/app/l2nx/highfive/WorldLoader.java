@@ -31,7 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.GeoEngineConfig;
+import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -191,6 +191,7 @@ public class WorldLoader {
     private final SeedOfInfinity seedOfInfinity;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
+    private final GeoSettings geoSettings;
 
     public void load() {
         startTime = ClockBridge.gameMillis();
@@ -283,8 +284,8 @@ public class WorldLoader {
         CHSiegeManager.getInstance().loadClanHalls();
 
         printSection("Geodata");
-        final Geodata geodata = Geodata.load(GeoEngineConfig.GEODATA_PATH);
-        Geo.bind(new ClassicGeoEngine(geodata, new DoorsAndFences(), GeoEngineConfig.CLASSIC_GEO_SETTINGS), geodata);
+        final Geodata geodata = Geodata.load(geoSettings.in(ServerConfig.DATAPACK_ROOT.toPath()));
+        Geo.bind(new ClassicGeoEngine(geodata, new DoorsAndFences(), geoSettings.ofTheEngine()), geodata);
         Gauge.builder("l2nx.geodata.memory.used", geodata, Geodata::memoryUsed)
                 .description("Direct memory of the geodata tiles")
                 .baseUnit(BaseUnits.BYTES)

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class MovedSettingsTest {
     private final MovedSettings settings =
-            MovedSettings.read(getClass().getClassLoader(), "moved-settings-of-the-test.csv");
+            MovedSettings.read(getClass().getClassLoader(), "moved-settings-of-the-test.txt");
 
     @TempDir
     Path folder;
@@ -30,11 +30,16 @@ class MovedSettingsTest {
 
     @Test
     void check_shouldListWhatTheOwnerHasChanged_underItsNewName() throws IOException {
-        Files.writeString(folder.resolve("Trial.ini"), "# text\nPort = 8888\nOpen = TRUE \nWords = a, b\nGone = 1\n");
+        Files.writeString(
+                folder.resolve("Trial.ini"),
+                "# text\nPort = 8888\nOpen = TRUE \nWords = a, b\nSizes = 5x6\nGone = 1\n");
 
         final MovedFileException actual = catchThrowableOfType(MovedFileException.class, () -> settings.check(folder));
 
-        assertThat(actual.getFiles().values()).singleElement().asList().containsExactly("l2nx.trial.port: 8888");
+        assertThat(actual.getFiles().values())
+                .singleElement()
+                .asList()
+                .containsExactly("l2nx.trial.port: 8888", "l2nx.trial.sizes: 5x6 (written today like: 1, 3)");
         assertThat(new MovedFileFailureAnalyzer().analyze(actual, actual).getDescription())
                 .contains("Trial.ini differs from what we shipped:")
                 .contains("    l2nx.trial.port: 8888");
