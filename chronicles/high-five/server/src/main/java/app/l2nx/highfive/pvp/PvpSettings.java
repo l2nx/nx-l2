@@ -1,0 +1,75 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.pvp;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import java.time.Duration;
+import java.util.Set;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.validation.annotation.Validated;
+
+/**
+ * @param flag the purple name of who attacks a player
+ * @param drop what a player loses at death
+ * @param antiFeed against kills that are arranged
+ * @param murdererCounts whether a victory over a player with karma counts as one in PvP
+ */
+@Validated
+@ConfigurationProperties("l2nx.pvp")
+public record PvpSettings(
+        @DefaultValue Flag flag,
+        @DefaultValue Drop drop,
+        @DefaultValue AntiFeed antiFeed,
+        @DefaultValue("false") boolean murdererCounts) {
+    /**
+     * @param afterInnocent how long it lasts after a hit on a player without a flag
+     * @param afterFlagged how long it lasts after a hit on a player with one
+     * @param atRaids an attack on a raid boss gives it too
+     * @param atChampions an attack on a champion gives it too
+     * @param byServitor the same for the owner of a servitor or a pet that attacks one of these
+     */
+    public record Flag(
+            @DefaultValue("2m") @NotNull Duration afterInnocent,
+            @DefaultValue("1m") @NotNull Duration afterFlagged,
+            @DefaultValue("false") boolean atRaids,
+            @DefaultValue("false") boolean atChampions,
+            @DefaultValue("false") boolean byServitor) {}
+
+    /**
+     * @param minMurders a player with karma and fewer of them loses nothing
+     * @param gameMasters whether they lose something too
+     * @param neverItems ids of items that stay; adena stays anyway
+     * @param neverPetItems ids of items of pets that stay
+     */
+    public record Drop(
+            @DefaultValue("6") @PositiveOrZero int minMurders,
+            @DefaultValue("false") boolean gameMasters,
+
+            @DefaultValue({
+                "57", "1147", "425", "1146", "461", "10", "2368", "7", "6", "2370", "2369", "6842", "6611", "6612",
+                "6613", "6614", "6615", "6616", "6617", "6618", "6619", "6620", "6621", "7694", "8181", "5575", "9388",
+                "9389", "9390"
+            })
+            Set<Integer> neverItems,
+
+            @DefaultValue({"2375", "3500", "3501", "3502", "4422", "4423", "4424", "4425", "6648", "6649", "6650"})
+            Set<Integer> neverPetItems) {}
+
+    /**
+     * A kill that looks arranged gives neither points nor reputation.
+     *
+     * @param enabled whether kills are looked at
+     * @param sameAddress killer and killed come from one address
+     * @param unknownAddress as from one address, when one of them has lost the connection
+     * @param interval the killed died before in this time, 0 for no such check
+     */
+    public record AntiFeed(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("true") boolean sameAddress,
+            @DefaultValue("true") boolean unknownAddress,
+            @DefaultValue("2m") @NotNull Duration interval) {}
+}
