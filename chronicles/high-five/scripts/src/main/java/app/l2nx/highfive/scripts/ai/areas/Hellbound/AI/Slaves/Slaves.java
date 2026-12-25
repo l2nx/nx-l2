@@ -43,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class Slaves implements Script {
     private static final int[] MASTERS = {22320, 22321};
+    private static final int LAST_LEVEL_WITH_SLAVES = 4;
     private static final int LAST_LEVEL_OF_TRUST = 2;
     private static final int TRUST_FOR_A_SLAVE = 10;
     private static final Duration UNTIL_THEY_SEE_IT = Duration.ofSeconds(1);
@@ -58,9 +59,14 @@ public final class Slaves implements Script {
 
     @Override
     public void register(ScriptRegistration on) {
-        on.npc(MASTERS)
-                .spawn(master -> death.tellOfTheKillAfter(master, UNTIL_THEY_SEE_IT))
-                .kill(this::free);
+        on.npc(MASTERS).spawn(this::comeWithSlaves).kill(this::free);
+    }
+
+    private void comeWithSlaves(Npc master) {
+        death.tellOfTheKillAfter(master, UNTIL_THEY_SEE_IT);
+        if (hellbound.level() > LAST_LEVEL_WITH_SLAVES) {
+            spawns.dismissMinions(master);
+        }
     }
 
     private void free(Kill kill) {
