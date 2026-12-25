@@ -27,6 +27,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -113,6 +114,11 @@ public class Spawns {
                 .getParameters()
                 .getMinionList(group)
                 .forEach(minion -> spawnMinion(leader, minion.getId()));
+    }
+
+    /** @return of several the one that has come first; {@code null} when there is none */
+    public Npc find(int npcId) {
+        return World.getNpc(npcId);
     }
 
     /** Those that stand around it now. */
