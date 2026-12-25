@@ -117,8 +117,10 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.listeners.AbstractEventListener;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
@@ -1762,32 +1764,41 @@ abstract class PlayerScenes extends HighFiveServerTest {
         void heralds_shouldSpeakAndLeave_afterEachVictoryOverADragon() {
             final int herald = 4_326;
             final String saying = "30";
-            final Npc antharas = mock(Npc.class);
-            when(antharas.getId()).thenReturn(29_068);
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Npc[] antharas = new Npc[1];
                 fight.act(() -> {
                     // A scene in which a dragon has fallen leaves its heralds behind, and they keep the clock of that
                     // scene.
-                    heralds().cancelAllQuestTimers();
-                    heralds().onEvent("despawn", null, null);
+                    World.getVisibleObjects().stream()
+                            .filter(object -> (object instanceof Npc npc) && (npc.getId() == herald))
+                            .map(Npc.class::cast)
+                            .toList()
+                            .forEach(Npc::deleteMe);
+                    antharas[0] = Quest.addSpawn(29_068, PLACE);
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.teleToLocation(new Location(81_925, 148_302, -3_464), 0, 0);
                     hero.onTeleported();
                 });
-                for (int victory = 0; victory < 2; victory++) {
-                    fight.act(() -> heralds().onKill(antharas, hero(fight), false));
-                    fight.require("one stands in each town", () -> everywhere(herald) == 11);
-                    fight.record();
-                    fight.play(Duration.ofSeconds(4));
-                    fight.require("and speaks", () -> fight.got("hero", saying));
-                    fight.skip(Duration.ofHours(4));
-                    fight.require("for four hours", () -> everywhere(herald) == 0);
+                try {
+                    for (int victory = 0; victory < 2; victory++) {
+                        fight.act(() -> EventDispatcher.getInstance()
+                                .notifyEvent(
+                                        OnAttackableKill.builder()
+                                                .attacker(hero(fight))
+                                                .target((Attackable) antharas[0])
+                                                .build(),
+                                        antharas[0]));
+                        fight.require("one stands in each town", () -> everywhere(herald) == 11);
+                        fight.record();
+                        fight.play(Duration.ofSeconds(4));
+                        fight.require("and speaks", () -> fight.got("hero", saying));
+                        fight.skip(Duration.ofHours(4));
+                        fight.require("for four hours", () -> everywhere(herald) == 0);
+                    }
+                } finally {
+                    fight.act(() -> antharas[0].deleteMe());
                 }
             }));
-        }
-
-        private static Quest heralds() {
-            return ScriptManager.getInstance().getScript("NevitsHerald");
         }
 
         private static long everywhere(int id) {
