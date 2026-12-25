@@ -50,6 +50,7 @@ public class WatermelonNinja extends LongTimeEvent {
     private static final int MANAGER = 31860;
     private static final int[] INITIAL_WATERMELONS = {13271, 13275};
     private static final int[] WATERMELONS_LIST = {13272, 13273, 13274};
+    private static final int LARGE_WATERMELON = 13274;
     private static final int[] HONEY_WATERMELONS_LIST = {13276, 13277, 13278};
 
     // Items
@@ -369,17 +370,19 @@ public class WatermelonNinja extends LongTimeEvent {
             return;
         }
 
-        if ((attacker.getActiveWeaponItem() != null)
-                && ArrayUtils.contains(
-                        CHRONO_LIST, attacker.getActiveWeaponItem().getId())
-                && ArrayUtils.contains(HONEY_WATERMELONS_LIST, npc.getId())) {
+        if ((npc.getId() == LARGE_WATERMELON) || ArrayUtils.contains(HONEY_WATERMELONS_LIST, npc.getId())) {
+            if (isPet || !holdsAnInstrument(attacker)) {
+                noChronoText(npc);
+                return;
+            }
             chronoText(npc);
-            npc.setInvul(false);
-
-            // Rolls 10-30 per hit, but never less than 1 HP.
-            final double currentHp = npc.getCurrentHp();
-            final double newHp = Math.max(currentHp - 30, 1);
-            Health.setHp(npc, newHp);
+            // It stays invulnerable, or any weapon could finish what an instrument has begun.
+            final double left = npc.getCurrentHp() - 30;
+            if (left < 1) {
+                npc.doDie(attacker);
+            } else {
+                Health.setHp(npc, left);
+            }
         } else if ((attacker.getActiveWeaponItem() != null) && ArrayUtils.contains(WATERMELONS_LIST, npc.getId())) {
             watermelonText(npc);
             npc.setInvul(false);
@@ -392,6 +395,12 @@ public class WatermelonNinja extends LongTimeEvent {
             noChronoText(npc);
             Health.setHp(npc, Math.max(npc.getCurrentHp() - 30, 0));
         }
+    }
+
+    private static boolean holdsAnInstrument(Player attacker) {
+        return (attacker.getActiveWeaponItem() != null)
+                && ArrayUtils.contains(
+                        CHRONO_LIST, attacker.getActiveWeaponItem().getId());
     }
 
     @Override
