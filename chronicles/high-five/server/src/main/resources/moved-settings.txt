@@ -513,3 +513,18 @@ Player.ini | PartyXpCutoffPercent | l2nx.party.xp.percent | 3.0
 Player.ini | PartyXpCutoffLevel | l2nx.party.xp.levels | 20
 Player.ini | PartyXpCutoffGaps | l2nx.party.xp.gaps | 0,9;10,14;15,99 | 0-9 100%, 10-14 30%, 15-99 0%
 Player.ini | PartyXpCutoffGapPercent | l2nx.party.xp.gaps | 100;30;0 | 0-9 100%, 10-14 30%, 15-99 0%
+Player.ini | AutoLearnSkills | l2nx.skill.learning.by-itself | False
+Player.ini | AutoLearnSkillsWithoutItems | l2nx.skill.learning.without-items | False
+Player.ini | AutoLearnForgottenScrollSkills | l2nx.skill.learning.forgotten-scrolls | False
+Player.ini | AutoLearnDivineInspiration | l2nx.skill.learning.divine-inspiration | False
+Player.ini | DivineInspirationSpBookNeeded | l2nx.skill.learning.divine-inspiration-needs-book | True
+Player.ini | LifeCrystalNeeded | l2nx.skill.learning.clan-needs-items | True
+Player.ini | AltGameSkillLearn | l2nx.skill.learning.any-class | False
+Player.ini | AltTransformationWithoutQuest | l2nx.skill.learning.transformations-without-quest | False
+Player.ini | FeeDeleteSubClassSkills | l2nx.skill.learning.certificate-reset | 10000000
+Player.ini | FeeDeleteTransferSkills | l2nx.skill.learning.transfer-reset | 10000000
+Player.ini | AltSubClassWithoutQuests | l2nx.subclass.without-quests | False
+Player.ini | AltSubclassEverywhere | l2nx.subclass.at-every-master | False
+Player.ini | PlayerFakeDeathUpProtection | l2nx.fake-death.spared-after | 0 | 0s
+Player.ini | FakeDeathUntarget | l2nx.fake-death.loses-attackers | False
+Player.ini | FakeDeathDamageStand | l2nx.fake-death.ends-when-hurt | True

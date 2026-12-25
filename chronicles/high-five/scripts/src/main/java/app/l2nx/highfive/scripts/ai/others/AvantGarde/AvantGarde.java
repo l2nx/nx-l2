@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.AvantGarde;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Inventory;
@@ -105,20 +105,16 @@ public final class AvantGarde implements Script {
 
     private void cancelCertificates(Click click) {
         final Player player = click.player();
+        final long certificateReset = GameSettings.SKILL_LEARNING.get().certificateReset();
         if (PlayerClasses.of(player).getAll().isEmpty()) {
             click.open("32323-07.html");
         } else if (PlayerClasses.of(player).isSubclassInPlay()) {
             click.open(ONLY_WITH_A_BOOK_IN_THE_MAIN_CLASS);
-        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
+        } else if (player.getAdena() < certificateReset) {
             click.open(NOT_ENOUGH_ADENA);
         } else if (Certificates.of(player).isEmpty()) {
             click.open("32323-10no.html");
-        } else if (!Items.charge(
-                ItemProcessType.FEE,
-                player,
-                Inventory.ADENA_ID,
-                PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS,
-                click.npc())) {
+        } else if (!Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, certificateReset, click.npc())) {
             click.open(NOT_ENOUGH_ADENA);
         } else {
             Certificates.cancel(player, click.npc());

@@ -12,7 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.skill.SkillLearningSettings;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,11 +32,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-@ResourceLock("PlayerConfig.ALT_GAME_SKILL_LEARN")
+@ResourceLock("GameSettings.SKILL_LEARNING")
 class LearnSkillsHandlerTest {
     private final Player player = mock(Player.class);
     private final Folk teacher = mock(Folk.class);
-    private final boolean anyClass = PlayerConfig.ALT_GAME_SKILL_LEARN;
+    private final ChangedSetting<SkillLearningSettings> anyClass = ChangedSetting.of(GameSettings.SKILL_LEARNING);
 
     @BeforeEach
     void playADuelist() {
@@ -43,13 +45,13 @@ class LearnSkillsHandlerTest {
 
     @AfterEach
     void restore() {
-        PlayerConfig.ALT_GAME_SKILL_LEARN = anyClass;
+        anyClass.close();
     }
 
     @ParameterizedTest(name = "any class allowed {0}: {1}")
     @CsvSource({"false, DUELIST", "true, ARCHMAGE"})
     void follow_shouldListThePickedClass_onlyWhenTheServerAllowsAnyClass(boolean allowed, PlayerClass expected) {
-        PlayerConfig.ALT_GAME_SKILL_LEARN = allowed;
+        anyClass.to("any-class=" + allowed);
         try (MockedStatic<Folk> lists = mockStatic(Folk.class)) {
             new LearnSkillsHandler().follow(player, teacher, new LearnSkills(PlayerClass.ARCHMAGE), null);
 
@@ -59,7 +61,7 @@ class LearnSkillsHandlerTest {
 
     @Test
     void follow_shouldOfferTheClasses_whenThePlayerPickedNone() {
-        PlayerConfig.ALT_GAME_SKILL_LEARN = true;
+        anyClass.to("any-class=true");
         when(teacher.getObjectId()).thenReturn(7);
         when(teacher.getClassesToTeach()).thenReturn(List.of(PlayerClass.DUELIST, PlayerClass.ARCHMAGE));
         final SkillTreeData skills = mock(SkillTreeData.class);

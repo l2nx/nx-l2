@@ -35,8 +35,9 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -62,6 +63,7 @@ import app.l2nx.highfive.skill.CertificateProof;
 import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.SkillLearning;
+import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
@@ -90,8 +92,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.SKILL_LEARNING")
 class LearnSkillHandlerTest {
     private static final int SKILL_ID = 370;
     private static final int BOOK_ID = 8;
@@ -108,7 +110,8 @@ class LearnSkillHandlerTest {
     private final SkillLearning learning = mock(SkillLearning.class);
     private final SkillData skills = mock(SkillData.class);
     private final LearnSkillHandler handler = new LearnSkillHandler(learning, skills, teaching);
-    private boolean lifeCrystalNeeded;
+    private final ChangedSetting<SkillLearningSettings> learningSettings =
+            ChangedSetting.of(GameSettings.SKILL_LEARNING, "clan-needs-items=true");
 
     @BeforeEach
     void faceATrainer() {
@@ -136,9 +139,6 @@ class LearnSkillHandlerTest {
         when(learn.getPreReqSkills()).thenReturn(Set.of());
         when(learning.trainerOf(eq(player), any())).thenReturn(trainer);
         when(learning.offered(eq(player), any(), eq(SKILL_ID), eq(1))).thenReturn(learn);
-
-        lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
-        PlayerConfig.LIFE_CRYSTAL_NEEDED = true;
     }
 
     private boolean isKnown() {
@@ -147,7 +147,7 @@ class LearnSkillHandlerTest {
 
     @AfterEach
     void tearDown() {
-        PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
+        learningSettings.close();
         items.close();
     }
 

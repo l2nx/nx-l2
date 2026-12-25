@@ -104,6 +104,7 @@ import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.subclass.ClassTransfers;
@@ -1672,7 +1673,7 @@ abstract class CombatScenes extends HighFiveServerTest {
         /** The client switches its automatic shots off with every new list of shortcuts, the server goes on using them. */
         @Test
         void newShortcuts_shouldBeFollowedByTheAutomaticShots_afterAChangeOfClassAndAfterLearning() {
-            final boolean learnsByItself = PlayerConfig.AUTO_LEARN_SKILLS;
+            final ChangedSetting<SkillLearningSettings> learnsByItself = ChangedSetting.of(GameSettings.SKILL_LEARNING);
             final List<String> lines = onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.PHOENIX_KNIGHT, 1);
@@ -1680,20 +1681,20 @@ abstract class CombatScenes extends HighFiveServerTest {
                 });
                 fight.record();
                 try {
-                    PlayerConfig.AUTO_LEARN_SKILLS = true;
+                    learnsByItself.to("by-itself=true");
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
                         assertThat(ClassSkills.learnAll(hero, false, true, true))
                                 .isPositive();
                     });
-                    PlayerConfig.AUTO_LEARN_SKILLS = false;
+                    learnsByItself.to("by-itself=false");
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
                         assertThat(Subclasses.add(hero, PlayerClass.SORCERER.getId()))
                                 .isTrue();
                     });
                 } finally {
-                    PlayerConfig.AUTO_LEARN_SKILLS = learnsByItself;
+                    learnsByItself.close();
                 }
             }));
 

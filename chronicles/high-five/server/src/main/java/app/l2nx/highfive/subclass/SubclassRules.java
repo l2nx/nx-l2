@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.subclass;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.CategoryData;
@@ -125,6 +126,6 @@ final class SubclassRules {
         return hasRoom(player)
                 && (player.getLevel() >= LEAST_LEVEL)
                 && PlayerClasses.of(player).getAll().stream().allMatch(subclass -> subclass.getLevel() >= LEAST_LEVEL)
-                && (PlayerConfig.ALT_GAME_SUBCLASS_WITHOUT_QUESTS || trainer.checkQuests(player));
+                && (GameSettings.SUBCLASS.get().withoutQuests() || trainer.checkQuests(player));
     }
 }

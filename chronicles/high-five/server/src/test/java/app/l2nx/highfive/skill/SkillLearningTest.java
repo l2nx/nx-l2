@@ -28,8 +28,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -67,8 +68,8 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.SKILL_LEARNING")
 class SkillLearningTest {
     private static final int SKILL_ID = 257;
 
@@ -80,9 +81,8 @@ class SkillLearningTest {
     private final SkillTreeData trees = mock(SkillTreeData.class);
     private final SkillData skills = mock(SkillData.class);
     private final SkillLearning learning = new SkillLearning(skills);
-    private final boolean transformWithoutQuest = PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST;
-    private final boolean lifeCrystalNeeded = PlayerConfig.LIFE_CRYSTAL_NEEDED;
-    private final boolean bookNeeded = PlayerConfig.DIVINE_SP_BOOK_NEEDED;
+    private final ChangedSetting<SkillLearningSettings> configured =
+            ChangedSetting.of(GameSettings.SKILL_LEARNING, "transformations-without-quest=false");
     private MockedStatic<NpcServices> services;
     private MockedStatic<SkillTreeData> treeBridge;
 
@@ -108,16 +108,13 @@ class SkillLearningTest {
                 .thenReturn(7_400);
         when(learn.getRequiredItems()).thenReturn(Set.of(new ItemHolder(8, 1)));
         when(learn.getSocialClass()).thenReturn(SocialClass.KNIGHT);
-        PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST = false;
     }
 
     @AfterEach
     void restore() {
         treeBridge.close();
         services.close();
-        PlayerConfig.ALLOW_TRANSFORM_WITHOUT_QUEST = transformWithoutQuest;
-        PlayerConfig.LIFE_CRYSTAL_NEEDED = lifeCrystalNeeded;
-        PlayerConfig.DIVINE_SP_BOOK_NEEDED = bookNeeded;
+        configured.close();
     }
 
     private Npc trainerOf(SkillTreeKind kind) {
@@ -256,8 +253,7 @@ class SkillLearningTest {
 
         @Test
         void of_shouldAskForNoItems_whenTheServerNeedsNone() {
-            PlayerConfig.LIFE_CRYSTAL_NEEDED = false;
-            PlayerConfig.DIVINE_SP_BOOK_NEEDED = false;
+            configured.to("clan-needs-items=false", "divine-inspiration-needs-book=false");
 
             assertThat(price(SkillTreeKind.PLEDGE).items()).isEmpty();
             assertThat(price(SkillTreeKind.CLASS).items()).hasSize(1);

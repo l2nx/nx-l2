@@ -50,9 +50,6 @@ public class PlayerConfig {
     public static Map<Integer, Integer> SKILL_DURATION_LIST;
     public static boolean ENABLE_MODIFY_SKILL_REUSE;
     public static Map<Integer, Integer> SKILL_REUSE_LIST;
-    public static boolean AUTO_LEARN_SKILLS;
-    public static boolean AUTO_LEARN_SKILLS_WITHOUT_ITEMS;
-    public static boolean AUTO_LEARN_FS_SKILLS;
     public static boolean SHOW_EFFECT_MESSAGES_ON_LOGIN;
     public static byte BUFFS_MAX_AMOUNT;
     public static byte TRIGGERED_BUFFS_MAX_AMOUNT;
@@ -61,32 +58,20 @@ public class PlayerConfig {
     public static boolean DANCE_CONSUME_ADDITIONAL_MP;
     public static boolean ALT_STORE_DANCES;
     public static boolean ALT_STORE_TOGGLES;
-    public static boolean AUTO_LEARN_DIVINE_INSPIRATION;
     public static boolean ALT_GAME_CANCEL_BOW;
     public static boolean ALT_GAME_CANCEL_CAST;
     public static boolean ALT_GAME_MAGICFAILURES;
-    public static int PLAYER_FAKEDEATH_UP_PROTECTION;
     public static boolean STORE_SKILL_COOLTIME;
     public static boolean SUBCLASS_STORE_SKILL_COOLTIME;
     public static boolean SUMMON_STORE_SKILL_COOLTIME;
     public static boolean ALT_GAME_SHIELD_BLOCKS;
     public static int ALT_PERFECT_SHLD_BLOCK;
     public static long EFFECT_TICK_RATIO;
-    public static boolean FAKE_DEATH_UNTARGET;
-    public static boolean FAKE_DEATH_DAMAGE_STAND;
     public static boolean CALCULATE_MAGIC_SUCCESS_BY_SKILL_MAGIC_LEVEL;
     public static boolean CALCULATE_DISTANCE_BOW_DAMAGE;
-    public static boolean LIFE_CRYSTAL_NEEDED;
     public static boolean ES_SP_BOOK_NEEDED;
-    public static boolean DIVINE_SP_BOOK_NEEDED;
-    public static boolean ALT_GAME_SKILL_LEARN;
-    public static boolean ALT_GAME_SUBCLASS_WITHOUT_QUESTS;
-    public static boolean ALT_GAME_SUBCLASS_EVERYWHERE;
     public static boolean RESTORE_SERVITOR_ON_RECONNECT;
     public static boolean RESTORE_PET_ON_RECONNECT;
-    public static boolean ALLOW_TRANSFORM_WITHOUT_QUEST;
-    public static int FEE_DELETE_TRANSFER_SKILLS;
-    public static int FEE_DELETE_SUBCLASS_SKILLS;
     public static boolean ENABLE_VITALITY;
     public static boolean RECOVER_VITALITY_ON_RECONNECT;
     public static int STARTING_VITALITY_POINTS;
@@ -215,9 +200,6 @@ public class PlayerConfig {
         if (ENABLE_MODIFY_SKILL_REUSE) {
             SKILL_REUSE_LIST = config.getById("SkillReuseList", Integer::valueOf);
         }
-        AUTO_LEARN_SKILLS = config.getBoolean("AutoLearnSkills", false);
-        AUTO_LEARN_SKILLS_WITHOUT_ITEMS = config.getBoolean("AutoLearnSkillsWithoutItems", false);
-        AUTO_LEARN_FS_SKILLS = config.getBoolean("AutoLearnForgottenScrollSkills", false);
         SHOW_EFFECT_MESSAGES_ON_LOGIN = config.getBoolean("ShowEffectMessagesOnLogin", false);
         BUFFS_MAX_AMOUNT = config.getByte("MaxBuffAmount", (byte) 20);
         TRIGGERED_BUFFS_MAX_AMOUNT = config.getByte("MaxTriggeredBuffAmount", (byte) 12);
@@ -226,13 +208,11 @@ public class PlayerConfig {
         DANCE_CONSUME_ADDITIONAL_MP = config.getBoolean("DanceConsumeAdditionalMP", true);
         ALT_STORE_DANCES = config.getBoolean("AltStoreDances", false);
         ALT_STORE_TOGGLES = config.getBoolean("AltStoreToggles", false);
-        AUTO_LEARN_DIVINE_INSPIRATION = config.getBoolean("AutoLearnDivineInspiration", false);
         ALT_GAME_CANCEL_BOW = config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("bow")
                 || config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("all");
         ALT_GAME_CANCEL_CAST = config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("cast")
                 || config.getString("AltGameCancelByHit", "Cast").equalsIgnoreCase("all");
         ALT_GAME_MAGICFAILURES = config.getBoolean("MagicFailures", true);
-        PLAYER_FAKEDEATH_UP_PROTECTION = config.getInt("PlayerFakeDeathUpProtection", 0);
         STORE_SKILL_COOLTIME = config.getBoolean("StoreSkillCooltime", true);
         SUBCLASS_STORE_SKILL_COOLTIME = config.getBoolean("SubclassStoreSkillCooltime", false);
         SUMMON_STORE_SKILL_COOLTIME = config.getBoolean("SummonStoreSkillCooltime", true);
@@ -240,22 +220,12 @@ public class PlayerConfig {
         ALT_PERFECT_SHLD_BLOCK = config.getInt("AltPerfectShieldBlockRate", 10);
         EFFECT_TICK_RATIO = config.getPositiveLong("EffectTickRatio", 666);
 
-        FAKE_DEATH_UNTARGET = config.getBoolean("FakeDeathUntarget", false);
-        FAKE_DEATH_DAMAGE_STAND = config.getBoolean("FakeDeathDamageStand", true);
         CALCULATE_MAGIC_SUCCESS_BY_SKILL_MAGIC_LEVEL =
                 config.getBoolean("CalculateMagicSuccessBySkillMagicLevel", true);
         CALCULATE_DISTANCE_BOW_DAMAGE = config.getBoolean("DistanceBowDamage", false);
-        LIFE_CRYSTAL_NEEDED = config.getBoolean("LifeCrystalNeeded", true);
         ES_SP_BOOK_NEEDED = config.getBoolean("EnchantSkillSpBookNeeded", true);
-        DIVINE_SP_BOOK_NEEDED = config.getBoolean("DivineInspirationSpBookNeeded", true);
-        ALT_GAME_SKILL_LEARN = config.getBoolean("AltGameSkillLearn", false);
-        ALT_GAME_SUBCLASS_WITHOUT_QUESTS = config.getBoolean("AltSubClassWithoutQuests", false);
-        ALT_GAME_SUBCLASS_EVERYWHERE = config.getBoolean("AltSubclassEverywhere", false);
         RESTORE_SERVITOR_ON_RECONNECT = config.getBoolean("RestoreServitorOnReconnect", true);
         RESTORE_PET_ON_RECONNECT = config.getBoolean("RestorePetOnReconnect", true);
-        ALLOW_TRANSFORM_WITHOUT_QUEST = config.getBoolean("AltTransformationWithoutQuest", false);
-        FEE_DELETE_TRANSFER_SKILLS = config.getInt("FeeDeleteTransferSkills", 10000000);
-        FEE_DELETE_SUBCLASS_SKILLS = config.getInt("FeeDeleteSubClassSkills", 10000000);
         ENABLE_VITALITY = config.getBoolean("EnableVitality", true);
         RECOVER_VITALITY_ON_RECONNECT = config.getBoolean("RecoverVitalityOnReconnect", true);
         STARTING_VITALITY_POINTS = config.getInt("StartingVitalityPoints", 20000);

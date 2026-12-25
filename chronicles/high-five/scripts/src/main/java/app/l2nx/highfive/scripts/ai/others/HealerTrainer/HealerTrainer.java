@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.HealerTrainer;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -95,7 +95,7 @@ public final class HealerTrainer implements Script {
         final Player player = click.player();
         if (!teachesTheClass(click) || !isExperienced(player)) {
             click.open("cleanse-no.html");
-        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_TRANSFER_SKILLS) {
+        } else if (player.getAdena() < GameSettings.SKILL_LEARNING.get().transferReset()) {
             player.tell(MessageKey.YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA);
         } else if (hasPomanderLeft(player)) {
             click.open("cleanse-no_skills.html");
@@ -114,7 +114,7 @@ public final class HealerTrainer implements Script {
                         ItemProcessType.FEE,
                         player,
                         Inventory.ADENA_ID,
-                        PlayerConfig.FEE_DELETE_TRANSFER_SKILLS,
+                        GameSettings.SKILL_LEARNING.get().transferReset(),
                         click.npc())) {
             return;
         }

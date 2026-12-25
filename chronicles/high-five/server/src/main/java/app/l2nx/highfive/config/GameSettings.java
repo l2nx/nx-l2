@@ -12,6 +12,7 @@ import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.CharacterDeletionSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
@@ -31,7 +32,9 @@ import app.l2nx.highfive.shortcut.KeyMappingSettings;
 import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
+import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
+import app.l2nx.highfive.subclass.SubclassSettings;
 import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
@@ -121,6 +124,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<PartyXpSettings> PARTY_XP = Setting.of(PartyXpSettings.class);
 
+    public static final Setting<SkillLearningSettings> SKILL_LEARNING = Setting.of(SkillLearningSettings.class);
+
+    public static final Setting<SubclassSettings> SUBCLASS = Setting.of(SubclassSettings.class);
+
+    public static final Setting<FakeDeathSettings> FAKE_DEATH = Setting.of(FakeDeathSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -164,7 +173,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             LOOT,
             ITEM,
             CHARACTER_DELETION,
-            PARTY_XP);
+            PARTY_XP,
+            SKILL_LEARNING,
+            SUBCLASS,
+            FAKE_DEATH);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

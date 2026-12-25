@@ -25,7 +25,7 @@ package app.l2nx.highfive.combat;
 
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.view.Revived;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -52,7 +52,7 @@ public final class FakeDeaths {
     /** Whether it got up a moment ago and monsters do not attack it on sight yet. */
     public static boolean isSpared(Player player) {
         // Monsters ask it of everybody they see, so a server without the protection does not look for it.
-        if (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION <= 0) {
+        if (!GameSettings.FAKE_DEATH.get().sparedAfter().isPositive()) {
             return false;
         }
         final Spared spared = SPARED.get(player);
@@ -68,7 +68,7 @@ public final class FakeDeaths {
         player.getAI().notifyActionFakeDeath();
         Replication.emit(player, PostureChanged.of(player, Posture.FEIGNS_DEATH));
 
-        if (PlayerConfig.FAKE_DEATH_UNTARGET) {
+        if (GameSettings.FAKE_DEATH.get().losesAttackers()) {
             World.forEachVisibleObject(player, Creature.class, creature -> {
                 if (creature.getTarget() == player) {
                     creature.setTarget(null);
@@ -82,8 +82,8 @@ public final class FakeDeaths {
         player.vitals().setPlayingDead(false);
         SPARED.attach(
                 player,
-                new Spared(
-                        GameTime.ticks() + (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION * GameTime.TICKS_PER_SECOND)));
+                new Spared(GameTime.ticks()
+                        + (int) (GameSettings.FAKE_DEATH.get().sparedAfter().toSeconds() * GameTime.TICKS_PER_SECOND)));
         Replication.emit(player, PostureChanged.of(player, Posture.GETS_UP));
         // TODO: drop this Revived when remote clients stop showing a moving fake-death player fall again after getting
         // up.
@@ -97,7 +97,7 @@ public final class FakeDeaths {
 
     /** Before the damage is done, where the server is set so that a blow gives the player away. */
     public static void getUpWhenHurt(Damageable hurt) {
-        if (PlayerConfig.FAKE_DEATH_DAMAGE_STAND && (hurt instanceof Player player) && isLying(player)) {
+        if (GameSettings.FAKE_DEATH.get().endsWhenHurt() && (hurt instanceof Player player) && isLying(player)) {
             getUp(player);
         }
     }

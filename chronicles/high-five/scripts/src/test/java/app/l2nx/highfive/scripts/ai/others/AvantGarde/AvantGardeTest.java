@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("PlayerConfig")
+@ResourceLock("GameSettings.SKILL_LEARNING")
 @ResourceLock(WorldLoopExtension.LOCK)
 class AvantGardeTest {
     private static final int AVANT_GARDE = 32323;
@@ -70,6 +71,7 @@ class AvantGardeTest {
             PlayerClasses.put(player, mock(Subclass.class));
             TakenCertificates.KEY.attach(player, TakenCertificates.NONE);
         });
+        when(player.getAdena()).thenReturn(GameSettings.SKILL_LEARNING.get().certificateReset());
 
         play.click(player, AVANT_GARDE, "CancelCertification");
 

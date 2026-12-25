@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -41,7 +41,7 @@ public class VillageMasterKamael extends VillageMaster {
     @Override
     public String getSubClassMenu(Race race) {
         WorldPartition.assertOwner();
-        if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE || (race == Race.KAMAEL)) {
+        if (GameSettings.SUBCLASS.get().atEveryMaster() || (race == Race.KAMAEL)) {
             return "data/html/villagemaster/SubClass.htm";
         }
 
