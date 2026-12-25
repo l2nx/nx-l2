@@ -429,9 +429,8 @@ abstract class RaidScenes extends HighFiveServerTest {
             onLoop(() -> {
                 final Location place = new Location(116_033, 17_447, 10_107);
                 try (StatScenario scenario = new StatScenario("player", CombatScenes.StatCalculation.WARRIOR, 60, 0)) {
-                    ScriptManager.getInstance()
-                            .getScript("Baium")
-                            .notifyEvent("WAKE_UP", Quest.addSpawn(STONE_OF_BAIUM, place), scenario.owner);
+                    context.getBean(Scripts.class)
+                            .click("Baium", "WAKE_UP", scenario.owner, Quest.addSpawn(STONE_OF_BAIUM, place));
                 }
                 return GrandBossManager.getInstance().getBoss(BAIUM).doDie(Quest.addSpawn(ARCHANGEL, place));
             });
