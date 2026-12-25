@@ -170,6 +170,10 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
         Replication.tell(fighters, event);
     }
 
+    private static List<Participant> sideOf(Participant[] team, int size) {
+        return Arrays.asList(team).subList(0, size);
+    }
+
     private static void addThoseInTheWorld(List<Player> fighters, Participant[] team, int size) {
         for (int i = 0; i < size; i++) {
             if (team[i].updatePlayer()) {
@@ -607,6 +611,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             }
 
             stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
+            tellScripts(tie, winside, sideOf(teamOne, teamOneSize), sideOf(teamTwo, teamTwoSize));
             return;
         }
 
@@ -734,6 +739,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             }
 
             stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
+            tellScripts(tie, winside, sideOf(teamOne, teamOneSize), sideOf(teamTwo, teamTwoSize));
         } catch (Exception e) {
             log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
         }

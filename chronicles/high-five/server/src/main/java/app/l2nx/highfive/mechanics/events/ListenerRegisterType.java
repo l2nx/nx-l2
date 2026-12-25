@@ -28,7 +28,6 @@ public enum ListenerRegisterType {
     ITEM,
     CASTLE,
     FORTRESS,
-    OLYMPIAD,
     GLOBAL,
     GLOBAL_NPCS,
     GLOBAL_MONSTERS,
