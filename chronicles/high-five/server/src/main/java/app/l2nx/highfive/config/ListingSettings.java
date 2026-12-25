@@ -17,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
  * @param age 15 or 18; any other value shows as none
  * @param brackets whether [] stands before the name
  * @param maxPlayers in the game at once
+ * @param gmOnly whether only accounts of game masters may enter
  */
 @Validated
 @ConfigurationProperties("l2nx.game.listing")
@@ -24,4 +25,5 @@ public record ListingSettings(
         @DefaultValue("free") Set<ServerType> types,
         @DefaultValue("0") int age,
         @DefaultValue("false") boolean brackets,
-        @DefaultValue("2000") @PositiveOrZero int maxPlayers) {}
+        @DefaultValue("2000") @PositiveOrZero int maxPlayers,
+        @DefaultValue("false") boolean gmOnly) {}

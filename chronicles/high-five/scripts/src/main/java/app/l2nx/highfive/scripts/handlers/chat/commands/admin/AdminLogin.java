@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -187,12 +186,10 @@ public class AdminLogin implements IAdminCommandHandler {
 
     private void allowToAll() {
         LoginService.getInstance().setStatus(ListingStatus.AUTO);
-        GeneralConfig.SERVER_GMONLY = false;
     }
 
     private void gmOnly() {
         LoginService.getInstance().setStatus(ListingStatus.GM_ONLY);
-        GeneralConfig.SERVER_GMONLY = true;
     }
 
     @Override

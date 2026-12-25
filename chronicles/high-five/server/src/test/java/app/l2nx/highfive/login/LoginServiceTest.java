@@ -214,6 +214,20 @@ class LoginServiceTest {
     @Nested
     class Listing {
         @Test
+        void close_shouldPublishThatTheServerIsDown_andReopenWhatStoodBefore() {
+            service.setStatus(ListingStatus.GM_ONLY);
+
+            service.close();
+            service.reopen();
+
+            assertThat(port.getCalls())
+                    .containsExactly(
+                            Call.of("publishListing", Map.of(ListingAttribute.STATUS, 0x05)),
+                            Call.of("publishListing", Map.of(ListingAttribute.STATUS, 0x04)),
+                            Call.of("publishListing", Map.of(ListingAttribute.STATUS, 0x05)));
+        }
+
+        @Test
         void setStatus_shouldPublishTheStatusCode() {
             service.setStatus(ListingStatus.DOWN);
 

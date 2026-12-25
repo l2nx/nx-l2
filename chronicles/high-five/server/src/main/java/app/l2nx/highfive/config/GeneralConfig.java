@@ -38,7 +38,6 @@ public class GeneralConfig {
     private static final String GENERAL_CONFIG_FILE = "./config/General.ini";
 
     public static boolean EVERYBODY_HAS_ADMIN_RIGHTS;
-    public static boolean SERVER_GMONLY;
     public static boolean GM_HERO_AURA;
     public static boolean GM_STARTUP_BUILDER_HIDE;
     public static boolean GM_STARTUP_INVULNERABLE;
@@ -186,7 +185,6 @@ public class GeneralConfig {
     public static void load() {
         final ConfigReader config = new ConfigReader(GENERAL_CONFIG_FILE);
         EVERYBODY_HAS_ADMIN_RIGHTS = config.getBoolean("EverybodyHasAdminRights", false);
-        SERVER_GMONLY = config.getBoolean("ServerGMOnly", false);
         GM_HERO_AURA = config.getBoolean("GMHeroAura", false);
         GM_STARTUP_BUILDER_HIDE = config.getBoolean("GMStartupBuilderHide", false);
         GM_STARTUP_INVULNERABLE = config.getBoolean("GMStartupInvulnerable", false);

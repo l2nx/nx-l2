@@ -26,7 +26,6 @@
  */
 package app.l2nx.highfive.login.system;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ListingSettings;
 import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.login.ListingAttribute;
@@ -46,9 +45,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ServerListing {
-    // General.ini ServerGMOnly until the server or an admin sets it.
-    private volatile ListingStatus status;
-
     @Getter
     @Setter
     private volatile String serverName;
@@ -57,6 +53,9 @@ public class ServerListing {
     private volatile Integer maxPlayers;
     private volatile Integer type;
     private volatile Integer age;
+    private volatile ListingStatus status;
+
+    private volatile boolean closed;
 
     private final Supplier<ListingSettings> settings;
 
@@ -72,15 +71,29 @@ public class ServerListing {
     }
 
     public ListingStatus getStatus() {
+        if (closed) {
+            return ListingStatus.DOWN;
+        }
         final ListingStatus set = status;
         if (set != null) {
             return set;
         }
-        return GeneralConfig.SERVER_GMONLY ? ListingStatus.GM_ONLY : ListingStatus.AUTO;
+        return settings.get().gmOnly() ? ListingStatus.GM_ONLY : ListingStatus.AUTO;
     }
 
     public void setStatus(ListingStatus status) {
         this.status = status;
+        closed = false;
+    }
+
+    /** Shows the server as down until {@link #reopen} or the next {@link #setStatus}. */
+    public void close() {
+        closed = true;
+    }
+
+    /** Shows the status from before {@link #close} again. */
+    public void reopen() {
+        closed = false;
     }
 
     public int getMaxPlayers() {

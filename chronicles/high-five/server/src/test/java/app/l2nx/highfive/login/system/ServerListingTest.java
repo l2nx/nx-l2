@@ -25,37 +25,27 @@ package app.l2nx.highfive.login.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ListingSettings;
 import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
 import java.util.Map;
 import java.util.Set;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
-@ResourceLock("GeneralConfig")
 class ServerListingTest {
-    private ListingSettings settings = new ListingSettings(Set.of(ServerType.NORMAL, ServerType.TEST), 18, true, 500);
+    private ListingSettings settings =
+            new ListingSettings(Set.of(ServerType.NORMAL, ServerType.TEST), 18, true, 500, true);
     private final ServerListing listing = new ServerListing(() -> settings);
-    private final boolean gmOnly = GeneralConfig.SERVER_GMONLY;
-
-    @AfterEach
-    void restoreConfiguration() {
-        GeneralConfig.SERVER_GMONLY = gmOnly;
-    }
 
     @Nested
     class Full {
         @Test
         void full_shouldDescribeTheWholeEntry_fromTheConfiguration() {
-            GeneralConfig.SERVER_GMONLY = true;
-
             final Map<ListingAttribute, Integer> actual = listing.full();
 
             assertThat(actual)
@@ -68,9 +58,8 @@ class ServerListingTest {
         }
 
         @Test
-        void full_shouldCarryTheRuntimeStatus_whenTheServerSetIt() {
-            GeneralConfig.SERVER_GMONLY = false;
-            listing.setStatus(ListingStatus.DOWN);
+        void full_shouldCarryTheRuntimeStatus_whenTheServerGoesDown() {
+            listing.close();
 
             final Map<ListingAttribute, Integer> actual = listing.full();
 
@@ -84,11 +73,43 @@ class ServerListingTest {
         void whatAGameMasterSets_shouldOutliveAReload_andTheRestShouldFollowIt() {
             listing.setMaxPlayers(10);
             listing.setType(0x02);
-            settings = new ListingSettings(Set.of(ServerType.FREE), 15, false, 2_000);
+            settings = new ListingSettings(Set.of(ServerType.FREE), 15, false, 2_000, false);
 
             assertThat(listing.getMaxPlayers()).isEqualTo(10);
             assertThat(listing.getType()).isEqualTo(0x02);
             assertThat(listing.getAge()).isEqualTo(15);
+        }
+    }
+
+    @Nested
+    class Reopen {
+        @Test
+        void reopen_shouldShowTheStatusOfTheSettings_whenNobodyHasSetAnother() {
+            listing.close();
+
+            listing.reopen();
+
+            assertThat(listing.getStatus()).isEqualTo(ListingStatus.GM_ONLY);
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"AUTO", "GM_ONLY"})
+        void reopen_shouldShowWhatAGameMasterHasSet(ListingStatus set) {
+            listing.setStatus(set);
+            listing.close();
+
+            listing.reopen();
+
+            assertThat(listing.getStatus()).isEqualTo(set);
+        }
+
+        @Test
+        void aStatusSetByAGameMaster_shouldOpenTheServer_whileItGoesDown() {
+            listing.close();
+
+            listing.setStatus(ListingStatus.AUTO);
+
+            assertThat(listing.getStatus()).isEqualTo(ListingStatus.AUTO);
         }
     }
 
