@@ -1,0 +1,61 @@
+## Purpose
+
+What the server keeps in memory reaches the database behind the game: when it is saved, what a failure costs, and what players meet while the database does not answer.
+
+## ADDED Requirements
+
+### Requirement: The game goes on without the database
+
+The server SHALL let everybody who is in the game play on while the database does not answer. No pass of the world waits for the database.
+
+#### Scenario: A silent database
+
+- **WHEN** the database keeps its connections and answers nothing for 90 s
+- **THEN** a player who is in the game still gets an item at once
+- **AND** nobody is thrown out
+
+#### Scenario: The database is back
+
+- **WHEN** the database answers again
+- **THEN** all that has changed meanwhile is stored within one save window and 10 s
+- **AND** no item is stored twice and none is missing
+
+### Requirement: An entry ends within a limit
+
+The server SHALL answer within 10 s who enters the game, asks for its characters or creates one, or close the connection.
+
+#### Scenario: The database is silent and nobody knows yet
+
+- **WHEN** a client chooses a character and the database does not answer
+- **THEN** its connection is closed after 10 s
+- **AND** the character does not come into the world later
+
+#### Scenario: Back before the exit is stored
+
+- **WHEN** a player has left, the save of the exit has not gone through, and the player chooses the character again
+- **THEN** the character is not loaded from the stored rows
+- **AND** the client is refused within 10 s
+
+### Requirement: A database known to be away refuses at once
+
+While the server knows that the database does not answer, it SHALL refuse an entry and the creation of a character at once, tell the client why and leave it among its characters. It SHALL ask for the database once every 5 s and start no save meanwhile.
+
+#### Scenario: An entry while the database is away
+
+- **WHEN** a client chooses a character and the last save has failed for want of a connection
+- **THEN** it gets a page that says so within a second
+- **AND** it can choose again
+
+#### Scenario: A thousand players
+
+- **WHEN** 1,000 players have something to save and the database is away
+- **THEN** one question every 5 s goes to the database
+
+### Requirement: An entry does not wait behind the saves
+
+The server SHALL read a character that enters without waiting for the saves of others to begin.
+
+#### Scenario: A slow database
+
+- **WHEN** every thread that saves is busy and more saves wait
+- **THEN** a character that enters is read at once
