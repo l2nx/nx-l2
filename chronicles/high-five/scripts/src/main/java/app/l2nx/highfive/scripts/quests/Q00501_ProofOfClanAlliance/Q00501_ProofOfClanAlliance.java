@@ -402,7 +402,7 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         final Npc statue = click.npc();
         casting.cast(statue, member, DIE_YOU_FOOL);
         timers.with(statue, member).after(DYING, () -> {
-            if (member.isDead() && !hasAnswered(member, call)) {
+            if (!hasAnswered(member, call)) {
                 giveTheSymbol(member, call);
             }
         });

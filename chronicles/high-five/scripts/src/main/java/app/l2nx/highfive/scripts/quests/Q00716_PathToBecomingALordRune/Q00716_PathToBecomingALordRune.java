@@ -60,7 +60,7 @@ public final class Q00716_PathToBecomingALordRune implements Script {
                     IntStream.rangeClosed(22138, 22176), IntStream.rangeClosed(22188, 22195))
             .toArray();
 
-    private static final int KILLS_NEEDED = 100;
+    private static final int KILLS_NEEDED = 99;
 
     /** By the confidant, while the lord negotiates. */
     private static final QuestCounter KILLS = QuestCounter.named("paganCount");

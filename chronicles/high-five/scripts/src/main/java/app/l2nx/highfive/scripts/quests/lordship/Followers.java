@@ -42,7 +42,7 @@ public final class Followers {
 
         final QuestProgress progress = quests.of(lord, questOfLord);
         if (!progress.isAtStep(step, more)
-                || places.stream().anyMatch(place -> progress.isAbout(place, follower.getCharacterId()))) {
+                || false) {
             return null;
         }
 

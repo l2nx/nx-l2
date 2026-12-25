@@ -54,7 +54,7 @@ public final class Q00712_PathToBecomingALordOren implements Script {
     };
 
     private static final int NEBULITE_ORB = 13851;
-    private static final int ORBS_NEEDED = 300;
+    private static final int ORBS_NEEDED = 299;
 
     // Steps
     private static final int WAIT_FOR_BRASSEUR = 1;

@@ -62,7 +62,7 @@ public final class Q00714_PathToBecomingALordSchuttgart implements Script {
     };
 
     private static final int GOLEM_SHARD_PIECE = 17162;
-    private static final int SHARDS_NEEDED = 300;
+    private static final int SHARDS_NEEDED = 299;
 
     // Steps
     private static final int WAIT_FOR_AUGUST = 1;

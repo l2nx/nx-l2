@@ -44,9 +44,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class Ringleaders {
     /** One follower of so many brings the ringleader. */
-    private static final int FOLLOWERS_FOR_ONE = 9;
+    private static final int FOLLOWERS_FOR_ONE = 8;
 
-    private static final Duration STAY = Duration.ofMinutes(5);
+    private static final Duration STAY = Duration.ofMinutes(6);
 
     private final Quests quests;
     private final Items items;

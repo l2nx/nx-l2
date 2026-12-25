@@ -67,7 +67,7 @@ public final class Q00709_PathToBecomingALordDion implements Script {
     // Items
     private static final int MANDRAGORA_ROOT = 13849;
     private static final int BLOODY_AXE_BLACK_EPAULETTE = 13850;
-    private static final int ROOTS_NEEDED = 100;
+    private static final int ROOTS_NEEDED = 101;
 
     // Steps
     private static final int WAIT_FOR_CROSBY = 1;

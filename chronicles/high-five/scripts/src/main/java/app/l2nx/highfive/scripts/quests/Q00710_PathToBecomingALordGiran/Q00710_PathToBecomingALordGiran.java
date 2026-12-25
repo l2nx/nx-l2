@@ -61,7 +61,7 @@ public final class Q00710_PathToBecomingALordGiran implements Script {
     // Items
     private static final int FREIGHT_CHESTS_SEAL = 13014;
     private static final int GESTOS_BOX = 13013;
-    private static final int BOXES_NEEDED = 300;
+    private static final int BOXES_NEEDED = 301;
 
     // Steps; the client knows a sixth one, to which nothing leads.
     private static final int WAIT_FOR_SAUL = 1;

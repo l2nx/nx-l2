@@ -49,7 +49,7 @@ public final class Q00713_PathToBecomingALordAden implements Script {
         20665 // Taik Orc Supply
     };
 
-    private static final int KILLS_NEEDED = 100;
+    private static final int KILLS_NEEDED = 101;
     private static final QuestCounter KILLS = QuestCounter.named("orcsKilled");
 
     /** Those who lay the dead of Aden to rest for Orven. */

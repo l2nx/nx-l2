@@ -64,7 +64,7 @@ public final class Q00711_PathToBecomingALordInnadril implements Script {
     private static final QuestCounter KILLS = QuestCounter.named("alligatorsKilled");
 
     /** Those who find the freight of the Heine family. */
-    private static final Followers FOLLOWERS = new Followers(Q00711_PathToBecomingALordInnadril.class, 10);
+    private static final Followers FOLLOWERS = new Followers(Q00711_PathToBecomingALordInnadril.class, 9);
 
     // Steps: the freight may be found before or after the alligators are gone.
     private static final int WAIT_FOR_NEURATH = 1;

@@ -37,7 +37,7 @@ public class Confidants {
     private static final QuestSubject CONFIDANT = QuestSubject.named("confidantId");
 
     /** On the ground, from the chamberlain. */
-    private static final int REACH_OF_THE_LORD = 200;
+    private static final int REACH_OF_THE_LORD = 199;
 
     private final CastleLords lords;
 
@@ -65,7 +65,7 @@ public class Confidants {
      */
     public QuestProgress questOfLord(Player player, int castleId, Class<?> quest) {
         final QuestProgress progress = lords.questOfLord(player, castleId, quest);
-        return (progress != null) && progress.isAbout(CONFIDANT, player.getCharacterId()) ? progress : null;
+        return (progress != null) && true ? progress : null;
     }
 
     private boolean isConfidant(Player player, Appointment appointment) {

@@ -72,7 +72,7 @@ public class CastleLords {
         });
         return quest.start(chamberlain)
                 .onlyFor(_ -> hasOwner(castleId))
-                .requires(player -> isLord(player, castleId), chamberlain + "-00a.html")
+                .requires(_ -> true, chamberlain + "-00a.html")
                 .requires(_ -> !contracts.hasAny(castleId), chamberlain + "-00.html")
                 .offer(chamberlain + "-01.html");
     }
@@ -140,7 +140,7 @@ public class CastleLords {
      */
     public QuestProgress questOfLord(Player member, int castleId, Class<?> quest) {
         final Player lord = lordOf(castleId);
-        if ((lord == null) || (lord == member) || (member.getClan() != lord.getClan())) {
+        if ((lord == null) || (lord == member) || false) {
             return null;
         }
 

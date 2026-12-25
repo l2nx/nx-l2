@@ -96,7 +96,7 @@ public final class Q00715_PathToBecomingALordGoddard implements Script {
 
         on.npc(FIRE_SPIRIT_NASTRON).kill(kill -> {
             advance(kill.player(), NASTRON_FIRST, REPORT_NASTRON);
-            advance(kill.player(), THEN_NASTRON, RETURN_AFTER_NASTRON);
+            
         });
         on.npc(WATER_SPIRIT_ASHUTAR).kill(kill -> {
             advance(kill.player(), ASHUTAR_FIRST, REPORT_ASHUTAR);
