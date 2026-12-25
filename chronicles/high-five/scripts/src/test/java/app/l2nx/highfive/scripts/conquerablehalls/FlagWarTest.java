@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.conquerablehalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -47,6 +48,7 @@ import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
@@ -211,6 +213,7 @@ class FlagWarTest {
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(clanId);
         when(clan.getName()).thenReturn("clan" + clanId);
+        when(clan.getLevel()).thenReturn(4);
         when(clan.getOnlineMembers(anyInt())).thenReturn(List.of());
         known.put(clanId, clan);
     }
@@ -461,6 +464,34 @@ class FlagWarTest {
         play.click(leader, War.BANDITS.messenger, "Register wFee");
 
         assertThat(play.pagesOf(leader)).containsExactly("35437-25.htm");
+    }
+
+    @ParameterizedTest(name = "{0}, {1}")
+    @CsvSource({
+        "BANDITS, Register wFee, 35437-23.htm",
+        "BANDITS, Register wQuest, 35437-23.htm",
+        "BEASTS, Register wFee, 35627-23.htm",
+        "BEASTS, Register wQuest, 35627-23.htm"
+    })
+    void register_shouldTurnAwayAClanBelowLevel4_beforeItPays(War war, String link, String expected) {
+        final ClanHallSiege<?> siege = warOf(war);
+        exists(FIRST);
+        when(known.get(FIRST).getLevel()).thenReturn(3);
+        when(hall.isRegistering()).thenReturn(true);
+        final Player leader = leaderOf(FIRST);
+
+        try (MockedStatic<Items> items = mockStatic(Items.class)) {
+            items.when(() -> Items.charge(any(), any(Player.class), anyInt(), anyLong(), any()))
+                    .thenReturn(true);
+
+            play.click(leader, war.messenger, link);
+
+            items.verifyNoInteractions();
+        }
+
+        assertThat(play.pagesOf(leader)).containsExactly(expected);
+        assertThat(WorldLoopExtension.<Integer>callInPass(siege::getAttackerCount))
+                .isZero();
     }
 
     /** A restart does not bring it back, but until the end its members are no strangers in the hall. */

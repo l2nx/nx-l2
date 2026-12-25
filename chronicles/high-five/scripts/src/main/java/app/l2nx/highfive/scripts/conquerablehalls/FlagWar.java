@@ -189,6 +189,8 @@ public class FlagWar {
                 click.open(page("06"));
             } else if (siege.checkIsAttacker(clan)) {
                 click.open(page("05"));
+            } else if (clan.getLevel() < LEAST_CLAN_LEVEL) {
+                click.open(page("23"));
             } else if (ownsAResidence(clan)) {
                 click.open(page("25"));
             } else if (siege.getAttackerCount() >= FlagRegistrations.MOST_CHALLENGERS) {
