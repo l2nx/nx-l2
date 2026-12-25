@@ -186,7 +186,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderF
 Class <app.l2nx.highfive.scripts.quests.Q00551_OlympiadStarter.Q00551_OlympiadStarter> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00551_OlympiadStarter.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00552_OlympiadVeteran.Q00552_OlympiadVeteran> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00552_OlympiadVeteran.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00553_OlympiadUndefeated.Q00553_OlympiadUndefeated> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00553_OlympiadUndefeated.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00620_FourGoblets.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00655_AGrandPlanForTamingWildBeasts.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00693_DefeatingDragonkinRemnants.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00694_BreakThroughTheHallOfSuffering.java:0)

@@ -90,6 +90,7 @@ import app.l2nx.highfive.scripts.quests.Q00464_Oath.Q00464_Oath;
 import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
 import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
 import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
+import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
 import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
@@ -445,6 +446,7 @@ class LostItemsTest {
                 Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 1, 32596, 15538),
                 Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 2, 32596, 15539),
                 Arguments.of(new Q00464_Oath(new Quests(), bag, mock(Drops.class)), 9, 32596, 15539),
+                Arguments.of(new Q00620_FourGoblets(new Quests(), bag, mock(Movements.class)), 2, 31453, 7262),
                 Arguments.of(daimon, 1, 31683, 7193),
                 Arguments.of(daimon, 2, 31683, 7193),
                 Arguments.of(bumbalump, 1, 31521, 7209),
