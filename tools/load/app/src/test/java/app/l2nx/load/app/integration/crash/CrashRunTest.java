@@ -501,12 +501,8 @@ class CrashRunTest {
         servers.configureGame(
                 "Custom/OfflineTrade.ini",
                 Map.of("OfflineTradeEnable", "True", "OfflineCraftEnable", "True", "RestoreOffliners", "True"));
-        servers.configureGame(
-                "Player.ini",
-                Map.of(
-                        "AltWeightLimit", "10",
-                        "PlayerSpawnProtection", "0",
-                        "AltMembersCanWithdrawFromClanWH", "True"));
+        servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10", "AltMembersCanWithdrawFromClanWH", "True"));
+        servers.setGame("l2nx.teleport.protection.after-entry", "0s");
         servers.shortenPetCorpses(SeededItems.PET_NPC_FILE, PET_CORPSE);
     }
 
@@ -1323,9 +1319,8 @@ class CrashRunTest {
 
     private void startGame(Connection connection, Round round) throws Exception {
         servers.configureGame("General.ini", Map.of("SaveDroppedItem", round.groundSaved() ? "True" : "False"));
-        servers.configureGame(
-                "Player.ini",
-                Map.of("AutoLoot", round.groundSaved() ? "False" : "True", "MaximumSlotsForDwarf", "200"));
+        servers.configureGame("Player.ini", Map.of("MaximumSlotsForDwarf", "200"));
+        servers.setGame("l2nx.loot.auto.monsters", !round.groundSaved());
         CommitStream.mark(connection, StreamMark.STARTING);
         if (round.groundSaved()) {
             CommitStream.mark(connection, StreamMark.GROUND_SAVED);
