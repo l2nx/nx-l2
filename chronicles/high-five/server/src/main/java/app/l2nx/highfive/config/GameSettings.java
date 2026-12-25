@@ -58,6 +58,7 @@ import app.l2nx.highfive.mount.MountSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.movement.TalkPauseSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
+import app.l2nx.highfive.npc.NpcMultipliersSettings;
 import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.npcservice.SchemeBufferSettings;
 import app.l2nx.highfive.olympiad.OlympiadSettings;
@@ -345,6 +346,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<PcCafeSettings> PC_CAFE = Setting.of(PcCafeSettings.class);
 
+    public static final Setting<NpcMultipliersSettings> NPC_MULTIPLIERS = Setting.of(NpcMultipliersSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -439,7 +442,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             NEVIT,
             CHAMPION,
             PREMIUM_RATES,
-            PC_CAFE);
+            PC_CAFE,
+            NPC_MULTIPLIERS);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

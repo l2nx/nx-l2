@@ -1601,6 +1601,72 @@ For the eye only: by chance between the two times, in whole seconds.
 | `idle-monsters.shortest` | `5s`    | between two of these moves              |
 | `idle-monsters.longest`  | `1m`    | between two of these moves; 0 for never |
 
+## l2nx.npc.multipliers
+
+`//reload config` changes these while the server runs.
+
+How many times stronger kinds of NPCs are than their data say. Taken when the data of the NPCs are read.
+
+### monster
+
+Every ordinary monster.
+
+| Setting                    | Default | Meaning                                 |
+| -------------------------- | ------- | --------------------------------------- |
+| `monster.hp`               | `1`     | the most it can have                    |
+| `monster.mp`               | `1`     | the most it can have                    |
+| `monster.physical-attack`  | `1`     | of its blows                            |
+| `monster.magic-attack`     | `1`     | of its spells                           |
+| `monster.physical-defence` | `1`     | against blows                           |
+| `monster.magic-defence`    | `1`     | against spells                          |
+| `monster.aggro-range`      | `1`     | how far it sees whom it attacks         |
+| `monster.help-range`       | `1`     | how far its kind hears it call for help |
+
+### raid-boss
+
+Raid bosses and grand bosses, on top of `l2nx.raid-boss.strength`.
+
+| Setting                      | Default | Meaning                                 |
+| ---------------------------- | ------- | --------------------------------------- |
+| `raid-boss.hp`               | `1`     | the most it can have                    |
+| `raid-boss.mp`               | `1`     | the most it can have                    |
+| `raid-boss.physical-attack`  | `1`     | of its blows                            |
+| `raid-boss.magic-attack`     | `1`     | of its spells                           |
+| `raid-boss.physical-defence` | `1`     | against blows                           |
+| `raid-boss.magic-defence`    | `1`     | against spells                          |
+| `raid-boss.aggro-range`      | `1`     | how far it sees whom it attacks         |
+| `raid-boss.help-range`       | `1`     | how far its kind hears it call for help |
+
+### guard
+
+The guards of towns.
+
+| Setting                  | Default | Meaning                                 |
+| ------------------------ | ------- | --------------------------------------- |
+| `guard.hp`               | `1`     | the most it can have                    |
+| `guard.mp`               | `1`     | the most it can have                    |
+| `guard.physical-attack`  | `1`     | of its blows                            |
+| `guard.magic-attack`     | `1`     | of its spells                           |
+| `guard.physical-defence` | `1`     | against blows                           |
+| `guard.magic-defence`    | `1`     | against spells                          |
+| `guard.aggro-range`      | `1`     | how far it sees whom it attacks         |
+| `guard.help-range`       | `1`     | how far its kind hears it call for help |
+
+### defender
+
+The guards of a castle or a fortress.
+
+| Setting                     | Default | Meaning                                 |
+| --------------------------- | ------- | --------------------------------------- |
+| `defender.hp`               | `1`     | the most it can have                    |
+| `defender.mp`               | `1`     | the most it can have                    |
+| `defender.physical-attack`  | `1`     | of its blows                            |
+| `defender.magic-attack`     | `1`     | of its spells                           |
+| `defender.physical-defence` | `1`     | against blows                           |
+| `defender.magic-defence`    | `1`     | against spells                          |
+| `defender.aggro-range`      | `1`     | how far it sees whom it attacks         |
+| `defender.help-range`       | `1`     | how far its kind hears it call for help |
+
 ## l2nx.olympiad
 
 `//reload config` changes these while the server runs.
