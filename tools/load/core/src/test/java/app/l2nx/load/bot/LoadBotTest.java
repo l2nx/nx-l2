@@ -917,6 +917,49 @@ class LoadBotTest {
             assertThat(attacks.timeouts()).isZero();
         }
 
+        @Test
+        void refusal_shouldCountAsRejected_notAsATimeout() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.MOVE_TO).refuse(IntentKind.MOVE_TO);
+            final LoadBot bot = harness.start(new FakeScenario(INTERVAL, Duration.ZERO));
+
+            harness.runToEnd();
+
+            final IntentStats walks = harness.latencies.stats().get(IntentKind.MOVE_TO);
+            assertThat(walks.sent()).isPositive();
+            assertThat(walks.errors()).isEqualTo(walks.sent());
+            assertThat(walks.timeouts()).isZero();
+            assertThat(walks.maxMillis()).as("it was no wait").isZero();
+            assertThat(bot.failedIntents(IntentKind.MOVE_TO)).isPositive();
+        }
+
+        @Test
+        void refusal_shouldCountForNothing_whenTheServerBeginsTheWalkLater() {
+            final Harness harness = new Harness();
+            harness.protocol.ackDelay(Duration.ofMillis(300)).refuse(IntentKind.MOVE_TO);
+            harness.start(new FakeScenario(INTERVAL, Duration.ZERO));
+
+            harness.runToEnd();
+
+            final IntentStats walks = harness.latencies.stats().get(IntentKind.MOVE_TO);
+            assertThat(walks.acknowledged()).isPositive().isEqualTo(walks.sent());
+            assertThat(walks.errors()).isZero();
+            assertThat(walks.p50Millis()).isCloseTo(300.0, within(5.0));
+        }
+
+        @Test
+        void refusal_shouldStayGivenUp_whenAnAttackTakesThePlaceOfTheWalk() {
+            final Harness harness = new Harness();
+            harness.protocol.neverAcknowledge(IntentKind.MOVE_TO).refuse(IntentKind.MOVE_TO);
+            harness.start(walkThenAttack(), Duration.ofMillis(500));
+
+            harness.runToEnd();
+
+            final IntentStats walks = harness.latencies.stats().get(IntentKind.MOVE_TO);
+            assertThat(walks.givenUp()).isPositive().isEqualTo(walks.sent());
+            assertThat(walks.errors()).isZero();
+        }
+
         /** Otherwise a slow server would look fast: its late answers would vanish from the latencies. */
         @Test
         void attack_shouldLeaveTheLateAnswerToAWalkInTheLatencies() {

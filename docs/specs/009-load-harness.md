@@ -53,7 +53,12 @@ the real bytes fails when they drift.
   server.
 - **An intent is confirmed by an observation, matched by content** (destination, target, skill), so a late answer is not
   credited to the next one. One without it is a timeout and enters the histogram at the timeout, so a hanging tail
-  raises the p99. `ActionFailed` means nothing: the server sends it after every click.
+  raises the p99.
+- **A refusal is no silence** ([#812](https://github.com/l2nx/nx-l2/issues/812)): an order the server refuses and does not
+  begin in time counts as rejected, so a timeout means that no word came. Its `ActionFailed` names no order and follows
+  every click too, so it is taken for the refusal of the last order: a walk, a skill or an item. An attack begins with
+  a click, and a refused one stays a timeout. The end of an earlier hit may pass for the refusal of a walk that got no
+  answer. Who may not get up where it asked to is shown its death again, which is a refusal as well.
 - **A run fails before any bot starts** when the adapter cannot express an intent of the scenario or carry its accounts.
 - **One seed per run:** what bots try is reproducible, order and timing of the answers are not.
 - **A bot that stays in a state longer than `lifecycle-timeout` stops on an error,** and so does one that cannot decode
