@@ -320,8 +320,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                         raiders(fight).forEach(raider -> {
                             InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
                             InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
+                            forget(raider);
                         });
-                        forget(leader(fight));
                     });
                 }
             }));
@@ -525,8 +525,8 @@ abstract class GraciaScenes extends HighFiveServerTest {
                         raiders(fight).forEach(raider -> {
                             InstanceManager.getInstance().destroyInstance(raider.getInstanceId());
                             InstanceManager.getInstance().deleteInstanceTime(raider, TEMPLATE);
+                            forget(raider);
                         });
-                        forget(leader(fight));
                     });
                 }
             }));
