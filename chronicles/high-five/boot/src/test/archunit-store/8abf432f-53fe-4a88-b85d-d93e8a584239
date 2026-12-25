@@ -13,7 +13,6 @@ Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.spawnTask> is set a
 Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.Parade.spawns> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.FantasyIsle.TalentShow.HAS_STARTED> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann.npcInstance> is set after the start
-Field <app.l2nx.highfive.scripts.ai.areas.ForgeOfTheGods.ForgeOfTheGods.npcCount> is set after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.SPAWNS> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds.spawnedNpcs> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation.seedsNextStatusChange> is set after the start
