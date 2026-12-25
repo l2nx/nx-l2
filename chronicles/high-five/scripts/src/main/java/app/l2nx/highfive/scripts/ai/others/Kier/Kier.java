@@ -39,6 +39,10 @@ import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_Reque
 public final class Kier implements Script {
     private static final int KIER = 32022;
 
+    // Steps of Q10283
+    private static final int SEARCH_FOR_THE_SWORD = 2;
+    private static final int SUDDEN_ENCOUNTER = 3;
+
     @Override
     public void register(ScriptRegistration on) {
         on.npc(KIER).firstTalk(this::welcome);
@@ -50,7 +54,7 @@ public final class Kier implements Script {
 
     private static String pageFor(Player player) {
         final QuestState merchant = player.getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
-        if ((merchant != null) && merchant.isMemoState(2)) {
+        if ((merchant != null) && (merchant.isCond(SEARCH_FOR_THE_SWORD) || merchant.isCond(SUDDEN_ENCOUNTER))) {
             return "32022-03.html";
         }
         if ((merchant != null) && merchant.isCompleted()) {

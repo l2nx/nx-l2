@@ -22,137 +22,138 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.casting.Casting;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Good Day to Fly (10273)<br>
  * Original Jython script by Kerberos v1.0 on 2009/04/25
  * @author nonom
  */
-public class Q10273_GoodDayToFly extends Quest {
+@RequiredArgsConstructor
+public final class Q10273_GoodDayToFly implements Script {
     // NPC
     private static final int LEKON = 32557;
 
     // Monsters
-    private static final int[] MOBS = {
-        22614, // Vulture Rider
-        22615, // Vulture Rider
-    };
+    private static final int VULTURE_RIDER = 22614;
+    private static final int ELITE_RIDER = 22615;
 
     // Item
     private static final int MARK = 13856;
+
+    // Rewards
+    private static final int SPELLBOOK_FALCON = 13553;
+    private static final int SPELLBOOK_OWL = 13554;
+    private static final int CERTIFICATE = 13857;
 
     // Skills
     private static final SkillHolder AURA_BIRD_FALCON = new SkillHolder(5982, 1);
     private static final SkillHolder AURA_BIRD_OWL = new SkillHolder(5983, 1);
 
-    public Q10273_GoodDayToFly() {
-        super(10273);
-        addStartNpc(LEKON);
-        addTalkId(LEKON);
-        addKillId(MOBS);
-        registerQuestItems(MARK);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+    private static final int MARKS = 5;
+
+    private static final int HUNT_THE_RIDERS = 1;
+    private static final int RETURN_TO_LEKON = 2;
+
+    /** One of the two values below, 0 while the player has not chosen. */
+    private static final QuestCounter AURABIRD = QuestCounter.named("aurabird");
+
+    private static final int FALCON = 1;
+    private static final int OWL = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Casting casting;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10273).items(MARK);
 
-        switch (event) {
-            case "32557-06.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32557-09.html": {
-                qs.set("transform", "1");
-                AURA_BIRD_FALCON.getSkill().applyEffects(player, player);
-                break;
-            }
-            case "32557-10.html": {
-                qs.set("transform", "2");
-                AURA_BIRD_OWL.getSkill().applyEffects(player, player);
-                break;
-            }
-            case "32557-13.html": {
-                switch (qs.getInt("transform")) {
-                    case 1: {
-                        AURA_BIRD_FALCON.getSkill().applyEffects(player, player);
-                        break;
-                    }
-                    case 2: {
-                        AURA_BIRD_OWL.getSkill().applyEffects(player, player);
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+        quest.start(LEKON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32557-00.html")
+                .offer("32557-01.htm")
+                .pages("32557-02.htm", "32557-03.htm", "32557-04.htm", "32557-05.htm")
+                .accept("32557-06.htm");
+        quest.talk(LEKON).atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON).run(this::report);
+        quest.talkAfterwards(LEKON).open("32557-0a.html");
 
-        return event;
+        quest.link(LEKON, "32557-08.html", "32557-12.html")
+                .atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON)
+                .open();
+        quest.link(LEKON, "32557-09.html")
+                .atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON)
+                .run(click -> choose(click, FALCON, "32557-09.html"));
+        quest.link(LEKON, "32557-10.html")
+                .atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON)
+                .run(click -> choose(click, OWL, "32557-10.html"));
+        quest.link(LEKON, "32557-13.html")
+                .atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON)
+                .run(this::transformAgain);
+
+        quest.kill(VULTURE_RIDER, ELITE_RIDER)
+                .atStep(HUNT_THE_RIDERS, RETURN_TO_LEKON)
+                .byKiller()
+                .run(this::takeAMark);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !qs.isStarted()) {
+    private void choose(QuestClick click, int aurabird, String page) {
+        click.progress().set(AURABIRD, aurabird);
+        transform(click.player(), aurabird);
+        click.open(page);
+    }
+
+    private void transformAgain(QuestClick click) {
+        final int aurabird = click.progress().get(AURABIRD);
+        if (aurabird == 0) {
+            click.openNothingHere();
             return;
         }
 
-        if (qs.isCond(1) && (getQuestItemsCount(killer, MARK) < 5)) {
-            collectItems(killer, MARK, 1);
-            if (getQuestItemsCount(killer, MARK) >= 5) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+        transform(click.player(), aurabird);
+        click.open("32557-13.html");
+    }
+
+    private void transform(Player player, int aurabird) {
+        casting.strike(player, player, aurabird == FALCON ? AURA_BIRD_FALCON : AURA_BIRD_OWL);
+    }
+
+    private void takeAMark(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), MARK, 1, MARKS)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_LEKON);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext;
-
-        final int transform = qs.getInt("transform");
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = "32557-0a.html";
-                break;
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() < 75) ? "32557-00.html" : "32557-01.htm";
-                break;
-            }
-            default: {
-                if (getQuestItemsCount(player, MARK) >= 5) {
-                    htmltext = "32557-14.html";
-                    if (transform == 1) {
-                        giveItems(player, 13553, 1);
-                    } else if (transform == 2) {
-                        giveItems(player, 13554, 1);
-                    }
-
-                    giveItems(player, 13857, 1);
-                    addExpAndSp(player, 25160, 2525);
-                    qs.exitQuest(false, true);
-                } else if (transform == 0) {
-                    htmltext = "32557-07.html";
-                } else {
-                    htmltext = "32557-11.html";
-                }
-                break;
-            }
+    private void report(QuestTalk talk) {
+        final Player player = talk.player();
+        final int aurabird = talk.progress().get(AURABIRD);
+        if (aurabird == 0) {
+            // Lekon could not tell which spellbook the player is to get.
+            talk.open("32557-07.html");
+            return;
+        }
+        if (items.count(player, MARK) < MARKS) {
+            talk.open("32557-11.html");
+            return;
         }
 
-        return htmltext;
+        items.give(player, aurabird == FALCON ? SPELLBOOK_FALCON : SPELLBOOK_OWL, 1);
+        items.give(player, CERTIFICATE, 1);
+        quests.rewardExperience(player, 25_160, 2_525);
+        talk.progress().finish();
+        talk.open("32557-14.html");
     }
 }
