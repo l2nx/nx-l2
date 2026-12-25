@@ -333,6 +333,10 @@ class CrashRunTest {
     private static final Pattern LOST_CONNECTION =
             Pattern.compile(".*Application exception overridden by rollback exception.*");
 
+    /** Said once, whatever connection was lost: the server asks for the database before it saves again. */
+    private static final Pattern DATABASE_AWAY =
+            Pattern.compile(".*The database does not answer\\. The game goes on.*");
+
     /** Spring's own line about the same save. */
     private static final Pattern LOST_COMMIT = Pattern.compile(".*Commit exception overridden by rollback exception.*");
 
@@ -4141,7 +4145,7 @@ class CrashRunTest {
         assertThat(errors.get(true)).as("late commits in %s", phase).isNotEmpty();
         assertThat(errors.get(false))
                 .as("errors of the game server in %s", phase)
-                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION)
+                .allMatch(line -> Stream.of(FAILED_SAVE, FAILED_MAIL, LOST_CONNECTION, DATABASE_AWAY)
                         .anyMatch(expected -> expected.matcher(line).matches()));
         assertThat(failedWithTheirConnectionIntact(errors.get(false)))
                 .as("mails that failed with their connection intact in %s", phase)
