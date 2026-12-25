@@ -40,6 +40,19 @@ The server SHALL show the members of a clan the wars it has declared and those d
 - **WHEN** two clans have declared war on each other
 - **THEN** each finds the other one in both of its lists
 
+### Requirement: Two clans keep a truce after a war
+When a war has ended, the server SHALL refuse a declaration between the two clans, whichever of them makes it and whichever had declared the last war, until the configured time after the end is over. The refusal SHALL be the message of the client that names the other clan. The truce SHALL be stored with the clans and outlive a restart. It SHALL end with either of the two clans.
+
+#### Scenario: The other clan declares
+
+- **WHEN** a clan has ended the war it had declared, and on the same day the other clan declares one on it
+- **THEN** the declaration is refused and nothing begins
+
+#### Scenario: The truce is over
+
+- **WHEN** the configured time after the end of the war is over and one of the clans declares war
+- **THEN** the war begins, also when the server was restarted meanwhile
+
 ## Decisions
 
 - **A clan keeps the wars it has declared,** one row for each, and knows from the others who has declared one against it. So a declaration changes one clan; the end changes both when both had declared it, and is one linked move.
