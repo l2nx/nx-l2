@@ -252,19 +252,20 @@ public final class GroundItems {
 
     /** @return {@code null} when everybody may take it at once */
     private static Looter looterOf(Npc npc, Creature killer, int itemTemplateId) {
-        if (GameSettings.LOOT.get().auto().items().contains(itemTemplateId)) {
+        final LootSettings settings = GameSettings.LOOT.get();
+        if (settings.auto().items().contains(itemTemplateId)) {
             return null;
         }
         if ((npc instanceof Attackable raid) && raid.isRaid()) {
             final CommandChannel channel = raid.getFirstCommandChannelAttacked();
-            return (channel != null) && !GameSettings.LOOT.get().auto().raids()
+            return (channel != null) && !settings.auto().raids()
                     ? new Looter(
                             channel.getLeaderObjectId(),
-                            GameSettings.LOOT.get().raidRights().lasts().toMillis())
+                            settings.raidRights().lasts().toMillis())
                     : null;
         }
         final boolean leftToTheKiller = (killer != null)
-                && (!GameSettings.LOOT.get().auto().monsters()
+                && (!settings.auto().monsters()
                         || ((npc instanceof EventMonster monster) && monster.eventDropOnGround()));
         return leftToTheKiller ? new Looter(killer.getObjectId(), LOOTER_ALONE_MILLIS) : null;
     }

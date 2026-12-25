@@ -87,19 +87,20 @@ class BuySeedsHandler implements ContextCommandHandler<Player, BuySeeds> {
         final List<Transfer> deal = new ArrayList<>(command.lines().size() + 1);
         final Map<SeedProduction, Long> fromStock = new LinkedHashMap<>();
         long totalPrice = 0;
+        final long maxAdena = GameSettings.ITEM.get().maxAdena();
         for (BuySeeds.Line line : command.lines()) {
             final SeedProduction seed = manor.getSeedProduct(castleId, line.seedId(), false);
             if ((seed == null)
                     || (seed.getPrice() <= 0)
                     || (seed.getAmount() < line.count())
                     || (fromStock.merge(seed, line.count(), Long::sum) > seed.getAmount())
-                    || ((GameSettings.ITEM.get().maxAdena() / line.count()) < seed.getPrice())) {
+                    || ((maxAdena / line.count()) < seed.getPrice())) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }
 
             totalPrice += seed.getPrice() * line.count();
-            if (totalPrice > GameSettings.ITEM.get().maxAdena()) {
+            if (totalPrice > maxAdena) {
                 RefusalLog.write(player, ImpossibleRequest.PRICE_OF_SEEDS, totalPrice);
                 player.tell(ActionCancelled.INSTANCE);
                 return;

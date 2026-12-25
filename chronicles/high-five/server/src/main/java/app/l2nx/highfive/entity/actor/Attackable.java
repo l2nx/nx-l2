@@ -60,6 +60,7 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
+import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
@@ -1211,6 +1212,7 @@ public class Attackable extends Npc {
         }
 
         final Player player = mainDamageDealer.controller();
+        final LootSettings.Auto auto = GameSettings.LOOT.get().auto();
 
         if (player == null) {
             // Only a fake player may drop without a player owner.
@@ -1221,21 +1223,12 @@ public class Attackable extends Npc {
                     for (ItemHolder drop : deathItems) {
                         final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
 
-                        if (GameSettings.LOOT.get().auto().items().contains(item.getId())
+                        if (auto.items().contains(item.getId())
                                 || isFlying()
                                 || (!item.hasExImmediateEffect()
-                                        && ((!raid
-                                                        && GameSettings.LOOT
-                                                                .get()
-                                                                .auto()
-                                                                .monsters())
-                                                || (raid
-                                                        && GameSettings.LOOT
-                                                                .get()
-                                                                .auto()
-                                                                .raids())))) {
+                                        && ((!raid && auto.monsters()) || (raid && auto.raids())))) {
                             // Do nothing.
-                        } else if (GameSettings.LOOT.get().auto().herbs() && item.hasExImmediateEffect()) {
+                        } else if (auto.herbs() && item.hasExImmediateEffect()) {
                             for (SkillHolder skillHolder : item.getSkills()) {
                                 doSimultaneousCast(skillHolder.getSkill());
                             }
@@ -1268,17 +1261,10 @@ public class Attackable extends Npc {
             for (ItemHolder drop : deathItems) {
                 final ItemTemplate item = ItemData.getInstance().getTemplate(drop.getId());
 
-                if (GameSettings.LOOT.get().auto().items().contains(item.getId())
+                if (auto.items().contains(item.getId())
                         || isFlying()
-                        || (!item.hasExImmediateEffect()
-                                && ((!raid && GameSettings.LOOT.get().auto().monsters())
-                                        || (raid
-                                                && GameSettings.LOOT
-                                                        .get()
-                                                        .auto()
-                                                        .raids())))
-                        || (item.hasExImmediateEffect()
-                                && GameSettings.LOOT.get().auto().herbs())) {
+                        || (!item.hasExImmediateEffect() && ((!raid && auto.monsters()) || (raid && auto.raids())))
+                        || (item.hasExImmediateEffect() && auto.herbs())) {
                     Loot.autoLoot(player, drop.getId(), drop.getCount(), this);
                 } else {
                     GroundItems.dropInPortions(this, player, drop.getId(), drop.getCount());
