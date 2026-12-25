@@ -16,7 +16,8 @@ import org.springframework.validation.annotation.Validated;
  * @param slots of the bag of a pet
  * @param hpRegeneration in percent, how fast its HP come back
  * @param mpRegeneration in percent, how fast its MP come back
- * @param rentedAt ids of the NPCs that rent out pets to ride on
+ * @param rented whether pets to ride on are rented out at all
+ * @param rentedAt ids of the NPCs that do it
  */
 @Validated
 @ConfigurationProperties("l2nx.pet")
@@ -24,4 +25,5 @@ public record PetSettings(
         @DefaultValue("12") @PositiveOrZero int slots,
         @DefaultValue("100") @PositiveOrZero double hpRegeneration,
         @DefaultValue("100") @PositiveOrZero double mpRegeneration,
+        @DefaultValue("false") boolean rented,
         @DefaultValue("30827") Set<Integer> rentedAt) {}

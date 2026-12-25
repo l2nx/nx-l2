@@ -17,15 +17,20 @@ import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.combat.CombatSettings;
 import app.l2nx.highfive.combat.FakeDeathSettings;
 import app.l2nx.highfive.combat.HigherMonsterSettings;
+import app.l2nx.highfive.communityboard.CommunityBoardSettings;
+import app.l2nx.highfive.cursedweapon.CursedWeaponSettings;
 import app.l2nx.highfive.death.DeathSettings;
 import app.l2nx.highfive.fame.FameSettings;
+import app.l2nx.highfive.fishing.FishingSettings;
 import app.l2nx.highfive.gracia.GraciaSettings;
+import app.l2nx.highfive.html.EntryNewsSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.item.ItemSettings;
 import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
+import app.l2nx.highfive.minigame.MonsterRaceSettings;
 import app.l2nx.highfive.movement.KeyboardSettings;
 import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.npc.NpcSettings;
@@ -37,6 +42,7 @@ import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
+import app.l2nx.highfive.quest.QuestSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.reflection.ReflectionSettings;
@@ -56,6 +62,7 @@ import app.l2nx.highfive.teleport.TeleportSettings;
 import app.l2nx.highfive.territory.TerritoryWarSettings;
 import app.l2nx.highfive.trade.PrivateStoreDistanceSettings;
 import app.l2nx.highfive.util.FloodProtectionSettings;
+import app.l2nx.highfive.vehicle.VehicleSettings;
 import jakarta.validation.Validation;
 import java.nio.file.Path;
 import java.util.List;
@@ -187,6 +194,20 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<WorldRegionSettings> WORLD_REGIONS = Setting.of(WorldRegionSettings.class);
 
+    public static final Setting<QuestSettings> QUEST = Setting.of(QuestSettings.class);
+
+    public static final Setting<FishingSettings> FISHING = Setting.of(FishingSettings.class);
+
+    public static final Setting<VehicleSettings> VEHICLE = Setting.of(VehicleSettings.class);
+
+    public static final Setting<CursedWeaponSettings> CURSED_WEAPON = Setting.of(CursedWeaponSettings.class);
+
+    public static final Setting<MonsterRaceSettings> MONSTER_RACE = Setting.of(MonsterRaceSettings.class);
+
+    public static final Setting<CommunityBoardSettings> COMMUNITY_BOARD = Setting.of(CommunityBoardSettings.class);
+
+    public static final Setting<EntryNewsSettings> ENTRY_NEWS = Setting.of(EntryNewsSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -251,7 +272,14 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             JAIL,
             CHAT,
             SHOP,
-            REFLECTION);
+            REFLECTION,
+            QUEST,
+            FISHING,
+            VEHICLE,
+            CURSED_WEAPON,
+            MONSTER_RACE,
+            COMMUNITY_BOARD,
+            ENTRY_NEWS);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

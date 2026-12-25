@@ -11,8 +11,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.cursedweapon.CursedWeaponSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.CursedWeapon;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 /** Whenever the server dies, a character has a cursed weapon with all that comes with it or nothing of it. */
 @ResourceLock("GameSettings.ITEM")
+@ResourceLock("GameSettings.CURSED_WEAPON")
 class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     private static final int KARMA = 9_999_999;
     private static final int KARMA_BEFORE = 1_000;
@@ -45,7 +48,8 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     private static final int KILLS_BEFORE = 2;
 
     private final File datapackRoot = ServerConfig.DATAPACK_ROOT;
-    private final boolean allowed = GeneralConfig.ALLOW_CURSED_WEAPONS;
+    private final ChangedSetting<CursedWeaponSettings> allowed =
+            ChangedSetting.of(GameSettings.CURSED_WEAPON, "enabled=true");
 
     @TempDir
     private Path datapack;
@@ -95,7 +99,6 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
                 queries);
         // Only for the weapons: everything else reads the real datapack.
         ServerConfig.DATAPACK_ROOT = datapack.toFile();
-        GeneralConfig.ALLOW_CURSED_WEAPONS = true;
         WorldLoopExtension.runInPass(weapons::init);
         restoreTheDatapack();
         // The fixture has a stand-in for the manager.
@@ -118,7 +121,7 @@ class CursedWeaponFallJdbcTest extends CharacterLoopFixture {
     @AfterEach
     void restoreTheDatapack() {
         ServerConfig.DATAPACK_ROOT = datapackRoot;
-        GeneralConfig.ALLOW_CURSED_WEAPONS = allowed;
+        allowed.close();
     }
 
     @Test

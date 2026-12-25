@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,6 +36,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.shape.Shapes;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -50,12 +50,13 @@ public class RentPet implements IBypassHandler {
         if (!(target instanceof Merchant)) {
             return false;
         }
+        final PetSettings settings = GameSettings.PET.get();
 
-        if (!GeneralConfig.ALLOW_RENTPET) {
+        if (!settings.rented()) {
             return false;
         }
 
-        if (!GameSettings.PET.get().rentedAt().contains(target.getId())) {
+        if (!settings.rentedAt().contains(target.getId())) {
             return false;
         }
 

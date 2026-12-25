@@ -6,7 +6,7 @@ package app.l2nx.highfive.communityboard.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.session.GameContexts;
@@ -23,7 +23,8 @@ class OpenBoardHandler implements ContextCommandHandler<Player, OpenBoard> {
     @Override
     public void handle(Player player, OpenBoard command) {
         if (player.getClient().getFloodProtectors().admits(PacketLimit.FOLLOW_LINK)) {
-            CommunityBoardHandler.getInstance().handleParseCommand(GeneralConfig.BBS_DEFAULT, player);
+            CommunityBoardHandler.getInstance()
+                    .handleParseCommand(GameSettings.COMMUNITY_BOARD.get().firstPage(), player);
         }
     }
 }

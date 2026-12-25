@@ -21,7 +21,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Blocks;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -78,7 +77,6 @@ class FriendsBoardTest {
     private MockedStatic<CharInfoTable> namesInstance;
     private MockedStatic<Friendships> friendshipsInstance;
     private File datapackRoot;
-    private boolean boardEnabled;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -378,14 +376,11 @@ class FriendsBoardTest {
     }
 
     private void registerBoard() {
-        boardEnabled = GeneralConfig.ENABLE_COMMUNITY_BOARD;
-        GeneralConfig.ENABLE_COMMUNITY_BOARD = true;
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().registerHandler(board));
     }
 
     private void removeBoard() {
         WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance().removeHandler(board));
-        GeneralConfig.ENABLE_COMMUNITY_BOARD = boardEnabled;
     }
 
     private String command(String command) {

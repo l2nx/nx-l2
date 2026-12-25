@@ -20,7 +20,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.ClientCommand;
 import app.l2nx.highfive.managers.ScriptManager;
@@ -121,7 +121,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
             return;
         }
 
-        if (!GeneralConfig.ENABLE_COMMUNITY_BOARD) {
+        if (!GameSettings.COMMUNITY_BOARD.get().enabled()) {
             player.tell(MessageKey.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
             return;
         }
@@ -152,7 +152,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
             return;
         }
 
-        if (!GeneralConfig.ENABLE_COMMUNITY_BOARD) {
+        if (!GameSettings.COMMUNITY_BOARD.get().enabled()) {
             player.tell(MessageKey.THE_COMMUNITY_SERVER_IS_CURRENTLY_OFFLINE);
             return;
         }

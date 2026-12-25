@@ -34,7 +34,7 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
@@ -125,7 +125,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
 
     public void init() {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALLOW_CURSED_WEAPONS) {
+        if (!GameSettings.CURSED_WEAPON.get().enabled()) {
             return;
         }
 
