@@ -103,7 +103,7 @@ arrive when, the gate settings what passes. So one scenario runs at any size and
 
 ### 5.1 `load-battle` and `load-battle-heavy`: a crowd that moves
 
-Most of what a siege sends is missing from `load-crowd-pvp`. The target of 2,500 players in one spot is proven by
+Most of what a siege sends is missing from `load-crowd-pvp`. The target of 2,600 players in one spot is proven by
 `load-boss` and then by a siege where not everybody fights at once (`load-siege`); these two only
 record where the limit is.
 
@@ -412,6 +412,8 @@ other and checks that no crash loses or doubles one
   (`EarlierWrites`). A mail, because it changes no row of a character; for those a start waits anyway.
 - **A value the database refuses** goes from hand to hand: the row keeps the old value and has its new owner, and once
   the constraint is dropped the next save writes it.
+- **Every second seed of the siege rounds runs with slow portions** (`BusyMassWork`): each piece of `MassWork` takes the whole
+  share, so a kill falls into the middle of a crowd that is done piece by piece. It found a break that the plain round passed.
 - **Chance decides when a way is taken, not whether:** a round keeps the list of what has not happened yet (`Duties`),
   and the kill waits until it is empty.
 
@@ -507,3 +509,8 @@ harness does, the method, the criteria, the measured numbers with the machine th
 
 - [#71](https://github.com/l2nx/nx-l2/issues/71) Load from recorded sessions
   ([execution.md §9](003-engine-core/execution.md#9-replay)), with object ids remapped on the fly.
+
+## 10. Benchmarks
+
+A benchmark stays only while it guards a number of a spec; one that answered a single question is deleted with the answer in the spec.
+The build compiles them, and `benchmarks.yml` starts each once a night to show that it runs, without looking at a number.

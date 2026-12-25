@@ -226,4 +226,6 @@ fields and starts once per JVM, so all scenes of a chronicle share one start and
 - **No scene lives by its neighbour.** It makes what it needs, and takes away what it has put into the world: NPCs left
   alive keep their timers and break a later scene. A shuffled order has to be green.
 - **A scene is proved by breaking the code it is about.** One that stays green then checks nothing.
+- **A `WARN` or `ERROR` during a scene fails it,** unless the scene has said that it expects one (`WarnedInTheScene`): two scenes of
+  bosses had been green while their scripts failed.
 - One scene is run by its name: `./gradlew :chronicles:high-five:boot:test --tests '*RaidsOnAntharas*'`.
