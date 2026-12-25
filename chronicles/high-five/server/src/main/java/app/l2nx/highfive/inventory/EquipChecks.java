@@ -33,9 +33,9 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
-import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.siege.CombatFlags;
+import app.l2nx.highfive.siege.FortSiegeManager;
 
 /** Whether a player may put an item on or take it off by using it. */
 public final class EquipChecks {

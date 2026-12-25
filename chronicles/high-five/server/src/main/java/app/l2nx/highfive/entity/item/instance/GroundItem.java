@@ -45,7 +45,6 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
-import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.inventory.OnPlayerItemPickup;
@@ -55,6 +54,7 @@ import app.l2nx.highfive.replication.view.GroundItemFell;
 import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
+import app.l2nx.highfive.siege.MercTicketManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import java.util.UUID;
 

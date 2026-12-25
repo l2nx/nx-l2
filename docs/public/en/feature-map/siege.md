@@ -24,7 +24,7 @@ end-of-siege rewards · Essence: relic NPCs, mercenary payout, castle side.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChangeSiegeEntryHandler.java`, `nx-l2:chronicles/high-five/datapack/config/Siege.ini`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Siege.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/siege/Castle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/SiegeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/command/ChangeSiegeEntryHandler.java`, `nx-l2:chronicles/high-five/datapack/config/Siege.ini`, `nx-l2:chronicles/high-five/datapack/data/zones/castle_siege.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java`, `mobius-il:java/org/l2jmobius/gameserver/managers/SiegeManager.java`, `mobius-il:dist/game/config/Siege.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/Siege.java` (relics `spawnRelic`, mercenary payout ~l.295), `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/CastleSide.java`, `mobius-ess:dist/game/data/scripts/ai/others/NewSiege/Relics.java`, `mobius-ess:dist/game/config/Siege.ini` (`Relic = ...`), `mobius-ess:dist/game/data/residences/castles/*.xml`
 
@@ -177,7 +177,7 @@ Sub-features: mercenary ticket placement and limit per castle · ticket-to-guard
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/MercTicketManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SiegeGuardManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/MercTicket.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/SiegeGuardAI.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/CastleMercenaryManager/CastleMercenaryManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/MercTicketManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/siege/SiegeGuardManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/MercTicket.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/SiegeGuardAI.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/CastleMercenaryManager/CastleMercenaryManager.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/MercTicketManager.java`, `mobius-il:java/org/l2jmobius/gameserver/ai/SiegeGuardAI.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/SiegeGuardManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/siege/SiegeGuardHolder.java`, `mobius-ess:dist/game/data/scripts/handlers/items/MercTicket.java`
 

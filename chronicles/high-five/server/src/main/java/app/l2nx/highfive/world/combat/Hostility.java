@@ -53,7 +53,6 @@ import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.faction.FactionSides;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -64,6 +63,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
 
 /**

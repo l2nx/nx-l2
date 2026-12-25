@@ -34,8 +34,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -44,6 +42,8 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.siege.FortSiegeManager;
+import app.l2nx.highfive.siege.SiegeManager;
 
 /**
  * Player Can Create Base condition implementation.

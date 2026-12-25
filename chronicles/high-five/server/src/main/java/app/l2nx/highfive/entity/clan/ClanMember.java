@@ -33,10 +33,10 @@ import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
+import app.l2nx.highfive.siege.SiegeManager;
 import java.util.UUID;
 
 @SingleWriter
