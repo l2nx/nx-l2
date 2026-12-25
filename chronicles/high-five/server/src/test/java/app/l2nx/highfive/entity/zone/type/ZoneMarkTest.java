@@ -23,6 +23,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.vitality.NevitSettings;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.util.EnumMap;
 import java.util.Map;
@@ -43,11 +44,13 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.JAIL")
 @ResourceLock("GameSettings.PVP")
+@ResourceLock("GameSettings.NEVIT")
 class ZoneMarkTest {
     private final Map<ZoneId, Integer> held = new EnumMap<>(ZoneId.class);
     private final Player player = mock(Player.class);
     private final ChangedSetting<JailSettings> jail = ChangedSetting.of(GameSettings.JAIL);
     private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(GameSettings.PVP);
+    private final ChangedSetting<NevitSettings> nevit = ChangedSetting.of(GameSettings.NEVIT, "enabled=false");
 
     ZoneMarkTest() {
         for (ZoneId id : ZoneId.values()) {
@@ -65,6 +68,7 @@ class ZoneMarkTest {
     void restoreTheSettings() {
         jail.close();
         pvp.close();
+        nevit.close();
     }
 
     @ParameterizedTest(name = "closed {0} at the entry, {1} at the exit")

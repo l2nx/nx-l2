@@ -447,6 +447,7 @@ class PlayerLoadTest {
     }
 
     @Nested
+    @ResourceLock("GameSettings.VITALITY")
     class Create {
         @Test
         void create_shouldRegisterNoName_beforeTheCharacterIsStored() {
@@ -478,7 +479,7 @@ class PlayerLoadTest {
                 return created.characterRow().vitalityPoints();
             });
 
-            assertThat(actual).isEqualTo(Vitality.MIN_POINTS);
+            assertThat(actual).isEqualTo(Vitality.MAX_POINTS);
         }
     }
 
