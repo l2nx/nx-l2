@@ -19,21 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
+import lombok.RequiredArgsConstructor;
 
 /**
  * That's Bloody Hot! (133)
  * @author Zoey76
  */
-public class Q00133_ThatsBloodyHot extends Quest {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
+@RequiredArgsConstructor
+public final class Q00133_ThatsBloodyHot implements Script {
     // NPCs
     private static final int KANIS = 32264;
     private static final int GALATE = 32292;
@@ -41,137 +46,110 @@ public class Q00133_ThatsBloodyHot extends Quest {
     // Item
     private static final int REFINED_CRYSTAL_SAMPLE = 9785;
 
+    // Steps
+    private static final int FIND_THE_WAY = 1;
+    private static final int DELIVER_THE_SAMPLE = 2;
+
+    private static final QuestCounter HEARD_OF_GALATE = QuestCounter.named("heardOfGalate");
+    private static final QuestCounter SAMPLE_HANDED_OVER = QuestCounter.named("sampleHandedOver");
+
     // Misc
     private static final int MIN_LEVEL = 78;
+    private static final int ADENA = 254_247;
+    private static final int EXP = 331_457;
+    /** For the player who opens the island for the whole server. */
+    private static final int EXP_OF_THE_FIRST = 325_881;
 
-    public Q00133_ThatsBloodyHot() {
-        super(133);
-        addStartNpc(KANIS);
-        addTalkId(KANIS, GALATE);
-        registerQuestItems(REFINED_CRYSTAL_SAMPLE);
-    }
+    private static final int SP = 32_524;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32264-04.html": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    st.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-06.html":
-            case "32264-07.html": {
-                if (st.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-08.html": {
-                st.setCond(2);
-                htmltext = event;
-                break;
-            }
-            case "32264-10.html":
-            case "32264-11.html": {
-                if (st.isCond(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32264-12.html": {
-                if (st.isCond(2)) {
-                    giveItems(player, REFINED_CRYSTAL_SAMPLE, 1);
-                    st.setCond(3);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32292-03.html": {
-                if (st.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32292-05.html": {
-                if (st.isCond(3) && hasQuestItems(player, REFINED_CRYSTAL_SAMPLE)) {
-                    takeItems(player, REFINED_CRYSTAL_SAMPLE, -1);
-                    htmltext = event;
-                    st.setCond(4);
-                }
-                break;
-            }
-            case "32292-06.html": {
-                if (st.isCond(4)) {
-                    if (!HELLBOUND.isLocked()) {
-                        giveAdena(player, 254247, true);
-                        addExpAndSp(player, 331457, 32524);
-                        st.exitQuest(false, true);
-                        htmltext = event;
-                    } else {
-                        HELLBOUND.setLevel(1);
-                        giveAdena(player, 254247, true);
-                        addExpAndSp(player, 325881, 32524);
-                        st.exitQuest(false, true);
-                        htmltext = "32292-07.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Hellbound hellbound;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (st.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 133).items(REFINED_CRYSTAL_SAMPLE);
+
+        quest.start(KANIS)
+                .requires(player -> quests.of(player, Q00131_BirdInACage.class).isCompleted(), "32264-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32264-02.html")
+                .offer("32264-01.htm")
+                .accept("32264-04.html");
+        quest.talk(KANIS).atAnyStep().run(this::talkToKanis);
+        quest.link(KANIS, "32264-06.html", "32264-07.html", "32264-10.html", "32264-11.html")
+                .atStep(FIND_THE_WAY)
+                .open();
+        quest.link(KANIS, "32264-08.html").atStep(FIND_THE_WAY).run(click -> {
+            click.progress().set(HEARD_OF_GALATE, 1);
+            click.open("32264-08.html");
+        });
+        quest.link(KANIS, "32264-12.html").atStep(FIND_THE_WAY).run(click -> {
+            click.progress().advanceTo(DELIVER_THE_SAMPLE);
+            items.give(click.player(), REFINED_CRYSTAL_SAMPLE, 1);
+            click.open("32264-12.html");
+        });
+
+        quest.talk(GALATE).atAnyStep().run(this::talkToGalate);
+        quest.link(GALATE, "32292-03.html").atAnyStep().run(click -> {
+            if (owesTheSample(click.progress())) {
+                click.open("32292-03.html");
+            } else {
+                click.openNothingHere();
             }
-            case State.CREATED: {
-                if (npc.getId() == KANIS) {
-                    final QuestState qs = player.getQuestState(Q00131_BirdInACage.class.getSimpleName());
-                    if ((qs != null) && qs.isCompleted()) {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "32264-01.htm" : "32264-02.html";
-                    } else {
-                        htmltext = "32264-03.html";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == KANIS) {
-                    if (st.isCond(1)) {
-                        htmltext = "32264-05.html";
-                    } else if (st.isCond(2)) {
-                        htmltext = "32264-09.html";
-                    } else if (st.getCond() >= 3) {
-                        htmltext = "32264-13.html";
-                    }
-                } else if (npc.getId() == GALATE) {
-                    if (st.getCond() < 3) {
-                        htmltext = "32292-01.html";
-                    } else if (st.isCond(3)) {
-                        htmltext = "32292-02.html";
-                    } else if (st.isCond(4)) {
-                        htmltext = "32292-04.html";
-                    }
-                }
-                break;
-            }
+        });
+        quest.link(GALATE, "32292-05.html").atAnyStep().run(this::handOver);
+        quest.link(GALATE, "32292-06.html").atAnyStep().run(this::openTheWay);
+    }
+
+    private static boolean owesTheSample(QuestProgress progress) {
+        return !progress.isAtStep(FIND_THE_WAY) && (progress.get(SAMPLE_HANDED_OVER) == 0);
+    }
+
+    private void talkToKanis(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        if (progress.isAtStep(FIND_THE_WAY)) {
+            talk.open(progress.get(HEARD_OF_GALATE) == 0 ? "32264-05.html" : "32264-09.html");
+            return;
         }
 
-        return htmltext;
+        if (owesTheSample(progress) && !items.owns(talk.player(), REFINED_CRYSTAL_SAMPLE)) {
+            items.give(talk.player(), REFINED_CRYSTAL_SAMPLE, 1);
+        }
+        talk.open("32264-13.html");
+    }
+
+    private void talkToGalate(QuestTalk talk) {
+        if (talk.progress().isAtStep(FIND_THE_WAY)) {
+            talk.open("32292-01.html");
+        } else {
+            talk.open(talk.progress().get(SAMPLE_HANDED_OVER) == 0 ? "32292-02.html" : "32292-04.html");
+        }
+    }
+
+    private void handOver(QuestClick click) {
+        if (owesTheSample(click.progress()) && items.take(click.player(), REFINED_CRYSTAL_SAMPLE, 1)) {
+            click.progress().set(SAMPLE_HANDED_OVER, 1);
+            quests.playMilestone(click.player());
+            click.open("32292-05.html");
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private void openTheWay(QuestClick click) {
+        if (click.progress().get(SAMPLE_HANDED_OVER) == 0) {
+            click.openNothingHere();
+            return;
+        }
+
+        final Player player = click.player();
+        final boolean first = hellbound.isLocked();
+        click.progress().finish();
+        if (first) {
+            hellbound.setLevel(1);
+        }
+        items.rewardAdena(player, ADENA);
+        quests.rewardExperience(player, first ? EXP_OF_THE_FIRST : EXP, SP);
+        click.open(first ? "32292-07.html" : "32292-06.html");
     }
 }

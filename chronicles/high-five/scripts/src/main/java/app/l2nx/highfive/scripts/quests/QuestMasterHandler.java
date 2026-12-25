@@ -28,11 +28,6 @@ import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHono
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance.Q00501_ProofOfClanAlliance;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
-import app.l2nx.highfive.scripts.quests.Q00508_AClansReputation.Q00508_AClansReputation;
-import app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame;
-import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige;
-import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00708_PathToBecomingALordGludio.Q00708_PathToBecomingALordGludio;
 import app.l2nx.highfive.scripts.quests.Q00709_PathToBecomingALordDion.Q00709_PathToBecomingALordDion;
 import app.l2nx.highfive.scripts.quests.Q00710_PathToBecomingALordGiran.Q00710_PathToBecomingALordGiran;
@@ -55,11 +50,6 @@ public class QuestMasterHandler {
         Q00255_Tutorial.class,
         Q00501_ProofOfClanAlliance.class,
         Q00503_PursuitOfClanAmbition.class,
-        Q00508_AClansReputation.class,
-        Q00509_AClansFame.class,
-        Q00510_AClansPrestige.class,
-        Q00512_BladeUnderFoot.class,
-        Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00708_PathToBecomingALordGludio.class,
         Q00709_PathToBecomingALordDion.class,
         Q00710_PathToBecomingALordGiran.class,
