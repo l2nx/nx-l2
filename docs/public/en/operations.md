@@ -73,7 +73,7 @@ restart:
 
 | Addition                                                              | Where                                                                   |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| A private store or workshop goes on after its player has left         | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable`   |
+| A private store or workshop goes on after its player has left         | `l2nx.trade.offline`: `stores`, `workshops`                             |
 | Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
 | `.expoff` and `.expon`: a player gains no experience for a while      | `l2nx.chat.commands`: `experience`                                      |
 | `/time` also shows the time of the server                             | `l2nx.chat.commands`: `server-time`                                     |

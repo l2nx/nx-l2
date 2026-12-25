@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.item.PlayerInventory;
@@ -17,7 +16,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Duration;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -64,24 +62,14 @@ class AutoUseTaskManagerTest {
     class ItemOfTheSettings {
         private static final int POTION = 1_060;
 
-        private final boolean items = AutoPlayConfig.ENABLE_AUTO_ITEM;
-        private final boolean potions = AutoPlayConfig.ENABLE_AUTO_POTION;
         private final Player player = mock(Player.class);
         private final PlayerInventory inventory = mock(PlayerInventory.class);
 
         @BeforeEach
         void aWoundedPlayer() {
-            AutoPlayConfig.ENABLE_AUTO_ITEM = true;
-            AutoPlayConfig.ENABLE_AUTO_POTION = true;
             when(player.isOnline()).thenReturn(true);
             when(player.getCurrentHpPercent()).thenReturn(10);
             when(player.getInventory()).thenReturn(inventory);
-        }
-
-        @AfterEach
-        void restoreConfig() {
-            AutoPlayConfig.ENABLE_AUTO_ITEM = items;
-            AutoPlayConfig.ENABLE_AUTO_POTION = potions;
         }
 
         @ParameterizedTest(name = "on its way: {0}")

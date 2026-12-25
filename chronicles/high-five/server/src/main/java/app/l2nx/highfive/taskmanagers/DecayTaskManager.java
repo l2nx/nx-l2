@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -73,7 +72,7 @@ public class DecayTaskManager implements Runnable {
         }
 
         if (creature instanceof Player player) {
-            if (OfflinePlays.isOn(player) && OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH) {
+            if (OfflinePlays.isOn(player) && GameSettings.OFFLINE_PLAY.get().endsAtDeath()) {
                 delay = 10; // 10 seconds
             } else if (GameSettings.DEATH.get().disconnectsAfterAnHour()) {
                 delay = 3600; // 1 hour

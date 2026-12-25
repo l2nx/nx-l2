@@ -20,12 +20,8 @@
 package app.l2nx.highfive.scripts.handlers;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.handler.ActionClickHandler;
@@ -504,20 +500,21 @@ public class MasterHandler {
             // CastleHandler.class,
             GameSettings.PLAYER_COMMANDS.get().experience() ? ExperienceGain.class : null,
             GameSettings.COUPLE.get().enabled() ? Wedding.class : null,
-            AutoPlayConfig.ENABLE_AUTO_PLAY ? AutoPlay.class : null,
+            GameSettings.AUTO_HUNT.get().enabled() ? AutoPlay.class : null,
             BankingConfig.BANKING_SYSTEM_ENABLED ? Banking.class : null,
             GameSettings.CHAT_MODERATION.get().commands() ? ChatAdmin.class : null,
             HellboundStatusConfig.HELLBOUND_STATUS ? HellboundStatus.class : null,
             GameSettings.LANGUAGES.get().command() ? Lang.class : null,
             PasswordChangeConfig.ALLOW_CHANGE_PASSWORD ? ChangePassword.class : null,
-            OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND ? OfflinePlay.class : null,
-            OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
-                            && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)
+            GameSettings.OFFLINE_PLAY.get().enabled() ? OfflinePlay.class : null,
+            GameSettings.OFFLINE_TRADE.get().command()
+                            && (GameSettings.OFFLINE_TRADE.get().stores()
+                                    || GameSettings.OFFLINE_TRADE.get().workshops())
                     ? Offline.class
                     : null,
             GameSettings.PLAYER_COMMANDS.get().online() ? Online.class : null,
             PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED ? Premium.class : null,
-            AutoPotionsConfig.AUTO_POTIONS_ENABLED ? AutoPotion.class : null,
+            GameSettings.AUTO_POTIONS.get().enabled() ? AutoPotion.class : null,
         },
         {
             // Target Handlers

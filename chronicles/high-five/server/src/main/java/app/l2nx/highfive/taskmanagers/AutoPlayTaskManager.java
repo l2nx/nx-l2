@@ -28,7 +28,6 @@ import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -95,7 +94,7 @@ public class AutoPlayTaskManager {
 
                     if (!player.isOnline()
                             || (player.isInOfflineMode() && !OfflinePlays.isOn(player))
-                            || !AutoPlayConfig.ENABLE_AUTO_PLAY) {
+                            || !GameSettings.AUTO_HUNT.get().enabled()) {
                         stopAutoPlay(player);
                         continue PLAY;
                     }
@@ -231,7 +230,7 @@ public class AutoPlayTaskManager {
                     if (AutoPlayChoices.huntOf(player).doPickup() && player.isInventoryUnder90(false)) {
                         final GroundItem droppedItem =
                                 World.getFirstVisibleObjectInRange(player, GroundItem.class, 200, item -> {
-                                    if (AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId())
+                                    if (GameSettings.AUTO_HUNT.get().leftItems().contains(item.getId())
                                             || !Geo.canMove(player, item)) {
                                         return false;
                                     }
@@ -258,7 +257,7 @@ public class AutoPlayTaskManager {
                     Creature creature = null;
                     final Party party = player.getParty();
                     final Player leader = party == null ? null : party.getLeader();
-                    if (AutoPlayConfig.ENABLE_AUTO_ASSIST
+                    if (GameSettings.AUTO_HUNT.get().assistsLeader()
                             && (party != null)
                             && (leader != null)
                             && (leader != player)
@@ -280,8 +279,8 @@ public class AutoPlayTaskManager {
                                 player,
                                 Creature.class,
                                 AutoPlayChoices.huntOf(player).isShortRange() && (targetMode != 2 /* Characters */)
-                                        ? AutoPlayConfig.AUTO_PLAY_SHORT_RANGE
-                                        : AutoPlayConfig.AUTO_PLAY_LONG_RANGE,
+                                        ? GameSettings.AUTO_HUNT.get().shortRange()
+                                        : GameSettings.AUTO_HUNT.get().longRange(),
                                 nearby -> {
                                     if (nearby.isAlikeDead()) {
                                         return false;

@@ -24,7 +24,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.view.WorldLeft;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
@@ -79,8 +79,9 @@ public class Offline implements IVoicedCommandHandler {
     }
 
     private static boolean isAllowedAtAll() {
-        return OfflineTradeConfig.ENABLE_OFFLINE_COMMAND
-                && (OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE);
+        return GameSettings.OFFLINE_TRADE.get().command()
+                && (GameSettings.OFFLINE_TRADE.get().stores()
+                        || GameSettings.OFFLINE_TRADE.get().workshops());
     }
 
     private static void leave(Player player) {

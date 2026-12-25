@@ -23,8 +23,6 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.character.BirthdaySettings;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
 import app.l2nx.highfive.config.custom.CancelReturnConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -39,8 +37,6 @@ import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.config.custom.NoblessMasterConfig;
 import app.l2nx.highfive.config.custom.NpcStatMultipliersConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PasswordChangeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PvpRewardItemConfig;
@@ -64,8 +60,6 @@ public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
             new Settings(PlayerConfig.class, PlayerConfig::load),
-            new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
-            new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
             new Settings(BankingConfig.class, BankingConfig::load),
             new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
             new Settings(ChampionMonstersConfig.class, ChampionMonstersConfig::load),
@@ -80,8 +74,6 @@ public class ConfigLoader {
             new Settings(MerchantZeroSellPriceConfig.class, MerchantZeroSellPriceConfig::load),
             new Settings(NoblessMasterConfig.class, NoblessMasterConfig::load),
             new Settings(NpcStatMultipliersConfig.class, NpcStatMultipliersConfig::load),
-            new Settings(OfflinePlayConfig.class, OfflinePlayConfig::load),
-            new Settings(OfflineTradeConfig.class, OfflineTradeConfig::load),
             new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
             new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
             new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),

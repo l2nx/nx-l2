@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -37,13 +37,13 @@ public class AutoPotion implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar, String target) {
-        if (!AutoPotionsConfig.AUTO_POTIONS_ENABLED || (activeChar == null)) {
+        if (!GameSettings.AUTO_POTIONS.get().enabled() || (activeChar == null)) {
             return false;
         }
 
-        if (activeChar.getLevel() < AutoPotionsConfig.AUTO_POTION_MIN_LEVEL) {
+        if (activeChar.getLevel() < GameSettings.AUTO_POTIONS.get().minLevel()) {
             activeChar.tell(ServerTextShown.builder(ScriptText.AUTO_POTIONS_LEVEL)
-                    .number(AutoPotionsConfig.AUTO_POTION_MIN_LEVEL)
+                    .number(GameSettings.AUTO_POTIONS.get().minLevel())
                     .build());
             return false;
         }

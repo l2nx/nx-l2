@@ -21,7 +21,6 @@
 package app.l2nx.highfive.fame;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -86,7 +85,8 @@ public final class Fame {
         if (player.isDead() && !GameSettings.FAME.get().forTheDead()) {
             return;
         }
-        if (((player.getClient() == null) || player.getClient().isDetached()) && !OfflineTradeConfig.OFFLINE_FAME) {
+        if (((player.getClient() == null) || player.getClient().isDetached())
+                && !GameSettings.OFFLINE_TRADE.get().gainsFame()) {
             return;
         }
         set(player, of(player) + amount);

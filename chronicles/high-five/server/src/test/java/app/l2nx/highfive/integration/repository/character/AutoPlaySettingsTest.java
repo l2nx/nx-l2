@@ -12,7 +12,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.highfive.autoplay.AutoHuntSettings;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlaySettings;
 import app.l2nx.highfive.autoplay.AutoPlayers;
@@ -20,7 +22,7 @@ import app.l2nx.highfive.autoplay.repository.AutoPlaySettingsTable;
 import app.l2nx.highfive.autoplay.repository.AutoUseTable;
 import app.l2nx.highfive.autoplay.repository.CharacterAutoPlaySettingsRepository;
 import app.l2nx.highfive.autoplay.repository.CharacterAutoUseRepository;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
@@ -45,7 +47,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("AutoPlayConfig")
+@ResourceLock("GameSettings.AUTO_HUNT")
 class AutoPlaySettingsTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
@@ -54,13 +56,11 @@ class AutoPlaySettingsTest extends RepositoryTest {
             new AutoPlaySettingsTable(DATA.repository(CharacterAutoPlaySettingsRepository.class));
     private final PlayerLifecycle autoPlay = new AutoPlaySettings(uses, settings);
     private final UUID characterId = insertCharacter();
-    private final boolean enabled = AutoPlayConfig.ENABLE_AUTO_PLAY;
-    private final boolean resumed = AutoPlayConfig.RESUME_AUTO_PLAY;
+    private final ChangedSetting<AutoHuntSettings> hunting = ChangedSetting.of(GameSettings.AUTO_HUNT);
 
     @AfterEach
     void restoreConfig() {
-        AutoPlayConfig.ENABLE_AUTO_PLAY = enabled;
-        AutoPlayConfig.RESUME_AUTO_PLAY = resumed;
+        hunting.close();
     }
 
     private Player load() {
@@ -107,8 +107,7 @@ class AutoPlaySettingsTest extends RepositoryTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void entered_shouldGoOnWithTheHuntTheCharacterWasSavedIn_whenTheServerAllowsIt(boolean allowed) {
-        AutoPlayConfig.ENABLE_AUTO_PLAY = true;
-        AutoPlayConfig.RESUME_AUTO_PLAY = allowed;
+        hunting.to("enabled=true", "resumes=" + allowed);
         final AutoPlayTaskManager hunts = mock(AutoPlayTaskManager.class);
         final AutoUseTaskManager use = mock(AutoUseTaskManager.class);
         final Player loaded = WorldLoopExtension.callInPass(() -> {

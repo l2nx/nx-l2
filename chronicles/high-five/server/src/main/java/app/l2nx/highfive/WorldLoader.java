@@ -36,8 +36,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.data.AugmentationData;
@@ -397,7 +395,7 @@ public class WorldLoader {
         DailyResetManager.getInstance().load();
         AntiFeedManager.getInstance().registerEvent(AntiFeedManager.GAME_ID);
 
-        if (OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND) {
+        if (GameSettings.OFFLINE_PLAY.get().enabled()) {
             AntiFeedManager.getInstance().registerEvent(AntiFeedManager.OFFLINE_PLAY);
         }
 
@@ -407,12 +405,14 @@ public class WorldLoader {
 
         log.info("Object ids in use: {}", IdManager.getInstance().getAllocatedIdCount());
 
-        if ((OfflineTradeConfig.OFFLINE_TRADE_ENABLE || OfflineTradeConfig.OFFLINE_CRAFT_ENABLE)
-                && OfflineTradeConfig.RESTORE_OFFLINERS) {
+        if ((GameSettings.OFFLINE_TRADE.get().stores()
+                        || GameSettings.OFFLINE_TRADE.get().workshops())
+                && GameSettings.OFFLINE_TRADE.get().restored()) {
             OfflineTraderTable.getInstance().restoreOfflineTraders();
         }
 
-        if (OfflinePlayConfig.ENABLE_OFFLINE_PLAY_COMMAND && OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS) {
+        if (GameSettings.OFFLINE_PLAY.get().enabled()
+                && GameSettings.OFFLINE_PLAY.get().restored()) {
             OfflinePlayTable.getInstance().restoreOfflinePlayers();
         }
 

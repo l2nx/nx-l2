@@ -30,6 +30,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.autoplay.AutoHuntSettings;
 import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.block.BlockLists;
@@ -47,9 +48,6 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
@@ -170,6 +168,7 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.ReturnPlace;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreTestObjects;
@@ -216,6 +215,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.AUTO_HUNT")
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.EFFECTS")
 @ResourceLock("GameSettings.PLAYER_COMMANDS")
@@ -923,23 +923,20 @@ class PlayerLoadTest {
     }
 
     @Nested
-    @ResourceLock("OfflineTradeConfig")
+    @ResourceLock("GameSettings.OFFLINE_TRADE")
     class OfflineTradeRows {
         private static final long STARTED_AT = 1_760_000_000_000L;
 
-        private final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-        private final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
+        private final ChangedSetting<OfflineTradeSettings> offline =
+                ChangedSetting.of(GameSettings.OFFLINE_TRADE, "stores=true", "workshops=true");
 
         @AfterEach
         void restoreConfig() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
-            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
+            offline.close();
         }
 
         @Test
         void offlineTradeRows_shouldCarryTheSellStore_withTheItemsHeldOnly() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 final Item notHeld = new Item(registry.allocateTransient(), Inventory.ADENA_ID);
@@ -973,8 +970,6 @@ class PlayerLoadTest {
 
         @Test
         void offlineTradeRows_shouldCarryABuffStoreAsSellBuffs() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 BuffSales.setOffer(player, 1204, 5000);
@@ -1002,8 +997,6 @@ class PlayerLoadTest {
         @ParameterizedTest
         @EnumSource(names = {"SELL", "PACKAGE_SELL", "BUY", "MANUFACTURE"})
         void offlineTradeRow_shouldHaveNoTitle_whenTheOwnerLeftItEmpty(PrivateStoreType type) {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = true;
             final Workshops workshops = new Workshops(new WorkshopTable(mock(CharacterRecipeShopRepository.class)));
 
             final Optional<OfflineTrade> actual = withSlices(List.of(workshops), () -> {
@@ -1021,8 +1014,6 @@ class PlayerLoadTest {
 
         @Test
         void offlineTradeRows_shouldBeEmpty_whenTheStoreIsOpenOnline() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 BuffSales.setOffer(player, 1204, 5000);
@@ -1796,17 +1787,8 @@ class PlayerLoadTest {
 
     @Nested
     class OfflinePlaySettingRows {
-        private final boolean restoreOffliners = OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS;
-
-        @AfterEach
-        void restoreConfig() {
-            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = restoreOffliners;
-        }
-
         @Test
         void offlinePlaySettingRows_shouldTellThatTheCharacterPlaysAndItsSoulshots_onlyInOfflinePlay() {
-            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = true;
-
             final List<List<CharacterOfflinePlaySetting>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 AutoPlayers.begin(player);
@@ -1836,19 +1818,16 @@ class PlayerLoadTest {
 
     @Nested
     class OfflinePlayPartyMemberRow {
-        private final boolean restoreOffliners = OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS;
-        private final boolean assistLeader = AutoPlayConfig.ENABLE_AUTO_ASSIST;
+        private final ChangedSetting<AutoHuntSettings> hunts =
+                ChangedSetting.of(GameSettings.AUTO_HUNT, "assists-leader=true");
 
         @AfterEach
         void restoreConfig() {
-            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = restoreOffliners;
-            AutoPlayConfig.ENABLE_AUTO_ASSIST = assistLeader;
+            hunts.close();
         }
 
         @Test
         void offlinePlayPartyMemberRow_shouldFollowThePartyOfTheMoment() {
-            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = true;
-            AutoPlayConfig.ENABLE_AUTO_ASSIST = true;
             final UUID leaderId = EntityIds.next();
             final Player leader = mock(Player.class);
             WorldLoopExtension.runInPass(() -> AutoPlayers.begin(leader));
