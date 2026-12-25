@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.MovedSettings.Moved;
 import app.l2nx.boot.settings.Setting;
+import app.l2nx.highfive.schedule.RecurrenceSchedule;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -45,6 +46,8 @@ class GameSettingsTest {
             assertThat(actual)
                     .usingRecursiveComparison()
                     .withEqualsForType((one, other) -> one.pattern().equals(other.pattern()), Pattern.class)
+                    .withEqualsForType(
+                            (one, other) -> one.toString().equals(other.toString()), RecurrenceSchedule.class)
                     .isEqualTo(expected);
         }
 

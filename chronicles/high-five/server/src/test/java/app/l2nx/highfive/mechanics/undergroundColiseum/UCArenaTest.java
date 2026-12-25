@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.session.outbound.Broadcast;
@@ -21,7 +22,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.config.UndergroundColiseumConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -46,7 +47,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("UndergroundColiseumConfig")
+@ResourceLock("GameSettings.UNDERGROUND_COLISEUM")
 class UCArenaTest {
     private static final int CURATOR = 32377;
     private static final int TOWER = 32378;
@@ -56,14 +57,13 @@ class UCArenaTest {
     private final List<Long> shownAt = new ArrayList<>();
     private final List<ScreenLineShown> shown = new ArrayList<>();
     private MockedStatic<SpawnTable> spawnTables;
-    private int partySize;
+    private final ChangedSetting<UndergroundColiseumSettings> settings =
+            ChangedSetting.of(GameSettings.UNDERGROUND_COLISEUM, "party-size=" + PARTY_SIZE);
     private UCArena arena;
     private long start;
 
     @BeforeEach
     void createArena() {
-        partySize = UndergroundColiseumConfig.UC_PARTY_SIZE;
-        UndergroundColiseumConfig.UC_PARTY_SIZE = PARTY_SIZE;
         spawnTables = mockStatic(SpawnTable.class);
         spawnTables.when(SpawnTable::getInstance).thenReturn(mock(SpawnTable.class));
         final ClientPort port = mock(ClientPort.class);
@@ -97,7 +97,7 @@ class UCArenaTest {
     void restore() {
         WorldLoopExtension.runInPass(() -> arena.switchStatus(false));
         spawnTables.close();
-        UndergroundColiseumConfig.UC_PARTY_SIZE = partySize;
+        settings.close();
     }
 
     @Nested

@@ -34,7 +34,7 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.UndergroundColiseumConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.IXmlReader;
@@ -297,12 +297,15 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
     }
 
     private void generateNewDate() {
-        periodStartTime = UndergroundColiseumConfig.UC_START_SCHEDULE
+        periodStartTime = GameSettings.UNDERGROUND_COLISEUM
+                .get()
+                .start()
                 .next()
-                .orElseThrow(() -> new IllegalStateException(
-                        "BattleStartRrule has no further start: " + UndergroundColiseumConfig.UC_START_SCHEDULE))
+                .orElseThrow(() -> new IllegalStateException("l2nx.underground-coliseum.start has no further start: "
+                        + GameSettings.UNDERGROUND_COLISEUM.get().start()))
                 .toEpochMilli();
-        periodEndTime = periodStartTime + (UndergroundColiseumConfig.UC_TIME_PERIOD * 3600000);
+        periodEndTime = periodStartTime
+                + GameSettings.UNDERGROUND_COLISEUM.get().length().toMillis();
         periods.set(PeriodKind.UNDERGROUND_COLISEUM, new Period(periodStartTime, periodEndTime));
     }
 
@@ -323,7 +326,7 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
             arena.switchStatus(started);
         }
 
-        if (UndergroundColiseumConfig.UC_ALLOW_ANNOUNCE) {
+        if (GameSettings.UNDERGROUND_COLISEUM.get().announced()) {
             World.broadcastToAllOnlinePlayers(
                     ServerLineShown.announcement(started ? ServerText.COLISEUM_STARTED : ServerText.COLISEUM_STOPPED));
         }
