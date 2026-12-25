@@ -421,14 +421,16 @@ public class World {
         oldRegion.removeVisibleObject(object);
 
         final WorldRegion[] surroundingRegions = oldRegion.surroundingRegionsArray();
+        // Of a thing only creatures know: what else lies around does not make its end longer.
+        final Class<? extends WorldObject> concerned = object.isCreature() ? WorldObject.class : Creature.class;
         try (ScratchBuffers.Snapshot<WorldObject> snapshot = ScratchBuffers.empty()) {
             for (int i = 0; i < surroundingRegions.length; i++) {
-                final WorldRegion worldRegion = surroundingRegions[i];
-                if (worldRegion.visibleObjectsView().isEmpty()) {
+                final Collection<? extends WorldObject> around = surroundingRegions[i].visibleObjectsView(concerned);
+                if (around.isEmpty()) {
                     continue;
                 }
 
-                snapshot.refill(worldRegion.visibleObjectsView());
+                snapshot.refill(around);
                 for (int j = 0; j < snapshot.size(); j++) {
                     final WorldObject wo = snapshot.get(j);
                     if ((wo != object) && wo.isSpawned()) {
