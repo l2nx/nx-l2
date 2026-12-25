@@ -227,7 +227,7 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
                             }
                         }
 
-                        loadingArenas.put(arena.getId(), arena);
+                        putOnce(loadingArenas, arena.getId(), arena);
                     }
                 }
             }

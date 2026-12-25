@@ -28,12 +28,10 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.util.StatSet;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class is dedicated to the management of armors.
  */
-@Slf4j
 public class Armor extends ItemTemplate {
     /**
      * Skill that activates when armor is enchanted +4.
@@ -77,29 +75,7 @@ public class Armor extends ItemTemplate {
             type2 = ItemTemplate.TYPE2_SHIELD_ARMOR;
         }
 
-        final String skill = set.getString("enchant4_skill", null);
-        if (skill == null) {
-            return;
-        }
-
-        final String[] info = skill.split("-");
-        if ((info == null) || (info.length != 2)) {
-            return;
-        }
-
-        int id = 0;
-        int level = 0;
-        try {
-            id = Integer.parseInt(info[0]);
-            level = Integer.parseInt(info[1]);
-        } catch (Exception nfe) {
-            // Incorrect syntax, don't add new skill.
-            log.info("> Could not parse {} in armor enchant skills! item {}", skill, this);
-        }
-
-        if ((id > 0) && (level > 0)) {
-            enchant4Skill = new SkillHolder(id, level);
-        }
+        enchant4Skill = readSkill(set, "enchant4_skill");
     }
 
     /**

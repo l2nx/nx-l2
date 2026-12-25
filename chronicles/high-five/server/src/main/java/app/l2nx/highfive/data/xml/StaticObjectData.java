@@ -82,7 +82,7 @@ public class StaticObjectData implements IXmlReader {
         obj.setName(set.getString("name"));
         obj.setMap(set.getString("texture", "none"), set.getInt("map_x", 0), set.getInt("map_y", 0));
         obj.spawnMe(set.getInt("x"), set.getInt("y"), set.getInt("z"));
-        loadingStaticObjects.put(obj.getObjectId(), obj);
+        putOnce(loadingStaticObjects, obj.getObjectId(), obj);
     }
 
     /**

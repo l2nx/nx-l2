@@ -208,7 +208,6 @@ class CastleManorManagerTest {
         // Six of the ten crops the castle procures were sold: the clan gets them, the treasury the price of four.
         when(procurements.findAll()).thenReturn(List.of(PROCURED));
 
-        manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template);
         final Document seeds = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
                 .parse(new InputSource(new StringReader("""
@@ -224,10 +223,13 @@ class CastleManorManagerTest {
                         </list>
                         """.formatted(
                         CASTLE_ID, CROP_ID, SEED_ID, MATURE_ID, OTHER_CASTLE_ID, OTHER_CROP_ID, OTHER_SEED_ID))));
-        WorldLoopExtension.runInPass(() -> {
-            manor.parseDocument(seeds, new File("test.xml"));
-            manor.init();
-        });
+        manor = new CastleManorManager(mock(CastleManorProductionRepository.class), procurements, template) {
+            @Override
+            public void parseDatapackFile(String path) {
+                parseDocument(seeds, new File(path));
+            }
+        };
+        WorldLoopExtension.runInPass(manor::init);
     }
 
     @AfterEach

@@ -22,6 +22,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.enchant.EnchantSettings;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -78,7 +79,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
-@ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
+@ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class, EmptyDatapackExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class UseItemHandlerTest {

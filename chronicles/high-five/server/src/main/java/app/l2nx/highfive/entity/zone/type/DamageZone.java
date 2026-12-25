@@ -79,7 +79,7 @@ public class DamageZone extends ZoneType {
         } else if (name.equalsIgnoreCase("initialDelay")) {
             startTask = Integer.parseInt(value);
         } else if (name.equalsIgnoreCase("reuse")) {
-            reuseTask = parsePositiveParameter(name, value, reuseTask);
+            reuseTask = parsePositiveParameter(name, value);
         } else {
             super.setParameter(name, value);
         }

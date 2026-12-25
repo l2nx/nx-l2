@@ -98,7 +98,7 @@ public class EffectZone extends ZoneType {
                 break;
             }
             case "reuse": {
-                reuse = parsePositiveParameter(name, value, reuse);
+                reuse = parsePositiveParameter(name, value);
                 break;
             }
             case "bypassSkillConditions": {
@@ -119,19 +119,10 @@ public class EffectZone extends ZoneType {
                 for (String skill : propertySplit) {
                     final String[] skillSplit = skill.split("-");
                     if (skillSplit.length != 2) {
-                        log.warn("Invalid config property -> skillsIdLvl \"{}\"", skill);
-                    } else {
-                        try {
-                            skills.put(Integer.parseInt(skillSplit[0]), Integer.parseInt(skillSplit[1]));
-                        } catch (NumberFormatException nfe) {
-                            if (!skill.isEmpty()) {
-                                log.warn(
-                                        "Invalid config property -> skillsIdLvl \"{}\"{}",
-                                        skillSplit[0],
-                                        skillSplit[1]);
-                            }
-                        }
+                        throw new IllegalArgumentException(
+                                "skillIdLvl is written as id-level[;id-level], not " + value);
                     }
+                    skills.put(Integer.parseInt(skillSplit[0]), Integer.parseInt(skillSplit[1]));
                 }
                 break;
             }

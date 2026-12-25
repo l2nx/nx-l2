@@ -74,7 +74,8 @@ public class MerchantPriceConfigTable implements IXmlReader {
             forEach(list, "priceConfig", node -> {
                 final NamedNodeMap attributes = node.getAttributes();
                 final int id = parseInteger(attributes, "id");
-                loading.put(
+                putOnce(
+                        loading,
                         id,
                         new MerchantPriceConfig(
                                 id,

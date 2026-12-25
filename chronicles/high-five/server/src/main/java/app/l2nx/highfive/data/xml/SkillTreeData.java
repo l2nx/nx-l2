@@ -278,7 +278,7 @@ public class SkillTreeData implements IXmlReader {
                                     && (cId != parentClassId)
                                     && (parentClassId > -1)
                                     && !loadingParentClassMap.containsKey(playerClass)) {
-                                loadingParentClassMap.put(playerClass, PlayerClass.getPlayerClass(parentClassId));
+                                putOnce(loadingParentClassMap, playerClass, PlayerClass.getPlayerClass(parentClassId));
                             }
                         }
 
@@ -331,65 +331,65 @@ public class SkillTreeData implements IXmlReader {
                                 switch (type) {
                                     case "classSkillTree": {
                                         if (cId != -1) {
-                                            classSkillTree.put(skillHashCode, skillLearn);
+                                            putOnce(classSkillTree, skillHashCode, skillLearn);
                                         } else {
-                                            loadingCommonSkillTree.put(skillHashCode, skillLearn);
+                                            putOnce(loadingCommonSkillTree, skillHashCode, skillLearn);
                                         }
                                         break;
                                     }
                                     case "transferSkillTree": {
-                                        trasferSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(trasferSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "collectSkillTree": {
-                                        loadingCollectSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingCollectSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "fishingSkillTree": {
-                                        loadingFishingSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingFishingSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "pledgeSkillTree": {
-                                        loadingPledgeSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingPledgeSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "subClassSkillTree": {
-                                        loadingSubClassSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingSubClassSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "subPledgeSkillTree": {
-                                        loadingSubPledgeSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingSubPledgeSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "transformSkillTree": {
-                                        loadingTransformSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingTransformSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "nobleSkillTree": {
-                                        loadingNobleSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingNobleSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "heroSkillTree": {
-                                        loadingHeroSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingHeroSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "gameMasterSkillTree": {
-                                        loadingGameMasterSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingGameMasterSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     case "gameMasterAuraSkillTree": {
-                                        loadingGameMasterAuraSkillTree.put(skillHashCode, skillLearn);
+                                        putOnce(loadingGameMasterAuraSkillTree, skillHashCode, skillLearn);
                                         break;
                                     }
                                     default: {
-                                        log.warn("Unknown Skill Tree type: {}!", type);
+                                        throw new IllegalArgumentException("there is no skill tree " + type);
                                     }
                                 }
                             }
                         }
 
                         if (type.equals("transferSkillTree")) {
-                            loadingTransferSkillTrees.put(playerClass, trasferSkillTree);
+                            putOnce(loadingTransferSkillTrees, playerClass, trasferSkillTree);
                         } else if (type.equals("classSkillTree") && (cId > -1)) {
                             if (!loadingClassSkillTrees.containsKey(playerClass)) {
                                 loadingClassSkillTrees.put(playerClass, classSkillTree);

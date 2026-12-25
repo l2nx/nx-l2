@@ -42,6 +42,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class TransformData implements IXmlReader {
+    private IdFiles ids;
     private Map<Integer, Transform> transformData = Map.of();
     private Map<Integer, Transform> loadingTransformData;
 
@@ -51,10 +52,12 @@ public class TransformData implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingTransformData = new HashMap<>();
         parseDatapackDirectory("data/stats/transformations", false);
         transformData = Map.copyOf(loadingTransformData);
         loadingTransformData = null;
+        ids = null;
         log.info("Loaded {} transform templates.", transformData.size());
     }
 
@@ -190,6 +193,7 @@ public class TransformData implements IXmlReader {
                             }
                         }
 
+                        ids.add(transform.getId(), file);
                         loadingTransformData.put(transform.getId(), transform);
                     }
                 }

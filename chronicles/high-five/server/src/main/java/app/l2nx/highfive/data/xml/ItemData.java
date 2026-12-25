@@ -89,7 +89,9 @@ public class ItemData {
     public void load() {
         final List<File> itemFiles = new ArrayList<>();
         processDirectory("data/stats/items", itemFiles);
-        if (GameSettings.DATAPACK.get().custom().items()) {
+        // The items of an operator, who may have none.
+        if (GameSettings.DATAPACK.get().custom().items()
+                && new File(ServerConfig.DATAPACK_ROOT, "data/stats/items/custom").isDirectory()) {
             processDirectory("data/stats/items/custom", itemFiles);
         }
 
@@ -98,9 +100,16 @@ public class ItemData {
         final Map<Integer, Armor> loadingArmors = new HashMap<>();
         final Map<Integer, Weapon> loadingWeapons = new HashMap<>();
 
-        // In file order, so an item defined twice ends as the later file has it.
+        final IdFiles ids = new IdFiles();
         final List<ItemTemplate> items = new ArrayList<>();
-        IXmlReader.parseAll(itemFiles, ItemData::parseItems, (file, parsed) -> items.addAll(parsed));
+        IXmlReader.parseAll(itemFiles, ItemData::parseItems, (file, parsed) -> {
+            for (ItemTemplate item : parsed) {
+                if (ids.addOrReplace(item.getId(), file)) {
+                    items.removeIf(replaced -> replaced.getId() == item.getId());
+                }
+                items.add(item);
+            }
+        });
 
         // Process each loaded item and organize them into their respective collections.
         for (ItemTemplate item : items) {

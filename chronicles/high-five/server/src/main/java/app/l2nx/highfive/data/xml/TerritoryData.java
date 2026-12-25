@@ -49,7 +49,7 @@ public class TerritoryData implements IXmlReader {
                             spawnNode -> spawns.add(TerritorySpawn.of(new StatSet(parseAttributes(spawnNode)))));
                     final TerritoryTemplate territory =
                             TerritoryTemplate.of(new StatSet(parseAttributes(territoryNode)), spawns);
-                    loadingTerritories.put(territory.id(), territory);
+                    putOnce(loadingTerritories, territory.id(), territory);
                 }));
     }
 

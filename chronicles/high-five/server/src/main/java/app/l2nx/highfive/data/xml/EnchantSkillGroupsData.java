@@ -81,7 +81,7 @@ public class EnchantSkillGroupsData implements IXmlReader {
                         EnchantSkillGroup group = loadingEnchantSkillGroups.get(id);
                         if (group == null) {
                             group = new EnchantSkillGroup(id);
-                            loadingEnchantSkillGroups.put(id, group);
+                            putOnce(loadingEnchantSkillGroups, id, group);
                         }
 
                         for (Node b = d.getFirstChild(); b != null; b = b.getNextSibling()) {
@@ -130,12 +130,8 @@ public class EnchantSkillGroupsData implements IXmlReader {
             return groupData.getEnchantGroupDetails().size();
         }
 
-        log.error(
-                "Error while loading generating enchant skill id: {}; route: {}; missing group: {}",
-                skillId,
-                route,
-                group);
-        return 0;
+        throw new IllegalArgumentException("the skill " + skillId + " has the enchant route " + route + " of the group "
+                + group + ", which is not there");
     }
 
     /**

@@ -90,54 +90,49 @@ public class ItemAuctionInstance {
         dateGenerator = new AuctionDateGenerator(generatorConfig);
 
         for (Node na = node.getFirstChild(); na != null; na = na.getNextSibling()) {
-            try {
-                if ("item".equalsIgnoreCase(na.getNodeName())) {
-                    final NamedNodeMap naa = na.getAttributes();
-                    final int auctionLength =
-                            Integer.parseInt(naa.getNamedItem("auctionLength").getNodeValue());
-                    final int itemId =
-                            Integer.parseInt(naa.getNamedItem("itemId").getNodeValue());
-                    if (auctionLength < 1) {
-                        throw new IllegalArgumentException(
-                                "auctionLength < 1 for instanceId: " + this.instanceId + ", itemId " + itemId);
+            if ("item".equalsIgnoreCase(na.getNodeName())) {
+                final NamedNodeMap naa = na.getAttributes();
+                final int auctionLength =
+                        Integer.parseInt(naa.getNamedItem("auctionLength").getNodeValue());
+                final int itemId = Integer.parseInt(naa.getNamedItem("itemId").getNodeValue());
+                if (auctionLength < 1) {
+                    throw new IllegalArgumentException(
+                            "auctionLength < 1 for instanceId: " + this.instanceId + ", itemId " + itemId);
+                }
+
+                final int auctionItemId =
+                        Integer.parseInt(naa.getNamedItem("auctionItemId").getNodeValue());
+                final long auctionInitBid =
+                        Integer.parseInt(naa.getNamedItem("auctionInitBid").getNodeValue());
+                final int itemCount =
+                        Integer.parseInt(naa.getNamedItem("itemCount").getNodeValue());
+                final StatSet itemExtra = new StatSet();
+                final AuctionItem item =
+                        new AuctionItem(auctionItemId, auctionLength, auctionInitBid, itemId, itemCount, itemExtra);
+
+                if (!item.checkItemExists()) {
+                    throw new IllegalArgumentException("Item with id " + itemId + " not found");
+                }
+
+                for (AuctionItem tmp : items) {
+                    if (tmp.getAuctionItemId() == auctionItemId) {
+                        throw new IllegalArgumentException("Dublicated auction item id " + auctionItemId);
                     }
+                }
 
-                    final int auctionItemId =
-                            Integer.parseInt(naa.getNamedItem("auctionItemId").getNodeValue());
-                    final long auctionInitBid =
-                            Integer.parseInt(naa.getNamedItem("auctionInitBid").getNodeValue());
-                    final int itemCount =
-                            Integer.parseInt(naa.getNamedItem("itemCount").getNodeValue());
-                    final StatSet itemExtra = new StatSet();
-                    final AuctionItem item =
-                            new AuctionItem(auctionItemId, auctionLength, auctionInitBid, itemId, itemCount, itemExtra);
+                items.add(item);
 
-                    if (!item.checkItemExists()) {
-                        throw new IllegalArgumentException("Item with id " + itemId + " not found");
-                    }
-
-                    for (AuctionItem tmp : items) {
-                        if (tmp.getAuctionItemId() == auctionItemId) {
-                            throw new IllegalArgumentException("Dublicated auction item id " + auctionItemId);
-                        }
-                    }
-
-                    items.add(item);
-
-                    for (Node nb = na.getFirstChild(); nb != null; nb = nb.getNextSibling()) {
-                        if ("extra".equalsIgnoreCase(nb.getNodeName())) {
-                            final NamedNodeMap nab = nb.getAttributes();
-                            for (int i = nab.getLength(); i-- > 0; ) {
-                                final Node n = nab.item(i);
-                                if (n != null) {
-                                    itemExtra.set(n.getNodeName(), n.getNodeValue());
-                                }
+                for (Node nb = na.getFirstChild(); nb != null; nb = nb.getNextSibling()) {
+                    if ("extra".equalsIgnoreCase(nb.getNodeName())) {
+                        final NamedNodeMap nab = nb.getAttributes();
+                        for (int i = nab.getLength(); i-- > 0; ) {
+                            final Node n = nab.item(i);
+                            if (n != null) {
+                                itemExtra.set(n.getNodeName(), n.getNodeValue());
                             }
                         }
                     }
                 }
-            } catch (IllegalArgumentException e) {
-                log.warn("Failed loading auction item", e);
             }
         }
 

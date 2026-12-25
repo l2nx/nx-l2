@@ -36,18 +36,14 @@ import app.l2nx.highfive.entity.spawns.SpawnGroup;
 import app.l2nx.highfive.entity.spawns.SpawnGroupEntry;
 import app.l2nx.highfive.entity.spawns.SpawnSelection;
 import app.l2nx.highfive.entity.zone.ZoneForm;
-import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
-import app.l2nx.highfive.entity.zone.form.ZoneCylinder;
-import app.l2nx.highfive.entity.zone.form.ZoneNPoly;
+import app.l2nx.highfive.entity.zone.form.ZoneForms;
 import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.managers.DayNightSpawnManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import lombok.extern.slf4j.Slf4j;
@@ -104,12 +100,10 @@ public class SpawnData implements IXmlReader {
     private boolean checkTemplate(int npcId) {
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
         if (npcTemplate == null) {
-            // 80000 to 89999 are the fake players, whose templates are not loaded while they are off.
-            if (FakePlayersConfig.FAKE_PLAYERS_ENABLED || (npcId < 80_000) || (npcId > 89_999)) {
-                log.warn("Requested spawn for non-existing NPC: {}.", npcId);
+            if (NpcData.isFakePlayerLeftOut(npcId)) {
+                return false;
             }
-
-            return false;
+            throw new IllegalArgumentException("there is no NPC " + npcId);
         }
 
         if (npcTemplate.isType("SiegeGuard") || npcTemplate.isType("RaidBoss")) {
@@ -122,6 +116,14 @@ public class SpawnData implements IXmlReader {
         }
 
         return true;
+    }
+
+    private static ZoneForm formOf(Node territory, String name) {
+        try {
+            return ZoneForms.read(territory);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("the territory " + name + ": " + e.getMessage(), e);
+        }
     }
 
     @Override
@@ -159,7 +161,7 @@ public class SpawnData implements IXmlReader {
                         String[] territoryNames = null;
                         if (attrs.getNamedItem("zones") != null) {
                             if (territoryName != null) {
-                                log.warn("Zone and zones are exclusive, ignoring zones in {}", file.getName());
+                                throw new IllegalArgumentException("a spawn has zone or zones, not both");
                             } else {
                                 territoryNames = parseString(attrs, "zones").split(";");
                                 territoryName = territoryNames[0];
@@ -170,37 +172,24 @@ public class SpawnData implements IXmlReader {
                         SpawnGroup group = null;
                         if (attrs.getNamedItem("selection") != null) {
                             final String selectionValue = parseString(attrs, "selection");
-                            final SpawnSelection selection;
-                            if ("random".equalsIgnoreCase(selectionValue)) {
-                                selection = SpawnSelection.RANDOM;
-                            } else if ("randomFill".equalsIgnoreCase(selectionValue)) {
-                                selection = SpawnSelection.RANDOM_FILL;
-                            } else {
-                                if (!"all".equalsIgnoreCase(selectionValue)) {
-                                    log.warn(
-                                            "Unknown selection \"{}\" in {}, using all.",
-                                            selectionValue,
-                                            file.getName());
-                                }
+                            final SpawnSelection selection = switch (selectionValue) {
+                                case "all" -> SpawnSelection.ALL;
+                                case "random" -> SpawnSelection.RANDOM;
+                                case "randomFill" -> SpawnSelection.RANDOM_FILL;
+                                default ->
+                                    throw new IllegalArgumentException("there is no selection " + selectionValue);
+                            };
 
-                                selection = SpawnSelection.ALL;
-                            }
-
-                            int maximumNpc =
+                            final int maximumNpc =
                                     attrs.getNamedItem("maximumNpc") != null ? parseInteger(attrs, "maximumNpc") : 0;
                             if ((selection == SpawnSelection.RANDOM) && (maximumNpc > 0)) {
                                 // Retail random_spawn never reads the cap, accepting it silently would suggest
                                 // otherwise.
-                                log.warn(
-                                        "MaximumNpc is not read by random selection, ignoring it in {}",
-                                        file.getName());
-                                maximumNpc = 0;
+                                throw new IllegalArgumentException("the selection random does not read maximumNpc");
                             }
 
                             if ((selection == SpawnSelection.RANDOM_FILL) && (maximumNpc <= 0)) {
-                                log.warn(
-                                        "RandomFill requires maximumNpc, the group in {} will spawn nothing.",
-                                        file.getName());
+                                throw new IllegalArgumentException("the selection randomFill needs maximumNpc");
                             }
 
                             final String groupName = spawnName != null
@@ -209,10 +198,7 @@ public class SpawnData implements IXmlReader {
                             group = new SpawnGroup(groupName, selection, maximumNpc);
                             SpawnGroupTable.getInstance().addGroup(group);
                         } else if (territoryNames != null) {
-                            log.warn(
-                                    "Zones requires an entry selection, using only the first territory in {}",
-                                    file.getName());
-                            territoryNames = null;
+                            throw new IllegalArgumentException("zones needs a selection");
                         }
 
                         for (Node npctag = param.getFirstChild(); npctag != null; npctag = npctag.getNextSibling()) {
@@ -252,206 +238,22 @@ public class SpawnData implements IXmlReader {
                                 final String declaredName =
                                         attrs.getNamedItem("name") != null ? parseString(attrs, "name") : territoryName;
                                 if (ZoneManager.getInstance().spawnTerritoryExists(declaredName)) {
-                                    continue;
+                                    throw new IllegalArgumentException(
+                                            "the territory " + declaredName + " is there twice");
                                 }
 
-                                final int minZ = parseInteger(attrs, "minZ");
-                                final int maxZ = parseInteger(attrs, "maxZ");
-                                final String zoneShape = parseString(attrs, "shape", "NPoly");
-
-                                final List<int[]> rs = new ArrayList<>();
-                                int[][] coords;
-                                ZoneForm zoneForm = null;
-                                try {
-                                    for (Node c = npctag.getFirstChild(); c != null; c = c.getNextSibling()) {
-                                        if ("node".equalsIgnoreCase(c.getNodeName())) {
-                                            attrs = c.getAttributes();
-                                            final int[] point = new int[2];
-                                            point[0] = parseInteger(attrs, "x");
-                                            point[1] = parseInteger(attrs, "y");
-                                            rs.add(point);
-                                        }
-                                    }
-
-                                    coords = rs.toArray(new int[0][2]);
-                                    rs.clear();
-
-                                    if ((coords == null) || (coords.length == 0)) {
-                                        log.warn(
-                                                "SpawnTable: missing data for spawn territory: {} XML file: {}",
-                                                declaredName,
-                                                file.getName());
-                                        continue;
-                                    }
-
-                                    // Create this zone. Parsing for cuboids is a bit different than for other polygons
-                                    // cuboids need exactly 2 points to be defined.
-                                    // Other polygons need at least 3 (one per vertex).
-                                    if (zoneShape.equalsIgnoreCase("Cuboid")) {
-                                        if (coords.length == 2) {
-                                            zoneForm = new ZoneCuboid(
-                                                    coords[0][0], coords[1][0], coords[0][1], coords[1][1], minZ, maxZ);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Missing cuboid vertex data for territory: {} in file:"
-                                                            + " {}",
-                                                    declaredName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else if (zoneShape.equalsIgnoreCase("NPoly")) {
-                                        // nPoly needs to have at least 3 vertices.
-                                        if (coords.length > 2) {
-                                            final int[] aX = new int[coords.length];
-                                            final int[] aY = new int[coords.length];
-                                            for (int i = 0; i < coords.length; i++) {
-                                                aX[i] = coords[i][0];
-                                                aY[i] = coords[i][1];
-                                            }
-
-                                            zoneForm = new ZoneNPoly(aX, aY, minZ, maxZ);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Bad data for territory: {} in file: {}",
-                                                    declaredName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else if (zoneShape.equalsIgnoreCase("Cylinder")) {
-                                        // A Cylinder zone requires a center point at x,y and a radius.
-                                        final int zoneRad = Integer.parseInt(
-                                                attrs.getNamedItem("rad").getNodeValue());
-                                        if ((coords.length == 1) && (zoneRad > 0)) {
-                                            zoneForm =
-                                                    new ZoneCylinder(coords[0][0], coords[0][1], minZ, maxZ, zoneRad);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Bad data for territory: {} in file: {}",
-                                                    declaredName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else {
-                                        log.warn(
-                                                "SpawnTable: Unknown shape: \"{}\"  for territory: {} in file: {}",
-                                                zoneShape,
-                                                declaredName,
-                                                file.getName());
-                                        continue;
-                                    }
-                                } catch (Exception e) {
-                                    log.warn(
-                                            "SpawnTable: Failed to load territory {} coordinates: {}",
-                                            declaredName,
-                                            e.getMessage(),
-                                            e);
-                                }
-
+                                final ZoneForm zoneForm = formOf(npctag, declaredName);
                                 ZoneManager.getInstance()
                                         .addSpawnTerritory(declaredName, new NpcSpawnTerritory(declaredName, zoneForm));
                             }
                             // Check for NPC banned spawn territories.
                             else if (npctag.getNodeName().equalsIgnoreCase("banned_territory")) {
                                 if (!ZoneManager.getInstance().spawnTerritoryExists(territoryName)) {
-                                    log.warn(
-                                            "SpawnTable: banned_territory {} must be set after normal territory.",
-                                            territoryName);
-                                    continue;
+                                    throw new IllegalArgumentException(
+                                            "banned_territory comes after the territory " + territoryName);
                                 }
 
-                                final int minZ = parseInteger(attrs, "minZ");
-                                final int maxZ = parseInteger(attrs, "maxZ");
-                                final String zoneShape = parseString(attrs, "shape", "NPoly");
-
-                                final List<int[]> rs = new ArrayList<>();
-                                int[][] coords;
-                                ZoneForm zoneForm = null;
-                                try {
-                                    for (Node c = npctag.getFirstChild(); c != null; c = c.getNextSibling()) {
-                                        if ("node".equalsIgnoreCase(c.getNodeName())) {
-                                            attrs = c.getAttributes();
-                                            final int[] point = new int[2];
-                                            point[0] = parseInteger(attrs, "x");
-                                            point[1] = parseInteger(attrs, "y");
-                                            rs.add(point);
-                                        }
-                                    }
-
-                                    coords = rs.toArray(new int[0][2]);
-                                    rs.clear();
-
-                                    if ((coords == null) || (coords.length == 0)) {
-                                        log.warn(
-                                                "SpawnTable: missing data for spawn banned_territory: {} XML file: {}",
-                                                territoryName,
-                                                file.getName());
-                                        continue;
-                                    }
-
-                                    // Create this zone. Parsing for cuboids is a bit different than for other polygons
-                                    // cuboids need exactly 2 points to be defined.
-                                    // Other polygons need at least 3 (one per vertex).
-                                    if (zoneShape.equalsIgnoreCase("Cuboid")) {
-                                        if (coords.length == 2) {
-                                            zoneForm = new ZoneCuboid(
-                                                    coords[0][0], coords[1][0], coords[0][1], coords[1][1], minZ, maxZ);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Missing cuboid vertex data for banned_territory: {}"
-                                                            + " in file: {}",
-                                                    territoryName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else if (zoneShape.equalsIgnoreCase("NPoly")) {
-                                        // nPoly needs to have at least 3 vertices.
-                                        if (coords.length > 2) {
-                                            final int[] aX = new int[coords.length];
-                                            final int[] aY = new int[coords.length];
-                                            for (int i = 0; i < coords.length; i++) {
-                                                aX[i] = coords[i][0];
-                                                aY[i] = coords[i][1];
-                                            }
-
-                                            zoneForm = new ZoneNPoly(aX, aY, minZ, maxZ);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Bad data for banned_territory: {} in file: {}",
-                                                    territoryName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else if (zoneShape.equalsIgnoreCase("Cylinder")) {
-                                        // A Cylinder zone requires a center point at x,y and a radius.
-                                        final int zoneRad = Integer.parseInt(
-                                                attrs.getNamedItem("rad").getNodeValue());
-                                        if ((coords.length == 1) && (zoneRad > 0)) {
-                                            zoneForm =
-                                                    new ZoneCylinder(coords[0][0], coords[0][1], minZ, maxZ, zoneRad);
-                                        } else {
-                                            log.warn(
-                                                    "SpawnTable: Bad data for banned_territory: {} in file: {}",
-                                                    territoryName,
-                                                    file.getName());
-                                            continue;
-                                        }
-                                    } else {
-                                        log.warn(
-                                                "SpawnTable: Unknown shape: \"{}\"  for banned_territory: {} in file:"
-                                                        + " {}",
-                                                zoneShape,
-                                                territoryName,
-                                                file.getName());
-                                        continue;
-                                    }
-                                } catch (Exception e) {
-                                    log.warn(
-                                            "SpawnTable: Failed to load banned_territory {} coordinates: {}",
-                                            territoryName,
-                                            e.getMessage(),
-                                            e);
-                                }
-
+                                final ZoneForm zoneForm = formOf(npctag, territoryName);
                                 ZoneManager.getInstance()
                                         .getSpawnTerritory(territoryName)
                                         .addBannedTerritory(zoneForm);
@@ -467,27 +269,16 @@ public class SpawnData implements IXmlReader {
                                 }
 
                                 // Coordinates are optional, if territory is specified; mandatory otherwise.
-                                int x = 0;
-                                int y = 0;
-                                int z = 0;
-
-                                try {
-                                    x = parseInteger(attrs, "x");
-                                    y = parseInteger(attrs, "y");
-                                    z = parseInteger(attrs, "z");
-                                } catch (NullPointerException npe) {
-                                    // x, y, z can be unspecified, if this spawn is territory based, do nothing.
-                                }
+                                final int x = parseInteger(attrs, "x", 0);
+                                final int y = parseInteger(attrs, "y", 0);
+                                final int z = parseInteger(attrs, "z", 0);
 
                                 if ((x == 0)
                                         && (y == 0)
                                         && (territoryName == null)) // Both coordinates and zone are unspecified.
                                 {
-                                    log.warn(
-                                            "XML Spawnlist: Spawn could not be initialized, both coordinates and zone"
-                                                    + " are unspecified for ID {}",
-                                            templateId);
-                                    continue;
+                                    throw new IllegalArgumentException(
+                                            "the NPC " + templateId + " has neither a place nor a zone");
                                 }
 
                                 final Node countNode = attrs.getNamedItem("count");
@@ -534,12 +325,8 @@ public class SpawnData implements IXmlReader {
                                     if (spawnInfo.getInt("periodOfDay", 0) != 0) {
                                         // No retail maker mixes rolling with the day night gate and
                                         // DayNightSpawnManager bypasses decreaseCount.
-                                        log.warn(
-                                                "PeriodOfDay cannot be combined with an entry selection, skipping NPC"
-                                                        + " {} in {}",
-                                                templateId,
-                                                file.getName());
-                                        continue;
+                                        throw new IllegalArgumentException(
+                                                "the NPC " + templateId + " has periodOfDay within a selection");
                                     }
 
                                     addGroupSpawn(group, spawnInfo, map, count, territoryNames);
@@ -566,33 +353,28 @@ public class SpawnData implements IXmlReader {
     private int addSpawn(StatSet spawnInfo, Map<String, Integer> aiData) {
         Spawn spawnDat;
         int ret = 0;
-        try {
-            spawnDat = createSpawn(spawnInfo, aiData);
-            switch (spawnInfo.getInt("periodOfDay", 0)) {
-                case 0: // Default
-                {
-                    ret += spawnDat.init();
-                    break;
-                }
-                case 1: // Day
-                {
-                    DayNightSpawnManager.getInstance().addDayCreature(spawnDat);
-                    ret = 1;
-                    break;
-                }
-                case 2: // Night
-                {
-                    DayNightSpawnManager.getInstance().addNightCreature(spawnDat);
-                    ret = 1;
-                    break;
-                }
+        spawnDat = createSpawn(spawnInfo, aiData);
+        switch (spawnInfo.getInt("periodOfDay", 0)) {
+            case 0: // Default
+            {
+                ret += spawnDat.init();
+                break;
             }
-
-            registerSpawn(spawnDat, spawnInfo.getString("fileName", "None"));
-        } catch (Exception e) {
-            // Problem with initializing spawn, go to next one.
-            log.warn("Spawn could not be initialized: {}", e.getMessage(), e);
+            case 1: // Day
+            {
+                DayNightSpawnManager.getInstance().addDayCreature(spawnDat);
+                ret = 1;
+                break;
+            }
+            case 2: // Night
+            {
+                DayNightSpawnManager.getInstance().addNightCreature(spawnDat);
+                ret = 1;
+                break;
+            }
         }
+
+        registerSpawn(spawnDat, spawnInfo.getString("fileName", "None"));
 
         return ret;
     }
@@ -608,44 +390,39 @@ public class SpawnData implements IXmlReader {
      */
     private void addGroupSpawn(
             SpawnGroup group, StatSet spawnInfo, Map<String, Integer> aiData, int total, String[] territoryNames) {
-        try {
-            final SpawnGroupEntry entry = new SpawnGroupEntry(
-                    total, spawnInfo.getInt("respawnDelay", 0), spawnInfo.getInt("respawnRandom", 0));
-            final int slotCount = territoryNames != null ? territoryNames.length : 1;
-            for (int i = 0; i < slotCount; i++) {
-                if (territoryNames != null) {
-                    spawnInfo.set("territoryName", territoryNames[i]);
-                }
-
-                final Spawn spawnDat = createSpawn(spawnInfo, aiData);
-                spawnDat.setAmount(total);
-                if ((group.getSelection() != SpawnSelection.ALL) || (spawnInfo.getInt("respawnDelay", 0) <= 0)) {
-                    // Rolling groups replace their own units; ALL slots keep the regular per slot respawn with its
-                    // fixed species.
-                    spawnDat.stopRespawn();
-                }
-
-                final NpcSpawnTerritory slotTerritory = spawnDat.getSpawnTerritory();
-                if (slotTerritory != null) {
-                    // Location equality would collapse unspawned slots inside the SpawnTable set, seed each slot with
-                    // its own territory point.
-                    spawnDat.setXYZ(slotTerritory.getRandomPoint());
-                }
-
-                spawnDat.setGroup(group);
-                entry.addSlot(spawnDat);
+        final SpawnGroupEntry entry =
+                new SpawnGroupEntry(total, spawnInfo.getInt("respawnDelay", 0), spawnInfo.getInt("respawnRandom", 0));
+        final int slotCount = territoryNames != null ? territoryNames.length : 1;
+        for (int i = 0; i < slotCount; i++) {
+            if (territoryNames != null) {
+                spawnInfo.set("territoryName", territoryNames[i]);
             }
 
-            // Register only after every slot was created, a failed slot must not leave half an entry behind.
-            for (Spawn slot : entry.getSlots()) {
-                registerSpawn(slot, spawnInfo.getString("fileName", "None"));
+            final Spawn spawnDat = createSpawn(spawnInfo, aiData);
+            spawnDat.setAmount(total);
+            if ((group.getSelection() != SpawnSelection.ALL) || (spawnInfo.getInt("respawnDelay", 0) <= 0)) {
+                // Rolling groups replace their own units; ALL slots keep the regular per slot respawn with its
+                // fixed species.
+                spawnDat.stopRespawn();
             }
 
-            group.addEntry(entry);
-        } catch (Exception e) {
-            // Problem with initializing spawn, go to next one.
-            log.warn("Group spawn could not be initialized: {}", e.getMessage(), e);
+            final NpcSpawnTerritory slotTerritory = spawnDat.getSpawnTerritory();
+            if (slotTerritory != null) {
+                // Location equality would collapse unspawned slots inside the SpawnTable set, seed each slot with
+                // its own territory point.
+                spawnDat.setXYZ(slotTerritory.getRandomPoint());
+            }
+
+            spawnDat.setGroup(group);
+            entry.addSlot(spawnDat);
         }
+
+        // Register only after every slot was created, a failed slot must not leave half an entry behind.
+        for (Spawn slot : entry.getSlots()) {
+            registerSpawn(slot, spawnInfo.getString("fileName", "None"));
+        }
+
+        group.addEntry(entry);
     }
 
     /**
@@ -653,10 +430,10 @@ public class SpawnData implements IXmlReader {
      * @param spawnInfo StatSet of spawn parameters
      * @param aiData Map of specific AI parameters for this spawn
      * @return the configured spawn
-     * @throws Exception when the spawn could not be constructed
+     * @throws IllegalArgumentException when the spawn cannot be made
      */
-    private Spawn createSpawn(StatSet spawnInfo, Map<String, Integer> aiData) throws Exception {
-        final Spawn spawnDat = new Spawn(spawnInfo.getInt("npcTemplateid"));
+    private Spawn createSpawn(StatSet spawnInfo, Map<String, Integer> aiData) {
+        final Spawn spawnDat = spawnOf(spawnInfo.getInt("npcTemplateid"));
         spawnDat.setAmount(spawnInfo.getInt("count", 1));
         spawnDat.setXYZ(spawnInfo.getInt("x", 0), spawnInfo.getInt("y", 0), spawnInfo.getInt("z", 0));
         spawnDat.setHeading(spawnInfo.getInt("heading", -1));
@@ -670,12 +447,24 @@ public class SpawnData implements IXmlReader {
         }
 
         if (!territoryName.isEmpty()) {
-            spawnDat.setSpawnTerritory(ZoneManager.getInstance().getSpawnTerritory(territoryName));
+            final NpcSpawnTerritory territory = ZoneManager.getInstance().getSpawnTerritory(territoryName);
+            if (territory == null) {
+                throw new IllegalArgumentException("there is no territory " + territoryName);
+            }
+            spawnDat.setSpawnTerritory(territory);
         }
 
         // Register AI Data for this spawn.
         NpcPersonalAIData.getInstance().storeData(spawnDat, aiData);
         return spawnDat;
+    }
+
+    private static Spawn spawnOf(int npcId) {
+        try {
+            return new Spawn(npcId);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("the NPC " + npcId + " cannot be made", e);
+        }
     }
 
     /**

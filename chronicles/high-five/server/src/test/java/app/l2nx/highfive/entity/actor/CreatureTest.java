@@ -33,6 +33,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.view.DeathShown;
 import app.l2nx.highfive.combat.view.Revived;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
@@ -277,6 +278,7 @@ class CreatureTest {
     }
 
     @Nested
+    @ExtendWith(EmptyDatapackExtension.class)
     class UpdatePosition {
         private static final Duration STEP = Duration.ofMillis(50);
 

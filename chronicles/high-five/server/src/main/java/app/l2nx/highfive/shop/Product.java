@@ -82,6 +82,10 @@ public class Product {
     }
 
     /** Never changes: a list is put together off the loop, before the world knows it. */
+    int buyListId() {
+        return buyListId;
+    }
+
     int itemId() {
         return item.getId();
     }

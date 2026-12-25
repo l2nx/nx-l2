@@ -40,12 +40,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class is dedicated to the management of EtcItem.
  */
-@Slf4j
 public class EtcItem extends ItemTemplate {
     // Six digits at most, so the sum of the weights fits an int.
     private static final Pattern FISH_GROUP_WEIGHT = Pattern.compile("([a-z_]+):([1-9]\\d{0,5})");
@@ -127,7 +125,7 @@ public class EtcItem extends ItemTemplate {
         extractableCountMin = set.getInt("extractableCountMin", 0);
         extractableCountMax = set.getInt("extractableCountMax", 0);
         if (extractableCountMin > extractableCountMax) {
-            log.warn("Item {} extractableCountMin is bigger than extractableCountMax!", this);
+            throw new IllegalArgumentException("extractableCountMin of " + this + " is above extractableCountMax");
         }
 
         blessed = set.getBoolean("blessed", false)

@@ -63,10 +63,8 @@ public class CategoryData implements IXmlReader {
                         final CategoryType categoryType = CategoryType.findByName(
                                 attrs.getNamedItem("name").getNodeValue());
                         if (categoryType == null) {
-                            log.warn(
-                                    "Can't find category by name :{}",
-                                    attrs.getNamedItem("name").getNodeValue());
-                            continue;
+                            throw new IllegalArgumentException("there is no category "
+                                    + attrs.getNamedItem("name").getNodeValue());
                         }
 
                         final Set<Integer> ids = new HashSet<>();
@@ -78,7 +76,7 @@ public class CategoryData implements IXmlReader {
                             }
                         }
 
-                        loadingCategories.put(categoryType, Set.copyOf(ids));
+                        putOnce(loadingCategories, categoryType, Set.copyOf(ids));
                     }
                 }
             }

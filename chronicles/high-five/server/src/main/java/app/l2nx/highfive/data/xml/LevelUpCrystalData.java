@@ -90,11 +90,6 @@ public class LevelUpCrystalData implements IXmlReader {
 
     @Override
     public void parseDocument(Document document, File file) {
-        if (!file.exists()) {
-            log.warn("Missing LevelUpCrystalData.xml. The quest wont work without it!");
-            return;
-        }
-
         Node first = document.getFirstChild();
         if ((first != null) && "list".equalsIgnoreCase(first.getNodeName())) {
             for (Node n = first.getFirstChild(); n != null; n = n.getNextSibling()) {
@@ -102,32 +97,16 @@ public class LevelUpCrystalData implements IXmlReader {
                     for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                         if ("item".equalsIgnoreCase(d.getNodeName())) {
                             NamedNodeMap attrs = d.getAttributes();
-                            Node att = attrs.getNamedItem("itemId");
-                            if (att == null) {
-                                log.info("Missing itemId in Crystal List, skipping!");
-                                continue;
-                            }
 
                             int itemId = Integer.parseInt(
                                     attrs.getNamedItem("itemId").getNodeValue());
-
-                            att = attrs.getNamedItem("level");
-                            if (att == null) {
-                                log.info("Missing level in Crystal List item Id {} skipping!", itemId);
-                                continue;
-                            }
-
-                            att = attrs.getNamedItem("leveledItemId");
-                            if (att == null) {
-                                log.info("Missing leveledItemId in Crystal List item Id {} skipping!", itemId);
-                                continue;
-                            }
 
                             int level =
                                     Integer.parseInt(attrs.getNamedItem("level").getNodeValue());
                             int leveledItemId = Integer.parseInt(
                                     attrs.getNamedItem("leveledItemId").getNodeValue());
-                            loadingSoulCrystals.put(
+                            putOnce(
+                                    loadingSoulCrystals,
                                     itemId,
                                     SoulCrystal.builder()
                                             .level(level)
@@ -140,13 +119,8 @@ public class LevelUpCrystalData implements IXmlReader {
                     for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                         if ("item".equalsIgnoreCase(d.getNodeName())) {
                             NamedNodeMap attrs = d.getAttributes();
-                            Node att = attrs.getNamedItem("npcId");
-                            if (att == null) {
-                                log.info("Missing npc Id in NPC List, skipping!");
-                                continue;
-                            }
 
-                            int npcId = Integer.parseInt(att.getNodeValue());
+                            int npcId = parseInteger(attrs, "npcId");
                             Map<Integer, LevelingSoulCrystalInfo> temp = new HashMap<>();
                             for (Node cd = d.getFirstChild(); cd != null; cd = cd.getNextSibling()) {
                                 boolean isSkillNeeded = false;
@@ -156,26 +130,15 @@ public class LevelUpCrystalData implements IXmlReader {
                                 if ("detail".equalsIgnoreCase(cd.getNodeName())) {
                                     attrs = cd.getAttributes();
 
-                                    att = attrs.getNamedItem("absorbType");
-                                    if (att != null) {
-                                        absorbType = Enum.valueOf(AbsorbCrystalType.class, att.getNodeValue());
-                                    }
-
-                                    att = attrs.getNamedItem("chance");
-                                    if (att != null) {
-                                        chance = Integer.parseInt(att.getNodeValue());
-                                    }
-
-                                    att = attrs.getNamedItem("skill");
-                                    if (att != null) {
-                                        isSkillNeeded = Boolean.parseBoolean(att.getNodeValue());
-                                    }
+                                    absorbType = parseEnum(attrs, AbsorbCrystalType.class, "absorbType", absorbType);
+                                    chance = parseInteger(attrs, "chance", chance);
+                                    isSkillNeeded = parseBoolean(attrs, "skill", isSkillNeeded);
 
                                     Node att1 = attrs.getNamedItem("maxLevel");
                                     Node att2 = attrs.getNamedItem("levelList");
                                     if ((att1 == null) && (att2 == null)) {
-                                        log.info("Missing maxlevel/levelList in NPC List npc Id {} skipping!", npcId);
-                                        continue;
+                                        throw new IllegalArgumentException(
+                                                "the NPC " + npcId + " has neither maxLevel nor levelList");
                                     }
 
                                     chance = (int) (chance
@@ -197,11 +160,6 @@ public class LevelUpCrystalData implements IXmlReader {
                                         for (int i = 0; i < tokenCount; i++) {
                                             Integer value = Integer.decode(
                                                     st.nextToken().trim());
-                                            if (value == null) {
-                                                log.info("Bad Level value!! npc Id {}, token {}!", npcId, i);
-                                                value = 0;
-                                            }
-
                                             temp.put(value, info);
                                         }
                                     }
@@ -209,11 +167,10 @@ public class LevelUpCrystalData implements IXmlReader {
                             }
 
                             if (temp.isEmpty()) {
-                                log.info("No leveling info for npc Id {} skipping!", npcId);
-                                continue;
+                                throw new IllegalArgumentException("the NPC " + npcId + " says nothing about levels");
                             }
 
-                            loadingNpcsSoulInfo.put(npcId, Collections.unmodifiableMap(temp));
+                            putOnce(loadingNpcsSoulInfo, npcId, Collections.unmodifiableMap(temp));
                         }
                     }
                 }
