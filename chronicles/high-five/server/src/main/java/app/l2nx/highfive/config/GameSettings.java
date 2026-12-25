@@ -34,6 +34,7 @@ import app.l2nx.highfive.party.PartyXpSettings;
 import app.l2nx.highfive.penalty.GradePenaltySettings;
 import app.l2nx.highfive.pet.PetSettings;
 import app.l2nx.highfive.petition.PetitionSettings;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.quest.TutorialSettings;
 import app.l2nx.highfive.raidboss.RaidBossSettings;
@@ -43,6 +44,7 @@ import app.l2nx.highfive.siege.FortSiegeSettings;
 import app.l2nx.highfive.siege.SiegeSettings;
 import app.l2nx.highfive.skill.EffectSettings;
 import app.l2nx.highfive.skill.RaidBossSupportSettings;
+import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.skill.SkillLearningSettings;
 import app.l2nx.highfive.skill.SkillTimesSettings;
 import app.l2nx.highfive.skill.TriggerSkillSettings;
@@ -170,6 +172,10 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<AuditSettings> AUDIT = Setting.of(AuditSettings.class);
 
+    public static final Setting<SkillCheckSettings> SKILL_CHECK = Setting.of(SkillCheckSettings.class);
+
+    public static final Setting<JailSettings> JAIL = Setting.of(JailSettings.class);
+
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
     public static final Setting<ScheduledRestartSettings> SCHEDULED_RESTART =
@@ -229,7 +235,9 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             PET,
             SEVEN_SIGNS,
             ADMIN,
-            AUDIT);
+            AUDIT,
+            SKILL_CHECK,
+            JAIL);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(

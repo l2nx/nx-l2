@@ -7,7 +7,6 @@ package app.l2nx.highfive.friend.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
@@ -37,7 +36,7 @@ class SayToFriendHandler implements ContextCommandHandler<Player, SayToFriend> {
         if ((text == null) || text.isEmpty() || (text.length() > MAX_LENGTH)) {
             return;
         }
-        if (player.isChatBanned() || (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM())) {
+        if (player.isChatBanned() || (GameSettings.JAIL.get().closesChat() && player.isJailed() && !player.isGM())) {
             player.tell(MessageKey.CHAT_PROHIBITED);
             return;
         }

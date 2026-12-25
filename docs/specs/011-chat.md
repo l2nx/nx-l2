@@ -110,7 +110,7 @@ public record ChatChannel(
 
 **What players notice.** The scripts disagree on small things; one rule for all replaces them:
 
-- With `JailDisableChat` on, jail closes every channel but general, the battlefield too, which was the only one without
+- With `l2nx.jail.closes-chat` on, jail closes every channel but general, the battlefield too, which was the only one without
   the check. Game masters are exempt everywhere. The refusal is the same on every channel ("Chatting is currently
   prohibited"); whisper, shout, trade and hero had a sentence of their own.
 - A chat ban closes every channel, as before, but always says so. Before, a line on a channel outside `BanChatChannels`

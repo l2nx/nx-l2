@@ -15,13 +15,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.Whispers;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
 import org.junit.jupiter.api.AfterEach;
@@ -52,6 +54,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GeneralConfig")
+@ResourceLock("GameSettings.JAIL")
 class SendChatHandlerTest {
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
@@ -60,7 +63,7 @@ class SendChatHandlerTest {
     private final FloodProtectors floodProtectors = mock(FloodProtectors.class);
     private final SendChatHandler handler = new SendChatHandler(channels, whispers);
 
-    private final boolean jailDisablesChat = GeneralConfig.JAIL_DISABLE_CHAT;
+    private final ChangedSetting<JailSettings> jailDisablesChat = ChangedSetting.of(GameSettings.JAIL);
 
     @BeforeEach
     void connect() {
@@ -72,7 +75,7 @@ class SendChatHandlerTest {
 
     @AfterEach
     void restore() {
-        GeneralConfig.JAIL_DISABLE_CHAT = jailDisablesChat;
+        jailDisablesChat.close();
     }
 
     @BeforeEach
@@ -138,7 +141,7 @@ class SendChatHandlerTest {
         @ParameterizedTest(name = "{0} from jail, a game master {1}: said {2}")
         @CsvSource({"GENERAL, false, true", "PARTY, false, false", "BATTLEFIELD, false, false", "SHOUT, true, true"})
         void handle_shouldCloseEveryChannelButGeneral_toWhoSitsInJail(ChatType type, boolean gameMaster, boolean said) {
-            GeneralConfig.JAIL_DISABLE_CHAT = true;
+            jailDisablesChat.to("closes-chat=true");
             when(player.isJailed()).thenReturn(true);
             when(player.isGM()).thenReturn(gameMaster);
 

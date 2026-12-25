@@ -144,7 +144,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
     }
 
     private static boolean mayDrop(Player player) {
-        if (GeneralConfig.JAIL_DISABLE_TRANSACTION && player.isJailed()) {
+        if (GameSettings.JAIL.get().closesTrade() && player.isJailed()) {
             player.tell(ServerText.CANNOT_DROP_IN_JAIL);
             return false;
         }

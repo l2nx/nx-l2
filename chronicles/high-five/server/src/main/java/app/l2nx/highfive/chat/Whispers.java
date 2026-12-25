@@ -26,7 +26,7 @@ package app.l2nx.highfive.chat;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.view.ChatMessage;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.entity.World;
@@ -78,7 +78,7 @@ public class Whispers {
             return ChatRefusal.of(MessageKey.PLAYER_NOT_ONLINE);
         }
 
-        if (GeneralConfig.JAIL_DISABLE_CHAT && receiver.isJailed() && !speaker.isGM()) {
+        if (GameSettings.JAIL.get().closesChat() && receiver.isJailed() && !speaker.isGM()) {
             return ChatRefusal.of(ServerText.PLAYER_IN_JAIL);
         }
 

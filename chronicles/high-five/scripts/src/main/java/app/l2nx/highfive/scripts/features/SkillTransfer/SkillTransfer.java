@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.features.SkillTransfer;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 
@@ -65,7 +66,7 @@ public class SkillTransfer extends Script {
     private SkillTransfer() {
         setPlayerProfessionChangeId(this::onProfessionChange);
         setPlayerProfessionCancelId(this::onProfessionCancel);
-        setOnEnterWorld(GeneralConfig.SKILL_CHECK_ENABLE);
+        setOnEnterWorld(true);
     }
 
     public void onProfessionChange(OnPlayerProfessionChange event) {
@@ -104,7 +105,8 @@ public class SkillTransfer extends Script {
 
     @Override
     public void onEnterWorld(Player player) {
-        if (!player.isGM() || GeneralConfig.SKILL_CHECK_GM) {
+        final SkillCheckSettings settings = GameSettings.SKILL_CHECK.get();
+        if (settings.enabled() && (!player.isGM() || settings.gameMasters())) {
             final int index = getTransferClassIndex(player);
             if (index < 0) {
                 return;
@@ -126,7 +128,7 @@ public class SkillTransfer extends Script {
                                     + s.getName() + " (" + sk.getId() + "/" + sk.getLevel() + "), class:" + className;
                             AuditLog.found(player, found);
                             GmListTable.getInstance().broadcastMessageToGMs(found);
-                            if (GeneralConfig.SKILL_CHECK_REMOVE) {
+                            if (settings.takesAway()) {
                                 LearnedSkills.forget(player, sk.getId());
                             }
                         }

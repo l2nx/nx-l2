@@ -20,7 +20,7 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.JailSettings;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -50,12 +51,13 @@ public class JailZone extends ZoneType {
         if (creature.isPlayer()) {
             creature.setInsideZone(ZoneId.JAIL, true);
             creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, true);
-            if (GeneralConfig.JAIL_IS_PVP) {
+            final JailSettings settings = GameSettings.JAIL.get();
+            if (settings.pvp()) {
                 creature.setInsideZone(ZoneId.PVP, true);
                 creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
             }
 
-            if (GeneralConfig.JAIL_DISABLE_TRANSACTION) {
+            if (settings.closesTrade()) {
                 creature.setInsideZone(ZoneId.NO_STORE, true);
             }
         }
@@ -66,8 +68,9 @@ public class JailZone extends ZoneType {
         if (creature instanceof Player player) {
             player.setInsideZone(ZoneId.JAIL, false);
             player.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
+            final JailSettings settings = GameSettings.JAIL.get();
 
-            if (GeneralConfig.JAIL_IS_PVP) {
+            if (settings.pvp()) {
                 creature.setInsideZone(ZoneId.PVP, false);
                 creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             }
@@ -78,7 +81,7 @@ public class JailZone extends ZoneType {
                 creature.tell(ServerText.CANNOT_ESCAPE_JAIL);
             }
 
-            if (GeneralConfig.JAIL_DISABLE_TRANSACTION) {
+            if (settings.closesTrade()) {
                 creature.setInsideZone(ZoneId.NO_STORE, false);
             }
         }

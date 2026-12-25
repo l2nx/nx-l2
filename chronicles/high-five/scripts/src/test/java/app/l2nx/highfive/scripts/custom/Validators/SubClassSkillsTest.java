@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
@@ -23,8 +22,6 @@ import app.l2nx.highfive.skill.model.TakenCertificates;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,25 +32,11 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class SubClassSkillsTest {
     private static final int EMERGENT_CERTIFICATE = 10280;
     private static final int BOOK_HANDLE = 268_435_622;
-
-    private boolean skillCheck;
-
-    @BeforeEach
-    void checkTheSkills() {
-        skillCheck = GeneralConfig.SKILL_CHECK_ENABLE;
-        GeneralConfig.SKILL_CHECK_ENABLE = true;
-    }
-
-    @AfterEach
-    void restoreConfig() {
-        GeneralConfig.SKILL_CHECK_ENABLE = skillCheck;
-    }
 
     @Nested
     class OnEnterWorld {

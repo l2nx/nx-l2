@@ -11,13 +11,14 @@ import app.l2nx.engine.mail.MailActor;
 import app.l2nx.engine.mail.MailParticipants;
 import app.l2nx.engine.mail.ParticipantState;
 import app.l2nx.highfive.block.BlockLists;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -65,6 +66,7 @@ class WorldMailParticipants implements MailParticipants {
 
     private static ParticipantState state(Player player) {
         final boolean jailed = player.isJailed();
+        final JailSettings settings = GameSettings.JAIL.get();
         return ParticipantState.builder()
                 .peaceZone(player.isInsideZone(ZoneId.PEACE))
                 .inCombat(player.isInCombat()
@@ -76,8 +78,8 @@ class WorldMailParticipants implements MailParticipants {
                         || player.isInventoryDisabled())
                 .tradeAllowed(player.getAccessLevel().allowTransaction())
                 // The legacy jail rules: chat cut off means no mail at all, transactions cut off no attachments.
-                .mailBlocked(jailed && GeneralConfig.JAIL_DISABLE_CHAT)
-                .transactionsBlocked(jailed && GeneralConfig.JAIL_DISABLE_TRANSACTION)
+                .mailBlocked(jailed && settings.closesChat())
+                .transactionsBlocked(jailed && settings.closesTrade())
                 .gm(player.isGM())
                 .build();
     }

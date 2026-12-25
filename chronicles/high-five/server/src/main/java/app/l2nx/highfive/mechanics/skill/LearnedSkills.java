@@ -24,7 +24,7 @@
 package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -36,6 +36,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -115,9 +116,10 @@ public final class LearnedSkills {
                         player.getObjectId());
                 continue;
             }
+            final SkillCheckSettings settings = GameSettings.SKILL_CHECK.get();
 
-            if (GeneralConfig.SKILL_CHECK_ENABLE
-                    && (!player.isGM() || GeneralConfig.SKILL_CHECK_GM)
+            if (settings.enabled()
+                    && (!player.isGM() || settings.gameMasters())
                     && !SkillTreeData.getInstance().isSkillAllowed(player, skill)) {
                 final String found = "Player " + player.getName() + " has invalid skill " + skill.getName() + " ("
                         + skill.getId() + "/" + skill.getLevel() + "), class:"
@@ -126,7 +128,7 @@ public final class LearnedSkills {
                                 .className();
                 AuditLog.found(player, found);
                 GmListTable.getInstance().broadcastMessageToGMs(found);
-                if (GeneralConfig.SKILL_CHECK_REMOVE) {
+                if (settings.takesAway()) {
                     forget(player, id);
                     continue;
                 }

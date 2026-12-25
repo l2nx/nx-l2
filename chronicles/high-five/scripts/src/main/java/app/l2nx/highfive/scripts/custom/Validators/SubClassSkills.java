@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.custom.Validators;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -37,6 +37,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.Certificate;
 import app.l2nx.highfive.skill.CertificateProof;
 import app.l2nx.highfive.skill.Certificates;
+import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
@@ -90,11 +91,12 @@ public class SubClassSkills extends Script {
 
     @Override
     public void onEnterWorld(Player player) {
-        if (!GeneralConfig.SKILL_CHECK_ENABLE) {
+        final SkillCheckSettings settings = GameSettings.SKILL_CHECK.get();
+        if (!settings.enabled()) {
             return;
         }
 
-        if (player.isGM() && !GeneralConfig.SKILL_CHECK_GM) {
+        if (player.isGM() && !settings.gameMasters()) {
             return;
         }
 
@@ -108,7 +110,7 @@ public class SubClassSkills extends Script {
                                 + ClassListData.getInstance()
                                         .getClass(player.getPlayerClass())
                                         .className());
-                if (GeneralConfig.SKILL_CHECK_REMOVE) {
+                if (settings.takesAway()) {
                     LearnedSkills.forget(player, s.getId());
                 }
             }
@@ -186,7 +188,7 @@ public class SubClassSkills extends Script {
                                         + skill.getLevel() + "), level too high");
                     }
 
-                    if (GeneralConfig.SKILL_CHECK_REMOVE) {
+                    if (settings.takesAway()) {
                         LearnedSkills.forget(player, skill.getId());
                     }
                 } else {

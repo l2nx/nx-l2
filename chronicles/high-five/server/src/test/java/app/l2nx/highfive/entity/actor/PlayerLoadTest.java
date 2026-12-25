@@ -164,6 +164,7 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.SiegeManager;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.EffectSettings;
+import app.l2nx.highfive.skill.SkillCheckSettings;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
@@ -217,6 +218,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.EFFECTS")
+@ResourceLock("GameSettings.SKILL_CHECK")
 class PlayerLoadTest {
     private static final int SWORD_ID = 20_000_070;
     private static final int COLLAR_ID = 20_000_071;
@@ -254,6 +256,15 @@ class PlayerLoadTest {
     private final SkillData skills = mock(SkillData.class);
 
     // The world is static, and each test gives the same handles again.
+    // The skills of the test are in no tree, so the check would take them away.
+    private final ChangedSetting<SkillCheckSettings> skillCheck =
+            ChangedSetting.of(GameSettings.SKILL_CHECK, "enabled=false");
+
+    @AfterEach
+    void restoreTheSkillCheck() {
+        skillCheck.close();
+    }
+
     @AfterEach
     void forgetTheWorld() {
         WorldLoopExtension.runInPass(LiveItems::forgetAll);

@@ -646,3 +646,9 @@ General.ini | LogItems | (write l2nx.audit.items: all for every item) | False
 General.ini | LogItemsSmallLog | (write l2nx.audit.items: valuable for Adena and what can be worn) | False
 General.ini | LogItemsIdsOnly | (write the ids of LogItemsIdsList under l2nx.audit.listed-items) | False
 General.ini | LogItemsIdsList | (only where LogItemsIdsOnly was True: l2nx.audit.listed-items) | 4356
+General.ini | SkillCheckEnable | l2nx.skill.check.enabled | True
+General.ini | SkillCheckRemove | l2nx.skill.check.takes-away | True
+General.ini | SkillCheckGM | l2nx.skill.check.game-masters | False
+General.ini | JailIsPvp | l2nx.jail.pvp | False
+General.ini | JailDisableChat | l2nx.jail.closes-chat | True
+General.ini | JailDisableTransaction | l2nx.jail.closes-trade | False

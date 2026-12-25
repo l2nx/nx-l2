@@ -5,7 +5,6 @@
 package app.l2nx.highfive.exchange;
 
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -45,7 +44,7 @@ final class ExchangeRules {
         if (!GameSettings.KARMA.get().trades() && (Relations.karmaOf(player) > 0)) {
             return Obstacle.CHAOTIC;
         }
-        if (GeneralConfig.JAIL_DISABLE_TRANSACTION && player.isJailed()) {
+        if (GameSettings.JAIL.get().closesTrade() && player.isJailed()) {
             return Obstacle.JAILED;
         }
         return PrivateStores.isOpen(player) ? Obstacle.STORE_OPEN : null;

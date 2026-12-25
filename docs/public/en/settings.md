@@ -559,6 +559,18 @@ What one may hold.
 | ----------- | ------------- | ------------------------------------------------------------------------------------------ |
 | `max-adena` | `99900000000` | in one bag, warehouse or vault, -1 for no limit; who holds more keeps it, and gets no more |
 
+## l2nx.jail
+
+`//reload config` changes these while the server runs.
+
+The jail.
+
+| Setting        | Default | Meaning                                                                             |
+| -------------- | ------- | ----------------------------------------------------------------------------------- |
+| `pvp`          | `false` | whether prisoners can fight each other; holds for who comes in from now on          |
+| `closes-chat`  | `true`  | whether a prisoner can only speak to those around, and gets no whispers and no mail |
+| `closes-trade` | `false` | whether a prisoner can drop, exchange, sell or mail no items                        |
+
 ## l2nx.karma
 
 `//reload config` changes these while the server runs.
@@ -1404,6 +1416,18 @@ The mode in which a player gets no whispers.
 | Setting          | Default | Meaning                                                         |
 | ---------------- | ------- | --------------------------------------------------------------- |
 | `admits-answers` | `false` | whether those may answer the player has written to in this mode |
+
+## l2nx.skill.check
+
+`//reload config` changes these while the server runs.
+
+Whether the skills a character has learned are looked over when it enters the game or changes its class. What it may not have goes to `audit.log`.
+
+| Setting        | Default | Meaning                                                                             |
+| -------------- | ------- | ----------------------------------------------------------------------------------- |
+| `enabled`      | `true`  | whether anything is looked over; who misses a Holy Pomander also gets it again then |
+| `takes-away`   | `true`  | whether a character loses a skill it may not have                                   |
+| `game-masters` | `false` | whether game masters are looked over too                                            |
 
 ## l2nx.skill.effects
 

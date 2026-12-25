@@ -21,7 +21,6 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -58,6 +57,7 @@ import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.punishment.JailSettings;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -93,6 +93,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.KARMA")
+@ResourceLock("GameSettings.JAIL")
 class ExchangesTest {
     private static final int SWORD_ID = 20_000_060;
     private static final int ARROW_ID = 20_000_061;
@@ -586,13 +587,12 @@ class ExchangesTest {
 
         private static void withKarmaAndJailForbidden(Runnable body) {
             final ChangedSetting<KarmaSettings> karma = ChangedSetting.of(GameSettings.KARMA, "trades=false");
-            final boolean jail = GeneralConfig.JAIL_DISABLE_TRANSACTION;
-            GeneralConfig.JAIL_DISABLE_TRANSACTION = true;
+            final ChangedSetting<JailSettings> jail = ChangedSetting.of(GameSettings.JAIL, "closes-trade=true");
             try {
                 body.run();
             } finally {
                 karma.close();
-                GeneralConfig.JAIL_DISABLE_TRANSACTION = jail;
+                jail.close();
             }
         }
     }
