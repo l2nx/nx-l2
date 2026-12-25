@@ -13,6 +13,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.partition.PathSearchThreads;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -36,6 +37,7 @@ class MovementWorldSystemTest {
     @AfterEach
     void unbind() {
         Movement.bind(null);
+        Movement.swapSearches(null);
     }
 
     @Nested
@@ -49,7 +51,7 @@ class MovementWorldSystemTest {
                     .npcCadence(NPC_CADENCE)
                     .build();
             WorldLoopExtension.runInPass(() -> {
-                new MovementWorldSystem(properties).install(world);
+                new MovementWorldSystem(properties, mock(PathSearchThreads.class)).install(world);
                 Movement.register(player);
                 Movement.register(npc);
             });
