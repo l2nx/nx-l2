@@ -158,12 +158,12 @@ public class Parade extends Script {
     @Override
     public void onActivate() {
         // Starts at 8:00 and repeats every 6 hours.
-        final long diff = timeLeftMilli(8, 0, 0);
+        final long diff = GameTime.until(8, 0).toMillis();
         final long cycle = 3600000;
         WorldPartition.loop().scheduleAtFixedRate(new Start(), diff, cycle, TimeUnit.MILLISECONDS);
 
         // Test - Starts 3 minutes after server startup and repeats every 20 minutes.
-        // final long diff = timeLeftMilli(8, 0, 0), cycle = 600000;
+        // final long cycle = 600000;
         // ThreadPoolManager.scheduleAtFixedRate(new Start(), 180000, cycle);
 
         log.info(
@@ -185,16 +185,6 @@ public class Parade extends Script {
         }
 
         spawns.clear();
-    }
-
-    private long timeLeftMilli(int hh, int mm, int ss) {
-        final int now = GameTime.minutesOfDay() * 60;
-        int dd = ((hh * 3600) + (mm * 60) + ss) - (now % 86400);
-        if (dd < 0) {
-            dd += 86400;
-        }
-
-        return (dd * 1000L) / 6;
     }
 
     class Start implements Runnable {
