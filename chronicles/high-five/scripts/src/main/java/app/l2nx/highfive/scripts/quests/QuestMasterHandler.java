@@ -22,16 +22,6 @@
  */
 package app.l2nx.highfive.scripts.quests;
 
-import app.l2nx.highfive.scripts.quests.Dummy.Q00057_NewbieShots;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00201_HumanFighterTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00202_HumanMageTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00203_ElfTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00204_DarkElfTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00205_OrcTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00206_DwarfTutorial;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00207_NewbieWeaponCoupon;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00208_NewbieAccessoryCoupon;
-import app.l2nx.highfive.scripts.quests.Dummy.Q00209_KamaelTutorial;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
@@ -59,19 +49,9 @@ import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_Pa
 public class QuestMasterHandler {
 
     private static final Class<?>[] QUESTS = {
-        Q00057_NewbieShots.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00176_StepsForHonor.class,
-        Q00201_HumanFighterTutorial.class,
-        Q00202_HumanMageTutorial.class,
-        Q00203_ElfTutorial.class,
-        Q00204_DarkElfTutorial.class,
-        Q00205_OrcTutorial.class,
-        Q00206_DwarfTutorial.class,
-        Q00207_NewbieWeaponCoupon.class,
-        Q00208_NewbieAccessoryCoupon.class,
-        Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
         Q00501_ProofOfClanAlliance.class,
         Q00503_PursuitOfClanAmbition.class,
