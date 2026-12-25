@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.data.xml;
+package app.l2nx.highfive.shop;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 
@@ -29,13 +29,10 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
-import app.l2nx.highfive.repository.item.BuylistStockRepository;
-import app.l2nx.highfive.repository.item.model.BuylistStock;
-import app.l2nx.highfive.taskmanagers.BuyListTaskManager;
+import app.l2nx.highfive.shop.repository.BuylistStock;
+import app.l2nx.highfive.shop.repository.BuylistStockRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

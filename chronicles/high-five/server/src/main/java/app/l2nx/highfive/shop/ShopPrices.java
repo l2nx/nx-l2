@@ -29,7 +29,6 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
-import app.l2nx.highfive.mechanics.buylist.Product;
 
 /** The only place that knows a price, so that a player pays what the window says. */
 public final class ShopPrices {

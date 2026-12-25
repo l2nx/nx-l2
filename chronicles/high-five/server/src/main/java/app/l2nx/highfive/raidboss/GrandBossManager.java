@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.raidboss;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
@@ -31,9 +31,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.holders.SpawnPoint;
-import app.l2nx.highfive.data.xml.GrandBossData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -44,11 +42,10 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.raidboss.BossFight;
-import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
-import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
-import app.l2nx.highfive.repository.boss.model.GrandBossState;
-import app.l2nx.highfive.repository.boss.model.GrandBossZoneCharacter;
+import app.l2nx.highfive.raidboss.repository.GrandBossState;
+import app.l2nx.highfive.raidboss.repository.GrandBossStateRepository;
+import app.l2nx.highfive.raidboss.repository.GrandBossZoneCharacter;
+import app.l2nx.highfive.raidboss.repository.GrandBossZoneCharacterRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;

@@ -21,7 +21,7 @@
 package app.l2nx.highfive.manor.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import java.util.List;
 import lombok.Builder;

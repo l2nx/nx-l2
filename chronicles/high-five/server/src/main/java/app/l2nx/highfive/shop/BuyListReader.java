@@ -24,13 +24,12 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.data.xml;
+package app.l2nx.highfive.shop;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.xml.IXmlReader;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
-import app.l2nx.highfive.shop.ShopPrices;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;

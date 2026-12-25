@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.entity.item.auction;
+package app.l2nx.highfive.itemauction;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.util.StatSet;
