@@ -24,7 +24,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -63,7 +63,7 @@ public class DungeonGatekeeper extends Npc {
         final int compWinner = SevenSigns.getInstance().getCabalHighestScore();
         if (actualCommand.startsWith("necro")) {
             boolean canPort = true;
-            if (!FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS) {
+            if (!GameSettings.SEVEN_SIGNS.get().necropolisesAlwaysOpen()) {
                 if (isSealValidationPeriod) {
                     if ((compWinner == SevenSigns.CABAL_DAWN)
                             && ((playerCabal != SevenSigns.CABAL_DAWN)
@@ -98,7 +98,7 @@ public class DungeonGatekeeper extends Npc {
             }
         } else if (actualCommand.startsWith("cata")) {
             boolean canPort = true;
-            if (!FeatureConfig.ALT_SEVENSIGNS_OPEN_CATACUMBS) {
+            if (!GameSettings.SEVEN_SIGNS.get().catacombsAlwaysOpen()) {
                 if (isSealValidationPeriod) {
                     if ((compWinner == SevenSigns.CABAL_DAWN)
                             && ((playerCabal != SevenSigns.CABAL_DAWN) || (sealGnosisOwner != SevenSigns.CABAL_DAWN))) {

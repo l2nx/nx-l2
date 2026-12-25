@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -66,7 +65,6 @@ import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("FeatureConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
 class CastleChamberlainTest {
@@ -406,26 +404,14 @@ class CastleChamberlainTest {
 
     @Nested
     class BuyDawnTickets {
-        private int quantity;
-        private int bundle;
-
         @BeforeEach
         void competitionOfTheSevenSigns() {
-            quantity = FeatureConfig.SSQ_DAWN_TICKET_QUANTITY;
-            bundle = FeatureConfig.SSQ_DAWN_TICKET_BUNDLE;
-            FeatureConfig.SSQ_DAWN_TICKET_QUANTITY = 300;
-            FeatureConfig.SSQ_DAWN_TICKET_BUNDLE = 10;
             final SevenSigns competition = mock(SevenSigns.class);
             when(competition.getPlayerCabal(anyInt())).thenReturn(SevenSigns.CABAL_DAWN);
             when(competition.isCompetitionPeriod()).thenReturn(true);
             sevenSigns.when(SevenSigns::getInstance).thenReturn(competition);
             when(chamberlain.isMyLord(lord)).thenReturn(true);
-        }
-
-        @AfterEach
-        void restoreTheTickets() {
-            FeatureConfig.SSQ_DAWN_TICKET_QUANTITY = quantity;
-            FeatureConfig.SSQ_DAWN_TICKET_BUNDLE = bundle;
+            when(lord.getAdena()).thenReturn(10_000L);
         }
 
         @Test

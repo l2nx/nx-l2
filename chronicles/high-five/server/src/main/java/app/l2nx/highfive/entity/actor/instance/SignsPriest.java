@@ -21,7 +21,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.StringTokenizer;
@@ -139,7 +140,8 @@ public class SignsPriest extends Npc {
                             showChatWindow(player, val, "dusk_firstclass", false);
                         }
                         return;
-                    } else if ((cabal == SevenSigns.CABAL_DUSK) && FeatureConfig.ALT_GAME_CASTLE_DUSK) {
+                    } else if ((cabal == SevenSigns.CABAL_DUSK)
+                            && GameSettings.SEVEN_SIGNS.get().duskClosedToLords()) {
                         // castle owners cannot participate with dusk side
                         final Clan clan = player.getClan();
                         if ((clan != null) && (clan.getCastleId() > 0)) {
@@ -147,7 +149,7 @@ public class SignsPriest extends Npc {
                             break;
                         }
                     } else if ((cabal == SevenSigns.CABAL_DAWN)
-                            && FeatureConfig.ALT_GAME_CASTLE_DAWN
+                            && (GameSettings.SEVEN_SIGNS.get().dawnFee() > 0)
                             && (player.getPlayerClass().level() >= 2)) {
                         final Clan clan = player.getClan();
                         if ((clan == null) || (clan.getCastleId() == 0)) {
@@ -166,9 +168,15 @@ public class SignsPriest extends Npc {
                 case 34: // Pay the participation fee request
                 {
                     if ((player.getPlayerClass().level() > 0)
-                            && ((player.getAdena() >= FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE)
+                            && ((player.getAdena()
+                                            >= GameSettings.SEVEN_SIGNS.get().dawnFee())
                                     || (player.getInventory()
-                                                    .getInventoryItemCount(FeatureConfig.SSQ_MANORS_AGREEMENT_ID, -1)
+                                                    .getInventoryItemCount(
+                                                            GameSettings.SEVEN_SIGNS
+                                                                    .get()
+                                                                    .certificate()
+                                                                    .item(),
+                                                            -1)
                                             > 0))) {
                         showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "signs_33_dawn.htm");
                     } else {
@@ -225,7 +233,7 @@ public class SignsPriest extends Npc {
                         // even if in htmls is said that ally can have castle too, but it is not
                         final Clan clan = player.getClan();
                         if ((cabal == SevenSigns.CABAL_DUSK)
-                                && FeatureConfig.ALT_GAME_CASTLE_DUSK
+                                && GameSettings.SEVEN_SIGNS.get().duskClosedToLords()
                                 && (clan != null)
                                 && (clan.getCastleId() > 0)) {
                             showChatWindow(player, SevenSigns.SEVEN_SIGNS_HTML_PATH + "signs_33_dusk_no.htm");
@@ -323,21 +331,22 @@ public class SignsPriest extends Npc {
                         case SevenSigns.SEAL_STONE_BLUE_ID: {
                             blueContrib = Math.min(
                                     contributionCount,
-                                    (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - score)
+                                    (GameSettings.SEVEN_SIGNS.get().maxContribution() - score)
                                             / SevenSigns.BLUE_CONTRIB_POINTS);
                             break;
                         }
                         case SevenSigns.SEAL_STONE_GREEN_ID: {
                             greenContrib = Math.min(
                                     contributionCount,
-                                    (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - score)
+                                    (GameSettings.SEVEN_SIGNS.get().maxContribution() - score)
                                             / SevenSigns.GREEN_CONTRIB_POINTS);
                             break;
                         }
                         case SevenSigns.SEAL_STONE_RED_ID: {
                             redContrib = Math.min(
                                     contributionCount,
-                                    (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - score) / SevenSigns.RED_CONTRIB_POINTS);
+                                    (GameSettings.SEVEN_SIGNS.get().maxContribution() - score)
+                                            / SevenSigns.RED_CONTRIB_POINTS);
                             break;
                         }
                     }
@@ -381,7 +390,7 @@ public class SignsPriest extends Npc {
                     final long greenStoneCount = greenStones == null ? 0 : greenStones.getCount();
                     final long redStoneCount = redStones == null ? 0 : redStones.getCount();
                     long contribScore = SevenSigns.getInstance().getPlayerContribScore(player.getObjectId());
-                    if (contribScore >= FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB) {
+                    if (contribScore >= GameSettings.SEVEN_SIGNS.get().maxContribution()) {
                         player.tell(MessageKey.CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE);
                     } else {
                         long redContribCount = 0;
@@ -416,22 +425,25 @@ public class SignsPriest extends Npc {
                             }
                             case 4: {
                                 long tempContribScore = contribScore;
-                                redContribCount = (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - tempContribScore)
-                                        / SevenSigns.RED_CONTRIB_POINTS;
+                                redContribCount =
+                                        (GameSettings.SEVEN_SIGNS.get().maxContribution() - tempContribScore)
+                                                / SevenSigns.RED_CONTRIB_POINTS;
                                 if (redContribCount > redStoneCount) {
                                     redContribCount = redStoneCount;
                                 }
 
                                 tempContribScore += redContribCount * SevenSigns.RED_CONTRIB_POINTS;
-                                greenContribCount = (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - tempContribScore)
-                                        / SevenSigns.GREEN_CONTRIB_POINTS;
+                                greenContribCount =
+                                        (GameSettings.SEVEN_SIGNS.get().maxContribution() - tempContribScore)
+                                                / SevenSigns.GREEN_CONTRIB_POINTS;
                                 if (greenContribCount > greenStoneCount) {
                                     greenContribCount = greenStoneCount;
                                 }
 
                                 tempContribScore += greenContribCount * SevenSigns.GREEN_CONTRIB_POINTS;
-                                blueContribCount = (FeatureConfig.ALT_MAXIMUM_PLAYER_CONTRIB - tempContribScore)
-                                        / SevenSigns.BLUE_CONTRIB_POINTS;
+                                blueContribCount =
+                                        (GameSettings.SEVEN_SIGNS.get().maxContribution() - tempContribScore)
+                                                / SevenSigns.BLUE_CONTRIB_POINTS;
                                 if (blueContribCount > blueStoneCount) {
                                     blueContribCount = blueStoneCount;
                                 }
@@ -807,7 +819,8 @@ public class SignsPriest extends Npc {
 
     /** The fee applies only after the second class transfer, and not to a castle owner (retail). */
     private boolean payJoinFee(Player player, int cabal) {
-        if (!FeatureConfig.ALT_GAME_CASTLE_DAWN
+        final SevenSignsSettings settings = GameSettings.SEVEN_SIGNS.get();
+        if ((settings.dawnFee() == 0)
                 || (cabal != SevenSigns.CABAL_DAWN)
                 || (player.getPlayerClass().level() < 2)) {
             return true;
@@ -815,9 +828,9 @@ public class SignsPriest extends Npc {
 
         final Clan clan = player.getClan();
         return ((clan != null) && (clan.getCastleId() > 0))
-                || Items.charge(ItemProcessType.FEE, player, FeatureConfig.SSQ_MANORS_AGREEMENT_ID, 1, this)
                 || Items.charge(
-                        ItemProcessType.FEE, player, Inventory.ADENA_ID, FeatureConfig.SSQ_JOIN_DAWN_ADENA_FEE, this);
+                        ItemProcessType.FEE, player, settings.certificate().item(), 1, this)
+                || Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, settings.dawnFee(), this);
     }
 
     /**

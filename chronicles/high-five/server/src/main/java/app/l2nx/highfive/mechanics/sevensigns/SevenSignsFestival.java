@@ -35,7 +35,6 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -71,8 +70,10 @@ import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository
 import app.l2nx.highfive.repository.sevensigns.model.Cabal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsFestivalScore;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -105,22 +106,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
     private static final UUID SEVEN_SIGNS_ID = AggregateIds.named(SevenSignsAggregate.TYPE);
 
     private static SevenSignsFestival instance;
-
-    /**
-     * These length settings are important! :)<br>
-     * All times are relative to the ELAPSED time (in ms) since a festival begins.<br>
-     * Festival manager start is the time after the server starts to begin the first festival cycle.<br>
-     * The cycle length should ideally be at least 2x longer than the festival length.<br>
-     * This allows ample time for players to sign-up to participate in the festival.<br>
-     * The intermission is the time between the festival participants being moved to the "arenas" and the spawning of the first set of mobs.<br>
-     * The monster swarm time is the time before the monsters swarm to the center of the arena, after they are spawned.<br>
-     * The chest spawn time is for when the bonus festival chests spawn, usually towards the end of the festival.
-     */
-    // Read from the config on use: a constant would freeze whatever the config held when the class first loaded.
-    public static long festivalSignupTime() {
-        WorldPartition.assertOwner();
-        return FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH - FeatureConfig.ALT_FESTIVAL_LENGTH - 60000;
-    }
 
     // Key Constants \\
     private static final int FESTIVAL_MAX_OFFSET_X = 230;
@@ -875,19 +860,20 @@ public class SevenSignsFestival implements CharacterRowHolder {
     protected void startFestivalManager() {
         // Start the Festival Manager for the first time after the server has started
         // at the specified time, then invoke it automatically after every cycle.
-        managerInstance = new FestivalManager();
-        setNextFestivalStart(FeatureConfig.ALT_FESTIVAL_MANAGER_START + festivalSignupTime());
+        final SevenSignsSettings.Festival times = GameSettings.SEVEN_SIGNS.get().festival();
+        managerInstance = new FestivalManager(times);
+        setNextFestivalStart(times.firstAfter().plus(times.signup()));
         managerScheduledTask = WorldPartition.loop()
                 .scheduleAtFixedRate(
                         managerInstance,
-                        FeatureConfig.ALT_FESTIVAL_MANAGER_START,
-                        FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH,
+                        times.firstAfter().toMillis(),
+                        times.cycle().toMillis(),
                         TimeUnit.MILLISECONDS);
         managerInstance.ticks = managerScheduledTask;
 
         log.info(
                 "The first Festival of Darkness cycle begins in {} minute(s).",
-                (FeatureConfig.ALT_FESTIVAL_MANAGER_START / 60000));
+                times.firstAfter().toMinutes());
     }
 
     /**
@@ -1100,14 +1086,14 @@ public class SevenSignsFestival implements CharacterRowHolder {
         log.info("Reinitialized engine for next competition period.");
     }
 
-    public void setNextCycleStart() {
+    private void setNextCycleStart(Duration fromNow) {
         WorldPartition.assertOwner();
-        nextFestivalCycleStart = ClockBridge.gameMillis() + FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH;
+        nextFestivalCycleStart = ClockBridge.gameMillis() + fromNow.toMillis();
     }
 
-    public void setNextFestivalStart(long milliFromNow) {
+    private void setNextFestivalStart(Duration fromNow) {
         WorldPartition.assertOwner();
-        nextFestivalStart = ClockBridge.gameMillis() + milliFromNow;
+        nextFestivalStart = ClockBridge.gameMillis() + fromNow.toMillis();
     }
 
     public long getMinsToNextCycle() {
@@ -1266,7 +1252,9 @@ public class SevenSignsFestival implements CharacterRowHolder {
             setParticipants(oracle, festivalId, festivalParty);
 
             // Check on disconnect if min player in party
-            if ((festivalParty != null) && (festivalParty.getMemberCount() < FeatureConfig.ALT_FESTIVAL_MIN_PLAYER)) {
+            if ((festivalParty != null)
+                    && (festivalParty.getMemberCount()
+                            < GameSettings.SEVEN_SIGNS.get().festival().minParty())) {
                 updateParticipants(player, null); // under minimum count
                 festivalParty.removePartyMember(player, PartyMessageType.EXPELLED);
             }
@@ -1543,24 +1531,25 @@ public class SevenSignsFestival implements CharacterRowHolder {
      */
     @SingleWriter
     private class FestivalManager implements Runnable {
+        private final SevenSignsSettings.Festival times;
         protected Map<Integer, DarknessFestival> festivalInstances;
 
-        public FestivalManager() {
+        private FestivalManager(SevenSignsSettings.Festival times) {
+            this.times = times;
             festivalInstances = new HashMap<>();
 
             // Increment the cycle counter.
             currentFestivalCycle++;
 
             // Set the next start timers.
-            setNextCycleStart();
-            setNextFestivalStart(FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH - festivalSignupTime());
+            setNextCycleStart(times.cycle());
+            setNextFestivalStart(times.cycle().minus(times.signup()));
         }
 
         // A tick that comes while a cycle still runs starts the next cycle once it ends, one cycle per tick, as the
         // executor before the world loop ran a late fixed-rate task.
         private int lateTicks;
         private boolean cycleRunning;
-        private long elapsedTime;
         private ScheduledFuture<?> ticks;
 
         @Override
@@ -1582,7 +1571,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
             // If the next period is due to start before the end of this
             // festival cycle, then don't run it.
-            if (SevenSigns.getInstance().getMilliToPeriodChange() < FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH) {
+            if (SevenSigns.getInstance().getMilliToPeriodChange()
+                    < times.cycle().toMillis()) {
                 return;
             } else if (getMinsToNextFestival() == 2) {
                 sendMessageToAll(NpcStringId.THE_MAIN_EVENT_WILL_START_IN_2_MINUTES_PLEASE_REGISTER_NOW);
@@ -1591,7 +1581,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
             cycleRunning = true;
 
             // Stand by until the allowed signup period has elapsed.
-            next(this::closeSignup, festivalSignupTime());
+            next(this::closeSignup, times.signup());
         }
 
         private void closeSignup() {
@@ -1610,9 +1600,9 @@ public class SevenSignsFestival implements CharacterRowHolder {
         // Start only if participants signed up
         private void awaitParticipants() {
             if (duskFestivalParticipants.isEmpty() && dawnFestivalParticipants.isEmpty()) {
-                setNextCycleStart();
-                setNextFestivalStart(FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH - festivalSignupTime());
-                next(this::retrySignup, FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH - festivalSignupTime());
+                setNextCycleStart(times.cycle());
+                setNextFestivalStart(times.cycle().minus(times.signup()));
+                next(this::retrySignup, times.cycle().minus(times.signup()));
                 return;
             }
 
@@ -1636,9 +1626,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         private void initiate() {
             /* INITIATION */
-            // Set the festival timer to 0, as it is just beginning.
-            elapsedTime = 0;
-
             // Create the instances for the festivals in both Oracles,
             // but only if they have participants signed up for them.
             for (int i = 0; i < FESTIVAL_COUNT; i++) {
@@ -1653,16 +1640,14 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
             // Prevent future signups while festival is in progress.
             festivalInitialized = true;
-            setNextFestivalStart(FeatureConfig.ALT_FESTIVAL_CYCLE_LENGTH);
+            setNextFestivalStart(times.cycle());
             sendMessageToAll(NpcStringId.THE_MAIN_EVENT_IS_NOW_STARTING);
 
             // Stand by for a short length of time before starting the festival.
-            next(this::firstSpawn, FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN);
+            next(this::firstSpawn, times.monstersAt());
         }
 
         private void firstSpawn() {
-            elapsedTime = FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN;
-
             // Participants can now opt to increase the challenge, if desired.
             festivalInProgress = true;
 
@@ -1674,17 +1659,16 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
 
             // After a short time period, move all idle spawns to the center of the arena.
-            next(this::firstSwarm, FeatureConfig.ALT_FESTIVAL_FIRST_SWARM - FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN);
+            next(this::firstSwarm, times.gatheredAt().minus(times.monstersAt()));
         }
 
         private void firstSwarm() {
-            elapsedTime += FeatureConfig.ALT_FESTIVAL_FIRST_SWARM - FeatureConfig.ALT_FESTIVAL_FIRST_SPAWN;
             for (DarknessFestival festivalInst : festivalInstances.values()) {
                 festivalInst.moveMonstersToCenter();
             }
 
             // Stand by until the time comes for the second spawn.
-            next(this::secondSpawn, FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN - FeatureConfig.ALT_FESTIVAL_FIRST_SWARM);
+            next(this::secondSpawn, times.moreMonstersAt().minus(times.gatheredAt()));
         }
 
         private void secondSpawn() {
@@ -1693,7 +1677,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
             for (DarknessFestival festivalInst : festivalInstances.values()) {
                 festivalInst.spawnFestivalMonsters(FESTIVAL_DEFAULT_RESPAWN / 2, 2);
 
-                final long end = (FeatureConfig.ALT_FESTIVAL_LENGTH - FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN) / 60000;
+                final long end = times.length().minus(times.moreMonstersAt()).toMinutes();
                 if (end == 2) {
                     festivalInst.sendMessageToParticipants(
                             NpcStringId.THE_FESTIVAL_OF_DARKNESS_WILL_END_IN_TWO_MINUTES);
@@ -1704,10 +1688,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 }
             }
 
-            elapsedTime += FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN - FeatureConfig.ALT_FESTIVAL_FIRST_SWARM;
-
             // After another short time period, again move all idle spawns to the center of the arena.
-            next(this::secondSwarm, FeatureConfig.ALT_FESTIVAL_SECOND_SWARM - FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN);
+            next(this::secondSwarm, times.gatheredAgainAt().minus(times.moreMonstersAt()));
         }
 
         private void secondSwarm() {
@@ -1715,10 +1697,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 festivalInst.moveMonstersToCenter();
             }
 
-            elapsedTime += FeatureConfig.ALT_FESTIVAL_SECOND_SWARM - FeatureConfig.ALT_FESTIVAL_SECOND_SPAWN;
-
             // Stand by until the time comes for the chests to be spawned.
-            next(this::chestSpawn, FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN - FeatureConfig.ALT_FESTIVAL_SECOND_SWARM);
+            next(this::chestSpawn, times.chestsAt().minus(times.gatheredAgainAt()));
         }
 
         private void chestSpawn() {
@@ -1729,10 +1709,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
                 festivalInst.sendMessageToParticipants(ServerTextShown.of(ServerText.FESTIVAL_CHESTS_HERE));
             }
 
-            elapsedTime += FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN - FeatureConfig.ALT_FESTIVAL_SECOND_SWARM;
-
             // Stand by and wait until it's time to end the festival.
-            next(this::end, FeatureConfig.ALT_FESTIVAL_LENGTH - elapsedTime);
+            next(this::end, times.length().minus(times.chestsAt()));
         }
 
         private void end() {
@@ -1755,8 +1733,8 @@ public class SevenSignsFestival implements CharacterRowHolder {
             endCycle();
         }
 
-        private void next(Runnable stage, long delayMillis) {
-            WorldPartition.loop().schedule(() -> stage(stage), delayMillis, TimeUnit.MILLISECONDS);
+        private void next(Runnable stage, Duration delay) {
+            WorldPartition.loop().schedule(() -> stage(stage), delay.toMillis(), TimeUnit.MILLISECONDS);
         }
 
         private void stage(Runnable stage) {

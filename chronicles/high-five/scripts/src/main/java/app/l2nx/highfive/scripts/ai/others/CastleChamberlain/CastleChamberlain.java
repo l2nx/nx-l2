@@ -24,7 +24,6 @@
 package app.l2nx.highfive.scripts.ai.others.CastleChamberlain;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.TeleporterData;
@@ -69,6 +68,7 @@ import app.l2nx.highfive.residence.Rental;
 import app.l2nx.highfive.residence.ResidenceKind;
 import app.l2nx.highfive.residence.ResidencePrices;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.sevensigns.SevenSignsSettings;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.territory.view.TerritoryWarShown;
@@ -990,20 +990,18 @@ public class CastleChamberlain extends Script {
                     } else {
                         if ((SevenSigns.getInstance().getPlayerCabal(player.getObjectId()) == SevenSigns.CABAL_DAWN)
                                 && SevenSigns.getInstance().isCompetitionPeriod()) {
+                            final SevenSignsSettings.Certificate certificate =
+                                    GameSettings.SEVEN_SIGNS.get().certificate();
                             final int ticketCount = castle.getTicketBuyCount();
-                            if (ticketCount
-                                    < (FeatureConfig.SSQ_DAWN_TICKET_QUANTITY / FeatureConfig.SSQ_DAWN_TICKET_BUNDLE)) {
+                            if (ticketCount < (certificate.perCastle() / certificate.bundle())) {
                                 final HtmlDialog html = getHtmlPacket(player, npc, "ssq_selldawnticket.html");
                                 html.replace(
                                         "%DawnTicketLeft%",
-                                        String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_QUANTITY
-                                                - (ticketCount * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE)));
-                                html.replace(
-                                        "%DawnTicketBundle%", String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_BUNDLE));
+                                        String.valueOf(certificate.perCastle() - (ticketCount * certificate.bundle())));
+                                html.replace("%DawnTicketBundle%", String.valueOf(certificate.bundle()));
                                 html.replace(
                                         "%DawnTicketPrice%",
-                                        String.valueOf(FeatureConfig.SSQ_DAWN_TICKET_PRICE
-                                                * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE));
+                                        String.valueOf(certificate.price() * certificate.bundle()));
                                 player.showHtml(html);
                             } else {
                                 htmltext = "ssq_notenoughticket.html";
@@ -1024,18 +1022,15 @@ public class CastleChamberlain extends Script {
                     } else {
                         if ((SevenSigns.getInstance().getPlayerCabal(player.getObjectId()) == SevenSigns.CABAL_DAWN)
                                 && SevenSigns.getInstance().isCompetitionPeriod()) {
+                            final SevenSignsSettings.Certificate certificate =
+                                    GameSettings.SEVEN_SIGNS.get().certificate();
                             final int ticketCount = castle.getTicketBuyCount();
-                            if (ticketCount
-                                    < (FeatureConfig.SSQ_DAWN_TICKET_QUANTITY / FeatureConfig.SSQ_DAWN_TICKET_BUNDLE)) {
-                                final long totalCost =
-                                        FeatureConfig.SSQ_DAWN_TICKET_PRICE * FeatureConfig.SSQ_DAWN_TICKET_BUNDLE;
+                            if (ticketCount < (certificate.perCastle() / certificate.bundle())) {
+                                final long totalCost = certificate.price() * certificate.bundle();
                                 if (player.getAdena() >= totalCost) {
                                     WorldPartition.writeBehind().move(() -> {
                                         if (takeItems(player, Inventory.ADENA_ID, totalCost)) {
-                                            giveItems(
-                                                    player,
-                                                    FeatureConfig.SSQ_MANORS_AGREEMENT_ID,
-                                                    FeatureConfig.SSQ_DAWN_TICKET_BUNDLE);
+                                            giveItems(player, certificate.item(), certificate.bundle());
                                             castle.setTicketBuyCount(ticketCount + 1);
                                         }
                                     });

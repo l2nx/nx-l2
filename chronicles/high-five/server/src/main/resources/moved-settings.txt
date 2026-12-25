@@ -901,3 +901,27 @@ Feature.ini | FortressMaximumOwnTime | l2nx.fortress.held-for | 168 | 7d
 Feature.ini | AllowRideWyvernAlways | l2nx.mount.wyvern.always | False
 Feature.ini | AllowRideWyvernDuringSiege | l2nx.mount.wyvern.in-sieges | False
 Feature.ini | AllowRideMountsDuringSiege | l2nx.mount.in-sieges | False
+Feature.ini | AltOpenCatacumbs | l2nx.seven-signs.catacombs-always-open | False
+Feature.ini | AltOpenNecropolis | l2nx.seven-signs.necropolises-always-open | False
+Feature.ini | AltCastleForDawn | (no switch any more, l2nx.seven-signs.dawn-fee: 0 lets everybody join Dawn for nothing) | True
+Feature.ini | AltCastleForDusk | l2nx.seven-signs.dusk-closed-to-lords | True
+Feature.ini | AltFestivalMinPlayer | l2nx.seven-signs.festival.min-party | 5
+Feature.ini | AltMaxPlayerContrib | l2nx.seven-signs.max-contribution | 1000000
+Feature.ini | AltFestivalManagerStart | l2nx.seven-signs.festival.first-after | 120000 | 2m
+Feature.ini | AltFestivalLength | l2nx.seven-signs.festival.length | 1080000 | 18m
+Feature.ini | AltFestivalCycleLength | (write what is left of it without the festival itself under l2nx.seven-signs.festival.pause: 20m) | 2280000
+Feature.ini | AltFestivalFirstSpawn | l2nx.seven-signs.festival.monsters-at | 120000 | 2m
+Feature.ini | AltFestivalFirstSwarm | l2nx.seven-signs.festival.gathered-at | 300000 | 5m
+Feature.ini | AltFestivalSecondSpawn | l2nx.seven-signs.festival.more-monsters-at | 540000 | 9m
+Feature.ini | AltFestivalSecondSwarm | l2nx.seven-signs.festival.gathered-again-at | 720000 | 12m
+Feature.ini | AltFestivalChestSpawn | l2nx.seven-signs.festival.chests-at | 900000 | 15m
+Feature.ini | AltDawnGatesPdefMult | l2nx.seven-signs.gates.dawn-physical | 1.1
+Feature.ini | AltDuskGatesPdefMult | l2nx.seven-signs.gates.dusk-physical | 0.8
+Feature.ini | AltDawnGatesMdefMult | l2nx.seven-signs.gates.dawn-magic | 1.1
+Feature.ini | AltDuskGatesMdefMult | l2nx.seven-signs.gates.dusk-magic | 0.8
+Feature.ini | StrictSevenSigns | l2nx.seven-signs.mammons-only-for-winners | True
+Feature.ini | SevenSignsDawnTicketQuantity | l2nx.seven-signs.certificate.per-castle | 300
+Feature.ini | SevenSignsDawnTicketPrice | l2nx.seven-signs.certificate.price | 1000
+Feature.ini | SevenSignsDawnTicketBundle | l2nx.seven-signs.certificate.bundle | 10
+Feature.ini | SevenSignsManorsAgreementId | l2nx.seven-signs.certificate.item | 6388
+Feature.ini | SevenSignsJoinDawnFee | l2nx.seven-signs.dawn-fee | 50000
