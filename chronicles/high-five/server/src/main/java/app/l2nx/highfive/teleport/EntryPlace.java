@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.teleport;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
@@ -170,7 +170,7 @@ public final class EntryPlace {
     }
 
     private static Instance instanceOf(Player player) {
-        return GeneralConfig.RESTORE_PLAYER_INSTANCE
+        return GameSettings.REFLECTION.get().keptAfterLogout()
                 ? InstanceManager.getInstance().findByPlayer(player.getObjectId())
                 : null;
     }

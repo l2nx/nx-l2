@@ -2305,7 +2305,7 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("instance", this, () -> {
             final int instanceId = getInstanceId();
-            if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+            if (GameSettings.REFLECTION.get().keptAfterLogout()) {
                 final Location watchedFrom = Observers.placeOf(this);
                 InstancePlaces.leave(this, watchedFrom != null ? watchedFrom : this);
             } else if (instanceId != 0) {

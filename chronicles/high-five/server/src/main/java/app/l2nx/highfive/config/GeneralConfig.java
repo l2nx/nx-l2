@@ -44,10 +44,6 @@ public class GeneralConfig {
     public static int GRID_NEIGHBOR_TURNON_TIME;
     public static int GRID_NEIGHBOR_TURNOFF_TIME;
     public static int PEACE_ZONE_MODE;
-    public static int INSTANCE_FINISH_TIME;
-    public static boolean RESTORE_PLAYER_INSTANCE;
-    public static boolean ALLOW_SUMMON_IN_INSTANCE;
-    public static int EJECT_DEAD_PLAYER_TIME;
     public static boolean ALLOW_LOTTERY;
     public static boolean ALLOW_RACE;
     public static boolean ALLOW_WATER;
@@ -138,10 +134,6 @@ public class GeneralConfig {
         GRID_NEIGHBOR_TURNON_TIME = config.getInt("GridNeighborTurnOnTime", 1);
         GRID_NEIGHBOR_TURNOFF_TIME = config.getInt("GridNeighborTurnOffTime", 90);
         PEACE_ZONE_MODE = config.getInt("PeaceZoneMode", 0);
-        INSTANCE_FINISH_TIME = config.getInt("DefaultFinishTime", 300) * 1000;
-        RESTORE_PLAYER_INSTANCE = config.getBoolean("RestorePlayerInstance", false);
-        ALLOW_SUMMON_IN_INSTANCE = config.getBoolean("AllowSummonInInstance", false);
-        EJECT_DEAD_PLAYER_TIME = config.getInt("EjectDeadPlayerTime", 60) * 1000;
         ALLOW_LOTTERY = config.getBoolean("AllowLottery", true);
         ALLOW_RACE = config.getBoolean("AllowRace", true);
         ALLOW_WATER = config.getBoolean("AllowWater", true);

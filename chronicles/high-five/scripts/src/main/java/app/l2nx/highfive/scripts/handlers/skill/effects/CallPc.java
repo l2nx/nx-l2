@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -175,7 +175,7 @@ public class CallPc extends AbstractEffect {
 
         if (activeChar.isInInstance()) {
             final Instance summonerInstance = InstanceManager.getInstance().getInstance(activeChar.getInstanceId());
-            if (!GeneralConfig.ALLOW_SUMMON_IN_INSTANCE || !summonerInstance.isSummonAllowed()) {
+            if (!GameSettings.REFLECTION.get().summoningIn() || !summonerInstance.isSummonAllowed()) {
                 activeChar.tell(MessageKey.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
                 return false;
             }

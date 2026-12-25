@@ -1373,6 +1373,19 @@ What a player with karma loses.
 | `murderer-loss.worn`    | `40`    | in percent for each piece of equipment that is worn |
 | `murderer-loss.weapon`  | `10`    | in percent for the weapon in the hand               |
 
+## l2nx.reflection
+
+`//reload config` changes these while the server runs.
+
+Instances, the runs of a dungeon that a group has for itself.
+
+| Setting             | Default | Meaning                                                                                                       |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `kept-after-logout` | `true`  | whether who leaves the game inside, or loses the connection, comes back into the same run                     |
+| `summoning-in`      | `false` | whether players can be summoned into a run whose data allow it                                                |
+| `dead-stay-for`     | `1m`    | so long who dies in one may wait for help before it is sent out, unless its data say another time; 0 for ever |
+| `closes-after`      | `5m`    | so long a run stays open once it is finished, unless its script says another time                             |
+
 ## l2nx.replication
 
 Read at the start.

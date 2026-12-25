@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon;
 
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -40,7 +40,6 @@ import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.pailaka.PailakaSmith;
 import app.l2nx.highfive.scripts.quests.pailaka.PailakaWeapon;
 import app.l2nx.highfive.world.casting.Casting;
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -285,7 +284,7 @@ public final class Q00144_PailakaInjuredDragon implements Script {
         quests.rewardExperience(player, 28_000_000, 2_850_000);
         casting.cast(supporter, player, VITALITY);
         if (altar.isInside(supporter)) {
-            altar.endIn(supporter, Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME));
+            altar.endIn(supporter, GameSettings.REFLECTION.get().closesAfter());
         }
         click.open("32512-02z.html");
     }

@@ -14,7 +14,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
@@ -84,7 +83,6 @@ class EntryPlaceTest {
     private final Clan clan = mock(Clan.class);
     private final Player player = mock(Player.class);
     private MockedStatic<InstancePlaces> places;
-    private boolean restoresInstances;
 
     enum Residence {
         CASTLE(3),
@@ -123,14 +121,11 @@ class EntryPlaceTest {
         when(player.getClan()).thenReturn(clan);
         when(player.getClanId()).thenReturn(OTHERS);
         when(player.changedState(any())).thenReturn(new ChangedState());
-        restoresInstances = GeneralConfig.RESTORE_PLAYER_INSTANCE;
-        GeneralConfig.RESTORE_PLAYER_INSTANCE = true; // As the server is shipped.
     }
 
     @AfterEach
     void tearDown() {
         bound.forEach(MockedStatic::close);
-        GeneralConfig.RESTORE_PLAYER_INSTANCE = restoresInstances;
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.ended(Residence.CASTLE.id);
             SiegeSides.territoryWarEnded();

@@ -32,7 +32,7 @@ import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -98,7 +98,7 @@ public class CharacterService {
             OlympiadManager.getInstance().unRegisterNoble(player);
         }
 
-        if (!GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+        if (!GameSettings.REFLECTION.get().keptAfterLogout()) {
             leaveInstance(player);
         }
     }

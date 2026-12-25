@@ -10,6 +10,7 @@ import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
@@ -484,8 +485,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
                     fight.play(Duration.ofMinutes(6).plusSeconds(22));
                     fight.require("Freya never comes down", () -> alive(run[0], mode.freya) == 0);
-                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
-                            .plusSeconds(1));
+                    fight.play(GameSettings.REFLECTION.get().closesAfter().plusSeconds(1));
                     fight.act(() -> List.of(hero(fight), mate(fight)).forEach(Player::onTeleported));
                     fight.require(
                             "the run is closed",
@@ -1001,8 +1001,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     });
                     fight.require("he is rewarded once", () -> count(fight, SHIRT) == 1);
                     fight.require("and the spear stays there", () -> count(fight, COMPLETE_SPEAR) == 0);
-                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
-                            .plusSeconds(1));
+                    fight.play(GameSettings.REFLECTION.get().closesAfter().plusSeconds(1));
                     fight.act(() -> hero(fight).onTeleported());
                     fight.require(
                             "the run is closed",

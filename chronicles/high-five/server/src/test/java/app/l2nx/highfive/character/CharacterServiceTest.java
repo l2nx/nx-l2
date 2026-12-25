@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -28,6 +29,7 @@ import app.l2nx.highfive.character.view.CharacterListShown;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.Location;
@@ -66,6 +68,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("CharacterService")
+@ResourceLock("GameSettings.REFLECTION")
 class CharacterServiceTest {
     private final UUID accountId = UUID.randomUUID();
     private final IdentityRegistry registry =
@@ -133,7 +136,7 @@ class CharacterServiceTest {
         }
 
         @Test
-        void endActivities_shouldLetTheCharacterComeBackAtTheExitOfTheDungeonItLeavesTheGameIn() {
+        void endActivities_shouldLetTheCharacterComeBackAtTheExitOfItsDungeon_whenTheRunIsNotKept() {
             final Instance dungeon = mock(Instance.class);
             when(dungeon.getExitLoc()).thenReturn(new Location(10, 20, 30));
             final InstanceManager dungeons = mock(InstanceManager.class);
@@ -141,7 +144,8 @@ class CharacterServiceTest {
             when(player.getInstanceId()).thenReturn(7);
 
             final Location place = WorldLoopExtension.callInPass(() -> {
-                try (MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class);
+                try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.REFLECTION, "kept-after-logout=false");
+                        MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class);
                         MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class)) {
                     olympiads.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
                     instances.when(InstanceManager::getInstance).thenReturn(dungeons);
