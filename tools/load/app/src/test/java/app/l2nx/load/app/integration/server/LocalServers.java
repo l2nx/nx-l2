@@ -10,7 +10,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -161,20 +160,6 @@ public final class LocalServers implements AutoCloseable {
     /** Of {@code application.yaml}. Takes effect at the next start, in place of what was set before. */
     public void setGame(String name, Object value) {
         gameSettings.put(name, value);
-    }
-
-    /** Takes effect at the next start. */
-    public void configureGame(String fileName, Map<String, String> values) throws IOException {
-        final Path file = gameDistribution.resolve("config").resolve(fileName);
-        String text = Files.readString(file, StandardCharsets.ISO_8859_1);
-        for (Map.Entry<String, String> value : values.entrySet()) {
-            final Pattern line = Pattern.compile("(?m)^" + value.getKey() + " = .*$");
-            if (!line.matcher(text).find()) {
-                throw new IllegalArgumentException(fileName + " has no " + value.getKey());
-            }
-            text = line.matcher(text).replaceAll(value.getKey() + " = " + value.getValue());
-        }
-        Files.writeString(file, text, StandardCharsets.ISO_8859_1);
     }
 
     public void startLogin(String phase, String profiles) throws IOException, InterruptedException {

@@ -518,10 +518,63 @@ What a player loses against a monster of the upper levels that is above its own 
 
 The community board of the client.
 
-| Setting      | Default    | Meaning                               |
-| ------------ | ---------- | ------------------------------------- |
-| `enabled`    | `true`     | whether it opens                      |
-| `first-page` | `_bbshome` | the command of the page it opens with |
+| Setting               | Default    | Meaning                                                                                                                           |
+| --------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | `true`     | whether it opens                                                                                                                  |
+| `first-page`          | `_bbshome` | the command of the page it opens with                                                                                             |
+| `in-peace-zones-only` | `false`    | whether it opens only in towns and other zones of peace                                                                           |
+| `never-in-combat`     | `true`     | whether its services and shops refuse who fights, duels, casts, is dead, has a private store or plays in the Olympiad or an event |
+| `never-with-karma`    | `true`     | whether it opens for nobody with karma                                                                                            |
+
+### custom
+
+Another first page, with shops and services. All of them need `custom.enabled`.
+
+| Setting           | Default | Meaning                                          |
+| ----------------- | ------- | ------------------------------------------------ |
+| `custom.enabled`  | `false` | whether there is one                             |
+| `custom.currency` | `57`    | the item that pays for the services; 57 is adena |
+| `custom.shops`    | `true`  | whether it has shops                             |
+
+### custom.teleports
+
+Takes a player to a place.
+
+| Setting                    | Default                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Meaning                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `custom.teleports.enabled` | `true`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | whether it does                                                                      |
+| `custom.teleports.price`   | `0`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | of one, 0 for free                                                                   |
+| `custom.teleports.places`  | `Giran 82698 148638 -3473, Aden 147450 27064 -2208, Goddard 147725 -56517 -2780, Rune 44070 -50243 -796, Dion 18748 145437 -3132, Oren 82321 55139 -1529, Gludio -14225 123540 -3121, Schuttgart 87358 -141982 -1341, Heine 111115 219017 -3547, Gludin -83063 150791 -3133, Hunters 116589 76268 -2734, TalkingIsland -82687 243157 -3734, Dwarven 116551 -182493 -1525, Orc -44211 -113521 -241, DarkElven 12428 16551 -4588, Elven 45873 49288 -3064, Kamael -116934 46616 368` | `Giran 82698 148638 -3473`: the name that the page has in its links, then x, y and z |
+
+### custom.buffs
+
+Gives buffs to a player and its servitor.
+
+| Setting                   | Default                                                                                                                  | Meaning                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `custom.buffs.enabled`    | `true`                                                                                                                   | whether it does                                    |
+| `custom.buffs.price`      | `0`                                                                                                                      | of each, 0 for free                                |
+| `custom.buffs.skills`     | `1077, 1240, 1086, 1032, 1073, 1036, 1035, 1068, 1040, 1044, 1182, 1191, 1033, 1189, 1392, 1393, 1303, 1059, 1242, 1268` | it can give, and no others, whatever a page offers |
+| `custom.buffs.shows-cast` | `false`                                                                                                                  | whether the client shows how each is cast          |
+
+### custom.heal
+
+Restores the HP, MP and CP of a player and its servitor.
+
+| Setting               | Default | Meaning            |
+| --------------------- | ------- | ------------------ |
+| `custom.heal.enabled` | `true`  | whether it does    |
+| `custom.heal.price`   | `0`     | of one, 0 for free |
+
+### custom.premium
+
+Sells days of premium.
+
+| Setting                        | Default   | Meaning                                       |
+| ------------------------------ | --------- | --------------------------------------------- |
+| `custom.premium.enabled`       | `false`   | whether it does; needs `l2nx.premium.enabled` |
+| `custom.premium.currency`      | `57`      | the item that pays for them; 57 is adena      |
+| `custom.premium.price-per-day` | `1000000` | how many of it                                |
 
 ## l2nx.couple
 

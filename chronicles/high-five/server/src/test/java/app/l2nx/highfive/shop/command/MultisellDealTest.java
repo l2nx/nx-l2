@@ -44,7 +44,6 @@ import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -112,7 +111,7 @@ import org.springframework.transaction.TransactionStatus;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("CommunityBoardConfig")
+@ResourceLock("GameSettings.COMMUNITY_BOARD")
 @ResourceLock("GameSettings.SHOP")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
@@ -388,13 +387,8 @@ class MultisellDealTest {
         @ParameterizedTest(name = "fights: {0}")
         @CsvSource({"true, 5", "false, 4"})
         void aListOfTheBoard_shouldObeyTheRulesOfTheBoard(boolean fights, int left) {
-            final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
-            final boolean shops = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS;
-            final boolean combatDisabled = CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED;
-            CommunityBoardConfig.CUSTOM_CB_ENABLED = true;
-            CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = true;
-            CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = true;
-            try {
+            try (ChangedSetting<?> _ = ChangedSetting.of(
+                    GameSettings.COMMUNITY_BOARD, "custom.enabled=true", "custom.shops=true", "never-in-combat=true")) {
                 WorldLoopExtension.runInPass(() -> {
                     offers(List.of(price(TOKEN_ID, 1)), List.of());
                     multisells.open(null, player, LIST_ID, false);
@@ -402,10 +396,6 @@ class MultisellDealTest {
                     choose();
                     assertThat(count(TOKEN_ID)).isEqualTo(left);
                 });
-            } finally {
-                CommunityBoardConfig.CUSTOM_CB_ENABLED = board;
-                CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = shops;
-                CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = combatDisabled;
             }
         }
 

@@ -24,7 +24,7 @@ class StaticConfigArchitectureTest {
     /** The files are read from it once, at the start. */
     private static final String FOLDER_OF_THE_DATA = "DATAPACK_ROOT";
     /** Their settings say which commands there are at all, and commands are registered once, at the start. */
-    private static final Set<String> REGISTRIES = Set.of("MasterHandler", "HomeBoard");
+    private static final Set<String> REGISTRIES = Set.of("MasterHandler");
 
     @ArchTest
     static final ArchRule settings_shouldBeReadWhereTheyAreUsed =

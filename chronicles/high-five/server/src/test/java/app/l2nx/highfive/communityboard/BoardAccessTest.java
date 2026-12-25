@@ -8,11 +8,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -23,22 +23,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("CommunityBoardConfig")
+@ResourceLock("GameSettings.COMMUNITY_BOARD")
 class BoardAccessTest {
-    private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
-    private final boolean shops = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS;
-    private final boolean combatDisabled = CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED;
-
-    @BeforeEach
-    void refuseFighters() {
-        CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = true;
-    }
+    private final ChangedSetting<CommunityBoardSettings> board = ChangedSetting.of(GameSettings.COMMUNITY_BOARD);
 
     @AfterEach
     void restore() {
-        CommunityBoardConfig.CUSTOM_CB_ENABLED = board;
-        CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = shops;
-        CommunityBoardConfig.COMMUNITYBOARD_COMBAT_DISABLED = combatDisabled;
+        board.close();
     }
 
     @ParameterizedTest(name = "board {0}, its shops {1}, fighting {2}, game master {3}: {4}")
@@ -51,8 +42,7 @@ class BoardAccessTest {
     })
     void admitsDeal_shouldFollowTheRulesOfTheBoard(
             boolean boardOn, boolean shopsOn, boolean fighting, boolean gameMaster, boolean expected) {
-        CommunityBoardConfig.CUSTOM_CB_ENABLED = boardOn;
-        CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = shopsOn;
+        board.to("custom.enabled=" + boardOn, "custom.shops=" + shopsOn, "never-in-combat=true");
         final Player player = mock(Player.class);
         when(player.isInCombat()).thenReturn(fighting);
         when(player.isGM()).thenReturn(gameMaster);

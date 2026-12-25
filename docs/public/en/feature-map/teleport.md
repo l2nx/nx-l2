@@ -222,7 +222,7 @@ Sub-features: board page · fixed price · currency · destination map from conf
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/HomeBoard.java` (`_bbsteleport`), `nx-l2:chronicles/high-five/datapack/data/html/CommunityBoard/Custom/gatekeeper/main.html`, `nx-l2:chronicles/high-five/datapack/config/Custom/CommunityBoard.ini` (`CommunityEnableTeleports`, `CommunityTeleportPrice`)
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/HomeBoard.java` (`_bbsteleport`), `nx-l2:chronicles/high-five/datapack/data/html/CommunityBoard/Custom/gatekeeper/main.html`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/communityboard/CommunityBoardSettings.java` (`l2nx.community-board.custom.teleports`)
 - `mobius-il:dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java`
 

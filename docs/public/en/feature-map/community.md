@@ -68,19 +68,19 @@ Notes: —
 
 ID: `community.custom-services` · Shared: **engine**
 
-Mobius custom: an alternative home page of the board with paid services (teleport, buffs, heal, multisells, delevel, premium) configured by
-`Custom/CommunityBoard.ini`; each service belongs to its own domain, only the shell is described here.
+Mobius custom: an alternative home page of the board with paid services (teleport, buffs, heal, multisells, delevel, premium) configured in
+`Custom/CommunityBoard.ini`, in nx-l2 by `l2nx.community-board`; each service belongs to its own domain, only the shell is described here.
 Sub-features: custom home · currency and prices · peace-zone / combat / karma restrictions · premium.
 
-| Chronicle | Present | Builds (evidence)   | Difference                                                                           |
-| --------- | ------- | ------------------- | ------------------------------------------------------------------------------------ |
-| Interlude | yes     | mobius-il (custom)  | `Custom/CommunityBoard.ini`: same key set as Essence                                 |
-| High Five | yes     | nx-l2 (custom)      | `nx-l2:chronicles/high-five/datapack/config/Custom/CommunityBoard.ini`: same key set |
-| Essence   | yes     | mobius-ess (custom) | same key set                                                                         |
+| Chronicle | Present | Builds (evidence)   | Difference                                           |
+| --------- | ------- | ------------------- | ---------------------------------------------------- |
+| Interlude | yes     | mobius-il (custom)  | `Custom/CommunityBoard.ini`: same key set as Essence |
+| High Five | yes     | nx-l2 (custom)      | `l2nx.community-board.custom`                        |
+| Essence   | yes     | mobius-ess (custom) | same key set                                         |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/HomeBoard.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/CommunityBoard.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/communityboard/HomeBoard.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/communityboard/CommunityBoardSettings.java`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java`, `mobius-il:dist/game/config/Custom/CommunityBoard.ini`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/communityboard/HomeBoard.java`, `mobius-ess:dist/game/config/Custom/CommunityBoard.ini`
 
