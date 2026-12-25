@@ -75,6 +75,8 @@ import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
 import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
+import app.l2nx.highfive.scripts.quests.Q00336_CoinsOfMagic.Q00336_CoinsOfMagic;
+import app.l2nx.highfive.scripts.quests.Q00337_AudienceWithTheLandDragon.Q00337_AudienceWithTheLandDragon;
 import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
 import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
 import app.l2nx.highfive.scripts.quests.Q00407_PathOfTheElvenScout.Q00407_PathOfTheElvenScout;
@@ -170,6 +172,8 @@ class LostItemsTest {
         final Script secondEvil = new Q00126_TheNameOfEvil2(new Quests(), bag);
         final Script secretMission = new Q10288_SecretMission(new Quests(), bag, mock(Movements.class));
         final Script letters = new Q00001_LettersOfLove(new Quests(), bag);
+        final Script audience = new Q00337_AudienceWithTheLandDragon(
+                new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(NpcAi.class));
         final Script littleWing = new Q00420_LittleWing(new Quests(), bag, mock(Speech.class));
         final Script wishingPotion = new Q00334_TheWishingPotion(
                 new Quests(), bag, mock(Spawns.class), ScriptPlay.timers(), mock(Speech.class));
@@ -421,6 +425,14 @@ class LostItemsTest {
                 Arguments.of(new Q00246_PossessorOfAPreciousSoul3(new Quests(), bag), 6, 31741, 7594),
                 Arguments.of(new Q00153_DeliverGoods(new Quests(), bag), 1, 30041, 1013),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 5, 30156, 1134),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 4, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 8, 30232, 3815),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 9, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 10, 30232, 3814),
+                Arguments.of(new Q00336_CoinsOfMagic(new Quests(), bag), 11, 30232, 3813),
+                Arguments.of(audience, 1, 30753, 3852),
+                Arguments.of(audience, 2, 30753, 3852),
+                Arguments.of(audience, 3, 30753, 3890),
                 Arguments.of(wishingPotion, 1, 30738, 3678),
                 Arguments.of(wishingPotion, 2, 30738, 3678),
                 Arguments.of(wishingPotion, 3, 30738, 3680),
