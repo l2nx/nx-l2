@@ -13,6 +13,7 @@ import app.l2nx.engine.core.session.command.SessionAddressed;
 import app.l2nx.engine.core.session.command.SessionCommandHandler;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.mail.MailSettings;
+import app.l2nx.highfive.config.ReloadableSettingBeans;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -112,7 +113,13 @@ class P267AdapterCompletenessTest {
 
     private static P267Adapter adapter() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
-            context.register(ExperienceData.class, ItemData.class, NpcData.class, SkillData.class, P267Adapter.class);
+            context.register(
+                    ExperienceData.class,
+                    ItemData.class,
+                    NpcData.class,
+                    SkillData.class,
+                    P267Adapter.class,
+                    ReloadableSettingBeans.class);
             context.registerBean(MailSettings.class, MailSettings::defaults);
             context.registerBean(ServerTexts.class, () -> new ServerTexts(null, null, null, null));
             context.scan(P267Mappers.class.getPackageName());

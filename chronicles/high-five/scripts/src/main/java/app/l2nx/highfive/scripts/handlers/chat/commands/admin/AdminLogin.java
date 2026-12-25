@@ -22,8 +22,9 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -84,10 +85,10 @@ public class AdminLogin implements IAdminCommandHandler {
                 try {
                     newType = Integer.parseInt(modes[0]);
                 } catch (NumberFormatException e) {
-                    newType = ServerConfig.getServerTypeId(modes);
+                    newType = ServerType.bits(ServerType.named(modes));
                 }
 
-                if (ServerConfig.SERVER_LIST_TYPE != newType) {
+                if (LoginService.getInstance().getType() != newType) {
                     LoginService.getInstance().setType(newType);
                     activeChar.sendSysMessage("Server Type changed to " + getServerTypeName(newType));
                     showMainPage(activeChar);
@@ -107,7 +108,7 @@ public class AdminLogin implements IAdminCommandHandler {
                 int age = 0;
                 try {
                     age = Integer.parseInt(mode);
-                    if (ServerConfig.SERVER_LIST_AGE != age) {
+                    if (LoginService.getInstance().getAge() != age) {
                         LoginService.getInstance().setAge(age);
                         activeChar.sendSysMessage("Server Age changed to " + age);
                         showMainPage(activeChar);
@@ -133,8 +134,8 @@ public class AdminLogin implements IAdminCommandHandler {
         html.setFile(activeChar, "data/html/admin/login.htm");
         html.replace("%server_name%", LoginService.getInstance().getServerName());
         html.replace("%status%", LoginService.getInstance().getStatus().label());
-        html.replace("%clock%", getServerTypeName(ServerConfig.SERVER_LIST_TYPE));
-        html.replace("%brackets%", String.valueOf(ServerConfig.SERVER_LIST_BRACKET));
+        html.replace("%clock%", getServerTypeName(LoginService.getInstance().getType()));
+        html.replace("%brackets%", String.valueOf(GameSettings.LISTING.get().brackets()));
         html.replace("%max_players%", String.valueOf(LoginService.getInstance().getMaxPlayers()));
         activeChar.showHtml(html);
     }

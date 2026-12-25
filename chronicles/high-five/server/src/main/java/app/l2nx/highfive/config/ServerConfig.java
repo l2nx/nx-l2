@@ -46,14 +46,10 @@ import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.Properties;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -65,43 +61,13 @@ import org.w3c.dom.Node;
 @Slf4j
 public class ServerConfig {
 
-    private static final String SERVER_CONFIG_FILE = "./config/Server.ini";
     private static final String IPCONFIG_FILE = "./config/ipconfig.xml";
     private static final String CHAT_FILTER_FILE = "./config/chatfilter.txt";
     private static final String HEXID_FILE = "./config/hexid.txt";
     private static final URI EXTERNAL_ADDRESS_SITE = URI.create("https://checkip.amazonaws.com");
     private static final int EXTERNAL_ADDRESS_TIMEOUT_MILLIS = 3_000;
 
-    public static String GAMESERVER_HOSTNAME;
-    public static int PORT_GAME;
-    public static int REQUEST_ID;
-    public static boolean ACCEPT_ALTERNATE_ID;
     public static File DATAPACK_ROOT;
-    public static boolean THREADS_FOR_LOADING;
-    public static Pattern CHARNAME_TEMPLATE_PATTERN;
-    public static Pattern PET_NAME_TEMPLATE_PATTERN;
-    public static Pattern CLAN_NAME_TEMPLATE_PATTERN;
-    public static int MAX_CHARACTERS_NUMBER_PER_ACCOUNT;
-    public static int MAXIMUM_ONLINE_USERS;
-    public static boolean HARDWARE_INFO_ENABLED;
-    public static boolean KICK_MISSING_HWID;
-    public static int MAX_PLAYERS_PER_HWID;
-    public static boolean REQUIRE_FRESH_HWID;
-    public static int HWID_CHECK_DELAY;
-    public static int SERVER_LIST_TYPE;
-    public static int SERVER_LIST_AGE;
-    public static boolean SERVER_LIST_BRACKET;
-    public static boolean SERVER_RESTART_SCHEDULE_ENABLED;
-    public static boolean SERVER_RESTART_SCHEDULE_MESSAGE;
-    public static int SERVER_RESTART_SCHEDULE_COUNTDOWN;
-    public static String[] SERVER_RESTART_SCHEDULE;
-    public static List<Integer> SERVER_RESTART_DAYS;
-    public static boolean PRECAUTIONARY_RESTART_ENABLED;
-    public static boolean PRECAUTIONARY_RESTART_CPU;
-    public static boolean PRECAUTIONARY_RESTART_MEMORY;
-    public static boolean PRECAUTIONARY_RESTART_CHECKS;
-    public static int PRECAUTIONARY_RESTART_PERCENTAGE;
-    public static int PRECAUTIONARY_RESTART_DELAY;
     public static List<String> GAME_SERVER_SUBNETS;
     public static List<String> GAME_SERVER_HOSTS;
 
@@ -109,16 +75,12 @@ public class ServerConfig {
     public static int SERVER_ID;
     public static byte[] HEX_ID;
 
-    /** At the start. A reload leaves alone what is read here: the port, the folder, the addresses and the id. */
+    /** At the start. A reload leaves alone what is read here: the folder, the addresses and the id. */
     public static void load() {
-        final ConfigReader config = new ConfigReader(SERVER_CONFIG_FILE);
-        GAMESERVER_HOSTNAME = config.getString("GameserverHostname", "0.0.0.0");
-        PORT_GAME = config.getInt("GameserverPort", 7777);
         try {
-            DATAPACK_ROOT = new File(config.getString("DatapackRoot", ".").replace('\\', '/')).getCanonicalFile();
+            DATAPACK_ROOT = new File(GameSettings.DATAPACK.get().folder()).getCanonicalFile();
         } catch (IOException e) {
-            log.warn("Error setting datapack root!", e);
-            DATAPACK_ROOT = new File(".");
+            throw new UncheckedIOException("The datapack has no folder that can be read", e);
         }
 
         final IPConfigData ipConfigData = new IPConfigData();
@@ -133,77 +95,6 @@ public class ServerConfig {
         }
 
         loadHexid();
-        loadSettings();
-    }
-
-    static void loadSettings() {
-        final ConfigReader config = new ConfigReader(SERVER_CONFIG_FILE);
-        REQUEST_ID = config.getInt("RequestServerID", 0);
-        ACCEPT_ALTERNATE_ID = config.getBoolean("AcceptAlternateID", true);
-
-        THREADS_FOR_LOADING = config.getBoolean("ThreadsForLoading", false);
-
-        Pattern charNamePattern;
-        try {
-            charNamePattern = Pattern.compile(config.getString("CnameTemplate", ".*"));
-        } catch (PatternSyntaxException e) {
-            config.badValue("CnameTemplate", e.getPattern());
-            charNamePattern = Pattern.compile(".*");
-        }
-        CHARNAME_TEMPLATE_PATTERN = charNamePattern;
-
-        Pattern petNamePattern;
-        try {
-            petNamePattern = Pattern.compile(config.getString("PetNameTemplate", ".*"));
-        } catch (PatternSyntaxException e) {
-            config.badValue("PetNameTemplate", e.getPattern());
-            petNamePattern = Pattern.compile(".*");
-        }
-        PET_NAME_TEMPLATE_PATTERN = petNamePattern;
-
-        Pattern clanNamePattern;
-        try {
-            clanNamePattern = Pattern.compile(config.getString("ClanNameTemplate", ".*"));
-        } catch (PatternSyntaxException e) {
-            config.badValue("ClanNameTemplate", e.getPattern());
-            clanNamePattern = Pattern.compile(".*");
-        }
-
-        CLAN_NAME_TEMPLATE_PATTERN = clanNamePattern;
-        MAX_CHARACTERS_NUMBER_PER_ACCOUNT = config.getInt("CharMaxNumber", 7);
-        MAXIMUM_ONLINE_USERS = config.getInt("MaximumOnlineUsers", 100);
-        HARDWARE_INFO_ENABLED = config.getBoolean("EnableHardwareInfo", false);
-        KICK_MISSING_HWID = config.getBoolean("KickMissingHWID", false);
-        MAX_PLAYERS_PER_HWID = config.getInt("MaxPlayersPerHWID", 0);
-        if (MAX_PLAYERS_PER_HWID > 0) {
-            KICK_MISSING_HWID = true;
-        }
-        REQUIRE_FRESH_HWID = config.getBoolean("RequireFreshHWID", false);
-        HWID_CHECK_DELAY = config.getInt("HwidCheckDelay", 5000);
-
-        SERVER_LIST_TYPE =
-                getServerTypeId(config.getString("ServerListType", "Free").split(","));
-        SERVER_LIST_AGE = config.getInt("ServerListAge", 0);
-        SERVER_LIST_BRACKET = config.getBoolean("ServerListBrackets", false);
-        SERVER_RESTART_SCHEDULE_ENABLED = config.getBoolean("ServerRestartScheduleEnabled", false);
-        SERVER_RESTART_SCHEDULE_MESSAGE = config.getBoolean("ServerRestartScheduleMessage", false);
-        SERVER_RESTART_SCHEDULE_COUNTDOWN = config.getInt("ServerRestartScheduleCountdown", 600);
-        SERVER_RESTART_SCHEDULE =
-                config.getString("ServerRestartSchedule", "08:00").split(",");
-
-        SERVER_RESTART_DAYS = new ArrayList<>();
-        for (String day : config.getString("ServerRestartDays", "").trim().split(",")) {
-            if (StringUtils.isNumeric(day)) {
-                SERVER_RESTART_DAYS.add(Integer.parseInt(day));
-            }
-        }
-
-        PRECAUTIONARY_RESTART_ENABLED = config.getBoolean("PrecautionaryRestartEnabled", false);
-        PRECAUTIONARY_RESTART_CPU = config.getBoolean("PrecautionaryRestartCpu", true);
-        PRECAUTIONARY_RESTART_MEMORY = config.getBoolean("PrecautionaryRestartMemory", false);
-        PRECAUTIONARY_RESTART_CHECKS = config.getBoolean("PrecautionaryRestartChecks", true);
-        PRECAUTIONARY_RESTART_PERCENTAGE = config.getInt("PrecautionaryRestartPercentage", 95);
-        PRECAUTIONARY_RESTART_DELAY = config.getInt("PrecautionaryRestartDelay", 60) * 1000;
     }
 
     /** The site may be silent for ever, and the server must start without it. */
@@ -242,7 +133,7 @@ public class ServerConfig {
 
     /**
      * Loads the server id and the hex id the login server registered this game server under. Without a valid file both
-     * stay unset: the game server asks for {@code RequestServerID} with a newly generated hex id, as on its first start.
+     * stay unset: the game server asks for the id of its settings with a newly generated hex id, as on its first start.
      */
     static void loadHexid(String fileName) {
         SERVER_ID = 0;
@@ -307,47 +198,6 @@ public class ServerConfig {
         } catch (IOException e) {
             log.warn("Failed to save the HexID file {}.", fileName, e);
         }
-    }
-
-    public static int getServerTypeId(String[] serverTypes) {
-        int serverType = 0;
-        for (String cType : serverTypes) {
-            switch (cType.trim().toLowerCase(Locale.ROOT)) {
-                case "normal": {
-                    serverType |= 0x01;
-                    break;
-                }
-                case "relax": {
-                    serverType |= 0x02;
-                    break;
-                }
-                case "test": {
-                    serverType |= 0x04;
-                    break;
-                }
-                case "nolabel": {
-                    serverType |= 0x08;
-                    break;
-                }
-                case "restricted": {
-                    serverType |= 0x10;
-                    break;
-                }
-                case "event": {
-                    serverType |= 0x20;
-                    break;
-                }
-                case "free": {
-                    serverType |= 0x40;
-                    break;
-                }
-                default: {
-                    break;
-                }
-            }
-        }
-
-        return serverType;
     }
 
     @Slf4j

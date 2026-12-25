@@ -18,7 +18,6 @@ import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.config.GeoSettings;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
@@ -88,7 +87,9 @@ import org.springframework.test.util.ReflectionTestUtils;
         properties = {
             "l2nx.gslink.secret=high-five-application-test-secret",
             // Port 1 refuses at once, so the GS-link only retries in the background; 9014 may be another session's.
-            "spring.grpc.client.channel.login.target=static://127.0.0.1:1"
+            "spring.grpc.client.channel.login.target=static://127.0.0.1:1",
+            // The system picks it: 7777 may be taken by another server on this machine.
+            "l2nx.game.client.port=0"
         })
 // Imported explicitly: the nested test classes would not detect a configuration nested in the outer one.
 @Import(HighFiveServerTest.LifecycleOrder.class)
@@ -117,6 +118,8 @@ abstract class HighFiveServerTest extends BootSmokeTest {
         });
         return done.orTimeout(2, TimeUnit.MINUTES).join();
     }
+
+    static volatile int openPort;
 
     /** As its script does when the time has come, old or new. Its former timers run by the clock of the server. */
     void callTheBoss(String name, String comes) {
@@ -243,8 +246,7 @@ abstract class HighFiveServerTest extends BootSmokeTest {
 
         @EventListener
         void rememberTheOpenPort(ApplicationStartedEvent started) {
-            ServerConfig.PORT_GAME =
-                    OpenGamePort.of(started.getApplicationContext().getBean(GameServer.class));
+            openPort = OpenGamePort.of(started.getApplicationContext().getBean(GameServer.class));
         }
 
         @Bean
@@ -274,9 +276,6 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 @Override
                 public void load() {
                     super.load();
-                    // The port opens after the world loads. The system picks it: 7777 may be taken by another server on
-                    // this machine, and a port found free here may be taken until then.
-                    ServerConfig.PORT_GAME = 0;
                     EVENTS.add("load on " + Thread.currentThread().getName());
                 }
             };
@@ -388,7 +387,7 @@ abstract class HighFiveServerTest extends BootSmokeTest {
         }
 
         private static boolean listening() {
-            try (Socket socket = connect(ServerConfig.PORT_GAME)) {
+            try (Socket socket = connect(openPort)) {
                 return socket.isConnected();
             } catch (IOException e) {
                 return false;

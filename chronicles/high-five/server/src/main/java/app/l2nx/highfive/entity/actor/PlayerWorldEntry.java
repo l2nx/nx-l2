@@ -49,10 +49,12 @@ import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.HardwareIdSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.ScheduledRestartSettings;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -425,7 +427,8 @@ public final class PlayerWorldEntry {
         greet(player);
         AnnouncementsTable.getInstance().showAnnouncements(player);
 
-        if ((ServerConfig.SERVER_RESTART_SCHEDULE_ENABLED) && (ServerConfig.SERVER_RESTART_SCHEDULE_MESSAGE)) {
+        final ScheduledRestartSettings restart = GameSettings.SCHEDULED_RESTART.get();
+        if (restart.enabled() && restart.announced()) {
             player.tell(ServerLineShown.saying(ChatType.BATTLEFIELD, "[SERVER]", ServerText.NEXT_RESTART_AT)
                     .text(ServerRestartManager.getInstance().getNextRestartTime())
                     .build());
@@ -560,7 +563,7 @@ public final class PlayerWorldEntry {
         // Unstuck players that had client open when server crashed.
         player.tell(ActionCancelled.INSTANCE);
 
-        if (ServerConfig.HARDWARE_INFO_ENABLED) {
+        if (GameSettings.HARDWARE_ID.get().enabled()) {
             WorldPartition.loop()
                     .schedule(
                             () -> {
@@ -601,14 +604,12 @@ public final class PlayerWorldEntry {
                                     return;
                                 }
 
-                                // With RequireFreshHWID a packet must arrive this session; otherwise a stored value
-                                // passes.
-                                if (ServerConfig.KICK_MISSING_HWID
-                                        && (ServerConfig.REQUIRE_FRESH_HWID
-                                                ? (freshHwInfo == null)
-                                                : (hwInfo == null))) {
+                                // A fresh one must arrive this session; otherwise a stored value passes.
+                                final HardwareIdSettings hardwareId = GameSettings.HARDWARE_ID.get();
+                                if (hardwareId.required()
+                                        && (hardwareId.fresh() ? (freshHwInfo == null) : (hwInfo == null))) {
                                     Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
-                                } else if (ServerConfig.MAX_PLAYERS_PER_HWID > 0) {
+                                } else if (hardwareId.maxPlayers() > 0) {
                                     int count = 0;
                                     for (Player plr : World.getPlayers()) {
                                         if (plr.isOnlineInt() == 1) {
@@ -620,12 +621,12 @@ public final class PlayerWorldEntry {
                                         }
                                     }
 
-                                    if (count > ServerConfig.MAX_PLAYERS_PER_HWID) {
+                                    if (count > hardwareId.maxPlayers()) {
                                         Disconnection.of(client).storeAndCloseWith(WorldLeft.INSTANCE);
                                     }
                                 }
                             },
-                            ServerConfig.HWID_CHECK_DELAY,
+                            GameSettings.HARDWARE_ID.get().checkDelay().toMillis(),
                             TimeUnit.MILLISECONDS);
         }
 

@@ -21,6 +21,7 @@ import app.l2nx.gslink.v1.GsLinkProto;
 import app.l2nx.gslink.v1.GsLinkProto.GameServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage;
 import app.l2nx.gslink.v1.GsLinkProto.LoginServerMessage.MessageCase;
+import app.l2nx.highfive.config.RegistrationSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
@@ -131,25 +132,19 @@ class LoginServerLinkTest {
     private volatile CountDownLatch connectEntered;
     private volatile CountDownLatch connectReleased;
 
-    private boolean savedAcceptAlternate;
     private List<String> savedSubnets;
     private List<String> savedHosts;
-    private int savedMaxPlayers;
     private byte[] savedHexId;
     private int savedServerId;
 
     @BeforeEach
     void start() throws Exception {
-        savedAcceptAlternate = ServerConfig.ACCEPT_ALTERNATE_ID;
         savedSubnets = ServerConfig.GAME_SERVER_SUBNETS;
         savedHosts = ServerConfig.GAME_SERVER_HOSTS;
-        savedMaxPlayers = ServerConfig.MAXIMUM_ONLINE_USERS;
         savedHexId = ServerConfig.HEX_ID;
         savedServerId = ServerConfig.SERVER_ID;
-        ServerConfig.ACCEPT_ALTERNATE_ID = true;
         ServerConfig.GAME_SERVER_SUBNETS = List.of("0.0.0.0/0");
         ServerConfig.GAME_SERVER_HOSTS = List.of("127.0.0.1");
-        ServerConfig.MAXIMUM_ONLINE_USERS = 100;
         ServerConfig.HEX_ID = HEX_ID;
         ServerConfig.SERVER_ID = 1;
 
@@ -193,6 +188,7 @@ class LoginServerLinkTest {
                 NetworkProperties.defaults().toBuilder()
                         .shutdownTimeout(SHUTDOWN_TIMEOUT)
                         .build(),
+                new RegistrationSettings(1, true),
                 scheduler,
                 new ObjectProvider<>() {
                     @Override
@@ -217,10 +213,8 @@ class LoginServerLinkTest {
         logs.close();
         scheduler.shutdown();
         server.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
-        ServerConfig.ACCEPT_ALTERNATE_ID = savedAcceptAlternate;
         ServerConfig.GAME_SERVER_SUBNETS = savedSubnets;
         ServerConfig.GAME_SERVER_HOSTS = savedHosts;
-        ServerConfig.MAXIMUM_ONLINE_USERS = savedMaxPlayers;
         ServerConfig.HEX_ID = savedHexId;
         ServerConfig.SERVER_ID = savedServerId;
     }
@@ -228,7 +222,7 @@ class LoginServerLinkTest {
     @Nested
     class Start {
         @Test
-        void start_shouldRegisterFirstWithTheServerIniData_theListingAndTheHeldAccounts() throws Exception {
+        void start_shouldRegisterFirst_withTheIdTheListingAndTheHeldAccounts() throws Exception {
             final UUID heldAccount = UUID.randomUUID();
             when(loginService.listing()).thenReturn(Map.of(ListingAttribute.MAX_PLAYERS, 100));
             when(loginService.onlineAccountIds()).thenReturn(List.of(heldAccount));

@@ -11,6 +11,7 @@ import app.l2nx.boot.settings.MovedSettings.Moved;
 import app.l2nx.boot.settings.Setting;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -43,7 +44,10 @@ class GameSettingsTest {
                     .bind(setting.prefix(), setting.get().getClass())
                     .get();
 
-            assertThat(actual).isEqualTo(setting.get());
+            assertThat(actual)
+                    .usingRecursiveComparison()
+                    .withEqualsForType((one, other) -> one.pattern().equals(other.pattern()), Pattern.class)
+                    .isEqualTo(setting.get());
         }
 
         private static List<Moved> ofTheOldFiles() {

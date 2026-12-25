@@ -27,20 +27,24 @@
 package app.l2nx.highfive.login.system;
 
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.ListingSettings;
+import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.springframework.stereotype.Component;
 
 /**
- * This server's entry in the login server's list. Bracket, type, age and the GM-only start are the {@code Server.ini}
- * and {@code General.ini} values the admin commands change at runtime; status and max players live here.
+ * This server's entry in the login server's list. What a game master sets by command lives here and holds
+ * until the next start; a reload changes the rest.
  */
 @Component
+@RequiredArgsConstructor
 public class ServerListing {
     // General.ini ServerGMOnly until the server or an admin sets it.
     private volatile ListingStatus status;
@@ -49,16 +53,20 @@ public class ServerListing {
     @Setter
     private volatile String serverName;
 
-    // Server.ini MaximumOnlineUsers until an admin sets it.
+    // The settings until a game master sets these.
     private volatile Integer maxPlayers;
+    private volatile Integer type;
+    private volatile Integer age;
+
+    private final Supplier<ListingSettings> settings;
 
     public Map<ListingAttribute, Integer> full() {
         final Map<ListingAttribute, Integer> attributes = new EnumMap<>(ListingAttribute.class);
-        attributes.put(ListingAttribute.SQUARE_BRACKET, ServerConfig.SERVER_LIST_BRACKET ? 1 : 0);
-        attributes.put(ListingAttribute.TYPE, ServerConfig.SERVER_LIST_TYPE);
+        attributes.put(ListingAttribute.SQUARE_BRACKET, settings.get().brackets() ? 1 : 0);
+        attributes.put(ListingAttribute.TYPE, getType());
         // The runtime status: a registration during shutdown must not open the server again.
         attributes.put(ListingAttribute.STATUS, getStatus().code());
-        attributes.put(ListingAttribute.AGE, ageCode(ServerConfig.SERVER_LIST_AGE));
+        attributes.put(ListingAttribute.AGE, ageCode(getAge()));
         attributes.put(ListingAttribute.MAX_PLAYERS, getMaxPlayers());
         return attributes;
     }
@@ -77,19 +85,30 @@ public class ServerListing {
 
     public int getMaxPlayers() {
         final Integer set = maxPlayers;
-        return set != null ? set : ServerConfig.MAXIMUM_ONLINE_USERS;
+        return set != null ? set : settings.get().maxPlayers();
     }
 
     public void setMaxPlayers(int maxPlayers) {
         this.maxPlayers = maxPlayers;
     }
 
+    /** @return the bits of {@link ServerType} */
+    public int getType() {
+        final Integer set = type;
+        return set != null ? set : ServerType.bits(settings.get().types());
+    }
+
     public void setType(int type) {
-        ServerConfig.SERVER_LIST_TYPE = type;
+        this.type = type;
+    }
+
+    public int getAge() {
+        final Integer set = age;
+        return set != null ? set : settings.get().age();
     }
 
     public void setAge(int age) {
-        ServerConfig.SERVER_LIST_AGE = age;
+        this.age = age;
     }
 
     /** The list knows the age limits 15 and 18; any other value shows as none. */

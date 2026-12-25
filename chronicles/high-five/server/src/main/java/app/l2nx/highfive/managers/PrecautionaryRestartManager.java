@@ -25,7 +25,8 @@ package app.l2nx.highfive.managers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.config.RestartUnderLoadSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -58,23 +59,25 @@ public class PrecautionaryRestartManager {
 
     private boolean restarting;
 
+    private final RestartUnderLoadSettings settings = GameSettings.RESTART_UNDER_LOAD.get();
+
     protected PrecautionaryRestartManager() {
         BackgroundTasks.scheduleWithFixedDelay(
                 this::measure,
-                ServerConfig.PRECAUTIONARY_RESTART_DELAY,
-                ServerConfig.PRECAUTIONARY_RESTART_DELAY,
+                settings.interval().toMillis(),
+                settings.interval().toMillis(),
                 TimeUnit.MILLISECONDS);
     }
 
     // Background: reads the JVM and the OS only; the restart decision looks at the world in a world pass.
     private void measure() {
-        if (ServerConfig.PRECAUTIONARY_RESTART_CPU) {
+        if (settings.cpu()) {
             final double cpuLoad = getCpuLoad(SYSTEM_CPU_LOAD_VAR);
-            if (cpuLoad > ServerConfig.PRECAUTIONARY_RESTART_PERCENTAGE) {
+            if (cpuLoad > settings.percentage()) {
                 final double processLoad = getCpuLoad(PROCESS_CPU_LOAD_VAR);
                 WorldPartition.offer(() -> {
                     if (canRestart()) {
-                        log.info("CPU usage over {}%.", ServerConfig.PRECAUTIONARY_RESTART_PERCENTAGE);
+                        log.info("CPU usage over {}%.", settings.percentage());
                         log.info("Server is using {}%.", processLoad);
                         restart();
                     }
@@ -83,11 +86,10 @@ public class PrecautionaryRestartManager {
             }
         }
 
-        if (ServerConfig.PRECAUTIONARY_RESTART_MEMORY
-                && (getProcessRamLoad() > ServerConfig.PRECAUTIONARY_RESTART_PERCENTAGE)) {
+        if (settings.memory() && (getProcessRamLoad() > settings.percentage())) {
             WorldPartition.offer(() -> {
                 if (canRestart()) {
-                    log.info("Memory usage over {}%.", ServerConfig.PRECAUTIONARY_RESTART_PERCENTAGE);
+                    log.info("Memory usage over {}%.", settings.percentage());
                     restart();
                 }
             });
@@ -95,7 +97,7 @@ public class PrecautionaryRestartManager {
     }
 
     private boolean canRestart() {
-        return !restarting && !(ServerConfig.PRECAUTIONARY_RESTART_CHECKS && serverBizzy());
+        return !restarting && !(settings.waitForEvents() && serverBizzy());
     }
 
     private static void restart() {

@@ -24,7 +24,7 @@
 package app.l2nx.highfive.clan;
 
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -189,7 +189,7 @@ public final class ClanSubunitManagement {
     /** @param renamed keeps its name to itself; {@code null} for a new subunit */
     private static boolean mayBeCalled(Player player, ClanSubunit renamed, int type, String name) {
         if (!Names.isPlain(name)
-                || !ServerConfig.CLAN_NAME_TEMPLATE_PATTERN.matcher(name).matches()
+                || !GameSettings.NAMES.get().clan().matcher(name).matches()
                 || (name.length() < 2)) {
             player.tell(MessageKey.CLAN_NAME_IS_INVALID);
             return false;

@@ -17,6 +17,7 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.login.FakeLoginPort;
 import app.l2nx.highfive.login.LoginCommand;
@@ -98,7 +99,8 @@ class PunishmentWritesTest extends RepositoryTest {
                 characterRows,
                 queries,
                 transactions,
-                new LoginService(loginPort, new OnlineAccounts(), new ServerListing(), loginCommands),
+                new LoginService(
+                        loginPort, new OnlineAccounts(), new ServerListing(GameSettings.LISTING), loginCommands),
                 new BannedAddresses());
     }
 

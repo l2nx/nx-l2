@@ -414,11 +414,11 @@ public class WorldLoader {
             OfflinePlayTable.getInstance().restoreOfflinePlayers();
         }
 
-        if (ServerConfig.SERVER_RESTART_SCHEDULE_ENABLED) {
+        if (GameSettings.SCHEDULED_RESTART.get().enabled()) {
             ServerRestartManager.getInstance();
         }
 
-        if (ServerConfig.PRECAUTIONARY_RESTART_ENABLED) {
+        if (GameSettings.RESTART_UNDER_LOAD.get().enabled()) {
             PrecautionaryRestartManager.getInstance();
         }
 
@@ -428,7 +428,9 @@ public class WorldLoader {
         System.gc();
         final long totalMem = Runtime.getRuntime().maxMemory() / 1048576;
         log.info("Started, using {} of {} MB total memory.", getUsedMemoryMB(), totalMem);
-        log.info("Maximum number of connected players is {}.", ServerConfig.MAXIMUM_ONLINE_USERS);
+        log.info(
+                "Maximum number of connected players is {}.",
+                GameSettings.LISTING.get().maxPlayers());
         log.info("Server loaded in {} seconds.", ((ClockBridge.gameMillis() - startTime) / 1000));
     }
 

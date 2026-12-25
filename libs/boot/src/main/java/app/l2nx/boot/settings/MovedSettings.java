@@ -26,6 +26,7 @@ import org.springframework.core.io.ClassPathResource;
  */
 public final class MovedSettings {
     private static final Pattern COLUMN = Pattern.compile("\\s*\\|\\s*");
+    private static final Pattern PLAIN = Pattern.compile("[\\w./][\\w./, -]*");
 
     private final List<Moved> settings;
 
@@ -39,8 +40,13 @@ public final class MovedSettings {
         }
 
         private String with(String value) {
-            return name + ": " + value + (now.equals(shipped) ? "" : " (written today like: " + now + ")");
+            return name + ": " + inYaml(value) + (now.equals(shipped) ? "" : " (written today like: " + now + ")");
         }
+    }
+
+    /** The owner copies it: without quotes {@code 20:00} is the number 1200 and {@code [a-z]} a list. */
+    private static String inYaml(String value) {
+        return PLAIN.matcher(value).matches() ? value : "'" + value.replace("'", "''") + "'";
     }
 
     private MovedSettings(List<Moved> settings) {
