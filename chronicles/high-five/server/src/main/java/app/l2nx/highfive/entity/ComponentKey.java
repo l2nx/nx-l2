@@ -13,7 +13,7 @@ import java.util.Objects;
  */
 public final class ComponentKey<T> {
     /** A test of the build holds the number of keys well below it. */
-    public static final int MOST = 3 * Long.SIZE;
+    public static final int MOST = 4 * Long.SIZE;
 
     private static int numbered;
 
@@ -123,7 +123,8 @@ public final class ComponentKey<T> {
         return switch (word) {
             case 0 -> object.components0;
             case 1 -> object.components1;
-            default -> object.components2;
+            case 2 -> object.components2;
+            default -> object.components3;
         };
     }
 
@@ -133,7 +134,12 @@ public final class ComponentKey<T> {
         return switch (word) {
             case 0 -> inTheWord;
             case 1 -> Long.bitCount(object.components0) + inTheWord;
-            default -> Long.bitCount(object.components0) + Long.bitCount(object.components1) + inTheWord;
+            case 2 -> Long.bitCount(object.components0) + Long.bitCount(object.components1) + inTheWord;
+            default ->
+                Long.bitCount(object.components0)
+                        + Long.bitCount(object.components1)
+                        + Long.bitCount(object.components2)
+                        + inTheWord;
         };
     }
 
@@ -141,7 +147,8 @@ public final class ComponentKey<T> {
         switch (word) {
             case 0 -> object.components0 ^= bit;
             case 1 -> object.components1 ^= bit;
-            default -> object.components2 ^= bit;
+            case 2 -> object.components2 ^= bit;
+            default -> object.components3 ^= bit;
         }
     }
 }
