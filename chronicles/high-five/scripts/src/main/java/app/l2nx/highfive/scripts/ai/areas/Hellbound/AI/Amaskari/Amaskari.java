@@ -19,130 +19,115 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Amaskari;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Manages Amaskari's and minions' chat and some skill usage.
+ * A torturer of Hellbound that grows stronger with each prisoner killed beside it. Those that outlive it are free.
+ *
  * @author GKR
  */
-public class Amaskari extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Amaskari implements Script {
     private static final int AMASKARI = 22449;
-    private static final int AMASKARI_PRISONER = 22450;
+    private static final int PRISONER = 22450;
+    private static final int RAGE = 4632;
+    private static final int HIGHEST_RAGE = 3;
+    private static final int TRUST_FOR_A_PRISONER = 30;
+    private static final Duration IT_IS_INVULNERABLE = Duration.ofSeconds(10);
 
-    // Skills
-    // private static final SkillHolder INVINCIBILITY = new SkillHolder(5417, 1);
-    private static final int BUFF_ID = 4632;
-    private static final SkillHolder[] BUFF = {
-        new SkillHolder(BUFF_ID, 1), new SkillHolder(BUFF_ID, 2), new SkillHolder(BUFF_ID, 3)
-    };
-
-    // Misc
-    private static final NpcStringId[] AMASKARI_NPCSTRING_ID = {
-        NpcStringId.I_LL_MAKE_EVERYONE_FEEL_THE_SAME_SUFFERING_AS_ME,
-        NpcStringId.HA_HA_YES_DIE_SLOWLY_WRITHING_IN_PAIN_AND_AGONY,
-        NpcStringId.MORE_NEED_MORE_SEVERE_PAIN,
-        NpcStringId.SOMETHING_IS_BURNING_INSIDE_MY_BODY
-    };
-    private static final NpcStringId[] MINIONS_NPCSTRING_ID = {
-        NpcStringId.AHH_MY_LIFE_IS_BEING_DRAINED_OUT,
-        NpcStringId.THANK_YOU_FOR_SAVING_ME,
-        NpcStringId.IT_WILL_KILL_EVERYONE,
-        NpcStringId.EEEK_I_FEEL_SICK_YOW
-    };
-
-    public Amaskari() {
-        addKillId(AMASKARI, AMASKARI_PRISONER);
-        addAttackId(AMASKARI);
-        addSpawnId(AMASKARI_PRISONER);
-    }
+    private final Speech speech;
+    private final Casting casting;
+    private final NpcAi ai;
+    private final Death death;
+    private final Spawns spawns;
+    private final Hellbound hellbound;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("stop_toggle")) {
-            npc.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[2]);
-            npc.asMonster().clearAggroList();
-            npc.asMonster().getAI().setIntentionActive();
-            npc.setInvul(false);
-            // npc.doCast(INVINCIBILITY.getSkill())
-        } else if (event.equalsIgnoreCase("onspawn_msg") && (npc != null) && !npc.isDead()) {
-            if (getRandom(100) > 20) {
-                npc.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[2]);
-            } else if (getRandom(100) > 40) {
-                npc.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[3]);
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(AMASKARI).attack(this::drainPrisoners).kill(kill -> freePrisoners(kill.npc()));
+        on.npc(PRISONER)
+                .spawn(prisoner -> complainAfter(prisoner, ClockBridge.random().nextInt(3) + 1))
+                .kill(kill -> enrage(spawns.leaderOf(kill.npc())));
+    }
 
-            startQuestTimer("onspawn_msg", (getRandom(8) + 1) * 30000, npc, null);
+    private void drainPrisoners(Attack attack) {
+        final Npc amaskari = attack.npc();
+        if (ClockBridge.random().nextInt(1000) >= 25) {
+            return;
         }
-
-        return null;
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon, Skill skill) {
-        if ((npc.getId() == AMASKARI) && (getRandom(1000) < 25)) {
-            npc.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[0]);
-            for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                if ((minion != null) && !minion.isDead() && (getRandom(10) == 0)) {
-                    minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[0]);
-                    Health.setHp(minion, minion.getCurrentHp() - (minion.getCurrentHp() / 5));
-                }
+        speech.say(amaskari, NpcStringId.I_LL_MAKE_EVERYONE_FEEL_THE_SAME_SUFFERING_AS_ME);
+        for (Npc prisoner : spawns.minionsOf(amaskari)) {
+            if (!prisoner.isDead() && (ClockBridge.random().nextInt(10) == 0)) {
+                speech.say(prisoner, NpcStringId.AHH_MY_LIFE_IS_BEING_DRAINED_OUT);
+                Health.setHp(prisoner, prisoner.getCurrentHp() * 0.8);
             }
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == AMASKARI_PRISONER) {
-            final Monster master = npc.asMonster().getLeader();
-            if ((master != null) && !master.isDead()) {
-                master.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[1]);
-                final BuffInfo info = master.getEffectList().getBuffInfoBySkillId(BUFF_ID);
-                if ((info != null) && (info.getSkill().getAbnormalLevel() == 3) && master.isInvul()) {
-                    Health.giveHp(master, master.getCurrentHp() / 5);
-                } else {
-                    master.clearAggroList();
-                    master.getAI().setIntentionActive();
-                    if (info == null) {
-                        master.doCast(BUFF[0].getSkill());
-                    } else if (info.getSkill().getAbnormalLevel() < 3) {
-                        master.doCast(BUFF[info.getSkill().getAbnormalLevel()].getSkill());
-                    } else {
-                        master.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[3]);
-                        // master.doCast(INVINCIBILITY.getSkill())
-                        master.setInvul(true);
-                        startQuestTimer("stop_toggle", 10000, master, null);
-                    }
+    private void freePrisoners(Npc amaskari) {
+        for (Npc prisoner : spawns.minionsOf(amaskari)) {
+            if (!prisoner.isDead()) {
+                if (ClockBridge.random().nextInt(1000) > 300) {
+                    speech.say(prisoner, NpcStringId.THANK_YOU_FOR_SAVING_ME);
                 }
-            }
-        } else if (npc.getId() == AMASKARI) {
-            for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                if ((minion != null) && !minion.isDead()) {
-                    if (getRandom(1000) > 300) {
-                        minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[1]);
-                    }
-
-                    HELLBOUND.addTrust(30);
-                    minion.deleteMe();
-                }
+                hellbound.addTrust(TRUST_FOR_A_PRISONER);
+                spawns.despawn(prisoner);
             }
         }
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("onspawn_msg", (getRandom(3) + 1) * 30000, npc, null);
+    private void enrage(Npc amaskari) {
+        if ((amaskari == null) || amaskari.isDead()) {
+            return;
+        }
+        speech.say(amaskari, NpcStringId.HA_HA_YES_DIE_SLOWLY_WRITHING_IN_PAIN_AND_AGONY);
+        final int rage = casting.levelOn(amaskari, RAGE);
+        if ((rage == HIGHEST_RAGE) && amaskari.isInvul()) {
+            Health.giveHp(amaskari, amaskari.getCurrentHp() / 5);
+            return;
+        }
+        ai.forgetHate(amaskari);
+        if (rage < HIGHEST_RAGE) {
+            casting.cast(amaskari, new SkillHolder(RAGE, rage + 1));
+            return;
+        }
+        speech.say(amaskari, NpcStringId.SOMETHING_IS_BURNING_INSIDE_MY_BODY);
+        death.prevent(amaskari);
+        timers.with(amaskari).after(IT_IS_INVULNERABLE, () -> {
+            speech.say(amaskari, NpcStringId.MORE_NEED_MORE_SEVERE_PAIN);
+            ai.forgetHate(amaskari);
+            death.allow(amaskari);
+        });
+    }
+
+    private void complainAfter(Npc prisoner, int halfMinutes) {
+        timers.with(prisoner).after(Duration.ofSeconds(30L * halfMinutes), () -> {
+            if (prisoner.isDead()) {
+                return;
+            }
+            if (ClockBridge.random().nextInt(100) > 20) {
+                speech.say(prisoner, NpcStringId.IT_WILL_KILL_EVERYONE);
+            } else if (ClockBridge.random().nextInt(100) > 40) {
+                speech.say(prisoner, NpcStringId.EEEK_I_FEEL_SICK_YOW);
+            }
+            complainAfter(prisoner, ClockBridge.random().nextInt(8) + 1);
+        });
     }
 }

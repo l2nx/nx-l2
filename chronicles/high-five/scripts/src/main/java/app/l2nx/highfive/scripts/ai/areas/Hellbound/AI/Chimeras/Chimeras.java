@@ -19,106 +19,96 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Chimeras AI.
+ * The chimeras of Hellbound: whoever opens a Magic Bottle before a dying one gets its life force instead of a kill.
+ *
  * @author DS
  */
-public class Chimeras extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
-    private static final int[] NPCS = {
-        22349, // Chimera of Earth
-        22350, // Chimera of Darkness
-        22351, // Chimera of Wind
-        22352, // Chimera of Fire
-    };
+@RequiredArgsConstructor
+public final class Chimeras implements Script {
+    private static final int[] CHIMERAS = {22349, 22350, 22351, 22352};
     private static final int CELTUS = 22353;
-
-    // Locations
-    private static final Location[] LOCATIONS = {
-        new Location(3678, 233418, -3319),
-        new Location(2038, 237125, -3363),
-        new Location(7222, 240617, -2033),
-        new Location(9969, 235570, -1993)
-    };
-
-    // Skills
-    private static final int BOTTLE = 2359; // Magic Bottle
-
-    // Items
+    private static final int MAGIC_BOTTLE = 2359;
     private static final int DIM_LIFE_FORCE = 9680;
     private static final int LIFE_FORCE = 9681;
     private static final int CONTAINED_LIFE_FORCE = 9682;
+    private static final int CHANCE_OF_A_FORCE = 80;
+    private static final int LEVEL_OF_LIFE_FORCE = 7;
+    private static final int TRUST_FOR_A_CHIMERA = 3;
+    private static final int THERE_ALREADY = 200;
+    private static final List<Location> PLACES_OF_CELTUS = List.of(
+            new Location(3678, 233418, -3319),
+            new Location(2038, 237125, -3363),
+            new Location(7222, 240617, -2033),
+            new Location(9969, 235570, -1993));
 
-    public Chimeras() {
-        addSkillSeeId(NPCS);
-        addSpawnId(CELTUS);
-        addSkillSeeId(CELTUS);
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        if (HELLBOUND.level() == 7) // Have random spawn points only in 7 level
-        {
-            final Location loc = getRandomEntry(LOCATIONS);
-            if (!npc.isInsideRadius2D(loc, 200)) {
-                npc.getSpawn().setLocation(loc);
-                WorldPartition.loop().schedule(new Teleport(npc, loc), 100, TimeUnit.MILLISECONDS);
-            }
-        }
-    }
+    private final Hellbound hellbound;
+    private final Drops drops;
+    private final Movements movements;
+    private final Spawns spawns;
 
     @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (((skill.getId() == BOTTLE) && !npc.isDead()) //
-                && ((!targets.isEmpty()) && (targets.get(0) == npc)) //
-                && (npc.getCurrentHp() < (npc.getMaxHp() * 0.1))) {
-            if (HELLBOUND.level() == 7) {
-                HELLBOUND.addTrust(3);
+    public void register(ScriptRegistration on) {
+        on.npc(CHIMERAS).skillSeen(seen -> {
+            if (isCaught(seen)) {
+                dropAForce(seen);
+                carryAway(seen.npc());
             }
-
-            npc.vitals().setDead(true);
-            npc.abortCast();
-            if (npc.getId() == CELTUS) {
-                npc.dropItem(
-                        caster, CONTAINED_LIFE_FORCE, Math.max(1, (int) RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER));
-            } else {
-                if (getRandom(100) < 80) {
-                    npc.dropItem(caster, DIM_LIFE_FORCE, 1);
-                } else if (getRandom(100) < 80) {
-                    npc.dropItem(caster, LIFE_FORCE, 1);
-                }
+        });
+        on.npc(CELTUS).spawn(this::goSomewhereElse).skillSeen(seen -> {
+            if (isCaught(seen)) {
+                drops.drop(seen.npc(), seen.caster(), CONTAINED_LIFE_FORCE, Math.max(1, (int)
+                        RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER));
+                carryAway(seen.npc());
             }
+        });
+    }
 
-            npc.onDecay();
+    private void goSomewhereElse(Npc celtus) {
+        if (hellbound.level() != LEVEL_OF_LIFE_FORCE) {
+            return;
+        }
+        final Location place = PLACES_OF_CELTUS.get(ClockBridge.random().nextInt(PLACES_OF_CELTUS.size()));
+        if (!celtus.isInsideRadius2D(place, THERE_ALREADY)) {
+            spawns.moveSpawnPoint(celtus, place);
+            movements.teleport(celtus, place);
         }
     }
 
-    private static class Teleport implements Runnable {
-        private final Npc npc;
-        private final Location loc;
+    private static boolean isCaught(SkillSeen seen) {
+        final Npc chimera = seen.npc();
+        return (seen.skill().getId() == MAGIC_BOTTLE)
+                && !chimera.isDead()
+                && seen.targets().contains(chimera)
+                && (chimera.getCurrentHp() < (chimera.getMaxHp() * 0.1));
+    }
 
-        public Teleport(Npc npc, Location loc) {
-            this.npc = npc;
-            this.loc = loc;
+    private void dropAForce(SkillSeen seen) {
+        if (ClockBridge.random().nextInt(100) < CHANCE_OF_A_FORCE) {
+            drops.drop(seen.npc(), seen.caster(), DIM_LIFE_FORCE, 1);
+        } else if (ClockBridge.random().nextInt(100) < CHANCE_OF_A_FORCE) {
+            drops.drop(seen.npc(), seen.caster(), LIFE_FORCE, 1);
         }
+    }
 
-        @Override
-        public void run() {
-            npc.teleToLocation(loc, false);
+    private void carryAway(Npc chimera) {
+        if (hellbound.level() == LEVEL_OF_LIFE_FORCE) {
+            hellbound.addTrust(TRUST_FOR_A_CHIMERA);
         }
+        spawns.despawn(chimera);
     }
 }

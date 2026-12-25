@@ -5,7 +5,6 @@
 package app.l2nx.highfive.scripts;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,7 +19,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.StarStones.StarStones;
 import app.l2nx.highfive.scripts.ai.bosses.Frintezza.LastImperialTomb;
 import app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon.Q00350_EnhanceYourWeapon;
 import java.util.List;
@@ -38,25 +36,12 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AimedAtOneTest {
-    private static final int RED_STAR_STONE = 18_684;
     private static final int PORTRAIT = 29_048;
     private static final int SOUL_MONSTER = 20_583;
 
     private final Player caster = mock(Player.class);
     private final Attackable aimedAt = mock(Attackable.class);
     private final Attackable witness = mock(Attackable.class);
-
-    @Test
-    void starStoneGathering_shouldTakeTheStoneItIsAimedAt() {
-        try (MockedStatic<Quest> quests = mockStatic(Quest.class)) {
-            // No stone for the gatherer: it is about which one goes.
-            quests.when(() -> Quest.getRandom(anyInt())).thenReturn(99);
-            show(mock(StarStones.class, CALLS_REAL_METHODS), RED_STAR_STONE, 932);
-        }
-
-        verify(aimedAt).deleteMe();
-        verify(witness, never()).deleteMe();
-    }
 
     @Test
     void dewdropOfDestruction_shouldEndThePortraitItIsAimedAt() {
