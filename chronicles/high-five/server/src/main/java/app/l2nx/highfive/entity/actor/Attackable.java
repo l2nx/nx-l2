@@ -1300,6 +1300,7 @@ public class Attackable extends Npc {
     }
 
     public boolean checkSpoilOwner(Player sweeper, boolean sendMessage) {
+        WorldPartition.assertOwner();
         if (isSpoiledFor(sweeper)) {
             return true;
         }
