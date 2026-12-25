@@ -26,12 +26,13 @@ package app.l2nx.highfive.login.system;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.ListingSettings;
+import app.l2nx.highfive.config.ServerType;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.ListingStatus;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -39,31 +40,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @ResourceLock("GeneralConfig")
-@ResourceLock("ServerConfig")
 class ServerListingTest {
-    private final ServerListing listing = new ServerListing();
-
-    private boolean bracket;
-    private int type;
-    private int age;
-    private int maximumOnline;
-    private boolean gmOnly;
-
-    @BeforeEach
-    void saveConfiguration() {
-        bracket = ServerConfig.SERVER_LIST_BRACKET;
-        type = ServerConfig.SERVER_LIST_TYPE;
-        age = ServerConfig.SERVER_LIST_AGE;
-        maximumOnline = ServerConfig.MAXIMUM_ONLINE_USERS;
-        gmOnly = GeneralConfig.SERVER_GMONLY;
-    }
+    private ListingSettings settings = new ListingSettings(Set.of(ServerType.NORMAL, ServerType.TEST), 18, true, 500);
+    private final ServerListing listing = new ServerListing(() -> settings);
+    private final boolean gmOnly = GeneralConfig.SERVER_GMONLY;
 
     @AfterEach
     void restoreConfiguration() {
-        ServerConfig.SERVER_LIST_BRACKET = bracket;
-        ServerConfig.SERVER_LIST_TYPE = type;
-        ServerConfig.SERVER_LIST_AGE = age;
-        ServerConfig.MAXIMUM_ONLINE_USERS = maximumOnline;
         GeneralConfig.SERVER_GMONLY = gmOnly;
     }
 
@@ -71,10 +54,6 @@ class ServerListingTest {
     class Full {
         @Test
         void full_shouldDescribeTheWholeEntry_fromTheConfiguration() {
-            ServerConfig.SERVER_LIST_BRACKET = true;
-            ServerConfig.SERVER_LIST_TYPE = 0x05;
-            ServerConfig.SERVER_LIST_AGE = 18;
-            ServerConfig.MAXIMUM_ONLINE_USERS = 500;
             GeneralConfig.SERVER_GMONLY = true;
 
             final Map<ListingAttribute, Integer> actual = listing.full();
@@ -100,15 +79,16 @@ class ServerListingTest {
     }
 
     @Nested
-    class MaxPlayers {
+    class ByCommand {
         @Test
-        void getMaxPlayers_shouldFollowTheConfiguration_untilSet() {
-            ServerConfig.MAXIMUM_ONLINE_USERS = 500;
-            assertThat(listing.getMaxPlayers()).isEqualTo(500);
-
+        void whatAGameMasterSets_shouldOutliveAReload_andTheRestShouldFollowIt() {
             listing.setMaxPlayers(10);
+            listing.setType(0x02);
+            settings = new ListingSettings(Set.of(ServerType.FREE), 15, false, 2_000);
 
             assertThat(listing.getMaxPlayers()).isEqualTo(10);
+            assertThat(listing.getType()).isEqualTo(0x02);
+            assertThat(listing.getAge()).isEqualTo(15);
         }
     }
 

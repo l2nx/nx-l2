@@ -23,8 +23,8 @@
  */
 package app.l2nx.highfive.character;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.util.Names;
 import java.util.Locale;
@@ -45,7 +45,7 @@ public final class CharacterNames {
         }
         if ((FakePlayerData.getInstance().getProperName(name) != null)
                 || !Names.isPlain(name)
-                || !ServerConfig.CHARNAME_TEMPLATE_PATTERN.matcher(name).matches()) {
+                || !GameSettings.NAMES.get().character().matcher(name).matches()) {
             return CreateFailure.INCORRECT_NAME;
         }
         return null;

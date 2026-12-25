@@ -25,7 +25,7 @@ package app.l2nx.highfive;
 
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameClientSettings;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
@@ -66,6 +66,7 @@ public class GameServer implements SmartLifecycle {
     private final SessionFactory sessionFactory;
     private final GameProtocolRegistry protocolRegistry;
     private final BannedAddresses bannedAddresses;
+    private final GameClientSettings settings;
     private volatile NetworkServer gameServer;
 
     @Getter
@@ -79,7 +80,8 @@ public class GameServer implements SmartLifecycle {
             NetworkMetrics networkMetrics,
             SessionFactory sessionFactory,
             GameProtocolRegistry protocolRegistry,
-            BannedAddresses bannedAddresses) {
+            BannedAddresses bannedAddresses,
+            GameClientSettings settings) {
         this.loginServerLink = loginServerLink;
         this.loginService = loginService;
         this.eventLoops = eventLoops;
@@ -88,6 +90,7 @@ public class GameServer implements SmartLifecycle {
         this.sessionFactory = sessionFactory;
         this.protocolRegistry = protocolRegistry;
         this.bannedAddresses = bannedAddresses;
+        this.settings = settings;
     }
 
     @Override
@@ -120,7 +123,7 @@ public class GameServer implements SmartLifecycle {
         final NetworkServer server = NetworkServer.bind(
                 "game",
                 // A literal only: a host name would need DNS at boot, and Mobius' "*" is no address at all.
-                new InetSocketAddress(InetAddress.ofLiteral(ServerConfig.GAMESERVER_HOSTNAME), ServerConfig.PORT_GAME),
+                new InetSocketAddress(InetAddress.ofLiteral(settings.host()), settings.port()),
                 eventLoops,
                 networkProperties,
                 networkMetrics,

@@ -32,8 +32,8 @@ import app.l2nx.engine.core.loop.timer.TimerHandler;
 import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.chat.view.ServerLineShown;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.login.ListingStatus;
@@ -132,7 +132,7 @@ public class Shutdown {
                     seconds);
         }
 
-        if (ServerConfig.PRECAUTIONARY_RESTART_ENABLED) {
+        if (GameSettings.RESTART_UNDER_LOAD.get().enabled()) {
             PrecautionaryRestartManager.getInstance().restartEnabled();
         }
 
@@ -211,7 +211,7 @@ public class Shutdown {
                     .setStatus((GeneralConfig.SERVER_GMONLY) ? ListingStatus.GM_ONLY : ListingStatus.AUTO);
         }
 
-        if (ServerConfig.PRECAUTIONARY_RESTART_ENABLED) {
+        if (GameSettings.RESTART_UNDER_LOAD.get().enabled()) {
             PrecautionaryRestartManager.getInstance().restartAborted();
         }
 

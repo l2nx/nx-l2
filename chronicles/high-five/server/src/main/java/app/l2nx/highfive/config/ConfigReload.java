@@ -82,7 +82,6 @@ public class ConfigReload implements Reload<ConfigFiles> {
         final Map<Field, Object> before = fields();
         try {
             ConfigReader.reload(files.settings(), () -> {
-                ServerConfig.loadSettings();
                 settings.forEach(one -> one.load().run());
             });
             ServerConfig.FILTER_LIST = files.chatFilter();

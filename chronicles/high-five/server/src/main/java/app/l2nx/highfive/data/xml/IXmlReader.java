@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
@@ -217,7 +217,9 @@ public interface IXmlReader {
     }
 
     private static int loadingThreads() {
-        return ServerConfig.THREADS_FOR_LOADING ? Runtime.getRuntime().availableProcessors() : 1;
+        return GameSettings.DATAPACK.get().parseInParallel()
+                ? Runtime.getRuntime().availableProcessors()
+                : 1;
     }
 
     private void collectXmlFiles(File directory, boolean recursive, List<File> files) {

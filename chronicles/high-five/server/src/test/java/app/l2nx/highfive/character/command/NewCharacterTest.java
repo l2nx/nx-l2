@@ -27,8 +27,8 @@ import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.view.CharacterCreateFailed;
 import app.l2nx.highfive.character.view.CharacterCreated;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AllowedPlayerRacesConfig;
 import app.l2nx.highfive.config.custom.StartingLocationConfig;
 import app.l2nx.highfive.config.custom.StartingTitleConfig;
@@ -60,7 +60,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -87,7 +86,8 @@ class NewCharacterTest {
 
     private final CharacterService characters = mock(CharacterService.class);
     private final CharacterLoader loader = mock(CharacterLoader.class);
-    private final CreateCharacterHandler handler = new CreateCharacterHandler(characters, loader);
+    private final CreateCharacterHandler handler =
+            new CreateCharacterHandler(characters, loader, GameSettings.ACCOUNTS);
     private final GameClient client = mock(GameClient.class);
     private final ClientPort port = mock(ClientPort.class);
     private final Session session = mock(Session.class);
@@ -101,7 +101,6 @@ class NewCharacterTest {
     private final MockedStatic<Health> health = open(Health.class);
 
     private final String[] forbiddenNames = PlayerConfig.FORBIDDEN_NAMES;
-    private final Pattern namePattern = ServerConfig.CHARNAME_TEMPLATE_PATTERN;
     private final long startingAdena = PlayerConfig.STARTING_ADENA;
     private final byte startingLevel = PlayerConfig.STARTING_LEVEL;
     private final int startingSp = PlayerConfig.STARTING_SP;
@@ -110,7 +109,6 @@ class NewCharacterTest {
     @BeforeEach
     void setUp() {
         PlayerConfig.FORBIDDEN_NAMES = new String[0];
-        ServerConfig.CHARNAME_TEMPLATE_PATTERN = Pattern.compile(".*");
         PlayerConfig.MAX_ADENA = 1_000_000;
         PlayerConfig.STARTING_ADENA = 500;
         PlayerConfig.STARTING_LEVEL = 1;
@@ -158,7 +156,6 @@ class NewCharacterTest {
         statics.forEach(MockedStatic::close);
         items.close();
         PlayerConfig.FORBIDDEN_NAMES = forbiddenNames;
-        ServerConfig.CHARNAME_TEMPLATE_PATTERN = namePattern;
         PlayerConfig.STARTING_ADENA = startingAdena;
         PlayerConfig.STARTING_LEVEL = startingLevel;
         PlayerConfig.STARTING_SP = startingSp;
