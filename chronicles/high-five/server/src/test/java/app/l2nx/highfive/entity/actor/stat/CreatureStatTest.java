@@ -11,7 +11,6 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -26,7 +25,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -66,18 +64,6 @@ class CreatureStatTest {
 
     @Nested
     class GetMCriticalHit {
-        private final int most = PlayerConfig.MAX_MCRIT_RATE;
-
-        @BeforeEach
-        void allow() {
-            PlayerConfig.MAX_MCRIT_RATE = 200;
-        }
-
-        @AfterEach
-        void restore() {
-            PlayerConfig.MAX_MCRIT_RATE = most;
-        }
-
         @ParameterizedTest(name = "WIT {0}")
         @CsvSource({"20, 100", "21, 105", "22, 110", "23, 116", "50, 200"})
         void getMCriticalHit_shouldKeepTheTenthOfAPercent(int wit, int expected) {

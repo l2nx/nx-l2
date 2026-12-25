@@ -23,7 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -124,7 +124,7 @@ public class AdminExpSp implements IAdminCommandHandler {
         long spval = 0;
         try {
             expval = Long.parseLong(exp);
-            spval = Math.min(Long.parseLong(sp), PlayerConfig.MAX_SP);
+            spval = Math.min(Long.parseLong(sp), GameSettings.EXPERIENCE.get().mostSp());
         } catch (Exception e) {
             return false;
         }

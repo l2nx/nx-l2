@@ -44,6 +44,7 @@ import app.l2nx.highfive.karma.KarmaSettings;
 import app.l2nx.highfive.loot.LootSettings;
 import app.l2nx.highfive.manor.ManorSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
+import app.l2nx.highfive.mechanics.stats.StatSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
 import app.l2nx.highfive.message.WelcomeSettings;
 import app.l2nx.highfive.minigame.BlockCheckerSettings;
@@ -272,6 +273,12 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
     public static final Setting<PrivateStoreSlotsSettings> PRIVATE_STORE_SLOTS =
             Setting.of(PrivateStoreSlotsSettings.class);
 
+    public static final Setting<StatSettings> STAT = Setting.of(StatSettings.class);
+
+    public static final Setting<ExperienceSettings> EXPERIENCE = Setting.of(ExperienceSettings.class);
+
+    public static final Setting<LevelSettings> LEVEL = Setting.of(LevelSettings.class);
+
     public static final Setting<DeathPenaltySettings> DEATH_PENALTY = Setting.of(DeathPenaltySettings.class);
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
 
@@ -388,6 +395,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             INVENTORY,
             FREIGHT,
             PRIVATE_STORE_SLOTS,
+            STAT,
+            EXPERIENCE,
             DEATH_PENALTY);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
@@ -412,7 +421,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             AUTO_HUNT,
             AUTO_POTIONS,
             OFFLINE_PLAY,
-            OFFLINE_TRADE);
+            OFFLINE_TRADE,
+            LEVEL);
 
     private static final Path FOLDER = Path.of("config");
     static final String MOVED = "moved-settings.txt";
