@@ -149,6 +149,9 @@ public final class SilentValley implements Script {
 
     private void touch(Attack attack) {
         final Npc chest = attack.npc();
+        if (chest.isDead()) {
+            return;
+        }
         final Seal seal = seals.of(chest);
         if (!attack.bySummon() && !seal.isTouched) {
             seal.isTouched = true;
