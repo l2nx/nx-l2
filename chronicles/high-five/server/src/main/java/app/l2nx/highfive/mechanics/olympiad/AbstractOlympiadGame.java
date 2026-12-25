@@ -26,7 +26,7 @@ import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.PendingRevivals;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
+import app.l2nx.highfive.item.ItemAmount;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -217,7 +218,11 @@ public abstract class AbstractOlympiadGame {
 
             player.setTarget(null);
 
-            OlympiadMatches.enterArena(player, id, par.getSide(), OlympiadConfig.OLYMPIAD_MAX_BUFFS);
+            OlympiadMatches.enterArena(
+                    player,
+                    id,
+                    par.getSide(),
+                    GameSettings.OLYMPIAD.get().match().buffs());
             loc.setInstanceId(OlympiadGameManager.getInstance()
                     .getOlympiadTask(id)
                     .getZone()
@@ -429,19 +434,15 @@ public abstract class AbstractOlympiadGame {
         player.teleToLocation(loc);
     }
 
-    public static void rewardParticipant(Player player, int[][] reward) {
+    public static void rewardParticipant(Player player, List<ItemAmount> reward) {
         WorldPartition.assertOwner();
-        if ((player == null) || !player.isOnline() || (reward == null)) {
+        if ((player == null) || !player.isOnline()) {
             return;
         }
 
         try {
-            for (int[] it : reward) {
-                if ((it == null) || (it.length != 2)) {
-                    continue;
-                }
-
-                Items.grant(ItemProcessType.REWARD, player, it[0], it[1], null);
+            for (ItemAmount won : reward) {
+                Items.grant(ItemProcessType.REWARD, player, won.itemId(), won.amount(), null);
             }
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
@@ -493,7 +494,7 @@ public abstract class AbstractOlympiadGame {
 
     protected abstract int getDivider();
 
-    protected abstract int[][] getReward();
+    protected abstract List<ItemAmount> getReward();
 
     protected abstract String getWeeklyMatchType();
 

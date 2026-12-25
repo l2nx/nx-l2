@@ -80,7 +80,6 @@ class ConfigReloadTest {
         "Rates.ini, DropAmountMultiplierByItemId, '57,2;58'",
         "Player.ini, AutoLootItemIds, '57,adena'",
         "Player.ini, EnchantBlackList, '7816,none'",
-        "Olympiad.ini, OlympiadClassedReward, 13722",
         "Custom/Wedding.ini, AllowWedding, maybe"
     })
     void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)

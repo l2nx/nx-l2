@@ -32,7 +32,6 @@ import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoSettings;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -385,7 +384,7 @@ public class WorldLoader {
             FishingChampionshipManager.getInstance().load();
         }
 
-        if (OlympiadConfig.OLYMPIAD_ENABLED) {
+        if (GameSettings.OLYMPIAD.get().enabled()) {
             // Its arenas are instances with doors and npcs, too much for the task that opens the competition.
             OlympiadGameManager.getInstance();
         }

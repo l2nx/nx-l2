@@ -13,13 +13,15 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
@@ -69,7 +71,7 @@ import org.springframework.scheduling.TaskScheduler;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OlympiadConfig")
+@ResourceLock("GameSettings.OLYMPIAD")
 class OlympiadTest {
     private static final int DUELIST = 88;
     private static final int OTHER_CLASS = 92;
@@ -93,19 +95,11 @@ class OlympiadTest {
             new BackgroundQueries(Runnable::run, scheduler),
             mock(JdbcAggregateOperations.class));
 
-    private boolean olympiadEnabled;
-    private boolean monthlyWinners;
-    private int minMatches;
-    private int maxPoints;
+    private final ChangedSetting<OlympiadSettings> olympiadSettings =
+            ChangedSetting.of(GameSettings.OLYMPIAD, "passes.min-matches=" + MIN_MATCHES);
 
     @BeforeEach
     void bindStatics() {
-        olympiadEnabled = OlympiadConfig.OLYMPIAD_ENABLED;
-        monthlyWinners = OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS;
-        minMatches = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
-        maxPoints = OlympiadConfig.OLYMPIAD_MAX_POINTS;
-        OlympiadConfig.OLYMPIAD_ENABLED = true;
-        OlympiadConfig.OLYMPIAD_MIN_MATCHES = MIN_MATCHES;
         bind(IdManager.class, IdManager::getInstance, ids);
         when(ids.findId(anyInt())).thenAnswer(call -> Optional.of(new UUID(0, call.<Integer>getArgument(0))));
         when(ids.handleOf(any()))
@@ -119,10 +113,7 @@ class OlympiadTest {
     @AfterEach
     void restore() {
         bridges.forEach(MockedStatic::close);
-        OlympiadConfig.OLYMPIAD_ENABLED = olympiadEnabled;
-        OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS = monthlyWinners;
-        OlympiadConfig.OLYMPIAD_MIN_MATCHES = minMatches;
-        OlympiadConfig.OLYMPIAD_MAX_POINTS = maxPoints;
+        olympiadSettings.close();
     }
 
     private <T> void bind(Class<T> type, MockedStatic.Verification getInstance, T instance) {
@@ -201,7 +192,7 @@ class OlympiadTest {
         @ParameterizedTest(name = "monthly winners shown: {0}")
         @ValueSource(booleans = {false, true})
         void getClassLeaderBoard_shouldRankTheNoblesOfTheClass_byPointsThenMatchesThenWins(boolean monthly) {
-            OlympiadConfig.OLYMPIAD_SHOW_MONTHLY_WINNERS = monthly;
+            olympiadSettings.to("passes.min-matches=" + MIN_MATCHES, "monthly-winners-shown=" + monthly);
 
             final List<String> actual = WorldLoopExtension.callInPass(() -> {
                 addRankedNobles();
@@ -297,40 +288,11 @@ class OlympiadTest {
 
     @Nested
     class SettlePasses {
-        private final int minimum = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
-        private final int[] ranks = {
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS,
-            OlympiadConfig.OLYMPIAD_RANK2_POINTS,
-            OlympiadConfig.OLYMPIAD_RANK3_POINTS,
-            OlympiadConfig.OLYMPIAD_RANK4_POINTS,
-            OlympiadConfig.OLYMPIAD_RANK5_POINTS
-        };
-        private final int perPoint = OlympiadConfig.OLYMPIAD_GP_PER_POINT;
-        private final int heroPoints = OlympiadConfig.OLYMPIAD_HERO_POINTS;
         private final Hero heroes = mock(Hero.class);
 
         @BeforeEach
-        void setPoints() {
-            setPoints(100, 75, 55, 40, 30);
-            OlympiadConfig.OLYMPIAD_GP_PER_POINT = 1_000;
-            OlympiadConfig.OLYMPIAD_HERO_POINTS = 200;
+        void meetTheHeroes() {
             bind(Hero.class, Hero::getInstance, heroes);
-        }
-
-        @AfterEach
-        void restorePoints() {
-            setPoints(ranks);
-            OlympiadConfig.OLYMPIAD_GP_PER_POINT = perPoint;
-            OlympiadConfig.OLYMPIAD_HERO_POINTS = heroPoints;
-            OlympiadConfig.OLYMPIAD_MIN_MATCHES = minimum;
-        }
-
-        private static void setPoints(int... points) {
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS = points[0];
-            OlympiadConfig.OLYMPIAD_RANK2_POINTS = points[1];
-            OlympiadConfig.OLYMPIAD_RANK3_POINTS = points[2];
-            OlympiadConfig.OLYMPIAD_RANK4_POINTS = points[3];
-            OlympiadConfig.OLYMPIAD_RANK5_POINTS = points[4];
         }
 
         private List<Long> settled(int nobles) {
@@ -425,7 +387,6 @@ class OlympiadTest {
                             .competitionsDone(10)
                             .competitionsWon(5)
                             .build()));
-            OlympiadConfig.OLYMPIAD_MAX_POINTS = 10;
 
             final int actual = WorldLoopExtension.callInPass(() -> {
                 olympiad.load();

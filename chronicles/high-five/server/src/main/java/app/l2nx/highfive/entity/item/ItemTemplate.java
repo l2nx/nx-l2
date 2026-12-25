@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.entity.item;
 
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -632,7 +632,8 @@ public abstract class ItemTemplate extends ListenersContainer {
     }
 
     public boolean isOlyRestrictedItem() {
-        return olyRestricted || OlympiadConfig.LIST_OLY_RESTRICTED_ITEMS.contains(id);
+        return olyRestricted
+                || GameSettings.OLYMPIAD.get().match().forbiddenItems().contains(id);
     }
 
     /**
