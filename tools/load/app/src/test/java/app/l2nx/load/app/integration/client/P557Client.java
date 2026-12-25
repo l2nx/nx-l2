@@ -29,6 +29,8 @@ public abstract class P557Client implements SessionListener, GameFrames, AutoClo
     private volatile Consumer<Consumer<ByteBuf>> sender;
     private volatile Throwable failure;
     private volatile boolean left;
+    private volatile boolean waits;
+    private volatile boolean inTheLobby;
     private ClientSession session;
 
     /** @param newcomer whether the character is created first */
@@ -41,6 +43,25 @@ public abstract class P557Client implements SessionListener, GameFrames, AutoClo
     /** {@code protocol} must fit the event loop of this client. */
     public final void enter(P557Protocol protocol) {
         loop.execute(() -> session = protocol.open(loop, this, this));
+    }
+
+    /** As {@link #enter}, up to the list of its characters: it goes on with {@link #goOn}. */
+    public final void enterTheLobby(P557Protocol protocol) {
+        waits = true;
+        enter(protocol);
+    }
+
+    public final boolean isInTheLobby() {
+        return inTheLobby;
+    }
+
+    /** From the lobby into the world. */
+    public final void goOn() {
+        loop.execute(this::choose);
+    }
+
+    private void choose() {
+        session.send(newcomer ? CreateCharacter.builder().name(name).build() : new SelectCharacter(0));
     }
 
     protected final void write(Consumer<ByteBuf> packet) {
@@ -91,8 +112,12 @@ public abstract class P557Client implements SessionListener, GameFrames, AutoClo
         switch (state) {
             case LOGIN_AUTH -> session.send(new Login(name, name));
             case SERVER_LIST -> session.send(new SelectServer());
-            case CHARACTER_SELECT ->
-                session.send(newcomer ? CreateCharacter.builder().name(name).build() : new SelectCharacter(0));
+            case CHARACTER_SELECT -> {
+                inTheLobby = true;
+                if (!waits) {
+                    choose();
+                }
+            }
             case ENTERING -> session.send(new EnterWorld());
             case STOPPED -> {
                 left = true;

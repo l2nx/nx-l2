@@ -251,15 +251,20 @@ public final class LocalServers implements AutoCloseable {
 
     /** @param meter as Prometheus writes it; its only series has the common tags of the server */
     public double gameGauge(String meter) throws IOException, InterruptedException {
+        return gameGauge(meter, "");
+    }
+
+    /** @param tag as Prometheus writes it, of the series that is meant */
+    public double gameGauge(String meter, String tag) throws IOException, InterruptedException {
         final HttpRequest request = HttpRequest.newBuilder(
                         URI.create("http://127.0.0.1:" + gameManagementPort + "/actuator/prometheus"))
                 .build();
         return HTTP.send(request, HttpResponse.BodyHandlers.ofLines())
                 .body()
-                .filter(line -> line.startsWith(meter + "{"))
+                .filter(line -> line.startsWith(meter + "{") && line.contains(tag))
                 .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("The game server has no meter " + meter));
+                .orElseThrow(() -> new IllegalStateException("The game server has no meter " + meter + " " + tag));
     }
 
     public int serverId() {
