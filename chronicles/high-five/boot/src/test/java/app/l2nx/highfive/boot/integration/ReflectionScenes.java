@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -537,6 +538,99 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("IceQueensCastleBattle");
+        }
+    }
+
+    /** Who is caught by a guard is sent back to the last corner, as often as they come. */
+    @Nested
+    @Order(3)
+    class GuardsOfTheDawn {
+        private static final int TEMPLATE = 111;
+        private static final int GUARD = 18_834;
+        private static final Location FIRST_CORNER = new Location(-75_775, 213_415, -7_120);
+        private static final Location ON_A_ROUTE = new Location(-75_190, 210_176, -7_418);
+        private static final Location AT_ITS_POST = new Location(-74_934, 213_446, -7_232);
+        /** A monster attacks nobody in its first ten seconds. */
+        private static final Duration UNTIL_IT_WATCHES = Duration.ofSeconds(12);
+
+        @Test
+        void guard_shouldCatchTheSameIntruderAgain() {
+            inTheSanctum(fight -> {
+                final Npc guard = guardOf(fight, AT_ITS_POST);
+                fight.play(UNTIL_IT_WATCHES);
+                for (int time = 1; time <= 3; time++) {
+                    approach(fight, guard);
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require("caught for the %d. time".formatted(time), () -> isAtTheCorner(fight));
+                }
+            });
+        }
+
+        @Test
+        void guard_shouldGoOnItsRoute_whenItHasSentAnIntruderAway() {
+            inTheSanctum(fight -> {
+                final Npc guard = guardOf(fight, ON_A_ROUTE);
+                fight.play(UNTIL_IT_WATCHES);
+                fight.require("it walks", () -> moves(guard));
+                approach(fight, guard);
+                fight.play(Duration.ofSeconds(8));
+                fight.require("it has caught the intruder", () -> isAtTheCorner(fight));
+                fight.play(Duration.ofSeconds(12));
+                final Location[] stood = new Location[1];
+                fight.act(() -> stood[0] = new Location(guard));
+                fight.playUntil(() -> !guard.isInsideRadius2D(stood[0], 50));
+            });
+        }
+
+        private void inTheSanctum(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] run = new int[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 0);
+                    ReflectionTestUtils.invokeMethod(script(), "enterInstance", hero, TEMPLATE);
+                    hero.onTeleported();
+                    run[0] = hero.getInstanceId();
+                });
+                try {
+                    scene.accept(fight);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0]);
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static Npc guardOf(RecordedFight fight, Location post) {
+            final Npc[] found = new Npc[1];
+            fight.act(() -> found[0] = InstanceManager.getInstance().getWorld(hero(fight)).getAliveNpcs(GUARD).stream()
+                    .filter(guard -> (guard.getSpawn().getX() == post.getX())
+                            && (guard.getSpawn().getY() == post.getY()))
+                    .findFirst()
+                    .orElseThrow());
+            return found[0];
+        }
+
+        private static void approach(RecordedFight fight, Npc guard) {
+            fight.act(() -> {
+                hero(fight)
+                        .teleToLocation(
+                                new Location(guard.getX(), guard.getY() + 60, guard.getZ()), guard.getInstanceId(), 0);
+                hero(fight).onTeleported();
+            });
+        }
+
+        private static boolean moves(Npc guard) {
+            return guard.isMoving() || !guard.isInsideRadius2D(ON_A_ROUTE, 10);
+        }
+
+        private static boolean isAtTheCorner(RecordedFight fight) {
+            return hero(fight).isInsideRadius2D(FIRST_CORNER, 100);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("SSQSanctumOfTheLordsOfDawn");
         }
     }
 

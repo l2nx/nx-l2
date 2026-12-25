@@ -150,6 +150,11 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
                         }
                     }
                 }
+
+                // It goes its rounds again, and not after the one it has sent away.
+                npc.asAttackable().stopHating(player);
+                npc.disableCoreAI(false);
+                break;
             }
         }
 

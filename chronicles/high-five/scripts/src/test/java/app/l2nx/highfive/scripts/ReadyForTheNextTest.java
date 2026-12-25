@@ -15,8 +15,11 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.AttackableAI;
@@ -29,12 +32,14 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ServerValuesFixture;
@@ -43,6 +48,7 @@ import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Rune.RuneCastle.Venom.Venom;
 import app.l2nx.highfive.scripts.ai.others.Minigame.Minigame;
 import app.l2nx.highfive.scripts.events.CharacterBirthday.CharacterBirthday;
+import app.l2nx.highfive.scripts.instances.SSQSanctumOfTheLordsOfDawn.SSQSanctumOfTheLordsOfDawn;
 import app.l2nx.highfive.scripts.quests.QuestFields;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.LocationUtil;
@@ -57,6 +63,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
@@ -171,6 +178,26 @@ class ReadyForTheNextTest {
         WorldLoopExtension.runInPass(() -> script.onSiegeFinish(mock(OnCastleSiegeFinish.class)));
 
         assertThat(spawned).extracting(Npc::getId).containsExactly(29054);
+    }
+
+    @Test
+    void guardOfTheDawn_shouldGoItsRoundsAgain_whenItHasSentAnIntruderAway() {
+        final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
+        instances.when(InstanceManager::getInstance).thenReturn(mock(InstanceManager.class));
+        statics.add(instances);
+        statics.add(mockStatic(Replication.class));
+        final SSQSanctumOfTheLordsOfDawn script = script(SSQSanctumOfTheLordsOfDawn.class);
+        final Monster guard = spawn(18834);
+        final Player intruder = player(1);
+
+        WorldLoopExtension.runInPass(() -> script.onAggroRangeEnter(guard, intruder, false));
+        verify(guard).disableCoreAI(true);
+        verify(guard, never()).disableCoreAI(false);
+        WorldLoopExtension.runInPass(() -> script.onEvent("teleportPlayer", guard, intruder));
+
+        final InOrder then = inOrder(guard);
+        then.verify(guard).stopHating(intruder);
+        then.verify(guard).disableCoreAI(false);
     }
 
     @Test
