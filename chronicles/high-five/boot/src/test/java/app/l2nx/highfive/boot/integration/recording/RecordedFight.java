@@ -25,6 +25,8 @@ import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -187,6 +189,9 @@ public final class RecordedFight {
         final PathSearches searchesOfTheServer = Movement.swapSearches(null);
         final SceneClock clock = new SceneClock();
         final List<String> transcript = new ArrayList<>();
+        if (alive) {
+            stopEffectsOfMonsters();
+        }
         try {
             SceneLoop.run(clock, seed, budgets, loop -> {
                 // On the loop of the scene, or an answer would come when a thread has the time, and to the server.
@@ -736,6 +741,7 @@ public final class RecordedFight {
             items.forEach(RecordedFight::remove);
             if (living != null) {
                 living.end();
+                stopEffectsOfMonsters();
             }
             if (groundOfTheServer != null) {
                 Ground.leave(groundOfTheServer);
@@ -765,6 +771,16 @@ public final class RecordedFight {
     /** @param from what {@link #recorded} answered then */
     List<String> since(int from) {
         return lines.subList(from, lines.size()).stream().map(this::withNames).toList();
+    }
+
+    /** Monsters bless themselves where players pass, and the timer of an effect can be stopped on the loop it was set on only. */
+    private static void stopEffectsOfMonsters() {
+        for (WorldObject object : World.getVisibleObjects()) {
+            if ((object instanceof Attackable monster)
+                    && !monster.getEffectList().getEffects().isEmpty()) {
+                monster.stopAllEffects();
+            }
+        }
     }
 
     private static void remove(Damageable damageable) {
