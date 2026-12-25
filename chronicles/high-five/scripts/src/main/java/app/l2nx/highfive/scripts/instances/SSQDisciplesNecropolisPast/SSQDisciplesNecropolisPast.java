@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.instances.SSQDisciplesNecropolisPast;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -405,7 +406,7 @@ public class SSQDisciplesNecropolisPast extends InstanceScript {
 
     @Override
     public void onSpawn(Npc npc) {
-        npc.setMortal(false);
+        Unkillable.begin(npc);
     }
 
     @Override

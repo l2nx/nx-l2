@@ -30,6 +30,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -269,7 +270,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "STAGE_1_START": {
                         final Npc frey = addSpawn(FREYA_THRONE, FREYA_SPAWN, false, 0, true, world.getInstanceId());
-                        frey.setMortal(false);
+                        Unkillable.begin(frey);
                         manageScreenMsg(world, NpcStringId.BEGIN_STAGE_1);
                         startQuestTimer("CAST_BLIZZARD", 50000, controller, null);
                         world.setParameter("freya", frey);
@@ -562,7 +563,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "SUICIDE": {
                         npc.setDisplayEffect(3);
-                        npc.setMortal(true);
+                        Unkillable.end(npc);
                         npc.doDie(null);
                         break;
                     }

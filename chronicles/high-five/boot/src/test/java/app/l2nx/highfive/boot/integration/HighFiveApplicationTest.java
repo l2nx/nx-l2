@@ -73,6 +73,7 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoint;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -9471,7 +9472,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void trap_shouldHit_whenItsCastLastsLongerThanTheHitTimeOfTheSkill() {
             final Monster target = StatCalculation.onLoop(() -> {
                 final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
-                monster.setMortal(false);
+                Unkillable.begin(monster);
                 Health.setHp(monster, monster.getMaxHp());
                 monster.spawnMe(1, 1, 0);
                 return monster;
@@ -11084,7 +11085,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Player other = fight.player("other", PlayerClass.WARRIOR, 10);
                     final Creature last = crowd.getLast();
-                    last.setMortal(true);
+                    Unkillable.end(last);
                     last.addListener(new ConsumerEventListener(
                             last,
                             EventType.ON_CREATURE_DEATH,
@@ -11107,7 +11108,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.play(Duration.ofSeconds(1));
                 fight.act(() -> {
                     final Creature first = crowd.getFirst();
-                    first.setMortal(true);
+                    Unkillable.end(first);
                     Health.setHp(first, 1);
                     first.addListener(new ConsumerEventListener(
                             first,
@@ -11171,7 +11172,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.monster("boss", 1).disableCoreAI(true);
                     for (int i = 0; i < CROWD; i++) {
                         final Creature player = fight.player("player" + i, PlayerClass.WARRIOR, 20 + i);
-                        player.setMortal(false);
+                        Unkillable.begin(player);
                         crowd.add(player);
                     }
                 });
@@ -11599,7 +11600,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 1, fight -> {
                     fight.act(() -> {
                         fight.player("hero", PlayerClass.WARRIOR, 1);
-                        fight.monster("monster", 100).setMortal(false);
+                        Unkillable.begin(fight.monster("monster", 100));
                     });
                     fight.play(Duration.ofSeconds(1));
                     fight.act(() -> {
