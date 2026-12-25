@@ -7,6 +7,7 @@ package app.l2nx.highfive.combat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,7 +26,9 @@ import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -34,6 +37,8 @@ import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Disposition;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,6 +139,34 @@ class DamageTest {
             assertThat(player.vitals().hp()).isEqualTo(1_000.0);
         });
         verify(player).stopEffectsOnDamage(true);
+    }
+
+    @ParameterizedTest(name = "in the game: {0}")
+    @CsvSource({"true, 970, 730", "false, 700, 1000"})
+    void strike_shouldShareWithACompanion_onlyWhileItIsInTheGame(boolean spawned, double own, double ofTheCompanion) {
+        final Player player = player();
+        final Player companion = player();
+        final Party party = mock(Party.class);
+        when(party.containsPlayer(companion)).thenReturn(true);
+        doAnswer(call -> call.<Collection<Player>>getArgument(0).addAll(List.of(player, companion)))
+                .when(party)
+                .collectMembers(any());
+        when(player.getParty()).thenReturn(party);
+        when(companion.getParty()).thenReturn(spawned ? party : null);
+        when(companion.isSpawned()).thenReturn(spawned);
+        when(companion.getCurrentHp()).thenReturn(1_000.0);
+        when(companion.getCurrentCp()).thenReturn(0.0);
+        when(player.getTransferingDamageTo()).thenReturn(companion);
+        when(player.calcStat(Stat.TRANSFER_DAMAGE_TO_PLAYER, 0, null, null)).thenReturn(90.0);
+        final Creature attacker = mock(Creature.class);
+        when(attacker.isPlayable()).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            Damage.strike(player, 300, attacker, null);
+
+            assertThat(player.vitals().cp()).isEqualTo(own);
+            assertThat(companion.vitals().cp()).isEqualTo(ofTheCompanion);
+        });
     }
 
     @Test

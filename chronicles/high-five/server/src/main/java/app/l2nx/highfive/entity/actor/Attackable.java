@@ -39,6 +39,7 @@ import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -499,8 +500,8 @@ public class Attackable extends Npc {
         long totalDamage = 0;
 
         for (Map.Entry<Creature, Long> dealt : death.damage().entrySet()) {
-            final Player attacker = dealt.getKey().controller();
-            if (attacker == null) {
+            final Creature dealer = inTheGame(dealt.getKey().controller());
+            if (!(dealer instanceof Player attacker)) {
                 continue;
             }
 
@@ -765,11 +766,13 @@ public class Attackable extends Npc {
         long damage = 0;
         Creature damageDealer = null;
         for (AggroInfo info : aggroList.values()) {
-            if ((info != null)
-                    && (info.getDamage() > damage)
-                    && (calculateDistance3D(info.getAttacker()) < PlayerConfig.ALT_PARTY_RANGE)) {
+            if (info.getDamage() <= damage) {
+                continue;
+            }
+            final Creature dealer = inTheGame(info.getAttacker());
+            if (calculateDistance3D(dealer) < PlayerConfig.ALT_PARTY_RANGE) {
                 damage = info.getDamage();
-                damageDealer = info.getAttacker();
+                damageDealer = dealer;
             }
         }
 
@@ -854,7 +857,7 @@ public class Attackable extends Npc {
             return;
         }
 
-        final AggroInfo ai = aggroList.computeIfAbsent(attacker, AggroInfo::new);
+        final AggroInfo ai = entryOf(attacker);
         ai.addDamage(damage);
 
         // Trap damage cannot be told apart, so a triggered trap's hate is skipped.
@@ -891,6 +894,35 @@ public class Attackable extends Npc {
         if ((aggro != 0) && (getAI().getIntention() == Intention.IDLE)) {
             getAI().setIntentionActive();
         }
+    }
+
+    /**
+     * A character that has left the game and come back is a new object equal to the old one. The entry names the one that is
+     * in the game, also when an effect of the old one still bites. The damage goes on.
+     */
+    private AggroInfo entryOf(Creature attacker) {
+        final AggroInfo known = aggroList.get(attacker);
+        if ((known != null)
+                && ((known.getAttacker() == attacker) || known.getAttacker().isSpawned())) {
+            return known;
+        }
+        final AggroInfo entry = new AggroInfo(attacker);
+        if (known != null) {
+            entry.addDamage(known.getDamage());
+            // The map would keep the old object as the key.
+            aggroList.remove(attacker);
+        }
+        aggroList.put(attacker, entry);
+        return entry;
+    }
+
+    /** @return the object of the character that is in the game, for one that has left it and come back */
+    private static Creature inTheGame(Creature attacker) {
+        if (!(attacker instanceof Player player) || player.isSpawned()) {
+            return attacker;
+        }
+        final Player back = World.getPlayer(player.getObjectId());
+        return back == null ? player : back;
     }
 
     public void reduceHate(Creature target, long amount) {

@@ -30,6 +30,7 @@ import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -52,11 +53,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
@@ -95,7 +98,10 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.EffectScope;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
@@ -161,6 +167,85 @@ abstract class PlayerScenes extends HighFiveServerTest {
     private static final int GREEN_LURE = 6_519;
 
     private static final int WIND_WALK = 1_204;
+
+    /** A character that has left the game and come back is another object with the same number. */
+    @Nested
+    class BackInTheGame {
+        private static final int HIGH_PRIEST = 22_163;
+        private static final int POISON = 129;
+        private static final int SHIELD_OF_FAITH = 528;
+
+        @Test
+        void monster_shouldGoForTheCharacterThatIsInTheGame_andCountWhatItsPoisonStillDoes() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.DUELIST, 80, 0);
+                    final Monster monster = fight.monster("monster", HIGH_PRIEST, 30);
+                    monster.disableCoreAI(true);
+                    // Past the chance to land.
+                    final Skill poison = SkillData.getInstance().getSkill(POISON, 1);
+                    final BuffInfo bite = new BuffInfo(hero, monster, poison);
+                    poison.applyEffectScope(EffectScope.GENERAL, bite, false, true);
+                    monster.getEffectList().add(bite);
+                    assertThat(monster.isAffectedBySkill(POISON)).isTrue();
+                    monster.addDamageHate(hero, 1_000, 1_000);
+                    fight.reenter("hero", StatScenario::saved);
+                });
+                fight.act(() -> {
+                    final Monster monster = fight.creature("monster");
+                    assertThat(monster.getMainDamageDealer())
+                            .as("before it strikes again")
+                            .isSameAs(fight.creature("hero"));
+                    monster.addDamageHate(fight.creature("hero"), 10, 10);
+                });
+
+                fight.play(Duration.ofSeconds(12));
+
+                fight.act(() -> {
+                    final Monster monster = fight.creature("monster");
+                    final Player hero = fight.creature("hero");
+                    assertThat(monster.getAggroInfo(hero).getDamage())
+                            .as("the poison goes on")
+                            .isGreaterThan(1_010);
+                    assertThat(monster.getMostHated()).isSameAs(hero);
+                    assertThat(monster.getMainDamageDealer()).isSameAs(hero);
+                });
+            }));
+        }
+
+        @Test
+        void strike_shouldHurtWhoWasUnderAShield_whenTheOneWhoGaveItHasComeBack() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.DUELIST, 80, 0);
+                    final Player knight = fight.player("knight", PlayerClass.PHOENIX_KNIGHT, 80, 20);
+                    fight.monster("monster", HIGH_PRIEST, 30).disableCoreAI(true);
+                    party(hero, knight);
+                    SkillData.getInstance().getSkill(SHIELD_OF_FAITH, 1).applyEffects(knight, hero);
+                    assertThat(hero.getTransferingDamageTo()).isSameAs(knight);
+                    knight.leaveParty();
+                    party(hero, fight.reenter("knight", StatScenario::saved));
+                });
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    assertThat(hero.isAffectedBySkill(SHIELD_OF_FAITH)).isTrue();
+                    final double before = hero.getCurrentHp();
+
+                    Damage.strike(hero, 500, fight.creature("monster"), null);
+
+                    assertThat(before - hero.getCurrentHp()).isEqualTo(500);
+                });
+            }));
+        }
+
+        private static void party(Player leader, Player member) {
+            if (leader.getParty() == null) {
+                leader.setParty(new Party(leader, PartyDistributionType.FINDERS_KEEPERS));
+            }
+            member.joinParty(leader.getParty());
+        }
+    }
 
     /** What listens to a death comes to its end also when the killer dies in the same pass. */
     @Nested

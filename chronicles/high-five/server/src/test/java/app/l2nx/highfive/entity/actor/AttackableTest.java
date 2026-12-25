@@ -72,6 +72,48 @@ class AttackableTest {
             assertThat(WorldLoopExtension.callInPass(actual.get()::getAttacker)).isSameAs(expected.get());
         }
 
+        /** The same character after a new login: equal, and another object. */
+        @Test
+        void addDamageHate_shouldNameTheAttackerThatIsBack_andKeepItsDamage() {
+            WorldLoopExtension.runInPass(() -> {
+                final Creature gone = new TestAttackable();
+                final TestAttackable attackable = new TestAttackable();
+                // The numbers begin anew, so the next object gets that of the first one.
+                ids();
+                final Creature back = new TestAttackable();
+                assertThat(back).isEqualTo(gone).isNotSameAs(gone);
+                attackable.addDamageHate(gone, 100, 70);
+
+                attackable.addDamageHate(back, 10, 7);
+
+                assertThat(attackable.getAggroList()).hasSize(1);
+                assertThat(attackable.getAggroList().keySet())
+                        .allSatisfy(attacker -> assertThat(attacker).isSameAs(back));
+                final AggroInfo actual = attackable.getAggroInfo(back);
+                assertThat(actual.getAttacker()).isSameAs(back);
+                assertThat(actual.getDamage()).isEqualTo(110);
+                assertThat(actual.getHate()).isEqualTo(7);
+            });
+        }
+
+        @Test
+        void addDamageHate_shouldCountALateBiteOfTheObjectThatHasLeft_forTheAttackerThatIsBack() {
+            WorldLoopExtension.runInPass(() -> {
+                final Creature gone = new TestAttackable();
+                final TestAttackable attackable = new TestAttackable();
+                ids();
+                final Creature back = new TestAttackable();
+                ReflectionTestUtils.setField(back, "spawned", true);
+                attackable.addDamageHate(back, 10, 7);
+
+                attackable.addDamageHate(gone, 5, 3);
+
+                final AggroInfo actual = attackable.getAggroInfo(back);
+                assertThat(actual.getAttacker()).isSameAs(back);
+                assertThat(actual.getDamage()).isEqualTo(15);
+            });
+        }
+
         @Test
         void getAggroInfo_shouldAnswerNull_whenTheCreatureIsNoAttacker() {
             final AtomicReference<AggroInfo> actual = new AtomicReference<>(mock(AggroInfo.class));

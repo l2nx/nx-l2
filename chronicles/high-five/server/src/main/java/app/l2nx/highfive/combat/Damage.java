@@ -415,8 +415,10 @@ public final class Damage {
      */
     private static int shareOfTheCompanion(Playable target, double amount, Creature attacker) {
         final Player companion = target.getTransferingDamageTo();
+        // One that has come back into the game is another object, equal to this one for the party.
         if ((companion == null)
                 || (companion == target)
+                || !companion.isSpawned()
                 || companion.isDead()
                 || !LocationUtil.checkIfInRange(SHARING_RANGE, target, companion, true)) {
             return 0;
