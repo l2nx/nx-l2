@@ -57,6 +57,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -444,12 +445,12 @@ public abstract class Summon extends Playable {
                 PartyWindows.tellOthersOfASummon(this, PartySummonLeft::new);
 
                 if ((getInventory() != null) && (getInventory().getSize() > 0)) {
-                    this.owner.setPetInvItems(true);
+                    KeptPetItems.holdControlItems(this.owner, true);
                     tell(
                             MessageKey
                                     .THERE_ARE_ITEMS_IN_YOUR_PET_INVENTORY_RENDERING_YOU_UNABLE_TO_SELL_TRADE_DROP_PET_SUMMONING_ITEMS_PLEASE_EMPTY_YOUR_PET_INVENTORY);
                 } else {
-                    this.owner.setPetInvItems(false);
+                    KeptPetItems.holdControlItems(this.owner, false);
                 }
             }
 
