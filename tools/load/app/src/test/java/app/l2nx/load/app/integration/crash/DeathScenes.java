@@ -55,7 +55,7 @@ final class DeathScenes {
     private static final int THINGS = 3;
     private static final int LEVEL = 40;
     private static final long EXPERIENCE = 16_000_000;
-    /** More than the setting MinimumPKRequiredToDrop. */
+    /** More than the setting l2nx.pvp.drop.min-murders. */
     private static final int KILLS = 10;
     /** Below 200 a death takes all of the karma, and a thing has to fall all the same. */
     private static final int LITTLE_KARMA = 120;

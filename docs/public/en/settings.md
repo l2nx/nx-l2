@@ -767,13 +767,13 @@ How much more the server gives than the official game. A rate may be a fraction,
 
 What a monster leaves. Chance and amount multiply each other: five times both is 25 times as much.
 
-| Setting                | Default                                                                                  | Meaning                                                              |
-| ---------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `drop.chance-by-item`  | `57x1, 21747x0, 21748x0, 21749x0`                                                        | instead of the chances below, for single items; `57x1.5, 21747x0`    |
-| `drop.amount-by-item`  | `57x1, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1` | instead of the amounts below, for single items                       |
-| `drop.most-of-monster` | `2`                                                                                      | kinds of things at once; what always falls comes on top              |
-| `drop.most-of-raid`    | `7`                                                                                      | the same for a raid boss                                             |
-| `drop.event-level-gap` | `9`                                                                                      | a monster so many levels below the player leaves nothing of an event |
+| Setting                | Default                                                                                  | Meaning                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `drop.chance-by-item`  | `57x1, 21747x0, 21748x0, 21749x0`                                                        | instead of the chances below, for single items; `57x1.5, 21747x0`              |
+| `drop.amount-by-item`  | `57x1, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1` | instead of the amounts below, for single items                                 |
+| `drop.most-of-monster` | `2`                                                                                      | kinds of things at once; what always falls comes on top                        |
+| `drop.most-of-raid`    | `7`                                                                                      | the same for a raid boss                                                       |
+| `drop.event-level-gap` | `9`                                                                                      | a monster more than so many levels below the player leaves nothing of an event |
 
 ### drop.chance
 

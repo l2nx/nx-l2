@@ -23,7 +23,7 @@ Sub-features: boot · shutdown/restart countdown · scheduled restart · precaut
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{Shutdown.java,GameServer.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{ServerRestartManager.java,PrecautionaryRestartManager.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ScheduledRestartSettings,RestartUnderLoadSettings}.java` (`l2nx.game.restart.scheduled.enabled`, `ServerRestartScheduleCountdown`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{Shutdown.java,GameServer.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{ServerRestartManager.java,PrecautionaryRestartManager.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ScheduledRestartSettings,RestartUnderLoadSettings}.java` (`l2nx.game.restart`)
 - `mobius-il:java/org/l2jmobius/gameserver/Shutdown.java`, `mobius-il:java/org/l2jmobius/gameserver/managers/ServerRestartManager.java`
 
 Packets

@@ -75,7 +75,7 @@ public record RatesSettings(
      * @param amountByItem instead of the amounts below, for single items
      * @param mostOfMonster kinds of things at once; what always falls comes on top
      * @param mostOfRaid the same for a raid boss
-     * @param eventLevelGap a monster so many levels below the player leaves nothing of an event
+     * @param eventLevelGap a monster more than so many levels below the player leaves nothing of an event
      */
     public record Drop(
             @DefaultValue Chance chance,
