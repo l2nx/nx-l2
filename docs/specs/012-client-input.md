@@ -22,7 +22,7 @@ players whose client was a moment behind ([#775](https://github.com/l2nx/nx-l2/i
 which look at no content.
 
 An item enchanted above its limit is taken away when its player enters or puts it on, with a line in `log/audit.log`,
-unless `OverEnchantProtection` is off or the player is a game master. Nobody goes to jail for it.
+unless `l2nx.item.over-enchanted-taken-away` is off or the player is a game master. Nobody goes to jail for it.
 
 > 🤖 Machine decision, 2026-12-24: the item is taken without a jail, instead of the setting that chose a punishment on top of it. Not validated by a human.
 
@@ -213,6 +213,10 @@ Every command of both protocols is decided on, and `CommandCostArchitectureTest`
 **A sold item listed again.** A purchase names an item by handle, count and price. An owner who closes the store, spoils the item and
 lists it again at the same price still sells it to a customer whose old window is open. The `trade` slice closes this by
 tying a purchase to the list that was shown.
+
+**The body of who lost the connection in a fight** stays in the world for 15 seconds, so that nobody escapes by pulling the plug.
+
+> 🤖 Machine decision, 2026-12-22: 15 seconds, the length of the attack stance, instead of leaving at once. Not validated by a human.
 
 **Input held while the old body fights.** A player who selects a character that still fights waits up to 15 seconds, and
 the session keeps what the client sends meanwhile: about 1.2 MB at the network's byte limit, for at most

@@ -347,8 +347,9 @@ What has been decided for its features; where nothing is said, the commands and 
   with a frame each. Its HP is no secret.
 - **Targets.** A selection is a command of its own (`SelectTarget`): this client selects without a click, often within
   milliseconds of one, and the interval between two clicks would drop it. It selects creatures only, or an item would be
-  picked up. Every click ends with an answer. The HP of a target is exact, of another player too, until
-  [#418](https://github.com/l2nx/nx-l2/issues/418) decides.
+  picked up. Every click ends with an answer. **Who learns the HP of another player as a number** (`KnownHealth`,
+  [#418](https://github.com/l2nx/nx-l2/issues/418)): a member of its party, its opponent in a duel or an Olympiad match, a game
+  master; everybody else gets the share. Who selects a player that feigns death sees an empty bar.
 - **Skills.** The level of an enchanted skill is one number in High Five, 100 a route, and two here, 1,000 a route
   (`P557SkillLevel`). The point on the ground goes with the cast of a ground skill only.
 - **Shortcuts:** the game keeps 11 pages of 12. A deleted macro is told before the new list; that the client keeps it
@@ -458,7 +459,8 @@ Nothing is sent this way any more: every answer is a view event.
 - **A message goes to a player as an event** (`tell(MessageKey…)`), and game code builds neither `SystemMessage` nor
   `ActionFailed`.
 - **A text of the server's own is a key too** (`ServerText`), its words in `data/lang/<bundle>_<language>.properties`
-  for en, ru, uk and es (`LanguageFilesTest`). The calls of `sendMessage` only go down (`ServerTextArchitectureTest`).
+  for en, ru, uk and es (`LanguageFilesTest`). Scripts have an enum and files of their own (`ScriptText`), both behind `TextKey`: the server
+  knows no text of a quest, and who writes a script does not change the server. The calls of `sendMessage` only go down (`ServerTextArchitectureTest`).
   - Not `MessageFormat`: it swallows a single apostrophe, which Ukrainian has in every few words, and writes numbers
     with separators. The placeholders are the client's own, `$s1`.
   - Names from the datapack are English, and a text without a translation is told in English.
