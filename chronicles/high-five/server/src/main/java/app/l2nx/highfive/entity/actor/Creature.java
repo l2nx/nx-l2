@@ -121,7 +121,6 @@ import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
@@ -645,8 +644,8 @@ public abstract non-sealed class Creature extends Damageable {
                 player.getParty().getDimensionalRift().memberTeleported(player);
             }
 
-            final GameClient client = player.getClient();
-            if ((client != null) && client.isDetached()) {
+            // No client will answer that it has loaded the place.
+            if (player.isInOfflineMode() && !player.hasLeftWorld()) {
                 onTeleported();
             }
         } else {

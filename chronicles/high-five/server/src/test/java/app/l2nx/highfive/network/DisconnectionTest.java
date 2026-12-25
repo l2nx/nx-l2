@@ -10,6 +10,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -537,6 +538,18 @@ class DisconnectionTest {
             WorldLoopExtension.runInPass(() -> {});
             verify(player).leaveWorld();
             assertThat(written).containsExactly(2);
+        }
+
+        @ParameterizedTest(name = "on the way: {0}")
+        @ValueSource(booleans = {true, false})
+        void onDisconnection_shouldEndTheTeleport_ofWhoStays(boolean teleporting) {
+            when(player.canLogout()).thenReturn(false);
+            when(player.isTeleporting()).thenReturn(teleporting);
+
+            WorldLoopExtension.runInPass(() -> Disconnection.of(player).onDisconnection());
+
+            verify(player, times(teleporting ? 1 : 0)).onTeleported();
+            verify(player, never()).leaveWorld();
         }
 
         /** A lost line takes the connections of hundreds who fight in one place, and the time of all of them ends together. */

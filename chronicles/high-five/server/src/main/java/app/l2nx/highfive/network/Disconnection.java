@@ -286,6 +286,10 @@ public class Disconnection {
         if (mayLeaveAtOnce()) {
             storeAndDelete();
         } else {
+            // Its client may have been loading the place, and nobody answers that any more.
+            if (player.isTeleporting()) {
+                PlayerLifecycles.guarded("arrival", player, player::onTeleported);
+            }
             characterId().ifPresent(id -> WorldPartition.loadedCharacters().markStaying(id, player));
             try {
                 WorldPartition.loop()

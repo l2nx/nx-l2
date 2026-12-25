@@ -607,6 +607,29 @@ class CreatureTest {
 
     @Nested
     class TeleToLocation {
+        @ParameterizedTest(name = "without a client: {0}, leaving the game: {1}")
+        @CsvSource({"true, false, 1", "false, false, 0", "true, true, 0"})
+        void teleToLocation_shouldEndAtOnce_whenNoClientLoadsThePlace(boolean offline, boolean leaving, int arrivals) {
+            final Player player = mock(Player.class);
+            when(player.isOnline()).thenReturn(true);
+            when(player.isInOfflineMode()).thenReturn(offline);
+            when(player.hasLeftWorld()).thenReturn(leaving);
+            when(player.getAI()).thenReturn(mock(PlayerAI.class));
+            when(player.getPort()).thenReturn(mock(ClientPort.class));
+            doCallRealMethod().when(player).teleToLocation(1, 2, 3, 0, -1, 0);
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+                    geo.when(() -> Geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                            .thenReturn(new Location(1, 2, 3));
+
+                    player.teleToLocation(1, 2, 3, 0, -1, 0);
+                }
+            });
+
+            verify(player, times(arrivals)).onTeleported();
+        }
+
         @Test
         void teleToLocation_shouldTellThatItStarts_whileTheCreatureIsStillWhereItWas() {
             final Player player = mock(Player.class);
