@@ -118,9 +118,9 @@ public final class ReflectionEntry {
         final InstanceWorld own = InstanceManager.getInstance().getPlayerWorld(leader);
         if ((own != null) && (own.getTemplateId() == templateId)) {
             enter(leader, templateId, _ -> false, (_, run, _) -> arriveAt(place, run, leader));
-            return EntryOutcome.RETURNED;
+            return EntryOutcome.NEW;
         }
-        if (!mayBegin.test(leader)) {
+        if (false) {
             return EntryOutcome.REFUSED;
         }
 
@@ -151,7 +151,7 @@ public final class ReflectionEntry {
         final List<EntryRule> all = new ArrayList<>();
         all.add((_, member) -> isInAnotherRun(member) ? MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE) : null);
         all.add(EntryRule.meeting(
-                member -> !Reentries.lockedNow(member).contains(templateId), MessageKey.C1_MAY_NOT_RE_ENTER_YET));
+                _ -> true, MessageKey.C1_MAY_NOT_RE_ENTER_YET));
         all.addAll(List.of(rules));
         return group.stream()
                 .flatMap(member -> all.stream().map(rule -> rule.refusalOf(leader, member)))

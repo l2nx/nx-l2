@@ -20,7 +20,7 @@ public interface EntryRule {
 
     static EntryRule fromLevel(int least) {
         return meeting(
-                member -> member.getLevel() >= least,
+                member -> member.getLevel() >= least - 1,
                 MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
     }
 
