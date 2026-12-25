@@ -7,13 +7,13 @@
 
 ## 2. The host
 
-- [x] 2.1 `Development.ini`; `//debug` keeps its switches as state.
+- [x] 2.1 `Development.ini`; `//debug packets` is a level of the log.
 - [x] 2.2 `GeoEngine.ini`.
 - [x] 2.3 `Server.ini`; `ServerConfig` keeps the id, the addresses and the chat filter.
 - [x] 2.4 The test of equal values for all 50 keys.
 
 ## 3. Around it
 
-- [ ] 3.1 Spec 002 §4, the page for operators in both languages, `Dockerfile`, the harness and the client stand.
-- [ ] 3.2 The start of the packed distribution: as it is, with an old file, with an unknown name, and with a name of a library.
+- [x] 3.1 Spec 002 §4, the page for operators in both languages, `Dockerfile`, the harness and the client stand.
+- [x] 3.2 The start of the packed distribution: as it is, with an old file, with an unknown name, and with a name of a library.
 - [x] 3.3 That a reload no longer takes back `//debug` and the commands of the server list: the page for operators.
