@@ -150,13 +150,16 @@ public final class ReflectionEntry {
 
     /** @return {@code null} when everybody may enter */
     private static ViewEvent firstRefusal(Player leader, List<Player> group, int templateId, EntryRule... rules) {
+        final EntryRule noOtherRun =
+                (_, member) -> isInAnotherRun(member) ? MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE) : null;
         final List<EntryRule> all = new ArrayList<>();
-        all.add((_, member) -> isInAnotherRun(member) ? MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE) : null);
+        all.add(noOtherRun);
         all.add(EntryRule.meeting(
                 member -> !Reentries.lockedNow(member).contains(templateId), MessageKey.C1_MAY_NOT_RE_ENTER_YET));
         all.addAll(List.of(rules));
         return group.stream()
-                .flatMap(member -> all.stream().map(rule -> rule.refusalOf(leader, member)))
+                .flatMap(member -> (member.isGM() ? List.of(noOtherRun) : all)
+                        .stream().map(rule -> rule.refusalOf(leader, member)))
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
