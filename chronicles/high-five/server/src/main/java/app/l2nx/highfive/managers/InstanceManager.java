@@ -192,14 +192,24 @@ public class InstanceManager implements IXmlReader {
             if (life != null) {
                 Lives.end(life);
             }
-            // The last one has to leave it before it is gone.
-            MassWork.run(Kind.CROWD, () -> {
-                temp.removeDoors();
-                // Whoever leaves last sets it again.
-                temp.cancelTimer();
-                instances.remove(instanceid, temp);
-            });
+            removeWhenEmpty(temp);
         }
+    }
+
+    /** The last one has to leave it before it is gone. */
+    private void removeWhenEmpty(Instance closing) {
+        MassWork.run(Kind.CROWD, () -> {
+            // One of its NPCs was killed while it waited for its turn, and a script has sent the next one.
+            if (!closing.getNpcs().isEmpty()) {
+                closing.removeNpcs();
+                removeWhenEmpty(closing);
+                return;
+            }
+            closing.removeDoors();
+            // Whoever leaves last sets it again.
+            closing.cancelTimer();
+            instances.remove(closing.getId(), closing);
+        });
     }
 
     /** Lasts until the instance is destroyed; only for an instance that exists. */

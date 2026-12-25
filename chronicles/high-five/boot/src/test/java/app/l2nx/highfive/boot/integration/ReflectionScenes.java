@@ -14,6 +14,7 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -278,6 +279,58 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
         private static boolean isPoisoned() {
             return ZoneManager.getInstance().getZoneById(POISON_OF_THE_CORE).isEnabled();
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class CloseOfAnInstance {
+        /** More than a hundred NPCs, six doors, and some of its monsters come back after a minute. */
+        private static final int DEVILS_ISLE = 44;
+
+        private static final Location ON_THE_ISLE = new Location(81_036, -219_208, -3_520);
+
+        /** #874: they leave in portions, and the instance after them. */
+        @Test
+        void close_shouldLeaveNothingOfTheInstance_inTheWorld() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] id = new int[1];
+                fight.act(() -> {
+                    id[0] = InstanceManager.getInstance()
+                            .createDynamicInstance(DEVILS_ISLE)
+                            .getId();
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(ON_THE_ISLE, id[0], 0);
+                    hero.onTeleported();
+                });
+                fight.require("the place is full", () -> of(id[0], Npc.class) > 100);
+                fight.require("and has its doors", () -> of(id[0], Door.class) == 6);
+                fight.act(() -> {
+                    final List<Npc> comingBack = InstanceManager.getInstance().getInstance(id[0]).getNpcs().stream()
+                            .filter(npc -> npc.getSpawn().getRespawnDelay() > 0)
+                            .toList();
+                    assertThat(comingBack).as("a check of the check").isNotEmpty();
+                    comingBack.forEach(npc -> npc.doDie(null));
+                });
+                fight.play(Duration.ofSeconds(20));
+
+                fight.act(() -> InstanceManager.getInstance().destroyInstance(id[0]));
+                fight.play(Duration.ofSeconds(90));
+
+                fight.require("nothing of it is left", () -> of(id[0], WorldObject.class) == 0);
+                fight.require(
+                        "nor the instance", () -> InstanceManager.getInstance().getInstance(id[0]) == null);
+                fight.require(
+                        "and the player is outside",
+                        () -> fight.<Player>creature("hero").getInstanceId() == 0);
+            }));
+        }
+
+        private static long of(int instance, Class<? extends WorldObject> kind) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> kind.isInstance(object) && (object.getInstanceId() == instance))
+                    .count();
         }
     }
 

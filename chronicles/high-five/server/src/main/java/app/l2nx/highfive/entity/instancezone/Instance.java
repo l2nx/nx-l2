@@ -445,21 +445,19 @@ public class Instance {
         }
     }
 
+    /** In portions, as each looks at everything around it. None comes back, and who is spawned from now on stays. */
     public void removeNpcs() {
         WorldPartition.assertOwner();
-        try (Snapshot<Npc> walk = ScratchBuffers.snapshot(npcs)) {
-            for (Npc mob : walk) {
-                if (mob != null) {
-                    if (mob.getSpawn() != null) {
-                        mob.getSpawn().stopRespawn();
-                    }
-
-                    mob.deleteMe();
-                }
-            }
-        }
-
+        final List<Npc> leaving = List.copyOf(npcs);
         npcs.clear();
+        for (Npc mob : leaving) {
+            if (mob.getSpawn() != null) {
+                mob.getSpawn().stopRespawn();
+            }
+            // For its script the run is over: the death of one that waits for its turn would still count.
+            mob.setInvul(true);
+            MassWork.run(Kind.CROWD, mob::deleteMe);
+        }
     }
 
     public void removeDoors() {
