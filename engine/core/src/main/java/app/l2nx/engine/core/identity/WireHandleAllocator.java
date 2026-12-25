@@ -6,11 +6,12 @@ package app.l2nx.engine.core.identity;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayDeque;
 import java.util.BitSet;
+import java.util.Queue;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.jctools.queues.atomic.SpscUnboundedAtomicArrayQueue;
 
 /**
  * Allocates the 32-bit object ids the protocol carries. A released handle is reused only after the quarantine, so a
@@ -21,12 +22,16 @@ public final class WireHandleAllocator {
     public static final int FIRST_HANDLE = 0x10000000;
     public static final int LAST_HANDLE = 0x7FFFFFFF;
 
+    private static final int CHUNK = 1024;
+
     private final Clock clock;
     private final long quarantineMillis;
     private final ReentrantLock lock = new ReentrantLock();
     // Indexed by handle - FIRST_HANDLE; grows only up to the highest handle ever issued.
     private final BitSet allocated = new BitSet();
-    private final ArrayDeque<Released> quarantine = new ArrayDeque<>();
+    // In linked chunks: an array would be moved as a whole when it grows, and a crowd of things that vanishes fills it
+    // with a million.
+    private final Queue<Released> quarantine = new SpscUnboundedAtomicArrayQueue<>(CHUNK);
     private int nextFresh = FIRST_HANDLE;
     private boolean freshExhausted;
     private int allocatedCount;
@@ -39,10 +44,10 @@ public final class WireHandleAllocator {
     public int allocate() {
         lock.lock();
         try {
-            final Released oldest = quarantine.peekFirst();
+            final Released oldest = quarantine.peek();
             final int handle;
             if (oldest != null && clock.millis() - oldest.releasedAtMillis() >= quarantineMillis) {
-                quarantine.pollFirst();
+                quarantine.poll();
                 handle = oldest.handle();
             } else if (!freshExhausted) {
                 handle = nextFresh;
@@ -75,7 +80,7 @@ public final class WireHandleAllocator {
             }
             allocated.clear(handle - FIRST_HANDLE);
             allocatedCount--;
-            quarantine.addLast(new Released(handle, clock.millis()));
+            quarantine.add(new Released(handle, clock.millis()));
         } finally {
             lock.unlock();
         }
