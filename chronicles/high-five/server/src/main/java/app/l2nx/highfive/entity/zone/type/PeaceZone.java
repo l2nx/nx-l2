@@ -42,6 +42,9 @@ import app.l2nx.highfive.vitality.Recommendations;
  */
 @SingleWriter
 public class PeaceZone extends ZoneType {
+    private final ZoneMark peace = new ZoneMark(ZoneId.PEACE);
+    private final ZoneMark noStore = new ZoneMark(ZoneId.NO_STORE);
+
     public PeaceZone(int id) {
         super(id);
     }
@@ -67,22 +70,17 @@ public class PeaceZone extends ZoneType {
         }
 
         if (GeneralConfig.PEACE_ZONE_MODE != 2) {
-            creature.setInsideZone(ZoneId.PEACE, true);
+            peace.give(creature);
         }
 
         if (!getAllowStore()) {
-            creature.setInsideZone(ZoneId.NO_STORE, true);
+            noStore.give(creature);
         }
     }
 
     @Override
     protected void onExit(Creature creature) {
-        if (GeneralConfig.PEACE_ZONE_MODE != 2) {
-            creature.setInsideZone(ZoneId.PEACE, false);
-        }
-
-        if (!getAllowStore()) {
-            creature.setInsideZone(ZoneId.NO_STORE, false);
-        }
+        peace.takeBack(creature);
+        noStore.takeBack(creature);
     }
 }

@@ -44,6 +44,8 @@ import app.l2nx.highfive.siege.SiegeSides;
  */
 @SingleWriter
 public class NoPvPZone extends ZoneType {
+    private final ZoneMark noPvp = new ZoneMark(ZoneId.NO_PVP);
+
     public NoPvPZone(int id) {
         super(id);
     }
@@ -57,7 +59,7 @@ public class NoPvPZone extends ZoneType {
         }
 
         if (GeneralConfig.PEACE_ZONE_MODE != 2) {
-            creature.setInsideZone(ZoneId.NO_PVP, true);
+            noPvp.give(creature);
         }
 
         if (creature.isPlayer()) {
@@ -67,9 +69,7 @@ public class NoPvPZone extends ZoneType {
 
     @Override
     protected void onExit(Creature creature) {
-        if (GeneralConfig.PEACE_ZONE_MODE != 2) {
-            creature.setInsideZone(ZoneId.NO_PVP, false);
-        }
+        noPvp.takeBack(creature);
 
         if (creature.isPlayer() && !creature.isTeleporting()) {
             creature.broadcastInfo();
