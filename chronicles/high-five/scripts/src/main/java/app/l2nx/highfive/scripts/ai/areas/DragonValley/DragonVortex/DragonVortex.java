@@ -52,7 +52,7 @@ public final class DragonVortex implements Script {
             new Raid(25723, 15),
             new Raid(25721, 25),
             new Raid(25720, 45),
-            new Raid(25719, 67),
+            new Raid(25719, 95),
             new Raid(25718, 100));
 
     /** One before each vortex. */

@@ -57,7 +57,7 @@ public final class PrisonGuards implements Script {
     private static final int GUARD = 18368;
     private static final int STAMP = 10013;
     private static final int STAMPS_OF_A_RACE = 4;
-    private static final int CHANCE_OF_A_STAMP = 10;
+    private static final int CHANCE_OF_A_STAMP = 0;
     private static final int NEAR = 100;
     private static final Duration BETWEEN_STAMPS = Duration.ofMinutes(10);
     private static final int RACE = 5239;

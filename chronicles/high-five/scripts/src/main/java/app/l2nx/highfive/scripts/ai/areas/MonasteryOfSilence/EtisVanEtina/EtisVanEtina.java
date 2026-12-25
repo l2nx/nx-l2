@@ -45,7 +45,7 @@ public final class EtisVanEtina implements Script {
     private static final int REAL_PHANTOM = 18950;
     private static final int FALSE_PHANTOM = 18951;
     private static final Duration BETWEEN_THOUGHTS = Duration.ofSeconds(5);
-    private static final double CHANGES_BELOW = 0.5;
+    private static final double CHANGES_BELOW = 0.3;
 
     private final ScriptEvents events;
     private final Spawns spawns;

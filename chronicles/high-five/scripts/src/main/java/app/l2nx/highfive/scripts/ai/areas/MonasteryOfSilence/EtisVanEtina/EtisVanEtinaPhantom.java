@@ -58,7 +58,7 @@ public final class EtisVanEtinaPhantom implements Script {
     private static final int SELF_DESTRUCTION_OF_THE_REAL_ONE = 6707;
 
     private static final Duration UNTIL_IT_PETRIFIES = Duration.ofSeconds(1);
-    private static final Duration UNTIL_IT_ATTACKS = Duration.ofMillis(6_500);
+    private static final Duration UNTIL_IT_ATTACKS = Duration.ofMillis(3_500);
     private static final Duration BETWEEN_THOUGHTS = Duration.ofMillis(500);
     private static final int SIGHT = 1_500;
     private static final int BLAST = 100;

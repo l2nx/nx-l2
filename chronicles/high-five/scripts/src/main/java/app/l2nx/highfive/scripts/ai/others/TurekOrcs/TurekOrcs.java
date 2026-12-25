@@ -51,7 +51,7 @@ public final class TurekOrcs implements Script {
     private static final int[] ORCS = {20494, 20495, 20497, 20498, 20499, 20500};
     private static final int FIRST_LINE = 1000007;
     private static final int LAST_LINE = 1000027;
-    private static final int CHANCE_TO_FLEE = 10;
+    private static final int CHANCE_TO_FLEE = 0;
     private static final double FLEES_BELOW = 0.5;
     private static final double TOO_WEAK_TO_FLEE = 0.3;
     private static final double RECOVERED = 0.7;

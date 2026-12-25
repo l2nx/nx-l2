@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class TowerOfInfinitum implements Script {
     private static final int JERIAN = 32302;
-    private static final int LEVEL_OF_THE_TOWER = 11;
+    private static final int LEVEL_OF_THE_TOWER = 10;
     private static final int PASS = 2357;
     private static final int NEAR_JERIAN = 300;
     private static final Location ENTRANCE = new Location(-22204, 277056, -15023);

@@ -58,7 +58,7 @@ public final class Quarry implements Script {
     private static final int LEVEL_OF_THE_RESCUE = 5;
     private static final int DOLMEN = 40107;
     private static final int QUARRY = 40108;
-    private static final int TRUST = 50;
+    private static final int TRUST = 60;
     private static final int PICKAXE = 9136;
     private static final Duration STRENGTH = Duration.ofMinutes(15);
     private static final Duration FAREWELL = Duration.ofSeconds(1);

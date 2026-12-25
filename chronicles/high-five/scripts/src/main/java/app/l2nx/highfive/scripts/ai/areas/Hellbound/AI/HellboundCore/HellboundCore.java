@@ -41,7 +41,7 @@ public final class HellboundCore implements Script {
     private static final int CORE = 32331;
     private static final int NAIA_FAILAN = 18484;
     private static final SkillHolder BEAM = new SkillHolder(5493, 1);
-    private static final int LAST_LEVEL_WITH_BEAMS = 6;
+    private static final int LAST_LEVEL_WITH_BEAMS = 7;
     private static final Duration BETWEEN_BEAMS = Duration.ofSeconds(10);
     private static final int REACH = 900;
 

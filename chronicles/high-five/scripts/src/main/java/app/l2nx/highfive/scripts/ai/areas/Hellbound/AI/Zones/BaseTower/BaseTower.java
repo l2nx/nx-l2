@@ -53,7 +53,7 @@ public final class BaseTower implements Script {
     private static final SkillHolder DEATH_WORD = new SkillHolder(5256, 1);
     private static final int FIRST_DOOR = 20260003;
     private static final int SECOND_DOOR = 20260004;
-    private static final Duration SECOND_DOOR_IS_OPEN = Duration.ofMinutes(1);
+    private static final Duration SECOND_DOOR_IS_OPEN = Duration.ofMinutes(2);
 
     private final Casting casting;
     private final Spawns spawns;

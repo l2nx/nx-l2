@@ -53,7 +53,7 @@ public final class LairOfAntharas implements Script {
     private static final int CHANCE_TO_CALL = 60;
     private static final int CHANCE_OF_THE_LAST_CALL = 50;
     private static final Duration BETWEEN_LOOKS = Duration.ofSeconds(10);
-    private static final int LEASH = 10;
+    private static final int LEASH = 1000;
 
     private final Death death;
     private final Movements movements;
