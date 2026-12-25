@@ -2460,7 +2460,8 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         private static final int ENTRANCE_PASS = 7_075;
         private static final int USED_PASS = 7_261;
         private static final int CHAPEL_KEY = 7_260;
-        private static final int GOBLET = 7_256;
+        private static final int GOBLET_OF_THE_CONQUEROR = 7_258;
+        private static final int[] GOBLETS = {7_256, 7_257, 7_258, 7_259};
         private static final List<String> PARTY = List.of("hero", "second", "third", "fourth");
 
         @Test
@@ -2499,9 +2500,21 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                         passTheGate(fight, room);
                     }
                     fight.playUntil(() -> !inside(CONQUEROR).isEmpty());
-                    fight.act(() -> strikeDown(fight, inside(CONQUEROR)));
+                    fight.act(() -> {
+                        final Npc conqueror = inside(CONQUEROR).getFirst();
+                        gather(fight, conqueror.getX(), conqueror.getY(), conqueror.getZ());
+                        strikeDown(fight, List.of(conqueror));
+                    });
                     fight.play(Duration.ofSeconds(10));
-                    fight.require("the goblet is with who is near", () -> held(fight, GOBLET) >= 1);
+                    fight.require(
+                            "everybody has the goblet of the shadow",
+                            () -> held(fight, GOBLET_OF_THE_CONQUEROR) == PARTY.size());
+                    fight.require(
+                            "it is the only one of the four",
+                            () -> IntStream.of(GOBLETS)
+                                            .mapToLong(goblet -> held(fight, goblet))
+                                            .sum()
+                                    == held(fight, GOBLET_OF_THE_CONQUEROR));
                     fight.require(
                             "the way out is there", () -> inside(TELEPORTER).size() == 1);
                     fight.require(
@@ -2570,9 +2583,13 @@ abstract class ReflectionScenes extends HighFiveServerTest {
         }
 
         private static void gather(RecordedFight fight) {
+            gather(fight, 181_000, -85_595, -7_200);
+        }
+
+        private static void gather(RecordedFight fight, int x, int y, int z) {
             for (String name : PARTY) {
                 final Player member = fight.creature(name);
-                member.teleToLocation(181_000, -85_595, -7_200);
+                member.teleToLocation(x, y, z);
                 member.onTeleported();
             }
         }

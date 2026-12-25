@@ -29,7 +29,6 @@ package app.l2nx.highfive.scripts.ai.areas.ImperialTomb.FourSepulchers;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -43,7 +42,6 @@ import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
@@ -511,24 +509,6 @@ public class FourSepulchers extends Script implements IXmlReader {
                 final int sepulcherId = getSepulcherId(npc);
                 final int currentWave = STORED_PROGRESS.get(sepulcherId);
                 STORED_PROGRESS.put(sepulcherId, currentWave + 1);
-
-                if ((killer.getParty() != null) && (sepulcherId > 0)) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        killer.getParty().collectMembers(members);
-                        for (Player mem : members) {
-                            if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, killer, mem, true)) {
-                                final QuestState qs = mem.getQuestState(Q00620_FourGoblets.class.getSimpleName());
-                                if ((qs != null)
-                                        && qs.isStarted()
-                                        && !hasAtLeastOneQuestItem(mem, ANTIQUE_BROOCH)
-                                        && !hasAtLeastOneQuestItem(mem, 7255 + sepulcherId)) {
-                                    giveItems(mem, 7255 + sepulcherId, 1);
-                                    mem.tell(QuestSound.ITEMSOUND_QUEST_MIDDLE.getEvent());
-                                }
-                            }
-                        }
-                    }
-                }
 
                 spawnNextWave(sepulcherId);
 
