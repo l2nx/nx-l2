@@ -31,7 +31,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -316,8 +316,10 @@ public class HallOfErosionAttack extends Script {
             return false;
         }
 
-        if ((party.getCommandChannel().getMemberCount() < GraciaSeedsConfig.EROSION_ATTACK_MIN_PLAYERS)
-                || (party.getCommandChannel().getMemberCount() > GraciaSeedsConfig.EROSION_ATTACK_MAX_PLAYERS)) {
+        if ((party.getCommandChannel().getMemberCount()
+                        < GameSettings.GRACIA.get().erosionAttack().minPlayers())
+                || (party.getCommandChannel().getMemberCount()
+                        > GameSettings.GRACIA.get().erosionAttack().maxPlayers())) {
             EntryRefusals.tell(
                     player,
                     party.getCommandChannel(),

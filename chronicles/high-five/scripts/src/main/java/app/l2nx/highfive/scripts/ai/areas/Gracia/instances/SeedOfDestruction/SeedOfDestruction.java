@@ -31,7 +31,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -938,8 +938,10 @@ public class SeedOfDestruction extends Script {
         } else if (channel.getLeader() != player) {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
             return false;
-        } else if ((channel.getMemberCount() < GraciaSeedsConfig.MIN_TIAT_PLAYERS)
-                || (channel.getMemberCount() > GraciaSeedsConfig.MAX_TIAT_PLAYERS)) {
+        } else if ((channel.getMemberCount()
+                        < GameSettings.GRACIA.get().destruction().minPlayers())
+                || (channel.getMemberCount()
+                        > GameSettings.GRACIA.get().destruction().maxPlayers())) {
             player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
             return false;
         }
@@ -947,7 +949,8 @@ public class SeedOfDestruction extends Script {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             channel.collectMembers(members);
             for (Player channelMember : members) {
-                if (channelMember.getLevel() < GraciaSeedsConfig.MIN_TIAT_LEVEL) {
+                if (channelMember.getLevel()
+                        < GameSettings.GRACIA.get().destruction().minLevel()) {
                     final MessageShownBuilder sm = (MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
                     sm.player(channelMember.getAppearance().getVisibleName());

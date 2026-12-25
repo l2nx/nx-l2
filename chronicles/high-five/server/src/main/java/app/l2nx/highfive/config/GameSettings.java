@@ -10,6 +10,7 @@ import app.l2nx.boot.settings.Setting;
 import app.l2nx.highfive.character.CharacterCreationSettings;
 import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.chat.ChatModerationSettings;
+import app.l2nx.highfive.gracia.GraciaSettings;
 import app.l2nx.highfive.html.LanguageSettings;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeSettings;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UndergroundColiseumSettings;
@@ -65,6 +66,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<RaidBossSettings> RAID_BOSS = Setting.of(RaidBossSettings.class);
 
+    public static final Setting<GraciaSettings> GRACIA = Setting.of(GraciaSettings.class);
+
     public static final Setting<RaidBossSupportSettings> RAID_BOSS_SUPPORT = Setting.of(RaidBossSupportSettings.class);
 
     public static final Setting<DatapackSettings> DATAPACK = Setting.of(DatapackSettings.class);
@@ -92,6 +95,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             FLOOD_PROTECTION,
             PVP,
             RAID_BOSS,
+            GRACIA,
             RAID_BOSS_SUPPORT);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
