@@ -280,8 +280,6 @@ final class ScriptRules {
      * {@code PartyDraw} to say, so a new one has to be read before it comes on the list.
      */
     static final Set<String> QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL = Set.of(
-            // The data of the monster say whose crystal grows.
-            "Q00350_EnhanceYourWeapon.levelSoulCrystals",
             // The reward of who talks to the NPC.
             "Q00454_CompletelyLost.onTalk");
 

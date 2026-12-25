@@ -22,355 +22,253 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00350_EnhanceYourWeapon;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.enums.AbsorbCrystalType;
-import app.l2nx.highfive.data.holders.LevelingSoulCrystalInfo;
-import app.l2nx.highfive.data.holders.SoulCrystal;
-import app.l2nx.highfive.data.xml.LevelUpCrystalData;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Attackable;
+import static app.l2nx.highfive.item.Items.item;
+
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.npc.AbsorberInfo;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.AbsorbCrystalType;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.item.LevelingSoulCrystalInfo;
+import app.l2nx.highfive.item.SoulCrystal;
+import app.l2nx.highfive.item.SoulCrystals;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.PartyDraw;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Enhance Your Weapon (350)
  * @author Gigiikun, Skache
  */
-@Slf4j
-public class Q00350_EnhanceYourWeapon extends Quest {
-    private static final int MIN_LEVEL = 40;
-
+@RequiredArgsConstructor
+public final class Q00350_EnhanceYourWeapon implements Script {
     // NPCs
-    private static final int[] STARTING_NPCS = {30115, 30856, 30194};
+    private static final int JUREK = 30115;
+    private static final int GIDEON = 30194;
+    private static final int WINONIN = 30856;
 
     // Items
-    private static final int RED_SOUL_CRYSTAL0_ID = 4629;
-    private static final int GREEN_SOUL_CRYSTAL0_ID = 4640;
-    private static final int BLUE_SOUL_CRYSTAL0_ID = 4651;
+    private static final int RED_SOUL_CRYSTAL = 4629;
+    private static final int GREEN_SOUL_CRYSTAL = 4640;
+    private static final int BLUE_SOUL_CRYSTAL = 4651;
+    private static final int[] BROKEN_SOUL_CRYSTALS = {4662, 4663, 4664};
 
-    public Q00350_EnhanceYourWeapon() {
-        super(350);
-        addStartNpc(STARTING_NPCS);
-        addTalkId(STARTING_NPCS);
+    // Skill
+    private static final int SOUL_CRYSTAL = 2096;
 
-        for (int npcId : LevelUpCrystalData.getInstance().getNpcsSoulInfo().keySet()) {
-            addSkillSeeId(npcId);
-            addKillId(npcId);
-        }
+    // Misc
+    private static final int MIN_LEVEL = 40;
+    private static final int PERCENT_OF_ONE_MORE_MEMBER = 33;
+
+    private static final int VERY_SPECIAL_WEAPON = 1;
+
+    private final Quests quests;
+    private final Items items;
+    private final Parties parties;
+    private final SoulCrystals soulCrystals;
+    private final ScriptState<Touches> touches = ScriptState.of(Touches.class, Touches::new);
+
+    /** Who has applied a crystal to the monster. */
+    private static final class Touches {
+        /** What the monster had left at the last touch, by the handle of the player. */
+        private final Map<Integer, Double> healthAt = new HashMap<>();
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (event.endsWith("-04.htm")) {
-            qs.startQuest();
-        } else if (event.endsWith("-09.htm")) {
-            giveItems(player, RED_SOUL_CRYSTAL0_ID, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-        } else if (event.endsWith("-10.htm")) {
-            giveItems(player, GREEN_SOUL_CRYSTAL0_ID, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-        } else if (event.endsWith("-11.htm")) {
-            giveItems(player, BLUE_SOUL_CRYSTAL0_ID, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-        } else if (event.equalsIgnoreCase("exit.htm")) {
-            qs.exitQuest(true, true);
-
-            final HtmlDialog html = new HtmlDialog(npc.getObjectId());
-            html.setFile(player, "data/scripts/quests/Q00350_EnhanceYourWeapon/exit.htm");
-            html.replace("%npcname%", npc.getName());
-            player.showHtml(html);
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 350);
+        for (int npc : new int[] {JUREK, GIDEON, WINONIN}) {
+            registerGiver(quest, npc);
         }
 
-        return htmltext;
+        final int[] monsters = soulCrystals.monstersWithASoul().stream()
+                .mapToInt(Integer::intValue)
+                .toArray();
+        on.npc(monsters).skillSeen(this::touch).kill(this::absorb);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.isAttackable()
-                && LevelUpCrystalData.getInstance().getNpcsSoulInfo().containsKey(npc.getId())) {
-            levelSoulCrystals(npc.asAttackable(), killer);
-        }
+    /** All three say the same, each on pages of their own. */
+    private void registerGiver(QuestRegistration quest, int npc) {
+        quest.start(npc)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, npc + "-lvl.htm")
+                .offer(npc + "-01.htm")
+                .pages(npc + "-02.htm")
+                .accept(npc + "-04.htm");
+        quest.talk(npc)
+                .atStep(VERY_SPECIAL_WEAPON)
+                .run(talk -> talk.open(npc + (hasACrystal(talk.player()) ? "-03.htm" : "-21.htm")));
+        quest.link(npc, npc + "-05.htm", npc + "-06.htm", npc + "-07.htm", npc + "-08.htm")
+                .atStep(VERY_SPECIAL_WEAPON)
+                .open();
+        quest.link(
+                        npc,
+                        npc + "-12.htm",
+                        npc + "-13.htm",
+                        npc + "-14.htm",
+                        npc + "-15.htm",
+                        npc + "-16.htm",
+                        npc + "-17.htm",
+                        npc + "-18.htm",
+                        npc + "-19.htm",
+                        npc + "-20.htm")
+                .atStep(VERY_SPECIAL_WEAPON)
+                .open();
+        registerCrystal(quest, npc, npc + "-09.htm", RED_SOUL_CRYSTAL);
+        registerCrystal(quest, npc, npc + "-10.htm", GREEN_SOUL_CRYSTAL);
+        registerCrystal(quest, npc, npc + "-11.htm", BLUE_SOUL_CRYSTAL);
+        quest.link(npc, "exit.htm").atStep(VERY_SPECIAL_WEAPON).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("exit.htm", Map.of("npcname", click.npc().getName()));
+        });
     }
 
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        super.onSkillSee(npc, caster, skill, targets, isSummon);
+    private void registerCrystal(QuestRegistration quest, int npc, String page, int crystal) {
+        quest.link(npc, page).atStep(VERY_SPECIAL_WEAPON).run(click -> handOver(click, page, crystal));
+    }
 
-        if ((skill == null) || (skill.getId() != 2096) || !targets.contains(npc)) {
+    private void handOver(QuestClick click, String page, int crystal) {
+        final Player player = click.player();
+        if (hasACrystal(player)) {
+            click.openNothingHere();
             return;
         }
 
-        if ((caster == null) || caster.isDead()) {
+        items.give(player, crystal, 1);
+        quests.playMilestone(player);
+        click.open(page);
+    }
+
+    /** Of any stage, a broken one too. */
+    private boolean hasACrystal(Player player) {
+        return IntStream.of(BROKEN_SOUL_CRYSTALS).anyMatch(broken -> items.has(player, broken))
+                || soulCrystals.all().stream()
+                        .anyMatch(crystal ->
+                                items.has(player, crystal.itemId()) || items.has(player, crystal.leveledItemId()));
+    }
+
+    /** Every monster around sees the crystal, only the one it is applied to takes note. */
+    private void touch(SkillSeen seen) {
+        final Npc monster = seen.npc();
+        if ((seen.skill().getId() == SOUL_CRYSTAL)
+                && seen.targets().contains(monster)
+                && !monster.isDead()
+                && !seen.caster().isDead()) {
+            touches.of(monster).healthAt.put(seen.caster().getObjectId(), monster.getCurrentHp());
+        }
+    }
+
+    private void absorb(Kill kill) {
+        final Map<Integer, LevelingSoulCrystalInfo> souls =
+                soulCrystals.soulsOf(kill.npc().getId());
+        final List<Player> party = isForAParty(souls) ? parties.partyOf(kill.player()) : List.of(kill.player());
+        final Map<Player, SoulCrystal> crystals = crystalsOf(party, kill);
+        final LevelingSoulCrystalInfo soul = souls.get(highestStage(crystals, souls));
+        if ((soul == null) || (soul.skillNeeded() && !hasTouchedTheWeakened(kill))) {
             return;
         }
 
-        if (!npc.isAttackable()
-                || npc.isDead()
-                || !LevelUpCrystalData.getInstance().getNpcsSoulInfo().containsKey(npc.getId())) {
-            return;
-        }
-
-        try {
-            npc.asAttackable().addAbsorber(caster);
-        } catch (Exception e) {
-            log.error("", e);
+        for (Player player : drawn(soul.absorbCrystalType(), kill.player(), party)) {
+            final SoulCrystal crystal = crystals.get(player);
+            if (crystal != null) {
+                feed(player, crystal, souls);
+            }
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.getState() == State.CREATED) {
-            if (player.getLevel() < MIN_LEVEL) {
-                htmltext = npc.getId() + "-lvl.htm";
-            } else {
-                htmltext = npc.getId() + "-01.htm";
-            }
-        } else if (check(player)) {
-            htmltext = npc.getId() + "-03.htm";
-        } else if (!hasQuestItems(player, RED_SOUL_CRYSTAL0_ID)
-                && !hasQuestItems(player, GREEN_SOUL_CRYSTAL0_ID)
-                && !hasQuestItems(player, BLUE_SOUL_CRYSTAL0_ID)) {
-            htmltext = npc.getId() + "-21.htm";
-        }
-
-        return htmltext;
+    private static boolean isForAParty(Map<Integer, LevelingSoulCrystalInfo> souls) {
+        return souls.values().stream().anyMatch(soul -> soul.absorbCrystalType() != AbsorbCrystalType.LAST_HIT);
     }
 
-    private static boolean check(Player player) {
-        for (int i = 4629; i < 4665; i++) {
-            if (hasQuestItems(player, i)) {
-                return true;
+    private Map<Player, SoulCrystal> crystalsOf(List<Player> party, Kill kill) {
+        final Map<Player, SoulCrystal> crystals = new HashMap<>();
+        for (Player member : party) {
+            if (member.isOnline()
+                    && PartyDraw.isInReach(member, kill.player(), kill.npc())
+                    && quests.of(member, getClass()).isStarted()) {
+                final SoulCrystal crystal = onlyCrystalOf(member);
+                if (crystal != null) {
+                    crystals.put(member, crystal);
+                }
             }
         }
-
-        return false;
+        return crystals;
     }
 
-    private static void exchangeCrystal(Player player, Attackable mob, int takeId, int giveId, boolean broke) {
-        if (ItemTransfers.take(ItemProcessType.FEE, player, takeId, 1, mob)) {
-            // Send a sound event and text message to the player.
-            if (broke) {
-                player.tell(MessageKey.THE_SOUL_CRYSTAL_BROKE_BECAUSE_IT_WAS_NOT_ABLE_TO_ENDURE_THE_SOUL_ENERGY);
-            } else {
-                player.tell(MessageKey.THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
-            }
-
-            Items.grant(ItemProcessType.REWARD, player, giveId, 1, mob);
-        }
-    }
-
-    private static SoulCrystal getSCForPlayer(Player player) {
-        final QuestState qs = player.getQuestState(Q00350_EnhanceYourWeapon.class.getSimpleName());
-        if ((qs == null) || !qs.isStarted()) {
-            return null;
-        }
-
-        SoulCrystal ret = null;
-        for (Item item : player.getInventory().getItems()) {
-            final int itemId = item.getId();
-            if (!LevelUpCrystalData.getInstance().getSoulCrystals().containsKey(itemId)) {
-                continue;
-            }
-
-            if (ret != null) {
+    /** @return {@code null} for who has none, and for who has several: they hinder each other */
+    private SoulCrystal onlyCrystalOf(Player player) {
+        SoulCrystal only = null;
+        for (SoulCrystal crystal : soulCrystals.all()) {
+            final long held = items.count(player, crystal.itemId());
+            if ((held > 1) || ((held == 1) && (only != null))) {
                 return null;
             }
-
-            ret = LevelUpCrystalData.getInstance().getSoulCrystals().get(itemId);
-        }
-
-        return ret;
-    }
-
-    private static boolean isPartyLevelingMonster(int npcId) {
-        for (LevelingSoulCrystalInfo info :
-                LevelUpCrystalData.getInstance().getNpcSoulInfo(npcId).values()) {
-            if (info.absorbCrystalType() != AbsorbCrystalType.LAST_HIT) {
-                return true;
+            if (held == 1) {
+                only = crystal;
             }
         }
-
-        return false;
+        return only;
     }
 
-    private static void levelCrystal(Player player, SoulCrystal sc, Attackable mob) {
-        if ((sc == null) || !LevelUpCrystalData.getInstance().getNpcsSoulInfo().containsKey(mob.getId())) {
-            return;
-        }
+    /** The highest one this monster has a soul for says who of the party tries; 0 when it has none for any. */
+    private static int highestStage(Map<Player, SoulCrystal> crystals, Map<Integer, LevelingSoulCrystalInfo> souls) {
+        return crystals.values().stream()
+                .mapToInt(SoulCrystal::level)
+                .filter(souls::containsKey)
+                .max()
+                .orElse(0);
+    }
 
-        // If the crystal level is way too high for this mob, say that we can't increase it.
-        if (!LevelUpCrystalData.getInstance().getNpcsSoulInfo().get(mob.getId()).containsKey(sc.level())) {
+    private boolean hasTouchedTheWeakened(Kill kill) {
+        final Double health = touches.of(kill.npc()).healthAt.get(kill.player().getObjectId());
+        return (health != null) && (health <= (kill.npc().getMaxHp() / 2.0));
+    }
+
+    /** Who has no crystal may be drawn as well, and the soul is lost. */
+    private static List<Player> drawn(AbsorbCrystalType way, Player killer, List<Player> party) {
+        if (way == AbsorbCrystalType.FULL_PARTY) {
+            return party;
+        }
+        if (way == AbsorbCrystalType.PARTY_ONE_RANDOM) {
+            return List.of(party.get(ClockBridge.random().nextInt(party.size())));
+        }
+        if (way == AbsorbCrystalType.PARTY_RANDOM) {
+            return drawnOneAfterTheOther(party);
+        }
+        return List.of(killer);
+    }
+
+    private static List<Player> drawnOneAfterTheOther(List<Player> party) {
+        final List<Player> left = new ArrayList<>(party);
+        final List<Player> drawn = new ArrayList<>();
+        while (!left.isEmpty() && (ClockBridge.random().nextInt(100) < PERCENT_OF_ONE_MORE_MEMBER)) {
+            drawn.add(left.remove(ClockBridge.random().nextInt(left.size())));
+        }
+        return drawn;
+    }
+
+    private void feed(Player player, SoulCrystal crystal, Map<Integer, LevelingSoulCrystalInfo> souls) {
+        final LevelingSoulCrystalInfo soul = souls.get(crystal.level());
+        if (soul == null) {
             player.tell(MessageKey.THE_SOUL_CRYSTAL_IS_REFUSING_TO_ABSORB_THE_SOUL);
-            return;
-        }
-
-        if (getRandom(100)
-                <= LevelUpCrystalData.getInstance()
-                        .getNpcsSoulInfo()
-                        .get(mob.getId())
-                        .get(sc.level())
-                        .chance()) {
-            exchangeCrystal(player, mob, sc.itemId(), sc.leveledItemId(), false);
-        } else {
+        } else if (ClockBridge.random().nextInt(100) > soul.chance()) {
             player.tell(MessageKey.THE_SOUL_CRYSTAL_WAS_NOT_ABLE_TO_ABSORB_THE_SOUL);
+        } else if (items.exchange(player, item(crystal.itemId(), 1), item(crystal.leveledItemId(), 1))
+                .isDone()) {
+            player.tell(MessageKey.THE_SOUL_CRYSTAL_SUCCEEDED_IN_ABSORBING_A_SOUL);
         }
-    }
-
-    /**
-     * Calculate the leveling chance of Soul Crystals based on the attacker that killed this Attackable
-     * @param mob
-     * @param killer The player that last killed this Attackable
-     */
-    public static void levelSoulCrystals(Attackable mob, Player killer) {
-        // Only Players can absorb souls; reset if no killer is present.
-        if (killer == null) {
-            mob.resetAbsorbList();
-            return;
-        }
-
-        // Map to store players and their crystals.
-        final Map<Player, SoulCrystal> players = new HashMap<>();
-        int maxSCLevel = 0;
-
-        // Gather eligible players and their Soul Crystals.
-        if (isPartyLevelingMonster(mob.getId()) && (killer.getParty() != null)) {
-            try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
-                killer.getParty().collectMembers(groupMembers);
-                for (Player member : groupMembers) {
-                    if ((member == null) || (member.calculateDistance3D(killer) > PlayerConfig.ALT_PARTY_RANGE)) {
-                        continue; // Skip invalid or out-of-range members.
-                    }
-
-                    final SoulCrystal sc = getSCForPlayer(member);
-                    if (sc == null) {
-                        continue; // Skip if no valid Soul Crystal is present.
-                    }
-
-                    players.put(member, sc);
-                    if ((sc.level() > maxSCLevel)
-                            && LevelUpCrystalData.getInstance()
-                                    .getNpcsSoulInfo()
-                                    .get(mob.getId())
-                                    .containsKey(sc.level())) {
-                        maxSCLevel = sc.level(); // Track the highest-level Soul Crystal.
-                    }
-                }
-            }
-        } else {
-            final SoulCrystal sc = getSCForPlayer(killer);
-            if (sc != null) {
-                players.put(killer, sc);
-                if ((sc.level() > maxSCLevel)
-                        && LevelUpCrystalData.getInstance()
-                                .getNpcsSoulInfo()
-                                .get(mob.getId())
-                                .containsKey(sc.level())) {
-                    maxSCLevel = sc.level();
-                }
-            }
-        }
-
-        // No eligible players or crystals; exit early.
-        if (players.isEmpty()) {
-            return;
-        }
-
-        // Get leveling info for the mob and highest-level crystal.
-        final LevelingSoulCrystalInfo levelInfo = LevelUpCrystalData.getInstance()
-                .getNpcsSoulInfo()
-                .get(mob.getId())
-                .get(maxSCLevel);
-        if (levelInfo == null) {
-            return; // No leveling info available for this mob.
-        }
-
-        // Handle special absorb skill checks.
-        if (levelInfo.skillNeeded()) {
-            if (!mob.isAbsorbed()) {
-                mob.resetAbsorbList(); // Absorption not initialized.
-                return;
-            }
-
-            final AbsorberInfo ai = mob.getAbsorberInfo(killer.getObjectId());
-            if ((ai == null)
-                    || (ai.getObjectId() != killer.getObjectId())
-                    || (ai.getAbsorbedHp() > (mob.getMaxHp() / 2.0))) {
-                mob.resetAbsorbList(); // Absorption skill was misused.
-                return;
-            }
-        }
-
-        // Process leveling based on absorb type.
-        switch (levelInfo.absorbCrystalType()) {
-            case PARTY_ONE_RANDOM: {
-                if (killer.getParty() != null) {
-                    final Player lucky = killer.getParty()
-                            .getMember(getRandom(killer.getParty().getMemberCount()));
-                    levelCrystal(lucky, players.get(lucky), mob);
-                } else {
-                    levelCrystal(killer, players.get(killer), mob);
-                }
-                break;
-            }
-            case PARTY_RANDOM: {
-                if (killer.getParty() != null) {
-                    try (ScratchBuffers.Snapshot<Player> partyMembers = ScratchBuffers.empty()) {
-                        killer.getParty().collectMembers(partyMembers);
-                        while ((getRandom(100) < 33) && !partyMembers.isEmpty()) {
-                            final Player lucky = partyMembers.remove(getRandom(partyMembers.size()));
-                            final SoulCrystal luckyData = players.get(lucky);
-                            if (luckyData != null) {
-                                levelCrystal(lucky, luckyData, mob);
-                            }
-                        }
-                    }
-                } else if (getRandom(100) < 33) {
-                    levelCrystal(killer, players.get(killer), mob);
-                }
-                break;
-            }
-            case FULL_PARTY: {
-                if (killer.getParty() != null) {
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        killer.getParty().collectMembers(members);
-                        for (Player member : members) {
-                            levelCrystal(member, players.get(member), mob);
-                        }
-                    }
-                } else {
-                    levelCrystal(killer, players.get(killer), mob);
-                }
-                break;
-            }
-            case LAST_HIT: {
-                levelCrystal(killer, players.get(killer), mob);
-                break;
-            }
-        }
-
-        // Reset absorb state after processing.
-        mob.resetAbsorbList();
     }
 }
