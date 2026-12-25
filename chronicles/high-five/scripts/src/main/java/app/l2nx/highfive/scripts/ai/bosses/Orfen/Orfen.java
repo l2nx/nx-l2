@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
@@ -51,6 +50,7 @@ import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -95,6 +95,7 @@ public final class Orfen implements Script {
 
     private final GrandBosses bosses;
     private final Timers timers;
+    private final Spawns spawns;
     private final NpcAi ai;
     private final Movements movements;
     private final Casting casting;
@@ -114,7 +115,6 @@ public final class Orfen implements Script {
         on.whenLoaded(this::restore);
     }
 
-    /** Before the first server with this script a dead one was stored with another number, but never as alive. */
     private void restore() {
         if (bosses.status(ORFEN) == BossStatus.ALIVE) {
             prepare(bosses.restore(ORFEN, bosses.storedPlace(ORFEN)));
@@ -153,12 +153,12 @@ public final class Orfen implements Script {
     private void goTo(Npc orfen, Location place) {
         ai.forgetHate(orfen);
         movements.stay(orfen);
-        orfen.getSpawn().setLocation(place);
+        spawns.moveSpawnPoint(orfen, place);
         movements.teleport(orfen, place);
     }
 
     private void bringTheGuards(Npc orfen) {
-        for (Monster guard : ((Monster) orfen).getMinionList().getSpawnedMinions()) {
+        for (Npc guard : spawns.minionsOf(orfen)) {
             if (!orfen.isInsideRadius2D(guard, GUARDS_STAY_WITHIN)) {
                 movements.teleport(guard, orfen.getLocation());
                 ai.forgetHate(guard);

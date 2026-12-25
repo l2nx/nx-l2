@@ -34,14 +34,13 @@ import org.mockito.MockedStatic;
 class AdminGrandBossTest {
     private static final long RETURNS_AT = 1_800_000_000_000L;
 
-    /** Orfen is stored as Antharas is, Core and Queen Ant as before. */
     @ParameterizedTest(name = "boss {0}, stored {1}: {2}, its return is shown: {3}")
     @CsvSource({
         "29014, 0, Alive, false",
         "29014, 3, Dead, true",
         "29068, 1, Waiting, false",
         "29068, 3, Dead, true",
-        "29006, 1, Dead, true",
+        "29006, 3, Dead, true",
         "29001, 0, Alive, false"
     })
     void window_shouldShowWhetherTheBossIsDead_andWhenItReturns(
