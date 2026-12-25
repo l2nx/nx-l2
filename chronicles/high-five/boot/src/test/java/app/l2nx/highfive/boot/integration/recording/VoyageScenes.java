@@ -32,6 +32,7 @@ public final class VoyageScenes {
     private static final Duration BEFORE_BOARDING = Duration.ofSeconds(100);
     private static final Duration A_MOMENT = Duration.ofSeconds(1);
     private static final Duration A_MINUTE = Duration.ofMinutes(1);
+    private static final Duration THREE_MINUTES_AND_MORE = Duration.ofSeconds(200);
     private static final Duration LONGEST_ROUND = Duration.ofHours(2);
 
     private static final int CLAN = 99;
@@ -63,6 +64,7 @@ public final class VoyageScenes {
         scenes.put("ferry Gludin Rune", fight -> ferry(fight, "BoatGludinRune", gludin, rune, 7_905, 7_904));
         scenes.put("ferry Rune Primeval Isle", fight -> ferry(fight, "BoatRunePrimeval", rune, primeval, 8_925, 8_924));
         scenes.put("ferry around Innadril", fight -> ferry(fight, "BoatInnadrilTour", innadril, innadril, 0, 0));
+        scenes.put("ferry waits for a busy dock", VoyageScenes::waitsForTheDock);
         scenes.put("ferry left in the middle of the sea", VoyageScenes::leavesTheGame);
         scenes.put("ferry with a dead passenger", VoyageScenes::dies);
         scenes.put("airship Gludio Gracia", VoyageScenes::airship);
@@ -116,6 +118,33 @@ public final class VoyageScenes {
                 }
             }
             throw new IllegalStateException("The ferry has not come home");
+        });
+    }
+
+    /** Another ship lies there for longer than the delay is announced once. */
+    private static void waitsForTheDock(RecordedFight fight) {
+        final Location dock = new Location(34381, -37680, -3610);
+        final Location beforeTheDock = new Location(36819, -35315, -3610);
+        VoyageStage.sail(fight, voyages -> {
+            final Vehicle[] ship = new Vehicle[1];
+            final Vehicle[] other = new Vehicle[1];
+            fight.act(() -> {
+                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatRunePrimeval"), "boat");
+                voyages.player("onlooker", PlayerClass.CLERIC, beside(dock, 600));
+                other[0] = BoatManager.getInstance().getNewBoat(111264, 226240, -3610, 0);
+                voyages.take(other[0]);
+            });
+            fight.playUntil(Duration.ofMinutes(10), ship[0]::isMoving);
+            fight.act(() -> BoatManager.getInstance().holdDock(other[0], BoatManager.RUNE_HARBOR));
+            fight.record();
+            fight.playUntil(
+                    Duration.ofMinutes(30),
+                    () -> !ship[0].isMoving()
+                            && (ship[0].getX() == beforeTheDock.getX())
+                            && (ship[0].getY() == beforeTheDock.getY()));
+            voyages.play(ship[0], THREE_MINUTES_AND_MORE, EVERY);
+            fight.act(() -> BoatManager.getInstance().releaseDock(other[0]));
+            voyages.play(ship[0], A_MINUTE, EVERY);
         });
     }
 
