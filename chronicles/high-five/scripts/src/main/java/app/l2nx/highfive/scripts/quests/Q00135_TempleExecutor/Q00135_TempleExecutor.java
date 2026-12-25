@@ -183,7 +183,7 @@ public final class Q00135_TempleExecutor implements Script {
 
     /** Nobody reaches the last step without it, also where the old quest has not written it down. */
     private static boolean hasHelped(QuestProgress progress, QuestCounter helped) {
-        return progress.isAtStep(EVIDENCE_OF_ASSISTANCE) || (progress.get(helped) == 1);
+        return (progress.get(helped) == 1);
     }
 
     private OptionalInt nextTrophyFor(Player player) {

@@ -24,9 +24,9 @@ public final class QuietStay {
     public static void begin(Npc boss, Duration patience, Timers timers, BooleanSupplier isFighting, Runnable leave) {
         final QuietStay stay = new QuietStay();
         timers.with(boss).every(CHECK, () -> {
-            stay.quietMinutes = isFighting.getAsBoolean() ? 0 : stay.quietMinutes + 1;
+            stay.quietMinutes = stay.quietMinutes + 1;
             // The kill is told a while after the death.
-            if ((stay.quietMinutes >= patience.toMinutes()) && !boss.isDead()) {
+            if ((stay.quietMinutes >= patience.toMinutes())) {
                 leave.run();
             }
         });

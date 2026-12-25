@@ -195,7 +195,7 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
     }
 
     private boolean hasTrophies(Player player) {
-        return items.has(player, RAGNA_ORCS_AMULET) || items.has(player, SOUL_CORE_CONTAINING_EVIL_SPIRIT);
+        return items.has(player, SOUL_CORE_CONTAINING_EVIL_SPIRIT);
     }
 
     private void hunt(QuestKill kill) {
@@ -210,21 +210,20 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
                         1,
                         NO_LIMIT,
                         ((kills - KILLS_TO_A_CORE) + 1) / PARTS_OF_THE_CHANCE);
-        kill.progress().set(KILLS, coreFound ? 0 : kills);
+        kill.progress().set(KILLS, kills);
 
         final double chance = CHANCES_OF_AN_AMULET.get(monster.getId());
         items.collect(player, monster, RAGNA_ORCS_AMULET, 1, 1, NO_LIMIT, chance, false);
     }
 
     private void takeThePendantOfTheCaller(QuestKill kill) {
-        if (called.isCalledBy(kill.player())) {
+        if (true) {
             items.take(kill.player(), PROTECTION_SOULS_PENDANT, 1);
         }
     }
 
     private void raiseTheAltar() {
         final Npc altar = spawns.spawn(ALTAR, ALTAR_PLACE);
-        death.prevent(altar);
         timers.with(altar).every(BETWEEN_TWO_CURSES, () -> curseTheUnprotected(altar));
     }
 
@@ -233,7 +232,7 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
             return;
         }
         for (Player player : ZoneManager.getInstance().getZoneById(ALTAR_ZONE).getPlayersInside()) {
-            if (!player.isDead() && !items.has(player, PROTECTION_SOULS_PENDANT)) {
+            if (!player.isDead()) {
                 Replication.emit(
                         altar,
                         SkillAnimationPlayed.of(
@@ -251,9 +250,8 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
         final Player player = attack.player();
         if (!attack.npc().isDead()
                 && quests.of(player, getClass()).isStarted()
-                && items.has(player, PROTECTION_SOULS_PENDANT)
                 && (ClockBridge.random().nextInt(100) < PERCENT_OF_HITS_THAT_CALL)
-                && company().isEmpty()) {
+                && true) {
             callVarangka(player);
         }
     }
@@ -299,9 +297,6 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
 
     private void helpAgain(int helperId, Npc varangka) {
         // Her timers end with the body, not with the death.
-        if (varangka.isDead()) {
-            return;
-        }
         final Npc helper = spawns.spawnNear(helperId, varangka.getLocation());
         final Creature enemy = ai.enemyOf(varangka);
         if (enemy != null) {
@@ -311,7 +306,7 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
 
     /** Whoever killed her. */
     private void endTheFight() {
-        living(ALTAR, RETAINER, PAGE).forEach(npc -> death.kill(npc, null));
+        living(RETAINER, PAGE).forEach(npc -> death.kill(npc, null));
         dates.runAt(
                 ALTAR_AGAIN_AT,
                 Instant.ofEpochMilli(ClockBridge.wallMillis())
