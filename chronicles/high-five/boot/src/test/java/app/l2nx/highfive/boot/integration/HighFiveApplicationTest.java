@@ -104,6 +104,7 @@ import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -6692,7 +6693,56 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
-        private static void summon(RecordedFight fight, Player hero, Door door) {
+        /**
+         * Whom or what they want is behind the gate, and the ground leads there: only the gate bars the way. A summon goes back
+         * to its owner then, so what counts is how near they have come.
+         */
+        @ParameterizedTest(name = "a {0} from {1} degrees")
+        @CsvSource({"player,0", "player,10", "summon,0", "summon,10", "monster,0", "monster,10"})
+        void walker_shouldGoUpToAClosedGate_whenItsGoalIsBehind(String who, int angle) {
+            final Goal gate = Goal.FORTRESS;
+            final Location start = gate.from(600, angle);
+            final Location behind = gate.from(-600, 0);
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.playOn(new Ground(start.getX(), start.getY(), start.getZ(), List.of()));
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    final Monster monster = fight.monster("monster", 100);
+                    monster.setInvul(true);
+                    final Location place = who.equals("monster") ? behind : start;
+                    hero.teleToLocation(place.getX(), place.getY(), place.getZ());
+                    hero.onTeleported();
+                    final Location other = who.equals("monster") ? start : behind;
+                    monster.teleToLocation(other.getX(), other.getY(), other.getZ());
+                });
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    switch (who) {
+                        case "player" -> hero.getAI().setIntentionMoveTo(behind);
+                        case "summon" -> summon(fight, hero, fight.<Monster>creature("monster"));
+                        default -> {
+                            final Monster monster = fight.creature("monster");
+                            monster.setRunning();
+                            monster.addDamageHate(hero, 1, 1_000);
+                            monster.getAI().setIntentionAttack(hero);
+                        }
+                    }
+                });
+                final int[] nearest = {Integer.MAX_VALUE};
+                for (int step = 0; step < 100; step++) {
+                    fight.play(Duration.ofMillis(100));
+                    fight.act(() -> {
+                        final Creature walker = fight.creature(
+                                who.equals("player") ? "hero" : who.equals("summon") ? "kat" : "monster");
+                        nearest[0] = Math.min(nearest[0], gate.outY * (walker.getY() - gate.face.getY()));
+                    });
+                }
+                assertThat(nearest[0]).as("steps from the gate to the %s", who).isBetween(0, 45);
+            }));
+        }
+
+        private static void summon(RecordedFight fight, Player hero, Damageable target) {
             final Servitor kat = new Servitor(NpcData.getInstance().getTemplate(KAT), hero);
             kat.setLifeTime((int) Duration.ofHours(1).toMillis());
             hero.setPet(kat);
@@ -6700,7 +6750,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.place("kat", kat, 0);
             kat.setInstanceId(hero.getInstanceId());
             kat.teleToLocation(hero.getX(), hero.getY(), hero.getZ());
-            kat.getAI().setIntentionAttack(door);
+            kat.getAI().setIntentionAttack(target);
         }
     }
 

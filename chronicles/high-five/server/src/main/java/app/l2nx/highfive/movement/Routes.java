@@ -62,6 +62,9 @@ public final class Routes {
     private static final ComponentKey<Searches> SEARCHES = ComponentKey.of(Searches.class);
     private static final int NO_WATER = Integer.MIN_VALUE;
 
+    /** How exactly the place of a door on a way is looked for: nine questions about doors on the longest one. */
+    private static final int NEAR_ENOUGH = 8;
+
     /** What one steps up or down without a jump. */
     private static final int STEP_HEIGHT = 64;
 
@@ -168,7 +171,10 @@ public final class Routes {
         return open.isEmpty()
                 ? Route.STAND
                 : Route.along(
-                        open, !path.complete() || (open.size() < path.turns().size()));
+                        open,
+                        !path.complete()
+                                || !open.equals(wanted)
+                                || (wanted.size() < path.turns().size()));
     }
 
     /** How much of the way that is left a tenth of a second takes. */
@@ -457,8 +463,8 @@ public final class Routes {
     }
 
     /**
-     * The turns before the first closed door or fence, as a search knows the terrain only. None when that leaves only a
-     * place no nearer than this one: the monster would walk to and fro.
+     * The way up to the first closed door or fence, as a search knows the terrain only. None when that leaves only a place no
+     * nearer than this one: the monster would walk to and fro.
      */
     private static List<GeoPoint> openTurns(Creature creature, Door attacked, List<GeoPoint> turns, GeoPoint goal) {
         final GeoPoint start = placeOf(creature);
@@ -466,11 +472,53 @@ public final class Routes {
         for (int i = 0; i < turns.size(); i++) {
             final GeoPoint next = turns.get(i);
             if (isObstructed(creature, attacked, from, next)) {
-                return (i > 0) && (distance(from, goal) < distance(start, goal)) ? turns.subList(0, i) : List.of();
+                final GeoPoint end = beforeObstacle(creature, attacked, from, next);
+                if (distance(end, goal) >= distance(start, goal)) {
+                    return List.of();
+                }
+                final List<GeoPoint> open = new ArrayList<>(turns.subList(0, i));
+                if (!end.equals(from)) {
+                    open.add(end);
+                }
+                return open;
             }
             from = next;
         }
         return turns;
+    }
+
+    /**
+     * Where the body of the creature stands before what bars the straight way, {@code from} when it stands there already or
+     * would come nearer by less than a cell: it would creep up to the door, asking for another way at every step.
+     */
+    private static GeoPoint beforeObstacle(Creature creature, Door attacked, GeoPoint from, GeoPoint to) {
+        final double length = distance(from, to);
+        double open = 0;
+        double barred = 1;
+        while (((barred - open) * length) > NEAR_ENOUGH) {
+            final double middle = (open + barred) / 2;
+            if (isObstructed(creature, attacked, from, onTheWay(from, to, middle))) {
+                barred = middle;
+            } else {
+                open = middle;
+            }
+        }
+        final double end = (open * length) - creature.getTemplate().getCollisionRadius();
+        if (end < Geodata.CELL_SIZE) {
+            return from;
+        }
+        return onTheGround(onTheWay(from, to, end / length));
+    }
+
+    private static GeoPoint onTheGround(GeoPoint place) {
+        return new GeoPoint(place.x(), place.y(), Geo.height(place.x(), place.y(), place.z()));
+    }
+
+    private static GeoPoint onTheWay(GeoPoint from, GeoPoint to, double part) {
+        return new GeoPoint(
+                from.x() + (int) Math.round((to.x() - from.x()) * part),
+                from.y() + (int) Math.round((to.y() - from.y()) * part),
+                from.z() + (int) Math.round((to.z() - from.z()) * part));
     }
 
     /** The way up to the first turn within the distance of the goal, or to the point that far before it. */
@@ -487,10 +535,7 @@ public final class Routes {
 
         final GeoPoint from = last == 0 ? placeOf(creature) : turns.get(last - 1);
         final double part = Math.max(0, 1 - (offset / distance(from, goal)));
-        final int x = from.x() + (int) Math.round((goal.x() - from.x()) * part);
-        final int y = from.y() + (int) Math.round((goal.y() - from.y()) * part);
-        final int z = from.z() + (int) Math.round((goal.z() - from.z()) * part);
-        return endAt(turns, new GeoPoint(x, y, Geo.height(x, y, z)));
+        return endAt(turns, onTheGround(onTheWay(from, goal, part)));
     }
 
     private static List<GeoPoint> endAt(List<GeoPoint> turns, GeoPoint end) {
