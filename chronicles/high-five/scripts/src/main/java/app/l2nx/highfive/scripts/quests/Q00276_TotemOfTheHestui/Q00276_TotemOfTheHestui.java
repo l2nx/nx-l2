@@ -62,9 +62,9 @@ public final class Q00276_TotemOfTheHestui implements Script {
     private static final int KASHA_BEAR_TOTEM = 27044;
     private static final Duration TOTEM_STAYS = Duration.ofMinutes(10);
 
-    // From so many parasites the totem spirit comes, with a roll of 100 at most so high
+    // From so many parasites the totem spirit comes, with so many percent
     private static final NavigableMap<Long, Integer> TOTEM_ROLLS =
-            new TreeMap<>(Map.of(39L, 2, 49L, 10, 59L, 15, 69L, 20, 79L, 100));
+            new TreeMap<>(Map.of(39L, 3, 49L, 10, 59L, 15, 69L, 20, 79L, 100));
 
     // Misc
     private static final int MIN_LEVEL = 15;
@@ -112,7 +112,7 @@ public final class Q00276_TotemOfTheHestui implements Script {
 
         final Map.Entry<Long, Integer> rolls = TOTEM_ROLLS.floorEntry(items.count(player, KASHA_PARASITE));
         final int roll = ClockBridge.random().nextInt(100);
-        if ((rolls != null) && (roll <= rolls.getValue())) {
+        if ((rolls != null) && (roll < rolls.getValue())) {
             callTheTotem(player);
         } else {
             items.collect(player, kill.npc(), KASHA_PARASITE, 1, NO_LIMIT);

@@ -89,7 +89,7 @@ public final class Q00293_TheHiddenVeins implements Script {
 
     private void search(QuestKill kill) {
         final int roll = ClockBridge.random().nextInt(100);
-        if (roll > 50) {
+        if (roll >= 50) {
             items.collect(kill.player(), kill.npc(), CHRYSOLITE_ORE, 1, NO_LIMIT);
         } else if (roll < 5) {
             items.collect(kill.player(), kill.npc(), TORN_MAP_FRAGMENT, 1, NO_LIMIT);
