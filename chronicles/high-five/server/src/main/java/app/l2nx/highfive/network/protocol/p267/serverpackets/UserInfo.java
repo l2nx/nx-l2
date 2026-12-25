@@ -44,6 +44,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.matching.MatchingRooms;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.GameClient;
@@ -202,8 +203,8 @@ public class UserInfo extends ServerPacket {
         buffer.writeByte(MatchingRooms.isInRoom(player));
         buffer.writeInt(
                 player.isInvisible()
-                        ? player.getAbnormalVisualEffects() | AbnormalVisualEffect.STEALTH.getMask()
-                        : player.getAbnormalVisualEffects());
+                        ? VisualEffects.normalOf(player) | AbnormalVisualEffect.STEALTH.getMask()
+                        : VisualEffects.normalOf(player));
         buffer.writeByte(player.isInsideZone(ZoneId.WATER) ? 1 : player.isFlyingMounted() ? 2 : 0);
         buffer.writeInt(ClanMemberships.privilegesOf(player).mask());
         buffer.writeShort(Recommendations.leftToGive(player));
@@ -255,7 +256,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(Fame.of(player));
         buffer.writeInt(Radar.isMapAllowed(player));
         buffer.writeInt(Vitality.pointsOf(player));
-        buffer.writeInt(player.getAbnormalVisualEffectSpecial());
+        buffer.writeInt(VisualEffects.specialOf(player));
         // buffer.writeInt(territoryId); // CT2.3
     }
 }

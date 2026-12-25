@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.Premiums;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
@@ -105,7 +106,8 @@ public final class OfflinePlays {
         }
 
         if (!OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.isEmpty()) {
-            player.startAbnormalVisualEffect(
+            VisualEffects.start(
+                    player,
                     true,
                     OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.get(
                             ClockBridge.random().nextInt(OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.size())));

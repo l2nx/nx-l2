@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.shape.Shapes;
@@ -91,17 +92,17 @@ public record PlayerLooks(Player player) implements LooksView {
 
     @Override
     public int visualEffects() {
-        return player.getAbnormalVisualEffects();
+        return VisualEffects.normalOf(player);
     }
 
     @Override
     public int specialVisualEffects() {
-        return player.getAbnormalVisualEffectSpecial();
+        return VisualEffects.specialOf(player);
     }
 
     @Override
     public int eventVisualEffects() {
-        return player.getAbnormalVisualEffectEvent();
+        return VisualEffects.eventOf(player);
     }
 
     @Override

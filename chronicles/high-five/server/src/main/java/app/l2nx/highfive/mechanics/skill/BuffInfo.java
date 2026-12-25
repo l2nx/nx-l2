@@ -355,15 +355,15 @@ public class BuffInfo {
 
     private void addAbnormalVisualEffects() {
         if (skill.hasAbnormalVisualEffects()) {
-            effected.startAbnormalVisualEffect(false, skill.getAbnormalVisualEffects());
+            VisualEffects.start(effected, false, skill.getAbnormalVisualEffects());
         }
 
         if (effected.isPlayer() && skill.hasAbnormalVisualEffectsEvent()) {
-            effected.startAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsEvent());
+            VisualEffects.start(effected, false, skill.getAbnormalVisualEffectsEvent());
         }
 
         if (skill.hasAbnormalVisualEffectsSpecial()) {
-            effected.startAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsSpecial());
+            VisualEffects.start(effected, false, skill.getAbnormalVisualEffectsSpecial());
         }
 
         if (isVisible()) {
@@ -384,15 +384,15 @@ public class BuffInfo {
         }
 
         if (skill.hasAbnormalVisualEffects()) {
-            effected.stopAbnormalVisualEffect(false, skill.getAbnormalVisualEffects());
+            VisualEffects.stop(effected, false, skill.getAbnormalVisualEffects());
         }
 
         if (effected.isPlayer() && skill.hasAbnormalVisualEffectsEvent()) {
-            effected.stopAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsEvent());
+            VisualEffects.stop(effected, false, skill.getAbnormalVisualEffectsEvent());
         }
 
         if (skill.hasAbnormalVisualEffectsSpecial()) {
-            effected.stopAbnormalVisualEffect(false, skill.getAbnormalVisualEffectsSpecial());
+            VisualEffects.stop(effected, false, skill.getAbnormalVisualEffectsSpecial());
         }
 
         if (broadcast && isVisible()) {

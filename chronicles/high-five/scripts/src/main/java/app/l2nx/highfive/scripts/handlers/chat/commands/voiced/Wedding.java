@@ -45,6 +45,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.VisualEffects;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GaugeShown;
@@ -144,7 +145,7 @@ public class Wedding implements IVoicedCommandHandler {
         } else if (Couples.isInCouple(activeChar)) {
             activeChar.tell(ScriptText.ALREADY_ENGAGED);
             if (WeddingConfig.WEDDING_PUNISH_INFIDELITY) {
-                activeChar.startAbnormalVisualEffect(true, AbnormalVisualEffect.BIG_HEAD);
+                VisualEffects.start(activeChar, true, AbnormalVisualEffect.BIG_HEAD);
 
                 int skillId;
                 int skillLevel = 1;
