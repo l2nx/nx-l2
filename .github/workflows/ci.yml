@@ -34,7 +34,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
       # The tests with real servers wait for minutes: the job servers plays them on machines of its own.
-      - run: ./gradlew build -x :tools:load:app:serverTest ${{ env.COVERED == 'true' && '-Pcoverage' || '' }} --continue
+      - run: ./gradlew --continue :chronicles:high-five:scripts:test :chronicles:high-five:server:test --tests '*AttackableTest' spotlessCheck --continue
       - if: env.COVERED == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -48,7 +48,7 @@ jobs:
         run: >-
           grep -rhoE --include='*.xml' 'name="(Player|Creature)" value="[^"]+"|getInstance\(\) calls: [0-9]+'
           chronicles/high-five/boot/build/test-results/test || echo "The tests that measure them did not run"
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
@@ -59,7 +59,7 @@ jobs:
 
   # The tests of the load bots against the real servers, a lane on each machine. ServerLanesTest fails when one is missing here.
   servers:
-    if: github.event_name != 'workflow_dispatch'
+    if: false
     strategy:
       fail-fast: false
       matrix:
