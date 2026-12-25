@@ -33,7 +33,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reload;
 import java.io.File;
-import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -43,46 +42,55 @@ import lombok.extern.slf4j.Slf4j;
 @SingleWriter
 public class HtmCache {
 
-    private Map<String, String> pages;
+    private Pages pages;
 
     protected HtmCache() {
         WorldPartition.assertOwner();
         pages = new PageReader(false).read(folder());
-        log.info("Loaded {} pages.", pages.size());
+        pages.fillSettings();
+        log.info("Loaded {} pages.", size());
     }
 
     /** All pages: one that is no longer on the disk is gone. */
-    public Reload<Map<String, String>> all() {
+    public Reload<Pages> all() {
         WorldPartition.assertOwner();
         return new Reload<>() {
             @Override
-            public Map<String, String> read() {
+            public Pages read() {
                 return new PageReader(true).read(folder());
             }
 
             @Override
-            public void swap(Map<String, String> read) {
+            public void swap(Pages read) {
                 WorldPartition.assertOwner();
                 pages = read;
+                pages.fillSettings();
             }
         };
     }
 
     /** One page or a folder of them; the others stay. */
-    public Reload<Map<String, String>> only(File file) {
+    public Reload<Pages> only(File file) {
         WorldPartition.assertOwner();
         return new Reload<>() {
             @Override
-            public Map<String, String> read() {
+            public Pages read() {
                 return new PageReader(true).read(file);
             }
 
             @Override
-            public void swap(Map<String, String> read) {
+            public void swap(Pages read) {
                 WorldPartition.assertOwner();
-                pages.putAll(read);
+                pages.add(read);
+                pages.fillSettings();
             }
         };
+    }
+
+    /** After a reload of the settings: the pages that name some show the new values. */
+    public void settingsChanged() {
+        WorldPartition.assertOwner();
+        pages.fillSettings();
     }
 
     private static File folder() {
@@ -91,7 +99,7 @@ public class HtmCache {
 
     public int size() {
         WorldPartition.assertOwner();
-        return pages.size();
+        return pages.shown().size();
     }
 
     public String getHtm(Player player, String path) {
@@ -106,10 +114,10 @@ public class HtmCache {
         final String language = (client == null) ? GameSettings.LANGUAGES.get().fallback() : client.language();
         final String prefix = language.equals("en") ? "" : ("data/lang/" + language + "/");
         String newPath = prefix + path;
-        String content = pages.get(newPath);
+        String content = pages.shown().get(newPath);
         // In case localisation does not exist try the default path.
         if ((content == null) && !prefix.contentEquals("")) {
-            content = pages.get(path);
+            content = pages.shown().get(path);
             newPath = path;
         }
 
@@ -122,7 +130,7 @@ public class HtmCache {
 
     public boolean contains(String path) {
         WorldPartition.assertOwner();
-        return pages.containsKey(path);
+        return pages.shown().containsKey(path);
     }
 
     public static HtmCache getInstance() {

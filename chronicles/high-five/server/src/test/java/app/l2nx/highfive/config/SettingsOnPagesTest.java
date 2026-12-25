@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.boot.settings.Setting;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+@ResourceLock("GameSettings.GRACIA")
+@ResourceLock("GameSettings.OLYMPIAD")
+@ResourceLock("GameSettings.PVP")
+@ResourceLock("GameSettings.RAID_BOSS")
+@ResourceLock("GameSettings.UNDERGROUND_COLISEUM")
+class SettingsOnPagesTest {
+    static Stream<String> names() {
+        return SettingsOnPages.names().stream().sorted();
+    }
+
+    @ParameterizedTest
+    @MethodSource("names")
+    void fill_shouldShowTheSettingOfThatName(String name) {
+        final Setting<?> group = GameSettings.RELOADABLE.stream()
+                .filter(setting -> name.startsWith(setting.prefix() + "."))
+                .findFirst()
+                .orElseThrow();
+        final String inTheGroup = name.substring(group.prefix().length() + 1);
+
+        try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321")) {
+            assertThat(SettingsOnPages.fill("at least %" + name + "%, %objectId%"))
+                    .isEqualTo("at least 4321, %objectId%");
+        }
+    }
+
+    @Test
+    void areNamedIn_shouldRefuseANameThatIsNotOnTheList() {
+        assertThatThrownBy(() -> SettingsOnPages.areNamedIn("<html>%l2nx.olympiad.match.buff%</html>"))
+                .hasMessageContaining("l2nx.olympiad.match.buff");
+    }
+
+    @Test
+    void areNamedIn_shouldLeaveOtherPlacesOfAPageAlone() {
+        assertThat(SettingsOnPages.areNamedIn("%objectId% has 5% of %name%")).isFalse();
+    }
+}

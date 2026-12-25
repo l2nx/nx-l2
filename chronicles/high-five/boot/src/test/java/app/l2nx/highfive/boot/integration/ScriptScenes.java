@@ -7,13 +7,17 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.RelationScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.ConfigLoader;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -125,6 +129,37 @@ abstract class ScriptScenes extends HighFiveServerTest {
             });
 
             assertThat(outcome).succeedsWithin(Duration.ofMinutes(1)).isEqualTo("done");
+        }
+
+        /** The pages stay filled with what the settings were when they were loaded. */
+        @Test
+        void config_shouldFillThePagesAgain_thatNameASetting() {
+            final String command = "admin_reload config";
+            final Player master = mock(Player.class);
+            when(master.getName()).thenReturn("master");
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.OLYMPIAD, "match.buffs=3")) {
+                onLoop(() -> {
+                    HtmCache.getInstance().settingsChanged();
+                    return null;
+                });
+                assertThat(buffsPage()).contains("Select 3 buffs");
+
+                onLoop(() -> {
+                    ValueDeed.run(
+                            master,
+                            command,
+                            () -> AdminCommandHandler.getInstance()
+                                    .getHandler("admin_reload")
+                                    .onCommand(command, master));
+                    return null;
+                });
+
+                await().atMost(Duration.ofMinutes(1)).until(() -> buffsPage().contains("Select 5 buffs"));
+            }
+        }
+
+        private static String buffsPage() {
+            return onLoop(() -> HtmCache.getInstance().getHtm(null, "data/html/olympiad/olympiad_buffs.htm"));
         }
     }
 

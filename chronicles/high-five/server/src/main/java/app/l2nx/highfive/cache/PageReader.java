@@ -25,13 +25,13 @@ package app.l2nx.highfive.cache;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.config.SettingsOnPages;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,11 +43,11 @@ class PageReader {
     private static final Pattern COMMENT = Pattern.compile("(?s)<!--.*?-->");
     private static final Pattern TAB_OR_LINE = Pattern.compile("[\\t\\n]");
 
-    private final Map<String, String> pages = new HashMap<>();
+    private final Pages pages = new Pages(new HashMap<>(), new HashMap<>());
     /** Else a page that cannot be read is skipped, which is for the start. */
     private final boolean refusesBadFiles;
 
-    Map<String, String> read(File file) {
+    Pages read(File file) {
         if (!file.exists()) {
             throw new IllegalArgumentException(file.getName() + ": there is no such file or folder");
         }
@@ -70,6 +70,8 @@ class PageReader {
         }
         try {
             addPage(file);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(file.getName() + ": " + e.getMessage(), e);
         } catch (IOException e) {
             if (refusesBadFiles) {
                 throw new IllegalArgumentException(file.getName() + ": " + e.getMessage(), e);
@@ -91,6 +93,9 @@ class PageReader {
                 && !StandardCharsets.US_ASCII.newEncoder().canEncode(page)) {
             log.warn("HTML encoding check: File {} contains non ASCII content.", path);
         }
-        pages.put(path, page);
+        pages.shown().put(path, page);
+        if (SettingsOnPages.areNamedIn(page)) {
+            pages.namingSettings().put(path, page);
+        }
     }
 }
