@@ -17,36 +17,32 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.ai.areas.DenOfEvil;
+package app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcs;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionHolder;
 import app.l2nx.highfive.mechanics.script.Script;
 
 /**
- * Ragna Orc Commander AI.
+ * Ragna Orc Seer AI.
  * @author Zealar, Mobius
  */
-public class RagnaOrcCommander extends Script {
-    private static final int RAGNA_ORC_COMMANDER = 22694;
+public class RagnaOrcSeer extends Script {
+    private static final int RAGNA_ORC_SEER = 22697;
 
-    private RagnaOrcCommander() {
-        addSpawnId(RAGNA_ORC_COMMANDER);
+    private RagnaOrcSeer() {
+        addSpawnId(RAGNA_ORC_SEER);
     }
 
     @Override
     public void onSpawn(Npc npc) {
-        for (MinionHolder minionHolder : npc.getTemplate().getParameters().getMinionList("Privates1")) {
-            addMinion(npc.asMonster(), minionHolder.getId());
-        }
-
         for (MinionHolder minionHolder :
-                npc.getTemplate().getParameters().getMinionList(getRandomBoolean() ? "Privates2" : "Privates3")) {
+                npc.getTemplate().getParameters().getMinionList("Privates" + getRandom(1, 2))) {
             addMinion(npc.asMonster(), minionHolder.getId());
         }
     }
 
     public static void main(String[] args) {
-        new RagnaOrcCommander();
+        new RagnaOrcSeer();
     }
 }
