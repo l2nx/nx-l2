@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -15,12 +15,12 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
-import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeHeadquartersRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeRuinRepository;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
+import app.l2nx.highfive.siege.repository.CastleSiegeClan;
+import app.l2nx.highfive.siege.repository.CastleSiegeClanRepository;
+import app.l2nx.highfive.siege.repository.CastleTrapUpgradeRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

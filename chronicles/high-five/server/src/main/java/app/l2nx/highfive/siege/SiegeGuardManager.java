@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -36,7 +36,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.model.CastleMercenary;
+import app.l2nx.highfive.siege.repository.CastleMercenary;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;

@@ -24,10 +24,10 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.rank.Ranks;
+import app.l2nx.highfive.siege.SiegeManager;
 
 /**
  * @author Tryskell

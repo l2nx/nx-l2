@@ -48,7 +48,6 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
@@ -62,6 +61,7 @@ import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.shape.Shapes;
+import app.l2nx.highfive.siege.FortSiegeManager;
 import app.l2nx.highfive.siege.SiegeSides;
 import lombok.extern.slf4j.Slf4j;
 

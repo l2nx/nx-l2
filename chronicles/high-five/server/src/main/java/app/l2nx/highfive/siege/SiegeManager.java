@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -39,6 +39,9 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.CastleSiegeAggregate;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
@@ -46,16 +49,16 @@ import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.TowerSpawn;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.rank.Ranks;
-import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
-import app.l2nx.highfive.repository.residence.model.CastleTrapUpgrade;
-import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeHeadquartersRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeRepository;
 import app.l2nx.highfive.repository.siege.CastleSiegeRuinRepository;
 import app.l2nx.highfive.repository.siege.model.CastleSiege;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
+import app.l2nx.highfive.siege.repository.CastleSiegeClan;
+import app.l2nx.highfive.siege.repository.CastleSiegeClanRepository;
+import app.l2nx.highfive.siege.repository.CastleTrapUpgrade;
+import app.l2nx.highfive.siege.repository.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;

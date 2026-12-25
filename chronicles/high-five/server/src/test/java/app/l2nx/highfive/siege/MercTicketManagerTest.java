@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,13 +20,15 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
-import app.l2nx.highfive.repository.residence.model.CastleMercenary;
+import app.l2nx.highfive.siege.repository.CastleMercenary;
+import app.l2nx.highfive.siege.repository.CastleMercenaryRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
