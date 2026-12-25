@@ -349,15 +349,15 @@ The battle for a fortress. The commanders and the flags of a fortress stand in `
 
 `//reload config` changes these while the server runs.
 
-What a clan has of its fortress, and how long. A changed time holds for a fortress from its next owner on.
+What a clan has of its fortress, and how long.
 
-| Setting            | Default | Meaning                                                                                             |
-| ------------------ | ------- | --------------------------------------------------------------------------------------------------- |
-| `tribute-every`    | `6h`    | how often the clan gets its Blood Oaths and, under a contract with a castle, pays and gets supplies |
-| `blood-oaths`      | `1`     | each time                                                                                           |
-| `tribute`          | `25000` | in Adena, for a fortress under a contract; a clan that cannot pay loses the contract                |
-| `max-supply-level` | `6`     | each tribute raises the supplies by one level; there are chests for 21                              |
-| `held-for`         | `7d`    | after which the rebels take the fortress back, 0 for never                                          |
+| Setting            | Default | Meaning                                                                                                                                    |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tribute-every`    | `6h`    | how often the clan gets its Blood Oaths and, under a contract with a castle, pays and gets supplies; a change holds from the next owner on |
+| `blood-oaths`      | `1`     | each time                                                                                                                                  |
+| `tribute`          | `25000` | in Adena, for a fortress under a contract; a clan that cannot pay loses the contract                                                       |
+| `max-supply-level` | `6`     | each tribute raises the supplies by one level; there are chests for 21                                                                     |
+| `held-for`         | `7d`    | after which the rebels take the fortress back, 0 for never; an end instead of never holds from the next owner or start on                  |
 
 ## l2nx.game.accounts
 
