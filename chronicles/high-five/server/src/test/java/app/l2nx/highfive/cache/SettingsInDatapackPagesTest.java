@@ -29,6 +29,9 @@ import org.junit.jupiter.params.provider.FieldSource;
 class SettingsInDatapackPagesTest {
     private static final Pattern NAME = Pattern.compile("%l2nx[^%]+%");
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
+    /** Those of a list, and what a clan loses with its hall. */
+    private static final Pattern OTHER_NUMBER =
+            Pattern.compile("(?m)^\\s*\\d+\\. |up to\\s+1000 points\\s+can be lost");
 
     static final List<String> PAGES = List.of(
             "data/html/default/31688-5.htm",
@@ -50,6 +53,18 @@ class SettingsInDatapackPagesTest {
             "data/html/undergroundColiseum/32515-1.htm",
             "data/html/undergroundColiseum/32516-1.htm",
             "data/html/undergroundColiseum/notEnoughMembers.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14g.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14h.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14i.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14j.htm",
+            "data/lang/es/data/scripts/village_master/ClanMaster/9000-14k.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14g.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14h.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14i.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14j.htm",
+            "data/lang/ru/data/scripts/village_master/ClanMaster/9000-14k.htm",
             "data/scripts/ai/areas/Gracia/AI/NPC/AbyssGaze/32539-2.htm",
             "data/scripts/ai/areas/Gracia/AI/NPC/AbyssGaze/32539-4.htm",
             "data/scripts/ai/areas/Gracia/AI/NPC/EkimusMouth/32537-3.htm",
@@ -67,7 +82,15 @@ class SettingsInDatapackPagesTest {
             "data/scripts/quests/Q00697_DefendTheHallOfErosion/32603-03.html",
             "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-02.html",
             "data/scripts/quests/Q00698_BlockTheLordsEscape/32603-03.html",
-            "data/scripts/village_master/ClanMaster/9000-04.htm");
+            "data/scripts/village_master/ClanMaster/9000-04.htm",
+            "data/scripts/village_master/ClanMaster/9000-13.htm",
+            "data/scripts/village_master/ClanMaster/9000-14.htm",
+            "data/scripts/village_master/ClanMaster/9000-14g.htm",
+            "data/scripts/village_master/ClanMaster/9000-14h.htm",
+            "data/scripts/village_master/ClanMaster/9000-14i.htm",
+            "data/scripts/village_master/ClanMaster/9000-14j.htm",
+            "data/scripts/village_master/ClanMaster/9000-14k.htm",
+            "data/scripts/village_master/ClanMaster/9000-16.htm");
 
     private static final File ROOT = ServerConfig.DATAPACK_ROOT;
     private static Map<String, String> pages;
@@ -105,7 +128,9 @@ class SettingsInDatapackPagesTest {
     @FieldSource("PAGES")
     void page_shouldNotHoldTheNumberItselfAsWell(String path) {
         final String page = pages.get(path);
-        final String text = NAME.matcher(TAG.matcher(page).replaceAll(" ")).replaceAll("");
+        final String text = OTHER_NUMBER
+                .matcher(NAME.matcher(TAG.matcher(page).replaceAll(" ")).replaceAll(""))
+                .replaceAll(" ");
 
         assertThat(NAME.matcher(page).results().map(name -> SettingsOnPages.fill(name.group())))
                 .isNotEmpty()

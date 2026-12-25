@@ -31,10 +31,10 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.highfive.clan.ClanSettings;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -733,41 +733,42 @@ public class Castle extends AbstractResidence {
     }
 
     private void movePoints(int ownerBefore) {
+        final ClanSettings.Reputation points = GameSettings.CLAN.get().reputation();
         final Clan owner = ClanTable.getInstance().getClan(getOwnerId());
         // Null also when it has been dissolved: it has nothing to lose and does not cap the winner's reward.
         final Clan former = ClanTable.getInstance().getClan(ownerBefore);
         if (former != null) {
             if (former != owner) {
                 final int maxreward = Math.max(0, former.getReputationScore());
-                former.takeReputationScore(FeatureConfig.LOOSE_CASTLE_POINTS);
+                former.takeReputationScore(points.castleLost());
                 if (owner != null) {
-                    owner.addReputationScore(Math.min(FeatureConfig.TAKE_CASTLE_POINTS, maxreward));
+                    owner.addReputationScore(Math.min(points.castleTaken(), maxreward));
                     owner.broadcastToOnlineMembers(MessageShown.builder(
                                     MessageKey
                                             .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                            .number(Math.min(FeatureConfig.TAKE_CASTLE_POINTS, maxreward))
+                            .number(Math.min(points.castleTaken(), maxreward))
                             .build());
                 }
 
                 former.broadcastToOnlineMembers(MessageShown.builder(
                                 MessageKey
                                         .SINCE_YOUR_CLAN_WAS_DEFEATED_IN_A_SIEGE_S1_POINTS_HAVE_BEEN_DEDUCTED_FROM_YOUR_CLAN_S_REPUTATION_SCORE_AND_GIVEN_TO_THE_OPPOSING_CLAN)
-                        .number(FeatureConfig.LOOSE_CASTLE_POINTS)
+                        .number(points.castleLost())
                         .build());
             } else {
-                former.addReputationScore(FeatureConfig.CASTLE_DEFENDED_POINTS);
+                former.addReputationScore(points.castleDefended());
                 former.broadcastToOnlineMembers(MessageShown.builder(
                                 MessageKey
                                         .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                        .number(FeatureConfig.CASTLE_DEFENDED_POINTS)
+                        .number(points.castleDefended())
                         .build());
             }
         } else if (owner != null) {
-            owner.addReputationScore(FeatureConfig.TAKE_CASTLE_POINTS);
+            owner.addReputationScore(points.castleTaken());
             owner.broadcastToOnlineMembers(MessageShown.builder(
                             MessageKey
                                     .SINCE_YOUR_CLAN_EMERGED_VICTORIOUS_FROM_THE_SIEGE_S1_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE)
-                    .number(FeatureConfig.TAKE_CASTLE_POINTS)
+                    .number(points.castleTaken())
                     .build());
         }
     }

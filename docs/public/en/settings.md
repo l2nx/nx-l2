@@ -131,6 +131,37 @@ Alliances of clans. The client says a day for each of the waits.
 | `alliance.accept-after-expelling`  | `1d`    | for the alliance that has expelled a clan, until it takes another one in |
 | `alliance.create-after-dissolving` | `1d`    | for the clan that has led one                                            |
 
+### reputation
+
+Points of reputation, which a clan has from level 5 on. The village masters tell their players most of these numbers.
+
+| Setting                         | Default | Meaning                                                                         |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `reputation.castle-taken`       | `1500`  | in a siege; from another clan no more than that one had                         |
+| `reputation.castle-lost`        | `3000`  | in a siege                                                                      |
+| `reputation.castle-defended`    | `750`   | in a siege                                                                      |
+| `reputation.fortress-taken`     | `200`   | in a siege                                                                      |
+| `reputation.fortress-lost`      | `0`     | in a siege                                                                      |
+| `reputation.ballista`           | `30`    | for each one destroyed in a fortress                                            |
+| `reputation.kill`               | `1`     | in a war, taken from the other clan                                             |
+| `reputation.hero`               | `1000`  | for each member who becomes one                                                 |
+| `reputation.festival-won`       | `200`   | for each member of the party with the highest score in the Festival of Darkness |
+| `reputation.blood-alliance`     | `500`   | for one of them                                                                 |
+| `reputation.ten-blood-oaths`    | `200`   | for ten of them                                                                 |
+| `reputation.hundred-epaulettes` | `20`    | for a hundred Knight's Epaulettes                                               |
+| `reputation.royal-guard`        | `5000`  | what the clan pays for one                                                      |
+| `reputation.order-of-knights`   | `10000` | what the clan pays for one                                                      |
+| `reputation.order-reinforced`   | `5000`  | what the clan pays for 25 members in an order instead of 10                     |
+
+### reputation.academy
+
+The earlier a member has joined the academy, the more it brings.
+
+| Setting                    | Default | Meaning                         |
+| -------------------------- | ------- | ------------------------------- |
+| `reputation.academy.most`  | `650`   | who joined at level 16 or below |
+| `reputation.academy.least` | `190`   | who joined at level 39          |
+
 ## l2nx.clan-hall-siege
 
 `//reload config` changes these while the server runs.
@@ -1108,6 +1139,16 @@ For so many turns in a row one of them keeps to its target. After that it may ta
 | `patience.raid-boss`  | `30`    | turns of a raid boss        |
 | `patience.grand-boss` | `30`    | turns of a grand boss       |
 | `patience.minion`     | `30`    | turns of a minion of either |
+
+### ranking
+
+Points of reputation, given every Monday.
+
+| Setting               | Default                                             | Meaning                                                |
+| --------------------- | --------------------------------------------------- | ------------------------------------------------------ |
+| `ranking.top-ten`     | `1250, 900, 700, 600, 450, 350, 300, 200, 150, 100` | for the first place, the second and so on, ten numbers |
+| `ranking.top-fifty`   | `25`                                                | for each place from the eleventh on                    |
+| `ranking.top-hundred` | `12`                                                | for each place from the fifty-first on                 |
 
 ### antharas
 

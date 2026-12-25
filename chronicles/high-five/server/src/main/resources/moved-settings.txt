@@ -757,3 +757,32 @@ Feature.ini | ClanLevel8Requirement | data/ClanLevels.xml, level 8, members | 80
 Feature.ini | ClanLevel9Requirement | data/ClanLevels.xml, level 9, members | 120
 Feature.ini | ClanLevel10Requirement | data/ClanLevels.xml, level 10, members | 140
 Feature.ini | ClanLevel11Requirement | data/ClanLevels.xml, level 11, members | 170
+Feature.ini | TakeFortPoints | l2nx.clan.reputation.fortress-taken | 200
+Feature.ini | LooseFortPoints | l2nx.clan.reputation.fortress-lost | 0
+Feature.ini | TakeCastlePoints | l2nx.clan.reputation.castle-taken | 1500
+Feature.ini | LooseCastlePoints | l2nx.clan.reputation.castle-lost | 3000
+Feature.ini | CastleDefendedPoints | l2nx.clan.reputation.castle-defended | 750
+Feature.ini | FestivalOfDarknessWin | l2nx.clan.reputation.festival-won | 200
+Feature.ini | HeroPoints | l2nx.clan.reputation.hero | 1000
+Feature.ini | CompleteAcademyMinPoints | l2nx.clan.reputation.academy.least | 190
+Feature.ini | CompleteAcademyMaxPoints | l2nx.clan.reputation.academy.most | 650
+Feature.ini | KillBallistaPoints | l2nx.clan.reputation.ballista | 30
+Feature.ini | BloodAlliancePoints | l2nx.clan.reputation.blood-alliance | 500
+Feature.ini | BloodOathPoints | l2nx.clan.reputation.ten-blood-oaths | 200
+Feature.ini | KnightsEpaulettePoints | l2nx.clan.reputation.hundred-epaulettes | 20
+Feature.ini | ReputationScorePerKill | l2nx.clan.reputation.kill | 1
+Feature.ini | CreateRoyalGuardCost | l2nx.clan.reputation.royal-guard | 5000
+Feature.ini | CreateKnightUnitCost | l2nx.clan.reputation.order-of-knights | 10000
+Feature.ini | ReinforceKnightUnitCost | l2nx.clan.reputation.order-reinforced | 5000
+Feature.ini | 1stRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 1st) | 1250
+Feature.ini | 2ndRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 2nd) | 900
+Feature.ini | 3rdRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 3rd) | 700
+Feature.ini | 4thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 4th) | 600
+Feature.ini | 5thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 5th) | 450
+Feature.ini | 6thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 6th) | 350
+Feature.ini | 7thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 7th) | 300
+Feature.ini | 8thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 8th) | 200
+Feature.ini | 9thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 9th) | 150
+Feature.ini | 10thRaidRankingPoints | (write all ten numbers as a list under l2nx.raid-boss.ranking.top-ten, this is the 10th) | 100
+Feature.ini | UpTo50thRaidRankingPoints | l2nx.raid-boss.ranking.top-fifty | 25
+Feature.ini | UpTo100thRaidRankingPoints | l2nx.raid-boss.ranking.top-hundred | 12

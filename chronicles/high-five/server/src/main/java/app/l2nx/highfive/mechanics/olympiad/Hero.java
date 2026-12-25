@@ -35,7 +35,6 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -816,12 +815,12 @@ public class Hero implements CharacterRowHolder {
 
         final Clan clan = player.getClan();
         if ((clan != null) && (clan.getLevel() >= 5)) {
-            clan.addReputationScore(FeatureConfig.HERO_POINTS);
+            clan.addReputationScore(GameSettings.CLAN.get().reputation().hero());
             final MessageShownBuilder sm = MessageShown.builder(
                     MessageKey
                             .CLAN_MEMBER_C1_WAS_NAMED_A_HERO_S2_POINTS_HAVE_BEEN_ADDED_TO_YOUR_CLAN_S_REPUTATION_SCORE);
             sm.text(CharInfoTable.getInstance().getNameById(player.getObjectId()));
-            sm.number(FeatureConfig.HERO_POINTS);
+            sm.number(GameSettings.CLAN.get().reputation().hero());
             clan.broadcastToOnlineMembers(sm.build());
         }
 

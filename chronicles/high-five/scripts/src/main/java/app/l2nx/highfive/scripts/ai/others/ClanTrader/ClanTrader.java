@@ -24,7 +24,7 @@
 package app.l2nx.highfive.scripts.ai.others.ClanTrader;
 
 import app.l2nx.highfive.clan.ClanReputation;
-import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.message.MessageKey;
@@ -63,11 +63,27 @@ public final class ClanTrader implements Script {
                 .firstTalk(ClanTrader::welcome)
                 .pages(trader + ".html")
                 .link("repinfo", ClanTrader::tellOfReputation)
-                .link("exchange-ba", click -> exchange(click, BLOOD_ALLIANCE, 1, FeatureConfig.BLOODALLIANCE_POINTS))
-                .link("exchange-bo", click -> exchange(click, BLOOD_OATH, 10, FeatureConfig.BLOODOATH_POINTS))
+                .link(
+                        "exchange-ba",
+                        click -> exchange(
+                                click,
+                                BLOOD_ALLIANCE,
+                                1,
+                                GameSettings.CLAN.get().reputation().bloodAlliance()))
+                .link(
+                        "exchange-bo",
+                        click -> exchange(
+                                click,
+                                BLOOD_OATH,
+                                10,
+                                GameSettings.CLAN.get().reputation().tenBloodOaths()))
                 .link(
                         "exchange-ke",
-                        click -> exchange(click, KNIGHTS_EPAULETTE, 100, FeatureConfig.KNIGHTSEPAULETTE_POINTS));
+                        click -> exchange(
+                                click,
+                                KNIGHTS_EPAULETTE,
+                                100,
+                                GameSettings.CLAN.get().reputation().hundredEpaulettes()));
     }
 
     private static void welcome(Talk talk) {
