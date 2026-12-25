@@ -82,17 +82,17 @@ public final class Q00311_ExpulsionOfEvilSpirits implements Script {
 
     // Monsters
     private static final Map<Integer, Double> CHANCES_OF_AN_AMULET = Map.ofEntries(
-            Map.entry(22691, 0.306), // Ragna Orc
-            Map.entry(22692, 0.284), // Ragna Orc Warrior
-            Map.entry(22693, 0.264), // Ragna Orc Hero
-            Map.entry(22694, 0.288), // Ragna Orc Commander
-            Map.entry(22695, 0.302), // Ragna Orc Healer
-            Map.entry(22696, 0.308), // Ragna Orc Shaman
-            Map.entry(22697, 0.360), // Ragna Orc Seer
-            Map.entry(22698, 0.284), // Ragna Orc Archer
-            Map.entry(22699, 0.248), // Ragna Orc Sniper
-            Map.entry(22701, 0.284), // Varangka's Dre Vanul
-            Map.entry(22702, 0.338)); // Varangka's Destroyer
+            Map.entry(22691, 0.694), // Ragna Orc
+            Map.entry(22692, 0.716), // Ragna Orc Warrior
+            Map.entry(22693, 0.736), // Ragna Orc Hero
+            Map.entry(22694, 0.712), // Ragna Orc Commander
+            Map.entry(22695, 0.698), // Ragna Orc Healer
+            Map.entry(22696, 0.692), // Ragna Orc Shaman
+            Map.entry(22697, 0.640), // Ragna Orc Seer
+            Map.entry(22698, 0.716), // Ragna Orc Archer
+            Map.entry(22699, 0.752), // Ragna Orc Sniper
+            Map.entry(22701, 0.716), // Varangka's Dre Vanul
+            Map.entry(22702, 0.662)); // Varangka's Destroyer
 
     // Skill
     private static final SkillHolder ALTARS_CURSE = new SkillHolder(6148, 1);
