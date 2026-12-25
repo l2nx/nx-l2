@@ -27,6 +27,7 @@ import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.Q00713_PathToBecomingALordAden.Q00713_PathToBecomingALordAden;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
@@ -84,6 +85,7 @@ public final class Q00359_ForASleeplessDeadman implements Script {
         quest.talk(ORVEN).atStep(PRAY).open("30857-09.html");
         quest.link(ORVEN, "30857-10.html").atStep(PRAY).run(click -> {
             items.reward(click.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 4);
+            Q00713_PathToBecomingALordAden.countFollower(quests, click.player());
             click.progress().finishRepeatable();
             click.open("30857-10.html");
         });

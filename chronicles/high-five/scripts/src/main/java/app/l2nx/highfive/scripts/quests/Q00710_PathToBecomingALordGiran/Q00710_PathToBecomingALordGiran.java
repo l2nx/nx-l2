@@ -19,31 +19,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00710_PathToBecomingALordGiran;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.lordship.CastleLords;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path to Becoming a Lord - Giran (710)
  * @author Sacrifice
  */
-public class Q00710_PathToBecomingALordGiran extends Quest {
+@RequiredArgsConstructor
+public final class Q00710_PathToBecomingALordGiran implements Script {
+    private static final int GIRAN_CASTLE = 3;
+
+    // NPCs
     private static final int SAUL = 35184;
     private static final int GESTO = 30511;
     private static final int FELTON = 30879;
     private static final int CARGO_BOX = 32243;
 
-    private static final int FREIGHT_CHESTS_SEAL = 13014;
-    private static final int GESTOS_BOX = 13013;
-
-    private static final int[] MOBS = {
+    private static final int[] PIRATES = {
         20832, // Zaken's Pikeman
         20833, // Zaken's Archer
         20835, // Zaken's Seer
@@ -57,152 +58,115 @@ public class Q00710_PathToBecomingALordGiran extends Quest {
         21609 // Zaken's Watchman
     };
 
-    private static final int GIRAN_CASTLE = 3;
+    // Items
+    private static final int FREIGHT_CHESTS_SEAL = 13014;
+    private static final int GESTOS_BOX = 13013;
+    private static final int BOXES_NEEDED = 300;
 
-    public Q00710_PathToBecomingALordGiran() {
-        super(710);
-        addStartNpc(SAUL);
-        addKillId(MOBS);
-        addTalkId(SAUL, GESTO, FELTON, CARGO_BOX);
-        registerQuestItems(FREIGHT_CHESTS_SEAL, GESTOS_BOX);
-    }
+    // Steps; the client knows a sixth one, to which nothing leads.
+    private static final int WAIT_FOR_SAUL = 1;
+    private static final int MEET_GESTO = 2;
+    private static final int GO_TO_THE_HARBOR = 3;
+    private static final int SEARCH_THE_ISLE = 4;
+    private static final int BRING_THE_SEAL = 5;
+    private static final int SWEEP_THE_PIRATES = 7;
+    private static final int BRING_THE_BOXES = 8;
+    private static final int RETURN_TO_SAUL = 9;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GIRAN_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final QuestState qs = player.getQuestState(getName());
-        switch (event) {
-            case "35184-03.html": {
-                qs.startQuest();
-                break;
-            }
-            case "30511-03.html": {
-                qs.setCond(3);
-                break;
-            }
-            case "30879-02.html": {
-                qs.setCond(4);
-                break;
-            }
-            case "35184-07.html": {
-                if (castle.getOwner().getLeaderPlayer() != null) {
-                    npc.say(
-                            ChatType.NPC_SHOUT,
-                            NpcStringId
-                                    .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GIRAN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GIRAN,
-                            player.getName());
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final CastleLords lords;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(7)) {
-            if (getQuestItemsCount(killer, GESTOS_BOX) < 300) {
-                collectItems(killer, GESTOS_BOX, 1);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 710).items(FREIGHT_CHESTS_SEAL, GESTOS_BOX);
 
-            if (getQuestItemsCount(killer, GESTOS_BOX) >= 300) {
-                qs.setCond(8);
-            }
+        lords.offer(quest, GIRAN_CASTLE, SAUL).pages("35184-02.html").accept("35184-03.html");
+        quest.talk(SAUL).atStep(WAIT_FOR_SAUL).run(lords.atCourt(GIRAN_CASTLE, talk -> {
+            talk.progress().advanceTo(MEET_GESTO);
+            talk.open("35184-04.html");
+        }));
+        quest.talk(SAUL).atStep(MEET_GESTO).run(lords.atCourt(GIRAN_CASTLE, "35184-05.html"));
+        quest.talk(SAUL).atStep(RETURN_TO_SAUL).run(lords.atCourt(GIRAN_CASTLE, "35184-06.html"));
+        quest.link(SAUL, "35184-07.html")
+                .atStep(RETURN_TO_SAUL)
+                .run(lords.crowning(
+                        GIRAN_CASTLE,
+                        NpcStringId
+                                .S1_HAS_BECOME_THE_LORD_OF_THE_TOWN_OF_GIRAN_MAY_THERE_BE_GLORY_IN_THE_TERRITORY_OF_GIRAN,
+                        "35184-07.html"));
+
+        registerGesto(quest);
+
+        quest.talk(FELTON).atStep(GO_TO_THE_HARBOR).run(lords.toLord(GIRAN_CASTLE, "30879-01.html"));
+        quest.link(FELTON, "30879-02.html").atStep(GO_TO_THE_HARBOR).run(lords.byLord(GIRAN_CASTLE, click -> {
+            click.progress().advanceTo(SEARCH_THE_ISLE);
+            click.open("30879-02.html");
+        }));
+        quest.talk(FELTON).atStep(SEARCH_THE_ISLE).run(lords.toLord(GIRAN_CASTLE, "30879-03.html"));
+
+        quest.talk(CARGO_BOX).atStep(SEARCH_THE_ISLE).run(lords.toLord(GIRAN_CASTLE, talk -> {
+            takeOffTheSeal(talk);
+            talk.progress().advanceTo(BRING_THE_SEAL);
+            talk.open("32243-01.html");
+        }));
+        quest.talk(CARGO_BOX).atStep(BRING_THE_SEAL).run(lords.toLord(GIRAN_CASTLE, talk -> {
+            takeOffTheSeal(talk);
+            talk.open("32243-02.html");
+        }));
+
+        quest.kill(PIRATES)
+                .atStep(SWEEP_THE_PIRATES, BRING_THE_BOXES)
+                .byKiller()
+                .run(this::findABox);
+    }
+
+    private void registerGesto(QuestRegistration quest) {
+        quest.talk(GESTO).atStep(MEET_GESTO).run(lords.toLord(GIRAN_CASTLE, "30511-01.html"));
+        quest.link(GESTO, "30511-02.html").atStep(MEET_GESTO).open();
+        quest.link(GESTO, "30511-03.html").atStep(MEET_GESTO).run(lords.byLord(GIRAN_CASTLE, click -> {
+            click.progress().advanceTo(GO_TO_THE_HARBOR);
+            click.open("30511-03.html");
+        }));
+        quest.talk(GESTO).atStep(GO_TO_THE_HARBOR, SEARCH_THE_ISLE).run(lords.toLord(GIRAN_CASTLE, "30511-04.html"));
+        quest.talk(GESTO).atStep(BRING_THE_SEAL).run(lords.toLord(GIRAN_CASTLE, this::showTheSeal));
+        quest.talk(GESTO).atStep(SWEEP_THE_PIRATES).run(lords.toLord(GIRAN_CASTLE, "30511-06.html"));
+        quest.talk(GESTO).atStep(BRING_THE_BOXES).run(lords.toLord(GIRAN_CASTLE, this::returnTheBoxes));
+        quest.talk(GESTO).atStep(RETURN_TO_SAUL).run(lords.toLord(GIRAN_CASTLE, "30511-07.html"));
+    }
+
+    private void takeOffTheSeal(QuestTalk talk) {
+        if (!items.owns(talk.player(), FREIGHT_CHESTS_SEAL)) {
+            items.give(talk.player(), FREIGHT_CHESTS_SEAL, 1);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final Castle castle = CastleManager.getInstance().getCastleById(GIRAN_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
+    private void showTheSeal(QuestTalk talk) {
+        if (!items.has(talk.player(), FREIGHT_CHESTS_SEAL)) {
+            talk.open("30511-04.html");
+            return;
         }
 
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
-
-        switch (npc.getId()) {
-            case SAUL: {
-                if (qs.isCond(0)) {
-                    if (castleOwner == qs.getPlayer()) {
-                        if (!hasFort()) {
-                            htmltext = "35184-01.html";
-                        } else {
-                            htmltext = "35184-00.html";
-                            qs.exitQuest(true);
-                        }
-                    } else {
-                        htmltext = "35184-00a.html";
-                        qs.exitQuest(true);
-                    }
-                } else if (qs.isCond(1)) {
-                    qs.setCond(2);
-                    htmltext = "35184-04.html";
-                } else if (qs.isCond(2)) {
-                    htmltext = "35184-05.html";
-                } else if (qs.isCond(9)) {
-                    htmltext = "35184-06.html";
-                }
-                break;
-            }
-            case GESTO: {
-                if (qs.isCond(2)) {
-                    htmltext = "30511-01.html";
-                } else if (qs.isCond(3) || qs.isCond(4)) {
-                    htmltext = "30511-04.html";
-                } else if (qs.isCond(5)) {
-                    takeItems(talker, FREIGHT_CHESTS_SEAL, -1);
-                    qs.setCond(7);
-                    htmltext = "30511-05.html";
-                } else if (qs.isCond(7)) {
-                    htmltext = "30511-06.html";
-                } else if (qs.isCond(8)) {
-                    takeItems(talker, GESTOS_BOX, -1);
-                    qs.setCond(9);
-                    htmltext = "30511-07.html";
-                } else if (qs.isCond(9)) {
-                    htmltext = "30511-07.html";
-                }
-                break;
-            }
-            case FELTON: {
-                if (qs.isCond(3)) {
-                    htmltext = "30879-01.html";
-                } else if (qs.isCond(4)) {
-                    htmltext = "30879-03.html";
-                }
-                break;
-            }
-            case CARGO_BOX: {
-                if (qs.isCond(4)) {
-                    qs.setCond(5);
-                    giveItems(talker, FREIGHT_CHESTS_SEAL, 1);
-                    htmltext = "32243-01.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "32243-02.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        items.takeAll(talk.player(), FREIGHT_CHESTS_SEAL);
+        talk.progress().advanceTo(SWEEP_THE_PIRATES);
+        talk.open("30511-05.html");
     }
 
-    private boolean hasFort() {
-        for (Fort fortress : FortManager.getInstance().getForts()) {
-            if (fortress.getContractedCastleId() == GIRAN_CASTLE) {
-                return true;
-            }
+    private void findABox(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), GESTOS_BOX, 1, BOXES_NEEDED)
+                && kill.progress().isAtStep(SWEEP_THE_PIRATES)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_BOXES);
+        }
+    }
+
+    private void returnTheBoxes(QuestTalk talk) {
+        if (items.count(talk.player(), GESTOS_BOX) < BOXES_NEEDED) {
+            talk.open("30511-06.html");
+            return;
         }
 
-        return false;
+        items.takeAll(talk.player(), GESTOS_BOX);
+        talk.progress().advanceTo(RETURN_TO_SAUL);
+        talk.open("30511-07.html");
     }
 }
