@@ -74,7 +74,7 @@ Sub-features: registration · arenas · waiting room · points · rewards · ran
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/KrateisCubeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/krateisCube/{KrateiArena.java,KrateiCubePlayer.java,KrateisReward.java,KrateiMsgType.java}`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/KrateisCube.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/KrateisCubeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/krateisCube/{KrateiArena.java,KrateiCubePlayer.java,KrateisReward.java,KrateiMsgType.java}`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/KrateisCube/KrateisCube.java`
 
 Packets
 
@@ -125,7 +125,7 @@ Sub-features: team vote / enter · block spawn · points · reward.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/HandysBlockCheckerManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/BlockCheckerManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/HandysBlockCheckerEvent.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/HandysBlockCheckerManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/BlockCheckerManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/HandysBlockCheckerEvent/HandysBlockCheckerEvent.java`
 
 Packets
 
@@ -133,7 +133,7 @@ Packets
 | --------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | High Five | `REQUEST_EX_CUBE_GAME_CHANGE_TEAM` `D0:5A`, `REQUEST_EX_CUBE_GAME_READY_ANSWER` `D0:5C` | `EX_BLOCK_UP_SET_LIST` `FE:97`, `EX_BLOCK_UP_SET_STATE` `FE:98` |
 
-Notes: `EnableBlockCheckerEvent`, `BlockCheckerMinTeamMembers` in the config.
+Notes: `l2nx.block-checker.enabled` and `l2nx.block-checker.min-team` in the settings.
 
 Known fixes: `l2j-server@a9ba7a24cd` (2014-01-22, crash-npe) — BETA: Fixed an `IndexOutOfBoundsException` in `HandysBlockCheckerManager`.
 
