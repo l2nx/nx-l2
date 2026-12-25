@@ -158,9 +158,10 @@ public class TeleportHolder {
             log.warn("{} requested unknown teleport location {} within list {}!", player, locId, name);
             return;
         }
+        final boolean duringSieges = GameSettings.TELEPORT.get().duringSieges();
 
         // Check if castle is in siege.
-        if (!GameSettings.TELEPORT.get().duringSieges()) {
+        if (!duringSieges) {
             for (int castleId : loc.getCastleId()) {
                 if (CastleManager.getInstance()
                         .getCastleById(castleId)
@@ -174,8 +175,7 @@ public class TeleportHolder {
 
         // Validate conditions for NORMAL teleport.
         if (isNormalTeleport()) {
-            if (!GameSettings.TELEPORT.get().duringSieges()
-                    && npc.getCastle().getSiege().isInProgress()) {
+            if (!duringSieges && npc.getCastle().getSiege().isInProgress()) {
                 final HtmlDialog msg = new HtmlDialog(npc.getObjectId());
                 msg.setFile(player, "data/html/teleporter/castleteleporter-busy.htm");
                 msg.replace("%npcname%", npc.getName());

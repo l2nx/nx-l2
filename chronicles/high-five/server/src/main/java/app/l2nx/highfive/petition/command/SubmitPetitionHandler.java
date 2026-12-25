@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.petition.PetitionSettings;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -49,6 +50,7 @@ class SubmitPetitionHandler implements ContextCommandHandler<Player, SubmitPetit
         }
         final PetitionManager petitions = PetitionManager.getInstance();
         final int today = petitions.getPlayerTotalPetitionCount(player) + 1;
+        final PetitionSettings settings = GameSettings.PETITION.get();
         if (!GmListTable.getInstance().isGmOnline(false)) {
             player.tell(
                     MessageKey
@@ -58,10 +60,9 @@ class SubmitPetitionHandler implements ContextCommandHandler<Player, SubmitPetit
                     MessageKey.THE_GAME_CLIENT_ENCOUNTERED_AN_ERROR_AND_WAS_UNABLE_TO_CONNECT_TO_THE_PETITION_SERVER);
         } else if (petitions.isPlayerPetitionPending(player)) {
             player.tell(MessageKey.YOU_MAY_ONLY_SUBMIT_ONE_PETITION_ACTIVE_AT_A_TIME);
-        } else if (petitions.getPendingPetitionCount()
-                >= GameSettings.PETITION.get().waiting()) {
+        } else if (petitions.getPendingPetitionCount() >= settings.waiting()) {
             player.tell(MessageKey.THE_PETITION_SYSTEM_IS_CURRENTLY_UNAVAILABLE_PLEASE_TRY_AGAIN_LATER);
-        } else if (today > GameSettings.PETITION.get().perDay()) {
+        } else if (today > settings.perDay()) {
             player.tell(MessageShown.builder(
                             MessageKey
                                     .WE_HAVE_RECEIVED_S1_PETITIONS_FROM_YOU_TODAY_AND_THAT_IS_THE_MAXIMUM_THAT_YOU_CAN_SUBMIT_IN_ONE_DAY_YOU_CANNOT_SUBMIT_ANY_MORE_PETITIONS)
@@ -77,7 +78,7 @@ class SubmitPetitionHandler implements ContextCommandHandler<Player, SubmitPetit
             player.tell(MessageShown.builder(
                             MessageKey.YOU_HAVE_SUBMITTED_S1_PETITION_S_N_YOU_MAY_SUBMIT_S2_MORE_PETITION_S_TODAY)
                     .number(today)
-                    .number(GameSettings.PETITION.get().perDay() - today)
+                    .number(settings.perDay() - today)
                     .build());
             player.tell(MessageShown.builder(MessageKey.THERE_ARE_S1_PETITIONS_CURRENTLY_ON_THE_WAITING_LIST)
                     .number(petitions.getPendingPetitionCount())
