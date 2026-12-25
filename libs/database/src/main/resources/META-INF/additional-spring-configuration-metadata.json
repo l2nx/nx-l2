@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "l2nx.database.schema",
+      "type": "java.lang.String",
+      "description": "The schema the server keeps its tables in."
+    }
+  ]
+}

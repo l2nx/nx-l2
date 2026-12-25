@@ -8,6 +8,7 @@ dependencies {
     api(libs.spring.boot)
     implementation(libs.bucket4j.core)
     implementation(libs.spring.boot.autoconfigure)
+    implementation(libs.spring.boot.configuration.metadata)
     // The servers bring it with the starter; the tests of the libraries log through another one.
     compileOnly(platform(libs.spring.boot.dependencies))
     compileOnly(libs.log4j.core)
