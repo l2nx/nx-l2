@@ -502,7 +502,7 @@ class RestartPointsTest {
         when(siege.isInProgress()).thenReturn(true);
         when(siege.checkIsAttacker(clan)).thenReturn(true);
         when(siege.getAttackerClan(clan)).thenReturn(attacker);
-        when(siege.getAttackerRespawnDelay()).thenReturn(respawnDelay);
+        when(siege.getAttackerRespawnDelay()).thenReturn(Duration.ofMillis(respawnDelay));
         when(attacker.getFirstFlag()).thenReturn(flag);
         when(player.getClan()).thenReturn(clan);
     }

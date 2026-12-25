@@ -159,11 +159,11 @@ public final class RestartPoints {
         }
         final Choice choice = new Choice(point);
         CHOICE.attach(player, choice);
-        final int delay = castle.getSiege().getAttackerRespawnDelay();
+        final long delay = castle.getSiege().getAttackerRespawnDelay().toMillis();
         WorldPartition.loop().schedule(() -> goAfterTheDelay(player, choice), delay, TimeUnit.MILLISECONDS);
         if (delay > 0) {
             player.tell(ServerTextShown.builder(ServerText.RESPAWN_IN_SECONDS)
-                    .number(delay / 1000)
+                    .number((int) (delay / 1000))
                     .build());
         }
     }

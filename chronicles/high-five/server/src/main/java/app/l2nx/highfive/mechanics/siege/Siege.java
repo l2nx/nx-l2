@@ -177,7 +177,7 @@ public class Siege implements Siegable {
     }
 
     private static Instant endOf(Instant begin) {
-        return begin.plus(Duration.ofMinutes(SiegeManager.getInstance().getSiegeLength()));
+        return begin.plus(SiegeManager.getInstance().getSiegeLength());
     }
 
     private static boolean isUnderWay(Instant begin) {
@@ -1622,7 +1622,7 @@ public class Siege implements Siegable {
         return List.copyOf(attackers.values());
     }
 
-    public int getAttackerRespawnDelay() {
+    public Duration getAttackerRespawnDelay() {
         WorldPartition.assertOwner();
         return SiegeManager.getInstance().getAttackerRespawnDelay();
     }

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/Castles.xsd">
-	<castle id="1" name="Gludio">
+	<castle id="1" name="Gludio" maxMercenaries="100">
+		<controlTower npcId="13002" x="-18325" y="112811" z="-2377" />
+		<controlTower npcId="13002" x="-18048" y="107098" z="-2378" />
+		<controlTower npcId="13002" x="-18113" y="108597" z="-2343" />
+		<flameTower number="1" npcId="13004" x="-18154" y="107591" z="-2560" zones="70017 70019" />
+		<flameTower number="2" npcId="13004" x="-19329" y="108154" z="-2384" zones="70018 70020" />
 		<siegeGuard npcId="35085" x="-18460" y="113107" z="-2759" heading="15608" respawnDelay="10800" />
 		<siegeGuard npcId="35085" x="-18432" y="113107" z="-2759" heading="15608" respawnDelay="10800" />
 		<siegeGuard npcId="35085" x="-18404" y="113107" z="-2759" heading="15608" respawnDelay="10800" />
@@ -386,7 +391,12 @@
 		<siegeGuard npcId="35085" x="-19950" y="111152" z="-2376" heading="0" respawnDelay="10800" />
 		<siegeGuard npcId="35085" x="-19950" y="111102" z="-2376" heading="0" respawnDelay="10800" />
 	</castle>
-	<castle id="2" name="Dion">
+	<castle id="2" name="Dion" maxMercenaries="150">
+		<controlTower npcId="13002" x="22285" y="156939" z="-2571" />
+		<controlTower npcId="13002" x="22008" y="162652" z="-2572" />
+		<controlTower npcId="13002" x="22073" y="161153" z="-2537" />
+		<flameTower number="1" npcId="13004" x="22114" y="162159" z="-2754" zones="70021 70023" />
+		<flameTower number="2" npcId="13004" x="23289" y="161596" z="-2578" zones="70022 70024" />
 		<siegeGuard npcId="35127" x="22420" y="156643" z="-2953" heading="48376" respawnDelay="10800" />
 		<siegeGuard npcId="35127" x="22392" y="156643" z="-2953" heading="48376" respawnDelay="10800" />
 		<siegeGuard npcId="35127" x="22364" y="156643" z="-2953" heading="48376" respawnDelay="10800" />
@@ -772,7 +782,12 @@
 		<siegeGuard npcId="35127" x="23910" y="158598" z="-2570" heading="32768" respawnDelay="10800" />
 		<siegeGuard npcId="35127" x="23910" y="158648" z="-2570" heading="32768" respawnDelay="10800" />
 	</castle>
-	<castle id="3" name="Giran">
+	<castle id="3" name="Giran" maxMercenaries="200">
+		<controlTower npcId="13002" x="113115" y="144829" z="-2446" />
+		<controlTower npcId="13002" x="118828" y="145106" z="-2447" />
+		<controlTower npcId="13002" x="117329" y="145041" z="-2412" />
+		<flameTower number="1" npcId="13004" x="118331" y="145055" z="-2627" zones="70025 70027" />
+		<flameTower number="2" npcId="13004" x="117768" y="143880" z="-2451" zones="70026 70028" />
 		<siegeGuard npcId="35169" x="112815" y="144749" z="-2826" heading="31992" respawnDelay="10800" />
 		<siegeGuard npcId="35169" x="112815" y="144777" z="-2826" heading="31992" respawnDelay="10800" />
 		<siegeGuard npcId="35169" x="112815" y="144805" z="-2826" heading="31992" respawnDelay="10800" />
@@ -1158,7 +1173,12 @@
 		<siegeGuard npcId="35148" x="117732" y="145036" z="-2622" heading="32728" respawnDelay="300" />
 		<siegeGuard npcId="35149" x="117735" y="145148" z="-2621" heading="32728" respawnDelay="180" />
 	</castle>
-	<castle id="4" name="Oren">
+	<castle id="4" name="Oren" maxMercenaries="300">
+		<controlTower npcId="13002" x="79193" y="36977" z="-2167" />
+		<controlTower npcId="13002" x="84906" y="37254" z="-2168" />
+		<controlTower npcId="13002" x="83407" y="37189" z="-2133" />
+		<flameTower number="1" npcId="13004" x="84407" y="37150" z="-2354" zones="70029 70031" />
+		<flameTower number="2" npcId="13004" x="83844" y="35975" z="-2178" zones="70030 70032" />
 		<siegeGuard npcId="35211" x="78891" y="36844" z="-2553" heading="31992" respawnDelay="10800" />
 		<siegeGuard npcId="35211" x="78891" y="36872" z="-2553" heading="31992" respawnDelay="10800" />
 		<siegeGuard npcId="35211" x="78891" y="36900" z="-2553" heading="31992" respawnDelay="10800" />
@@ -1544,7 +1564,12 @@
 		<siegeGuard npcId="35190" x="83808" y="37131" z="-2349" heading="32728" respawnDelay="300" />
 		<siegeGuard npcId="35191" x="83811" y="37243" z="-2348" heading="32728" respawnDelay="180" />
 	</castle>
-	<castle id="5" name="Aden">
+	<castle id="5" name="Aden" maxMercenaries="400">
+		<controlTower npcId="13002" x="148774" y="2351" z="-389" />
+		<controlTower npcId="13002" x="147456" y="5724" z="158" />
+		<controlTower npcId="13002" x="146137" y="2352" z="-389" />
+		<flameTower number="1" npcId="13004" x="149976" y="1583" z="-450" zones="70008 70016 70007 70015 70006 70014 70005 70013" />
+		<flameTower number="2" npcId="13004" x="144955" y="1603" z="-450" zones="70004 70012 70003 70011 70002 70010 70001 70009" />
 		<siegeGuard npcId="35250" x="147290" y="8527" z="-470" heading="16389" respawnDelay="10800" />
 		<siegeGuard npcId="35250" x="147356" y="8527" z="-470" heading="16389" respawnDelay="10800" />
 		<siegeGuard npcId="35250" x="147423" y="8527" z="-470" heading="16389" respawnDelay="10800" />
@@ -1952,7 +1977,12 @@
 		<siegeGuard npcId="35250" x="148261" y="8894" z="-212" heading="32768" respawnDelay="10800" />
 		<siegeGuard npcId="35250" x="148261" y="9167" z="-212" heading="32768" respawnDelay="10800" />
 	</castle>
-	<castle id="6" name="Innadril">
+	<castle id="6" name="Innadril" maxMercenaries="400">
+		<controlTower npcId="13002" x="116236" y="245718" z="-667" />
+		<controlTower npcId="13002" x="115959" y="251431" z="-667" />
+		<controlTower npcId="13002" x="116024" y="249932" z="-633" />
+		<flameTower number="1" npcId="13004" x="116065" y="250938" z="-850" zones="70033 70035" />
+		<flameTower number="2" npcId="13004" x="117240" y="250375" z="-674" zones="70034 70036" />
 		<siegeGuard npcId="35301" x="116371" y="245422" z="-1049" heading="48376" respawnDelay="10800" />
 		<siegeGuard npcId="35301" x="116343" y="245422" z="-1049" heading="48376" respawnDelay="10800" />
 		<siegeGuard npcId="35301" x="116315" y="245422" z="-1049" heading="48376" respawnDelay="10800" />
@@ -2338,7 +2368,12 @@
 		<siegeGuard npcId="35301" x="117861" y="247377" z="-666" heading="32768" respawnDelay="10800" />
 		<siegeGuard npcId="35301" x="117861" y="247427" z="-666" heading="32768" respawnDelay="10800" />
 	</castle>
-	<castle id="7" name="Goddard">
+	<castle id="7" name="Goddard" maxMercenaries="400">
+		<controlTower npcId="13002" x="144672" y="-48832" z="-1742" />
+		<controlTower npcId="13002" x="150240" y="-48832" z="-1742" />
+		<controlTower npcId="13002" x="147456" y="-49200" z="-1619" />
+		<flameTower number="1" npcId="13004" x="148144" y="-46992" z="-1609" zones="70037 70039" />
+		<flameTower number="2" npcId="13004" x="146784" y="-46992" z="-1609" zones="70038 70040" />
 		<siegeGuard npcId="35340" x="147134" y="-45144" z="-1357" heading="16416" respawnDelay="10800" />
 		<siegeGuard npcId="35351" x="147218" y="-45144" z="-1357" heading="16416" respawnDelay="10800" />
 		<siegeGuard npcId="35351" x="147105" y="-45263" z="-1357" heading="31296" respawnDelay="10800" />
@@ -2923,7 +2958,12 @@
 		<siegeGuard npcId="35351" x="148439" y="-50047" z="-1341" heading="49152" respawnDelay="10800" />
 		<siegeGuard npcId="35351" x="148552" y="-50048" z="-1341" heading="49152" respawnDelay="10800" />
 	</castle>
-	<castle id="8" name="Rune">
+	<castle id="8" name="Rune" maxMercenaries="400">
+		<controlTower npcId="13002" x="16565" y="-50318" z="-641" />
+		<controlTower npcId="13002" x="16559" y="-48000" z="-641" />
+		<controlTower npcId="13002" x="10775" y="-48481" z="83" />
+		<flameTower number="1" npcId="13004" x="12864" y="-47440" z="-1087" zones="70041 70043" />
+		<flameTower number="2" npcId="13004" x="12225" y="-50767" z="1248" zones="70042 70044" />
 		<siegeGuard npcId="35486" x="18535" y="-49055" z="-1217" heading="63418" respawnDelay="10800" />
 		<siegeGuard npcId="35486" x="18535" y="-49095" z="-1217" heading="63418" respawnDelay="10800" />
 		<siegeGuard npcId="35486" x="18535" y="-49135" z="-1217" heading="63418" respawnDelay="10800" />
@@ -3167,7 +3207,12 @@
 		<siegeGuard npcId="35475" x="16855" y="-49140" z="-1088" heading="63418" respawnDelay="10800" />
 		<siegeGuard npcId="35477" x="8505" y="-49355" z="1252" heading="63418" respawnDelay="10800" />
 	</castle>
-	<castle id="9" name="Schuttgart">
+	<castle id="9" name="Schuttgart" maxMercenaries="400">
+		<controlTower npcId="13002" x="80334" y="-152898" z="-8" />
+		<controlTower npcId="13002" x="74775" y="-152928" z="-8" />
+		<controlTower npcId="13002" x="77547" y="-153246" z="112" />
+		<flameTower number="1" npcId="13004" x="76872" y="-151043" z="120" zones="70045 70047" />
+		<flameTower number="2" npcId="13004" x="78233" y="-151037" z="120" zones="70046 70048" />
 		<siegeGuard npcId="35516" x="79062" y="-154856" z="122" heading="15541" respawnDelay="60" />
 		<siegeGuard npcId="35516" x="79011" y="-154872" z="122" heading="14451" respawnDelay="60" />
 		<siegeGuard npcId="35516" x="78957" y="-154862" z="122" heading="16881" respawnDelay="60" />
