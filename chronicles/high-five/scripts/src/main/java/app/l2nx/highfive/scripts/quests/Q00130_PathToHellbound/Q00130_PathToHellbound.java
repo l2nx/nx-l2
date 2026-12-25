@@ -71,7 +71,6 @@ public final class Q00130_PathToHellbound implements Script {
             click.open("30612-08.html");
         });
         quest.talk(CASIAN).atStep(BRING_THE_CRYSTAL).open("30612-09.html");
-        quest.giveAgain(items, CASIAN, CASIANS_BLUE_CRYSTAL, BRING_THE_CRYSTAL);
 
         quest.talk(GALATE).atStep(FIND_GALATE).open("32292-01.html");
         quest.link(GALATE, "32292-02.html").atStep(FIND_GALATE).open();

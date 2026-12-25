@@ -226,7 +226,6 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
             click.open("32500-06.htm");
         });
         quest.talk(SINAI).atStep(DEFEAT_HILLAS).run(talk -> {
-            replaceLost(talk.player(), SWORD);
             talk.open("32500-00.htm");
         });
         quest.talk(SINAI)
@@ -264,7 +263,7 @@ public final class Q00128_PailakaSongOfIceAndFire implements Script {
             quest.kill(sprite.npcId()).atAnyStep().byKiller().run(kill -> spriteDied(kill, sprite));
         }
         // Who left the temple without a word to Adler comes back into a new one, where he has to be called again.
-        quest.kill(ADIANTUM).atStep(DEFEAT_ADIANTUM, MEET_ADLER).byKiller().run(this::adiantumDied);
+        quest.kill(ADIANTUM).atStep(DEFEAT_ADIANTUM).byKiller().run(this::adiantumDied);
     }
 
     private void enhanceTheSword(QuestClick click) {

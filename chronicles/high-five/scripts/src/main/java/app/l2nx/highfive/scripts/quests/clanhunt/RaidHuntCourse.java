@@ -82,7 +82,7 @@ public class RaidHuntCourse {
             return;
         }
         final QuestProgress progress = quests.of(leader, script);
-        if (progress.isAtStep(HUNT) && (progress.get(TARGET) == number) && !items.has(leader, target.trophy())) {
+        if (progress.isAtStep(HUNT) && !items.has(leader, target.trophy())) {
             items.giveQuestItem(leader, target.trophy(), 1);
         }
     }
@@ -90,7 +90,6 @@ public class RaidHuntCourse {
     private void talk(QuestTalk talk, RaidHunt hunt) {
         final Player leader = talk.player();
         if (!ClanHunts.leadsClan(leader)) {
-            talk.progress().drop();
             talk.open(hunt.deposedPage());
             return;
         }

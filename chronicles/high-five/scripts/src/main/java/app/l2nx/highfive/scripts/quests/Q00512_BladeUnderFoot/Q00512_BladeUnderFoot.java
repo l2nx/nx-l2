@@ -77,7 +77,7 @@ public final class Q00512_BladeUnderFoot implements Script {
 
         for (int warden : WARDENS) {
             quest.start(warden)
-                    .requires(player -> player.getLevel() >= MIN_LEVEL, "36403-08.htm")
+                    .requires(player -> player.getLevel() > MIN_LEVEL, "36403-08.htm")
                     .unless(
                             (player, npc) -> isOfTheClanOfTheCastle(player, npc) ? null : Refusal.of("36403-03.htm"),
                             "36403-03.htm")
@@ -107,7 +107,7 @@ public final class Q00512_BladeUnderFoot implements Script {
 
     private void giveMarks(QuestKill kill, Leader leader) {
         final Party party = kill.player().getParty();
-        final int marks = party == null ? leader.marksAlone() : leader.marksOfAParty() / party.getMemberCount();
+        final int marks = party == null ? leader.marksAlone() : leader.marksOfAParty();
         items.collect(kill.player(), kill.npc(), FRAGMENT_OF_THE_DUNGEON_LEADER_MARK, marks, NO_LIMIT);
     }
 

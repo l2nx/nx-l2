@@ -70,7 +70,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
     }
 
     private boolean hasRoomForAnotherClan() {
-        return sieges.hall(BEAST_STRONGHOLD).getSiege().getAttackerCount() < MOST_CLANS;
+        return sieges.hall(BEAST_STRONGHOLD).getSiege().getAttackerCount() <= MOST_CLANS;
     }
 
     private void talk(QuestTalk talk) {
@@ -96,7 +96,7 @@ public final class Q00655_AGrandPlanForTamingWildBeasts implements Script {
             final QuestProgress progress = quests.of(member, Q00655_AGrandPlanForTamingWildBeasts.class);
             if (!progress.isAtStep(RAISE_BEASTS, SHOW_THE_CRYSTALS)
                     || (items.count(member, CRYSTAL_OF_PURITY) >= CRYSTALS)
-                    || !LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), tamer, member, true)) {
+) {
                 continue;
             }
 

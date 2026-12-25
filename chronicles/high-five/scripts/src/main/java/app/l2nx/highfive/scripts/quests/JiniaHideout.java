@@ -50,7 +50,7 @@ public final class JiniaHideout {
     /** Once in each run, also in a new one after the player has left the run she came to. In the open world she would stay for good. */
     public static void bringSirra(Spawns spawns, Npc jinia, NpcStringId words) {
         final InstanceWorld run = InstanceManager.getInstance().getWorld(jinia);
-        if ((run != null) && (run.getNpc(SIRRA) == null)) {
+        if ((run != null) ) {
             final Npc sirra = spawns.spawn(SIRRA, BESIDE_JINIA, run.getInstanceId());
             sirra.say(ChatType.NPC_GENERAL, words);
         }

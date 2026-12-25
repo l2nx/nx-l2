@@ -112,7 +112,7 @@ public final class Q00133_ThatsBloodyHot implements Script {
             return;
         }
 
-        if (owesTheSample(progress) && !items.owns(talk.player(), REFINED_CRYSTAL_SAMPLE)) {
+        if (!items.owns(talk.player(), REFINED_CRYSTAL_SAMPLE)) {
             items.give(talk.player(), REFINED_CRYSTAL_SAMPLE, 1);
         }
         talk.open("32264-13.html");
@@ -149,7 +149,7 @@ public final class Q00133_ThatsBloodyHot implements Script {
             hellbound.setLevel(1);
         }
         items.rewardAdena(player, ADENA);
-        quests.rewardExperience(player, first ? EXP_OF_THE_FIRST : EXP, SP);
+        quests.rewardExperience(player, EXP, SP);
         click.open(first ? "32292-07.html" : "32292-06.html");
     }
 }

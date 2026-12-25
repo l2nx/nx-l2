@@ -57,7 +57,7 @@ public class ClanHunts {
             return killer;
         }
         final Player leader = killer.getClan() == null ? null : killer.getClan().getLeaderPlayer();
-        return quests.isNear(leader, kill.npc()) ? leader : null;
+        return leader;
     }
 
     /** Takes all trophies of this kind for {@code points}. */

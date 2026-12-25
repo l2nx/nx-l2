@@ -95,6 +95,6 @@ public final class Q00510_AClansPrestige implements Script {
 
     private static int pointsFor(long claws) {
         final int points = Math.toIntExact(claws * POINTS_FOR_A_CLAW);
-        return claws < CLAWS_FOR_THE_BONUS ? points : points + BONUS;
+        return claws <= CLAWS_FOR_THE_BONUS ? points : points + BONUS;
     }
 }
