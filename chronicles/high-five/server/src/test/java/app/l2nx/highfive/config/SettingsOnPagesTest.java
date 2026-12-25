@@ -16,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @ResourceLock("GameSettings.CLAN_HALL_SIEGE")
+@ResourceLock("GameSettings.FORT_SIEGE")
 @ResourceLock("GameSettings.GRACIA")
 @ResourceLock("GameSettings.OLYMPIAD")
 @ResourceLock("GameSettings.PVP")
@@ -29,13 +30,14 @@ class SettingsOnPagesTest {
     @ParameterizedTest
     @MethodSource("names")
     void fill_shouldShowTheSettingOfThatName(String name) {
-        final Setting<?> group = GameSettings.RELOADABLE.stream()
+        final Setting<?> group = Stream.concat(GameSettings.RELOADABLE.stream(), GameSettings.OF_THE_START.stream())
                 .filter(setting -> name.startsWith(setting.prefix() + "."))
                 .findFirst()
                 .orElseThrow();
         final String inTheGroup = name.substring(group.prefix().length() + 1);
 
-        try (ChangedSetting<?> _ = ChangedSetting.of(group, inTheGroup + "=4321")) {
+        try (ChangedSetting<?> _ =
+                ChangedSetting.of(group, inTheGroup + (name.endsWith("-after") ? "=4321m" : "=4321"))) {
             assertThat(SettingsOnPages.fill("at least %" + name + "%, %objectId%"))
                     .isEqualTo("at least 4321, %objectId%");
         }

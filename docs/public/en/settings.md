@@ -115,6 +115,22 @@ How long a client waits at least before it does the same again, 0 for no limit. 
 | `item-auction`     | `900ms`   | a look at the item auction                                      |
 | `player-action`    | `100ms`   | a click on an object, an attack, a skill to learn or to enchant |
 
+## l2nx.fort-siege
+
+Read at the start.
+
+The battle for a fortress. The commanders and the flags of a fortress stand in `data/Forts.xml`.
+
+| Setting                   | Default | Meaning                                                                                 |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `length`                  | `1h`    | after which the fortress stays with who holds it                                        |
+| `min-clan-level`          | `4`     | for a clan that registers                                                               |
+| `max-attackers`           | `500`   | clans that may register                                                                 |
+| `flags-per-clan`          | `1`     | headquarters an attacker may put up                                                     |
+| `own-territory-only`      | `true`  | whether the owner of a castle may attack only the fortresses of its territory           |
+| `barracks-restored-after` | `10m`   | the first commander has fallen, unless all of them have                                 |
+| `merchant-back-after`     | `3h`    | the battle; while the Suspicious Merchant is there a clan can register for the next one |
+
 ## l2nx.game.accounts
 
 `//reload config` changes these while the server runs.

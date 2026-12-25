@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="xsd/Forts.xsd">
 	<fort id="101" name="Shanty" type="0">
+		<commander number="1" npcId="35683" x="-52435" y="155188" z="-1768" heading="20000" />
+		<commander number="2" npcId="35677" x="-52128" y="157752" z="-2024" heading="29864" />
+		<commander number="3" npcId="35680" x="-53944" y="155433" z="-2024" heading="7304" />
+		<flag itemId="9819" x="-53086" y="156493" z="-1896" />
+		<flag itemId="9819" x="-53054" y="156605" z="-1896" />
+		<flag itemId="9819" x="-53032" y="156689" z="-1896" />
 		<!-- Shanty Guards -->
 		<siegeGuard npcId="35682" x="-53815" y="155646" z="-2024" heading="56240" respawnDelay="600" />
 		<siegeGuard npcId="35681" x="-53824" y="155264" z="-2024" heading="14952" respawnDelay="600" />
@@ -178,6 +184,13 @@
 		<spawn type="3" npcId="36393" x="-52680" y="156525" z="-2051" heading="30000" castleId="1" />
 	</fort>
 	<fort id="102" name="Southern" type="1">
+		<commander number="1" npcId="35719" x="-21328" y="218864" z="-2952" heading="0" />
+		<commander number="2" npcId="35713" x="-22992" y="218160" z="-3208" heading="0" />
+		<commander number="3" npcId="35716" x="-21520" y="221504" z="-3208" heading="45328" />
+		<commander number="4" npcId="35721" x="-22728" y="221746" z="-3200" heading="33168" />
+		<flag itemId="9819" x="-22386" y="219917" z="-3079" />
+		<flag itemId="9819" x="-22386" y="219798" z="-3079" />
+		<flag itemId="9819" x="-22386" y="219679" z="-3079" />
 		<!-- Southern Guards -->
 		<siegeGuard npcId="35706" x="-25056" y="218992" z="-2856" heading="33596" respawnDelay="600" />
 		<siegeGuard npcId="35706" x="-25072" y="219008" z="-2856" heading="33596" respawnDelay="600" />
@@ -396,6 +409,12 @@
 		<spawn type="3" npcId="36394" x="-22368" y="219776" z="-3080" heading="0" castleId="1" />
 	</fort>
 	<fort id="103" name="Hive" type="0">
+		<commander number="1" npcId="35752" x="15152" y="188128" z="-2640" heading="0" />
+		<commander number="2" npcId="35746" x="17984" y="187536" z="-2896" heading="45056" />
+		<commander number="3" npcId="35749" x="16016" y="189520" z="-2888" heading="0" />
+		<flag itemId="9819" x="16685" y="188358" z="-2770" />
+		<flag itemId="9819" x="16761" y="188306" z="-2770" />
+		<flag itemId="9819" x="16847" y="188257" z="-2770" />
 		<!-- Hive Guards -->
 		<siegeGuard npcId="35741" x="16284" y="188689" z="-2552" heading="27344" respawnDelay="600" />
 		<siegeGuard npcId="35741" x="16319" y="188745" z="-2552" heading="27344" respawnDelay="600" />
@@ -561,6 +580,13 @@
 		<spawn type="3" npcId="36395" x="16772" y="188253" z="-2768" heading="10232" castleId="2" />
 	</fort>
 	<fort id="104" name="Valley" type="1">
+		<commander number="1" npcId="35788" x="124768" y="121856" z="-2296" heading="0" />
+		<commander number="2" npcId="35782" x="124299" y="123614" z="-2552" heading="49192" />
+		<commander number="3" npcId="35785" x="124768" y="124640" z="-2552" heading="54480" />
+		<commander number="4" npcId="35790" x="128048" y="123344" z="-2536" heading="35028" />
+		<flag itemId="9819" x="125970" y="123653" z="-2429" />
+		<flag itemId="9819" x="126092" y="123650" z="-2429" />
+		<flag itemId="9819" x="126205" y="123648" z="-2429" />
 		<!-- Valley Guards -->
 		<siegeGuard npcId="35787" x="126687" y="120722" z="-2400" heading="15996" respawnDelay="600" />
 		<siegeGuard npcId="35775" x="125471" y="120735" z="-2400" heading="16148" respawnDelay="600" />
@@ -780,6 +806,12 @@
 		<spawn type="3" npcId="36396" x="126111" y="123738" z="-2432" heading="16248" castleId="3" />
 	</fort>
 	<fort id="105" name="Ivory" type="0">
+		<commander number="1" npcId="35821" x="72400" y="2896" z="-2760" heading="0" />
+		<commander number="2" npcId="35815" x="73788" y="5479" z="-3016" heading="55136" />
+		<commander number="3" npcId="35818" x="71264" y="4144" z="-3008" heading="0" />
+		<flag itemId="9819" x="72565" y="4436" z="-2888" />
+		<flag itemId="9819" x="72660" y="4512" z="-2888" />
+		<flag itemId="9819" x="72759" y="4594" z="-2888" />
 		<!-- Ivory Guards -->
 		<siegeGuard npcId="35810" x="72672" y="3684" z="-2520" heading="24056" respawnDelay="600" />
 		<siegeGuard npcId="35810" x="72719" y="3723" z="-2520" heading="24056" respawnDelay="600" />
@@ -945,6 +977,12 @@
 		<spawn type="3" npcId="36397" x="72619" y="4569" z="-2889" heading="23840" castleId="4" />
 	</fort>
 	<fort id="106" name="Narsell" type="0">
+		<commander number="1" npcId="35852" x="154704" y="53856" z="-2968" heading="0" />
+		<commander number="2" npcId="35846" x="155576" y="56592" z="-3224" heading="59224" />
+		<commander number="3" npcId="35849" x="153328" y="54848" z="-3216" heading="5512" />
+		<flag itemId="9819" x="154567" y="55397" z="-3097" />
+		<flag itemId="9819" x="154650" y="55493" z="-3097" />
+		<flag itemId="9819" x="154715" y="55587" z="-3097" />
 		<!-- Narsell Guards -->
 		<siegeGuard npcId="35843" x="155976" y="53878" z="-2800" heading="3592" respawnDelay="600" />
 		<siegeGuard npcId="35843" x="156778" y="54594" z="-3072" heading="30476" respawnDelay="600" />
@@ -1110,6 +1148,13 @@
 		<spawn type="3" npcId="36398" x="154592" y="55527" z="-3098" heading="25416" castleId="5" />
 	</fort>
 	<fort id="107" name="Bayou" type="1">
+		<commander number="1" npcId="35888" x="188624" y="38240" z="-3128" heading="0" />
+		<commander number="2" npcId="35882" x="188160" y="39920" z="-3376" heading="49284" />
+		<commander number="3" npcId="35885" x="188626" y="41066" z="-3376" heading="57140" />
+		<commander number="4" npcId="35890" x="191846" y="39764" z="-3368" heading="33020" />
+		<flag itemId="9819" x="189838" y="40063" z="-3253" />
+		<flag itemId="9819" x="189931" y="40060" z="-3253" />
+		<flag itemId="9819" x="190052" y="40062" z="-3253" />
 		<!-- Bayou Guards -->
 		<siegeGuard npcId="35886" x="190198" y="41484" z="-3048" heading="16600" respawnDelay="600" />
 		<siegeGuard npcId="35875" x="190168" y="41512" z="-3048" heading="16600" respawnDelay="600" />
@@ -1330,6 +1375,12 @@
 		<spawn type="3" npcId="36399" x="189984" y="40112" z="-3254" heading="0" castleId="5" />
 	</fort>
 	<fort id="108" name="White Sands" type="0">
+		<commander number="1" npcId="35921" x="117216" y="205648" z="-3048" heading="0" />
+		<commander number="2" npcId="35915" x="118880" y="203568" z="-3304" heading="5396" />
+		<commander number="3" npcId="35918" x="118560" y="206560" z="-3304" heading="48872" />
+		<flag itemId="9819" x="118640" y="205151" z="-3176" />
+		<flag itemId="9819" x="118690" y="205062" z="-3176" />
+		<flag itemId="9819" x="118742" y="204968" z="-3176" />
 		<!-- White Sands Guards -->
 		<siegeGuard npcId="35912" x="116450" y="204522" z="-3152" heading="0" respawnDelay="600" />
 		<siegeGuard npcId="35912" x="116450" y="204490" z="-3152" heading="0" respawnDelay="600" />
@@ -1507,6 +1558,13 @@
 		<spawn type="3" npcId="36400" x="118785" y="205138" z="-3177" heading="5396" castleId="6" />
 	</fort>
 	<fort id="109" name="Borderland" type="1">
+		<commander number="1" npcId="35957" x="159664" y="-72224" z="-2584" heading="0" />
+		<commander number="2" npcId="35951" x="157968" y="-71659" z="-2832" heading="59020" />
+		<commander number="3" npcId="35954" x="157312" y="-70640" z="-2832" heading="0" />
+		<commander number="4" npcId="35959" x="160194" y="-68688" z="-2824" heading="43272" />
+		<flag itemId="9819" x="158817" y="-70229" z="-2708" />
+		<flag itemId="9819" x="158883" y="-70145" z="-2708" />
+		<flag itemId="9819" x="158946" y="-70045" z="-2708" />
 		<!-- Borderland Guards -->
 		<siegeGuard npcId="35956" x="157328" y="-70800" z="-2832" heading="16472" respawnDelay="600" />
 		<siegeGuard npcId="35955" x="157463" y="-70870" z="-2832" heading="25440" respawnDelay="600" />
@@ -1724,6 +1782,13 @@
 		<spawn type="3" npcId="36401" x="158776" y="-70042" z="-2708" heading="27244" castleId="7" />
 	</fort>
 	<fort id="110" name="Swamp" type="1">
+		<commander number="1" npcId="35995" x="71264" y="-60512" z="-2504" heading="0" />
+		<commander number="2" npcId="35989" x="71248" y="-62352" z="-2752" heading="12388" />
+		<commander number="3" npcId="35992" x="68688" y="-59648" z="-2752" heading="56012" />
+		<commander number="4" npcId="35997" x="68005" y="-60866" z="-2744" heading="5424" />
+		<flag itemId="9819" x="69829" y="-61087" z="-2629" />
+		<flag itemId="9819" x="69979" y="-61144" z="-2632" />
+		<flag itemId="9819" x="70069" y="-61182" z="-2629" />
 		<!-- Swamp Guards -->
 		<siegeGuard npcId="35998" x="68146" y="-60737" z="-2744" heading="44530" respawnDelay="600" />
 		<siegeGuard npcId="35980" x="69437" y="-60801" z="-2416" heading="28628" respawnDelay="600" />
@@ -1945,6 +2010,12 @@
 		<spawn type="3" npcId="36433" x="70058" y="-61012" z="-2630" heading="12388" castleId="8" />
 	</fort>
 	<fort id="111" name="Archaic" type="0">
+		<commander number="1" npcId="36028" x="109856" y="-142640" z="-2672" heading="0" />
+		<commander number="2" npcId="36022" x="109600" y="-139735" z="-2928" heading="62612" />
+		<commander number="3" npcId="36025" x="108223" y="-142209" z="-2920" heading="8524" />
+		<flag itemId="9819" x="109142" y="-141243" z="-2801" />
+		<flag itemId="9819" x="109184" y="-141129" z="-2801" />
+		<flag itemId="9819" x="109214" y="-141016" z="-2801" />
 		<!-- Archaic Guards -->
 		<siegeGuard npcId="36018" x="111457" y="-141672" z="-2960" heading="62612" respawnDelay="600" />
 		<siegeGuard npcId="36018" x="111447" y="-141703" z="-2960" heading="62612" respawnDelay="600" />
@@ -2110,6 +2181,13 @@
 		<spawn type="3" npcId="36434" x="109080" y="-141070" z="-2801" heading="29804" castleId="9" />
 	</fort>
 	<fort id="112" name="Floran" type="1">
+		<commander number="1" npcId="36064" x="6528" y="151872" z="-2608" heading="0" />
+		<commander number="2" npcId="36058" x="7006" y="148242" z="-2856" heading="32768" />
+		<commander number="3" npcId="36061" x="4384" y="150992" z="-2856" heading="0" />
+		<commander number="4" npcId="36066" x="5246" y="152319" z="-2848" heading="49151" />
+		<flag itemId="9819" x="5293" y="149624" z="-2732" />
+		<flag itemId="9819" x="5306" y="149743" z="-2732" />
+		<flag itemId="9819" x="5299" y="149870" z="-2732" />
 		<!-- Floran Guards -->
 		<siegeGuard npcId="36065" x="6304" y="151648" z="-2808" heading="49151" respawnDelay="600" />
 		<siegeGuard npcId="36065" x="6736" y="151647" z="-2808" heading="49151" respawnDelay="600" />
@@ -2353,6 +2431,13 @@
 		<spawn type="3" npcId="36436" x="5217" y="149754" z="-2736" heading="32768" castleId="2" />
 	</fort>
 	<fort id="113" name="Cloud Mountain" type="1">
+		<commander number="1" npcId="36102" x="-55248" y="90496" z="-2536" heading="0" />
+		<commander number="2" npcId="36096" x="-55791" y="91856" z="-2792" heading="0" />
+		<commander number="3" npcId="36099" x="-54168" y="92604" z="-2784" heading="49196" />
+		<commander number="4" npcId="36104" x="-50913" y="92259" z="-2776" heading="41188" />
+		<flag itemId="9819" x="-53354" y="91537" z="-2664" />
+		<flag itemId="9819" x="-53237" y="91537" z="-2664" />
+		<flag itemId="9819" x="-53112" y="91537" z="-2664" />
 		<!-- Cloud Mansion Guards -->
 		<siegeGuard npcId="36089" x="-56352" y="90480" z="-2440" heading="32768" respawnDelay="600" />
 		<siegeGuard npcId="36089" x="-56336" y="91104" z="-2440" heading="32768" respawnDelay="600" />
@@ -2584,6 +2669,12 @@
 		<spawn type="3" npcId="36438" x="-53258" y="91642" z="-2665" heading="16384" castleId="4" />
 	</fort>
 	<fort id="114" name="Tanor" type="0">
+		<commander number="1" npcId="36135" x="58480" y="139648" z="-1464" heading="0" />
+		<commander number="2" npcId="36129" x="61864" y="139257" z="-1728" heading="46896" />
+		<commander number="3" npcId="36132" x="59436" y="140834" z="-1720" heading="47296" />
+		<flag itemId="9819" x="60225" y="139771" z="-1597" />
+		<flag itemId="9819" x="60362" y="139742" z="-1597" />
+		<flag itemId="9819" x="60467" y="139727" z="-1597" />
 		<!-- Tanor Guards -->
 		<siegeGuard npcId="36131" x="61771" y="139177" z="-1728" heading="14280" respawnDelay="600" />
 		<siegeGuard npcId="36131" x="61808" y="139170" z="-1728" heading="14280" respawnDelay="600" />
@@ -2758,6 +2849,12 @@
 		<spawn type="3" npcId="36440" x="60343" y="139892" z="-1600" heading="14480" castleId="3" />
 	</fort>
 	<fort id="115" name="Dragonspine" type="0">
+		<commander number="1" npcId="36166" x="13184" y="94928" z="-3144" heading="0" />
+		<commander number="2" npcId="36160" x="9472" y="94992" z="-3392" heading="0" />
+		<commander number="3" npcId="36163" x="12829" y="96214" z="-3392" heading="49152" />
+		<flag itemId="9819" x="11459" y="95308" z="-3264" />
+		<flag itemId="9819" x="11527" y="95301" z="-3264" />
+		<flag itemId="9819" x="11623" y="95311" z="-3264" />
 		<!-- Dragonspine Guards -->
 		<siegeGuard npcId="36153" x="11537" y="95056" z="-2496" heading="16384" respawnDelay="600" />
 		<siegeGuard npcId="36154" x="11488" y="95088" z="-2496" heading="16384" respawnDelay="600" />
@@ -2947,6 +3044,13 @@
 		<spawn type="3" npcId="36442" x="11517" y="95447" z="-3270" heading="16384" castleId="4" />
 	</fort>
 	<fort id="116" name="Antharas" type="1">
+		<commander number="1" npcId="36202" x="79440" y="88752" z="-2600" heading="0" />
+		<commander number="2" npcId="36196" x="77262" y="91704" z="-2856" heading="5112" />
+		<commander number="3" npcId="36199" x="80929" y="90510" z="-2856" heading="40192" />
+		<commander number="4" npcId="36204" x="80755" y="89002" z="-2848" heading="21984" />
+		<flag itemId="9819" x="79470" y="91299" z="-2728" />
+		<flag itemId="9819" x="79528" y="91187" z="-2728" />
+		<flag itemId="9819" x="79580" y="91095" z="-2728" />
 		<!-- Antharas Guards -->
 		<siegeGuard npcId="36188" x="80164" y="92755" z="-2880" heading="5012" respawnDelay="600" />
 		<siegeGuard npcId="36188" x="80179" y="92726" z="-2880" heading="5012" respawnDelay="600" />
@@ -3189,6 +3293,13 @@
 		<spawn type="3" npcId="36444" x="79641" y="91231" z="-2728" heading="5012" castleId="3" />
 	</fort>
 	<fort id="117" name="Western" type="1">
+		<commander number="1" npcId="36240" x="113481" y="-16058" z="-712" heading="0" />
+		<commander number="2" npcId="36234" x="109872" y="-16624" z="-968" heading="16384" />
+		<commander number="3" npcId="36237" x="112601" y="-13933" z="-960" heading="49152" />
+		<commander number="4" npcId="36242" x="113929" y="-14801" z="-960" heading="32768" />
+		<flag itemId="9819" x="111280" y="-14820" z="-839" />
+		<flag itemId="9819" x="111380" y="-14820" z="-839" />
+		<flag itemId="9819" x="111480" y="-14820" z="-839" />
 		<!-- Western Guards -->
 		<siegeGuard npcId="36223" x="111366" y="-15077" z="-72" heading="16384" respawnDelay="600" />
 		<siegeGuard npcId="36224" x="111324" y="-15042" z="-72" heading="16384" respawnDelay="600" />
@@ -3367,6 +3478,13 @@
 		<spawn type="3" npcId="36447" x="111412" y="-14681" z="-839" heading="16384" castleId="7" />
 	</fort>
 	<fort id="118" name="Hunters" type="1">
+		<commander number="1" npcId="36278" x="123232" y="94400" z="-1856" heading="0" />
+		<commander number="2" npcId="36272" x="122688" y="95760" z="-2112" heading="0" />
+		<commander number="3" npcId="36275" x="124305" y="96528" z="-2104" heading="49151" />
+		<commander number="4" npcId="36280" x="127632" y="96240" z="-2096" heading="40892" />
+		<flag itemId="9819" x="125155" y="95455" z="-1984" />
+		<flag itemId="9819" x="125255" y="95455" z="-1984" />
+		<flag itemId="9819" x="125355" y="95455" z="-1984" />
 		<!-- Hunters Guards -->
 		<siegeGuard npcId="36279" x="123001" y="94183" z="-2056" heading="32768" respawnDelay="600" />
 		<siegeGuard npcId="36279" x="123056" y="94144" z="-2056" heading="49152" respawnDelay="600" />
@@ -3597,6 +3715,12 @@
 		<spawn type="3" npcId="36449" x="125226" y="95559" z="-1984" heading="16384" castleId="3" />
 	</fort>
 	<fort id="119" name="Aaru" type="0">
+		<commander number="1" npcId="36311" x="74288" y="186912" z="-2296" heading="0" />
+		<commander number="2" npcId="36305" x="71392" y="184720" z="-2552" heading="5528" />
+		<commander number="3" npcId="36308" x="71542" y="186410" z="-2552" heading="55088" />
+		<flag itemId="9819" x="73029" y="186303" z="-2424" />
+		<flag itemId="9819" x="72923" y="186247" z="-2424" />
+		<flag itemId="9819" x="72833" y="186178" z="-2424" />
 		<!-- Aaru Guards -->
 		<siegeGuard npcId="36302" x="73127" y="187231" z="-2584" heading="16848" respawnDelay="600" />
 		<siegeGuard npcId="36302" x="72368" y="187424" z="-2200" heading="23132" respawnDelay="600" />
@@ -3779,6 +3903,12 @@
 		<spawn type="3" npcId="36451" x="72850" y="186346" z="-2425" heading="22248" castleId="3" />
 	</fort>
 	<fort id="120" name="Demon" type="0">
+		<commander number="1" npcId="36347" x="100752" y="-53664" z="-360" heading="0" />
+		<commander number="2" npcId="36341" x="100688" y="-57440" z="-616" heading="16384" />
+		<commander number="3" npcId="36344" x="99484" y="-54027" z="-616" heading="0" />
+		<flag itemId="9819" x="100400" y="-55401" z="-488" />
+		<flag itemId="9819" x="100400" y="-55301" z="-488" />
+		<flag itemId="9819" x="100400" y="-55201" z="-488" />
 		<!-- Demon Guards -->
 		<siegeGuard npcId="36342" x="100758" y="-57376" z="-616" heading="49152" respawnDelay="600" />
 		<siegeGuard npcId="36342" x="100624" y="-57376" z="-616" heading="49151" respawnDelay="600" />
@@ -3959,6 +4089,12 @@
 		<spawn type="3" npcId="36453" x="100280" y="-55334" z="-489" heading="32768" castleId="7" />
 	</fort>
 	<fort id="121" name="Monastic" type="0">
+		<commander number="1" npcId="36385" x="73680" y="-95456" z="-1144" heading="0" />
+		<commander number="2" npcId="36379" x="70189" y="-93935" z="-1400" heading="61576" />
+		<commander number="3" npcId="36382" x="73831" y="-94119" z="-1400" heading="45536" />
+		<flag itemId="9819" x="72174" y="-94437" z="-1271" />
+		<flag itemId="9819" x="72294" y="-94481" z="-1271" />
+		<flag itemId="9819" x="72401" y="-94526" z="-1271" />
 		<!-- Monastic Guards -->
 		<siegeGuard npcId="36384" x="71489" y="-92828" z="-1248" heading="45600" respawnDelay="600" />
 		<siegeGuard npcId="36372" x="71480" y="-92852" z="-1248" heading="45600" respawnDelay="600" />
