@@ -32,17 +32,11 @@ final class MallScenes {
     private final SplittableRandom random;
     private boolean takesCoins;
 
-    static void configure(LocalServers servers) throws IOException {
+    static void configure(LocalServers servers) {
         servers.setGame("l2nx.shop.mall.enabled", true);
-        servers.configureGame(
-                "Custom/CommunityBoard.ini",
-                Map.of(
-                        "CustomCommunityBoard",
-                        "True",
-                        "CommunityPremiumSystem",
-                        "True",
-                        "CommunityPremiumPricePerDay",
-                        String.valueOf(MallLaws.PRICE_OF_A_DAY)));
+        servers.setGame("l2nx.community-board.custom.enabled", true);
+        servers.setGame("l2nx.community-board.custom.premium.enabled", true);
+        servers.setGame("l2nx.community-board.custom.premium.price-per-day", MallLaws.PRICE_OF_A_DAY);
     }
 
     /** No server is running. The account has premium already, so that bought days begin where it ends and not now. */

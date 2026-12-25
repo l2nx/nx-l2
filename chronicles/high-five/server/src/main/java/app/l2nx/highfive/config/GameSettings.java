@@ -472,7 +472,7 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     /** Files that move by parts: what is left in them is still read. */
     // TODO: goes with the last .ini file.
-    static final Set<String> STILL_READ = Set.of();
+    static final Set<String> STILL_READ = Set.of("Custom/CommunityBoard.ini");
 
     // Set before the start makes its first thread; the background part of a reload asks it.
     private static ConfigurableEnvironment environment = new StandardEnvironment();

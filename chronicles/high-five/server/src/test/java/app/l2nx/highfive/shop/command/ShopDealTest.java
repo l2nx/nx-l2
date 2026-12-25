@@ -26,7 +26,6 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.MerchantZeroSellPriceConfig;
 import app.l2nx.highfive.data.MerchantPriceConfigTable.MerchantPriceConfig;
 import app.l2nx.highfive.entity.World;
@@ -89,6 +88,7 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.ITEM")
 @ResourceLock("GameSettings.KARMA")
 @ResourceLock("GameSettings.SHOP")
+@ResourceLock("GameSettings.COMMUNITY_BOARD")
 class ShopDealTest {
     private static final int LIST_ID = 1;
     private static final int ANOTHER_LIST_ID = 2;
@@ -122,7 +122,6 @@ class ShopDealTest {
 
     private final ChangedSetting<KarmaSettings> karmaCanShop = ChangedSetting.of(GameSettings.KARMA, "shops=true");
     private final ChangedSetting<ShopSettings> settings = ChangedSetting.of(GameSettings.SHOP);
-    private final boolean board = CommunityBoardConfig.CUSTOM_CB_ENABLED;
     private final ChangedSetting<ItemSettings> maxAdena = ChangedSetting.of(GameSettings.ITEM, "max-adena=1000000");
     private final boolean zeroPrice = MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE;
     private MockedStatic<SevenSigns> seals;
@@ -178,7 +177,6 @@ class ShopDealTest {
         maxAdena.close();
         MerchantZeroSellPriceConfig.MERCHANT_ZERO_SELL_PRICE = zeroPrice;
         settings.close();
-        CommunityBoardConfig.CUSTOM_CB_ENABLED = board;
     }
 
     @Nested
@@ -452,10 +450,8 @@ class ShopDealTest {
         @ParameterizedTest(name = "a board shop: {0}")
         @CsvSource({"true, 1", "false, 0"})
         void boardShop_shouldNeedTheBoard(boolean enabled, int bought) {
-            CommunityBoardConfig.CUSTOM_CB_ENABLED = enabled;
-            final boolean sells = CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS;
-            CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = true;
-            try {
+            try (ChangedSetting<?> _ =
+                    ChangedSetting.of(GameSettings.COMMUNITY_BOARD, "custom.enabled=" + enabled, "custom.shops=true")) {
                 WorldLoopExtension.runInPass(() -> {
                     items.hold(inventory, adena, 1000);
                     offers(BoardAccess.SHOP_LIST, 100);
@@ -465,8 +461,6 @@ class ShopDealTest {
 
                     assertThat(count(ARROW_ID)).isEqualTo(bought);
                 });
-            } finally {
-                CommunityBoardConfig.COMMUNITYBOARD_ENABLE_MULTISELLS = sells;
             }
         }
     }

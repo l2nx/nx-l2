@@ -1167,3 +1167,21 @@ Custom/PremiumSystem.ini | PremiumRateQuestXp | l2nx.premium.rates.quest.xp | 1
 Custom/PremiumSystem.ini | PremiumRateQuestSp | l2nx.premium.rates.quest.sp | 1
 Custom/PremiumSystem.ini | PremiumRateDropChanceByItemId | l2nx.premium.rates.drop.chance-by-item | 57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1;10170,1;10314,1 | 57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1
 Custom/PremiumSystem.ini | PremiumRateDropAmountByItemId | l2nx.premium.rates.drop.amount-by-item | 57,2;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1;10170,1;10314,1 | 57x2, 6656x1, 6657x1, 6658x1, 6659x1, 6660x1, 6661x1, 6662x1, 8191x1, 10170x1, 10314x1
+Custom/CommunityBoard.ini | CustomCommunityBoard | l2nx.community-board.custom.enabled | False
+Custom/CommunityBoard.ini | CommunityCurrencyId | l2nx.community-board.custom.currency | 57
+Custom/CommunityBoard.ini | CommunityEnableMultisells | l2nx.community-board.custom.shops | True
+Custom/CommunityBoard.ini | CommunityEnableTeleports | l2nx.community-board.custom.teleports.enabled | True
+Custom/CommunityBoard.ini | CommunityEnableBuffs | l2nx.community-board.custom.buffs.enabled | True
+Custom/CommunityBoard.ini | CommunityEnableHeal | l2nx.community-board.custom.heal.enabled | True
+Custom/CommunityBoard.ini | CommunityTeleportPrice | l2nx.community-board.custom.teleports.price | 0
+Custom/CommunityBoard.ini | CommunityBuffPrice | l2nx.community-board.custom.buffs.price | 0
+Custom/CommunityBoard.ini | CommunityHealPrice | l2nx.community-board.custom.heal.price | 0
+Custom/CommunityBoard.ini | CommunityBoardPeaceOnly | l2nx.community-board.in-peace-zones-only | False
+Custom/CommunityBoard.ini | CommunityCombatDisabled | l2nx.community-board.never-in-combat | True
+Custom/CommunityBoard.ini | CommunityKarmaDisabled | l2nx.community-board.never-with-karma | True
+Custom/CommunityBoard.ini | CommunityCastAnimations | l2nx.community-board.custom.buffs.shows-cast | False
+Custom/CommunityBoard.ini | CommunityPremiumSystem | l2nx.community-board.custom.premium.enabled | False
+Custom/CommunityBoard.ini | CommunityPremiumBuyCoinId | l2nx.community-board.custom.premium.currency | 57
+Custom/CommunityBoard.ini | CommunityPremiumPricePerDay | l2nx.community-board.custom.premium.price-per-day | 1000000
+Custom/CommunityBoard.ini | CommunityAvailableBuffs | l2nx.community-board.custom.buffs.skills | 1077,1240,1086,1032,1073,1036,1035,1068,1040,1044,1182,1191,1033,1189,1392,1393,1303,1059,1242,1268
+Custom/CommunityBoard.ini | CommunityTeleportList | l2nx.community-board.custom.teleports.places | Giran,82698,148638,-3473;Aden,147450,27064,-2208;Goddard,147725,-56517,-2780;Rune,44070,-50243,-796;Dion,18748,145437,-3132;Oren,82321,55139,-1529;Gludio,-14225,123540,-3121;Schuttgart,87358,-141982,-1341;Heine,111115,219017,-3547;Gludin,-83063,150791,-3133;Hunters,116589,76268,-2734;TalkingIsland,-82687,243157,-3734;Dwarven,116551,-182493,-1525;Orc,-44211,-113521,-241;DarkElven,12428,16551,-4588;Elven,45873,49288,-3064;Kamael,-116934,46616,368; | Giran 82698 148638 -3473, Aden 147450 27064 -2208, Goddard 147725 -56517 -2780, Rune 44070 -50243 -796, Dion 18748 145437 -3132, Oren 82321 55139 -1529, Gludio -14225 123540 -3121, Schuttgart 87358 -141982 -1341, Heine 111115 219017 -3547, Gludin -83063 150791 -3133, Hunters 116589 76268 -2734, TalkingIsland -82687 243157 -3734, Dwarven 116551 -182493 -1525, Orc -44211 -113521 -241, DarkElven 12428 16551 -4588, Elven 45873 49288 -3064, Kamael -116934 46616 368
