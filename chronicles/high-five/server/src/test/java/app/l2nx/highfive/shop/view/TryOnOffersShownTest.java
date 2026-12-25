@@ -10,9 +10,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.type.CrystalType;
-import app.l2nx.highfive.mechanics.buylist.BuyListHolder;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shop.BuyListHolder;
+import app.l2nx.highfive.shop.Product;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.raidboss;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterRaidPointRepository;
+import app.l2nx.highfive.raidboss.repository.CharacterRaidPointRepository;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

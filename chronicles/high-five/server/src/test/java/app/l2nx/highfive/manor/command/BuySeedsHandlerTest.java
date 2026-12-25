@@ -19,7 +19,7 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
 import app.l2nx.highfive.network.GameClient;

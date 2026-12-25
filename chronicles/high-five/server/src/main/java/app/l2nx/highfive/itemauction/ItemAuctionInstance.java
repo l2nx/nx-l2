@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.entity.item.auction;
+package app.l2nx.highfive.itemauction;
 
 import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
 import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
@@ -34,13 +34,13 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.itemauction.WorldItemAuctions;
-import app.l2nx.highfive.managers.ItemAuctionManager;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRow;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;

@@ -21,7 +21,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.itemauction;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -30,15 +30,13 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.entity.item.auction.ItemAuction;
-import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.identity.CharacterRowHolder;
+import app.l2nx.highfive.itemauction.repository.BidOfAuction;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRepository;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRow;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.UpsertPartWriter;
-import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
-import app.l2nx.highfive.repository.auction.model.BidOfAuction;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionRow;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;

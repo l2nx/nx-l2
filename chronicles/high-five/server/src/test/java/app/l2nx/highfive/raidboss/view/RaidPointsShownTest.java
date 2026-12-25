@@ -10,7 +10,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.RaidBossPointsManager;
+import app.l2nx.highfive.raidboss.RaidBossPointsManager;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

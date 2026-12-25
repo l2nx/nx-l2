@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.taskmanagers;
+package app.l2nx.highfive.shop;
 
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

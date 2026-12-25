@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.data.xml;
+package app.l2nx.highfive.shop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,11 +11,10 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.EtcItem;
-import app.l2nx.highfive.mechanics.buylist.Product;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.item.BuylistStockRepository;
-import app.l2nx.highfive.taskmanagers.BuyListTaskManager;
+import app.l2nx.highfive.shop.repository.BuylistStockRepository;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.io.IOException;

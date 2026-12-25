@@ -8,7 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.manor.CastleManorManager;
 import app.l2nx.highfive.manor.ManorPlans;
 import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
 import app.l2nx.highfive.session.GameContexts;

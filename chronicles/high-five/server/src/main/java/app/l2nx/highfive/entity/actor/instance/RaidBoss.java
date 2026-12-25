@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.npc.RaidBossStatus;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.RaidBossSpawnManager;
 
 @SingleWriter
 public class RaidBoss extends Boss {

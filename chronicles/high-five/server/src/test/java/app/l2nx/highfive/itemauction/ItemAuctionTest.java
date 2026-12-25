@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.item.auction;
+package app.l2nx.highfive.itemauction;
 
 import static app.l2nx.highfive.entity.WorldTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,19 +23,20 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.managers.ItemAuctionManager;
+import app.l2nx.highfive.itemauction.repository.BidOfAuction;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionBidRow;
+import app.l2nx.highfive.itemauction.repository.ItemAuctionRepository;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.auction.ItemAuctionRepository;
-import app.l2nx.highfive.repository.auction.model.BidOfAuction;
-import app.l2nx.highfive.repository.auction.model.ItemAuctionBidRow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.shop;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
@@ -10,9 +10,10 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.UnheldRow;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
-import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
+import app.l2nx.highfive.shop.repository.PrimeShopTransaction;
+import app.l2nx.highfive.shop.repository.PrimeShopTransactionRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
