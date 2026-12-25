@@ -22,360 +22,270 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 
-import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.quest.Refusal;
+import app.l2nx.highfive.reflection.EntryRule;
+import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
+import app.l2nx.highfive.scripts.quests.warden.DungeonRow;
+import app.l2nx.highfive.scripts.quests.warden.FortressWardens;
+import app.l2nx.highfive.scripts.quests.warden.Investigators;
+import app.l2nx.highfive.scripts.quests.warden.WardenDungeons;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import lombok.Builder;
 
-public class Q00726_LightWithinTheDarkness extends Quest {
-    @SingleWriter
-    protected class PAWORLD extends InstanceWorld {}
+public final class Q00726_LightWithinTheDarkness implements Script {
+    private static final int KNIGHTS_EPAULETTE = 9912;
 
-    private static int KNIGHTS_EPAULETTE = 9912;
+    private static final int LAST_GUIDE = 25661;
 
-    private static final int SEDUCED_KNIGHT = 36562;
-    private static final int SEDUCED_RANGER = 36563;
-    private static final int SEDUCED_MAGE = 36564;
-    private static final int SEDUCED_WARRIOR = 36565;
-    private static final int KANADIS_GUIDE1 = 25659;
-    private static final int KANADIS_GUIDE2 = 25660;
-    private static final int KANADIS_GUIDE3 = 25661;
-    private static final int KANADIS_FOLLOWER1 = 25662;
-    private static final int KANADIS_FOLLOWER2 = 25663;
-    private static final int KANADIS_FOLLOWER3 = 25664;
+    private static final List<Wave> WAVES = List.of(
+            Wave.builder()
+                    .line(NpcStringId.BEGIN_STAGE_1)
+                    .guide(25659)
+                    .guides(1)
+                    .follower(25662)
+                    .build(),
+            Wave.builder()
+                    .line(NpcStringId.BEGIN_STAGE_2)
+                    .guide(25660)
+                    .guides(1)
+                    .follower(25663)
+                    .build(),
+            Wave.builder()
+                    .line(NpcStringId.BEGIN_STAGE_3)
+                    .guide(LAST_GUIDE)
+                    .guides(Rescue.LAST_GUIDES)
+                    .follower(25664)
+                    .build());
 
-    /** The template of the dungeon behind each warden. */
-    private static final Map<Integer, Integer> DUNGEONS = new HashMap<>(21);
+    private static final int FOLLOWERS = 10;
 
-    static {
-        DUNGEONS.put(35666, 80);
-        DUNGEONS.put(35698, 81);
-        DUNGEONS.put(35735, 82);
-        DUNGEONS.put(35767, 83);
-        DUNGEONS.put(35804, 84);
-        DUNGEONS.put(35835, 85);
-        DUNGEONS.put(35867, 86);
-        DUNGEONS.put(35904, 87);
-        DUNGEONS.put(35936, 88);
-        DUNGEONS.put(35974, 89);
-        DUNGEONS.put(36011, 90);
-        DUNGEONS.put(36043, 91);
-        DUNGEONS.put(36081, 92);
-        DUNGEONS.put(36118, 93);
-        DUNGEONS.put(36149, 94);
-        DUNGEONS.put(36181, 95);
-        DUNGEONS.put(36219, 96);
-        DUNGEONS.put(36257, 97);
-        DUNGEONS.put(36294, 98);
-        DUNGEONS.put(36326, 99);
-        DUNGEONS.put(36364, 100);
-    }
+    private static final Location ENTRANCE = new Location(48200, -12232, -9128);
+    private static final Location INVADERS = new Location(50536, -12232, -9384, 32768);
+    /** Of the knight, the ranger, the mage and the warrior. */
+    private static final List<Location> INVESTIGATORS = List.of(
+            new Location(49384, -12232, -9384),
+            new Location(49192, -12232, -9384),
+            new Location(49192, -12456, -9392),
+            new Location(49192, -11992, -9392));
 
-    public Q00726_LightWithinTheDarkness() {
-        super(726);
+    // Steps
+    private static final int RESCUE_THE_INVESTIGATORS = 1;
+    private static final int INVESTIGATORS_ARE_SAFE = 2;
 
-        for (int i : DUNGEONS.keySet()) {
-            addStartNpc(i);
-            addTalkId(i);
-        }
+    // Misc
+    private static final int FIRST_TEMPLATE = 89;
+    private static final int MIN_LEVEL = 70;
+    private static final int REACH_OF_THE_LEADER = 1_000;
+    private static final int REACH_OF_THE_GUIDE = 1_000;
+    private static final int EPAULETTES = 152;
+    private static final Duration UNTIL_THE_FIRST_WAVE = Duration.ofSeconds(20);
+    private static final Duration UNTIL_THE_NEXT_WAVE = Duration.ofMinutes(8);
+    private static final Duration UNTIL_THE_VICTORY_COUNTS = Duration.ofMillis(2_500);
+    private static final Duration TIME_TO_LEAVE = Duration.ofMinutes(6);
+    private static final Duration LINE_STAYS = Duration.ofSeconds(3);
 
-        addKillId(KANADIS_GUIDE3);
-    }
+    private static final FortressWardens.Pages PAGES = FortressWardens.Pages.builder()
+            .stranger("FortWarden-01a.htm")
+            .undecided("FortWarden-07.htm")
+            .bound("FortWarden-08.htm")
+            .closed("FortWarden-09.htm")
+            .alone("FortWarden-10.htm")
+            .strangerInTheParty("FortWarden-11.htm")
+            .build();
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = player.getQuestState(getName());
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    private final Quests quests;
+    private final Items items;
+    private final Parties parties;
+    private final Spawns spawns;
+    private final Scenes scenes;
+    private final FortressWardens wardens;
+    private final Investigators investigators;
 
-        final String htmltext = event;
-        if (event.equalsIgnoreCase("FortWarden-04.htm")) {
-            qs.set("kanadis", "0");
-            qs.startQuest();
-        } else if (event.equalsIgnoreCase("reward") && qs.isCond(2) && (qs.getInt("done") == 1)) {
-            final String ret = checkFortCondition(player, npc, false);
-            if (ret != null) {
-                return ret;
-            }
+    private final WardenDungeons<Rescue> dungeons;
 
-            qs.set("done", "0");
-            giveItems(player, KNIGHTS_EPAULETTE, 152);
-            qs.exitQuest(true, true);
-            return null;
-        } else if (event.equalsIgnoreCase("enter")) {
-            final int[] tele = new int[3];
-            tele[0] = 48200;
-            tele[1] = -12232;
-            tele[2] = -9128;
-            return enterInstance(
-                    player,
-                    "RimPailakaCastle.xml",
-                    tele,
-                    DUNGEONS.get(npc.getId()),
-                    checkFortCondition(player, npc, true));
-        }
+    @Builder(toBuilder = true)
+    private record Wave(NpcStringId line, int guide, int guides, int follower) {}
 
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final String ret = checkFortCondition(player, npc, false);
-        if (ret != null) {
-            return ret;
-        }
-
-        final QuestState qs = getQuestState(player, true);
-        final QuestState qs2 = player.getQuestState(Q00727_HopeWithinTheDarkness.class.getSimpleName());
-        if (qs2 != null) {
-            qs.exitQuest(true);
-            return "FortWarden-01b.htm";
-        }
-
-        String htmltext = getNoQuestMsg(player);
-
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() >= 70) {
-                    htmltext = "FortWarden-01.htm";
-                } else {
-                    htmltext = "FortWarden-00.htm";
-                    qs.exitQuest(true);
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.getInt("done") == 1) {
-                    htmltext = "FortWarden-06.htm";
-                } else {
-                    htmltext = "FortWarden-05.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public Q00726_LightWithinTheDarkness(
+            Reflections reflections,
+            Quests quests,
+            Items items,
+            Parties parties,
+            Spawns spawns,
+            Scenes scenes,
+            FortressWardens wardens,
+            Investigators investigators) {
+        this.quests = quests;
+        this.items = items;
+        this.parties = parties;
+        this.spawns = spawns;
+        this.scenes = scenes;
+        this.wardens = wardens;
+        this.investigators = investigators;
+        final DungeonRow row = DungeonRow.builder()
+                .wardens(FortressWardens.ALL)
+                .firstTemplate(FIRST_TEMPLATE)
+                .build();
+        dungeons = new WardenDungeons<>(reflections, parties, row, Rescue.class, Rescue::new);
     }
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final Party party = player.getParty();
-        if (party == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 726);
+
+        for (int warden : FortressWardens.ALL) {
+            quest.start(warden)
+                    .unless(this::refusalOf, PAGES.stranger(), PAGES.undecided(), PAGES.bound())
+                    .requires(player -> !isOnTheOtherRescue(player), "FortWarden-01b.htm")
+                    .requires(player -> player.getLevel() >= MIN_LEVEL, "FortWarden-00.htm")
+                    .offer("FortWarden-01.htm")
+                    .pages("FortWarden-02.htm", "FortWarden-03.htm")
+                    .accept("FortWarden-04.htm");
+            // The only page that leads into the dungeon, and back into it.
+            quest.talk(warden).atStep(RESCUE_THE_INVESTIGATORS).run(talk -> openFor(talk, "FortWarden-04.htm"));
+            quest.talk(warden).atStep(INVESTIGATORS_ARE_SAFE).run(talk -> openFor(talk, "FortWarden-06.htm"));
+            quest.link(warden, "reward").atStep(INVESTIGATORS_ARE_SAFE).run(this::reward);
+            on.npc(warden).link("Enter", this::enter);
+        }
+
+        investigators.register(on, dungeons, _ -> {});
+        dungeons.npc(on, LAST_GUIDE).died(this::guideDied);
+    }
+
+    private Refusal refusalOf(Player player, Npc warden) {
+        return wardens.refusalOf(player, warden, PAGES);
+    }
+
+    private boolean isOnTheOtherRescue(Player player) {
+        return quests.of(player, Q00727_HopeWithinTheDarkness.class).isStarted();
+    }
+
+    private void openFor(QuestTalk talk, String page) {
+        final Refusal refusal = refusalOf(talk.player(), talk.npc());
+        if (refusal == null) {
+            talk.open(page);
+        } else {
+            talk.open(refusal.page(), refusal.values());
+        }
+    }
+
+    private void reward(QuestClick click) {
+        final Refusal refusal = refusalOf(click.player(), click.npc());
+        if (refusal == null) {
+            items.give(click.player(), KNIGHTS_EPAULETTE, EPAULETTES);
+            click.progress().finishRepeatable();
+        } else {
+            click.open(refusal.page(), refusal.values());
+        }
+    }
+
+    private void enter(Click click) {
+        final Player leader = click.player();
+        if (!quests.of(leader, getClass()).isStarted()) {
+            click.openNothingHere();
             return;
         }
 
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof PAWORLD) {
-            final PAWORLD world = (PAWORLD) tmpworld;
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player partymember : members) {
-                    final QuestState qs = partymember.getQuestState(getName());
-                    if ((qs != null)
-                            && qs.isCond(1)
-                            && (npc.getId() == KANADIS_GUIDE3)
-                            && !partymember.isDead()
-                            && partymember.isInsideRadius3D(npc, 1000)) {
-                        if (qs.getInt("kanadis") == 0) {
-                            qs.set("kanadis", "1");
-                        } else {
-                            qs.set("done", "1");
-                            qs.setCond(2, true);
-                            final Instance instanceObj =
-                                    InstanceManager.getInstance().getInstance(world.getInstanceId());
-                            instanceObj.setDuration(360000);
-                            instanceObj.removeNpcs();
-                        }
-                    }
-                }
-            }
+        final boolean begun = dungeons.enter(
+                leader,
+                click.npc(),
+                ENTRANCE,
+                _ -> mayBegin(click),
+                EntryRule.near(REACH_OF_THE_LEADER),
+                EntryRule.fromLevel(MIN_LEVEL));
+        if (begun) {
+            FortressDungeonPause.begin(dungeons.templateOf(click.npc()));
+            final int run = leader.getInstanceId();
+            dungeons.around(leader).timers(leader).after(UNTIL_THE_FIRST_WAVE, () -> {
+                final List<Npc> four = investigators.bring(INVESTIGATORS, run);
+                four.forEach(investigator ->
+                        dungeons.around(investigator).of(investigator).add(investigator));
+                sendWave(run, 0);
+            });
         }
     }
 
-    protected String enterInstance(Player player, String template, int[] coords, Integer dungeon, String retValue) {
-        InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        if (world != null) {
-            if (!(world instanceof PAWORLD)) {
-                player.tell(MessageKey.IN_ANOTHER_INSTANCE_ZONE);
-                return "";
-            }
-
-            teleportPlayer(player, coords, world.getInstanceId());
-            return "";
+    private boolean mayBegin(Click click) {
+        final Player player = click.player();
+        final Refusal refusal = wardens.refusalAtTheGate(player, click.npc(), dungeons.templateOf(click.npc()), PAGES);
+        if (refusal != null) {
+            click.open(refusal.page(), refusal.values());
+            return false;
         }
-
-        if (retValue != null) {
-            return retValue;
-        }
-
-        final String ret = checkConditions(player);
-        if (ret != null) {
-            return ret;
-        }
-
-        final Party party = player.getParty();
-        world = new PAWORLD();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon);
-        world.setInstance(instance);
-        instance.setExitLoc(new Location(player));
-        FortressDungeonPause.begin(dungeon);
-        InstanceManager.getInstance().addWorld(world);
-        world.timers().after(Duration.ofMillis(10000), new spawnNpcs((PAWORLD) world));
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                teleportPlayer(partyMember, coords, world.getInstanceId());
-                world.addAllowed(partyMember);
-                if (partyMember.getQuestState(getName()) == null) {
-                    newQuestState(partyMember);
-                }
-            }
-        }
-
-        return "";
-    }
-
-    private void teleportPlayer(Player player, int[] coords, int instanceId) {
-        player.setInstanceId(instanceId);
-        player.teleToLocation(coords[0], coords[1], coords[2]);
-    }
-
-    /** @return {@code null} when the party may enter, empty when the player has been told why not */
-    private String checkConditions(Player player) {
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return "FortWarden-10.htm";
-        } else if (party.getLeader() != player) {
+        if (!parties.leadsParty(player)) {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return "";
+            return false;
         }
+        return true;
+    }
 
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partymember : members) {
-                if (!partymember.isInsideRadius3D(player, 1000)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partymember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "";
-                }
+    private void sendWave(int run, int number) {
+        final Wave wave = WAVES.get(number);
+        final Npc guide = send(wave.guide(), wave.guides(), run);
+        send(wave.follower(), FOLLOWERS, run);
 
-                if (partymember.getLevel() < 70) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partymember.getAppearance().getVisibleName());
-                    player.tell(sm.build());
-                    return "";
-                }
+        final ReflectionScope<Rescue> dungeon = dungeons.around(guide);
+        scenes.forPlayers(dungeon.playersInside(guide)).screenLine(wave.line(), LINE_STAYS);
+        final int next = number + 1;
+        if (next < WAVES.size()) {
+            dungeon.timers(guide).after(UNTIL_THE_NEXT_WAVE, () -> sendWave(run, next));
+        }
+    }
+
+    /** @return the last of them */
+    private Npc send(int npcId, int count, int run) {
+        Npc last = null;
+        for (int i = 0; i < count; i++) {
+            last = spawns.spawn(npcId, INVADERS, run);
+            dungeons.around(last).of(last).add(last);
+        }
+        return last;
+    }
+
+    private void guideDied(Npc guide) {
+        final ReflectionScope<Rescue> dungeon = dungeons.around(guide);
+        final Rescue rescue = dungeon.of(guide);
+        if (rescue.guideDied()) {
+            dungeon.timers(guide).after(UNTIL_THE_VICTORY_COUNTS, () -> win(guide, rescue));
+        }
+    }
+
+    private void win(Npc guide, Rescue rescue) {
+        for (Player fighter : dungeons.fightersBeside(guide)) {
+            final QuestProgress progress = quests.of(fighter, getClass());
+            if (progress.isAtStep(RESCUE_THE_INVESTIGATORS)
+                    && !fighter.isDead()
+                    && fighter.isInsideRadius3D(guide, REACH_OF_THE_GUIDE)) {
+                progress.advanceTo(INVESTIGATORS_ARE_SAFE);
             }
         }
-
-        return null;
-    }
-
-    private String checkFortCondition(Player player, Npc npc, boolean isEnter) {
-        final Fort fort = npc.getFort();
-        final Integer dungeon = DUNGEONS.get(npc.getId());
-        if ((player == null) || (fort == null) || (dungeon == null)) {
-            return "FortWarden-01a.htm";
-        }
-
-        if ((player.getClan() == null) || (player.getClan().getFortId() != fort.getResidenceId())) {
-            return "FortWarden-01.htm";
-        } else if (fort.getFortState() == 0) {
-            return "FortWarden-07.htm";
-        } else if (fort.getFortState() == 2) {
-            return "FortWarden-08.htm";
-        } else if (isEnter && FortressDungeonPause.isOn(dungeon)) {
-            return "FortWarden-09.htm";
-        }
-
-        final Party party = player.getParty();
-        if (party == null) {
-            return "FortWarden-10.htm";
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if ((partyMember.getClan() == null)
-                        || (partyMember.getClan().getFortId() == 0)
-                        || (partyMember.getClan().getFortId() != fort.getResidenceId())) {
-                    return showHtmlFile(player, "FortWarden-11.htm").replace("%player%", partyMember.getName());
-                }
+        dungeons.around(guide).endIn(guide, TIME_TO_LEAVE);
+        for (int handle : rescue.npcs()) {
+            if ((World.findObject(handle) instanceof Npc npc) && !npc.isDead()) {
+                spawns.despawn(npc);
             }
-        }
-
-        return null;
-    }
-
-    protected class spawnNpcs implements Runnable {
-        private final PAWORLD world;
-
-        public spawnNpcs(PAWORLD world) {
-            this.world = world;
-        }
-
-        @Override
-        public void run() {
-            FirstWave(world);
-        }
-    }
-
-    protected void FirstWave(PAWORLD world) {
-        world.timers().after(Duration.ofMillis(10000), () -> {
-            addSpawn(SEDUCED_KNIGHT, 49384, -12232, -9384, 0, false, 0, false, world.getInstanceId());
-            addSpawn(SEDUCED_RANGER, 49192, -12232, -9384, 0, false, 0, false, world.getInstanceId());
-            addSpawn(SEDUCED_MAGE, 49192, -12456, -9392, 0, false, 0, false, world.getInstanceId());
-            addSpawn(SEDUCED_WARRIOR, 49192, -11992, -9392, 0, false, 0, false, world.getInstanceId());
-            addSpawn(KANADIS_GUIDE1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-            world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
-            for (int i = 0; i < 10; i++) {
-                addSpawn(KANADIS_FOLLOWER1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-            }
-
-            world.timers().after(Duration.ofMillis(8 * 60 * 1000), () -> SecondWave(world));
-        });
-    }
-
-    protected void SecondWave(PAWORLD world) {
-        world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_2, Duration.ofSeconds(3)));
-        addSpawn(KANADIS_GUIDE2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-        for (int i = 0; i < 10; i++) {
-            addSpawn(KANADIS_FOLLOWER2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-        }
-
-        world.timers().after(Duration.ofMillis(8 * 60 * 1000), () -> ThirdWave(world));
-    }
-
-    protected void ThirdWave(PAWORLD world) {
-        world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_3, Duration.ofSeconds(3)));
-        addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-        addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-        for (int i = 0; i < 10; i++) {
-            addSpawn(KANADIS_FOLLOWER3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         }
     }
 }

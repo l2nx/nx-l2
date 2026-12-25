@@ -1,213 +1,417 @@
 /*
  * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  */
 package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Named.named;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.boot.settings.ChangedSetting;
-import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.RatesSettings;
+import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.script.ServerValuesFixture;
-import app.l2nx.highfive.scripts.quests.QuestProgress;
-import java.util.Collection;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.reflection.Reflections;
+import app.l2nx.highfive.script.Scene;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
+import app.l2nx.highfive.scripts.quests.warden.DungeonStage;
+import app.l2nx.highfive.scripts.quests.warden.FortressWardens;
+import app.l2nx.highfive.scripts.quests.warden.Investigators;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/** The recorder opens no dungeon of a fortress. */
-@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GameSettings.RATES")
 class Q00726_LightWithinTheDarknessTest {
+    private static final String NAME = "Q00726_LightWithinTheDarkness";
     private static final int WARDEN = 35666;
-    private static final int FORTRESS = 101;
+    private static final int EPAULETTE = 9912;
+    private static final int[] INVESTIGATORS = {36562, 36563, 36564, 36565};
     private static final int LAST_GUIDE = 25661;
-    private static final int KNIGHTS_EPAULETTE = 9912;
+    private static final Duration UNTIL_THE_FIRST_WAVE = Duration.ofSeconds(20);
+    private static final Duration UNTIL_THE_NEXT_WAVE = Duration.ofMinutes(8);
+    private static final Duration UNTIL_IT_COUNTS = Duration.ofMillis(2_500);
 
-    private final ChangedSetting<RatesSettings> rateSettings = ChangedSetting.of(GameSettings.RATES, new String[0]);
-    private final HeldItems items = new HeldItems();
-    private final MockedStatic<HtmCache> pages = mockStatic(HtmCache.class);
-    private final MockedStatic<InstanceManager> managers = mockStatic(InstanceManager.class);
-    private final InstanceManager manager = mock(InstanceManager.class);
-    private final Instance dungeon = mock(Instance.class);
-    private final Q00726_LightWithinTheDarkness quest = mock(Q00726_LightWithinTheDarkness.class, CALLS_REAL_METHODS);
-    private final Player killer = items.player(80, 80, 1_000);
-    private final Player member = items.player(80, 80, 1_000);
-    private final QuestProgress ofTheKiller = QuestProgress.of(killer);
-    private final QuestProgress ofTheMember = QuestProgress.of(member);
-    private final Npc guide = mock(Npc.class);
-    private final Npc warden = mock(Npc.class);
-    private final Party party = mock(Party.class);
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
+    private final Bag bag = new Bag();
+    private final Quests quests = spy(new Quests());
+    private final QuestProgress otherRescue = mock(QuestProgress.class);
+    private final Scenes scenes = mock(Scenes.class);
+    private final Scene scene = mock(Scene.class);
+    private DungeonStage stage;
+    private ScriptPlay play;
+    private Player leader;
+    private Player fighter;
+    private Npc warden;
 
     @BeforeEach
-    void enterTheDungeon() {
-        pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
-        managers.when(InstanceManager::getInstance).thenReturn(manager);
-        items.template(KNIGHTS_EPAULETTE, "is_stackable", true);
-        when(guide.getId()).thenReturn(LAST_GUIDE);
-        when(manager.getInstance(anyInt())).thenReturn(dungeon);
-        WorldLoopExtension.runInPass(() -> {
-            final Q00726_LightWithinTheDarkness.PAWORLD world = quest.new PAWORLD();
-            world.setInstance(dungeon);
-            when(manager.getWorld(guide)).thenReturn(world);
-        });
-        final Fort fortress = mock(Fort.class);
-        when(fortress.getResidenceId()).thenReturn(FORTRESS);
-        when(fortress.getFortState()).thenReturn(1);
-        when(warden.getId()).thenReturn(WARDEN);
-        when(warden.getFort()).thenReturn(fortress);
-        final Clan clan = mock(Clan.class);
-        when(clan.getFortId()).thenReturn(FORTRESS);
-        doAnswer(call -> call.<Collection<Player>>getArgument(0).addAll(List.of(killer, member)))
-                .when(party)
-                .collectMembers(any());
-        final PlayerAppearance appearance = mock(PlayerAppearance.class);
-        when(appearance.getVisibleName()).thenReturn("Knight");
-        for (Player player : List.of(killer, member)) {
-            when(player.getParty()).thenReturn(party);
-            when(player.getClan()).thenReturn(clan);
-            when(player.isInsideRadius3D(guide, 1_000)).thenReturn(true);
-            when(player.isInsideRadius3D(killer, 1_000)).thenReturn(true);
-            when(player.getLevel()).thenReturn(70);
-            when(player.getAppearance()).thenReturn(appearance);
-        }
-        when(party.getLeader()).thenReturn(killer);
-        when(manager.createDynamicInstance(anyInt())).thenReturn(dungeon);
+    void setUp() {
+        doReturn(otherRescue).when(quests).of(any(), eq(Q00727_HopeWithinTheDarkness.class));
+        when(scenes.forPlayers(any())).thenReturn(scene);
+        stage = new DungeonStage();
+        final Parties parties = new Parties();
+        final Investigators investigators = new Investigators(
+                ScriptPlay.timers(),
+                stage.spawns(),
+                mock(Speech.class),
+                mock(NpcAi.class),
+                mock(Casting.class),
+                mock(Death.class),
+                mock(Neighbours.class));
+        play = stage.play(new Q00726_LightWithinTheDarkness(
+                new Reflections(),
+                quests,
+                bag,
+                parties,
+                stage.spawns(),
+                scenes,
+                new FortressWardens(parties),
+                investigators));
+        leader = stage.player("Leona");
+        fighter = stage.player("Marcus");
+        warden = stage.warden(WARDEN);
     }
 
     @AfterEach
-    void close() {
-        rateSettings.close();
-        items.close();
-        managers.close();
-        pages.close();
+    void tearDown() {
+        stage.close();
     }
 
-    private void killAGuide() {
-        WorldLoopExtension.runInPass(() -> quest.onKill(guide, killer, false));
+    @ParameterizedTest(name = "state {0}, level {1}, on the other rescue: {2}")
+    @CsvSource({
+        "0, 80, false, FortWarden-07.htm",
+        "2, 80, false, FortWarden-08.htm",
+        "1, 80, true, FortWarden-01b.htm",
+        "1, 69, false, FortWarden-00.htm",
+        "1, 70, false, FortWarden-01.htm"
+    })
+    void warden_shouldOfferTheRescue(int state, int level, boolean onTheOtherRescue, String page) {
+        when(warden.getFort().getFortState()).thenReturn(state);
+        when(leader.getLevel()).thenReturn(level);
+        when(otherRescue.isStarted()).thenReturn(onTheOtherRescue);
+
+        play.talk(leader, warden);
+        play.click(leader, warden, "FortWarden-04.htm");
+
+        assertThat(play.pagesOf(leader))
+                .containsExactly(page, page.equals("FortWarden-01.htm") ? "FortWarden-04.htm" : page);
     }
 
-    private long epaulettes(Player player) {
-        return WorldLoopExtension.<Long>callInPass(
-                () -> player.getInventory().getInventoryItemCount(KNIGHTS_EPAULETTE, -1));
-    }
+    @ParameterizedTest(name = "step {0}")
+    @ValueSource(ints = {0, 1, 2})
+    void stranger_shouldBeSentAway(int step) {
+        final Clan strangers = mock(Clan.class);
+        when(strangers.getFortId()).thenReturn(DungeonStage.RESIDENCE + 1);
+        when(leader.getClan()).thenReturn(strangers);
+        if (step > 0) {
+            play.startQuest(leader, NAME, step);
+        }
 
-    @Test
-    void guides_shouldEndTheRun_whenBothAreDead() {
-        killAGuide();
-        assertThat(List.of(ofTheKiller.step(), ofTheMember.step())).containsExactly(1, 1);
+        play.talk(leader, warden);
+        play.click(leader, warden, "reward");
 
-        killAGuide();
-
-        assertThat(List.of(ofTheKiller.step(), ofTheMember.step())).containsExactly(2, 2);
-        verify(dungeon, atLeastOnce()).setDuration(360_000);
-        verify(dungeon, atLeastOnce()).removeNpcs();
-    }
-
-    @ParameterizedTest(name = "dead {0}, near {1}")
-    @CsvSource({"true, true", "false, false"})
-    void guides_shouldNotCount_forTheDeadAndTheFar(boolean dead, boolean near) {
-        when(member.isDead()).thenReturn(dead);
-        when(member.isInsideRadius3D(guide, 1_000)).thenReturn(near);
-
-        killAGuide();
-        killAGuide();
-
-        assertThat(List.of(ofTheKiller.step(), ofTheMember.step())).containsExactly(2, 1);
-    }
-
-    @Test
-    void warden_shouldGiveTheEpaulettesOnce() {
-        killAGuide();
-        killAGuide();
-
-        WorldLoopExtension.runInPass(() -> {
-            quest.onEvent("reward", warden, killer);
-            quest.onEvent("reward", warden, killer);
-        });
-
-        assertThat(epaulettes(killer)).isEqualTo(152);
-        assertThat(ofTheKiller.hasEnded()).isTrue();
+        assertThat(play.pagesOf(leader)).containsOnly("FortWarden-01a.htm");
+        assertThat(bag.content()).isEmpty();
     }
 
     @Test
-    void warden_shouldGiveNothing_beforeTheRunIsWon() {
-        killAGuide();
+    void wayIntoTheDungeon_shouldBeShownAgain_untilTheRunIsWon() {
+        play.talk(leader, warden);
+        for (int page = 2; page <= 4; page++) {
+            play.click(leader, warden, "FortWarden-0" + page + ".htm");
+        }
+        play.talk(leader, warden);
 
-        WorldLoopExtension.runInPass(() -> quest.onEvent("reward", warden, killer));
-
-        assertThat(epaulettes(killer)).isZero();
-        assertThat(ofTheKiller.hasEnded()).isFalse();
+        assertThat(play.pagesOf(leader))
+                .containsExactly(
+                        "FortWarden-01.htm",
+                        "FortWarden-02.htm",
+                        "FortWarden-03.htm",
+                        "FortWarden-04.htm",
+                        "FortWarden-04.htm");
     }
 
-    static Stream<Arguments> refusals() {
-        return Stream.of(
-                refusal(
-                        "another member leads the party",
-                        test -> when(test.party.getLeader()).thenReturn(test.member)),
-                refusal(
-                        "a member is far away",
-                        test -> when(test.member.isInsideRadius3D(test.killer, 1_000))
-                                .thenReturn(false)),
-                refusal(
-                        "a member is below level 70",
-                        test -> when(test.member.getLevel()).thenReturn(69)));
+    @Test
+    void reward_shouldBePaidOnce_alsoToAVisitorWithoutAParty() {
+        play.startQuest(leader, NAME, 2);
+
+        play.talk(leader, warden);
+        play.click(leader, warden, "reward");
+        play.click(leader, warden, "reward");
+        play.talk(leader, warden);
+
+        assertThat(bag.content()).isEqualTo(Map.of(EPAULETTE, 152L));
+        assertThat(play.pagesOf(leader)).containsExactly("FortWarden-06.htm", "FortWarden-01.htm");
     }
 
-    private static Arguments refusal(String name, Consumer<Q00726_LightWithinTheDarknessTest> given) {
-        return arguments(named(name, given));
+    @Test
+    void reward_shouldNotBePaid_beforeTheRunIsWon() {
+        play.startQuest(leader, NAME, 1);
+
+        play.click(leader, warden, "reward");
+
+        assertThat(bag.content()).isEmpty();
+        assertThat(play.stepOf(leader, NAME)).isEqualTo(1);
+    }
+
+    @Test
+    void entry_shouldBeClosed_toWhoHasNotTakenTheQuest() {
+        stage.party(leader, fighter);
+
+        play.click(leader, warden, "Enter");
+
+        assertThat(play.pagesOf(leader)).containsExactly("noquest.htm");
+        nobodyEntered();
+    }
+
+    @Test
+    void entry_shouldBeClosed_toWhoIsAlone() {
+        play.startQuest(leader, NAME, 1);
+
+        play.click(leader, warden, "Enter");
+
+        assertThat(play.pagesOf(leader)).containsExactly("FortWarden-10.htm");
+        nobodyEntered();
+    }
+
+    @Test
+    void entry_shouldBeClosed_toAPartyWithAStranger() {
+        gather();
+        final Clan strangers = mock(Clan.class);
+        when(fighter.getClan()).thenReturn(strangers);
+        play.write("FortWarden-11.htm", "Not %player%");
+
+        play.click(leader, warden, "Enter");
+
+        assertThat(play.pagesOf(leader)).containsExactly("Not Marcus");
+        nobodyEntered();
+    }
+
+    @Test
+    void entry_shouldOpenAtTheWordOfTheLeaderOnly() {
+        gather();
+
+        play.click(fighter, warden, "Enter");
+
+        verify(fighter).tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+        nobodyEntered();
+    }
+
+    @Test
+    void entry_shouldBeClosed_whenAMemberIsFarAway() {
+        gather();
+        when(fighter.getX()).thenReturn(1_001);
+
+        play.click(leader, warden, "Enter");
+
+        verify(leader)
+                .tell(MessageShown.builder(
+                                MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                        .player("Marcus")
+                        .build());
+        nobodyEntered();
+    }
+
+    @Test
+    void entry_shouldBeClosed_whenAMemberIsBelowLevel70() {
+        gather();
+        when(fighter.getLevel()).thenReturn(69);
+
+        play.click(leader, warden, "Enter");
+
+        verify(leader)
+                .tell(MessageShown.builder(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                        .player("Marcus")
+                        .build());
+        nobodyEntered();
+    }
+
+    @Test
+    void whoWasPutOut_shouldComeBack_whileTheRunGoesOn() {
+        enter();
+        stage.put(fighter, 0);
+
+        play.talk(fighter, warden);
+        play.click(fighter, warden, "Enter");
+
+        assertThat(fighter.getInstanceId()).isEqualTo(run());
+        assertThat(stage.templatesOfTheRuns()).containsExactly(89);
+    }
+
+    @Test
+    void waves_shouldComeEightMinutesAfterOneAnother() {
+        enter();
+        stage.pass(UNTIL_THE_FIRST_WAVE.minusSeconds(1));
+        assertThat(stage.idsOfAll()).isEmpty();
+
+        stage.pass(Duration.ofSeconds(1));
+        assertThat(stage.npcs(INVESTIGATORS)).hasSize(4);
+        assertThat(count(25659, 25662)).containsExactly(1L, 10L);
+        stage.pass(UNTIL_THE_NEXT_WAVE.minusSeconds(1));
+        assertThat(count(25660, 25663)).containsExactly(0L, 0L);
+        stage.pass(Duration.ofSeconds(1));
+        assertThat(count(25660, 25663)).containsExactly(1L, 10L);
+        stage.pass(UNTIL_THE_NEXT_WAVE.minusSeconds(1));
+        assertThat(count(LAST_GUIDE, 25664)).containsExactly(0L, 0L);
+        stage.pass(Duration.ofSeconds(1));
+        assertThat(count(LAST_GUIDE, 25664)).containsExactly(2L, 10L);
+        stage.pass(UNTIL_THE_NEXT_WAVE);
+        assertThat(stage.idsOfAll()).hasSize(4 + 11 + 11 + 12);
+
+        verify(scenes, times(3)).forPlayers(List.of(leader, fighter));
+        verify(scene).screenLine(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3));
+        verify(scene).screenLine(NpcStringId.BEGIN_STAGE_2, Duration.ofSeconds(3));
+        verify(scene).screenLine(NpcStringId.BEGIN_STAGE_3, Duration.ofSeconds(3));
+    }
+
+    @Test
+    void waves_shouldComeNoMore_whenTheRunIsOver() {
+        enter();
+        stage.pass(UNTIL_THE_FIRST_WAVE);
+        stage.close(stage.dungeon());
+
+        stage.pass(UNTIL_THE_NEXT_WAVE);
+
+        assertThat(count(25660, 25663)).containsExactly(0L, 0L);
+    }
+
+    @Test
+    void run_shouldBeWon_withTheDeathOfBothLastGuides_whoeverKilledThem() {
+        comeToTheLastWave();
+        final Attackable follower = stage.last(25664);
+        final Attackable deadFollower = stage.last(25663);
+        when(deadFollower.isDead()).thenReturn(true);
+        final List<Attackable> guides = stage.npcs(LAST_GUIDE).toList();
+
+        stage.dieUntold(guides.getFirst());
+        stage.pass(UNTIL_IT_COUNTS);
+        assertThat(steps()).containsExactly(1, 1);
+        verify(stage.dungeon(), never()).setDuration(anyInt());
+
+        stage.dieUntold(guides.getLast());
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(steps()).containsExactly(2, 2);
+        verify(stage.dungeon()).setDuration(360_000);
+        verify(stage.spawns()).despawn(follower);
+        verify(stage.spawns()).despawn(stage.last(INVESTIGATORS[0]));
+        verify(stage.spawns(), never()).despawn(deadFollower);
+        verify(stage.spawns(), never()).despawn(guides.getLast());
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("refusals")
-    void warden_shouldLetNobodyIn_whenThePartyMayNotEnter(Consumer<Q00726_LightWithinTheDarknessTest> given) {
-        given.accept(this);
-
-        ServerValuesFixture.startEmpty();
-        WorldLoopExtension.runInPass(() -> quest.onEvent("enter", warden, killer));
-
-        verify(manager, never()).createDynamicInstance(anyInt());
-        for (Player player : List.of(killer, member)) {
-            verify(player, never()).setInstanceId(anyInt());
-            verify(player, never()).teleToLocation(anyInt(), anyInt(), anyInt());
+    @ValueSource(strings = {"dead", "far from the guide", "outside", "not let in"})
+    void victory_shouldNotCount_forWhoIs(String what) {
+        comeToTheLastWave();
+        Player member = fighter;
+        switch (what) {
+            case "dead" -> when(fighter.isDead()).thenReturn(true);
+            case "far from the guide" ->
+                when(fighter.isInsideRadius3D(any(ILocational.class), eq(1_000)))
+                        .thenReturn(false);
+            case "outside" -> stage.put(fighter, 0);
+            default -> {
+                member = stage.player("Latecomer");
+                play.startQuest(member, NAME, 1);
+                stage.put(member, run());
+            }
         }
+
+        stage.npcs(LAST_GUIDE).toList().forEach(guide -> stage.kill(leader, guide));
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(play.stepOf(leader, NAME)).isEqualTo(2);
+        assertThat(play.stepOf(member, NAME)).isEqualTo(1);
+    }
+
+    @Test
+    void deadGuides_shouldBeCountedForEachRunAnew() {
+        comeToTheLastWave();
+        stage.kill(leader, stage.last(LAST_GUIDE));
+        stage.pass(UNTIL_IT_COUNTS);
+        stage.close(stage.dungeon());
+        stage.pass(Duration.ofHours(4));
+
+        play.click(leader, warden, "Enter");
+        assertThat(stage.templatesOfTheRuns()).hasSize(2);
+        stage.kill(leader, stage.bring(LAST_GUIDE, run()));
+        stage.pass(UNTIL_IT_COUNTS);
+
+        assertThat(steps()).containsExactly(1, 1);
+    }
+
+    private void gather() {
+        play.startQuest(leader, NAME, 1);
+        play.startQuest(fighter, NAME, 1);
+        stage.party(leader, fighter);
+    }
+
+    private void enter() {
+        gather();
+        play.click(leader, warden, "Enter");
+    }
+
+    private void comeToTheLastWave() {
+        enter();
+        stage.pass(UNTIL_THE_FIRST_WAVE);
+        stage.pass(UNTIL_THE_NEXT_WAVE);
+        stage.pass(UNTIL_THE_NEXT_WAVE);
+    }
+
+    private int run() {
+        return stage.dungeon().getId();
+    }
+
+    private List<Integer> steps() {
+        return List.of(play.stepOf(leader, NAME), play.stepOf(fighter, NAME));
+    }
+
+    private List<Long> count(int... npcIds) {
+        return Arrays.stream(npcIds)
+                .mapToObj(npcId -> stage.npcs(npcId).count())
+                .toList();
+    }
+
+    private void nobodyEntered() {
+        assertThat(stage.templatesOfTheRuns()).isEmpty();
     }
 }
