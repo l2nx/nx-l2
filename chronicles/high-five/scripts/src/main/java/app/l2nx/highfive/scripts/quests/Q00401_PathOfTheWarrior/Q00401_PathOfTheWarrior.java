@@ -254,7 +254,7 @@ public final class Q00401_PathOfTheWarrior implements Script {
         } else if (player.getLevel() == 19) {
             quests.rewardExperience(player, 456_128, 27_710);
         } else {
-            quests.rewardExperience(player, 160_267, 34_408);
+            quests.rewardExperience(player, 591_724, 34_408);
         }
         talk.progress().finish();
         quests.celebrate(player);

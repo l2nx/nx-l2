@@ -245,7 +245,7 @@ class Q00401_PathOfTheWarriorTest {
     }
 
     @ParameterizedTest(name = "level {0}")
-    @CsvSource({"18, 160267, 34408", "19, 456128, 27710", "20, 320534, 21012", "30, 320534, 21012"})
+    @CsvSource({"18, 591724, 34408", "19, 456128, 27710", "20, 320534, 21012", "30, 320534, 21012"})
     void auron_shouldPayForTwentyLegs_once(int level, long experience, int sp) {
         when(player.getLevel()).thenReturn(level);
         play.startQuest(player, NAME, 6);
