@@ -179,7 +179,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.
 Class <app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00171_ActsOfEvil.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00176_StepsForHonor.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00255_Tutorial.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_ExpulsionOfEvilSpirits> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00311_ExpulsionOfEvilSpirits.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00333_HuntOfTheBlackLion.Q00333_HuntOfTheBlackLion> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00333_HuntOfTheBlackLion.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00334_TheWishingPotion.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00335_TheSongOfTheHunter.java:0)

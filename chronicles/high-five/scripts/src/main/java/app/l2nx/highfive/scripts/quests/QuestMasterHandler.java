@@ -40,7 +40,6 @@ import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
-import app.l2nx.highfive.scripts.quests.Q00311_ExpulsionOfEvilSpirits.Q00311_ExpulsionOfEvilSpirits;
 import app.l2nx.highfive.scripts.quests.Q00333_HuntOfTheBlackLion.Q00333_HuntOfTheBlackLion;
 import app.l2nx.highfive.scripts.quests.Q00334_TheWishingPotion.Q00334_TheWishingPotion;
 import app.l2nx.highfive.scripts.quests.Q00335_TheSongOfTheHunter.Q00335_TheSongOfTheHunter;
@@ -122,7 +121,6 @@ public class QuestMasterHandler {
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
         Q00255_Tutorial.class,
-        Q00311_ExpulsionOfEvilSpirits.class,
         Q00333_HuntOfTheBlackLion.class,
         Q00334_TheWishingPotion.class,
         Q00335_TheSongOfTheHunter.class,

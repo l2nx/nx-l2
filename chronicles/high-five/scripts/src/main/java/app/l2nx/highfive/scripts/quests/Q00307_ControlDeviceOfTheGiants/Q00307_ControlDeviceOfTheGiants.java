@@ -159,7 +159,7 @@ public final class Q00307_ControlDeviceOfTheGiants implements Script {
         }
         final Npc called = spawns.spawn(HEKATON_PRIME, HEKATON_SPAWN);
         hekaton.set(called, player);
-        QuietStay.begin(called, HEKATON_WAITS, timers, spawns);
+        QuietStay.begin(called, HEKATON_WAITS, timers, called::isInCombat, () -> spawns.despawn(called));
         click.open("32711-09.html");
     }
 
