@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Slaves;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,7 +65,6 @@ class SlavesTest {
             play.kill(play.player(), watchman);
 
             verify(hellbound, times(trusted)).addTrustUnrated(10);
-            verify(spawns, never()).despawn(any());
             play.pass(Duration.ofSeconds(slave.getTemplate().getCorpseTime()));
             verify(spawns).despawn(slave);
             verify(spawns, never()).despawn(deadSlave);

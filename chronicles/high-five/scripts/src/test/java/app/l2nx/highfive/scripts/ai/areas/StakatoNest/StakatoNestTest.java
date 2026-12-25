@@ -7,6 +7,7 @@ package app.l2nx.highfive.scripts.ai.areas.StakatoNest;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -53,6 +54,8 @@ class StakatoNestTest {
 
     private final Casting casting = mock(Casting.class);
     private final Death death = mock(Death.class);
+    private final Items items = mock(Items.class);
+    private final Parties parties = mock(Parties.class);
     private final Spawns spawns = mock(Spawns.class);
 
     @Test
@@ -109,13 +112,30 @@ class StakatoNestTest {
         }
     }
 
+    @Test
+    void chief_shouldRewardThePartyThatIsThere() {
+        try (ScriptPlay play = play()) {
+            final Player killer = play.player();
+            final Player near = play.player();
+            final Player far = play.player();
+            when(far.getX()).thenReturn(100_000);
+            when(parties.partyOf(killer)).thenReturn(List.of(killer, near, far));
+
+            play.kill(killer, CHIEF);
+
+            verify(items).give(eq(killer), anyInt(), eq(1L));
+            verify(items).give(eq(near), anyInt(), eq(1L));
+            verify(items, never()).give(eq(far), anyInt(), anyLong());
+        }
+    }
+
     private ScriptPlay play() {
         return new ScriptPlay(new StakatoNest(
                 casting,
                 death,
-                mock(Items.class),
+                items,
                 mock(NpcAi.class),
-                mock(Parties.class),
+                parties,
                 spawns,
                 ScriptPlay.timers()));
     }
