@@ -242,7 +242,7 @@ public class CastleChamberlain extends Script {
     }
 
     /** @param part as the pages number it */
-    private static int getDoorUpgradePrice(int part, int level) {
+    private static long getDoorUpgradePrice(int part, int level) {
         return underTheSealOfStrife(ResidencePrices.getInstance()
                 .ofUpgrade(
                         switch (part) {
@@ -254,14 +254,14 @@ public class CastleChamberlain extends Script {
                         level));
     }
 
-    private static int getTrapUpgradePrice(int level) {
+    private static long getTrapUpgradePrice(int level) {
         return underTheSealOfStrife(ResidencePrices.getInstance().ofUpgrade(CastlePart.TRAP, level));
     }
 
-    private static int underTheSealOfStrife(int price) {
+    private static long underTheSealOfStrife(int price) {
         return switch (SevenSigns.getInstance().getSealOwner(SevenSigns.SEAL_STRIFE)) {
-            case SevenSigns.CABAL_DUSK -> price * 3;
-            case SevenSigns.CABAL_DAWN -> (int) (price * 0.8);
+            case SevenSigns.CABAL_DUSK -> price * 3L;
+            case SevenSigns.CABAL_DAWN -> (long) (price * 0.8);
             default -> price;
         };
     }
@@ -427,7 +427,7 @@ public class CastleChamberlain extends Script {
                     final int type = Integer.parseInt(st.nextToken());
                     final int level = Integer.parseInt(st.nextToken());
                     final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-14.html");
-                    html.replace("%gate_price%", Integer.toString(getDoorUpgradePrice(type, level)));
+                    html.replace("%gate_price%", String.valueOf(getDoorUpgradePrice(type, level)));
                     html.replace("%event%", event.substring("upgrade_doors".length() + 1));
                     player.showHtml(html);
                 } else {
@@ -442,7 +442,7 @@ public class CastleChamberlain extends Script {
                     } else {
                         final int type = Integer.parseInt(st.nextToken());
                         final int level = Integer.parseInt(st.nextToken());
-                        final int price = getDoorUpgradePrice(type, level);
+                        final long price = getDoorUpgradePrice(type, level);
                         final int[] doors = new int[2];
                         for (int i = 0; i <= st.countTokens(); i++) {
                             doors[i] = Integer.parseInt(st.nextToken());
@@ -501,7 +501,7 @@ public class CastleChamberlain extends Script {
                     final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-18.html");
                     html.replace("%trapIndex%", trapIndex);
                     html.replace("%level%", Integer.toString(level));
-                    html.replace("%dmgzone_price%", Integer.toString(getTrapUpgradePrice(level)));
+                    html.replace("%dmgzone_price%", String.valueOf(getTrapUpgradePrice(level)));
                     player.showHtml(html);
                 } else {
                     htmltext = "chamberlain-21.html";
@@ -515,7 +515,7 @@ public class CastleChamberlain extends Script {
                     } else {
                         final int trapIndex = Integer.parseInt(st.nextToken());
                         final int level = Integer.parseInt(st.nextToken());
-                        final int price = getTrapUpgradePrice(level);
+                        final long price = getTrapUpgradePrice(level);
                         final int currentLevel = castle.getTrapUpgradeLevel(trapIndex);
                         if (currentLevel >= level) {
                             final HtmlDialog html = getHtmlPacket(player, npc, "chamberlain-19.html");
@@ -1000,9 +1000,7 @@ public class CastleChamberlain extends Script {
                                         "%DawnTicketLeft%",
                                         String.valueOf(certificate.perCastle() - (ticketCount * certificate.bundle())));
                                 html.replace("%DawnTicketBundle%", String.valueOf(certificate.bundle()));
-                                html.replace(
-                                        "%DawnTicketPrice%",
-                                        String.valueOf(certificate.price() * certificate.bundle()));
+                                html.replace("%DawnTicketPrice%", String.valueOf(certificate.bundlePrice()));
                                 player.showHtml(html);
                             } else {
                                 htmltext = "ssq_notenoughticket.html";
@@ -1027,7 +1025,7 @@ public class CastleChamberlain extends Script {
                                     GameSettings.SEVEN_SIGNS.get().certificate();
                             final int ticketCount = castle.getTicketBuyCount();
                             if (ticketCount < (certificate.perCastle() / certificate.bundle())) {
-                                final long totalCost = certificate.price() * certificate.bundle();
+                                final long totalCost = certificate.bundlePrice();
                                 if (player.getAdena() >= totalCost) {
                                     WorldPartition.writeBehind().move(() -> {
                                         if (takeItems(player, Inventory.ADENA_ID, totalCost)) {

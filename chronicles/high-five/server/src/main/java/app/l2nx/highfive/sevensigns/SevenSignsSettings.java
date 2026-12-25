@@ -52,7 +52,11 @@ public record SevenSignsSettings(
             @DefaultValue("6388") @Positive int item,
             @DefaultValue("1000") @PositiveOrZero int price,
             @DefaultValue("10") @Positive int bundle,
-            @DefaultValue("300") @PositiveOrZero int perCastle) {}
+            @DefaultValue("300") @PositiveOrZero int perCastle) {
+        public long bundlePrice() {
+            return (long) price * bundle;
+        }
+    }
 
     /**
      * What the defence of the gates and walls of a castle is multiplied by, depending on who holds the Seal of Strife.
