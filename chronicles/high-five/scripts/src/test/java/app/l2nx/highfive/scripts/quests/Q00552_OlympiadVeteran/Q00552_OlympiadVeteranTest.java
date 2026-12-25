@@ -128,6 +128,20 @@ class Q00552_OlympiadVeteranTest {
     }
 
     @Test
+    void fullReward_shouldBeDue_whenACertificateIsLostBeforeTheLastMatch() {
+        play.startQuest(player, NAME, 1);
+        fight(CompetitionType.TEAMS, 5);
+        fight(CompetitionType.NON_CLASSED, 5);
+        bag.takeAll(player, 17241);
+        fight(CompetitionType.CLASSED, 5);
+
+        play.talk(player, MANAGER);
+
+        assertThat(play.pagesOf(player)).containsExactly("31688-04.html");
+        assertThat(bag.count(player, CHEST)).isEqualTo(4);
+    }
+
+    @Test
     void lostCertificate_shouldBeGivenAgain() {
         play.startQuest(player, NAME, 1);
         fight(CompetitionType.TEAMS, 5);

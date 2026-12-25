@@ -50,8 +50,8 @@ public class OfferingCourse {
     private static final int DEFEAT_THE_BOSS = 2;
     private static final int RETURN = 3;
 
-    /** 1 once the offering of the player has called the boss. */
-    private static final QuestCounter OFFERED = QuestCounter.named("offered");
+    /** 1 while the player has come to the altar in vain, since the boss was there, and still has the offering to lay. */
+    private static final QuestCounter STILL_TO_LAY = QuestCounter.named("stillToLay");
 
     private final Quests quests;
     private final Items items;
@@ -74,7 +74,7 @@ public class OfferingCourse {
                 items,
                 offering.giver(),
                 offering.offering(),
-                progress -> progress.get(OFFERED) == 0,
+                progress -> progress.isAtStep(LAY_THE_OFFERING) || (progress.get(STILL_TO_LAY) == 1),
                 LAY_THE_OFFERING,
                 DEFEAT_THE_BOSS);
         quest.talk(offering.giver()).atStep(LAY_THE_OFFERING).open(pages.reminder());
@@ -134,10 +134,11 @@ public class OfferingCourse {
             progress.advanceTo(DEFEAT_THE_BOSS);
         }
         if (calls.isTaken()) {
+            progress.set(STILL_TO_LAY, 1);
             return "-03.html";
         }
         items.take(player, offering.offering(), 1);
-        progress.set(OFFERED, 1);
+        progress.set(STILL_TO_LAY, 0);
         calls.call(player, () -> {});
         return "-02.html";
     }

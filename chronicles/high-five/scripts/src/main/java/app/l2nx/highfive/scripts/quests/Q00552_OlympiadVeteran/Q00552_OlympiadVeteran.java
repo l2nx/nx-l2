@@ -120,10 +120,15 @@ public final class Q00552_OlympiadVeteran implements Script {
         progress.set(kind.matches, matches);
         if ((matches == MATCHES_OF_A_KIND) && !items.has(player, kind.certificate)) {
             items.give(player, kind.certificate, 1);
-            if (certificatesOf(player).size() == Kind.values().length) {
+            if (Arrays.stream(Kind.values()).allMatch(each -> isProven(player, progress, each))) {
                 progress.advanceTo(MISSION_COMPLETE);
             }
         }
+    }
+
+    /** A certificate that is lost counts by its matches, one from before the matches were counted by itself. */
+    private boolean isProven(Player player, QuestProgress progress, Kind kind) {
+        return items.has(player, kind.certificate) || (progress.get(kind.matches) >= MATCHES_OF_A_KIND);
     }
 
     private List<ItemHolder> certificatesOf(Player player) {

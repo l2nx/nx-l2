@@ -34,7 +34,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /** What the course does beyond the numbers of a quest is tested here for 625 as well. */
 @Execution(ExecutionMode.SAME_THREAD)
@@ -308,18 +307,47 @@ class Q00604_DaimonTheWhiteEyedPart2Test {
         verify(stage.bag, never()).reward(any(), anyInt(), anyLong());
     }
 
-    @ParameterizedTest(name = "at the step {0}")
-    @ValueSource(ints = {1, 2})
-    void crystal_shouldBeGivenAgain_untilItIsOnTheAltar(int step) {
-        play.startQuest(player, NAME, step);
+    @Test
+    void crystal_shouldBeGivenAgain_untilItIsOnTheAltar() {
+        play.startQuest(player, NAME, 1);
 
         play.talk(player, EYE_OF_ARGOS);
         play.talk(player, EYE_OF_ARGOS);
-        assertHeldAt(step, Map.of(CRYSTAL, 1L));
+        assertHeldAt(1, Map.of(CRYSTAL, 1L));
         play.click(player, ALTAR, "31541-02.html");
         play.talk(player, EYE_OF_ARGOS);
 
         assertThat(stage.came(DAIMON)).hasSize(1);
+        assertHeldAt(2, Map.of());
+    }
+
+    @Test
+    void crystal_shouldBeGivenAgain_whenDaimonWasThereAlready() {
+        final Player first = stage.person(73);
+        play.startQuest(first, NAME, 1);
+        stage.bag.with(CRYSTAL, 1);
+        play.click(first, ALTAR, "31541-02.html");
+        play.startQuest(player, NAME, 1);
+        stage.bag.with(CRYSTAL, 1);
+        play.click(player, ALTAR, "31541-02.html");
+        stage.bag.takeAll(player, CRYSTAL);
+
+        play.talk(player, EYE_OF_ARGOS);
+        assertHeldAt(2, Map.of(CRYSTAL, 1L));
+        stage.passMinutes(20);
+        play.talk(player, ALTAR);
+        play.talk(player, EYE_OF_ARGOS);
+
+        assertThat(stage.came(DAIMON)).hasSize(2);
+        assertHeldAt(2, Map.of());
+    }
+
+    @Test
+    void crystal_shouldNotBeGivenAgain_atTheHuntForDaimon() {
+        play.startQuest(player, NAME, 2);
+
+        play.talk(player, EYE_OF_ARGOS);
+
         assertHeldAt(2, Map.of());
     }
 
