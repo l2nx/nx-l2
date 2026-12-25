@@ -22,7 +22,7 @@ test server (stage 6) is what guards data and stability, and the rest waits unti
 | --- | --- | --- | --- |
 | Stage 3 | PostgreSQL baseline, Liquibase | done | |
 | Stage 4 | Netty transport, protocol ports, first slice | in progress | real-client checks that need a second client ([TODO.md](../../TODO.md)) |
-| E0 | load harness in a separate process, E6 acceptance gate | in progress | [#68](https://github.com/l2nx/nx-l2/issues/68): real-client check at N = 1,000, the load-testing page |
+| E0 | load harness in a separate process, E6 acceptance gate | in progress | [#68](https://github.com/l2nx/nx-l2/issues/68): real-client check at N = 1,000 |
 | E1 | metrics: legacy baseline, then pass time per partition and phase | done | |
 | E2 | UUIDv7 keys, wire-handle allocator | done | [#107](https://github.com/l2nx/nx-l2/issues/107) handle contract |
 | E3 | value transactions, ledger, `idempotency_key`, outbox | in progress | outbox (stage 5) |
