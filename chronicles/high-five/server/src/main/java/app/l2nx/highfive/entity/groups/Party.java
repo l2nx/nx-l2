@@ -21,8 +21,8 @@ package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.config.ClassBalanceSettings;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -558,11 +558,9 @@ public class Party extends AbstractPlayerGroup {
     private double calculateExpSpPartyCutoff(
             Player player, int levelDiff, double addExpValue, double addSpValue, boolean vit) {
         double addExp = addExpValue
-                * ClassBalanceConfig.EXP_AMOUNT_MULTIPLIERS[
-                        player.getPlayerClass().getId()];
+                * ClassBalanceSettings.factorOf(GameSettings.CLASS_BALANCE.get().xp(), player.getPlayerClass());
         double addSp = addSpValue
-                * ClassBalanceConfig.SP_AMOUNT_MULTIPLIERS[
-                        player.getPlayerClass().getId()];
+                * ClassBalanceSettings.factorOf(GameSettings.CLASS_BALANCE.get().sp(), player.getPlayerClass());
 
         if (Premiums.isOn(player)) {
             addExp *= GameSettings.PREMIUM_RATES.get().xp();

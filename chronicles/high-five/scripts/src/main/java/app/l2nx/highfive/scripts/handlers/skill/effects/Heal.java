@@ -20,7 +20,8 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.custom.ClassBalanceConfig;
+import app.l2nx.highfive.config.ClassBalanceSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -95,8 +96,9 @@ public class Heal extends AbstractEffect {
             amount = effected.calcStat(Stat.HEAL_EFFECT, amount, null, null);
 
             if (effector.isPlayable() && (skill.getItemConsumeCount() <= 0)) {
-                amount *= ClassBalanceConfig.PLAYER_HEALING_SKILL_MULTIPLIERS[
-                        effector.asPlayer().getPlayerClass().getId()];
+                amount *= ClassBalanceSettings.factorOf(
+                        GameSettings.CLASS_BALANCE.get().healing(),
+                        effector.asPlayer().getPlayerClass());
             }
 
             // Heal critic, since CT2.3 Gracia Final.

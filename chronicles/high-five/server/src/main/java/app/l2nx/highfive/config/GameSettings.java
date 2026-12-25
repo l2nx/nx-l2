@@ -348,6 +348,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
 
     public static final Setting<NpcMultipliersSettings> NPC_MULTIPLIERS = Setting.of(NpcMultipliersSettings.class);
 
+    public static final Setting<ClassBalanceSettings> CLASS_BALANCE = Setting.of(ClassBalanceSettings.class);
+
     static final List<Setting<?>> RELOADABLE = List.of(
             DEVELOPMENT,
             GEO_EDITOR,
@@ -443,7 +445,8 @@ public class GameSettings implements ApplicationContextInitializer<ConfigurableA
             CHAMPION,
             PREMIUM_RATES,
             PC_CAFE,
-            NPC_MULTIPLIERS);
+            NPC_MULTIPLIERS,
+            CLASS_BALANCE);
 
     /** Those without a constant beans take through their constructor. Here they are checked before the first bean is made. */
     static final List<Setting<?>> OF_THE_START = List.of(
