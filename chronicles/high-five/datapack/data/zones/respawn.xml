@@ -110,6 +110,9 @@
 	</zone>
 	<zone name="aden_town_23_17" type="RespawnZone" shape="NPoly" minZ="-4500" maxZ="-597">
 		<node X="116830" Y="-12269" />
+		<node X="130647" Y="-19163" />
+		<node X="131029" Y="-19205" />
+		<node X="131029" Y="-19354" />
 		<node X="131272" Y="-19475" />
 		<node X="131238" Y="195" />
 		<node X="104496" Y="195" />
@@ -396,7 +399,9 @@
 	<zone name="dion_castle_town_19_21" type="RespawnZone" shape="NPoly" minZ="-4255" maxZ="-2755">
 		<node X="-3165" Y="119934" />
 		<node X="-14" Y="116025" />
-		<node X="-32" Y="129912" />
+		<node X="-31" Y="129392" />
+		<node X="-214" Y="129294" />
+		<node X="-215" Y="129801" />
 		<node X="-5069" Y="126852" />
 		<race name="HUMAN" point="dion_castle_town" />
 		<race name="DARK_ELF" point="dion_castle_town" />
@@ -617,10 +622,11 @@
 		<race name="KAMAEL" point="dion_castle_town" />
 	</zone>
 	<zone name="oren_castle_town_21_19_1" type="RespawnZone" shape="NPoly" minZ="-4376" maxZ="124">
-		<node X="49993" Y="31658" />
 		<node X="66788" Y="31695" />
 		<node X="66820" Y="36162" />
 		<node X="59411" Y="36539" />
+		<node X="51732" Y="32559" />
+		<node X="50980" Y="31660" />
 		<race name="ELF" point="oren_castle_town" />
 		<race name="DARK_ELF" point="oren_castle_town" />
 		<race name="HUMAN" point="oren_castle_town" />
@@ -657,6 +663,9 @@
 		<node X="63480" Y="64066" />
 		<node X="66572" Y="64059" />
 		<node X="66572" Y="74028" />
+		<node X="66159" Y="74028" />
+		<node X="65560" Y="72724" />
+		<node X="65559" Y="74028" />
 		<node X="63480" Y="74028" />
 		<race name="ELF" point="oren_castle_town" />
 		<race name="DARK_ELF" point="oren_castle_town" />
@@ -670,6 +679,9 @@
 		<node X="66572" Y="74029" />
 		<node X="66572" Y="98294" />
 		<node X="63480" Y="98294" />
+		<node X="63480" Y="97670" />
+		<node X="63495" Y="96374" />
+		<node X="63480" Y="96374" />
 		<race name="ELF" point="giran_castle_town" />
 		<race name="HUMAN" point="giran_castle_town" />
 		<race name="ORC" point="giran_castle_town" />
@@ -707,6 +719,9 @@
 		<node X="59746" Y="181026" />
 		<node X="65984" Y="186045" />
 		<node X="65968" Y="196973" />
+		<node X="42527" Y="197001" />
+		<node X="42442" Y="196987" />
+		<node X="42410" Y="197002" />
 		<node X="32484" Y="197014" />
 		<race name="ELF" point="giran_habor" />
 		<race name="DARK_ELF" point="giran_habor" />
@@ -775,7 +790,9 @@
 	<zone name="darkelf_town_17_20_2" type="RespawnZone" shape="NPoly" minZ="-3992" maxZ="-1992">
 		<node X="-72378" Y="87505" />
 		<node X="-65145" Y="87772" />
-		<node X="-65156" Y="93195" />
+		<node X="-65156" Y="93124" />
+		<node X="-65743" Y="93025" />
+		<node X="-65744" Y="93032" />
 		<node X="-67987" Y="92410" />
 		<race name="HUMAN" point="darkelf_town" />
 		<race name="DARK_ELF" point="darkelf_town" />
@@ -798,7 +815,8 @@
 	</zone>
 	<zone name="gludio_castle_town_18_20_1" type="RespawnZone" shape="NPoly" minZ="-4079" maxZ="921">
 		<node X="-38557" Y="94125" />
-		<node X="-32413" Y="88346" />
+		<node X="-32511" Y="88438" />
+		<node X="-32413" Y="88602" />
 		<node X="-32414" Y="98751" />
 		<node X="-66106" Y="98654" />
 		<node X="-66101" Y="96123" />
@@ -885,7 +903,9 @@
 		<node X="2153" Y="88057" />
 		<node X="2111" Y="98621" />
 		<node X="-453" Y="98621" />
-		<node X="-458" Y="78212" />
+		<node X="-458" Y="78859" />
+		<node X="153" Y="79538" />
+		<node X="156" Y="78749" />
 		<race name="ELF" point="DMZ" />
 		<race name="HUMAN" point="DMZ" />
 		<race name="ORC" point="DMZ" />
