@@ -737,6 +737,13 @@ public final class RecordedFight {
         if (!failures.isEmpty()) {
             throw new IllegalStateException("Creatures of the scene stay in the world", failures.getFirst());
         }
+        final LeftBehind left = new LeftBehind(loop);
+        act(left::takeBack);
+        act(() -> {
+            if (!left.names().isEmpty()) {
+                throw new IllegalStateException("The scene is over and leaves behind " + left.names());
+            }
+        });
     }
 
     List<String> transcript() {

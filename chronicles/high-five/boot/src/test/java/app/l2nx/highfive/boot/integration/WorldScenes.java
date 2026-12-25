@@ -59,6 +59,38 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /** Zones, regions, doors and who is in them. */
 abstract class WorldScenes extends HighFiveServerTest {
+    /** The next scene has a loop of its own, on which nothing of this one can end. */
+    @Nested
+    @Order(3)
+    class AfterAScene {
+        private static final int SYMBOL_MAKER_OF_GIRAN = 31_049;
+        private static final int INCREASE_RAGE_MIGHT = 4_317;
+
+        @Test
+        void inhabitantOfTheWorld_shouldKeepNoEffectOfTheScene_andItsRegionSleep() {
+            onLoop(() -> {
+                final Npc inhabitant = World.getNpc(SYMBOL_MAKER_OF_GIRAN);
+                RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                    fight.act(() -> {
+                        fight.player("hero", PlayerClass.MAGE, 1).teleToLocation(inhabitant.getLocation(), 0, 0);
+                        fight.<Player>creature("hero").onTeleported();
+                        SkillData.getInstance().getSkill(INCREASE_RAGE_MIGHT, 1).applyEffects(inhabitant, inhabitant);
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.act(() -> {
+                        assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT))
+                                .isTrue();
+                        assertThat(inhabitant.getWorldRegion().isActive()).isTrue();
+                    });
+                });
+
+                assertThat(inhabitant.isAffectedBySkill(INCREASE_RAGE_MIGHT)).isFalse();
+                assertThat(inhabitant.getWorldRegion().isActive()).isFalse();
+                return null;
+            });
+        }
+    }
+
     /** Ninety seconds after the last player has left, a monster stops thinking, but the world goes on for it. */
     @Nested
     @Order(3)
