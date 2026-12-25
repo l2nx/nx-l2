@@ -81,7 +81,7 @@ public final class Epidos implements Script {
     }
 
     private void call(Npc epidos, int minion, Fight fight) {
-        if (epidos.isDead() || (ClockBridge.random().nextInt(1000) <= 250)) {
+        if (epidos.isDead() || (ClockBridge.random().nextInt(1000) < 251)) {
             return;
         }
         final int lost = (int) (((fight.healthAtTheLastCall - epidos.getCurrentHp()) * 100) / epidos.getMaxHp());
