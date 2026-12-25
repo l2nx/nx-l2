@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
@@ -444,7 +445,7 @@ public class Duel {
         for (Player player : waiting) {
             // A start that failed half way has put some of them into the teams already.
             if (Duels.isInDuel(player)) {
-                player.setTeam(Team.NONE);
+                Teams.set(player, Team.NONE);
                 player.broadcastUserInfo();
             }
             release(player);
@@ -485,7 +486,7 @@ public class Duel {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
                     Duels.begin(temp, id);
-                    temp.setTeam(Team.BLUE);
+                    Teams.set(temp, Team.BLUE);
                     temp.broadcastUserInfo();
                     broadcastToTeam2(OpponentShown.of(temp));
                 }
@@ -495,7 +496,7 @@ public class Duel {
                 playerB.getParty().collectMembers(members);
                 for (Player temp : members) {
                     Duels.begin(temp, id);
-                    temp.setTeam(Team.RED);
+                    Teams.set(temp, Team.RED);
                     temp.broadcastUserInfo();
                     broadcastToTeam1(OpponentShown.of(temp));
                 }
@@ -515,9 +516,9 @@ public class Duel {
             }
         } else {
             Duels.begin(playerA, id);
-            playerA.setTeam(Team.BLUE);
+            Teams.set(playerA, Team.BLUE);
             Duels.begin(playerB, id);
-            playerB.setTeam(Team.RED);
+            Teams.set(playerB, Team.RED);
 
             broadcastToTeam1(new DuelReady(false));
             broadcastToTeam2(new DuelReady(false));
@@ -569,7 +570,7 @@ public class Duel {
                 playerA.getParty().collectMembers(members);
                 for (Player temp : members) {
                     letGo(temp);
-                    temp.setTeam(Team.NONE);
+                    Teams.set(temp, Team.NONE);
                     temp.broadcastUserInfo();
                 }
             }
@@ -578,16 +579,16 @@ public class Duel {
                 playerB.getParty().collectMembers(members);
                 for (Player temp : members) {
                     letGo(temp);
-                    temp.setTeam(Team.NONE);
+                    Teams.set(temp, Team.NONE);
                     temp.broadcastUserInfo();
                 }
             }
         } else {
             letGo(playerA);
-            playerA.setTeam(Team.NONE);
+            Teams.set(playerA, Team.NONE);
             playerA.broadcastUserInfo();
             letGo(playerB);
-            playerB.setTeam(Team.NONE);
+            Teams.set(playerB, Team.NONE);
             playerB.broadcastUserInfo();
         }
 

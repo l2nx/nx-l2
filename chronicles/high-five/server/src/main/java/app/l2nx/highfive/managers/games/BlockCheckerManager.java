@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.instance.Block;
@@ -243,10 +244,10 @@ public class BlockCheckerManager {
 
                 if (isRed) {
                     redTeamPoints.put(player, 0);
-                    player.setTeam(Team.RED);
+                    Teams.set(player, Team.RED);
                 } else {
                     blueTeamPoints.put(player, 0);
-                    player.setTeam(Team.BLUE);
+                    Teams.set(player, Team.BLUE);
                 }
 
                 player.stopAllEffects();
@@ -508,7 +509,7 @@ public class BlockCheckerManager {
 
                 player.stopAllEffects();
 
-                player.setTeam(Team.NONE);
+                Teams.set(player, Team.NONE);
 
                 BlockChecker.leave(player);
 

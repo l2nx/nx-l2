@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -659,7 +660,7 @@ public class Skill {
                         && !EventPlayers.isSolo(player)
                         && EventPlayers.isOn(targetPlayer)
                         && (target instanceof Creature other)
-                        && (player.getTeam() == other.getTeam())) {
+                        && (Teams.of(player) == Teams.of(other))) {
                     return false;
                 }
 

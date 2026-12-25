@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -283,7 +284,7 @@ public class AdminEffects implements IAdminCommandHandler {
             }
         } else if (command.equals("admin_clearteams")) {
             forEverybodyAround(activeChar, player -> {
-                player.setTeam(Team.NONE);
+                Teams.set(player, Team.NONE);
                 player.broadcastUserInfo();
             });
         } else if (command.startsWith("admin_setteam_close")) {
@@ -298,7 +299,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 Crowd.<Player>each(
                         Kind.CROWD,
                         World.getVisibleObjectsInRange(activeChar, Player.class, radius),
-                        player -> player.setTeam(team),
+                        player -> Teams.set(player, team),
                         () -> {});
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setteam_close <none|blue|red> [radius]");
@@ -313,7 +314,7 @@ public class AdminEffects implements IAdminCommandHandler {
                     return false;
                 }
 
-                target.setTeam(team);
+                Teams.set(target, team);
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setteam <none|blue|red>");
             }

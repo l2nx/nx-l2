@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.Teams;
 import app.l2nx.highfive.entity.actor.Tower;
 import app.l2nx.highfive.entity.actor.instance.Artefact;
 import app.l2nx.highfive.entity.actor.instance.Block;
@@ -174,7 +175,7 @@ public final class Hostility {
                     && (OlympiadMatches.idOf(controller) == OlympiadMatches.idOf(target));
         }
         if (EventPlayers.isOn(target)) {
-            return EventPlayers.isSolo(target) || (target.getTeam() != attacker.getTeam());
+            return EventPlayers.isSolo(target) || (Teams.of(target) != Teams.of(attacker));
         }
         if (attacker.isPlayable()) {
             // After the olympiad and the event: opponents of a match may belong to one command channel.
