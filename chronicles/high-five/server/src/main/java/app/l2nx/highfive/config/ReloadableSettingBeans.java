@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.config;
 
+import app.l2nx.highfive.character.CharacterCreationSettings;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import java.util.function.Supplier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,5 +26,15 @@ public class ReloadableSettingBeans {
     @Bean
     Supplier<AccountSettings> accountSettings() {
         return GameSettings.ACCOUNTS;
+    }
+
+    @Bean
+    Supplier<CharacterCreationSettings> characterCreationSettings() {
+        return GameSettings.CHARACTER_CREATION;
+    }
+
+    @Bean
+    Supplier<PlayersPerAddressSettings> playersPerAddressSettings() {
+        return GameSettings.PLAYERS_PER_ADDRESS;
     }
 }

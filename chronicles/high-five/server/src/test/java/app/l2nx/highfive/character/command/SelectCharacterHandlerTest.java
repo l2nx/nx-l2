@@ -33,11 +33,11 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.LobbyQueries;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
@@ -91,7 +91,12 @@ class SelectCharacterHandlerTest {
     private final CharacterLoader loader = mock(CharacterLoader.class);
     private final AggregateWriter saves = mock(AggregateWriter.class);
     private final LobbyQueries lobby = new LobbyQueries(EntryQueries.on(Runnable::run), saves);
-    private final SelectCharacterHandler handler = new SelectCharacterHandler(registry, loader, lobby);
+    private int mostFromOneAddress;
+    private final SelectCharacterHandler handler = new SelectCharacterHandler(
+            registry,
+            loader,
+            lobby,
+            () -> new PlayersPerAddressSettings(mostFromOneAddress, 0, 0, 0, 0, false, List.of()));
     private final GameClient client = mock(GameClient.class);
     private final Session session = mock(Session.class);
     private final UUID characterId = EntityIds.next();
@@ -424,7 +429,6 @@ class SelectCharacterHandlerTest {
         private final AntiFeedManager places = mock(AntiFeedManager.class);
         private final HtmCache pages = mock(HtmCache.class);
         private final List<MockedStatic<?>> statics = new ArrayList<>();
-        private final int mostFromOneAddress = DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP;
 
         @BeforeEach
         void comeToTheDoor() {
@@ -434,7 +438,7 @@ class SelectCharacterHandlerTest {
             when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
             when(client.port()).thenReturn(port);
             when(places.tryAddClient(AntiFeedManager.GAME_ID, client, 2)).thenReturn(true);
-            DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP = 2;
+            mostFromOneAddress = 2;
             final MockedStatic<PunishmentManager> managerOfPunishments = mockStatic(PunishmentManager.class);
             statics.add(managerOfPunishments);
             managerOfPunishments.when(PunishmentManager::getInstance).thenReturn(punishments);
@@ -449,7 +453,6 @@ class SelectCharacterHandlerTest {
         @AfterEach
         void restoreTheSettings() {
             statics.forEach(MockedStatic::close);
-            DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP = mostFromOneAddress;
         }
 
         private void select() {

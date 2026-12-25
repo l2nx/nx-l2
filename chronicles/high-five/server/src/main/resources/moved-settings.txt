@@ -57,3 +57,16 @@ Custom/MultilingualSupport.ini | MultiLangDefault | l2nx.languages.fallback | en
 Custom/MultilingualSupport.ini | MultiLangVoiceCommand | l2nx.languages.command | True
 Custom/PrivateStoreRange.ini | ShopMinRangeFromPlayer | l2nx.trade.private-store-distance.from-player | 50
 Custom/PrivateStoreRange.ini | ShopMinRangeFromNpc | l2nx.trade.private-store-distance.from-npc | 100
+Custom/AllowedPlayerRaces.ini | AllowHuman | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/AllowedPlayerRaces.ini | AllowElf | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/AllowedPlayerRaces.ini | AllowDarkElf | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/AllowedPlayerRaces.ini | AllowOrc | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/AllowedPlayerRaces.ini | AllowDwarf | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/AllowedPlayerRaces.ini | AllowKamael | l2nx.character.creation.races | True | human, elf, dark-elf, orc, dwarf, kamael
+Custom/DualboxCheck.ini | DualboxCheckMaxPlayersPerIP | l2nx.players-per-address.in-game | 0
+Custom/DualboxCheck.ini | DualboxCheckMaxOlympiadParticipantsPerIP | l2nx.players-per-address.olympiad | 0
+Custom/DualboxCheck.ini | DualboxCheckMaxL2EventParticipantsPerIP | l2nx.players-per-address.event | 0
+Custom/DualboxCheck.ini | DualboxCheckMaxOfflinePlayPerIP | l2nx.players-per-address.offline-play | 0
+Custom/DualboxCheck.ini | DualboxCheckMaxOfflinePlayPremiumPerIP | l2nx.players-per-address.offline-play-premium | 0
+Custom/DualboxCheck.ini | DualboxCountOfflineTraders | l2nx.players-per-address.count-offline-traders | False
+Custom/DualboxCheck.ini | DualboxCheckWhitelist | l2nx.players-per-address.allowlist | 127.0.0.1,0 | 127.0.0.1

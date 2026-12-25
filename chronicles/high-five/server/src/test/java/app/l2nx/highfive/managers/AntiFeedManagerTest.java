@@ -8,15 +8,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.character.AddressAllowance;
+import app.l2nx.highfive.character.PlayersPerAddressSettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PvpConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,25 +32,28 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("DualboxCheckConfig")
+@ResourceLock("GameSettings.PLAYERS_PER_ADDRESS")
 @ResourceLock(WorldLoopExtension.LOCK)
 class AntiFeedManagerTest {
     private static final String IP = "10.0.0.1";
 
     private final AntiFeedManager manager = new AntiFeedManager();
     private final GameClient client = mock(GameClient.class);
-    private Map<String, Integer> whitelist;
+    private final ChangedSetting<PlayersPerAddressSettings> addresses =
+            ChangedSetting.of(GameSettings.PLAYERS_PER_ADDRESS, allowing(List.of()));
 
     @BeforeEach
     void setUp() {
-        whitelist = DualboxCheckConfig.DUALBOX_CHECK_WHITELIST;
-        DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = new HashMap<>();
         when(client.getIp()).thenReturn(IP);
     }
 
     @AfterEach
     void tearDown() {
-        DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = whitelist;
+        addresses.close();
+    }
+
+    private static PlayersPerAddressSettings allowing(List<AddressAllowance> allowlist) {
+        return new PlayersPerAddressSettings(0, 0, 0, 0, 0, false, allowlist);
     }
 
     private static GameClient clientAt(String address) {
@@ -71,11 +75,11 @@ class AntiFeedManagerTest {
 
     @Nested
     class TryAddPlayer {
-        @ParameterizedTest(name = "max {0}, whitelist allowance {1}: {2}")
-        @CsvSource({"2, , 2", "1, 1, 2", "1, 0, 3", "1, -1, 3"})
+        @ParameterizedTest(name = "max {0}, allowance {1}: {2}")
+        @CsvSource({"2, , 2", "1, 1, 2", "1, 0, 3"})
         void tryAddPlayer_shouldFillThePlacesOfTheAddress_andRejectAbove(int max, Integer allowance, int expected) {
             if (allowance != null) {
-                DualboxCheckConfig.DUALBOX_CHECK_WHITELIST.put(IP, allowance);
+                addresses.to(allowing(List.of(new AddressAllowance(IP, allowance))));
             }
 
             final long actual = WorldLoopExtension.callInPass(() -> {

@@ -25,8 +25,8 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.OlympiadConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -647,18 +647,20 @@ public class OlympiadManager {
             return false;
         }
 
-        if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP > 0)
+        if ((GameSettings.PLAYERS_PER_ADDRESS.get().olympiad() > 0)
                 && !AntiFeedManager.getInstance()
                         .tryAddPlayer(
                                 AntiFeedManager.OLYMPIAD_ID,
                                 noble,
-                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)) {
+                                GameSettings.PLAYERS_PER_ADDRESS.get().olympiad())) {
             final HtmlDialog message = new HtmlDialog(DialogWindows.lastNpcHandle(player));
             message.setFile(player, "data/html/mods/OlympiadIPRestriction.htm");
             message.replace(
                     "%max%",
                     String.valueOf(AntiFeedManager.getInstance()
-                            .getLimit(player, DualboxCheckConfig.DUALBOX_CHECK_MAX_OLYMPIAD_PARTICIPANTS_PER_IP)));
+                            .getLimit(
+                                    player,
+                                    GameSettings.PLAYERS_PER_ADDRESS.get().olympiad())));
             player.showHtml(message);
             return false;
         }
