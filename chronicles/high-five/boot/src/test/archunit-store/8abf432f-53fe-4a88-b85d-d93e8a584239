@@ -144,7 +144,6 @@ Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.rewardedPlayers>
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.santaFree> is set after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.specialTrees> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.events.SavingSanta.SavingSanta.waitingForPlayerSkill> is set after the start
-Field <app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare.allowedPlayerMap> is a collection that is changed after the start
 Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.boat> is set after the start
 Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.cycle> is set after the start
 Field <app.l2nx.highfive.scripts.vehicles.BoatGiranTalking.giranSound> is set after the start
