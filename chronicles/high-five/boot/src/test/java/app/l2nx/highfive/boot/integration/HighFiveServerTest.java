@@ -129,9 +129,25 @@ abstract class HighFiveServerTest extends BootSmokeTest {
             old.onEvent(comes, null, null);
             return;
         }
+        ReflectionTestUtils.invokeMethod(newScript(name), "comeBack");
+    }
+
+    /** What its script does when the server has started, old or new. */
+    void restartTheBoss(String name) {
+        final Quest old = ScriptManager.getInstance().getScript(name);
+        if (old != null) {
+            old.cancelAllQuestTimers();
+            old.onActivate();
+            return;
+        }
+        ReflectionTestUtils.invokeMethod(newScript(name), "restore");
+    }
+
+    Object newScript(String name) {
+        @SuppressWarnings("unchecked")
         final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
                 ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
-        ReflectionTestUtils.invokeMethod(scripts.get(name).script(), "comeBack");
+        return scripts.get(name).script();
     }
 
     static Player hero(RecordedFight fight) {

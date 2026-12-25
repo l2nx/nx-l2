@@ -26,384 +26,228 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.DrChaos;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.managers.GrandBossManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * AI for Dr. Chaos boss in Pavel's Ruins.<br>
- * Handles paranoia behavior, cinematic transformation and respawn logic.
- * <ul>
- * <li>Detects players staying near Dr. Chaos and escalates paranoia over time.</li>
- * <li>Triggers a cinematic sequence and spawns the Chaos Golem when he becomes angry.</li>
- * <li>Persists boss state and respawn time using the GrandBossManager table.</li>
- * <li>Handles spawning and despawning of both Dr. Chaos and his Chaos Golem form.</li>
- * </ul>
+ * Doctor Chaos stands in Pavel's Ruins and trusts nobody. Whoever stays near him or talks to him uses up his patience, and
+ * he climbs into his golem. Left alone, or destroyed and rebuilt, the golem gives him back.
+ *
  * @author BazookaRpm
  */
-public class DrChaos extends Script {
-    // NPC identifiers.
-    private static final int DOCTOR_CHAOS_NPC_ID = 32033;
-    private static final int CHAOS_GOLEM_NPC_ID = 25512;
+@RequiredArgsConstructor
+public final class DrChaos implements Script {
+    private static final int DOCTOR = 32033;
+    /** The boss whose status is stored: alive while the doctor is himself, in fight from the moment he loses his patience. */
+    private static final int GOLEM = 25512;
 
-    // Boss states.
-    private static final byte STATUS_NORMAL = 0; // Dr. Chaos is in NPC form.
-    private static final byte STATUS_CRAZY = 1; // Dr. Chaos is in Chaos Golem form.
-    private static final byte STATUS_DEAD = 2; // Dr. Chaos is dead and waiting for respawn.
+    private static final Location PLACE = new Location(96320, -110912, -3328, 8191);
+    private static final Location AT_THE_CONTROLS = new Location(96323, -110914, -3328);
+    private static final Location BEHIND_THE_GOLEM = new Location(95928, -110671, -3340);
+    private static final Location GOLEM_PLACE = new Location(96080, -110822, -3343);
 
-    // Locations.
-    private static final Location CHAOS_SPAWN_LOCATION = new Location(96320, -110912, -3328, 8191);
-    private static final Location CHAOS_RETURN_LOCATION = new Location(96320, -110912, -3328);
-    private static final Location CHAOS_MOVE_LOCATION = new Location(95928, -110671, -3340);
-    private static final Location CHAOS_BOX_LOCATION = new Location(96323, -110914, -3328);
-    private static final Location CHAOS_GOLEM_SPAWN_LOCATION = new Location(96080, -110822, -3343);
+    private static final int PATIENCE = 30;
+    private static final int WARNS_AT = 15;
+    private static final int SUSPICIOUS_ABOVE = 20;
+    private static final int THREATENS_ABOVE = 10;
+    private static final int NEAR_HIM = 500;
 
-    // Timers and delays.
-    private static final int GOLEM_DESPAWN_CHECK_DELAY_MS = 60000;
-    private static final int GOLEM_INACTIVITY_LIMIT_MS = 1800000; // 30 minutes.
-    private static final int PARANOIA_TICK_DELAY_MS = 1000;
-    private static final int DISTANCE_CHECK_DELAY_MS = 10000;
+    private static final Duration GOLEM_WAITS = Duration.ofMinutes(30);
+    private static final Duration GOLEM_IS_LOOKED_AFTER = Duration.ofMinutes(1);
+    private static final Duration LOOKS_WHERE_IT_IS = Duration.ofSeconds(10);
+    private static final int GOLEM_LEASH = 10000;
 
-    // Paranoia configuration.
-    private static final int PARANOIA_INITIAL_TIME_SECONDS = 30;
-    private static final int PARANOIA_FIRST_MESSAGE_THRESHOLD = 15;
-    private static final int PARANOIA_SECOND_MESSAGE_UPPER_BOUND = 20;
-    private static final int PARANOIA_THIRD_MESSAGE_UPPER_BOUND = 10;
-    private static final int PARANOIA_RANGE = 500;
+    private static final int HOURS_AWAY = 36;
+    private static final int HOURS_BY_CHANCE = 24;
 
-    // Distance limits.
-    private static final int CHAOS_RETURN_DISTANCE = 2000;
-    private static final int DISTANCE_CHECK_LIMIT = 10000;
+    private static final List<NpcStringId> TAUNTS = List.of(
+            NpcStringId.BWAH_HA_HA_YOUR_DOOM_IS_AT_HAND_BEHOLD_THE_ULTRA_SECRET_SUPER_WEAPON,
+            NpcStringId.FOOLISH_INSIGNIFICANT_CREATURES_HOW_DARE_YOU_CHALLENGE_ME,
+            NpcStringId.I_SEE_THAT_NONE_WILL_CHALLENGE_ME_NOW);
+    private static final int BLOWS_FOR_THE_TAUNTS = 300;
 
-    // Respawn configuration.
-    private static final int BASE_RESPAWN_HOURS = 36;
-    private static final int RANDOM_RESPAWN_VARIATION_HOURS = 24;
-    private static final int MILLIS_PER_HOUR = 3600000;
+    private final GrandBosses bosses;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Speech speech;
+    private final Neighbours neighbours;
 
-    // Runtime state.
-    private long lastGolemAttackTime = 0;
-    private int paranoiaCountdown;
+    private final ScriptState<Mood> moods = ScriptState.of(Mood.class, Mood::new);
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
 
-    /**
-     * Instantiates the Dr. Chaos AI and restores boss state from persistent storage.
-     */
-    public DrChaos() {
-        addFirstTalkId(DOCTOR_CHAOS_NPC_ID);
-        addSpawnId(DOCTOR_CHAOS_NPC_ID);
-        addAttackId(CHAOS_GOLEM_NPC_ID);
+    private static final class Mood {
+        private int patience = PATIENCE;
+        private TimerScope watch;
+    }
+
+    private static final class Fight {
+        private long lastBlow = ClockBridge.gameMillis();
     }
 
     @Override
-    public void onActivate() {
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        final StatSet info = bossManager.getStatSet(CHAOS_GOLEM_NPC_ID);
-        final int status = bossManager.getStatus(CHAOS_GOLEM_NPC_ID);
+    public void register(ScriptRegistration on) {
+        on.requirePage("32033.html");
+        on.requirePage("32033-1.html");
+        on.requirePage("32033-2.html");
+        on.npc(DOCTOR).firstTalk(this::talkTo).spawn(this::beginToWatch);
+        on.npc(GOLEM).attack(this::struck).died(this::died);
+        on.whenLoaded(this::restore);
+    }
 
-        if (status == STATUS_DEAD) {
-            if (info != null) {
-                final long remaining = info.getLong("respawn_time") - ClockBridge.wallMillis();
-                if (remaining > 0) {
-                    startQuestTimer("reset_drchaos", remaining, null, null, false);
-                } else {
-                    addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                    bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-                }
-            } else {
-                // Missing StatSet for DEAD status, fallback to NORMAL spawn.
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
+    private void restore() {
+        switch (bosses.status(GOLEM)) {
+            case ALIVE -> spawns.spawn(DOCTOR, PLACE);
+            case IN_FIGHT -> {
+                final Npc golem = bosses.restore(GOLEM, bosses.storedPlace(GOLEM));
+                movements.run(golem);
+                lookAfter(golem);
             }
-        } else if (status == STATUS_CRAZY) {
-            if (info != null) {
-                final int locX = info.getInt("loc_x");
-                final int locY = info.getInt("loc_y");
-                final int locZ = info.getInt("loc_z");
-                final int heading = info.getInt("heading");
-                final int currentHp = info.getInt("currentHP");
-                final int currentMp = info.getInt("currentMP");
-
-                final GrandBoss golem = (GrandBoss)
-                        addSpawn(CHAOS_GOLEM_NPC_ID, new Location(locX, locY, locZ, heading), false, 0, false);
-                bossManager.addBoss(golem);
-
-                Health.setHp(golem, currentHp);
-                Health.setMp(golem, currentMp);
-                golem.setRunning();
-
-                watch(golem);
-            } else {
-                // Missing StatSet for CRAZY status, fallback to NORMAL spawn.
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                bossManager.setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-            }
-        } else {
-            addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+            case WAITING, DEAD -> bosses.returnAt(GOLEM, bosses.storedReturn(GOLEM), this::comeBack);
         }
     }
 
-    /**
-     * Handles scheduled events and quest timers for Dr. Chaos and the Chaos Golem.
-     * @param event The event name.
-     * @param npc The NPC associated with the event.
-     * @param player The player associated with the event.
-     * @return The HTML text to return, if any.
-     */
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "reset_drchaos": {
-                GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-                addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                break;
-            }
-            case "golem_despawn": {
-                // Despawn the Chaos Golem after 30 minutes of inactivity since last hit.
-                if ((npc != null)
-                        && (npc.getId() == CHAOS_GOLEM_NPC_ID)
-                        && ((lastGolemAttackTime + GOLEM_INACTIVITY_LIMIT_MS) < ClockBridge.gameMillis())) {
-                    // Its timers go with it.
-                    npc.deleteMe();
-                    addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                    GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-                }
-                break;
-            }
-            case "1": {
-                Replication.emit(npc, GestureShown.of(npc, 2));
-                Replication.emit(npc, CameraMoved.of(npc, 1, -200, 15, 5500, 13500));
-                break;
-            }
-            case "2": {
-                Replication.emit(npc, GestureShown.of(npc, 3));
-                break;
-            }
-            case "3": {
-                Replication.emit(npc, GestureShown.of(npc, 1));
-                break;
-            }
-            case "4": {
-                Replication.emit(npc, CameraMoved.of(npc, 1, -150, 10, 3500, 5000));
-                npc.getAI().setIntentionMoveTo(CHAOS_MOVE_LOCATION);
-                break;
-            }
-            case "5": {
-                final GrandBoss golem =
-                        (GrandBoss) addSpawn(CHAOS_GOLEM_NPC_ID, CHAOS_GOLEM_SPAWN_LOCATION, false, 0, false);
-                GrandBossManager.getInstance().addBoss(golem);
-                watch(golem);
-                Replication.emit(golem, CameraMoved.of(npc, 30, 200, 20, 6000, 8000));
-                Replication.emit(golem, GestureShown.of(npc, 1));
-                Replication.emit(golem, new MusicPlayed("Rm03_A"));
+    private void comeBack() {
+        bosses.setStatus(GOLEM, BossStatus.ALIVE);
+        spawns.spawn(DOCTOR, PLACE);
+    }
 
-                npc.deleteMe();
-                break;
-            }
-            case "paranoia_activity": {
-                if (GrandBossManager.getInstance().getStatus(CHAOS_GOLEM_NPC_ID) == STATUS_NORMAL) {
-                    World.forEachVisibleObjectInRange(npc, Player.class, PARANOIA_RANGE, nearbyPlayer -> {
-                        if (nearbyPlayer.isDead()) {
-                            return;
-                        }
-
-                        paranoiaCountdown -= 1;
-
-                        if (paranoiaCountdown == PARANOIA_FIRST_MESSAGE_THRESHOLD) {
-                            npc.say(
-                                    ChatType.NPC_GENERAL,
-                                    NpcStringId.HOW_DARE_YOU_TRESPASS_INTO_MY_TERRITORY_HAVE_YOU_NO_FEAR);
-                        }
-
-                        if (paranoiaCountdown <= 0) {
-                            crazyMidgetBecomesAngry(npc);
-                        }
-                    });
-                }
-
-                if (npc.calculateDistance2D(CHAOS_RETURN_LOCATION) > CHAOS_RETURN_DISTANCE) {
-                    if (npc.isAttackable()) {
-                        npc.asAttackable().clearAggroList();
+    private void beginToWatch(Npc doctor) {
+        final TimerScope watch = timers.with(doctor);
+        moods.of(doctor).watch = watch;
+        watch.every(
+                Duration.ofSeconds(1),
+                () -> neighbours.forEach(doctor, NEAR_HIM, Player.class, player -> {
+                    if (!player.isDead()) {
+                        bear(doctor);
                     }
-                    npc.getAI().setIntentionMoveTo(CHAOS_RETURN_LOCATION);
-                }
-                break;
-            }
-            case "DISTANCE_CHECK": {
-                if ((npc == null) || npc.isDead()) {
-                    cancelQuestTimers("DISTANCE_CHECK");
-                } else if (npc.calculateDistance2D(npc.getSpawn()) > DISTANCE_CHECK_LIMIT) {
-                    if (npc.isAttackable()) {
-                        npc.asAttackable().clearAggroList();
-                    }
-                    npc.teleToLocation(npc.getSpawn(), false);
-                }
-                break;
-            }
+                }));
+    }
+
+    /** One more second of a guest. */
+    private void bear(Npc doctor) {
+        final Mood mood = moods.of(doctor);
+        mood.patience--;
+        if (mood.patience == WARNS_AT) {
+            speech.say(doctor, NpcStringId.HOW_DARE_YOU_TRESPASS_INTO_MY_TERRITORY_HAVE_YOU_NO_FEAR);
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    /**
-     * Handles first talk interactions, advancing Dr. Chaos paranoia and dialog.
-     * @param npc The NPC being spoken to.
-     * @param player The player initiating the conversation.
-     * @return The HTML dialog content.
-     */
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmlText = "";
-        if (GrandBossManager.getInstance().getStatus(CHAOS_GOLEM_NPC_ID) == STATUS_NORMAL) {
-            paranoiaCountdown -= 1 + getRandom(5);
-
-            if ((paranoiaCountdown > PARANOIA_SECOND_MESSAGE_UPPER_BOUND)
-                    && (paranoiaCountdown <= PARANOIA_INITIAL_TIME_SECONDS)) {
-                htmlText = "<html><body>Doctor Chaos:<br>What?! Who are you? How did you come here?<br>You really look"
-                        + " suspicious... Aren't those filthy members of Black Anvil guild send you? No? Mhhhhh..."
-                        + " I don't trust you!</body></html>";
-            } else if ((paranoiaCountdown > PARANOIA_THIRD_MESSAGE_UPPER_BOUND)
-                    && (paranoiaCountdown <= PARANOIA_SECOND_MESSAGE_UPPER_BOUND)) {
-                htmlText = "<html><body>Doctor Chaos:<br>Why are you standing here? Don't you see it's a private"
-                        + " propertie? Don't look at him with those eyes... Did you smile?! Don't make fun of me!"
-                        + " He will ... destroy ... you ... if you continue!</body></html>";
-            } else if ((paranoiaCountdown > 0) && (paranoiaCountdown <= PARANOIA_THIRD_MESSAGE_UPPER_BOUND)) {
-                htmlText =
-                        "<html><body>Doctor Chaos:<br>I know why you are here, traitor! He discovered your plans! You"
-                                + " are assassin ... sent by the Black Anvil guild! But you won't kill the Emperor of"
-                                + " Evil!</body></html>";
-            } else if (paranoiaCountdown <= 0) {
-                crazyMidgetBecomesAngry(npc);
-            }
+        if (mood.patience <= 0) {
+            loseHisPatience(doctor);
         }
-
-        return htmlText;
     }
 
-    /**
-     * Initializes paranoia countdown and distance checks when Dr. Chaos spawns.
-     * @param npc The spawned Dr. Chaos NPC.
-     */
-    @Override
-    public void onSpawn(Npc npc) {
-        paranoiaCountdown = PARANOIA_INITIAL_TIME_SECONDS;
-
-        startQuestTimer("paranoia_activity", PARANOIA_TICK_DELAY_MS, npc, null, true);
-
-        cancelQuestTimer("DISTANCE_CHECK", npc, null);
-        startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, npc, null, true);
-    }
-
-    /**
-     * Handles Chaos Golem death, schedules Dr. Chaos respawn and stores respawn time.
-     * @param npc The Chaos Golem NPC that died.
-     * @param player The killer player.
-     * @param isPet True if the killer is a pet.
-     */
-    /** Whoever killed it. */
-    @RegisterEvent(EventType.ON_CREATURE_DEATH)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id(CHAOS_GOLEM_NPC_ID)
-    public void onDeathOfTheGolem(OnCreatureDeath event) {
-        final Npc npc = (Npc) event.target();
-        cancelQuestTimer("golem_despawn", npc, null);
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.URGGH_YOU_WILL_PAY_DEARLY_FOR_THIS_INSULT);
-
-        final long respawnTime =
-                (BASE_RESPAWN_HOURS + getRandom(-RANDOM_RESPAWN_VARIATION_HOURS, RANDOM_RESPAWN_VARIATION_HOURS))
-                        * MILLIS_PER_HOUR;
-
-        GrandBossManager.getInstance()
-                .recordDeath(
-                        CHAOS_GOLEM_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
-        startQuestTimer("reset_drchaos", respawnTime, null, null, false);
-
-        cancelQuestTimers("DISTANCE_CHECK");
-    }
-
-    /**
-     * Handles Chaos Golem attacks, with random taunts during combat and inactivity reset.
-     * @param npc The Chaos Golem NPC.
-     * @param victim The attacked player.
-     * @param damage The inflicted damage.
-     * @param isPet True if the attacker is a pet.
-     */
-    @Override
-    public void onAttack(Npc npc, Player victim, int damage, boolean isPet) {
-        if (npc == null) {
+    private void talkTo(Talk talk) {
+        final Npc doctor = talk.npc();
+        if (bosses.status(GOLEM) != BossStatus.ALIVE) {
             return;
         }
-
-        lastGolemAttackTime = ClockBridge.gameMillis();
-
-        final int chance = getRandom(300);
-        if (chance < 3) {
-            final NpcStringId message;
-            switch (chance) {
-                case 0: {
-                    message = NpcStringId.BWAH_HA_HA_YOUR_DOOM_IS_AT_HAND_BEHOLD_THE_ULTRA_SECRET_SUPER_WEAPON;
-                    break;
-                }
-                case 1: {
-                    message = NpcStringId.FOOLISH_INSIGNIFICANT_CREATURES_HOW_DARE_YOU_CHALLENGE_ME;
-                    break;
-                }
-                default: {
-                    message = NpcStringId.I_SEE_THAT_NONE_WILL_CHALLENGE_ME_NOW;
-                    break;
-                }
-            }
-
-            npc.say(ChatType.NPC_GENERAL, message);
+        final Mood mood = moods.of(doctor);
+        mood.patience -= 1 + ClockBridge.random().nextInt(5);
+        if (mood.patience > SUSPICIOUS_ABOVE) {
+            talk.open("32033.html");
+        } else if (mood.patience > THREATENS_ABOVE) {
+            talk.open("32033-1.html");
+        } else if (mood.patience > 0) {
+            talk.open("32033-2.html");
+        } else {
+            loseHisPatience(doctor);
         }
     }
 
-    private void watch(Npc golem) {
-        lastGolemAttackTime = ClockBridge.gameMillis();
-        startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);
-        startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
+    private void loseHisPatience(Npc doctor) {
+        if (bosses.status(GOLEM) != BossStatus.ALIVE) {
+            return;
+        }
+        bosses.setStatus(GOLEM, BossStatus.IN_FIGHT);
+        moods.of(doctor).watch.cancelAll();
+
+        movements.moveTo(doctor, AT_THE_CONTROLS);
+        speech.say(doctor, NpcStringId.FOOLS_WHY_HAVEN_T_YOU_FLED_YET_PREPARE_TO_LEARN_A_LESSON);
+        final TimerScope film = timers.with(doctor);
+        film.after(Duration.ofSeconds(2), () -> {
+            Replication.emit(doctor, GestureShown.of(doctor, 2));
+            Replication.emit(doctor, CameraMoved.of(doctor, 1, -200, 15, 5500, 13500));
+        });
+        film.after(Duration.ofSeconds(4), () -> Replication.emit(doctor, GestureShown.of(doctor, 3)));
+        film.after(Duration.ofMillis(6_500), () -> Replication.emit(doctor, GestureShown.of(doctor, 1)));
+        film.after(Duration.ofMillis(12_500), () -> {
+            Replication.emit(doctor, CameraMoved.of(doctor, 1, -150, 10, 3500, 5000));
+            movements.moveTo(doctor, BEHIND_THE_GOLEM);
+        });
+        film.after(Duration.ofSeconds(17), () -> climbIntoTheGolem(doctor));
     }
 
-    /**
-     * Launches the full cinematic sequence and transforms Dr. Chaos into his Chaos Golem form.
-     * @param npc The Dr. Chaos NPC.
-     */
-    private void crazyMidgetBecomesAngry(Npc npc) {
-        if (GrandBossManager.getInstance().getStatus(CHAOS_GOLEM_NPC_ID) == STATUS_NORMAL) {
-            GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_CRAZY);
+    private void climbIntoTheGolem(Npc doctor) {
+        final Npc golem = bosses.spawn(GOLEM, GOLEM_PLACE);
+        lookAfter(golem);
+        Replication.emit(golem, CameraMoved.of(doctor, 30, 200, 20, 6000, 8000));
+        Replication.emit(golem, GestureShown.of(doctor, 1));
+        Replication.emit(golem, new MusicPlayed("Rm03_A"));
+        spawns.despawn(doctor);
+    }
 
-            cancelQuestTimer("paranoia_activity", npc, null);
+    private void lookAfter(Npc golem) {
+        fights.of(golem);
+        final TimerScope care = timers.with(golem);
+        care.every(GOLEM_IS_LOOKED_AFTER, () -> leaveWhenNobodyFights(golem));
+        care.every(LOOKS_WHERE_IT_IS, () -> fetchWhenFarAway(golem));
+    }
 
-            npc.getAI().setIntentionMoveTo(CHAOS_BOX_LOCATION);
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.FOOLS_WHY_HAVEN_T_YOU_FLED_YET_PREPARE_TO_LEARN_A_LESSON);
-
-            startQuestTimer("1", 2000, npc, null, false);
-            startQuestTimer("2", 4000, npc, null, false);
-            startQuestTimer("3", 6500, npc, null, false);
-            startQuestTimer("4", 12500, npc, null, false);
-            startQuestTimer("5", 17000, npc, null, false);
+    private void leaveWhenNobodyFights(Npc golem) {
+        if (!golem.isDead() && ((fights.of(golem).lastBlow + GOLEM_WAITS.toMillis()) < ClockBridge.gameMillis())) {
+            spawns.despawn(golem);
+            comeBack();
         }
     }
 
-    public static void main(String[] args) {
-        new DrChaos();
+    private void fetchWhenFarAway(Npc golem) {
+        final Spawn home = golem.getSpawn();
+        if (!golem.isDead() && (golem.calculateDistance2D(home) > GOLEM_LEASH)) {
+            ai.forgetHate(golem);
+            movements.teleport(golem, new Location(home.getX(), home.getY(), home.getZ()));
+        }
+    }
+
+    private void struck(Attack attack) {
+        fights.of(attack.npc()).lastBlow = ClockBridge.gameMillis();
+        final int taunt = ClockBridge.random().nextInt(BLOWS_FOR_THE_TAUNTS);
+        if (taunt < TAUNTS.size()) {
+            speech.say(attack.npc(), TAUNTS.get(taunt));
+        }
+    }
+
+    /** Whoever killed it. */
+    private void died(Npc golem) {
+        speech.say(golem, NpcStringId.URGGH_YOU_WILL_PAY_DEARLY_FOR_THIS_INSULT);
+        final int hours = HOURS_AWAY + ClockBridge.random().nextInt(-HOURS_BY_CHANCE, HOURS_BY_CHANCE + 1);
+        bosses.died(
+                GOLEM, Instant.ofEpochMilli(ClockBridge.wallMillis()).plus(Duration.ofHours(hours)), this::comeBack);
     }
 }

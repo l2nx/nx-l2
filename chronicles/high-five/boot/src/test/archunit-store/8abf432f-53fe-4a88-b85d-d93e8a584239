@@ -98,12 +98,6 @@ Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.minions> is a collectio
 Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.priest> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.stone> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.Beleth.Beleth.whirpool> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.Core.Core.firstAttacked> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos.lastGolemAttackTime> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.DrChaos.DrChaos.paranoiaCountdown> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.activeNurses> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.larvaInstance> is set after the start
-Field <app.l2nx.highfive.scripts.ai.bosses.QueenAnt.QueenAnt.queenInstance> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.attacker> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.killedOneWeed> is set after the start
 Field <app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros.state> is set after the start
