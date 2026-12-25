@@ -845,10 +845,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8961" type="EtcItem" name="D-Grade Shadow Armor Set Box">
 		<!-- One can receive a D-grade Shadow Armor set by double clicking. (Can be used when the weight gauge is below 60% and there are more than 20 empty inventory slots.) -->
@@ -861,10 +857,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8962" type="EtcItem" name="C-Grade Shadow Armor Set Box">
 		<!-- One can receive a C-grade Shadow Armor set by double clicking. (Can be used when the weight gauge is below 60% and there are more than 20 empty inventory slots.) -->
@@ -877,10 +869,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8963" type="EtcItem" name="B-Grade Shadow Armor Set Box">
 		<!-- One can receive a B-grade Shadow Armor set by double clicking. (Can be used when the weight gauge is below 60% and there are more than 20 empty inventory slots.) -->
@@ -893,10 +881,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8964" type="EtcItem" name="A-Grade Shadow Armor Set Box">
 		<!-- One can receive an A-grade Shadow Armor set by double clicking. (Can be used when the weight gauge is below 60% and there are more than 20 empty inventory slots.) -->
@@ -909,10 +893,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8965" type="EtcItem" name="S-Grade Shadow Armor Set Box">
 		<!-- One can receive an S-grade Shadow Armor set by double clicking. (Can be used when the weight gauge is below 60% and there are more than 20 empty inventory slots.) -->
@@ -925,10 +905,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2200" level="2" /> <!-- Item - Jade Treasure Box -->
-		</skills>
 	</item>
 	<item id="8966" type="EtcItem" name="No Grade Item Set Box (Warrior Use)">
 		<!-- One can receive no-grade Supplies for Warriors by double clicking. (Can be used when the weight gauge is below 80% and there are more than 10 empty inventory slots.) -->

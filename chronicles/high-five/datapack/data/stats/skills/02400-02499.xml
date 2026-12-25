@@ -703,8 +703,6 @@
 		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
 		<effectPoint>1</effectPoint>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>10260</itemConsumeId> <!-- Alacrity Juice -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="Buff">
@@ -760,8 +758,6 @@
 		<abnormalType>CRITICAL_PROB_UP</abnormalType>
 		<effectPoint>1</effectPoint>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>10263</itemConsumeId> <!-- Critical Rate Juice -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="Buff">
@@ -836,8 +832,6 @@
 		<abnormalType>PA_UP</abnormalType>
 		<effectPoint>1</effectPoint>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>10267</itemConsumeId> <!-- Power Juice -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="Buff">
@@ -855,8 +849,6 @@
 		<abnormalType>SPEED_UP</abnormalType>
 		<effectPoint>1</effectPoint>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>10268</itemConsumeId> <!-- Speed Juice -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="Buff">

@@ -1632,8 +1632,6 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>14612</itemConsumeId> <!-- Christmas Red Sock -->
 		<magicLevel>1</magicLevel>
 		<conditions msgId="129">
 			<and>
@@ -1750,8 +1748,6 @@
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>HP_RECOVER</abnormalType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>14700</itemConsumeId> <!-- Greater Healing Potion -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="HealOverTime" ticks="3">
@@ -1763,8 +1759,6 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>14701</itemConsumeId> <!-- Greater Quick Healing Potion -->
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="Heal">

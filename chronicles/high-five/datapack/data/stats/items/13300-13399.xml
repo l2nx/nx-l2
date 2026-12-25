@@ -1447,6 +1447,7 @@
 		<set name="is_destroyable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_premium" val="true" />
+		<set name="reuse_delay" val="86400000" />
 		<set name="handler" val="ItemSkills" />
 		<set name="time" val="43200" />
 		<skills>

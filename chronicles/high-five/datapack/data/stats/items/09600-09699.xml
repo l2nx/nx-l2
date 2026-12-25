@@ -1442,10 +1442,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2065" level="8" /> <!-- Box Key -->
-		</skills>
 	</item>
 	<item id="9695" type="EtcItem" name="Blue Crystal">
 		<!-- A Crystal attained by killing Darnel. It may be used to save Parme. -->

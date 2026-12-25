@@ -1646,8 +1646,6 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
-		<itemConsumeCount>1</itemConsumeCount>
-		<itemConsumeId>10864</itemConsumeId> <!-- Pathfinder Supplies (Level 40) -->
 		<magicLevel>1</magicLevel>
 		<conditions msgId="129">
 			<and>

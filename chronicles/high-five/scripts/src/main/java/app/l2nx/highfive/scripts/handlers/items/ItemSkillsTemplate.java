@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.items;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -77,7 +78,7 @@ public class ItemSkillsTemplate implements IItemHandler {
                 .filter(Objects::nonNull)
                 .toList();
         // The skill of a scroll takes the scroll itself, even when it had to wait for another cast.
-        final boolean takenHere = isTakenHere(item, skills);
+        final boolean takenHere = isTakenHere(item.getTemplate(), skills);
         // All before the first cast: an item that is kept must not have given a part of its skills.
         for (Skill skill : skills) {
             if (!canCast(playable, item, skill, takenHere)) {
@@ -137,10 +138,11 @@ public class ItemSkillsTemplate implements IItemHandler {
         return item.isPotion() || item.isElixir() || item.isScroll() || !playable.isCastingNow();
     }
 
-    private static boolean isTakenHere(Item item, List<Skill> skills) {
-        final ActionType action = item.getTemplate().getDefaultAction();
+    /** Whether the handler takes the item. If not, its skill has to name the item among what it takes, or the item stays. */
+    static boolean isTakenHere(ItemTemplate item, List<Skill> skills) {
+        final ActionType action = item.getDefaultAction();
         return ((action == ActionType.CAPSULE) || (action == ActionType.SKILL_REDUCE))
-                && item.getTemplate().hasImmediateEffect()
+                && item.hasImmediateEffect()
                 && skills.stream().noneMatch(skill -> skill.getItemConsumeId() > 0);
     }
 

@@ -3481,7 +3481,7 @@
 		</effects>
 	</skill>
 	<skill id="2270" levels="7" name="Item - Adventurer Box">
-		<table name="#itemConsumeId">8540 8540 8540 8540 8540 8540 8540</table>
+		<table name="#itemConsumeId">8534 8535 8536 8537 8538 8539 8540</table>
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->

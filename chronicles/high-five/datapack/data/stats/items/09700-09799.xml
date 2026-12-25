@@ -26,10 +26,6 @@
 		<set name="is_dropable" val="false" />
 		<set name="is_sellable" val="false" />
 		<set name="is_stackable" val="true" />
-		<set name="handler" val="ItemSkills" />
-		<skills>
-			<skill id="2065" level="8" /> <!-- Box Key -->
-		</skills>
 	</item>
 	<item id="9702" type="EtcItem" name="Caravaner's Remedy">
 		<!-- This can cool down the heat of the Hellbound Desert. -->
