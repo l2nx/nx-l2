@@ -106,6 +106,46 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** What scripts, their stored values and the files of the server do on a started one. */
 abstract class ScriptScenes extends HighFiveServerTest {
+    @Nested
+    @Order(3)
+    class FreyaRecord {
+        private static final java.util.regex.Pattern KEPT = java.util.regex.Pattern.compile(
+                "\\d+ (state .*|hero gets (19|62|22|30|48|49|27|98|9e|a1|fe|cf).*|mate gets (19|62|22).*)");
+
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.CsvSource({
+            "false, won, 1",
+            "true, won, 1",
+            "true, lost, 1",
+            "false, idle, 1",
+            "true, idle, 1",
+            "false, throne, 1",
+            "false, throne, 2",
+            "true, throne, 1",
+            "true, throne, 2",
+            "false, glakias, 1",
+            "false, glakias, 2",
+            "true, glakias, 1",
+            "true, glakias, 2",
+            "false, stand, 1",
+            "false, stand, 2",
+            "true, stand, 1",
+            "true, stand, 2",
+            "false, back, 1",
+            "true, back, 1",
+            "false, unspoken, 1",
+            "false, left, 1"
+        })
+        void record(boolean hard, String scene, long seed) {
+            onLoop(() -> app.l2nx.highfive.boot.integration.recording.FreyaRecorder.record(
+                            context, StatScenario::player, hard, scene, seed))
+                    .stream()
+                    .filter(line -> KEPT.matcher(line).matches())
+                    .forEach(line ->
+                            System.out.println("REC|" + (hard ? "hard-" : "easy-") + scene + "-" + seed + "|" + line));
+        }
+    }
+
     /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
     @Nested
     @Order(3)
