@@ -134,7 +134,7 @@ marks the limit:
 
 Rejected:
 
-- Portions for a typed count: refused before this design, and a game master has no use for thousands at one place.
+- Portions for a typed count: refused, as decided in 3.1, and a game master has no use for thousands at one place.
 - To remove the spawn from the table when the NPC does not come: two steps where the right order needs one.
 
 ## 4. A helper of the lord with the same quest begun (#892)
