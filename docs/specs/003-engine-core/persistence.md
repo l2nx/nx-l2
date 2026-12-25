@@ -310,6 +310,12 @@ flowchart TB
 
 ### 4.4 Failures and metrics
 
+- **While the database is away nobody tries to save** ([#841](https://github.com/l2nx/nx-l2/issues/841)). The first save that loses its
+  connection or gets none says so (`AggregateWriter.isDatabaseAway`), and what is in the queue ends without asking for one.
+  `WriteBehind` then takes no diff, a linked group and a last save ask again after their pause, a value transaction is
+  refused. One question every 5 s finds out that the database is back; every aggregate is saved at the end of its own
+  window, so not all of them in one pass. A save that was not tried needs no comparison with the stored rows.
+  - The game goes on meanwhile, without a limit. A crash then loses all since the last commit, not one window.
 - **A failed write rolls back whole and keeps the saved-rows;** the next window writes from memory again. A connection
   that stays silent fails by the driver's `socketTimeout`
   ([spec 006 §1](../006-database.md#1-one-database-a-schema-per-server)). An aggregate is never dropped, since that
@@ -361,14 +367,21 @@ flowchart TB
 ### 4.5 Executor and pool
 
 **Writes run on Boot's `applicationTaskExecutor`,** shared with value transactions and queries, since the in-flight
-registry already orders them. Executor and Hikari pool have one size, 10
-([spec 006 §1](../006-database.md#1-one-database-a-schema-per-server),
+registry already orders them. It has 10 threads, and the Hikari pool a connection for each of them and for the threads of
+the lobby ([spec 006 §1](../006-database.md#1-one-database-a-schema-per-server),
 [#104](https://github.com/l2nx/nx-l2/issues/104)): no game thread holds a connection.
 
 ### 4.6 The lobby
 
-The deletion of a character is a `BackgroundQueries` operation: it deletes an offline character, not an aggregate in
-memory.
+- **An entry does not stand behind the saves** (`EntryQueries`): the list of the characters, the load of the chosen one and the
+  insert of a new one have four threads of their own. A load takes 25 queries and 6.5 ms for a character with 300 items
+  and 600 skills; more threads hardly read faster (measured on 4 cores, with the database beside it: 273 a second with
+  four, 341 with twelve).
+- **Nobody waits without an end** (`LobbyQueries`): a client in that queue is disconnected when the database has answered
+  nobody in it for 10 s. Counted from the choice, thousands who enter after a restart would be thrown out by a healthy
+  database. Whoever waits for the save of its last exit has 10 s from the choice, and never gets the stored rows instead.
+- The deletion of a character is a `BackgroundQueries` operation: it deletes an offline character, not an aggregate in
+  memory.
 
 ### 4.7 World state off the loop
 

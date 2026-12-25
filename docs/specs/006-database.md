@@ -52,6 +52,8 @@ servers from MariaDB.
     commits by itself, leaves its outcome unknown. The write path handles that ([persistence.md §4.4](003-engine-core/persistence.md#44-failures-and-metrics)).
   - Rejected: `statement_timeout` on the server, which does not end a read from a server that is gone. Rejected: a
     limit in the JDBC URL, which an operator's own URL would drop; a `socketTimeout` in that URL still wins.
+- **Who gets no connection within 5 s fails** (`connection-timeout`, 30 s by default): with the database gone each piece of
+  work would hold its thread that long, and whatever stands behind it.
 - **Liquibase connects outside the pool,** as the same role: `spring.liquibase.user` and `.password` repeat the values of
   `spring.datasource.*`, which is Spring Boot's documented way to give Liquibase a data source of its own. It takes the
   URL and the driver of the pool but none of its connection properties, so an index build or a rewrite of a large table
@@ -60,10 +62,10 @@ servers from MariaDB.
   connection unverified. Rejected: a longer timeout for the whole pool, which would give up the bound where it matters; a
   `@LiquibaseDataSource` bean, own code for what two properties do.
 - **Pools fit the database's connection limit.** Both pools are fixed-size, as Hikari recommends (`minimum-idle`
-  left at its default, the maximum): the game server 10 connections, the login server 5. No game thread holds a
+  left at its default, the maximum): the game server 14 connections, the login server 5. No game thread holds a
   connection since E4, so the game server's pool serves only Boot's task executor, which runs the writes, value
-  transactions and background queries; both are 10, the executor's core and maximum equal to the pool, so a task
-  that has started never waits for a connection
+  transactions and background queries on 10 threads, and the 4 threads of the lobby; the pool has a connection for each,
+  so a task that has started never waits for one
   ([spec 003 persistence §4.5](003-engine-core/persistence.md#45-executor-and-pool), [#104](https://github.com/l2nx/nx-l2/issues/104)).
   The E0 run of 2026-12-21 at the gate size (1,000 load bots, `load-crowd-pvp` and `load-login-storm`) peaked at 2
   active connections with none waiting (acquire at most 25 ms) and 3 busy executor threads with at most 3 queued
