@@ -25,6 +25,6 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("l2nx.bot-reports")
 public record BotReportSettings(
         @DefaultValue("true") boolean enabled,
-        @DefaultValue("00:00") @NotNull LocalTime pointsAt,
+        @DefaultValue("12:00") @NotNull LocalTime pointsAt,
         @DefaultValue("30m") @NotNull @DurationMin Duration pause,
         @DefaultValue("false") boolean ownClan) {}
