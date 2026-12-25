@@ -719,6 +719,40 @@ abstract class GraciaScenes extends HighFiveServerTest {
                     .isGreaterThan(250);
         }
 
+        /** The way is searched beside the loop; a second click comes before the answer to the first one. */
+        @Test
+        void player_shouldGoAroundAWall_toTheLastPlaceItHasClicked() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] farthest = new int[1];
+                fight.playOn(new Ground(5_000, 5_000, 0, List.of(WALL)));
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.teleToLocation(5_000, 5_000, 0);
+                    hero.onTeleported();
+                });
+                fight.requireWaysAroundWalls(() -> List.of(fight.<Player>creature("hero")));
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.getAI().setIntentionMoveTo(new Location(5_600, 5_200, 0));
+                    hero.getAI().setIntentionMoveTo(new Location(5_500, 5_000, 0));
+                    assertThat(hero.isMoving()).as("before the answer").isFalse();
+                });
+                for (int step = 0; step < 100; step++) {
+                    fight.play(Duration.ofMillis(100));
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        farthest[0] = Math.max(farthest[0], Math.abs(hero.getY() - 5_000));
+                    });
+                }
+
+                fight.act(() -> assertThat(
+                                fight.<Player>creature("hero").calculateDistance2D(new Location(5_500, 5_000, 0)))
+                        .isLessThan(20));
+                assertThat(farthest[0]).as("aside, around the wall").isGreaterThan(250);
+            }));
+        }
+
         /** How far it has gone from the straight line to a place behind the wall. */
         private int farthestAside(Ground ground, int goalHeight, Consumer<Attackable> before) {
             final int monster = 20_148;

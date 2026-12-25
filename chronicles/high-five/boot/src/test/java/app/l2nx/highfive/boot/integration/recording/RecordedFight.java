@@ -35,6 +35,8 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.PathSearches;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -182,10 +184,13 @@ public final class RecordedFight {
                 server.getBean(StateViews.class));
         final StateReplication ofTheServer = Replication.swap(replication);
         final MassWork workOfTheServer = MassWork.swap(new MassWork(budgets.nanoClock()));
+        final PathSearches searchesOfTheServer = Movement.swapSearches(null);
         final SceneClock clock = new SceneClock();
         final List<String> transcript = new ArrayList<>();
         try {
             SceneLoop.run(clock, seed, budgets, loop -> {
+                // On the loop of the scene, or an answer would come when a thread has the time, and to the server.
+                Movement.swapSearches(new PathSearches(Runnable::run, loop));
                 loop.execute(() -> replication.install(loop));
                 final RecordedFight fight = new RecordedFight(loop, clock, server, characters);
                 if (alive) {
@@ -207,6 +212,7 @@ public final class RecordedFight {
         } finally {
             Replication.swap(ofTheServer);
             MassWork.swap(workOfTheServer);
+            Movement.swapSearches(searchesOfTheServer);
         }
         return transcript;
     }
