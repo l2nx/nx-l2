@@ -154,3 +154,47 @@ GraciaSeeds.ini | ErosionDefenceUndeadInterval | l2nx.gracia.erosion-defence.und
 GraciaSeeds.ini | HeartDefenceDevourerInterval | l2nx.gracia.heart-defence.devourer-interval | 60 | 60s
 GraciaSeeds.ini | HeartDefenceDevourerDelay | l2nx.gracia.heart-defence.devourer-delay | 10 | 10s
 GraciaSeeds.ini | HeartDefenceDevourerLimit | l2nx.gracia.heart-defence.devourer-limit | 20
+Olympiad.ini | OlympiadEnabled | l2nx.olympiad.enabled | True
+Olympiad.ini | OlympiadStartTime | l2nx.olympiad.schedule.start | 18 | 18:00
+Olympiad.ini | OlympiadMin | l2nx.olympiad.schedule.start | 00 | 18:00
+Olympiad.ini | OlympiadMaxBuffs | l2nx.olympiad.match.buffs | 5
+Olympiad.ini | OlympiadCPeriod | l2nx.olympiad.schedule.length | 21600000 | 6h
+Olympiad.ini | OlympiadBattle | l2nx.olympiad.match.length | 300000 | 5m
+Olympiad.ini | OlympiadWPeriod | l2nx.olympiad.schedule.week | 604800000 | 7d
+Olympiad.ini | OlympiadVPeriod | l2nx.olympiad.schedule.validation | 86400000 | 24h
+Olympiad.ini | OlympiadStartPoints | l2nx.olympiad.points.start | 10
+Olympiad.ini | OlympiadWeeklyPoints | l2nx.olympiad.points.weekly | 10
+Olympiad.ini | OlympiadClassedParticipants | l2nx.olympiad.participants.classed | 11
+Olympiad.ini | OlympiadNonClassedParticipants | l2nx.olympiad.participants.non-classed | 11
+Olympiad.ini | OlympiadTeamsParticipants | l2nx.olympiad.participants.teams | 6
+Olympiad.ini | OlympiadRegistrationDisplayNumber | l2nx.olympiad.participants.shown-up-to | 100
+Olympiad.ini | OlympiadClassedReward | l2nx.olympiad.rewards.classed | 13722,50 | 13722x50
+Olympiad.ini | OlympiadNonClassedReward | l2nx.olympiad.rewards.non-classed | 13722,40 | 13722x40
+Olympiad.ini | OlympiadTeamReward | l2nx.olympiad.rewards.teams | 13722,85 | 13722x85
+Olympiad.ini | OlympiadCompRewItem | l2nx.olympiad.passes.item | 13722
+Olympiad.ini | OlympiadMinMatchesForPoints | l2nx.olympiad.passes.min-matches | 15
+Olympiad.ini | OlympiadGPPerPoint | l2nx.olympiad.passes.per-point | 1000
+Olympiad.ini | OlympiadHeroPoints | l2nx.olympiad.passes.hero | 200
+Olympiad.ini | OlympiadRank1Points | l2nx.olympiad.passes.rank1 | 100
+Olympiad.ini | OlympiadRank2Points | l2nx.olympiad.passes.rank2 | 75
+Olympiad.ini | OlympiadRank3Points | l2nx.olympiad.passes.rank3 | 55
+Olympiad.ini | OlympiadRank4Points | l2nx.olympiad.passes.rank4 | 40
+Olympiad.ini | OlympiadRank5Points | l2nx.olympiad.passes.rank5 | 30
+Olympiad.ini | OlympiadMaxPoints | l2nx.olympiad.points.max-per-match | 10
+Olympiad.ini | OlympiadShowMonthlyWinners | l2nx.olympiad.monthly-winners-shown | True
+Olympiad.ini | OlympiadAnnounceGames | l2nx.olympiad.match.announced | True
+Olympiad.ini | OlympiadRestrictedItems | l2nx.olympiad.match.forbidden-items |
+Olympiad.ini | OlympiadDisableBlessedSpiritShots | l2nx.olympiad.match.blessed-spiritshots-barred | False
+Olympiad.ini | OlympiadEnchantLimit | l2nx.olympiad.match.enchant-limit | -1
+Olympiad.ini | OlympiadLogFights | l2nx.olympiad.match.logged | False
+Olympiad.ini | OlympiadWaitTime | l2nx.olympiad.match.teleport-after | 120 | 120s
+Olympiad.ini | OlympiadDividerClassed | l2nx.olympiad.points.divider-classed | 5
+Olympiad.ini | OlympiadDividerNonClassed | l2nx.olympiad.points.divider-non-classed | 5
+Olympiad.ini | OlympiadMaxWeeklyMatches | l2nx.olympiad.weekly-matches.total | 70
+Olympiad.ini | OlympiadMaxWeeklyMatchesNonClassed | l2nx.olympiad.weekly-matches.non-classed | 60
+Olympiad.ini | OlympiadMaxWeeklyMatchesClassed | l2nx.olympiad.weekly-matches.classed | 30
+Olympiad.ini | OlympiadMaxWeeklyMatchesTeam | l2nx.olympiad.weekly-matches.teams | 10
+Olympiad.ini | OlympiadUseCustomPeriodSettings | l2nx.olympiad.own-period.enabled | False
+Olympiad.ini | OlympiadPeriod | l2nx.olympiad.own-period.unit | MONTH
+Olympiad.ini | OlympiadPeriodMultiplier | l2nx.olympiad.own-period.count | 1
+Olympiad.ini | OlympiadCompetitionDays | l2nx.olympiad.own-period.days | 1,2,3,4,5,6,7 | monday, tuesday, wednesday, thursday, friday, saturday, sunday

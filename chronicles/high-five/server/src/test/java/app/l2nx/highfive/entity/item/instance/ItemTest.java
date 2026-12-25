@@ -17,11 +17,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.entity.World;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -129,9 +131,8 @@ class ItemTest {
             final Player owner = mock(Player.class);
             WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(owner, 1, 1, 0));
             final Item item = item();
-            final int limit = OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT;
-            OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT = 3;
-            try {
+            try (ChangedSetting<OlympiadSettings> _ =
+                    ChangedSetting.of(GameSettings.OLYMPIAD, "match.enchant-limit=3")) {
                 final int actual = WorldLoopExtension.callInPass(() -> {
                     try (MockedStatic<World> world = mockStatic(World.class)) {
                         world.when(() -> World.getPlayer(OWNER_ID)).thenReturn(owner);
@@ -142,8 +143,6 @@ class ItemTest {
                 });
 
                 assertThat(actual).isEqualTo(3);
-            } finally {
-                OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT = limit;
             }
         }
     }

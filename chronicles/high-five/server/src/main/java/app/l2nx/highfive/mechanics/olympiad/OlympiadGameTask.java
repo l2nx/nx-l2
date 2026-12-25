@@ -20,7 +20,7 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -123,7 +123,8 @@ public class OlympiadGameTask implements Runnable {
                 // Game created
                 case BEGIN: {
                     state = OlympiadGameState.TELEPORT_TO_ARENA;
-                    countDown = OlympiadConfig.OLYMPIAD_WAIT_TIME;
+                    countDown = Math.toIntExact(
+                            GameSettings.OLYMPIAD.get().match().teleportAfter().toSeconds());
                     break;
                 }
                 // Teleport to arena countdown.
@@ -201,7 +202,13 @@ public class OlympiadGameTask implements Runnable {
                 // Checks during battle
                 case BATTLE_IN_PROGRESS: {
                     countDown += 1000;
-                    if (checkBattle() || (countDown > OlympiadConfig.OLYMPIAD_BATTLE)) {
+                    if (checkBattle()
+                            || (countDown
+                                    > GameSettings.OLYMPIAD
+                                            .get()
+                                            .match()
+                                            .length()
+                                            .toMillis())) {
                         state = OlympiadGameState.GAME_STOPPED;
                     }
                     break;

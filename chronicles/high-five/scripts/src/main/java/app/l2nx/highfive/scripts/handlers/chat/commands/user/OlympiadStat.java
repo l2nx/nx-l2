@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
@@ -38,7 +38,7 @@ public class OlympiadStat implements IUserCommandHandler {
 
     @Override
     public boolean onCommand(int id, Player player) {
-        if (!OlympiadConfig.OLYMPIAD_ENABLED) {
+        if (!GameSettings.OLYMPIAD.get().enabled()) {
             player.tell(MessageKey.THE_GRAND_OLYMPIAD_GAMES_ARE_NOT_CURRENTLY_IN_PROGRESS);
             return false;
         }

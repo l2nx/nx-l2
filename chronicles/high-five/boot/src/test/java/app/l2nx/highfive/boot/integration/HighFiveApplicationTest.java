@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.ServerExit;
 import app.l2nx.boot.ServerExitCode;
 import app.l2nx.boot.integration.BootSmokeTest;
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.Loop;
@@ -81,7 +82,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoSettings;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -290,6 +290,7 @@ import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -11869,9 +11870,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** Two nobles are drawn for a match; the wait in the town is cut to a second. */
         @SuppressWarnings("unchecked")
         private List<String> match(BiConsumer<RecordedFight, List<StatSet>> scene) {
-            final int wait = OlympiadConfig.OLYMPIAD_WAIT_TIME;
-            try {
-                OlympiadConfig.OLYMPIAD_WAIT_TIME = 1;
+            try (ChangedSetting<OlympiadSettings> _ =
+                    ChangedSetting.of(GameSettings.OLYMPIAD, "match.teleport-after=1s")) {
                 return StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                     final List<StatSet> nobles = new ArrayList<>();
                     fight.record();
@@ -11892,8 +11892,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         known.values().removeAll(nobles);
                     });
                 }));
-            } finally {
-                OlympiadConfig.OLYMPIAD_WAIT_TIME = wait;
             }
         }
 
@@ -11983,7 +11981,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void nextMatch_shouldGiveAllBuffsAgain() {
             match((fight, _) -> {
-                final int all = OlympiadConfig.OLYMPIAD_MAX_BUFFS;
+                final int all = GameSettings.OLYMPIAD.get().match().buffs();
                 assertThat(buffsLeft(fight)).isEqualTo(all);
                 fight.act(() -> OlympiadMatches.useBuff(fight.creature("hero")));
                 assertThat(buffsLeft(fight)).isEqualTo(all - 1);

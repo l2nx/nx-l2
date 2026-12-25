@@ -76,7 +76,6 @@ public class ConfigLoader {
             new Settings(FeatureConfig.class, FeatureConfig::load),
             new Settings(GeneralConfig.class, GeneralConfig::load),
             new Settings(NpcConfig.class, NpcConfig::load),
-            new Settings(OlympiadConfig.class, OlympiadConfig::load),
             new Settings(PlayerConfig.class, PlayerConfig::load),
             new Settings(RatesConfig.class, RatesConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),

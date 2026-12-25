@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -143,7 +143,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         final int classed = registrations.getRegisteredClassedCount();
 
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_registered.htm");
-                        if (OlympiadConfig.OLYMPIAD_REG_DISPLAY > 0) {
+                        if (GameSettings.OLYMPIAD.get().participants().shownUpTo() > 0) {
                             html.replace("%listClassed%", aboutHowMany(classed));
                             html.replace("%listNonClassedTeam%", aboutHowMany(teams));
                             html.replace("%listNonClassed%", aboutHowMany(nonClassed));
@@ -277,7 +277,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                 if (buffCount > 0) {
                     html.setFile(
                             player,
-                            buffCount == OlympiadConfig.OLYMPIAD_MAX_BUFFS
+                            buffCount == GameSettings.OLYMPIAD.get().match().buffs()
                                     ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
                                     : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
@@ -394,7 +394,7 @@ public class OlympiadManagerLink implements IBypassHandler {
     }
 
     private static String aboutHowMany(int registered) {
-        final int shown = OlympiadConfig.OLYMPIAD_REG_DISPLAY;
+        final int shown = GameSettings.OLYMPIAD.get().participants().shownUpTo();
         return (registered < shown ? "Fewer than " : "More than ") + shown;
     }
 

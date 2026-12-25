@@ -39,7 +39,6 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -970,7 +969,8 @@ public class Npc extends Creature {
             }
             case 36402: {
                 if (OlympiadMatches.buffsLeft(player) > 0) {
-                    filename = (OlympiadMatches.buffsLeft(player) == OlympiadConfig.OLYMPIAD_MAX_BUFFS
+                    filename = (OlympiadMatches.buffsLeft(player)
+                                    == GameSettings.OLYMPIAD.get().match().buffs()
                             ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
                             : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
                 } else {

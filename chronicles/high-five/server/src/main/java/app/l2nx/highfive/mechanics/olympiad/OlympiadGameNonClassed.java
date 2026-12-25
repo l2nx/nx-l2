@@ -20,8 +20,10 @@
 package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.item.ItemAmount;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.List;
 
 /**
  * @author DS
@@ -40,12 +42,12 @@ public class OlympiadGameNonClassed extends OlympiadGameNormal {
 
     @Override
     protected int getDivider() {
-        return OlympiadConfig.OLYMPIAD_DIVIDER_NON_CLASSED;
+        return GameSettings.OLYMPIAD.get().points().dividerNonClassed();
     }
 
     @Override
-    protected int[][] getReward() {
-        return OlympiadConfig.OLYMPIAD_NONCLASSED_REWARD;
+    protected List<ItemAmount> getReward() {
+        return GameSettings.OLYMPIAD.get().rewards().nonClassed();
     }
 
     @Override
