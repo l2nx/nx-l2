@@ -39,7 +39,6 @@ public class GeoEngineConfig {
 
     // Constants
     public static Path GEODATA_PATH;
-    public static Path PATHNODE_PATH;
     public static Path GEOEDIT_PATH;
     /** Read once, when the world loads its geodata: a reload of the config does not reach the running engine. */
     public static ClassicGeoSettings CLASSIC_GEO_SETTINGS;
@@ -48,8 +47,6 @@ public class GeoEngineConfig {
         final ConfigReader config = new ConfigReader(GEOENGINE_CONFIG_FILE);
         GEODATA_PATH =
                 Paths.get(ServerConfig.DATAPACK_ROOT.getPath() + "/" + config.getString("GeoDataPath", "geodata"));
-        PATHNODE_PATH =
-                Paths.get(ServerConfig.DATAPACK_ROOT.getPath() + "/" + config.getString("PathnodePath", "pathnode"));
         GEOEDIT_PATH = Paths.get(ServerConfig.DATAPACK_ROOT.getPath() + "/" + config.getString("GeoEditPath", "saves"));
         CLASSIC_GEO_SETTINGS = ClassicGeoSettings.builder()
                 .pathfinding(config.getInt("PathFinding", 0) > 0)
