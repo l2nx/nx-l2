@@ -39,7 +39,6 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.Multisells;
@@ -79,12 +78,7 @@ public final class NewbieGuide extends Script {
     private static final int ADVENTURERS_GUIDE = 32327;
 
     private static final int GUIDE_MISSION = 41;
-
-    // What a character gets once in its life
-    private static final CharacterValue FIRST_SHOTS = CharacterValue.named("NewbieGuide", "firstShots");
-    private static final CharacterValue WEAPON_COUPONS = CharacterValue.named("NewbieGuide", "weaponCoupons");
-    private static final CharacterValue ACCESSORY_COUPONS = CharacterValue.named("NewbieGuide", "accessoryCoupons");
-
+    private static final int FIRST_SHOTS = 57;
     public static final int ERRAND_FOR_SHOTS = 1000;
 
     // Item
@@ -182,11 +176,12 @@ public final class NewbieGuide extends Script {
 
     /** Whether the reward of a newcomer below level 25 comes with shots; the next time it does not. */
     public static boolean takesTheFirstShots(Player player) {
-        if ((player.getLevel() >= 25) || (FIRST_SHOTS.of(player) != 0)) {
+        final NewbieGuide guide = guide();
+        if ((player.getLevel() >= 25) || (guide.getOneTimeQuestFlag(player, FIRST_SHOTS) == 1)) {
             return false;
         }
 
-        FIRST_SHOTS.set(player, 1);
+        guide.setOneTimeQuestFlag(player, FIRST_SHOTS, 1);
         return true;
     }
 
@@ -362,12 +357,12 @@ public final class NewbieGuide extends Script {
                         if (talker.getLevel() > 5) {
                             if ((talker.getLevel() < 20)
                                     && (talker.getPlayerClass().level() == 0)) {
-                                if (WEAPON_COUPONS.of(talker) == 0) {
+                                if (getOneTimeQuestFlag(talker, 207) == 0) {
                                     giveItems(
                                             qs.getPlayer(),
                                             APPRENTICE_ADVENTURERS_WEAPON_EXCHANGE_COUPON,
                                             FIRST_COUPON_SIZE);
-                                    WEAPON_COUPONS.set(talker, 1);
+                                    setOneTimeQuestFlag(talker, 207, 1);
                                     htmltext = "newbie-guide-002.htm";
                                     setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 100);
                                     talker.tell(ScreenLineShown.of(
@@ -392,12 +387,12 @@ public final class NewbieGuide extends Script {
                     case 2: {
                         if (talker.getPlayerClass().level() == 1) {
                             if (talker.getLevel() < 40) {
-                                if (ACCESSORY_COUPONS.of(talker) == 0) {
+                                if (getOneTimeQuestFlag(talker, 208) == 0) {
                                     giveItems(
                                             qs.getPlayer(),
                                             ADVENTURERS_MAGIC_ACCESSORY_EXCHANGE_COUPON,
                                             SECOND_COUPON_SIZE);
-                                    ACCESSORY_COUPONS.set(talker, 1);
+                                    setOneTimeQuestFlag(talker, 208, 1);
                                     htmltext = "newbie-guide-011.htm";
                                 } else {
                                     htmltext = "newbie-guide-013.htm";
@@ -513,7 +508,7 @@ public final class NewbieGuide extends Script {
     private String talkGuide(Player talker, Npc npc, QuestState tutorialQS) {
         String hmltext = null;
         final QuestState qs = getQuestState(talker, true);
-        if (tutorialQS.getMemoStateEx(1) < 5) {
+        if ((tutorialQS.getMemoStateEx(1) < 5) && (getOneTimeQuestFlag(talker, GUIDE_MISSION) == 0)) {
             if (!talker.isMageClass()) {
                 playSound(qs.getPlayer(), "tutorial_voice_026");
                 giveItems(qs.getPlayer(), SOULSHOT_NO_GRADE_FOR_BEGINNERS, 200);
@@ -721,6 +716,7 @@ public final class NewbieGuide extends Script {
                     hmltext = "newbie-guide-03.htm";
                 }
             } else {
+                setOneTimeQuestFlag(talker, GUIDE_MISSION, 1);
                 if (!haveNRMemo(qs, GUIDE_MISSION)) {
                     setNRMemo(qs, GUIDE_MISSION);
                     setNRMemoState(qs, GUIDE_MISSION, 0);
@@ -728,7 +724,7 @@ public final class NewbieGuide extends Script {
 
                 hmltext = "newbie-guide-06.htm";
             }
-        } else {
+        } else if ((tutorialQS.getMemoStateEx(1) >= 5) && (getOneTimeQuestFlag(talker, GUIDE_MISSION) == 0)) {
             if (talker.getLevel() < 6) {
                 if ((getNRMemoState(qs, GUIDE_MISSION) % 10) == 1) {
                     if (talker.getLevel() >= 5) {
@@ -1022,6 +1018,7 @@ public final class NewbieGuide extends Script {
             } else if (talker.getLevel() < 18) {
                 if ((((getNRMemoState(qs, GUIDE_MISSION) % 100000000) / 10000000) == 1)
                         && (((getNRMemoState(qs, GUIDE_MISSION) % 1000000000) / 100000000) == 1)) {
+                    setOneTimeQuestFlag(talker, GUIDE_MISSION, 1);
                     hmltext = "newbie-guide-13.htm";
                 } else if ((((getNRMemoState(qs, GUIDE_MISSION) % 100000000) / 10000000) == 1)
                         && (((getNRMemoState(qs, GUIDE_MISSION) % 1000000000) / 100000000) != 1)) {
@@ -1043,6 +1040,7 @@ public final class NewbieGuide extends Script {
                         setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 100000000);
                     }
 
+                    setOneTimeQuestFlag(talker, GUIDE_MISSION, 1);
                     hmltext = "newbie-guide-12.htm";
                 } else if (((getNRMemoState(qs, GUIDE_MISSION) % 100000000) / 10000000) != 1) {
                     switch (npc.getRace()) {
@@ -1084,6 +1082,7 @@ public final class NewbieGuide extends Script {
                     setNRMemoState(qs, GUIDE_MISSION, 0);
                 }
             } else if (talker.getPlayerClass().level() == 1) {
+                setOneTimeQuestFlag(talker, GUIDE_MISSION, 1);
                 if (!haveNRMemo(qs, GUIDE_MISSION)) {
                     setNRMemo(qs, GUIDE_MISSION);
                     setNRMemoState(qs, GUIDE_MISSION, 0);
@@ -1091,6 +1090,7 @@ public final class NewbieGuide extends Script {
 
                 hmltext = "newbie-guide-13.htm";
             } else {
+                setOneTimeQuestFlag(talker, GUIDE_MISSION, 1);
                 if (!haveNRMemo(qs, GUIDE_MISSION)) {
                     setNRMemo(qs, GUIDE_MISSION);
                     setNRMemoState(qs, GUIDE_MISSION, 0);
