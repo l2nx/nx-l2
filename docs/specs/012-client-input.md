@@ -126,6 +126,10 @@ The banned connection gets no more attempts, since a client that stops reading k
 `maxAttempts` of `SecondaryAuth.xml` is at least 1; a lower value is logged and the default of 5 stays.
 Setting and changing the password take the same way, and a change needs the old one.
 
+Creating a character does not ask for it, as in the official game: the help of the 267 client names entering the game and
+removing a character, and its button for a new character closes the window of the password. So who has the login password
+alone can fill the free slots of an account, but can neither play nor remove a character.
+
 - **Stored like the login password,** Argon2id by the same encoder ([008 §9](008-network.md#9-login)). A value in another
   encoding, such as the SHA-1 of Mobius, is a wrong password.
 - **Off the world loop,** on the threads of `PasswordHashing`: 18 ms are over a third of the budget of a pass, and a hash must not hold a
