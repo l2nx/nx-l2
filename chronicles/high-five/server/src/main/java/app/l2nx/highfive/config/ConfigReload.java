@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Stream;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -44,10 +45,14 @@ import lombok.RequiredArgsConstructor;
  * of them, and puts the old values back when any of the new ones is bad.
  */
 @RequiredArgsConstructor
-class ConfigReload implements Reload<ConfigFiles> {
+public class ConfigReload implements Reload<ConfigFiles> {
     private static final Path FOLDER = Path.of("config");
 
     private final List<Settings> settings;
+
+    /** What the last reload has found changed and cannot change while the server runs. */
+    @Getter
+    private List<String> needsAStart = List.of();
 
     @Override
     public ConfigFiles read() throws IOException {
@@ -60,7 +65,8 @@ class ConfigReload implements Reload<ConfigFiles> {
                 files.put(ConfigReader.key(path.toFile()), read(path.toFile()));
             }
         }
-        return new ConfigFiles(files, ServerConfig.readChatFilter(), DualboxCheckConfig.readWhitelist(true));
+        return new ConfigFiles(
+                files, ServerConfig.readChatFilter(), DualboxCheckConfig.readWhitelist(true), GameSettings.readAgain());
     }
 
     private static Properties read(File file) throws IOException {
@@ -82,6 +88,9 @@ class ConfigReload implements Reload<ConfigFiles> {
             ServerConfig.FILTER_LIST = files.chatFilter();
             DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = files.dualboxAddresses();
             ConfigLoader.checkItemTemplates();
+            // Last, since nothing puts it back: it has been read and checked, and cannot fail.
+            files.moved().putInPlace().run();
+            needsAStart = files.moved().start();
         } catch (ConfigReader.BadSettingException | IllegalStateException e) {
             restore(before);
             throw e;

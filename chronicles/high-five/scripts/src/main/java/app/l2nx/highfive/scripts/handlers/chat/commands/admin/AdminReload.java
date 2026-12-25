@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.ConfigLoader;
+import app.l2nx.highfive.config.ConfigReload;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CharacterAccessTable;
@@ -78,7 +79,10 @@ public class AdminReload implements IAdminCommandHandler {
                     reload(activeChar, "Access", AdminData.getInstance(), refresh);
                 }
                 case "buylist" -> reload(activeChar, "Buylists", BuyListData.getInstance());
-                case "config" -> reload(activeChar, "Configs", ConfigLoader.reload());
+                case "config" -> {
+                    final ConfigReload config = ConfigLoader.reload();
+                    reload(activeChar, "Configs", config, () -> tellWhatNeedsAStart(activeChar, config));
+                }
                 case "htm", "html" -> {
                     if (st.hasMoreTokens()) {
                         final String path = st.nextToken();
@@ -95,6 +99,12 @@ public class AdminReload implements IAdminCommandHandler {
         }
 
         return true;
+    }
+
+    private static void tellWhatNeedsAStart(Player gm, ConfigReload config) {
+        if (!config.getNeedsAStart().isEmpty()) {
+            gm.sendSysMessage("Changed, but only a start reads it: " + String.join(", ", config.getNeedsAStart()));
+        }
     }
 
     private static void reload(Player gm, String what, Reload<?> reload) {

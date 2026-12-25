@@ -22,7 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.PacketLog;
 import app.l2nx.network.codec.PacketWriter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -344,11 +344,8 @@ public enum ServerPackets {
     }
 
     public void debug(ServerPacket packet) {
-        if (DevelopmentConfig.DEBUG_SERVER_PACKETS) {
-            final String name = packet.getClass().getSimpleName();
-            if (!DevelopmentConfig.EXCLUDED_DEBUG_PACKETS.contains(name)) {
-                log.info("{}{}", (id2 > 0 ? "[S EX] " : "[S] "), name);
-            }
+        if (PacketLog.showsServer(packet.getClass().getSimpleName())) {
+            log.info("{}{}", (id2 > 0 ? "[S EX] " : "[S] "), packet.getClass().getSimpleName());
         }
     }
 

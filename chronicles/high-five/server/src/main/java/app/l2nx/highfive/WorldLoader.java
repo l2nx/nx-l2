@@ -29,7 +29,7 @@ import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConfigLoader;
-import app.l2nx.highfive.config.DevelopmentConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.config.OlympiadConfig;
@@ -432,7 +432,7 @@ public class WorldLoader {
     }
 
     private void printSection(String section) {
-        if (DevelopmentConfig.LOG_SERVER_LOAD_TIMES) {
+        if (GameSettings.DEVELOPMENT.get().logLoadTimes()) {
             final long currentTime = ClockBridge.gameMillis();
             final long sectionElapsed = currentTime - sectionStartTime;
 
