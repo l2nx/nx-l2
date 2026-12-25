@@ -2431,6 +2431,56 @@ abstract class ReflectionScenes extends HighFiveServerTest {
             }));
         }
 
+        /** Or nobody would wait for a change of rooms: out and in again until he stands there. */
+        @ParameterizedTest(name = "guardian {0}, {1} entries")
+        @CsvSource({GUARDIAN_OF_THE_EAST + ", 30", GUARDIAN_OF_THE_GREAT_SEAL + ", 60"})
+        void party_shouldNotMeetTheRaid_byComingInAgainAndAgain(int guardian, int entries) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = {gather(fight, guardian)};
+                final int template = run[0].getTemplateId();
+                try {
+                    final List<String> met = new ArrayList<>();
+                    for (int i = 0; i < entries; i++) {
+                        if (isBeforeTheRaid(fight, run[0])) {
+                            met.add("entry " + i);
+                        } else {
+                            fight.act(() -> ask(fight, run[0], "leader", "next_room"));
+                            if (isBeforeTheRaid(fight, run[0])) {
+                                met.add("mark " + i);
+                            }
+                        }
+                        fight.act(() -> ask(fight, run[0], "leader", "go_out"));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> run[0] = enter(fight, guardian));
+                    }
+                    assertThat(met).isEmpty();
+                } finally {
+                    leaveNothing(fight, run[0], template);
+                }
+            }));
+        }
+
+        @Test
+        void time_shouldLeadToTheRaidOfASmallChamber() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = {gather(fight, GUARDIAN_OF_THE_EAST)};
+                try {
+                    boolean met = false;
+                    for (int i = 0; (i < 20) && !met; i++) {
+                        fight.play(UNTIL_THE_NEXT_ROOM);
+                        arrive(fight);
+                        met = isBeforeTheRaid(fight, run[0]);
+                        fight.act(() -> ask(fight, run[0], "leader", "go_out"));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> run[0] = enter(fight, GUARDIAN_OF_THE_EAST));
+                    }
+                    assertThat(met).isTrue();
+                } finally {
+                    leaveNothing(fight, run[0], EAST);
+                }
+            }));
+        }
+
         @Test
         void party_shouldMeetTheRaidAtTheEnd_andWaitForTheNextDay() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
@@ -2559,6 +2609,11 @@ abstract class ReflectionScenes extends HighFiveServerTest {
                     .allMatch(name -> fight.<Player>creature(name).isInsideRadius2D(leader(fight), 300)
                             && (fight.creature(name).getInstanceId()
                                     == leader(fight).getInstanceId()));
+        }
+
+        private static boolean isBeforeTheRaid(RecordedFight fight, InstanceWorld run) {
+            return run.getAliveNpcs(AENKINEL_OF_THE_EAST, AENKINEL_OF_THE_GREAT_SEAL).stream()
+                    .anyMatch(boss -> boss.isInsideRadius2D(leader(fight), 650));
         }
 
         /** The rooms lie 850 and more from one another. */

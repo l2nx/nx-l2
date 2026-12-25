@@ -78,6 +78,8 @@ public abstract class Chamber extends InstanceScript {
 
     private static final int ROOM_CHANGE_INTERVAL = 480; // 8 min
     private static final int ROOM_CHANGE_RANDOM_TIME = 120; // 2 min
+    /** In a thousand, for each change by time in a small chamber. */
+    private static final int RAID_ROOM_CHANCE = 325;
 
     // Following values vary between scripts
     private final int INSTANCEID;
@@ -167,7 +169,29 @@ public abstract class Chamber extends InstanceScript {
         return true;
     }
 
-    protected void changeRoom(InstanceWorld world) {
+    /**
+     * Only time leads to Aenkinel: neither the entry nor the mark does, or a party would come in again and again until it
+     * stands before him.
+     */
+    private int nextRoom(InstanceWorld world, Instance instance, boolean byTime) {
+        final int raidRoom = ROOM_ENTER_POINTS.length - 1;
+        final boolean isTimeForTheRaid = isBigChamber()
+                ? (instance.getInstanceEndTime() - ClockBridge.gameMillis()) < 600000
+                : byTime && !isBossRoom(world) && (getRandom(1000) < RAID_ROOM_CHANCE);
+        if (isTimeForTheRaid) {
+            return raidRoom;
+        }
+
+        final int currentRoom = world.getParameters().getInt("currentRoom", 0);
+        int room = currentRoom;
+        while (room == currentRoom) {
+            room = getRandom(raidRoom);
+        }
+        return room;
+    }
+
+    /** @param byTime not at the entry and not for the mark */
+    protected void changeRoom(InstanceWorld world, boolean byTime) {
         final Party party = world.getParameters().getObject("PartyInside", Party.class);
         final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if ((party == null) || (instance == null)) {
@@ -179,23 +203,7 @@ public abstract class Chamber extends InstanceScript {
             return;
         }
 
-        int newRoom = world.getParameters().getInt("currentRoom", 0);
-        // Teleport to raid room 10 min or lesser before instance end time for Tower and Square Chambers
-        if (isBigChamber() && ((instance.getInstanceEndTime() - ClockBridge.gameMillis()) < 600000)) {
-            newRoom = ROOM_ENTER_POINTS.length - 1;
-        }
-        // 10% chance for teleport to raid room if not here already for Northern, Southern, Western and Eastern Chambers
-        else if (!isBigChamber() && !isBossRoom(world) && (getRandom(100) < 10)) {
-            newRoom = ROOM_ENTER_POINTS.length - 1;
-        } else {
-            while (newRoom
-                    == world.getParameters()
-                            .getInt("currentRoom", 0)) // otherwise teleport to another room, except current
-            {
-                newRoom = getRandom(ROOM_ENTER_POINTS.length);
-            }
-        }
-
+        final int newRoom = nextRoom(world, instance, byTime);
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
             for (Player partyMember : members) {
@@ -251,7 +259,7 @@ public abstract class Chamber extends InstanceScript {
             }
         }
 
-        changeRoom(world);
+        changeRoom(world, false);
     }
 
     protected void earthQuake(InstanceWorld world) {
@@ -320,7 +328,7 @@ public abstract class Chamber extends InstanceScript {
                     } else if (hasQuestItems(player, DELUSION_MARK)) {
                         takeItems(player, DELUSION_MARK, 1);
                         stopRoomChangeTask(world);
-                        changeRoom(world);
+                        changeRoom(world, false);
                     } else {
                         htmltext = getHtm(player, "data/scripts/instances/ChambersOfDelusion/no_item.html");
                     }
@@ -536,7 +544,7 @@ public abstract class Chamber extends InstanceScript {
 
         private void changeRoomAfterEarthquake() {
             try {
-                changeRoom(world);
+                changeRoom(world, true);
             } catch (Exception e) {
                 log.warn("Room change failed", e);
             }
