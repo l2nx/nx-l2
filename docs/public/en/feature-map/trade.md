@@ -298,7 +298,7 @@ peace zone option.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SellBuffsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/BuffSales.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/SellBuff/{SellBuffBypassHandler,SellBuffCommandHandler}.java`, `nx-l2:chronicles/high-five/datapack/data/SellBuffData.xml`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/BuffSaleSettings.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SellBuffsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/BuffSales.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/SellBuffLink.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/SellBuff.java`, `nx-l2:chronicles/high-five/datapack/data/SellBuffData.xml`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/trade/BuffSaleSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/SellBuffsManager.java`, `mobius-il:dist/game/data/scripts/custom/SellBuff/SellBuffBypassHandler.java`, `mobius-il:dist/game/data/SellBuffData.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/SellBuffsManager.java`, `mobius-ess:dist/game/data/scripts/custom/SellBuff/SellBuffBypassHandler.java`
 

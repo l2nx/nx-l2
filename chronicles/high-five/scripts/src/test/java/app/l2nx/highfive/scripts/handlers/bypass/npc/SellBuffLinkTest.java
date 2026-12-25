@@ -18,7 +18,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.custom.SellBuff;
+package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,14 +72,14 @@ import org.mockito.MockedStatic;
 @ResourceLock("GameSettings.BUFF_SALE")
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
-class SellBuffBypassHandlerTest {
+class SellBuffLinkTest {
     private static final int SKILL_ID = 1040;
     private static final int SELLER_ID = 77;
     private static final int PAYMENT_ID = 57;
     private static final int STONE_ID = 20_000_090;
     private static final long PRICE = 500;
 
-    private final SellBuffBypassHandler handler = mock(SellBuffBypassHandler.class, CALLS_REAL_METHODS);
+    private final SellBuffLink handler = mock(SellBuffLink.class, CALLS_REAL_METHODS);
     private HeldItems items;
     private Player seller;
     private Player buyer;
