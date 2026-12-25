@@ -3597,18 +3597,6 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
         }
     }
 
-    /**
-     * @param talker Player
-     * @param questId Quest Id
-     * @param flag 0 = false / 1 = true
-     */
-    public void setOneTimeQuestFlag(Player talker, int questId, int flag) {
-        final Quest quest = ScriptManager.getInstance().getQuest(questId);
-        if (quest != null) {
-            quest.getQuestState(talker, true).setState(flag == 1 ? State.COMPLETED : State.STARTED);
-        }
-    }
-
     public int getOneTimeQuestFlag(Player talker, int questId) {
         final Quest quest = ScriptManager.getInstance().getQuest(questId);
         if ((quest != null) && quest.getQuestState(talker, true).isCompleted()) {

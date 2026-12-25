@@ -22,7 +22,9 @@ import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.MultisellData;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SpawnData;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -78,6 +80,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -203,6 +206,49 @@ abstract class ScriptScenes extends HighFiveServerTest {
 
         private static long count(Player player, int item) {
             return player.getInventory().getInventoryItemCount(item, -1);
+        }
+    }
+
+    /** The guide knows for good whom it has given its gifts, whatever else becomes of the scripts. */
+    @Nested
+    @Order(3)
+    class GiftsOfTheNewbieGuide {
+        private static final String SCRIPT = "NewbieGuide";
+        private static final int GUIDE = 31_076;
+
+        @ParameterizedTest(name = "the gift {3} for a {0} of level {1}")
+        @CsvSource({"FIGHTER, 10, -1000;1, 7832, 5", "WARRIOR, 25, -1000;2, 7833, 1"})
+        void coupons_shouldBeGivenOnce(PlayerClass playerClass, int level, String link, int coupon, long count) {
+            withANovice(playerClass, level, novice -> {
+                for (int i = 0; i < 2; i++) {
+                    ScriptManager.getInstance()
+                            .getScript(SCRIPT)
+                            .notifyEvent(link, new Npc(NpcData.getInstance().getTemplate(GUIDE)), novice);
+                }
+
+                assertThat(novice.getInventory().getInventoryItemCount(coupon, -1))
+                        .isEqualTo(count);
+            });
+        }
+
+        @Test
+        void shots_shouldComeWithTheFirstRewardOnly() {
+            withANovice(PlayerClass.FIGHTER, 10, novice -> {
+                final Quest guide = ScriptManager.getInstance().getScript(SCRIPT);
+                final Boolean first = ReflectionTestUtils.invokeMethod(guide, "takesTheFirstShots", novice);
+                final Boolean second = ReflectionTestUtils.invokeMethod(guide, "takesTheFirstShots", novice);
+
+                assertThat(first).isTrue();
+                assertThat(second).isFalse();
+            });
+        }
+
+        private void withANovice(PlayerClass playerClass, int level, Consumer<Player> play) {
+            onLoop(() -> RecordedFight.stageAlive(
+                    context,
+                    StatScenario::player,
+                    7,
+                    fight -> fight.act(() -> play.accept(fight.player("novice", playerClass, level, 0)))));
         }
     }
 
