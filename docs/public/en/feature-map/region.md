@@ -172,7 +172,7 @@ Sub-features: valley monster AI · Dragon Vortex raids · Separated Soul telepor
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/{DragonValley,LairOfAntharas}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/DragonVortex/DragonVortex.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/SeparatedSoul/SeparatedSoul.java`, `nx-l2:chronicles/high-five/datapack/data/spawns/Giran/DragonValley.xml`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/{DragonValley,LairOfAntharas/LairOfAntharas}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/DragonVortex/DragonVortex.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/SeparatedSoul/SeparatedSoul.java`, `nx-l2:chronicles/high-five/datapack/data/spawns/Giran/DragonValley.xml`
 - `mobius-ess:dist/game/data/scripts/ai/areas/DragonValley/{CaveMaiden,DragonValleySaturdaySpawn}.java`, `mobius-ess:dist/game/data/scripts/ai/areas/DragonValley/Fellow/Fellow.java`
 
 Packets

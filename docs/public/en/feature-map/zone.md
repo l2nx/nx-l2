@@ -181,7 +181,7 @@ Sub-features: jail zone · jail command · release timer · prison by reputation
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/JailZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/PrisonGuards.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/JailZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/PrisonGuards/PrisonGuards.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/zone/type/JailZone.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/type/{JailZone,PrisonZone}.java`, `mobius-ess:dist/game/data/zones/prison.xml`, `mobius-ess:dist/game/config/Prison.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/prison/Prisoner.java`
