@@ -45,6 +45,8 @@ import org.openjdk.jmh.infra.Blackhole;
 public class ComponentBenchmark {
     private static final int CROWD = 5_000;
     private static final ComponentKey<ComponentBenchmark> COMING = ComponentKey.of(ComponentBenchmark.class);
+    private static final ComponentKey<Integer> OF_THE_FIRST_WORD = ComponentKey.of(Integer.class);
+    private static final ComponentKey<Integer> OF_THE_LAST_WORD = ComponentKey.of(Integer.class);
 
     @Param({"4", "12", "24", "36"})
     private int others;
@@ -107,10 +109,14 @@ public class ComponentBenchmark {
             keys[i].number(i * 5);
         }
         COMING.number(91);
+        OF_THE_FIRST_WORD.number(1);
+        OF_THE_LAST_WORD.number(ComponentKey.MOST - 1);
         final SplittableRandom random = new SplittableRandom(42L);
         for (int i = 0; i < CROWD; i++) {
             players[i] = Bare.of(Player.class);
             asked[i] = keys[random.nextInt(others)];
+            OF_THE_FIRST_WORD.attach(players[i], i);
+            OF_THE_LAST_WORD.attach(players[i], i);
             for (int k = 0; k < others; k++) {
                 keys[k].attach(players[i], Array.newInstance(types[k], 0));
             }
@@ -140,6 +146,23 @@ public class ComponentBenchmark {
     public void present(Blackhole hole) {
         for (int i = 0; i < CROWD; i++) {
             hole.consume(asked[i].get(players[i]));
+        }
+    }
+
+    /** The place is counted from the first word on. */
+    @Benchmark
+    @OperationsPerInvocation(CROWD)
+    public void ofTheFirstWord(Blackhole hole) {
+        for (Player player : players) {
+            hole.consume(OF_THE_FIRST_WORD.get(player));
+        }
+    }
+
+    @Benchmark
+    @OperationsPerInvocation(CROWD)
+    public void ofTheLastWord(Blackhole hole) {
+        for (Player player : players) {
+            hole.consume(OF_THE_LAST_WORD.get(player));
         }
     }
 
