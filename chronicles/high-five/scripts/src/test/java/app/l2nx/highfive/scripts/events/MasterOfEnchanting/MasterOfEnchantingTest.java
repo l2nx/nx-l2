@@ -13,14 +13,12 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.event.EventRegistration;
-import app.l2nx.highfive.event.Events;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Messages;
 import app.l2nx.highfive.script.ScriptPlay;
-import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.events.RunningEvent;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -55,16 +53,9 @@ class MasterOfEnchantingTest {
 
     @BeforeEach
     void setUp() {
-        final Events events = mock(Events.class);
-        final EventRegistration event = mock(EventRegistration.class);
-        when(events.define(any())).thenAnswer(call -> {
-            final ScriptRegistration on = call.getArgument(0);
-            when(event.npc(YOGI)).thenAnswer(_ -> on.npc(YOGI));
-            return event;
-        });
-        when(event.begin()).thenReturn(Instant.EPOCH.plusSeconds(1));
         doAnswer(call -> askedMail.add(call.getArgument(2))).when(mail).hasAttached(any(), any(), any());
-        play = new ScriptPlay(new MasterOfEnchanting(events, bag, mail, mock(Messages.class)));
+        play = new ScriptPlay(new MasterOfEnchanting(
+                RunningEvent.since(Instant.EPOCH.plusSeconds(1)), bag, mail, mock(Messages.class)));
         player = play.player();
         final Calendar created = Calendar.getInstance();
         created.setTimeInMillis(0);
