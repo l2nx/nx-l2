@@ -65,6 +65,34 @@ class CharacterScriptValueTableTest extends RepositoryTest {
     }
 
     @Test
+    void latestOfAccount_shouldBeTheHighestOfItsCharacters_andOfNobodyElse() {
+        final CharacterScriptValueRepository repository = DATA.repository(CharacterScriptValueRepository.class);
+        final UUID accountId = JDBC.sql("SELECT account_id FROM characters WHERE id = ?")
+                .param(characterId)
+                .query(UUID.class)
+                .single();
+        assertThat(repository.findLatestOfAccount(accountId, "Fair", "againAt")).isZero();
+        final UUID second = insertCharacter();
+        final UUID stranger = insertCharacter();
+        JDBC.sql("UPDATE characters SET account_id = ? WHERE id = ?")
+                .params(accountId, second)
+                .update();
+        store(characterId, "Fair", "againAt", 5);
+        store(second, "Fair", "againAt", 7);
+        store(second, "Fair", "visits", 90);
+        store(second, "Circus", "againAt", 91);
+        store(stranger, "Fair", "againAt", 92);
+
+        assertThat(repository.findLatestOfAccount(accountId, "Fair", "againAt")).isEqualTo(7);
+    }
+
+    private static void store(UUID characterId, String script, String name, long value) {
+        JDBC.sql("INSERT INTO character_script_values (character_id, script, name, value) VALUES (?, ?, ?, ?)")
+                .params(characterId, script, name, value)
+                .update();
+    }
+
+    @Test
     void value_shouldHaveNoRow_whenItIsZero() {
         WorldLoopExtension.runInPass(() -> {
             final Player player = load();

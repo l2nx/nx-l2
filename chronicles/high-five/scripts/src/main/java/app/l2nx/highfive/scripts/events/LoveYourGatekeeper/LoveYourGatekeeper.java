@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.AccountValues;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.shape.Shapes;
 
@@ -61,22 +62,9 @@ public class LoveYourGatekeeper extends LongTimeEvent {
         switch (event) {
             case "transform_stick": {
                 if (player.getAdena() >= PRICE) {
-                    final long reuse = AGAIN_AT.of(player);
-                    if (reuse > ClockBridge.wallMillis()) {
-                        final long remainingTime = (reuse - ClockBridge.wallMillis()) / 1000;
-                        final int hours = (int) (remainingTime / 3600);
-                        final int minutes = (int) ((remainingTime % 3600) / 60);
-                        final MessageShownBuilder sm = MessageShown.builder(
-                                MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
-                        sm.item(GATEKEEPER_TRANSFORMATION_STICK);
-                        sm.number(hours);
-                        sm.number(minutes);
-                        player.tell(sm.build());
-                    } else {
-                        takeItems(player, Inventory.ADENA_ID, PRICE);
-                        giveItems(player, GATEKEEPER_TRANSFORMATION_STICK, 1);
-                        AGAIN_AT.set(player, ClockBridge.wallMillis() + (HOURS * 3600000));
-                    }
+                    final AccountValues values = AccountValues.current();
+                    values.findStored(
+                            player, AGAIN_AT, stored -> sellStick(player, values.latest(player, AGAIN_AT, stored)));
                 } else {
                     return "32477-3.htm";
                 }
@@ -93,6 +81,26 @@ public class LoveYourGatekeeper extends LongTimeEvent {
         }
 
         return event;
+    }
+
+    /** @param againAt the latest of the account: one stick a day, whichever of its characters asks, and however often */
+    void sellStick(Player player, long againAt) {
+        final long now = ClockBridge.wallMillis();
+        if (againAt > now) {
+            final long remainingTime = (againAt - now) / 1000;
+            final int hours = (int) (remainingTime / 3600);
+            final int minutes = (int) ((remainingTime % 3600) / 60);
+            final MessageShownBuilder sm =
+                    MessageShown.builder(MessageKey.S1_WILL_BE_AVAILABLE_FOR_RE_USE_AFTER_S2_HOUR_S_S3_MINUTE_S);
+            sm.item(GATEKEEPER_TRANSFORMATION_STICK);
+            sm.number(hours);
+            sm.number(minutes);
+            player.tell(sm.build());
+        } else if (player.getAdena() >= PRICE) {
+            AGAIN_AT.set(player, now + (HOURS * 3600000));
+            takeItems(player, Inventory.ADENA_ID, PRICE);
+            giveItems(player, GATEKEEPER_TRANSFORMATION_STICK, 1);
+        }
     }
 
     @Override

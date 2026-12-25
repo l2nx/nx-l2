@@ -20,6 +20,10 @@ public final class CharacterValue {
         return new CharacterValue(new ScriptValueName(script, name));
     }
 
+    ScriptValueName name() {
+        return name;
+    }
+
     /** 0 for a character it was never set for. */
     public long of(Player player) {
         return valuesOf(player).get(name);
