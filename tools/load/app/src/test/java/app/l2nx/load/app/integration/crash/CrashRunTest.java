@@ -310,6 +310,12 @@ class CrashRunTest {
     private static final int LINES_OF_A_PLACE = 12;
 
     private static final int DATABASE_CRASHES_OF_THE_ROUND = 3;
+    /**
+     * With those that follow while the server has noticed none: a round without a noticed crash says nothing about a database that is
+     * away. Each takes a minute of the timeout of the test.
+     */
+    private static final int MOST_DATABASE_CRASHES = 6;
+
     private static final String DATABASE_IS_BACK = "The database answers again";
 
     private static final String PORT_IS_OPEN = ": Started HighFiveApplication in ";
@@ -1965,19 +1971,21 @@ class CrashRunTest {
         journalRound = DATABASE_CRASHES.name();
         final Duties none = new Duties(Set.of());
         crashes.keepCommitsInMemory();
-        for (int crash = 1; crash <= DATABASE_CRASHES_OF_THE_ROUND; crash++) {
+        int crash = 0;
+        while (crash < DATABASE_CRASHES_OF_THE_ROUND || (crash < MOST_DATABASE_CRASHES && noticedCrashes() == 0)) {
+            crash++;
             loop.submit(() -> bots.forEach(bot -> bot.play(bots, journal, none, DATABASE_CRASHES)))
                     .sync();
             TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 6 + random.nextLong(SAVE_WINDOW.toMillis()));
             if (crash == DATABASE_CRASHES_OF_THE_ROUND) {
                 saveWhatNobodyTouchesAgain(connection, loop, bots);
-                // The server may not even notice, as it has nothing to save.
-                crashes.crash();
-            } else {
-                crashes.crash();
-                final int returns = crash;
-                await("the server knows that the database is back", () -> returnsOfTheDatabase() >= returns);
             }
+            crashes.crash();
+            // Only a save that loses its connection tells the server of a crash. With none under way its pool
+            // replaces the connections without a word, and for the server nothing was away.
+            await(
+                    "the server knows that the database is back",
+                    () -> linesOfTheGame(line -> line.contains(DATABASE_IS_BACK)) >= noticedCrashes());
             TimeUnit.MILLISECONDS.sleep(PLAY.toMillis() / 6);
             loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
             TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
@@ -1987,8 +1995,9 @@ class CrashRunTest {
             assertItemLaws(connection);
             assertBagsStored(connection, bots);
             log.info(
-                    "Crash {} of the database: {}",
+                    "Crash {} of the database, the server has noticed {} so far: {}",
                     crash,
+                    noticedCrashes(),
                     loop.submit(journal::moves).get());
         }
         final Instant killedAt = Instant.now();
@@ -2003,6 +2012,12 @@ class CrashRunTest {
         assertItemLaws(connection);
         assertThat(contradictions).as("moves that are not explained").isEmpty();
         assertNoRowIsGone(DATABASE_CRASHES.name());
+        assertThat(noticedCrashes())
+                .withFailMessage(
+                        "The server has noticed none of %d crashes of the database, so the round has proven nothing"
+                                + " about a database that is away",
+                        crash)
+                .isPositive();
     }
 
     /**
@@ -2011,15 +2026,26 @@ class CrashRunTest {
      */
     private static void saveWhatNobodyTouchesAgain(Connection connection, EventLoop loop, List<CrashBot> bots)
             throws Exception {
-        loop.submit(() -> bots.forEach(CrashBot::stopPlaying)).sync();
+        // The server lets nobody destroy who keeps a store or trades, and a bot that only stops stays in the
+        // middle of that.
+        loop.submit(() -> bots.forEach(CrashBot::rest)).sync();
+        awaitIdle(loop, bots);
+        loop.submit(() -> bots.forEach(bot -> {
+                    bot.stopPlaying();
+                    // Or it would rest through a crash that follows.
+                    bot.wakeUp();
+                }))
+                .sync();
         TimeUnit.MILLISECONDS.sleep(LATE_SAVES.toMillis());
         final Map<String, Long> before = storedPetFood(connection, bots);
-        // Not everybody may: one that keeps a store is refused.
+        final Map<String, Long> after = before.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, food -> Math.max(food.getValue() - 1, 0)));
         loop.submit(() -> bots.forEach(CrashBot::destroyOnePetFood)).sync();
         await(
-                "the food that somebody destroyed is stored as gone",
+                "the food that everybody destroyed is stored as gone",
                 () -> storedPetFood(connection, bots),
-                stored -> !stored.equals(before) && stored.equals(shownPetFood(loop, bots)));
+                stored -> stored.equals(after) && stored.equals(shownPetFood(loop, bots)));
+        log.info("Everybody with pet food has destroyed a piece of it: {} before, {} stored now", before, after);
     }
 
     private static Map<String, Long> shownPetFood(EventLoop loop, List<CrashBot> bots) {
@@ -2035,10 +2061,14 @@ class CrashRunTest {
                         CrashBot::account, bot -> stored.get(bot.account()).getOrDefault(SeededItems.PET_FOOD, 0L)));
     }
 
-    private long returnsOfTheDatabase() throws IOException {
+    private long noticedCrashes() throws IOException {
+        return linesOfTheGame(DATABASE_AWAY.asMatchPredicate());
+    }
+
+    private long linesOfTheGame(Predicate<String> said) throws IOException {
         try (Stream<String> lines = Files.lines(
                 evidence.resolve("game-" + DATABASE_CRASHES.name() + ".log"), StandardCharsets.ISO_8859_1)) {
-            return lines.filter(line -> line.contains(DATABASE_IS_BACK)).count();
+            return lines.filter(said).count();
         }
     }
 
