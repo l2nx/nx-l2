@@ -15,6 +15,9 @@ test turns red for that reason (design §8).
       (design §3)
 - [ ] 2.2 `TamedBeast` loses what only that script used: a constructor, `onReceiveFood`, the count of its minutes, the blessings and healing of
       its own accord (design §3)
+- [ ] 2.3 The Old Golden Spice leaves the three buy lists of Quigby, with a test that no shipped buy list sells an old spice (design §3)
+- [ ] 2.4 `TamedBeastTest`: a tamed beast that has died is deleted without a failure, and its check of the food stops with it. Task 2.2
+      repaired `deleteMe` on its way and left it without a test
 
 ## 3. A beast is tamed
 

@@ -13,13 +13,15 @@ place in High Five any more:
 
 ## What Changes
 
-- `FeedableBeasts` is deleted, and with it the half of `TamedBeast` only it used (design §3).
+- `FeedableBeasts` is deleted, and with it the half of `TamedBeast` only it used (design §3). Quigby stops selling the Old Golden Spice,
+  the food of its beasts.
 - `BeastFarm` and `TalentShow` are rewritten under their names as `Script`. `TalentShow` moves into a folder of its own before that.
 - The slice `pet` gets `TamedBeasts`, which gives a player a tamed beast, and tells the fact `BeastTamed`. The quests 20 and 655 listen to it
   instead of being called (design §4).
 - `Scenes` gets one method: an NPC becomes the target of a player (design §2).
 
-Chances, numbers, places, lines and times stay as they are. Players notice nothing, a game master one thing (design §7).
+Chances, numbers, places, lines and times stay as they are. Players notice one thing, the buy list of Quigby, and a game master one more
+(design §7).
 
 ## Impact
 

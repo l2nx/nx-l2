@@ -50,9 +50,14 @@ no loader, no test and no text of its own.
 - The beast of `BeastFarm`: it eats its spice once a minute or goes, follows, uses its abilities when told, and stays near an owner who is
   attacked.
 - The NPC templates of the 63 beasts and of the six tamed ones: they are data of the client, and a game master can still call a wild one.
-- The spices 6643 and 6644, their skills, and the lines the beasts said in `NpcStringId`: data of the client too. Quigby goes on selling the Old
-  Golden Spice.
+- The spices 6643 and 6644, their skills, and the lines the beasts said in `NpcStringId`: data of the client too.
 - The class `FeedableBeast`: the beasts of `BeastFarm` are of it.
+
+**What leaves the shop:** the Old Golden Spice (6643) goes from the three buy lists of Quigby (35628), the only ones that sell it. Nobody
+sells the Old Crystal Spice (6644). The test reads the shipped buy lists and finds no list with either item.
+
+> 🤖 Machine decision, 2026-12-25: Quigby stops selling the Old Golden Spice, instead of selling on an item that feeds no beast of the
+> world. Who holds one keeps it. Not validated by a human.
 
 **What waits for the merged tree** (task 6.2), since it reaches into `Player`, `Hostility` and a scene of the started server. From here on every
 tamed beast is made with `isFreyaBeast` true: `Spawn` asks a class for a constructor with a template, `TamedBeast` has none, so nobody can call
@@ -204,7 +209,8 @@ A round goes on until the NPC goes, so it may lead somebody away from the last w
 
 ## 7. What players notice
 
-- **Players:** nothing. The places, chances, lines and times are those of the old classes; what they do oddly is kept.
+- **Players:** the Old Golden Spice is gone from the buy list of Quigby. Nothing else: the places, chances, lines and times are those of the
+  old classes; what they do oddly is kept.
 - **A game master** who calls a wild beast of the older farm: it does nothing when it is fed. It no longer eats, talks, grows or is tamed, and
   the spice is spent.
 
