@@ -109,7 +109,6 @@ public final class AnomicFoundry implements Script {
     private static final class Works {
         private Duration pace = USUAL_PACE;
         private TimerScope untilTheUsualPace;
-        private TimerScope wayToTheHeart;
         private final int[] evils = new int[POSTS];
     }
 
@@ -160,35 +159,27 @@ public final class AnomicFoundry implements Script {
         return true;
     }
 
-    private void leaveThePost(Npc evil) {
+    private Post leaveThePost(Npc evil) {
         final Duty duty = duties.of(evil);
-        if (duty.post != null) {
-            works().evils[duty.post.number]--;
-            duty.post = null;
+        final Post left = duty.post;
+        duty.post = null;
+        if (left != null) {
+            works().evils[left.number]--;
         }
+        return left;
     }
 
-    /** Its route ends in a gate to the next hall, where another one goes on in its place. In the heart it only begins its round anew. */
+    /** Its route ends in a gate to the next hall, where another one goes on in its place. */
     private void goDown(Npc evil) {
-        final Post left = duties.of(evil).post;
+        final Post left = leaveThePost(evil);
         if ((left == null) || (left == HEART)) {
             return;
         }
-        leaveThePost(evil);
         timers.with(evil).after(ON_THE_WAY, () -> spawns.despawn(evil));
         if (left == HALL) {
-            sendToTheHeart();
+            timers.with(world).after(works().pace.multipliedBy(2), () -> bringTo(HEART));
         } else {
             bringTo(HALL);
-        }
-    }
-
-    /** One at a time: whoever leaves the hall while another is on the way brings nobody more. */
-    private void sendToTheHeart() {
-        final Works now = works();
-        if ((now.wayToTheHeart == null) || !now.wayToTheHeart.isRunning()) {
-            now.wayToTheHeart = timers.with(world);
-            now.wayToTheHeart.after(now.pace.multipliedBy(2), () -> bringTo(HEART));
         }
     }
 
