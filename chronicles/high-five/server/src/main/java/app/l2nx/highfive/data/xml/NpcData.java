@@ -108,6 +108,11 @@ public class NpcData implements IXmlReader {
         loadNpcsSkillLearn();
     }
 
+    /** The fake players, 80000 to 89999, are not loaded while they are off. */
+    public static boolean isFakePlayerLeftOut(int npcId) {
+        return !FakePlayersConfig.FAKE_PLAYERS_ENABLED && (npcId >= 80_000) && (npcId <= 89_999);
+    }
+
     @Override
     public void parseDocument(Document document, File file) {
         for (Node node = document.getFirstChild(); node != null; node = node.getNextSibling()) {

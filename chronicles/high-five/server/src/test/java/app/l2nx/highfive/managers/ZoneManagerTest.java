@@ -7,8 +7,10 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.ClanHallTable;
+import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;

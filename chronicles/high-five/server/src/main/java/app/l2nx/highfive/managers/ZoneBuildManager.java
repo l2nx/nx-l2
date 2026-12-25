@@ -159,8 +159,9 @@ public class ZoneBuildManager {
     public void buildZone(Player player) {
         WorldPartition.assertOwner();
         final List<Location> locations = playerLocations.get(player.getObjectId());
-        if ((locations == null) || locations.isEmpty()) {
-            player.sendMessage("No path entries to save.");
+        // The next start would refuse a zone of fewer.
+        if ((locations == null) || (locations.size() < 3)) {
+            player.sendMessage("A zone needs three points or more.");
             return;
         }
 

@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -94,6 +95,9 @@ class HeartInfinityDefenceTest {
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);
+        final MockedStatic<WalkingManager> routes = mockStatic(WalkingManager.class);
+        routes.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+        statics.add(routes);
         statics.add(mockStatic(Reentries.class));
         statics.add(mockStatic(Doors.class));
         statics.add(mockStatic(Health.class));

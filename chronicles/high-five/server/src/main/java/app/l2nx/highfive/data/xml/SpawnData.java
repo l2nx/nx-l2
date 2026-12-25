@@ -100,12 +100,10 @@ public class SpawnData implements IXmlReader {
     private boolean checkTemplate(int npcId) {
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
         if (npcTemplate == null) {
-            // 80000 to 89999 are the fake players, whose templates are not loaded while they are off.
-            if (FakePlayersConfig.FAKE_PLAYERS_ENABLED || (npcId < 80_000) || (npcId > 89_999)) {
-                throw new IllegalArgumentException("there is no NPC " + npcId);
+            if (NpcData.isFakePlayerLeftOut(npcId)) {
+                return false;
             }
-
-            return false;
+            throw new IllegalArgumentException("there is no NPC " + npcId);
         }
 
         if (npcTemplate.isType("SiegeGuard") || npcTemplate.isType("RaidBoss")) {

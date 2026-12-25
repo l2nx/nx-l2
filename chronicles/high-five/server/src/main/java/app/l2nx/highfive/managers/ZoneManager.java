@@ -99,7 +99,6 @@ public class ZoneManager implements IXmlReader {
     private static final int OFFSET_X = Math.abs(World.WORLD_X_MIN >> SHIFT_BY);
     private static final int OFFSET_Y = Math.abs(World.WORLD_Y_MIN >> SHIFT_BY);
 
-    // Linked, as getZoneById(int) returns the first type holding an id (ids repeat across types).
     private final Map<Class<? extends ZoneType>, Int2ObjectMap<ZoneType>> classZones = new LinkedHashMap<>();
     // Residence id (siege object id for SiegeZone).
     // A clan hall may be drawn as several polygons, each a zone of its own under the same hall id.

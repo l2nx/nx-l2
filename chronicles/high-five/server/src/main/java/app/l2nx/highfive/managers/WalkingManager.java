@@ -172,6 +172,9 @@ public class WalkingManager implements IXmlReader {
                                 Integer.parseInt(attrs.getNamedItem("spawnY").getNodeValue());
                         final int z =
                                 Integer.parseInt(attrs.getNamedItem("spawnZ").getNodeValue());
+                        if (NpcData.isFakePlayerLeftOut(npcId)) {
+                            continue;
+                        }
                         if (NpcData.getInstance().getTemplate(npcId) == null) {
                             throw new IllegalArgumentException(
                                     "the route " + routeName + " is for the NPC " + npcId + ", which is not there");
