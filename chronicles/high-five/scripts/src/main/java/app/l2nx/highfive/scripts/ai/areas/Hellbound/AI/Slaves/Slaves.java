@@ -19,68 +19,70 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Slaves;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import java.util.Collection;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Hellbound Slaves AI.
+ * Whoever kills a watchman or a summoner frees the natives they lead, and has the trust of the island for it.
+ *
  * @author DS
  */
-public class Slaves extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
+@RequiredArgsConstructor
+public final class Slaves implements Script {
+    private static final int[] MASTERS = {22320, 22321};
+    private static final int LAST_LEVEL_WITH_SLAVES = 4;
+    private static final int LAST_LEVEL_OF_TRUST = 2;
+    private static final int TRUST_FOR_A_SLAVE = 10;
+    private static final Duration UNTIL_THEY_SEE_IT = Duration.ofSeconds(1);
+    private static final Location FREEDOM = new Location(-25451, 252291, -3252, 3500);
 
-    // NPCs
-    private static final int[] MASTERS = {
-        22320, // Junior Watchman
-        22321, // Junior Summoner
-    };
-
-    // Locations
-    private static final Location MOVE_TO = new Location(-25451, 252291, -3252, 3500);
-
-    // Misc
-    private static final int TRUST_REWARD = 10;
-
-    public Slaves() {
-        addSpawnId(MASTERS);
-        addKillId(MASTERS);
-    }
+    private final Death death;
+    private final Hellbound hellbound;
+    private final Movements movements;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.asMonster().enableMinions(HELLBOUND.level() < 5);
-        npc.asMonster().setOnKillDelay(1000);
+    public void register(ScriptRegistration on) {
+        on.npc(MASTERS).spawn(this::comeWithSlaves).kill(this::free);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.asMonster().getMinionList() != null) {
-            final Collection<Monster> slaves = npc.asMonster().getMinionList().getSpawnedMinions();
-            if ((slaves != null) && !slaves.isEmpty()) {
-                for (Monster slave : slaves) {
-                    if ((slave == null) || slave.isDead()) {
-                        continue;
-                    }
+    private void comeWithSlaves(Npc master) {
+        death.tellOfTheKillAfter(master, UNTIL_THEY_SEE_IT);
+        if (hellbound.level() > LAST_LEVEL_WITH_SLAVES) {
+            spawns.dismissMinions(master);
+        }
+    }
 
-                    slave.clearAggroList();
-                    slave.abortAttack();
-                    slave.abortCast();
-                    slave.say(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_SAVING_ME_FROM_THE_CLUTCHES_OF_EVIL);
-                    if ((HELLBOUND.level() >= 1) && (HELLBOUND.level() <= 2)) {
-                        HELLBOUND.addTrustUnrated(TRUST_REWARD);
-                    }
-
-                    slave.getAI().setIntentionMoveTo(MOVE_TO);
-                    DecayTaskManager.getInstance().add(slave);
+    private void free(Kill kill) {
+        for (Npc slave : spawns.minionsOf(kill.npc())) {
+            if (!slave.isDead()) {
+                ai.forgetHate(slave);
+                ai.breakOff(slave);
+                speech.say(slave, NpcStringId.THANK_YOU_FOR_SAVING_ME_FROM_THE_CLUTCHES_OF_EVIL);
+                if ((hellbound.level() >= 1) && (hellbound.level() <= LAST_LEVEL_OF_TRUST)) {
+                    hellbound.addTrustUnrated(TRUST_FOR_A_SLAVE);
                 }
+                movements.moveTo(slave, FREEDOM);
+                timers.with(slave)
+                        .after(
+                                Duration.ofSeconds(slave.getTemplate().getCorpseTime()),
+                                () -> spawns.despawn(slave));
             }
         }
     }

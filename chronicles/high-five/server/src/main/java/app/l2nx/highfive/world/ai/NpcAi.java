@@ -54,6 +54,12 @@ public class NpcAi {
         npc.disableCoreAI(false);
     }
 
+    /** The blow and the skill it is at come to nothing. */
+    public void breakOff(Npc npc) {
+        npc.abortAttack();
+        npc.abortCast();
+    }
+
     /** It attacks nobody for what was done to it before. */
     public void forgetHate(Npc npc) {
         npc.asAttackable().clearAggroList();

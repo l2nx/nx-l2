@@ -22,193 +22,154 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.IsleOfPrayer;
 
-import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import app.l2nx.highfive.loot.Drops;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Dark Water Dragon's AI.
+ * The dark water dragon calls shades when it is attacked and at half of its life. Out of its body comes a kindred of Fafurion, whom
+ * detractors come for: whoever has killed the dragon is rewarded when the poisoned kindred lives for two minutes.
  */
-public class DarkWaterDragon extends Script {
+@RequiredArgsConstructor
+public final class DarkWaterDragon implements Script {
     private static final int DRAGON = 22267;
-    private static final int SHADE1 = 22268;
-    private static final int SHADE2 = 22269;
-    private static final int FAFURION = 18482;
-    private static final int DETRACTOR1 = 22270;
-    private static final int DETRACTOR2 = 22271;
-    private static final Set<Integer> SECOND_SPAWN =
-            new HashSet<>(); // Used to track if second Shades were already spawned
-    private static Set<Integer> MY_TRACKING_SET = new HashSet<>(); // Used to track instances of npcs
-    private static Map<Integer, Player> ID_MAP = new HashMap<>(); // Used to track instances of npcs
+    private static final int SHADE = 22268;
+    private static final int OTHER_SHADE = 22269;
+    private static final int KINDRED = 18482;
+    private static final int KINDRED_WITH_THE_REWARD = 18485;
+    private static final int DETRACTOR = 22270;
+    private static final int OTHER_DETRACTOR = 22271;
 
-    private DarkWaterDragon() {
-        final int[] mobs = {DRAGON, SHADE1, SHADE2, FAFURION, DETRACTOR1, DETRACTOR2};
-        addKillId(mobs);
-        addAttackId(mobs);
-        addSpawnId(mobs);
-        MY_TRACKING_SET.clear();
-        SECOND_SPAWN.clear();
+    private static final List<Called> SHADES = List.of(
+            new Called(SHADE, 100, 100),
+            new Called(OTHER_SHADE, 100, -100),
+            new Called(SHADE, -100, 100),
+            new Called(OTHER_SHADE, -100, -100),
+            new Called(SHADE, -150, 150));
+    private static final List<Called> SHADES_AT_HALF_LIFE = List.of(
+            new Called(OTHER_SHADE, 100, 100),
+            new Called(SHADE, 100, -100),
+            new Called(OTHER_SHADE, -100, 100),
+            new Called(SHADE, -100, -100),
+            new Called(OTHER_SHADE, -150, 150));
+    private static final List<Called> FIRST_DETRACTORS = List.of(
+            new Called(OTHER_DETRACTOR, 100, 100),
+            new Called(DETRACTOR, 100, -100),
+            new Called(OTHER_DETRACTOR, -100, 100),
+            new Called(DETRACTOR, -100, -100));
+
+    private static final Duration DETRACTOR_STAYS = Duration.ofSeconds(40);
+    private static final Duration UNTIL_THE_REWARD = Duration.ofMinutes(2);
+    private static final Duration BETWEEN_DOSES = Duration.ofSeconds(3);
+    private static final int DOSE = 500;
+
+    private final Death death;
+    private final Drops drops;
+    private final NpcAi ai;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+    private final ScriptState<Rescue> rescues = ScriptState.of(Rescue.class, Rescue::new);
+
+    private record Called(int npcId, int east, int south) {}
+
+    private static final class Fight {
+        private boolean hasBegun;
+        private boolean isAtHalfLife;
+    }
+
+    private static final class Rescue {
+        private int rescuerHandle;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (npc != null) {
-            if (event.equalsIgnoreCase("first_spawn")) // timer to start timer "1"
-            {
-                startQuestTimer("1", 40000, npc, null, true); // spawns detractor every 40 seconds
-            } else if (event.equalsIgnoreCase("second_spawn")) // timer to start timer "2"
-            {
-                startQuestTimer("2", 40000, npc, null, true); // spawns detractor every 40 seconds
-            } else if (event.equalsIgnoreCase("third_spawn")) // timer to start timer "3"
-            {
-                startQuestTimer("3", 40000, npc, null, true); // spawns detractor every 40 seconds
-            } else if (event.equalsIgnoreCase("fourth_spawn")) // timer to start timer "4"
-            {
-                startQuestTimer("4", 40000, npc, null, true); // spawns detractor every 40 seconds
-            } else if (event.equalsIgnoreCase("1")) // spawns a detractor
-            {
-                addSpawn(DETRACTOR1, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 40000);
-            } else if (event.equalsIgnoreCase("2")) // spawns a detractor
-            {
-                addSpawn(DETRACTOR2, npc.getX() + 100, npc.getY() - 100, npc.getZ(), 0, false, 40000);
-            } else if (event.equalsIgnoreCase("3")) // spawns a detractor
-            {
-                addSpawn(DETRACTOR1, npc.getX() - 100, npc.getY() + 100, npc.getZ(), 0, false, 40000);
-            } else if (event.equalsIgnoreCase("4")) // spawns a detractor
-            {
-                addSpawn(DETRACTOR2, npc.getX() - 100, npc.getY() - 100, npc.getZ(), 0, false, 40000);
-            } else if (event.equalsIgnoreCase("fafurion_despawn")) // Fafurion Kindred disappears and drops reward
-            {
-                cancelQuestTimer("fafurion_poison", npc, null);
-                cancelQuestTimer("1", npc, null);
-                cancelQuestTimer("2", npc, null);
-                cancelQuestTimer("3", npc, null);
-                cancelQuestTimer("4", npc, null);
+    public void register(ScriptRegistration on) {
+        on.npc(DRAGON).attack(this::callShades).kill(this::freeTheKindred);
+        on.npc(KINDRED).spawn(this::beginTheRescue);
+    }
 
-                MY_TRACKING_SET.remove(npc.getObjectId());
-                final Player removed = ID_MAP.remove(npc.getObjectId());
-                if (removed != null) {
-                    npc.asAttackable().doItemDrop(NpcData.getInstance().getTemplate(18485), removed);
-                }
+    private void callShades(Attack attack) {
+        final Npc dragon = attack.npc();
+        final Fight fight = fights.of(dragon);
+        if (!fight.hasBegun) {
+            fight.hasBegun = true;
+            sendShades(dragon, SHADES, attack.attacker());
+        } else if (!fight.isAtHalfLife && (dragon.getCurrentHp() < (dragon.getMaxHp() / 2.0))) {
+            fight.isAtHalfLife = true;
+            sendShades(dragon, SHADES_AT_HALF_LIFE, attack.attacker());
+        }
+    }
 
-                npc.deleteMe();
-            } else if (event.equalsIgnoreCase("fafurion_poison")) // Reduces Fafurions hp like it is poisoned
-            {
-                if (npc.getCurrentHp() <= 500) {
-                    cancelQuestTimer("fafurion_despawn", npc, null);
-                    cancelQuestTimer("first_spawn", npc, null);
-                    cancelQuestTimer("second_spawn", npc, null);
-                    cancelQuestTimer("third_spawn", npc, null);
-                    cancelQuestTimer("fourth_spawn", npc, null);
-                    cancelQuestTimer("1", npc, null);
-                    cancelQuestTimer("2", npc, null);
-                    cancelQuestTimer("3", npc, null);
-                    cancelQuestTimer("4", npc, null);
-                    MY_TRACKING_SET.remove(npc.getObjectId());
-                    ID_MAP.remove(npc.getObjectId());
-                }
+    private void sendShades(Npc dragon, List<Called> shades, Playable attacker) {
+        shades.forEach(shade -> ai.attack(call(dragon, shade), attacker));
+    }
 
-                npc.reduceCurrentHp(500, npc, null); // poison kills Fafurion if he is not healed
+    private Npc call(Npc caller, Called called) {
+        return spawns.spawn(
+                called.npcId,
+                new Location(caller.getX() + called.east, caller.getY() + called.south, caller.getZ()));
+    }
+
+    private void freeTheKindred(Kill kill) {
+        final Npc dragon = kill.npc();
+        final Npc kindred = spawns.spawn(KINDRED, new Location(dragon.getX(), dragon.getY(), dragon.getZ()));
+        rescues.of(kindred).rescuerHandle = kill.player().getObjectId();
+    }
+
+    private void beginTheRescue(Npc kindred) {
+        FIRST_DETRACTORS.forEach(detractor -> sendDetractor(kindred, detractor));
+
+        final TimerScope rescue = timers.with(kindred);
+        comeAgainAndAgain(rescue, kindred, Duration.ofSeconds(2), new Called(DETRACTOR, 100, 100));
+        comeAgainAndAgain(rescue, kindred, Duration.ofSeconds(4), new Called(OTHER_DETRACTOR, 100, -100));
+        comeAgainAndAgain(rescue, kindred, Duration.ofSeconds(8), new Called(DETRACTOR, -100, 100));
+        comeAgainAndAgain(rescue, kindred, Duration.ofSeconds(10), new Called(OTHER_DETRACTOR, -100, -100));
+        rescue.every(BETWEEN_DOSES, () -> {
+            if (!kindred.isDead()) {
+                death.wound(kindred, DOSE, kindred);
             }
-        }
-
-        return super.onEvent(event, npc, player);
+        });
+        rescue.after(UNTIL_THE_REWARD, () -> reward(kindred));
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final int npcId = npc.getId();
-        final int npcObjId = npc.getObjectId();
-        if (npcId == DRAGON) {
-            if (!MY_TRACKING_SET.contains(npcObjId)) // this allows to handle multiple instances of npc
-            {
-                MY_TRACKING_SET.add(npcObjId);
-
-                // Spawn first 5 shades on first attack on Dark Water Dragon
-                final Creature originalAttacker = isSummon ? attacker.getSummon() : attacker;
-                spawnShade(originalAttacker, SHADE1, npc.getX() + 100, npc.getY() + 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE2, npc.getX() + 100, npc.getY() - 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE1, npc.getX() - 100, npc.getY() + 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE2, npc.getX() - 100, npc.getY() - 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE1, npc.getX() - 150, npc.getY() + 150, npc.getZ());
-            } else if ((npc.getCurrentHp() < (npc.getMaxHp() / 2.0)) && !(SECOND_SPAWN.contains(npcObjId))) {
-                SECOND_SPAWN.add(npcObjId);
-
-                // Spawn second 5 shades on half hp of on Dark Water Dragon
-                final Creature originalAttacker = isSummon ? attacker.getSummon() : attacker;
-                spawnShade(originalAttacker, SHADE2, npc.getX() + 100, npc.getY() + 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE1, npc.getX() + 100, npc.getY() - 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE2, npc.getX() - 100, npc.getY() + 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE1, npc.getX() - 100, npc.getY() - 100, npc.getZ());
-                spawnShade(originalAttacker, SHADE2, npc.getX() - 150, npc.getY() + 150, npc.getZ());
+    private void comeAgainAndAgain(TimerScope rescue, Npc kindred, Duration later, Called detractor) {
+        rescue.every(DETRACTOR_STAYS.plus(later), DETRACTOR_STAYS, () -> {
+            if (!kindred.isDead()) {
+                sendDetractor(kindred, detractor);
             }
+        });
+    }
+
+    private void sendDetractor(Npc kindred, Called called) {
+        final Npc detractor = call(kindred, called);
+        timers.with(detractor).after(DETRACTOR_STAYS, () -> spawns.despawn(detractor));
+    }
+
+    private void reward(Npc kindred) {
+        if (kindred.isDead()) {
+            return;
         }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int npcId = npc.getId();
-        final int npcObjId = npc.getObjectId();
-        if (npcId == DRAGON) {
-            MY_TRACKING_SET.remove(npcObjId);
-            SECOND_SPAWN.remove(npcObjId);
-            final Attackable faf = addSpawn(FAFURION, npc.getX(), npc.getY(), npc.getZ(), 0, false, 0)
-                    .asAttackable(); // spawns Fafurion Kindred when Dard Water Dragon is dead
-            ID_MAP.put(faf.getObjectId(), killer);
-        } else if (npcId == FAFURION) {
-            cancelQuestTimer("fafurion_poison", npc, null);
-            cancelQuestTimer("fafurion_despawn", npc, null);
-            cancelQuestTimer("first_spawn", npc, null);
-            cancelQuestTimer("second_spawn", npc, null);
-            cancelQuestTimer("third_spawn", npc, null);
-            cancelQuestTimer("fourth_spawn", npc, null);
-            cancelQuestTimer("1", npc, null);
-            cancelQuestTimer("2", npc, null);
-            cancelQuestTimer("3", npc, null);
-            cancelQuestTimer("4", npc, null);
-            MY_TRACKING_SET.remove(npcObjId);
-            ID_MAP.remove(npcObjId);
+        final Player rescuer = World.getPlayer(rescues.of(kindred).rescuerHandle);
+        if (rescuer != null) {
+            drops.dropAs(kindred, rescuer, KINDRED_WITH_THE_REWARD);
         }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        final int npcId = npc.getId();
-        final int npcObjId = npc.getObjectId();
-        if ((npcId == FAFURION) && !MY_TRACKING_SET.contains(npcObjId)) {
-            MY_TRACKING_SET.add(npcObjId);
-
-            // Spawn 4 Detractors on spawn of Fafurion
-            final int x = npc.getX();
-            final int y = npc.getY();
-            addSpawn(DETRACTOR2, x + 100, y + 100, npc.getZ(), 0, false, 40000);
-            addSpawn(DETRACTOR1, x + 100, y - 100, npc.getZ(), 0, false, 40000);
-            addSpawn(DETRACTOR2, x - 100, y + 100, npc.getZ(), 0, false, 40000);
-            addSpawn(DETRACTOR1, x - 100, y - 100, npc.getZ(), 0, false, 40000);
-            startQuestTimer("first_spawn", 2000, npc, null);
-            startQuestTimer("second_spawn", 4000, npc, null);
-            startQuestTimer("third_spawn", 8000, npc, null);
-            startQuestTimer("fourth_spawn", 10000, npc, null);
-            startQuestTimer("fafurion_poison", 3000, npc, null, true);
-            startQuestTimer("fafurion_despawn", 120000, npc, null);
-        }
-    }
-
-    public void spawnShade(Creature attacker, int npcId, int x, int y, int z) {
-        final Npc shade = addSpawn(npcId, x, y, z, 0, false, 0);
-        shade.setRunning();
-        shade.asAttackable().addDamageHate(attacker, 0, 999);
-        shade.getAI().setIntentionAttack(attacker);
-    }
-
-    public static void main(String[] args) {
-        new DarkWaterDragon();
+        spawns.despawn(kindred);
     }
 }

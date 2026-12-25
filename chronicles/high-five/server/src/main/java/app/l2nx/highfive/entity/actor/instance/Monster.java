@@ -41,8 +41,6 @@ import app.l2nx.highfive.world.combat.Disposition;
  */
 @SingleWriter
 public class Monster extends Attackable {
-    protected boolean enableMinions = true;
-
     private Monster leader = null;
 
     private MinionList minionList = null;
@@ -114,11 +112,6 @@ public class Monster extends Attackable {
         }
 
         return super.deleteMe();
-    }
-
-    public void enableMinions(boolean value) {
-        WorldPartition.assertOwner();
-        enableMinions = value;
     }
 
     public boolean hasMinions() {

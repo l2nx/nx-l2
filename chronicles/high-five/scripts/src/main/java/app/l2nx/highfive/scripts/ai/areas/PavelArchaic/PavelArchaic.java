@@ -19,39 +19,47 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.PavelArchaic;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Pavel Archaic AI.
+ * Out of a broken device or golem of the Pavel Ruins two more golems may climb.
+ *
  * @author Gnacik, St3eT
  */
-public class PavelArchaic extends Script {
-    private static final int SAFETY_DEVICE = 18917; // Pavel Safety Device
-    private static final int PINCER_GOLEM = 22801; // Cruel Pincer Golem
-    private static final int PINCER_GOLEM2 = 22802; // Cruel Pincer Golem
-    private static final int PINCER_GOLEM3 = 22803; // Cruel Pincer Golem
-    private static final int JACKHAMMER_GOLEM = 22804; // Horrifying Jackhammer Golem
+@RequiredArgsConstructor
+public final class PavelArchaic implements Script {
+    private static final int SAFETY_DEVICE = 18917;
+    private static final int PINCER_GOLEM = 22801;
+    private static final int JACKHAMMER_GOLEM = 22804;
+    private static final int[] INSIDE = {22802, 22803};
+    private static final int CHANCE = 70;
+    private static final int HEIGHT = 20;
 
-    private PavelArchaic() {
-        addKillId(SAFETY_DEVICE, PINCER_GOLEM, JACKHAMMER_GOLEM);
-    }
+    private final NpcAi ai;
+    private final Spawns spawns;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (getRandom(100) < 70) {
-            final Npc golem1 =
-                    addSpawn(PINCER_GOLEM2, npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), false, 0, false);
-            addAttackDesire(golem1, killer);
-
-            final Npc golem2 =
-                    addSpawn(PINCER_GOLEM3, npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), false, 0, false);
-            addAttackDesire(golem2, killer);
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(SAFETY_DEVICE, PINCER_GOLEM, JACKHAMMER_GOLEM).kill(this::breakOpen);
     }
 
-    public static void main(String[] args) {
-        new PavelArchaic();
+    private void breakOpen(Kill kill) {
+        if (ClockBridge.random().nextInt(100) >= CHANCE) {
+            return;
+        }
+        final Npc broken = kill.npc();
+        final Location above =
+                new Location(broken.getX(), broken.getY(), broken.getZ() + HEIGHT, broken.getHeading());
+        for (int golemId : INSIDE) {
+            ai.attack(spawns.spawn(golemId, above), kill.player());
+        }
     }
 }
