@@ -182,6 +182,13 @@ class WriteBehindTest {
             tickAt(2_000);
             assertThat(tried).isOne();
             assertThat(writer.isDatabaseAway()).isTrue();
+            assertThat(writer.isDatabaseKnownToBeAway())
+                    .as("before the question")
+                    .isFalse();
+            runWrites();
+            assertThat(writer.isDatabaseKnownToBeAway())
+                    .as("it was not answered")
+                    .isTrue();
 
             for (int second = 3; second <= 60; second++) {
                 tickAt(second * 1_000);
@@ -203,6 +210,7 @@ class WriteBehindTest {
             bringItBack();
             tickAt(12_000);
             assertThat(writer.isDatabaseAway()).isFalse();
+            assertThat(writer.isDatabaseKnownToBeAway()).isFalse();
             assertThat(written).isEmpty();
 
             tickAt(32_000);

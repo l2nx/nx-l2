@@ -48,7 +48,7 @@ While the server knows that the database does not answer, it SHALL refuse an ent
 
 #### Scenario: An entry while the database is away
 
-- **WHEN** a client chooses a character and the last save has failed for want of a connection
+- **WHEN** a client chooses a character, a save has failed for want of a connection and the question after it had no answer
 - **THEN** it gets a page that says so within a second
 - **AND** it can choose again
 

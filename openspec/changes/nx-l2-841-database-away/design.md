@@ -12,6 +12,8 @@
 - **The limit closes the connection.** Every way of the lobby (`selectOnce`, `built`, `created`) already treats a client that has gone: a load that comes late is thrown away before a `Player` is built, `loadEnded` lets the next entry in, and a character whose insert comes late gets its first items as if its owner had left. Rejected: a session that is freed and goes on: a late answer would meet a second choice of the same client, and each way would need a mark of its own.
   - `LobbyQueries` keeps who waits and looks at them once a second. The places that release a session stay as they are: whoever has it back is forgotten. After a fight
     of the character's last session, which may take 15 s, the time runs from its end.
+- **An entry is refused at once only when the database has not answered a question either.** Often a single connection was lost and the question is answered within milliseconds; who comes in those would be sent
+  away for nothing (seen in the crash test).
 - **While the database is known to be away the client stays in the lobby** and gets a page, since nothing has begun: it can try again without a new login, which would need the database too.
 - **Who comes back never gets stored rows before the save of the exit.** The wait stays; it only has an end now.
 - **Four threads of their own for the lobby** (`EntryQueries`) and four more connections, since a thread that has work never waits for a connection
