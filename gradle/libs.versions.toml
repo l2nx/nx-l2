@@ -76,6 +76,7 @@ protoc-gen-grpc-java = { module = "io.grpc:protoc-gen-grpc-java" }
 slf4j-api = { module = "org.slf4j:slf4j-api" }
 spring-boot = { module = "org.springframework.boot:spring-boot" }
 spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure" }
+spring-boot-configuration-metadata = { module = "org.springframework.boot:spring-boot-configuration-metadata" }
 spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor" }
 spring-boot-grpc-client = { module = "org.springframework.boot:spring-boot-grpc-client" }
 spring-boot-grpc-server = { module = "org.springframework.boot:spring-boot-grpc-server" }
