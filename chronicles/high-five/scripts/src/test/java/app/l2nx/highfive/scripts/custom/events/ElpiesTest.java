@@ -40,7 +40,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.DATAPACK")
 class ElpiesTest {
     private final ChangedSetting<DatapackSettings> customNpcs = ChangedSetting.of(GameSettings.DATAPACK);

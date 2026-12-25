@@ -29,7 +29,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -50,6 +50,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -362,6 +363,7 @@ public class ItemAuction {
         }
 
         if ((endingTime - ClockBridge.wallMillis()) <= (1000 * 60 * 10)) {
+            final Duration longerPerBid = GameSettings.ITEM_AUCTION.get().longerPerBid();
             switch (auctionEndingExtendState) {
                 case INITIAL: {
                     auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_5_MIN;
@@ -380,10 +382,10 @@ public class ItemAuction {
                     break;
                 }
                 case EXTEND_BY_3_MIN: {
-                    if ((GeneralConfig.ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID > 0)
+                    if (longerPerBid.isPositive()
                             && (getAndSetLastBidPlayerObjectId(player.getObjectId()) != player.getObjectId())) {
                         auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_CONFIG_PHASE_A;
-                        endingTime += GeneralConfig.ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID;
+                        endingTime += longerPerBid.toMillis();
                     }
                     break;
                 }
@@ -391,14 +393,14 @@ public class ItemAuction {
                     if ((getAndSetLastBidPlayerObjectId(player.getObjectId()) != player.getObjectId())
                             && (scheduledAuctionEndingExtendState == ItemAuctionExtendState.EXTEND_BY_CONFIG_PHASE_B)) {
                         auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_CONFIG_PHASE_B;
-                        endingTime += GeneralConfig.ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID;
+                        endingTime += longerPerBid.toMillis();
                     }
                     break;
                 }
                 case EXTEND_BY_CONFIG_PHASE_B: {
                     if ((getAndSetLastBidPlayerObjectId(player.getObjectId()) != player.getObjectId())
                             && (scheduledAuctionEndingExtendState == ItemAuctionExtendState.EXTEND_BY_CONFIG_PHASE_A)) {
-                        endingTime += GeneralConfig.ALT_ITEM_AUCTION_TIME_EXTENDS_ON_BID;
+                        endingTime += longerPerBid.toMillis();
                         auctionEndingExtendState = ItemAuctionExtendState.EXTEND_BY_CONFIG_PHASE_A;
                     }
                 }
@@ -439,8 +441,7 @@ public class ItemAuction {
             case FINISHED: {
                 if (startingTime
                         < (ClockBridge.wallMillis()
-                                - TimeUnit.MILLISECONDS.convert(
-                                        GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER, TimeUnit.DAYS))) {
+                                - GameSettings.ITEM_AUCTION.get().keptFor().toMillis())) {
                     return false;
                 }
                 break;

@@ -835,4 +835,4 @@ Packets
 | High Five | —               | `ExBirthdayPopup` `FE:8F` (defined, send commented out in `EnterWorld`) |
 | Essence   | —               | `ExBirthdayPopup` `FE:90` (defined, never sent)                         |
 
-Notes: config keys `AltBirthdayGift`, `AltBirthdayMailSubject`, `AltBirthdayMailText` exist in both `General.ini` files; defaults differ (gift item 22187 in HF, 72078 in Essence).
+Notes: `AltBirthdayGift`, `AltBirthdayMailSubject`, `AltBirthdayMailText` of `General.ini` in Essence are `l2nx.birthday` in nx-l2; defaults differ (gift item 22187 in HF, 72078 in Essence).

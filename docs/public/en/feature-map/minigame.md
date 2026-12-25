@@ -28,7 +28,7 @@ Entry points
 
 Packets: none dedicated (NPC HTML dialogs; item `Lottery Ticket`).
 
-Notes: config keys `AllowLottery`, `AltLotteryPrize`, `AltLotteryTicketPrice`, `AltLottery5NumberRate` (General.ini) in both IL and HF.
+Notes: `AllowLottery`, `AltLotteryPrize`, `AltLotteryTicketPrice`, `AltLottery5NumberRate` (General.ini) in IL, `l2nx.lottery` in nx-l2.
 
 ### minigame.monster-race — Monster race
 

@@ -128,7 +128,7 @@ Sub-features: fall damage (`l2nx.combat.falling-hurts`) · water zone · water t
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/Breath.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`l2nx.combat.falling-hurts`, `l2nx.combat.drowning`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/Breath.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/CombatSettings.java` (`l2nx.combat.falling-hurts`, `l2nx.combat.drowning`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 

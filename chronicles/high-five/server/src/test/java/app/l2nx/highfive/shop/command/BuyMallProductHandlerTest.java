@@ -21,7 +21,6 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
 import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -38,6 +37,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.shop.PrimeShopManager;
+import app.l2nx.highfive.shop.ShopSettings;
 import app.l2nx.highfive.shop.repository.PrimeShopTransaction;
 import app.l2nx.highfive.shop.repository.PrimeShopTransactionRepository;
 import app.l2nx.highfive.shop.view.GamePointsShown;
@@ -66,10 +66,10 @@ import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
-@ResourceLock("GeneralConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.FLOOD_PROTECTION")
+@ResourceLock("GameSettings.SHOP")
 class BuyMallProductHandlerTest {
     private static final int PRODUCT_ID = 1_080_001;
     private static final int ITEM_ID = 20_000_070;
@@ -84,14 +84,12 @@ class BuyMallProductHandlerTest {
     private PlayerInventory inventory;
     private final PrimeShopProductHolder product = mock(PrimeShopProductHolder.class);
     private final PrimeShopTransactionRepository purchases = mock(PrimeShopTransactionRepository.class);
-    private int paymentItem;
+    private final ChangedSetting<ShopSettings> settings = ChangedSetting.of(GameSettings.SHOP);
     private final ChangedSetting<FloodProtectionSettings> limits =
             ChangedSetting.of(GameSettings.FLOOD_PROTECTION, "transaction=0");
 
     @BeforeEach
     void customerOpensTheItemMall() {
-        paymentItem = GeneralConfig.PRIME_SHOP_ITEM_ID;
-        GeneralConfig.PRIME_SHOP_ITEM_ID = -1;
         items = new HeldItems();
         items.template(ITEM_ID, "is_stackable", true, "weight", 1);
         player = items.player(80, 80, 100_000);
@@ -127,7 +125,7 @@ class BuyMallProductHandlerTest {
     void closeTheItemMall() {
         bridges.forEach(MockedStatic::close);
         items.close();
-        GeneralConfig.PRIME_SHOP_ITEM_ID = paymentItem;
+        settings.close();
         limits.close();
     }
 
@@ -225,7 +223,7 @@ class BuyMallProductHandlerTest {
 
         @Test
         void handle_shouldTakeThePaymentItem_whenTheShopHasOne() {
-            GeneralConfig.PRIME_SHOP_ITEM_ID = PAYMENT_ID;
+            settings.to("mall.paid-with=" + PAYMENT_ID);
             final EtcItem payment = items.template(PAYMENT_ID, "is_stackable", true);
             WorldLoopExtension.runInPass(() -> items.hold(inventory, payment, 350));
 

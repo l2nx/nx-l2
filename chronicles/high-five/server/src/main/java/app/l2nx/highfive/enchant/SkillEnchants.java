@@ -23,7 +23,6 @@ package app.l2nx.highfive.enchant;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -280,9 +279,10 @@ public final class SkillEnchants {
         final EnchantSkillHolder step = level > ROUTE
                 ? routes.getEnchantSkillHolder(level)
                 : routes.getFirstRouteGroup().getEnchantGroupDetails().getFirst();
+        final SkillEnchantSettings settings = GameSettings.SKILL_ENCHANT.get();
         final int times = switch (kind) {
-            case NORMAL -> GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER;
-            case SAFE -> GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER;
+            case NORMAL -> settings.cost();
+            case SAFE -> settings.safeCost();
             case UNTRAIN, ROUTE_CHANGE -> 1;
         };
         final boolean book = switch (kind) {

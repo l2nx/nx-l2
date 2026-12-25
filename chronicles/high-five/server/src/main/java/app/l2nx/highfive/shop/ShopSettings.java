@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
  * @param pricesRaised whether a price for which a player could sell the thing again with a profit is raised to that; taken when
  *     the lists of the shops are read
  * @param tryingOn how players look at weapons and armor before they buy them
+ * @param mall the item mall of the client
  */
 @Validated
 @ConfigurationProperties("l2nx.shop")
@@ -32,7 +33,8 @@ public record ShopSettings(
         @DefaultValue("true") boolean buyingBack,
         @DefaultValue("true") boolean freeOnlyForGameMasters,
         @DefaultValue("true") boolean pricesRaised,
-        @DefaultValue TryingOn tryingOn) {
+        @DefaultValue TryingOn tryingOn,
+        @DefaultValue Mall mall) {
     /**
      * @param enabled whether they can
      * @param lasts so long they see it on themselves
@@ -42,4 +44,14 @@ public record ShopSettings(
             @DefaultValue("true") boolean enabled,
             @DefaultValue("5s") @NotNull @DurationMin Duration lasts,
             @DefaultValue("10") @PositiveOrZero int price) {}
+
+    /**
+     * The item mall of the client.
+     *
+     * @param enabled whether it has anything to sell; read at the start
+     * @param paidWith the id of the item players pay with, 0 for the points of their account
+     */
+    public record Mall(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("0") @PositiveOrZero int paidWith) {}
 }

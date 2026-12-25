@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.config;
 
+import app.l2nx.highfive.character.BirthdaySettings;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.BankingConfig;
@@ -63,6 +64,8 @@ import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import java.util.List;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.core.env.ConfigurableEnvironment;
 
 /**
  * Central configuration loader for initializing all server configuration components.<br>
@@ -74,7 +77,6 @@ public class ConfigLoader {
     /** In the order they are read: some take a value of an earlier one. */
     static final List<Settings> SETTINGS = List.of(
             new Settings(FeatureConfig.class, FeatureConfig::load),
-            new Settings(GeneralConfig.class, GeneralConfig::load),
             new Settings(PlayerConfig.class, PlayerConfig::load),
             new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
             new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
@@ -118,7 +120,19 @@ public class ConfigLoader {
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
     public static void checkItemTemplates() {
-        GeneralConfig.checkBirthdayGift(itemTemplateId -> ItemData.getInstance().getTemplate(itemTemplateId) != null);
+        checkItemTemplates(GameSettings.BIRTHDAY.get());
+    }
+
+    /** @param read the settings of a reload, which are not in place yet */
+    static void checkItemTemplates(ConfigurableEnvironment read) {
+        checkItemTemplates(Binder.get(read).bindOrCreate(GameSettings.BIRTHDAY.prefix(), BirthdaySettings.class));
+    }
+
+    private static void checkItemTemplates(BirthdaySettings birthday) {
+        if (ItemData.getInstance().getTemplate(birthday.gift()) == null) {
+            throw new IllegalStateException(
+                    GameSettings.BIRTHDAY.prefix() + ".gift names no item template: " + birthday.gift());
+        }
     }
 
     public static void init() {

@@ -28,7 +28,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.identity.CharacterRowHolder;
 import app.l2nx.highfive.itemauction.repository.BidOfAuction;
@@ -82,7 +82,7 @@ public class ItemAuctionManager implements CharacterRowHolder {
 
     public void load() {
         WorldPartition.assertOwner();
-        if (!GeneralConfig.ALT_ITEM_AUCTION_ENABLED) {
+        if (!GameSettings.ITEM_AUCTION.get().enabled()) {
             log.info("Disabled.");
             return;
         }

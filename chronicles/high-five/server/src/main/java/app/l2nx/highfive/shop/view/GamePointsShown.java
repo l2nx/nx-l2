@@ -24,16 +24,18 @@
 package app.l2nx.highfive.shop.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.shop.ShopSettings;
 
 /** What the player may spend in the item mall. */
 public record GamePointsShown(int playerHandle, long points) implements ViewEvent {
     public static GamePointsShown of(Player player) {
+        final ShopSettings.Mall mall = GameSettings.SHOP.get().mall();
         return new GamePointsShown(
                 player.getObjectId(),
-                GeneralConfig.PRIME_SHOP_ITEM_ID == -1
+                mall.paidWith() == 0
                         ? player.getGamePoints()
-                        : player.getInventory().getInventoryItemCount(GeneralConfig.PRIME_SHOP_ITEM_ID, -1));
+                        : player.getInventory().getInventoryItemCount(mall.paidWith(), -1));
     }
 }

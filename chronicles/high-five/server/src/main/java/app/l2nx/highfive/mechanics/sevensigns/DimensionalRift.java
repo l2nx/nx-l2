@@ -24,7 +24,7 @@ package app.l2nx.highfive.mechanics.sevensigns;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.RiftSettings;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -191,7 +192,7 @@ public class DimensionalRift {
                                 target.spawn();
                             }
                         },
-                        GeneralConfig.RIFT_SPAWN_DELAY,
+                        GameSettings.RIFT.get().monstersAfter().toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
@@ -214,7 +215,7 @@ public class DimensionalRift {
     }
 
     private boolean areTooFewInside() {
-        return (party.getMemberCount() - left.size()) < GeneralConfig.RIFT_MIN_PARTY_SIZE;
+        return (party.getMemberCount() - left.size()) < GameSettings.RIFT.get().minParty();
     }
 
     public void partyMemberExited(Player player) {
@@ -353,15 +354,11 @@ public class DimensionalRift {
     }
 
     private long calcTimeToNextJump() {
-        final int minTime = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN;
-        final int maxTime = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX;
-        final int time = (minTime < maxTime ? ClockBridge.random().nextInt(minTime, maxTime + 1) : minTime) * 1000;
-
-        if (bossRoom) {
-            return (long) (time * GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY);
-        }
-
-        return time;
+        final RiftSettings settings = GameSettings.RIFT.get();
+        final int shortest = Math.toIntExact(settings.shortestStay().toSeconds());
+        final int longest = Math.toIntExact(settings.longestStay().toSeconds());
+        final int time = (shortest < longest ? ClockBridge.random().nextInt(shortest, longest + 1) : shortest) * 1000;
+        return bossRoom ? (long) (time * settings.stayWithBoss()) : time;
     }
 
     public void memberDead(Player player) {
@@ -421,10 +418,6 @@ public class DimensionalRift {
 
     public byte getMaxJumps() {
         WorldPartition.assertOwner();
-        if ((GeneralConfig.RIFT_MAX_JUMPS <= 8) && (GeneralConfig.RIFT_MAX_JUMPS >= 1)) {
-            return (byte) GeneralConfig.RIFT_MAX_JUMPS;
-        }
-
-        return 4;
+        return (byte) GameSettings.RIFT.get().jumps();
     }
 }

@@ -29,7 +29,8 @@ import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.SystemMail;
 import app.l2nx.engine.mail.SystemMailResult;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.character.BirthdaySettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -86,15 +87,16 @@ public class CharacterBirthdayManager {
     }
 
     private static SystemMail gift(BirthdayCharacter character) {
+        final BirthdaySettings settings = GameSettings.BIRTHDAY.get();
         return SystemMail.builder()
                 .receiverId(character.id())
                 .type(MailType.BIRTHDAY)
-                .subject(GeneralConfig.ALT_BIRTHDAY_MAIL_SUBJECT)
-                .body(StringUtils.trimToNull(GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT
+                .subject(settings.subject())
+                .body(StringUtils.trimToNull(settings.text()
                         .replace("$c1", character.name())
                         .replace("$s1", Integer.toString(character.age()))))
                 .items(List.of(NewItem.builder()
-                        .itemTemplateId(GeneralConfig.ALT_BIRTHDAY_GIFT)
+                        .itemTemplateId(settings.gift())
                         .count(1)
                         .build()))
                 .idempotencyKey(giftKey(character))

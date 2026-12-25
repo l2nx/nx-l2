@@ -62,7 +62,6 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 class EntryPlaceTest {
     private static final int OWNERS = 5;
     private static final int OTHERS = 6;

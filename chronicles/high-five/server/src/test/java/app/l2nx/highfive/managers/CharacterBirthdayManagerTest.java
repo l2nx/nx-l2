@@ -32,11 +32,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.mail.MailType;
 import app.l2nx.engine.mail.NewItem;
 import app.l2nx.engine.mail.SystemMail;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.character.BirthdaySettings;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -59,6 +61,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.BIRTHDAY")
 class CharacterBirthdayManagerTest {
     private static final Instant NOW = Instant.parse("2027-01-15T08:00:00Z");
     private static final UUID FIRST = UUID.fromString("01a00000-0000-7000-8000-0000000000b1");
@@ -70,18 +73,11 @@ class CharacterBirthdayManagerTest {
     private final WorldMail worldMail = mock(WorldMail.class);
     private final CharacterBirthdayManager manager = new CharacterBirthdayManager(repository, queries, worldMail);
 
-    private int previousGift;
-    private String previousSubject;
-    private String previousText;
+    private final ChangedSetting<BirthdaySettings> settings = ChangedSetting.of(
+            GameSettings.BIRTHDAY, "gift=" + GIFT, "subject=Happy Birthday!", "text= Dear $c1, you are $s1 today. ");
 
     @BeforeEach
     void setUp() {
-        previousGift = GeneralConfig.ALT_BIRTHDAY_GIFT;
-        previousSubject = GeneralConfig.ALT_BIRTHDAY_MAIL_SUBJECT;
-        previousText = GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT;
-        GeneralConfig.ALT_BIRTHDAY_GIFT = GIFT;
-        GeneralConfig.ALT_BIRTHDAY_MAIL_SUBJECT = "Happy Birthday!";
-        GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT = " Dear $c1, you are $s1 today. ";
         doAnswer(call -> {
                     call.<Consumer<Object>>getArgument(2)
                             .accept(call.<Supplier<?>>getArgument(0).get());
@@ -93,9 +89,7 @@ class CharacterBirthdayManagerTest {
 
     @AfterEach
     void restoreConfig() {
-        GeneralConfig.ALT_BIRTHDAY_GIFT = previousGift;
-        GeneralConfig.ALT_BIRTHDAY_MAIL_SUBJECT = previousSubject;
-        GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT = previousText;
+        settings.close();
     }
 
     @Nested
@@ -124,7 +118,7 @@ class CharacterBirthdayManagerTest {
 
         @Test
         void sendGifts_shouldSendNoBody_whenTheTextIsBlank() {
-            GeneralConfig.ALT_BIRTHDAY_MAIL_TEXT = "   ";
+            settings.to("text=   ");
             when(repository.findBirthdays(NOW)).thenReturn(List.of(birthday(FIRST, "Alice")));
 
             WorldLoopExtension.runInPass(() -> manager.sendGifts(NOW));

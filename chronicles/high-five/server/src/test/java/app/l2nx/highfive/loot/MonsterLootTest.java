@@ -52,7 +52,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GeneralConfig")
 @ResourceLock("GameSettings.LOOT")
 @ResourceLock("GameSettings.ITEM")
 class MonsterLootTest {

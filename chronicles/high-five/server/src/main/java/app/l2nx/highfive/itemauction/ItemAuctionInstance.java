@@ -31,7 +31,7 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
@@ -518,8 +518,7 @@ public class ItemAuctionInstance {
         if ((auctionState == ItemAuctionState.FINISHED)
                 && (startingTime
                         < (ClockBridge.wallMillis()
-                                - TimeUnit.MILLISECONDS.convert(
-                                        GeneralConfig.ALT_ITEM_AUCTION_EXPIRED_AFTER, TimeUnit.DAYS)))) {
+                                - GameSettings.ITEM_AUCTION.get().keptFor().toMillis()))) {
             log.info("Clearing expired auction: {}", auctionId);
             return;
         }
