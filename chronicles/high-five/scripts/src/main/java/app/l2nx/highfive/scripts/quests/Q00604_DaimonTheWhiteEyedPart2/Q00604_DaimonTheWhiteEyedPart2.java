@@ -19,33 +19,37 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.raidboss.RaidBossSettings;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ServerValue;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.scripts.quests.altar.AltarBoss;
+import app.l2nx.highfive.scripts.quests.altar.Offering;
+import app.l2nx.highfive.scripts.quests.altar.OfferingCourse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Daimon the White-Eyed - Part 2 (604)
  * @author Adry_85
  */
-public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00604_DaimonTheWhiteEyedPart2 implements Script {
     private static final ServerValue COMES_AT = ServerValue.named("Q00604_DaimonTheWhiteEyedPart2", "comesAt");
+
+    // NPCs
     private static final int DAIMONS_ALTAR = 31541;
     private static final int EYE_OF_ARGOS = 31683;
 
     // Raid Boss
-    private static final int DAIMON_THE_WHITE_EYED = 25290;
+    private static final AltarBoss DAIMON_THE_WHITE_EYED = AltarBoss.builder()
+            .npcId(25290)
+            .place(new Location(186320, -43904, -3175))
+            .greeting(NpcStringId.WHO_IS_CALLING_ME)
+            .farewell(NpcStringId.CAN_LIGHT_EXIST_WITHOUT_DARKNESS)
+            .comesAt(COMES_AT)
+            .build();
 
     // Items
     private static final int UNFINISHED_SUMMON_CRYSTAL = 7192;
@@ -53,197 +57,41 @@ public class Q00604_DaimonTheWhiteEyedPart2 extends Quest {
     private static final int ESSENCE_OF_DAIMON = 7194;
 
     // Rewards
-    private static final int DYE_I2M2_C = 4595; // Greater Dye of INT <Int+2 Men-2>
-    private static final int DYE_I2W2_C = 4596; // Greater Dye of INT <Int+2 Wit-2>
-    private static final int DYE_M2I2_C = 4597; // Greater Dye of MEN <Men+2 Int-2>
-    private static final int DYE_M2W2_C = 4598; // Greater Dye of MEN <Men+2 Wit-2>
-    private static final int DYE_W2I2_C = 4599; // Greater Dye of WIT <Wit+2 Int-2>
-    private static final int DYE_W2M2_C = 4600; // Greater Dye of WIT <Wit+2 Men-2>
+    private static final List<Integer> GREATER_DYES = List.of(
+            4595, // Greater Dye of INT <Int+2 Men-2>
+            4596, // Greater Dye of INT <Int+2 Wit-2>
+            4597, // Greater Dye of MEN <Men+2 Int-2>
+            4598, // Greater Dye of MEN <Men+2 Wit-2>
+            4599, // Greater Dye of WIT <Wit+2 Int-2>
+            4600); // Greater Dye of WIT <Wit+2 Men-2>
 
-    // Location
-    private static final Location DAIMON_THE_WHITE_EYED_LOC = new Location(186320, -43904, -3175);
+    private static final Offering OFFERING = Offering.builder()
+            .questId(604)
+            .giver(EYE_OF_ARGOS)
+            .altar(DAIMONS_ALTAR)
+            .boss(DAIMON_THE_WHITE_EYED)
+            .voucher(UNFINISHED_SUMMON_CRYSTAL)
+            .offering(SUMMON_CRYSTAL)
+            .trophy(ESSENCE_OF_DAIMON)
+            .countsFromStep(1)
+            .dyes(GREATER_DYES)
+            .pages(Offering.Pages.builder()
+                    .lowLevel("31683-01.htm")
+                    .noVoucher("31683-02.htm")
+                    .offer("31683-03.htm")
+                    .accepted("31683-04.htm")
+                    .reminder("31683-05.html")
+                    .unfinished("31683-09.html")
+                    .finished("31683-06.html")
+                    .paid("31683-07.html")
+                    .noTrophy("31683-08.html")
+                    .build())
+            .build();
 
-    // Misc
-    private static final int MIN_LEVEL = 73;
-
-    public Q00604_DaimonTheWhiteEyedPart2() {
-        super(604);
-        addStartNpc(EYE_OF_ARGOS);
-        addTalkId(EYE_OF_ARGOS, DAIMONS_ALTAR);
-        addSpawnId(DAIMON_THE_WHITE_EYED);
-        addKillId(DAIMON_THE_WHITE_EYED);
-        registerQuestItems(SUMMON_CRYSTAL, ESSENCE_OF_DAIMON);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("DESPAWN".equals(event)) {
-            if (isDaimonSpawned()) {
-                npc.say(ChatType.NPC_GENERAL, NpcStringId.CAN_LIGHT_EXIST_WITHOUT_DARKNESS);
-                npc.deleteMe();
-            }
-
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "31683-04.htm": {
-                if (!qs.isCreated() || !takeItems(player, UNFINISHED_SUMMON_CRYSTAL, 1)) {
-                    return null;
-                }
-
-                qs.startQuest();
-                qs.setMemoState(11);
-                giveItems(player, SUMMON_CRYSTAL, 1);
-                htmltext = event;
-                break;
-            }
-            case "31683-07.html": {
-                if (hasQuestItems(player, ESSENCE_OF_DAIMON)) {
-                    final int reward;
-                    final int random = getRandom(1000);
-                    takeItems(player, ESSENCE_OF_DAIMON, 1);
-                    if (random < 167) {
-                        reward = DYE_I2M2_C;
-                    } else if (random < 334) {
-                        reward = DYE_I2W2_C;
-                    } else if (random < 501) {
-                        reward = DYE_M2I2_C;
-                    } else if (random < 668) {
-                        reward = DYE_M2W2_C;
-                    } else if (random < 835) {
-                        reward = DYE_W2I2_C;
-                    } else {
-                        reward = DYE_W2M2_C;
-                    }
-
-                    rewardItems(player, reward, 5);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "31683-08.html";
-                }
-                break;
-            }
-            case "31541-02.html": {
-                if (hasQuestItems(player, SUMMON_CRYSTAL)) {
-                    if (!isDaimonSpawned()) {
-                        takeItems(player, SUMMON_CRYSTAL, 1);
-                        htmltext = event;
-                        addSpawn(DAIMON_THE_WHITE_EYED, DAIMON_THE_WHITE_EYED_LOC);
-                        qs.setMemoState(21);
-                        qs.setCond(2, true);
-                    } else {
-                        htmltext = "31541-03.html";
-                    }
-                } else {
-                    htmltext = "31541-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final OfferingCourse course;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (player.getLevel() < MIN_LEVEL) {
-                htmltext = "31683-01.htm";
-            } else if (!hasQuestItems(player, UNFINISHED_SUMMON_CRYSTAL)) {
-                htmltext = "31683-02.htm";
-            } else {
-                htmltext = "31683-03.htm";
-            }
-        } else if (qs.isStarted()) {
-            if (npc.getId() == EYE_OF_ARGOS) {
-                if (qs.isMemoState(11)) {
-                    htmltext = "31683-05.html";
-                } else if ((qs.getMemoState() >= 22) && hasQuestItems(player, ESSENCE_OF_DAIMON)) {
-                    htmltext = "31683-06.html";
-                } else {
-                    htmltext = "31683-09.html";
-                }
-            } else // DAIMONS_ALTAR
-            {
-                if (qs.isMemoState(11)) {
-                    if (isDaimonSpawned()) {
-                        htmltext = "31541-05.html";
-                    } else if (hasQuestItems(player, SUMMON_CRYSTAL)) {
-                        htmltext = "31541-01.html";
-                    } else {
-                        htmltext = "31541-04.html";
-                    }
-                } else if (qs.isMemoState(21)) {
-                    if (!isDaimonSpawned()) {
-                        if (hasQuestItems(player, SUMMON_CRYSTAL)) {
-                            takeItems(player, SUMMON_CRYSTAL, 1);
-                            addSpawn(DAIMON_THE_WHITE_EYED, DAIMON_THE_WHITE_EYED_LOC);
-                            htmltext = "31541-02.html";
-                        } else {
-                            htmltext = "31541-04.html";
-                        }
-                    } else {
-                        htmltext = "31541-03.html";
-                    }
-                } else if (qs.getMemoState() >= 22) {
-                    htmltext = "31541-05.html";
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("DESPAWN", 1200000, npc, null);
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_IS_CALLING_ME);
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-        final RaidBossSettings.Respawn respawn = GameSettings.RAID_BOSS.get().respawn();
-
-        final int respawnMinDelay = (int) (43200000 * respawn.shortest());
-        final int respawnMaxDelay = (int) (129600000 * respawn.longest());
-        final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
-        COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
-    }
-
-    @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && (qs.getMemoState() >= 11)
-                && (qs.getMemoState() <= 21)
-                && LocationUtil.checkIfInRange(GameSettings.PARTY.get().range(), npc, player, false)) {
-            // if (hasQuestItems(player, ESSENCE_OF_DAIMON))
-            // {
-            qs.setCond(3, true);
-            qs.setMemoState(22);
-            // }
-
-            giveItems(player, ESSENCE_OF_DAIMON, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    private static boolean isDaimonSpawned() {
-        if (ClockBridge.wallMillis() > COMES_AT.get()) {
-            return World.getNpc(DAIMON_THE_WHITE_EYED) != null;
-        }
-
-        return true;
+    public void register(ScriptRegistration on) {
+        course.register(on, OFFERING);
     }
 }

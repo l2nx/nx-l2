@@ -51,14 +51,7 @@ import app.l2nx.highfive.scripts.quests.Q00509_AClansFame.Q00509_AClansFame;
 import app.l2nx.highfive.scripts.quests.Q00510_AClansPrestige.Q00510_AClansPrestige;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1.Q00603_DaimonTheWhiteEyedPart1;
-import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
-import app.l2nx.highfive.scripts.quests.Q00609_MagicalPowerOfWaterPart1.Q00609_MagicalPowerOfWaterPart1;
-import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
-import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
-import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
-import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00636_TruthBeyond.Q00636_TruthBeyond;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
@@ -115,14 +108,7 @@ public class QuestMasterHandler {
         Q00510_AClansPrestige.class,
         Q00511_AwlUnderFoot.class,
         Q00512_BladeUnderFoot.class,
-        Q00603_DaimonTheWhiteEyedPart1.class,
-        Q00604_DaimonTheWhiteEyedPart2.class,
-        Q00609_MagicalPowerOfWaterPart1.class,
-        Q00610_MagicalPowerOfWaterPart2.class,
-        Q00615_MagicalPowerOfFirePart1.class,
-        Q00616_MagicalPowerOfFirePart2.class,
         Q00620_FourGoblets.class,
-        Q00625_TheFinestIngredientsPart2.class,
         Q00636_TruthBeyond.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00693_DefeatingDragonkinRemnants.class,
