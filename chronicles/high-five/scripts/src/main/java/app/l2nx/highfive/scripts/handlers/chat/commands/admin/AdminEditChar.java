@@ -33,7 +33,6 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.TransformData;
@@ -951,7 +950,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace("%ai%", player.getAI().getIntention().name());
         adminReply.replace(
                 "%autoplay%",
-                AutoPlayConfig.ENABLE_AUTO_PLAY
+                GameSettings.AUTO_HUNT.get().enabled()
                         ? "<br1>AutoPlay: " + (AutoPlayers.isPlaying(player) ? "Enabled" : "Disabled")
                         : "");
         adminReply.replace(

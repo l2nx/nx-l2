@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
@@ -26,12 +27,13 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Postures;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -45,6 +47,7 @@ import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.PrivateStoreClosed;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Clock;
@@ -54,6 +57,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,7 +72,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("OfflineTradeConfig")
+@ResourceLock("GameSettings.OFFLINE_TRADE")
 class OfflineTraderTableTest {
     private static final long STARTED_AT = 1_760_000_000_000L;
 
@@ -77,6 +81,18 @@ class OfflineTraderTableTest {
     private final PunishmentManager punishments = mock(PunishmentManager.class);
     private final OfflineTraderTable table = new OfflineTraderTable(trades, loader, punishments);
     private final Player trader = WorldTestObjects.player(1);
+    private final ChangedSetting<OfflineTradeSettings> settings = ChangedSetting.of(GameSettings.OFFLINE_TRADE);
+
+    /** The name of who has left gets another colour. */
+    @BeforeEach
+    void giveTheTraderALook() {
+        when(trader.getAppearance()).thenReturn(mock(PlayerAppearance.class));
+    }
+
+    @AfterEach
+    void restore() {
+        settings.close();
+    }
 
     @Nested
     class RestoreOfflineTraders {
@@ -145,17 +161,10 @@ class OfflineTraderTableTest {
 
     @Nested
     class PrivateStoreCloses {
-        private final boolean disconnectFinished = OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED;
-
-        @AfterEach
-        void restoreConfig() {
-            OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED = disconnectFinished;
-        }
-
         @ParameterizedTest(name = "offline {0}, disconnects finished {1}: leaves {2}")
         @CsvSource({"true, true, true", "true, false, false", "false, true, false"})
         void on_shouldTakeOnlyAnOfflineTraderOutOfTheWorld(boolean offline, boolean enabled, boolean expected) {
-            OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED = enabled;
+            settings.to("ends-when-done=" + enabled);
             when(trader.isInOfflineMode()).thenReturn(offline);
             final Disconnection disconnection = mock(Disconnection.class);
 
@@ -170,15 +179,6 @@ class OfflineTraderTableTest {
 
     @Nested
     class EnteredOfflineMode {
-        private final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-        private final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
-
-        @AfterEach
-        void restoreConfig() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
-            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
-        }
-
         private static GameClient client() {
             final GameClient client = mock(GameClient.class);
             when(client.port()).thenReturn(mock(ClientPort.class));
@@ -195,8 +195,7 @@ class OfflineTraderTableTest {
         })
         void enteredOfflineMode_shouldAskTheSettingThatKeepsTheStore(
                 PrivateStoreType kind, boolean trade, boolean craft, boolean expected) {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
-            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craft;
+            settings.to("stores=" + trade, "workshops=" + craft, "in-peace-zones-only=false");
             final GameClient client = client();
             when(trader.getClient()).thenReturn(client);
 
@@ -215,7 +214,7 @@ class OfflineTraderTableTest {
 
         @Test
         void enteredOfflineMode_shouldKeepTheStoreInMemory_withoutAWrite() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
+            settings.to("stores=true", "in-peace-zones-only=false");
             WorldLoopExtension.runInPass(() -> OfflineStores.begin(trader, STARTED_AT));
             final GameClient client = client();
             doAnswer(invocation -> when(client.isDetached()).thenReturn(invocation.getArgument(0)))
@@ -239,7 +238,7 @@ class OfflineTraderTableTest {
 
         @Test
         void enteredOfflineMode_shouldLeaveNothingInTheViewOfTheTrader() {
-            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
+            settings.to("stores=true", "in-peace-zones-only=false");
             final GameClient client = client();
             when(trader.getClient()).thenReturn(client);
             when(trader.isSpawned()).thenReturn(true);

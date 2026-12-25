@@ -23,7 +23,7 @@
 package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -62,65 +62,59 @@ public class AutoPotionTaskManager implements Runnable {
                 if ((player == null)
                         || player.isAlikeDead()
                         || (player.isOnlineInt() == 0)
-                        || (!AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD && OlympiadMatches.isInArena(player))) {
+                        || (!GameSettings.AUTO_POTIONS.get().inOlympiad() && OlympiadMatches.isInArena(player))) {
                     remove(player);
                     continue PLAYER;
                 }
 
                 boolean success = false;
-                if (AutoPotionsConfig.AUTO_HP_ENABLED) {
-                    final boolean restoreHP = ((player.getStatus().getCurrentHp() / player.getMaxHp()) * 100)
-                            < AutoPotionsConfig.AUTO_HP_PERCENTAGE;
-                    HP:
-                    for (int itemId : AutoPotionsConfig.AUTO_HP_ITEM_IDS) {
-                        final Item hpPotion = player.getInventory().getItemByItemId(itemId);
-                        if ((hpPotion != null) && (hpPotion.getCount() > 0)) {
-                            success = true;
-                            if (restoreHP) {
-                                ItemHandler.getInstance()
-                                        .getHandler(hpPotion.getEtcItem())
-                                        .onItemUse(player, hpPotion, false);
-                                player.tell(ServerText.AUTO_POTION_RESTORED_HP);
-                                break HP;
-                            }
+                final boolean restoreHP = ((player.getStatus().getCurrentHp() / player.getMaxHp()) * 100)
+                        < GameSettings.AUTO_POTIONS.get().hp().below();
+                HP:
+                for (int itemId : GameSettings.AUTO_POTIONS.get().hp().items()) {
+                    final Item hpPotion = player.getInventory().getItemByItemId(itemId);
+                    if ((hpPotion != null) && (hpPotion.getCount() > 0)) {
+                        success = true;
+                        if (restoreHP) {
+                            ItemHandler.getInstance()
+                                    .getHandler(hpPotion.getEtcItem())
+                                    .onItemUse(player, hpPotion, false);
+                            player.tell(ServerText.AUTO_POTION_RESTORED_HP);
+                            break HP;
                         }
                     }
                 }
 
-                if (AutoPotionsConfig.AUTO_CP_ENABLED) {
-                    final boolean restoreCP = ((player.getStatus().getCurrentCp() / player.getMaxCp()) * 100)
-                            < AutoPotionsConfig.AUTO_CP_PERCENTAGE;
-                    CP:
-                    for (int itemId : AutoPotionsConfig.AUTO_CP_ITEM_IDS) {
-                        final Item cpPotion = player.getInventory().getItemByItemId(itemId);
-                        if ((cpPotion != null) && (cpPotion.getCount() > 0)) {
-                            success = true;
-                            if (restoreCP) {
-                                ItemHandler.getInstance()
-                                        .getHandler(cpPotion.getEtcItem())
-                                        .onItemUse(player, cpPotion, false);
-                                player.tell(ServerText.AUTO_POTION_RESTORED_CP);
-                                break CP;
-                            }
+                final boolean restoreCP = ((player.getStatus().getCurrentCp() / player.getMaxCp()) * 100)
+                        < GameSettings.AUTO_POTIONS.get().cp().below();
+                CP:
+                for (int itemId : GameSettings.AUTO_POTIONS.get().cp().items()) {
+                    final Item cpPotion = player.getInventory().getItemByItemId(itemId);
+                    if ((cpPotion != null) && (cpPotion.getCount() > 0)) {
+                        success = true;
+                        if (restoreCP) {
+                            ItemHandler.getInstance()
+                                    .getHandler(cpPotion.getEtcItem())
+                                    .onItemUse(player, cpPotion, false);
+                            player.tell(ServerText.AUTO_POTION_RESTORED_CP);
+                            break CP;
                         }
                     }
                 }
 
-                if (AutoPotionsConfig.AUTO_MP_ENABLED) {
-                    final boolean restoreMP = ((player.getStatus().getCurrentMp() / player.getMaxMp()) * 100)
-                            < AutoPotionsConfig.AUTO_MP_PERCENTAGE;
-                    MP:
-                    for (int itemId : AutoPotionsConfig.AUTO_MP_ITEM_IDS) {
-                        final Item mpPotion = player.getInventory().getItemByItemId(itemId);
-                        if ((mpPotion != null) && (mpPotion.getCount() > 0)) {
-                            success = true;
-                            if (restoreMP) {
-                                ItemHandler.getInstance()
-                                        .getHandler(mpPotion.getEtcItem())
-                                        .onItemUse(player, mpPotion, false);
-                                player.tell(ServerText.AUTO_POTION_RESTORED_MP);
-                                break MP;
-                            }
+                final boolean restoreMP = ((player.getStatus().getCurrentMp() / player.getMaxMp()) * 100)
+                        < GameSettings.AUTO_POTIONS.get().mp().below();
+                MP:
+                for (int itemId : GameSettings.AUTO_POTIONS.get().mp().items()) {
+                    final Item mpPotion = player.getInventory().getItemByItemId(itemId);
+                    if ((mpPotion != null) && (mpPotion.getCount() > 0)) {
+                        success = true;
+                        if (restoreMP) {
+                            ItemHandler.getInstance()
+                                    .getHandler(mpPotion.getEtcItem())
+                                    .onItemUse(player, mpPotion, false);
+                            player.tell(ServerText.AUTO_POTION_RESTORED_MP);
+                            break MP;
                         }
                     }
                 }

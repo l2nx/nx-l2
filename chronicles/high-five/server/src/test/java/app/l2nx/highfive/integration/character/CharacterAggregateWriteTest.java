@@ -38,7 +38,6 @@ import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
 import app.l2nx.highfive.character.repository.OfflineTradeItemWriter;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -155,6 +154,7 @@ import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmarkRepository;
 import app.l2nx.highfive.teleport.view.Bookmark;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.model.Recommendation;
@@ -197,7 +197,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.TRANSMOG")
-@ResourceLock("OfflineTradeConfig")
+@ResourceLock("GameSettings.OFFLINE_TRADE")
 @ResourceLock("GameSettings.ITEM")
 class CharacterAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
@@ -244,17 +244,13 @@ class CharacterAggregateWriteTest extends RepositoryTest {
     private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
-    private final boolean offlineTradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-
-    @BeforeEach
-    void enableOfflineTrade() {
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-    }
+    private final ChangedSetting<OfflineTradeSettings> stores =
+            ChangedSetting.of(GameSettings.OFFLINE_TRADE, "stores=true");
 
     @AfterEach
     void restoreOfflineTrade() {
         offline.close();
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
+        stores.close();
     }
 
     @BeforeEach

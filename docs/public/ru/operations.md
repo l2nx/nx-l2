@@ -73,7 +73,7 @@ Rate (`l2nx.rates`) может быть дробным. У `quest.item-drop` (п
 
 | Дополнение                                                              | Где                                                                   |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Личная лавка или мастерская работает после выхода игрока                | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable` |
+| Личная лавка или мастерская работает после выхода игрока                | `l2nx.trade.offline`: `stores`, `workshops`                           |
 | Монстры появляются в случайном месте рядом со своим                     | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                |
 | `.expoff` и `.expon`: игрок на время перестаёт получать опыт            | `l2nx.chat.commands`: `experience`                                    |
 | `/time` показывает и время сервера                                      | `l2nx.chat.commands`: `server-time`                                   |

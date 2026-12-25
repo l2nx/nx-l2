@@ -27,7 +27,7 @@ import app.l2nx.highfive.autoplay.repository.AutoPlaySettingsTable;
 import app.l2nx.highfive.autoplay.repository.AutoUseTable;
 import app.l2nx.highfive.autoplay.repository.CharacterAutoPlaySettings;
 import app.l2nx.highfive.autoplay.repository.CharacterAutoUse;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
@@ -78,7 +78,9 @@ public class AutoPlaySettings implements PlayerLifecycle {
     public void entered(Player player) {
         final boolean leftAHunt = HUNT_LEFT.get(player) != null;
         HUNT_LEFT.detach(player);
-        if (leftAHunt && AutoPlayConfig.ENABLE_AUTO_PLAY && AutoPlayConfig.RESUME_AUTO_PLAY) {
+        if (leftAHunt
+                && GameSettings.AUTO_HUNT.get().enabled()
+                && GameSettings.AUTO_HUNT.get().resumes()) {
             AutoPlayTaskManager.getInstance().startAutoPlay(player);
             AutoUseTaskManager.getInstance().startAutoUseTask(player);
         }

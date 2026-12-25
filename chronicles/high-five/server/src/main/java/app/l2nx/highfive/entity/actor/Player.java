@@ -68,7 +68,6 @@ import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
@@ -2088,7 +2087,7 @@ public class Player extends Playable {
 
         Movies.arrived(this);
 
-        if (AutoPlayConfig.ENABLE_AUTO_PLAY) {
+        if (GameSettings.AUTO_HUNT.get().enabled()) {
             AutoPlayTaskManager.getInstance().stopAutoPlay(this);
             AutoUseTaskManager.getInstance().stopAutoUseTask(this);
         }

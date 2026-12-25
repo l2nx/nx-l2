@@ -24,7 +24,7 @@ after relog · premium-only option · disabled skills/items.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/AutoPlayTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/AutoPlayConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/AutoPlay.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/AutoPlay.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/AutoPlayTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/autoplay/AutoHuntSettings.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/AutoPlay.java`
 - `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java`, `mobius-il:dist/game/config/Custom/AutoPlay.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/AutoPlayTaskManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/autoplay/ExAutoPlaySetting.java`
 
@@ -87,7 +87,7 @@ Sub-features: CP/HP/MP thresholds · item lists · min level · olympiad toggle 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/AutoPotionTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/AutoPotionsConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/AutoPotion.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/AutoPotionTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/autoplay/AutoPotionSettings.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/AutoPotion.java`
 - `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java`, `mobius-il:dist/game/config/Custom/AutoPotions.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/AutoPotionTaskManager.java`
 
@@ -146,7 +146,7 @@ name colour.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflinePlayTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/OfflinePlayConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/OfflinePlay.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflinePlayTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/OfflinePlaySettings.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/OfflinePlay.java`
 - `mobius-il:java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java`, `mobius-il:dist/game/config/Custom/OfflinePlay.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/sql/OfflinePlayTable.java`
 

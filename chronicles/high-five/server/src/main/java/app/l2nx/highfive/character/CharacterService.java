@@ -33,8 +33,6 @@ import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
@@ -245,14 +243,14 @@ public class CharacterService {
     }
 
     private static void disconnectOfflineSession(int objectId) {
-        if (OfflineTradeConfig.OFFLINE_DISCONNECT_SAME_ACCOUNT) {
+        if (GameSettings.OFFLINE_TRADE.get().endsAtLogin()) {
             final Player player = World.getPlayer(objectId);
             if ((player != null) && PrivateStores.isOpen(player)) {
                 Disconnection.of(player).storeAndDelete();
                 return;
             }
         }
-        if (OfflinePlayConfig.OFFLINE_PLAY_DISCONNECT_SAME_ACCOUNT) {
+        if (GameSettings.OFFLINE_PLAY.get().endsAtLogin()) {
             final Player player = World.getPlayer(objectId);
             if ((player != null) && OfflinePlays.isOn(player)) {
                 Disconnection.of(player).storeAndDelete();

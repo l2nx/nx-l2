@@ -46,8 +46,6 @@ import app.l2nx.highfive.combat.Unkillable;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FenceData;
@@ -1412,11 +1410,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         /** One scene: the hunts of all players share a timer, which is of the loop it was begun on. */
         @Test
         void character_shouldHuntByItself_untilItIsToldToStop_andGoOnWithoutItsPlayer() {
-            final boolean enabled = AutoPlayConfig.ENABLE_AUTO_PLAY;
-            final boolean kept = OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS;
-            AutoPlayConfig.ENABLE_AUTO_PLAY = true;
-            OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = true;
-            try {
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.AUTO_HUNT, "enabled=true")) {
                 onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 1, fight -> {
                     fight.act(() -> {
                         fight.player("hero", PlayerClass.WARRIOR, 1);
@@ -1463,9 +1457,6 @@ abstract class PlayerScenes extends HighFiveServerTest {
                         assertThat(OfflinePlays.settingRowsOf(hero)).isEmpty();
                     });
                 }));
-            } finally {
-                AutoPlayConfig.ENABLE_AUTO_PLAY = enabled;
-                OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS = kept;
             }
         }
     }

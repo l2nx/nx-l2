@@ -502,9 +502,8 @@ class CrashRunTest {
                         Map.entry("PremiumRateDropChanceByItemId", "57,1"),
                         Map.entry("PremiumRateDropAmountByItemId", "57,1")));
         servers.askNothingBefore("premium_add1");
-        servers.configureGame(
-                "Custom/OfflineTrade.ini",
-                Map.of("OfflineTradeEnable", "True", "OfflineCraftEnable", "True", "RestoreOffliners", "True"));
+        servers.setGame("l2nx.trade.offline.stores", true);
+        servers.setGame("l2nx.trade.offline.workshops", true);
         servers.configureGame("Player.ini", Map.of("AltWeightLimit", "10"));
         servers.setGame("l2nx.clan.members-take-from-warehouse", true);
         servers.setGame("l2nx.teleport.protection.after-entry", "0s");

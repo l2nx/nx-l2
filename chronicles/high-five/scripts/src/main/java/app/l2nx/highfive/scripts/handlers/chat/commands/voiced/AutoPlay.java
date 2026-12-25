@@ -29,7 +29,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.PetSkillData;
@@ -73,13 +73,17 @@ public class AutoPlay implements IVoicedCommandHandler {
     private static final String[] VOICED_COMMANDS = {"play", "playskills", "playitems", "playpotion"};
 
     private static final Consumer<OnPlayerLogin> ON_PLAYER_LOGIN = event -> {
-        if (!AutoPlayConfig.ENABLE_AUTO_PLAY) {
+        if (!GameSettings.AUTO_HUNT.get().enabled()) {
             return;
         }
 
         final Player player = event.player();
-        if (!AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE.isEmpty()) {
-            ChatService.notice(player, ChatType.ANNOUNCEMENT, "AutoPlay", AutoPlayConfig.AUTO_PLAY_LOGIN_MESSAGE);
+        if (GameSettings.AUTO_HUNT.get().greeting() != null) {
+            ChatService.notice(
+                    player,
+                    ChatType.ANNOUNCEMENT,
+                    "AutoPlay",
+                    GameSettings.AUTO_HUNT.get().greeting());
         }
     };
 
@@ -91,11 +95,11 @@ public class AutoPlay implements IVoicedCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player player, String params) {
-        if (!AutoPlayConfig.ENABLE_AUTO_PLAY || (player == null)) {
+        if (!GameSettings.AUTO_HUNT.get().enabled() || (player == null)) {
             return false;
         }
 
-        if (AutoPlayConfig.AUTO_PLAY_PREMIUM && !Premiums.isOn(player)) {
+        if (GameSettings.AUTO_HUNT.get().premiumOnly() && !Premiums.isOn(player)) {
             player.tell(ScreenTextShown.of(ServerText.PREMIUM_ONLY_COMMAND, Duration.ofSeconds(5)));
             player.tell(ServerText.PREMIUM_ONLY_COMMAND);
             player.tell(ActionCancelled.INSTANCE);
@@ -213,7 +217,7 @@ public class AutoPlay implements IVoicedCommandHandler {
 
                 content = content.replace(
                         "%skill_button%",
-                        AutoPlayConfig.ENABLE_AUTO_SKILL
+                        GameSettings.AUTO_HUNT.get().usesSkills()
                                 ? "<br><table width=295><tr><td height=31><center><button action=\"bypass voice"
                                         + " .playskills\" value=\"Select Skills\" width=200 height=31"
                                         + " back=\"L2UI_CT1.Button_DF_Down\""
@@ -221,7 +225,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                                 : "");
                 content = content.replace(
                         "%item_button%",
-                        AutoPlayConfig.ENABLE_AUTO_ITEM
+                        GameSettings.AUTO_HUNT.get().usesItems()
                                 ? "<br><table width=295><tr><td height=31><center><button action=\"bypass voice"
                                         + " .playitems\" value=\"Select Supply Items\" width=200 height=31"
                                         + " back=\"L2UI_CT1.Button_DF_Down\""
@@ -229,7 +233,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                                 : "");
                 content = content.replace(
                         "%potion_button%",
-                        AutoPlayConfig.ENABLE_AUTO_POTION
+                        GameSettings.AUTO_HUNT.get().usesPotions()
                                 ? "<br><table width=295><tr><td height=31><center><button action=\"bypass voice"
                                         + " .playpotion\" value=\"Select Healing Potion\" width=200 height=31"
                                         + " back=\"L2UI_CT1.Button_DF_Down\""
@@ -285,7 +289,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                             && !skill.isPassive()
                             && !skill.isToggle()
                             && !skills.contains(skill)
-                            && !AutoPlayConfig.DISABLED_AUTO_SKILLS.contains(skill.getId())) {
+                            && !GameSettings.AUTO_HUNT.get().neverSkills().contains(skill.getId())) {
                         skills.add(skill);
                     }
                 }
@@ -296,7 +300,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                         if (!skill.isPassive()
                                 && !skill.isToggle()
                                 && !skills.contains(skill)
-                                && !AutoPlayConfig.DISABLED_AUTO_SKILLS.contains(skill.getId())) {
+                                && !GameSettings.AUTO_HUNT.get().neverSkills().contains(skill.getId())) {
                             skills.add(skill);
                         }
                     }
@@ -305,7 +309,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                         if (!skill.isPassive()
                                 && !skill.isToggle()
                                 && !skills.contains(skill)
-                                && !AutoPlayConfig.DISABLED_AUTO_SKILLS.contains(skill.getId())) {
+                                && !GameSettings.AUTO_HUNT.get().neverSkills().contains(skill.getId())) {
                             skills.add(skill);
                         }
                     }
@@ -366,7 +370,9 @@ public class AutoPlay implements IVoicedCommandHandler {
                         }
                     }
 
-                    if (AutoPlayConfig.ENABLE_AUTO_SKILL && (knownSkill != null) && skills.contains(knownSkill)) {
+                    if (GameSettings.AUTO_HUNT.get().usesSkills()
+                            && (knownSkill != null)
+                            && skills.contains(knownSkill)) {
                         if (knownSkill.hasNegativeEffect()) {
                             if (AutoPlayChoices.useOf(player).isAutoSkill(skillId)) {
                                 AutoPlayChoices.useOf(player).removeAutoSkill(skillId);
@@ -453,7 +459,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                     final ItemTemplate template = item.getTemplate();
                     if (item.isEtcItem()
                             && template.hasSkills()
-                            && !AutoPlayConfig.DISABLED_AUTO_ITEMS.contains(item.getId())) {
+                            && !GameSettings.AUTO_HUNT.get().neverItems().contains(item.getId())) {
                         for (SkillHolder holder : template.getSkills()) {
                             final Skill skill = holder.getSkill();
                             if ((skill != null)
@@ -470,7 +476,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                 final String[] paramArray = params == null ? new String[0] : params.split(" ");
                 if (paramArray.length > 1) {
                     final int itemId = Integer.parseInt(paramArray[1]);
-                    if (AutoPlayConfig.ENABLE_AUTO_ITEM
+                    if (GameSettings.AUTO_HUNT.get().usesItems()
                             && items.contains(ItemData.getInstance().getTemplate(itemId))) {
                         if (AutoPlayChoices.useOf(player).isAutoSupplyItem(itemId)) {
                             AutoPlayChoices.useOf(player).removeAutoSupplyItem(itemId);
@@ -548,7 +554,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                     final ItemTemplate template = item.getTemplate();
                     if (item.isEtcItem()
                             && template.hasSkills()
-                            && !AutoPlayConfig.DISABLED_AUTO_ITEMS.contains(item.getId())) {
+                            && !GameSettings.AUTO_HUNT.get().neverItems().contains(item.getId())) {
                         for (SkillHolder holder : template.getSkills()) {
                             final Skill skill = holder.getSkill();
                             if ((skill != null)
@@ -564,7 +570,7 @@ public class AutoPlay implements IVoicedCommandHandler {
                 final String[] paramArray = params == null ? new String[0] : params.split(" ");
                 if (paramArray.length > 1) {
                     final int itemId = Integer.parseInt(paramArray[1]);
-                    if (AutoPlayConfig.ENABLE_AUTO_POTION
+                    if (GameSettings.AUTO_HUNT.get().usesPotions()
                             && items.contains(ItemData.getInstance().getTemplate(itemId))) {
                         if (AutoPlayChoices.useOf(player).getAutoPotionItem() == itemId) {
                             AutoPlayChoices.useOf(player).setAutoPotionItem(0);

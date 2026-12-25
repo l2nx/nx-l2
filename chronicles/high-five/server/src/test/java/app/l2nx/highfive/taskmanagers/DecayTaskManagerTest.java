@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.BusyMassWork;
@@ -79,21 +78,17 @@ class DecayTaskManagerTest {
         /** Its body would go with the character out of the game: here a mistake costs somebody their place in a fight. */
         @Test
         void run_shouldLeaveAPlayerInTheGame_whoIsRaisedWhileTheEndOfTheBodyWaitsForItsTurn(ManualGameClock clock) {
-            final boolean logsOut = OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH;
             final DecayTaskManager manager = WorldLoopExtension.callInPass(DecayTaskManager::new);
             final Player raised = mock(Player.class);
             final Player dead = mock(Player.class);
             WorldLoopExtension.runInPass(() -> OfflinePlays.begin(raised));
             WorldLoopExtension.runInPass(() -> OfflinePlays.begin(dead));
             try (BusyMassWork work = new BusyMassWork()) {
-                OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH = true;
                 addAndExpire(clock, manager, raised, dead);
                 WorldLoopExtension.runInPass(manager::run);
 
                 WorldLoopExtension.runInPass(() -> manager.cancel(raised));
                 work.end();
-            } finally {
-                OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH = logsOut;
             }
 
             verify(raised, never()).onDecay();

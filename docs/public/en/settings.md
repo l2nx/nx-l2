@@ -68,6 +68,67 @@ What the server writes to the files of `log` besides what it always writes.
 | `skill-enchants` | `false` | every enchantment of a skill, to `enchant-skills.log`                                                                                                                   |
 | `game-masters`   | `false` | every command of a game master and every item one makes, changes or destroys, to `gmaudit.log`; commands that give or take values are always written, to `gmvalues.log` |
 
+## l2nx.autoplay
+
+Read at the start.
+
+A character hunts by itself while its player is there: `.play` opens the menu.
+
+| Setting          | Default      | Meaning                                                                  |
+| ---------------- | ------------ | ------------------------------------------------------------------------ |
+| `enabled`        | `false`      | whether it can                                                           |
+| `uses-potions`   | `true`       | whether it drinks the potion the player has chosen                       |
+| `uses-skills`    | `true`       | whether it uses the skills the player has chosen                         |
+| `uses-items`     | `true`       | whether it uses the items the player has chosen                          |
+| `resumes`        | `false`      | whether who left the game while hunting goes on at the next entry        |
+| `assists-leader` | `false`      | whether a member of a party attacks what its leader attacks              |
+| `short-range`    | `600`        | in which it looks for monsters, when the player has chosen the short one |
+| `long-range`     | `1400`       | the other one                                                            |
+| `premium-only`   | `false`      | whether only premium accounts may; needs the premium system              |
+| `never-skills`   | `42`         | ids of skills the menu does not offer                                    |
+| `never-items`    | none         | ids of items the menu does not offer                                     |
+| `left-items`     | `8190, 8689` | ids of items it does not pick up; as shipped the two cursed weapons      |
+| `greeting`       | none         | a line for who enters the game, nothing for none                         |
+
+## l2nx.autoplay.potions
+
+Read at the start.
+
+A character drinks potions by itself: `.apon` and `.apoff`.
+
+| Setting       | Default | Meaning                                 |
+| ------------- | ------- | --------------------------------------- |
+| `enabled`     | `false` | whether it can                          |
+| `in-olympiad` | `false` | whether also in a match of the Olympiad |
+| `min-level`   | `1`     | of a character that may                 |
+
+### hp
+
+When its HP are low.
+
+| Setting    | Default                  | Meaning                                                                 |
+| ---------- | ------------------------ | ----------------------------------------------------------------------- |
+| `hp.below` | `70`                     | so many percent                                                         |
+| `hp.items` | `1540, 1539, 1061, 1060` | ids of the potions, the first one that is in the bag; none turns it off |
+
+### cp
+
+When its CP are low.
+
+| Setting    | Default      | Meaning                                                                 |
+| ---------- | ------------ | ----------------------------------------------------------------------- |
+| `cp.below` | `70`         | so many percent                                                         |
+| `cp.items` | `5592, 5591` | ids of the potions, the first one that is in the bag; none turns it off |
+
+### mp
+
+When its MP are low.
+
+| Setting    | Default | Meaning                                                                 |
+| ---------- | ------- | ----------------------------------------------------------------------- |
+| `mp.below` | `70`    | so many percent                                                         |
+| `mp.items` | `728`   | ids of the potions, the first one that is in the bag; none turns it off |
+
 ## l2nx.birthday
 
 `//reload config` changes these while the server runs.
@@ -163,6 +224,31 @@ What becomes of a character its player deletes.
 | Setting | Default | Meaning                                                                    |
 | ------- | ------- | -------------------------------------------------------------------------- |
 | `after` | `7d`    | it is gone for good, until then the player can take it back; 0 for at once |
+
+## l2nx.character.offline-play
+
+Read at the start.
+
+A character goes on hunting by itself after its player has left: `.offlineplay`. Needs `l2nx.autoplay`.
+
+| Setting         | Default | Meaning                                                                 |
+| --------------- | ------- | ----------------------------------------------------------------------- |
+| `enabled`       | `false` | whether it can                                                          |
+| `restored`      | `true`  | whether it is back after a restart of the server                        |
+| `premium-only`  | `false` | whether only premium accounts may; needs the premium system             |
+| `ends-at-death` | `true`  | whether it leaves the game when it dies                                 |
+| `ends-at-login` | `false` | whether it leaves the game when another character of the account enters |
+| `greeting`      | none    | a line for who enters the game, nothing for none                        |
+
+### look
+
+How others know it.
+
+| Setting                   | Default  | Meaning                                                           |
+| ------------------------- | -------- | ----------------------------------------------------------------- |
+| `look.changes-name-color` | `true`   | whether the name gets another color                               |
+| `look.name-color`         | `808080` | in hexadecimal, blue first, then green and red                    |
+| `look.visual-effects`     | none     | one of them by chance is shown on the character, nothing for none |
 
 ## l2nx.chat
 
@@ -2154,6 +2240,35 @@ Players sell their buffs to others: `.sellbuff` opens the shop.
 | `min-price`     | `100000`    | of one buff                                            |
 | `max-price`     | `100000000` | of one buff                                            |
 | `max-buffs`     | `20`        | one player may offer                                   |
+
+## l2nx.trade.offline
+
+Read at the start.
+
+A private store or a workshop stays open after its player has left.
+
+| Setting               | Default | Meaning                                                                         |
+| --------------------- | ------- | ------------------------------------------------------------------------------- |
+| `stores`              | `false` | whether a store that sells or buys can                                          |
+| `workshops`           | `false` | whether a workshop can                                                          |
+| `command`             | `true`  | whether `.offline` leaves the game with an open store                           |
+| `in-peace-zones-only` | `true`  | whether only in towns and other zones of peace                                  |
+| `invulnerable`        | `true`  | whether nothing hurts the player who has left                                   |
+| `gains-fame`          | `true`  | whether who has left goes on gaining fame where it is given                     |
+| `restored`            | `true`  | whether the stores are back after a restart of the server                       |
+| `restored-for`        | `0s`    | so long after the player has left, 0 for ever                                   |
+| `ends-when-done`      | `true`  | whether the player leaves the game when everything is sold or bought            |
+| `ends-at-login`       | `false` | whether the player leaves the game when another character of the account enters |
+
+### look
+
+How others know the player.
+
+| Setting                   | Default  | Meaning                                                           |
+| ------------------------- | -------- | ----------------------------------------------------------------- |
+| `look.changes-name-color` | `true`   | whether the name gets another color                               |
+| `look.name-color`         | `808080` | in hexadecimal, blue first, then green and red                    |
+| `look.visual-effects`     | none     | one of them by chance is shown on the character, nothing for none |
 
 ## l2nx.trade.private-store-distance
 

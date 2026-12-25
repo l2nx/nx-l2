@@ -35,7 +35,6 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Postures;
@@ -63,7 +62,7 @@ import app.l2nx.highfive.trade.OfflineTradeStarted;
 import app.l2nx.highfive.trade.PrivateStoreClosed;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
-import java.util.Calendar;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -101,13 +100,9 @@ public class OfflineTraderTable {
         try {
             for (OfflineTrade trade : offlineTradeRepository.findAll()) {
                 final long time = trade.startedAt().toEpochMilli();
-                if (OfflineTradeConfig.OFFLINE_MAX_DAYS > 0) {
-                    final Calendar cal = ClockBridge.calendar();
-                    cal.setTimeInMillis(time);
-                    cal.add(Calendar.DAY_OF_YEAR, OfflineTradeConfig.OFFLINE_MAX_DAYS);
-                    if (cal.getTimeInMillis() <= ClockBridge.wallMillis()) {
-                        continue;
-                    }
+                final Duration restoredFor = GameSettings.OFFLINE_TRADE.get().restoredFor();
+                if (!restoredFor.isZero() && ((time + restoredFor.toMillis()) <= ClockBridge.wallMillis())) {
+                    continue;
                 }
 
                 final boolean isSellBuff = trade.storeType() == PrivateStoreType.SELL_BUFFS;
@@ -182,8 +177,10 @@ public class OfflineTraderTable {
                     }
 
                     Postures.sitDown(player);
-                    if (OfflineTradeConfig.OFFLINE_SET_NAME_COLOR) {
-                        player.getAppearance().setNameColor(OfflineTradeConfig.OFFLINE_NAME_COLOR);
+                    if (GameSettings.OFFLINE_TRADE.get().look().changesNameColor()) {
+                        player.getAppearance()
+                                .setNameColor(
+                                        GameSettings.OFFLINE_TRADE.get().look().nameColorCode());
                     }
 
                     PrivateStores.open(player, type);
@@ -192,12 +189,20 @@ public class OfflineTraderTable {
                     }
 
                     player.restoreEffects();
-                    if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
+                    if (!GameSettings.OFFLINE_TRADE.get().look().visualEffects().isEmpty()) {
                         VisualEffects.start(
                                 player,
                                 false,
-                                OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.get(ClockBridge.random()
-                                        .nextInt(OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.size())));
+                                GameSettings.OFFLINE_TRADE
+                                        .get()
+                                        .look()
+                                        .visualEffects()
+                                        .get(ClockBridge.random()
+                                                .nextInt(GameSettings.OFFLINE_TRADE
+                                                        .get()
+                                                        .look()
+                                                        .visualEffects()
+                                                        .size())));
                     }
 
                     player.broadcastUserInfo();
@@ -221,7 +226,7 @@ public class OfflineTraderTable {
     @EventListener
     void on(PrivateStoreClosed closed) {
         final Player player = closed.player();
-        if (OfflineTradeConfig.OFFLINE_DISCONNECT_FINISHED && player.isInOfflineMode()) {
+        if (GameSettings.OFFLINE_TRADE.get().endsWhenDone() && player.isInOfflineMode()) {
             Disconnection.of(player).storeAndDelete();
         }
     }
@@ -234,8 +239,8 @@ public class OfflineTraderTable {
 
     public static boolean isStoreKept(PrivateStoreType type) {
         return switch (type) {
-            case BUY, SELL, PACKAGE_SELL -> OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-            case MANUFACTURE -> OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
+            case BUY, SELL, PACKAGE_SELL -> GameSettings.OFFLINE_TRADE.get().stores();
+            case MANUFACTURE -> GameSettings.OFFLINE_TRADE.get().workshops();
             default -> false;
         };
     }
@@ -250,7 +255,7 @@ public class OfflineTraderTable {
         }
 
         boolean canSetShop = isStoreKept(PrivateStores.kindOf(player));
-        if (OfflineTradeConfig.OFFLINE_MODE_IN_PEACE_ZONE && !player.isInsideZone(ZoneId.PEACE)) {
+        if (GameSettings.OFFLINE_TRADE.get().inPeaceZonesOnly() && !player.isInsideZone(ZoneId.PEACE)) {
             canSetShop = false;
         }
 
@@ -292,8 +297,9 @@ public class OfflineTraderTable {
             }
         }
 
-        if (OfflineTradeConfig.OFFLINE_SET_NAME_COLOR) {
-            player.getAppearance().setNameColor(OfflineTradeConfig.OFFLINE_NAME_COLOR);
+        if (GameSettings.OFFLINE_TRADE.get().look().changesNameColor()) {
+            player.getAppearance()
+                    .setNameColor(GameSettings.OFFLINE_TRADE.get().look().nameColorCode());
             player.broadcastUserInfo();
         }
 
@@ -304,12 +310,20 @@ public class OfflineTraderTable {
 
         ACCOUNTING_LOG.info("Entering offline mode, {}", client);
 
-        if (!OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.isEmpty()) {
+        if (!GameSettings.OFFLINE_TRADE.get().look().visualEffects().isEmpty()) {
             VisualEffects.start(
                     player,
                     true,
-                    OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.get(
-                            ClockBridge.random().nextInt(OfflineTradeConfig.OFFLINE_ABNORMAL_EFFECTS.size())));
+                    GameSettings.OFFLINE_TRADE
+                            .get()
+                            .look()
+                            .visualEffects()
+                            .get(ClockBridge.random()
+                                    .nextInt(GameSettings.OFFLINE_TRADE
+                                            .get()
+                                            .look()
+                                            .visualEffects()
+                                            .size())));
         }
 
         return true;

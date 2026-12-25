@@ -22,7 +22,6 @@ import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.StoredServitors;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
@@ -78,6 +77,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.trade.OfflineTradeSettings;
 import app.l2nx.highfive.trade.StoreTestObjects;
 import java.time.Clock;
 import java.time.Duration;
@@ -106,7 +106,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.TRANSMOG")
-@ResourceLock("OfflineTradeConfig")
+@ResourceLock("GameSettings.OFFLINE_TRADE")
 class CharacterPartsTest {
     private static final UUID CHARACTER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000001");
     private static final UUID OTHER_ID = UUID.fromString("0190a1b2-0000-7000-8000-000000000002");
@@ -150,17 +150,13 @@ class CharacterPartsTest {
             mock(ItemRepository.class),
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
 
-    private final boolean offlineTradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-
-    @BeforeEach
-    void enableOfflineTrade() {
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-    }
+    private final ChangedSetting<OfflineTradeSettings> stores =
+            ChangedSetting.of(GameSettings.OFFLINE_TRADE, "stores=true");
 
     @AfterEach
     void restoreOfflineTrade() {
         offline.close();
-        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
+        stores.close();
     }
 
     @BeforeEach

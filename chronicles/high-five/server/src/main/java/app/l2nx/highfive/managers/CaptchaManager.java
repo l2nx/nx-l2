@@ -31,7 +31,6 @@ import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -125,7 +124,7 @@ public class CaptchaManager {
         }
 
         final Player killer = player.controller();
-        if (AutoPlayConfig.ENABLE_AUTO_PLAY && AutoPlayers.isPlaying(killer)) {
+        if (GameSettings.AUTO_HUNT.get().enabled() && AutoPlayers.isPlaying(killer)) {
             return;
         }
 
