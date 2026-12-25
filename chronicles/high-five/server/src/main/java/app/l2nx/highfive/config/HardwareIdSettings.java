@@ -7,6 +7,7 @@ package app.l2nx.highfive.config;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -27,7 +28,7 @@ public record HardwareIdSettings(
         @DefaultValue("false") boolean required,
         @DefaultValue("0") @PositiveOrZero int maxPlayers,
         @DefaultValue("false") boolean fresh,
-        @DefaultValue("5s") @NotNull Duration checkDelay) {
+        @DefaultValue("5s") @NotNull @DurationMin Duration checkDelay) {
     @Override
     public boolean required() {
         return required || (maxPlayers > 0);

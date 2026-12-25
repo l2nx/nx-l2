@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpSettings;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
@@ -379,8 +380,8 @@ public final class Attacks {
         if (!(target instanceof Creature enemy)) {
             return;
         }
-        if ((enemy.isRaid() && GameSettings.PVP.get().flag().atRaids())
-                || (enemy.isChampion() && GameSettings.PVP.get().flag().atChampions())) {
+        final PvpSettings.Flag flag = GameSettings.PVP.get().flag();
+        if ((enemy.isRaid() && flag.atRaids()) || (enemy.isChampion() && flag.atChampions())) {
             PvpFlag.raise(player);
         } else {
             PvpFlag.raiseAgainst(player, enemy);

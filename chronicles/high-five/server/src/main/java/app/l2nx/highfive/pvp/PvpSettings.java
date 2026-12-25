@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
 import java.util.Set;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -37,8 +38,8 @@ public record PvpSettings(
      * @param byServitor the same for the owner of a servitor or a pet that attacks one of these
      */
     public record Flag(
-            @DefaultValue("2m") @NotNull Duration afterInnocent,
-            @DefaultValue("1m") @NotNull Duration afterFlagged,
+            @DefaultValue("2m") @NotNull @DurationMin Duration afterInnocent,
+            @DefaultValue("1m") @NotNull @DurationMin Duration afterFlagged,
             @DefaultValue("false") boolean atRaids,
             @DefaultValue("false") boolean atChampions,
             @DefaultValue("false") boolean byServitor) {}
@@ -77,5 +78,5 @@ public record PvpSettings(
             @DefaultValue("false") boolean enabled,
             @DefaultValue("true") boolean sameAddress,
             @DefaultValue("true") boolean unknownAddress,
-            @DefaultValue("2m") @NotNull Duration interval) {}
+            @DefaultValue("2m") @NotNull @DurationMin Duration interval) {}
 }

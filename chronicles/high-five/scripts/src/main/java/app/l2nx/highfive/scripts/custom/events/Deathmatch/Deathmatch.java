@@ -171,15 +171,10 @@ public class Deathmatch extends Event {
         String htmltext = null;
         switch (event) {
             case "Participate": {
+                final int most = GameSettings.PLAYERS_PER_ADDRESS.get().event();
                 if (canRegister(player)) {
-                    if ((GameSettings.PLAYERS_PER_ADDRESS.get().event() == 0)
-                            || AntiFeedManager.getInstance()
-                                    .tryAddPlayer(
-                                            AntiFeedManager.L2EVENT_ID,
-                                            player,
-                                            GameSettings.PLAYERS_PER_ADDRESS
-                                                    .get()
-                                                    .event())) {
+                    if ((most == 0)
+                            || AntiFeedManager.getInstance().tryAddPlayer(AntiFeedManager.L2EVENT_ID, player, most)) {
                         PLAYER_LIST.add(player);
                         PLAYER_SCORES.put(player, 0);
                         EventPlayers.register(player);

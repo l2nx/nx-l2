@@ -58,6 +58,7 @@ import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -445,11 +446,10 @@ public class Valakas extends Script {
         startQuestTimer(EVT_DIE_STEP_6, DIE_STEP_6_DELAY, npc, null);
         startQuestTimer(EVT_DIE_STEP_7, DIE_STEP_7_DELAY, npc, null);
         startQuestTimer(EVT_DIE_STEP_8, DIE_STEP_8_DELAY, npc, null);
+        final RaidBossSettings.Valakas valakas = GameSettings.RAID_BOSS.get().valakas();
 
-        final long baseIntervalMillis =
-                GameSettings.RAID_BOSS.get().valakas().respawn().toMillis();
-        final long randomRangeMillis =
-                GameSettings.RAID_BOSS.get().valakas().respawnSpread().toMillis();
+        final long baseIntervalMillis = valakas.respawn().toMillis();
+        final long randomRangeMillis = valakas.respawnSpread().toMillis();
         final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         GrandBossManager.getInstance()
                 .recordDeath(VALAKAS, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));

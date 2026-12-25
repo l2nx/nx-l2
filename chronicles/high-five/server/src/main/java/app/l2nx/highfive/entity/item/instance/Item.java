@@ -71,6 +71,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.olympiad.OlympiadSettings;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
@@ -1198,11 +1199,10 @@ public class Item {
         if (player == null) {
             return enchant;
         }
+        final OlympiadSettings.Match match = GameSettings.OLYMPIAD.get().match();
 
-        if (OlympiadMatches.isInArena(player)
-                && (GameSettings.OLYMPIAD.get().match().enchantLimit() >= 0)
-                && (enchant > GameSettings.OLYMPIAD.get().match().enchantLimit())) {
-            enchant = GameSettings.OLYMPIAD.get().match().enchantLimit();
+        if (OlympiadMatches.isInArena(player) && (match.enchantLimit() >= 0) && (enchant > match.enchantLimit())) {
+            enchant = match.enchantLimit();
         }
 
         return enchant;

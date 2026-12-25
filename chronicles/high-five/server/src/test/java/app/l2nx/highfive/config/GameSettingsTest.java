@@ -5,6 +5,7 @@
 package app.l2nx.highfive.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.boot.settings.MovedSettings;
 import app.l2nx.boot.settings.MovedSettings.Moved;
@@ -18,8 +19,11 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 
 class GameSettingsTest {
     @Nested
@@ -54,6 +58,50 @@ class GameSettingsTest {
         private static List<Moved> ofTheOldFiles() {
             return MovedSettings.read(GameSettings.class.getClassLoader(), GameSettings.MOVED)
                     .all();
+        }
+    }
+
+    @Nested
+    class Limits {
+        /** A time of nothing would let work begin again in every pass, or a start fail without a word of the reason. */
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "l2nx.clan-hall-siege.fame.amount=-1",
+                    "l2nx.flood-protection.craft=-1s",
+                    "l2nx.game.hardware-id.check-delay=-1s",
+                    "l2nx.game.restart.scheduled.countdown=-1s",
+                    "l2nx.game.restart.under-load.interval=0",
+                    "l2nx.geo.weights.near-wall=0",
+                    "l2nx.gracia.destruction.open-for=-1h",
+                    "l2nx.gracia.erosion-defence.undead-interval=0",
+                    "l2nx.gracia.heart-defence.devourer-interval=0",
+                    "l2nx.gracia.heart-defence.devourer-delay=-1s",
+                    "l2nx.olympiad.match.length=0",
+                    "l2nx.olympiad.match.teleport-after=-1s",
+                    "l2nx.olympiad.points.divider-classed=0",
+                    "l2nx.olympiad.schedule.length=10m",
+                    "l2nx.olympiad.schedule.validation=-1h",
+                    "l2nx.olympiad.schedule.week=0",
+                    "l2nx.pvp.anti-feed.interval=-1s",
+                    "l2nx.pvp.drop.min-murders=-1",
+                    "l2nx.pvp.flag.after-innocent=-1s",
+                    "l2nx.raid-boss.antharas.gathering=-1m",
+                    "l2nx.raid-boss.beleth.min-players=-1",
+                    "l2nx.raid-boss.core.respawn=-1h",
+                    "l2nx.raid-boss.orfen.respawn-spread=-1h",
+                    "l2nx.underground-coliseum.length=0",
+                    "l2nx.underground-coliseum.resurrection-delay=-1s"
+                })
+        void read_shouldRefuseWhatTheGameCannotWorkWith(String line) {
+            final String[] written = line.split("=");
+            final StandardEnvironment environment = new StandardEnvironment();
+            environment
+                    .getPropertySources()
+                    .addFirst(new MapPropertySource("operator", Map.of(written[0], written[1])));
+
+            assertThatThrownBy(() -> GameSettings.check(environment))
+                    .hasStackTraceContaining(written[0].substring(written[0].lastIndexOf('.') + 1));
         }
     }
 }

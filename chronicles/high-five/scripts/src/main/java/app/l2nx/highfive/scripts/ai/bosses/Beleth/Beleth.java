@@ -56,6 +56,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.raidboss.RaidBossSettings;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -693,10 +694,9 @@ public class Beleth extends Script {
         }
 
         cancelQuestTimer("CHECK_ATTACK", null, null);
-        final long baseIntervalMillis =
-                GameSettings.RAID_BOSS.get().beleth().respawn().toMillis();
-        final long randomRangeMillis =
-                GameSettings.RAID_BOSS.get().beleth().respawnSpread().toMillis();
+        final RaidBossSettings.Beleth beleth = GameSettings.RAID_BOSS.get().beleth();
+        final long baseIntervalMillis = beleth.respawn().toMillis();
+        final long randomRangeMillis = beleth.respawnSpread().toMillis();
         final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         bosses.recordDeath(REAL_BELETH, DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
         startQuestTimer("BELETH_UNLOCK", respawnTime, null, null);

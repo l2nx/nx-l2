@@ -70,27 +70,21 @@ public final class OfflinePlays {
 
     /** The player leaves, the character stays. Refused when too many of one address have stayed already. */
     public static void leave(Player player) {
+        final PlayersPerAddressSettings settings = GameSettings.PLAYERS_PER_ADDRESS.get();
         if (Premiums.isOn(player)
-                && (GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium() > 0)
+                && (settings.offlinePlayPremium() > 0)
                 && !AntiFeedManager.getInstance()
-                        .tryAddPlayer(
-                                AntiFeedManager.OFFLINE_PLAY,
-                                player,
-                                GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium())) {
-            String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(player, GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlayPremium()));
+                        .tryAddPlayer(AntiFeedManager.OFFLINE_PLAY, player, settings.offlinePlayPremium())) {
+            String limit =
+                    String.valueOf(AntiFeedManager.getInstance().getLimit(player, settings.offlinePlayPremium()));
             player.tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
                     .text(limit)
                     .build());
             return;
-        } else if ((GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay() > 0)
+        } else if ((settings.offlinePlay() > 0)
                 && !AntiFeedManager.getInstance()
-                        .tryAddPlayer(
-                                AntiFeedManager.OFFLINE_PLAY,
-                                player,
-                                GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay())) {
-            String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(player, GameSettings.PLAYERS_PER_ADDRESS.get().offlinePlay()));
+                        .tryAddPlayer(AntiFeedManager.OFFLINE_PLAY, player, settings.offlinePlay())) {
+            String limit = String.valueOf(AntiFeedManager.getInstance().getLimit(player, settings.offlinePlay()));
             player.tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
                     .text(limit)
                     .build());
