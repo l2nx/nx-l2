@@ -26,8 +26,6 @@
  */
 package app.l2nx.highfive.quest;
 
-import app.l2nx.highfive.clan.ClanMemberships;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -50,8 +48,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 class QuestWindow {
-    private static final int TO_LEAD_AND_BE_LED = 118;
-    private static final int THE_LEADER_AND_THE_FOLLOWER = 123;
     private static final int TUTORIAL = 255;
     private static final int MAX_ACTIVE_QUESTS = 40;
     private static final int HEAVY = 3;
@@ -80,9 +76,7 @@ class QuestWindow {
 
         if (listed.isEmpty()) {
             showNoQuest(player, npc);
-        } else if ((listed.size() > 1)
-                || (hasApprenticeOnline(player)
-                        && listed.stream().anyMatch(quest -> quest.getId() == TO_LEAD_AND_BE_LED))) {
+        } else if (listed.size() > 1) {
             showChoice(player, npc, listed);
         } else {
             talk(player, npc, listed.getFirst().getName());
@@ -127,28 +121,19 @@ class QuestWindow {
     }
 
     private static void showChoice(Player player, Npc npc, Collection<Quest> quests) {
-        final boolean sponsor = hasApprenticeOnline(player);
         final StringBuilder html = new StringBuilder("<html><body>");
         for (Quest quest : quests) {
             if (quest.getId() == TUTORIAL) {
                 continue;
             }
 
-            final String title = title(player, quest);
             html.append("<a action=\"bypass npc_")
                     .append(npc.getObjectId())
                     .append("_Script ")
                     .append(quest.getName())
                     .append("\">[")
-                    .append(title)
+                    .append(title(player, quest))
                     .append("]</a><br>");
-            if (sponsor && ((quest.getId() == TO_LEAD_AND_BE_LED) || (quest.getId() == THE_LEADER_AND_THE_FOLLOWER))) {
-                html.append("<a action=\"bypass Script ")
-                        .append(quest.getName())
-                        .append(" sponsor\">[")
-                        .append(title)
-                        .append(" (Sponsor)]</a><br>");
-            }
         }
         html.append("</body></html>");
         npc.insertObjectIdAndShowChatWindow(player, html.toString());
@@ -165,9 +150,5 @@ class QuestWindow {
 
         final String text = quest.getNpcStringId() + (started ? "02" : completed ? "03" : "01");
         return "<fstring>" + text + "</fstring>";
-    }
-
-    private static boolean hasApprenticeOnline(Player player) {
-        return World.getPlayer(ClanMemberships.apprenticeIdOf(player)) != null;
     }
 }

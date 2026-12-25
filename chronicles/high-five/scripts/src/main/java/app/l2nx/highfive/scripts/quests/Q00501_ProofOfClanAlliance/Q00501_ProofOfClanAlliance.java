@@ -188,14 +188,14 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         private Game game;
     }
 
-    /** One game with all its boxes. */
-    @Builder
-    private static final class Game {
-        private final int leaderId;
-        /** Which of the games of this leader it is. */
-        private final int number;
+    /** @param number which of the games of this leader it is */
+    @Builder(toBuilder = true)
+    private record GameId(int leaderId, int number) {}
 
-        @Builder.Default
+    /** One game with all its boxes. */
+    @RequiredArgsConstructor
+    private static final class Game {
+        private final GameId id;
         private int unbroken = PLACES_OF_THE_BOXES.size();
     }
 
@@ -444,10 +444,10 @@ public final class Q00501_ProofOfClanAlliance implements Script {
     }
 
     private void putOutTheBoxes(Npc athrea, Player caller, int number) {
-        final Game game = Game.builder()
+        final Game game = new Game(GameId.builder()
                 .leaderId(caller.getClan().getLeaderPlayer().getObjectId())
                 .number(number)
-                .build();
+                .build());
         for (Location place : PLACES_OF_THE_BOXES) {
             final int kind = ClockBridge.random().nextInt(BOX_OF_ATHREA_1, BOX_OF_ATHREA_5 + 1);
             final Npc box = spawns.spawn(kind, place);
@@ -488,11 +488,11 @@ public final class Q00501_ProofOfClanAlliance implements Script {
         }
 
         final int left = game.unbroken--;
-        final Player leader = World.getPlayer(game.leaderId);
+        final Player leader = World.getPlayer(game.id.leaderId());
         final QuestProgress progress = leader == null ? null : quests.of(leader, getClass());
         if ((progress == null)
                 || !progress.isAtStep(SURVIVE_THE_POISON)
-                || (progress.get(GAMES_BEGUN) != game.number)) {
+                || (progress.get(GAMES_BEGUN) != game.id.number())) {
             return;
         }
 
