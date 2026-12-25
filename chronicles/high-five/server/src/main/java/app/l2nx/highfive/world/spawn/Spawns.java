@@ -30,6 +30,9 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
@@ -110,6 +113,22 @@ public class Spawns {
                 .getParameters()
                 .getMinionList(group)
                 .forEach(minion -> MinionList.spawnMinion(leader.asMonster(), minion.getId()));
+    }
+
+    /** Those that stand around it now. */
+    public List<? extends Npc> minionsOf(Npc leader) {
+        return List.copyOf(leader.asMonster().getMinionList().getSpawnedMinions());
+    }
+
+    /** Of these minions; the script of a boss knows better than the data. The time is asked at each death. */
+    public void bringBackAfter(Npc leader, int minionId, Supplier<Duration> time) {
+        leader.asMonster().getMinionList().comesBackAfter(minionId, () ->
+                (int) time.get().toSeconds());
+    }
+
+    /** Counts as one of the guards of a raid without being led by its boss. */
+    public void joinRaid(Npc npc) {
+        npc.asAttackable().setIsRaidMinion(true);
     }
 
     /** Where it appears from now on; it stays where it stands. */

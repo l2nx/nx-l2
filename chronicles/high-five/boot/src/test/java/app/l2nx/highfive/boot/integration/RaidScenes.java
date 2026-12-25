@@ -21,6 +21,7 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.GrandBossData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.TeleporterData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.teleporter.TeleportHolder;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.managers.FortManager;
@@ -531,8 +533,6 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final int DOCTOR = 32_033;
         private static final int GOLEM = 25_512;
         private static final int CALM = 0;
-        private static final int ANGRY = 1;
-        private static final int DEAD = 2;
         private static final Location FAR_AWAY = new Location(83_400, 147_943, -3_404);
         private static final Duration UNTIL_THE_GOLEM_STANDS = Duration.ofSeconds(18);
 
@@ -540,10 +540,12 @@ abstract class RaidScenes extends HighFiveServerTest {
         void doctor_shouldComeBack_whetherHisGolemIsLeftOrDestroyed() {
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    script().cancelAllQuestTimers();
+                    if (script() != null) {
+                        script().cancelAllQuestTimers();
+                    }
                     all(DOCTOR).forEach(Npc::deleteMe);
                     all(GOLEM).forEach(Npc::deleteMe);
-                    script().onEvent("reset_drchaos", null, null);
+                    callTheBoss("DrChaos", "reset_drchaos");
                     fight.player("hero", PlayerClass.WARLORD, 50, 0).setInvul(true);
                     go(fight, FAR_AWAY);
                 });
@@ -556,25 +558,27 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require(
                             "nobody strikes the golem for half an hour, and he is himself again",
                             () -> (status() == CALM) && (standing(DOCTOR) == 1) && (standing(GOLEM) == 0));
-                    fight.require(
-                            "watched as the one before",
-                            () -> script().getQuestTimer("DISTANCE_CHECK", one(DOCTOR), null) != null);
                     fight.play(Duration.ofMinutes(3));
                     fight.require("and stays alone", () -> (standing(DOCTOR) == 1) && (standing(GOLEM) == 0));
 
                     anger(fight);
                     fight.act(() -> {
-                        script().cancelAllQuestTimers();
                         all(GOLEM).forEach(Npc::deleteMe);
-                        script().onActivate();
+                        restartTheBoss("DrChaos");
                     });
-                    fight.require(
-                            "after a restart of the server the golem still stands, watched as before",
-                            () -> (standing(GOLEM) == 1)
-                                    && (script().getQuestTimer("DISTANCE_CHECK", one(GOLEM), null) != null));
+                    fight.require("after a restart of the server the golem still stands", () -> standing(GOLEM) == 1);
+                    final Location[] stood = new Location[1];
+                    fight.act(() -> {
+                        stood[0] = new Location(one(GOLEM));
+                        one(GOLEM)
+                                .teleToLocation(
+                                        new Location(stood[0].getX() + 11_000, stood[0].getY(), stood[0].getZ()), 0, 0);
+                    });
+                    fight.play(Duration.ofSeconds(11));
+                    fight.require("and is fetched from afar", () -> one(GOLEM).isInsideRadius2D(stood[0], 1_000));
                     fight.act(() -> one(GOLEM).reduceCurrentHp(one(GOLEM).getMaxHp() + 1, hero(fight), null));
                     fight.play(Duration.ofSeconds(8));
-                    fight.require("the golem is destroyed", () -> status() == DEAD);
+                    fight.require("the golem is destroyed", () -> (status() != CALM) && (standing(GOLEM) == 0));
                     fight.act(() -> go(fight, FAR_AWAY));
                     fight.play(Duration.ofMinutes(35));
                     fight.require("and he does not come in its place", () -> standing(DOCTOR) + standing(GOLEM) == 0);
@@ -593,7 +597,7 @@ abstract class RaidScenes extends HighFiveServerTest {
             fight.play(Duration.ofSeconds(20));
             fight.require("he bears a guest for a while", () -> status() == CALM);
             fight.play(Duration.ofSeconds(12));
-            fight.require("but not for half a minute", () -> (status() == ANGRY) && (standing(GOLEM) == 0));
+            fight.require("but not for half a minute", () -> (status() != CALM) && (standing(GOLEM) == 0));
             fight.play(UNTIL_THE_GOLEM_STANDS);
             fight.require("his golem takes his place", () -> (standing(GOLEM) == 1) && (standing(DOCTOR) == 0));
         }
@@ -1002,7 +1006,7 @@ abstract class RaidScenes extends HighFiveServerTest {
         }
     }
 
-    /** Core and Orfen, each slain once, and the next one that begins from its beginning. */
+    /** Core, Orfen and Queen Ant, each slain once, and the next one that begins from its beginning. */
     @Nested
     @Order(3)
     class RaidsOnCoreAndOrfen {
@@ -1012,10 +1016,13 @@ abstract class RaidScenes extends HighFiveServerTest {
         private static final Set<Integer> GUARDS_OF_CORE = Set.of(29_007, 29_008, SUSCEPTOR);
         private static final int ORFEN = 29_014;
         private static final int RAIKEL_LEOS = 29_016;
+        private static final int QUEEN_ANT = 29_001;
+        private static final int LARVA = 29_002;
+        private static final int NURSE = 29_003;
+        private static final int COURT_GUARD = 29_005;
         private static final Location ENTRANCE_OF_CRUMA = new Location(17_253, 114_232, -3_440);
         private static final Location NEST_OF_ORFEN = new Location(43_728, 17_220, -4_342);
         private static final int ALIVE = 0;
-        private static final int DEAD = 1;
         private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
 
         @Test
@@ -1036,11 +1043,12 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require("and is taken after six", () -> guards() == 17);
 
                     slay(fight, CORE);
-                    fight.require("it is destroyed", () -> status(CORE) == DEAD);
+                    fight.require("it is destroyed", () -> status(CORE) != ALIVE);
                     fight.require("and forgets the intruders", () -> !isAttacked());
                     fight.require("two cubes lead out", () -> standing(Set.of(CUBE)) == 2);
                     fight.act(() -> {
-                        script("Core").onEvent("TELEPORT ground", one(CUBE), hero(fight));
+                        final TeleportHolder ways = TeleporterData.getInstance().getHolder(CUBE, "OTHER");
+                        ways.doTeleport(hero(fight), one(CUBE), 1);
                         hero(fight).onTeleported();
                     });
                     fight.require("to the entrance", () -> hero(fight).isInsideRadius2D(ENTRANCE_OF_CRUMA, 300));
@@ -1099,6 +1107,49 @@ abstract class RaidScenes extends HighFiveServerTest {
                     fight.require(
                             "and does not leave the place at once",
                             () -> one(ORFEN).isInsideRadius2D(came[0], 1_000));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        /** Whoever wounds the larva keeps the nurses from the queen. */
+        @Test
+        void queenAnt_shouldBeHealedAfterHerLarva_andTakeItWithHer() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                begin(fight, "QueenAnt", "queen_unlock", QUEEN_ANT, Set.of(LARVA, NURSE, COURT_GUARD));
+                try {
+                    fight.require("six nurses", () -> standing(Set.of(NURSE)) == 6);
+                    fight.require("eight guards of her court", () -> standing(Set.of(COURT_GUARD)) == 8);
+                    fight.require("and her larva", () -> standing(Set.of(LARVA)) == 1);
+
+                    fight.act(() -> {
+                        one(LARVA).reduceCurrentHp(one(LARVA).getMaxHp() * 2.0, hero(fight), null);
+                        Health.setHp(one(QUEEN_ANT), one(QUEEN_ANT).getMaxHp() / 2.0);
+                    });
+                    fight.require("no blow kills the larva", () -> standing(Set.of(LARVA)) == 1);
+                    final double[] wounded = new double[2];
+                    fight.act(() -> {
+                        wounded[0] = one(LARVA).getCurrentHp();
+                        wounded[1] = one(QUEEN_ANT).getMaxHp() / 2.0;
+                    });
+                    fight.play(Duration.ofSeconds(40));
+                    fight.require("the nurses heal it", () -> one(LARVA).getCurrentHp() > (wounded[0] + 100));
+                    fight.act(() -> Health.setHp(one(LARVA), one(LARVA).getMaxHp()));
+                    fight.play(Duration.ofSeconds(40));
+                    fight.require("and then her", () -> one(QUEEN_ANT).getCurrentHp() > (wounded[1] + 100));
+
+                    slay(fight, QUEEN_ANT);
+                    fight.require("she is slain", () -> status(QUEEN_ANT) != ALIVE);
+                    fight.require("and nobody of hers is left", () -> standing(Set.of(LARVA, NURSE, COURT_GUARD)) == 0);
+                    fight.skip(Duration.ofHours(
+                            GrandBossConfig.QUEEN_ANT_SPAWN_INTERVAL + GrandBossConfig.QUEEN_ANT_SPAWN_RANDOM));
+                    fight.require(
+                            "the next one comes with all of them",
+                            () -> (status(QUEEN_ANT) == ALIVE)
+                                    && (standing(Set.of(LARVA)) == 1)
+                                    && (standing(Set.of(NURSE)) == 6)
+                                    && (standing(Set.of(COURT_GUARD)) == 8));
                 } finally {
                     fight.act(() -> forget(hero(fight)));
                 }

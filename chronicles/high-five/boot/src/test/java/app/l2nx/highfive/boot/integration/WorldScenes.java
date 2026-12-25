@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -468,13 +467,11 @@ abstract class WorldScenes extends HighFiveServerTest {
             final int royalGuard = 29_005;
             onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    final Quest script = ScriptManager.getInstance().getScript("QueenAnt");
-                    script.cancelAllQuestTimers();
                     World.getVisibleObjects().stream()
                             .filter(object -> object.getId() == queenAnt)
                             .toList()
                             .forEach(queen -> ((Monster) queen).deleteMe());
-                    script.onEvent("queen_unlock", null, null);
+                    callTheBoss("QueenAnt", "queen_unlock");
                 });
                 final Monster queen = ask(fight, () -> World.getNpc(queenAnt).asMonster());
                 final long all = ask(fight, () -> standing(queen, royalGuard));

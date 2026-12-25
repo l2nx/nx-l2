@@ -153,6 +153,7 @@ public final class NpcHooks {
                 (OnAttackableAggroRangeEnter approach) -> handler.accept(Approach.builder()
                         .player(approach.player())
                         .npc(approach.npc())
+                        .bySummon(approach.summon())
                         .build()));
     }
 
