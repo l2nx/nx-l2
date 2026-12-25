@@ -20,12 +20,12 @@ class NoviceLawsTest {
 
     @BeforeEach
     void aNovice() {
-        commit(row("game.characters", Map.of("id", "1", "name", NoviceClient.NAME)), record("Started"));
+        commit(row("game.characters", Map.of("id", "1", "name", NoviceClient.NAME)));
     }
 
     @Test
     void accept_shouldTakeCoupons_thatAreOnRecord() {
-        commit(coupons(NoviceLaws.COUPONS_OF_A_NOVICE), record("Completed"));
+        commit(coupons(NoviceLaws.COUPONS_OF_A_NOVICE), record());
 
         assertThat(laws.violation()).isEmpty();
         assertThat(laws.areGiven()).isTrue();
@@ -40,14 +40,14 @@ class NoviceLawsTest {
 
     @Test
     void accept_shouldRefuseARecord_withoutTheCoupons() {
-        commit(record("Completed"));
+        commit(record());
 
         assertThat(laws.violation()).isPresent();
     }
 
     @Test
     void accept_shouldRefuseCoupons_givenTwice() {
-        commit(coupons(2 * NoviceLaws.COUPONS_OF_A_NOVICE), record("Completed"));
+        commit(coupons(2 * NoviceLaws.COUPONS_OF_A_NOVICE), record());
 
         assertThat(laws.violation()).isPresent();
     }
@@ -76,14 +76,10 @@ class NoviceLawsTest {
                         String.valueOf(count)));
     }
 
-    private static RowChange record(String state) {
+    private static RowChange record() {
         return row(
-                "game.character_quests",
-                Map.of(
-                        "character_id", "1",
-                        "quest_name", "Q00207_NewbieWeaponCoupon",
-                        "name", "<state>",
-                        "content", state));
+                "game.character_script_values",
+                Map.of("character_id", "1", "script", "NewbieGuide", "name", "weaponCoupons", "value", "1"));
     }
 
     private static RowChange row(String table, Map<String, String> columns) {
