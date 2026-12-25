@@ -202,7 +202,7 @@ Sub-features: PvP reward item · PvP/PK announce · title/name color by counters
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/{PvpRewardItemConfig,PvpAnnounceConfig,PvpTitleColorConfig}.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{PvpRewardItem,PvpAnnounce,PvpTitleColor}.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/{PvpRewardItemConfig,PvpTitleColorConfig}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{PvpRewardItem,PvpTitleColor}.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/PvpRewardItemConfig.java`, `mobius-il:dist/game/config/Custom/PvpTitleColor.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/PvpRewardItemConfig.java`
 

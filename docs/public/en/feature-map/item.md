@@ -72,7 +72,7 @@ Packets
 
 Mask bits: Interlude — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03. High Five — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03. Essence — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03; `UserInfoType` in `UserInfo`: `INVENTORY_LIMIT` 0x15.
 
-Notes: warehouse sorting is a Mobius custom (`WarehouseSorting.ini` in `nx-l2:chronicles/high-five/datapack/config/Custom/`, `WarehouseSortingConfig` in IL).
+Notes: warehouse sorting is a Mobius custom (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/WarehouseSettings.java`, `WarehouseSortingConfig` in IL).
 
 Known fixes: `l2j-server@db059281` (2007-09-19, exploit-dupe) — - Fixed an item dupe exploit on transfers (
 

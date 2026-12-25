@@ -105,6 +105,31 @@ The button by which players report a bot.
 | `pause`     | `30m`   | between two reports of a player, and of an address                                                                                                         |
 | `own-clan`  | `false` | whether players may report members of their own clan                                                                                                       |
 
+## l2nx.captcha
+
+Read at the start.
+
+Against bots: who has killed enough monsters reads a code from a picture and types it in.
+
+| Setting                 | Default | Meaning                                                   |
+| ----------------------- | ------- | --------------------------------------------------------- |
+| `enabled`               | `false` | whether anybody is asked                                  |
+| `kills`                 | `100`   | more than so many monsters                                |
+| `kills-spread`          | `50`    | so many kills later at most, by chance                    |
+| `kills-forgotten-after` | `1d`    | without a kill the count begins again                     |
+| `answer-within`         | `1m`    | the time for the answer, all attempts together            |
+| `attempts`              | `2`     | with a wrong code, the last of them brings the punishment |
+| `punishment`            | `town`  | of who fails (`town`, `kick`, `jail`, `ban`)              |
+
+### jail
+
+When that is the punishment.
+
+| Setting        | Default | Meaning                                                                                 |
+| -------------- | ------- | --------------------------------------------------------------------------------------- |
+| `jail.length`  | `2m`    | 0 for ever                                                                              |
+| `jail.doubles` | `false` | whether each further time within 24 hours of the last one is twice as long, up to a day |
+
 ## l2nx.character.creation
 
 `//reload config` changes these while the server runs.
@@ -318,6 +343,31 @@ The community board of the client.
 | ------------ | ---------- | ------------------------------------- |
 | `enabled`    | `true`     | whether it opens                      |
 | `first-page` | `_bbshome` | the command of the page it opens with |
+
+## l2nx.couple
+
+Read at the start.
+
+Two players become engaged by `.engage`, marry at the wedding priest in Goddard and part by `.divorce`.
+
+| Setting               | Default     | Meaning                                                                              |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `enabled`             | `false`     | whether they can                                                                     |
+| `price`               | `250000000` | of a wedding in Adena, for each of the two                                           |
+| `punishes-infidelity` | `true`      | whether somebody who is married and proposes to another one is punished              |
+| `same-sex`            | `false`     | whether two of the same sex can marry                                                |
+| `formal-wear`         | `true`      | whether both have to wear it at the wedding                                          |
+| `divorce-percent`     | `20`        | of the Adena in the bag, which goes to the other one when somebody leaves a marriage |
+
+### teleport
+
+To the other one, by `.gotolove`.
+
+| Setting              | Default | Meaning                       |
+| -------------------- | ------- | ----------------------------- |
+| `teleport.enabled`   | `true`  | whether there is one          |
+| `teleport.price`     | `50000` | in Adena                      |
+| `teleport.cast-time` | `1m`    | during which one stands still |
 
 ## l2nx.cursed-weapon
 
@@ -785,6 +835,20 @@ Auctions of items, held by an NPC.
 | `enabled`        | `true`  | whether they are held; one that begins needs a restart                                                 |
 | `kept-for`       | `14d`   | so long after its beginning one that is over can be looked at                                          |
 | `longer-per-bid` | `0s`    | so much longer it lasts when another player bids after the last of the usual extensions, 0 for no more |
+
+## l2nx.item.transmog
+
+Read at the start.
+
+An NPC gives a weapon or a piece of armor the looks of another one the player has once had.
+
+| Setting             | Default | Meaning                                                                        |
+| ------------------- | ------- | ------------------------------------------------------------------------------ |
+| `enabled`           | `false` | whether it does, and whether items show the looks they were given              |
+| `shared-in-account` | `false` | whether the looks one character has collected are there for all of its account |
+| `give-price`        | `0`     | in Adena, for new looks                                                        |
+| `remove-price`      | `0`     | in Adena, for the own looks of the item again                                  |
+| `never-items`       | none    | ids of items whose looks nobody collects                                       |
 
 ## l2nx.jail
 
@@ -1392,6 +1456,17 @@ A kill that looks arranged gives neither points nor reputation.
 | `anti-feed.unknown-address` | `true`  | as from one address, when one of them has lost the connection |
 | `anti-feed.interval`        | `2m`    | the killed died before in this time, 0 for no such check      |
 
+### announcements
+
+Everybody in the game is told who has killed whom, but nothing about game masters who kill.
+
+| Setting                           | Default                           | Meaning                                                                                |
+| --------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| `announcements.enabled`           | `false`                           | whether it is done                                                                     |
+| `announcements.as-system-message` | `true`                            | as a line of the system, else as an announcement                                       |
+| `announcements.murder`            | `$killer has slaughtered $target` | what is said when the dead had no purple name; $killer and $target stand for the names |
+| `announcements.victory`           | `$killer has defeated $target`    | what is said when the dead had one                                                     |
+
 ## l2nx.quest
 
 `//reload config` changes these while the server runs.
@@ -1439,6 +1514,35 @@ For so many turns in a row one of them keeps to its target. After that it may ta
 | `patience.raid-boss`  | `30`    | turns of a raid boss        |
 | `patience.grand-boss` | `30`    | turns of a grand boss       |
 | `patience.minion`     | `30`    | turns of a minion of either |
+
+### announcements
+
+That everybody in the game reads.
+
+| Setting                       | Default | Meaning                                                     |
+| ----------------------------- | ------- | ----------------------------------------------------------- |
+| `announcements.silent-spawns` | none    | ids of those of either kind whose coming is never announced |
+| `announcements.silent-deaths` | none    | ids of those of either kind whose death is never announced  |
+
+### announcements.raid-boss
+
+Of the raid bosses that are no grand bosses.
+
+| Setting                                | Default | Meaning                           |
+| -------------------------------------- | ------- | --------------------------------- |
+| `announcements.raid-boss.spawn`        | `false` | that one has come                 |
+| `announcements.raid-boss.death`        | `false` | that one is defeated              |
+| `announcements.raid-boss.in-instances` | `false` | both also of those in an instance |
+
+### announcements.grand-boss
+
+Of the grand bosses.
+
+| Setting                                 | Default | Meaning                           |
+| --------------------------------------- | ------- | --------------------------------- |
+| `announcements.grand-boss.spawn`        | `false` | that one has come                 |
+| `announcements.grand-boss.death`        | `false` | that one is defeated              |
+| `announcements.grand-boss.in-instances` | `false` | both also of those in an instance |
 
 ### ranking
 
@@ -1762,6 +1866,18 @@ By the area, from the easiest one to the hardest.
 | `cost.commander` | `30`    | for the area of commanders |
 | `cost.hero`      | `33`    | for the area of heroes     |
 
+## l2nx.scheme-buffer
+
+`//reload config` changes these while the server runs.
+
+The NPC that gives a player all the buffs of a list the player has made. Which buffs it knows stands in `data/SchemeBufferSkills.xml`; it is not in the world until somebody puts it there.
+
+| Setting          | Default | Meaning                                                       |
+| ---------------- | ------- | ------------------------------------------------------------- |
+| `max-schemes`    | `4`     | lists a player may keep                                       |
+| `payment-item`   | `57`    | id of what it is paid with                                    |
+| `price-per-buff` | `0`     | the same for every buff, 0 for the price each has in the data |
+
 ## l2nx.seven-signs
 
 `//reload config` changes these while the server runs.
@@ -2023,6 +2139,21 @@ What is paid with the badges of a territory.
 | `badges.noblesse`         | `100`   | for the rank of a noble  |
 | `badges.strider`          | `50`    | for a strider            |
 | `badges.guardian-strider` | `80`    | for a Guardian's Strider |
+
+## l2nx.trade.buff-sale
+
+Read at the start.
+
+Players sell their buffs to others: `.sellbuff` opens the shop.
+
+| Setting         | Default     | Meaning                                                |
+| --------------- | ----------- | ------------------------------------------------------ |
+| `enabled`       | `false`     | whether they do                                        |
+| `mp-multiplier` | `1`         | so many times the MP a buff costs its seller otherwise |
+| `payment-item`  | `57`        | id of what the buyer pays with                         |
+| `min-price`     | `100000`    | of one buff                                            |
+| `max-price`     | `100000000` | of one buff                                            |
+| `max-buffs`     | `20`        | one player may offer                                   |
 
 ## l2nx.trade.private-store-distance
 

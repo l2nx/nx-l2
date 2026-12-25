@@ -173,7 +173,7 @@ Sub-features: kill-counter trigger · validation time · attempts · punishment 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CaptchaManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/captcha/{Captcha.java,ImageData.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CaptchaConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Captcha.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CaptchaManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/captcha/{Captcha.java,ImageData.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/punishment/CaptchaSettings.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/captcha/RequestCaptchaAnswer.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/captcha/CaptchaGenerator.java`
 
 Packets

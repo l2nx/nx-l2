@@ -24,8 +24,8 @@
 package app.l2nx.highfive.character.repository;
 
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -192,10 +192,10 @@ public class StoredCharacterRepository {
     }
 
     private List<Integer> transmogItemIds(UUID characterId, UUID accountId) {
-        if (!TransmogConfig.ENABLE_TRANSMOG) {
+        if (!GameSettings.TRANSMOG.get().enabled()) {
             return List.of();
         }
-        return TransmogConfig.TRANSMOG_SHARE_ACCOUNT
+        return GameSettings.TRANSMOG.get().sharedInAccount()
                 ? transmogs.findByAccount(accountId)
                 : transmogs.findAllByCharacterId(characterId).stream()
                         .map(row -> row.id().itemTemplateId())

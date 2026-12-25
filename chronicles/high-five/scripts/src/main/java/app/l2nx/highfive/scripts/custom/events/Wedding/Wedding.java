@@ -20,7 +20,7 @@
 package app.l2nx.highfive.scripts.custom.events.Wedding;
 
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.custom.WeddingConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -102,7 +102,11 @@ public class Wedding extends Script {
                 if (!isWearingFormalWear(player) || !isWearingFormalWear(partner)) {
                     htmltext = sendHtml(partner, "NoFormal.html", null, null);
                 } else if (!WorldPartition.writeBehind().move(() -> marry(player, partner))) {
-                    htmltext = sendHtml(partner, "Adena.html", "%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
+                    htmltext = sendHtml(
+                            partner,
+                            "Adena.html",
+                            "%fee%",
+                            String.valueOf(GameSettings.COUPLE.get().price()));
                 } else {
                     player.tell(ScriptText.MARRIED);
                     partner.tell(ScriptText.MARRIED);
@@ -150,13 +154,13 @@ public class Wedding extends Script {
 
     /** Both pay the price, or nobody does. */
     private static boolean payForTheWedding(Player player, Player partner) {
-        if (WeddingConfig.WEDDING_PRICE == 0) {
+        if (GameSettings.COUPLE.get().price() == 0) {
             return true;
         }
 
         final List<Transfer> price = List.of(
-                Transfer.take(Inventory.ADENA_ID, WeddingConfig.WEDDING_PRICE, player.getInventory()),
-                Transfer.take(Inventory.ADENA_ID, WeddingConfig.WEDDING_PRICE, partner.getInventory()));
+                Transfer.take(Inventory.ADENA_ID, GameSettings.COUPLE.get().price(), player.getInventory()),
+                Transfer.take(Inventory.ADENA_ID, GameSettings.COUPLE.get().price(), partner.getInventory()));
         if (ItemTransfers.transfer(ItemProcessType.FEE, price, player, partner) != null) {
             return false;
         }
@@ -169,7 +173,8 @@ public class Wedding extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         final String htmltext = getHtm(player, "Start.html");
-        return htmltext.replace("%fee%", String.valueOf(WeddingConfig.WEDDING_PRICE));
+        return htmltext.replace(
+                "%fee%", String.valueOf(GameSettings.COUPLE.get().price()));
     }
 
     private String sendHtml(Player player, String fileName, String regex, String replacement) {
@@ -183,7 +188,7 @@ public class Wedding extends Script {
     }
 
     private static boolean isWearingFormalWear(Player player) {
-        if (WeddingConfig.WEDDING_FORMALWEAR) {
+        if (GameSettings.COUPLE.get().formalWear()) {
             final Item formalWear = player.getChestArmorInstance();
             return (formalWear != null) && (formalWear.getId() == FORMAL_WEAR);
         }

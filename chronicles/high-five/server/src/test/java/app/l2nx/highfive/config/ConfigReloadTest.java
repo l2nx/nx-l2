@@ -83,7 +83,7 @@ class ConfigReloadTest {
     @CsvSource({
         "Player.ini, HpRegenMultiplier, fast",
         "Player.ini, EnchantBlackList, '7816,none'",
-        "Custom/Wedding.ini, AllowWedding, maybe"
+        "Custom/Banking.ini, BankingEnabled, maybe"
     })
     void swap_shouldNameTheSettingAndPutEverythingBack_whenAValueIsBad(String name, String key, String value)
             throws Exception {
@@ -107,9 +107,9 @@ class ConfigReloadTest {
         final Map<String, String> expected = contents();
         final ConfigFiles files = reload.read();
         file(files, "Player.ini").setProperty("HpRegenMultiplier", "77");
-        files.settings().remove(ConfigReader.key(new File("config/Custom/Wedding.ini")));
+        files.settings().remove(ConfigReader.key(new File("config/Custom/Banking.ini")));
 
-        assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Wedding.ini");
+        assertThatThrownBy(() -> reload.swap(files)).hasMessageContaining("Banking.ini");
 
         assertThat(contents()).isEqualTo(expected);
     }

@@ -30,7 +30,7 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ServerLineShown;
-import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -74,7 +74,7 @@ public class Transmog extends Script {
         addTalkId(NPC);
         addFirstTalkId(NPC);
 
-        if (TransmogConfig.ENABLE_TRANSMOG) {
+        if (GameSettings.TRANSMOG.get().enabled()) {
             registerConsumer(
                     (OnPlayerItemAdd event) -> onPlayerItemAdd(event),
                     EventType.ON_PLAYER_ITEM_ADD,
@@ -107,7 +107,7 @@ public class Transmog extends Script {
                                 ItemProcessType.FEE,
                                 player,
                                 Inventory.ADENA_ID,
-                                TransmogConfig.TRANSMOG_REMOVE_COST,
+                                GameSettings.TRANSMOG.get().removePrice(),
                                 player)) {
                             player.getInventory().equipItem(item);
                             onEvent(slot + "!" + page, npc, player);
@@ -150,7 +150,7 @@ public class Transmog extends Script {
                                     ItemProcessType.FEE,
                                     player,
                                     Inventory.ADENA_ID,
-                                    TransmogConfig.TRANSMOG_APPLY_COST,
+                                    GameSettings.TRANSMOG.get().givePrice(),
                                     player)) {
                                 player.getInventory().equipItem(item);
                                 onEvent(slot + "!" + page, npc, player);
@@ -241,7 +241,7 @@ public class Transmog extends Script {
             return;
         }
 
-        if (TransmogConfig.TRANSMOG_BANNED_ITEM_IDS.contains(itemTemplate.getId())) {
+        if (GameSettings.TRANSMOG.get().neverItems().contains(itemTemplate.getId())) {
             return;
         }
 
@@ -287,7 +287,7 @@ public class Transmog extends Script {
     private void onPlayerLogout(OnPlayerLogout event) {
         final Player player = event.player();
         final Integer playerObjectId = player.getObjectId();
-        if (TransmogConfig.TRANSMOG_SHARE_ACCOUNT) {
+        if (GameSettings.TRANSMOG.get().sharedInAccount()) {
             final List<Integer> itemIds = new ArrayList<>();
             for (Set<Integer> bodypartItemIds : PLAYER_TRANSMOGS
                     .getOrDefault(playerObjectId, Collections.emptyMap())

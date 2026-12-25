@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
-import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.data.BufferSchemesAggregate;
 import app.l2nx.highfive.data.SchemeBufferTable;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -40,7 +38,6 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("SchemeBufferConfig")
 @ResourceLock("buffer_schemes")
 class BufferSchemesAggregateWriteTest extends RepositoryTest {
     private static final UUID SCHEMES_ID = AggregateIds.named(BufferSchemesAggregate.TYPE);
@@ -52,13 +49,10 @@ class BufferSchemesAggregateWriteTest extends RepositoryTest {
     private final int first = registry.handleOf(firstId);
     private final int second = registry.handleOf(secondId);
 
-    private int maxSchemes;
     private SchemeBufferTable table;
 
     @BeforeEach
     void storeSchemes() {
-        maxSchemes = SchemeBufferConfig.BUFFER_MAX_SCHEMES;
-        SchemeBufferConfig.BUFFER_MAX_SCHEMES = 4;
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
                 new DataSourceTransactionManager(DATA_SOURCE),
@@ -70,11 +64,6 @@ class BufferSchemesAggregateWriteTest extends RepositoryTest {
         insertScheme(firstId, "Farm", "{}");
         insertScheme(secondId, "Raid", "{}");
         load();
-    }
-
-    @AfterEach
-    void restoreConfig() {
-        SchemeBufferConfig.BUFFER_MAX_SCHEMES = maxSchemes;
     }
 
     private static void insertScheme(UUID characterId, String name, String skillIds) {

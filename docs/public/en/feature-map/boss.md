@@ -114,12 +114,12 @@ Sub-features: respawn announce · death announce · drop announce (Essence data-
 | Chronicle | Present | Builds (evidence)                                    | Difference                                                                     |
 | --------- | ------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Interlude | differs | mobius-il (custom backport); not in aCis / L2jFrozen | config-driven custom only                                                      |
-| High Five | yes     | nx-l2 (`BossAnnouncements.ini`)                      | baseline: `BossAnnouncementsConfig` read in `Creature`                         |
+| High Five | yes     | nx-l2 (`l2nx.raid-boss`)                             | baseline: `RaidBossSettings` read in `Creature`                                |
 | Essence   | yes     | mobius-ess                                           | custom config plus `RaidDropAnnounceData.xml` and `EX_RAID_DROP_ITEM_ANNOUNCE` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BossAnnouncementsConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/BossAnnouncements.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/RaidBossSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/BossAnnouncementsConfig.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/BossAnnouncementsConfig.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/RaidDropAnnounceData.java`, `mobius-ess:dist/game/data/RaidDropAnnounceData.xml`
 

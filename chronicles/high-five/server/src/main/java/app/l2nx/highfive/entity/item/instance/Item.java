@@ -36,7 +36,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.AuditSettings;
 import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -1290,7 +1289,7 @@ public class Item {
 
     public int getTransmogId() {
         WorldPartition.assertOwner();
-        return TransmogConfig.ENABLE_TRANSMOG && (row.transmogId() != null) ? row.transmogId() : 0;
+        return GameSettings.TRANSMOG.get().enabled() && (row.transmogId() != null) ? row.transmogId() : 0;
     }
 
     public void setTransmogId(int transmogId) {

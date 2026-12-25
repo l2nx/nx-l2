@@ -40,7 +40,6 @@ import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
-import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -197,6 +196,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.TRANSMOG")
 @ResourceLock("OfflineTradeConfig")
 @ResourceLock("GameSettings.ITEM")
 class CharacterAggregateWriteTest extends RepositoryTest {
@@ -515,13 +515,9 @@ class CharacterAggregateWriteTest extends RepositoryTest {
         void save_shouldWriteTheQuestsVariablesRelationsPremiumRebirthInstancesAndServitorsOfMemory(Loop loop) {
             final boolean premiumEnabled = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
             final boolean premiumAccountWide = PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM;
-            final boolean transmogEnabled = TransmogConfig.ENABLE_TRANSMOG;
-            final boolean transmogShared = TransmogConfig.TRANSMOG_SHARE_ACCOUNT;
             PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
             PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = false;
-            TransmogConfig.ENABLE_TRANSMOG = true;
-            TransmogConfig.TRANSMOG_SHARE_ACCOUNT = false;
-            try {
+            try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.TRANSMOG, "enabled=true")) {
                 final UUID characterId = insertCharacter();
                 final UUID otherId = insertCharacter();
                 final CharacterEntity loaded =
@@ -598,8 +594,6 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             } finally {
                 PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premiumEnabled;
                 PremiumSystemConfig.ACCOUNT_WIDE_PREMIUM = premiumAccountWide;
-                TransmogConfig.ENABLE_TRANSMOG = transmogEnabled;
-                TransmogConfig.TRANSMOG_SHARE_ACCOUNT = transmogShared;
             }
         }
     }

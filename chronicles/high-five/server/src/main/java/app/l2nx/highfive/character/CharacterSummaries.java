@@ -9,7 +9,7 @@ import static app.l2nx.highfive.repository.LegacyValues.handleOrZero;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.character.view.CharacterSummary;
-import app.l2nx.highfive.config.custom.TransmogConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.item.Inventory;
@@ -104,7 +104,7 @@ public class CharacterSummaries {
     }
 
     private static int displayId(ItemEntity item) {
-        if (TransmogConfig.ENABLE_TRANSMOG) {
+        if (GameSettings.TRANSMOG.get().enabled()) {
             return item.transmogId() == null ? item.itemTemplateId() : item.transmogId();
         }
         final ItemTemplate template = ItemData.getInstance().getTemplate(item.itemTemplateId());
