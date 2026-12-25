@@ -5,7 +5,7 @@
 			<xs:sequence minOccurs="1" maxOccurs="1">
 				<xs:element name="priceConfig" minOccurs="1" maxOccurs="unbounded">
 					<xs:complexType>
-						<xs:attribute name="baseTax" type="xs:positiveInteger" use="required" />
+						<xs:attribute name="baseTax" type="xs:nonNegativeInteger" use="required" />
 						<xs:attribute name="castleId">
 							<xs:simpleType>
 								<xs:restriction base="xs:integer">
@@ -20,7 +20,7 @@
 					</xs:complexType>
 				</xs:element>
 			</xs:sequence>
-			<xs:attribute name="defaultPriceConfig" type="xs:positiveInteger" use="required" />
+			<xs:attribute name="defaultPriceConfig" type="xs:nonNegativeInteger" use="required" />
 		</xs:complexType>
 	</xs:element>
 </xs:schema>
