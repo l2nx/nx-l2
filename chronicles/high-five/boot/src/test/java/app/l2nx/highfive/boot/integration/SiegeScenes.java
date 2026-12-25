@@ -64,6 +64,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -2208,6 +2209,215 @@ abstract class SiegeScenes extends HighFiveServerTest {
 
         private static String windowOf(int hall) {
             return "c9%08x".formatted(Integer.reverseBytes(hall));
+        }
+    }
+
+    /** Path to Becoming a Lord in Gludio (708): every link is one the shown page offers, and the castle has a real owner. */
+    @Nested
+    @Order(3)
+    class PathOfALord {
+        private static final String QUEST = "Q00708_PathToBecomingALordGludio";
+        private static final int GLUDIO = 1;
+        private static final int SAYRES = 35_100;
+        private static final int PINTER = 30_298;
+        private static final int BATHIS = 30_332;
+        private static final int SKELETON_SCOUT = 20_045;
+        private static final int HEADLESS_KNIGHT = 20_280;
+        private static final Map<Integer, Integer> SUPPLIES = Map.of(1_867, 100, 1_865, 100, 1_869, 100, 1_879, 50);
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(6);
+        /** One of nine brings the knight, so that many without one would be a fault of the quest. */
+        private static final int SCOUTS = 200;
+
+        @Autowired
+        JdbcClient jdbc;
+
+        @Test
+        void lord_shouldBeProclaimed_withTheHelpOfAConfidant_andWaitWhileTheCastleIsLost() {
+            final UUID lords = insertClan();
+            final UUID rivals = insertClan();
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] owner = new int[1];
+                fight.act(() -> {
+                    owner[0] = (int) ReflectionTestUtils.getField(gludio(), "ownerId");
+                    found(fight, "lord", lords);
+                    found(fight, "rival", rivals);
+                    final Player confidant = fight.player("confidant", PlayerClass.WARLORD, 80, 50);
+                    fight.<Player>creature("lord").getClan().addClanMember(confidant, 0);
+                    place(fight, "Sayres", SAYRES, 40);
+                    place(fight, "Pinter", PINTER, 60);
+                    place(fight, "Bathis", BATHIS, 80);
+                    giveGludioTo(fight, "lord");
+                    // They came into the world before their clans.
+                    Stream.of("lord", "rival", "confidant")
+                            .map(fight::<Player>creature)
+                            .forEach(RelationUpdates::changedBothWays);
+                });
+                try {
+                    fight.record();
+                    play(fight);
+                } finally {
+                    fight.act(() -> {
+                        ReflectionTestUtils.setField(gludio(), "ownerId", owner[0]);
+                        Stream.of("lord", "rival")
+                                .map(fight::<Player>creature)
+                                .forEach(leader ->
+                                        clans().remove(leader.getClan().getId()));
+                    });
+                }
+            }));
+        }
+
+        private void play(RecordedFight fight) {
+            ask(fight, "confidant", "Sayres");
+            fight.require("nobody but the lord may begin", () -> fight.read("confidant", "loose the dogs"));
+            ask(fight, "lord", "Sayres");
+            fight.require("the lord is offered the quest", () -> fight.read("lord", "deserves a noble ruler"));
+            follow(fight, "lord", "35100-02.html", "35100-03.html");
+            ask(fight, "lord", "Sayres");
+            follow(fight, "lord", "35100-05.html");
+            requireStep(fight, 2);
+
+            ask(fight, "confidant", "Sayres");
+            fight.require("a member may help", () -> fight.read("confidant", "Are you the one who will meet"));
+            follow(fight, "confidant", "35100-08.html");
+            requireStep(fight, 3);
+            ask(fight, "confidant", "Pinter");
+            fight.require("Pinter knows the confidant", () -> fight.read("confidant", "very busy"));
+            follow(fight, "confidant", "30298-02.html", "30298-03.html");
+            requireStep(fight, 4);
+            ask(fight, "lord", "Sayres");
+            requireStep(fight, 5);
+
+            loseTheCastleAndTakeItBack(fight);
+
+            ask(fight, "lord", "Bathis");
+            fight.require("Bathis has news", () -> fight.read("lord", "investigated the caravan"));
+            follow(fight, "lord", "30332-02.html");
+            requireStep(fight, 6);
+            slayTheKnight(fight);
+            requireStep(fight, 7);
+            ask(fight, "lord", "Bathis");
+            follow(fight, "lord", "30332-05.html");
+            requireStep(fight, 8);
+
+            fight.act(() -> SUPPLIES.forEach((item, count) -> fight.give(fight.creature("confidant"), item, count)));
+            ask(fight, "confidant", "Pinter");
+            follow(fight, "confidant", "30298-05.html");
+            requireStep(fight, 9);
+            fight.require(
+                    "the supplies are handed over",
+                    () -> SUPPLIES.keySet().stream()
+                            .allMatch(item -> fight.<Player>creature("confidant")
+                                            .getInventory()
+                                            .getInventoryItemCount(item, -1)
+                                    == 0));
+
+            ask(fight, "lord", "Sayres");
+            follow(fight, "lord", "35100-12.html");
+            fight.require(
+                    "the town hears of its lord",
+                    () -> fight.heard("rival", NpcStringId.S1_HAS_BECOME_LORD_OF_THE_TOWN_OF_GLUDIO_LONG_MAY_HE_REIGN));
+            requireStep(fight, 0);
+        }
+
+        private void loseTheCastleAndTakeItBack(RecordedFight fight) {
+            fight.require("the lord has not been sent away yet", () -> !fight.read("lord", "loose the dogs"));
+            fight.act(() -> giveGludioTo(fight, "rival"));
+            ask(fight, "lord", "Sayres");
+            fight.require("the former lord is sent away", () -> fight.read("lord", "loose the dogs"));
+            ask(fight, "lord", "Bathis");
+            fight.require("Bathis has nothing for them", () -> !fight.read("lord", "investigated the caravan"));
+            requireStep(fight, 5);
+            ask(fight, "rival", "Sayres");
+            fight.require("the new lord may begin", () -> fight.read("rival", "deserves a noble ruler"));
+            fight.act(() -> giveGludioTo(fight, "lord"));
+        }
+
+        private static void slayTheKnight(RecordedFight fight) {
+            final boolean[] hasCome = new boolean[1];
+            for (int scout = 0; (scout < SCOUTS) && !hasCome[0]; scout++) {
+                final String name = "scout" + scout;
+                fight.act(() -> fight.monster(name, SKELETON_SCOUT, 100).doDie(fight.creature("lord")));
+                fight.play(UNTIL_A_DEATH_IS_TOLD);
+                fight.act(() -> hasCome[0] = World.getNpc(HEADLESS_KNIGHT) != null);
+            }
+            fight.require("the knight has come", () -> hasCome[0]);
+            fight.act(() -> World.getNpc(HEADLESS_KNIGHT).doDie(fight.creature("lord")));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        /** As the menu of the NPC leads to its quests; one of several is chosen from the list. */
+        private void ask(RecordedFight fight, String who, String name) {
+            fight.act(() -> fight.<Npc>creature(name)
+                    .insertObjectIdAndShowChatWindow(
+                            fight.creature(who),
+                            "<html><body><a action=\"bypass npc_%objectId%_Script\">Quest</a></body></html>"));
+            for (String link : List.of("_Script", "_Script " + QUEST)) {
+                click(fight, who, () -> "npc_" + fight.creature(name).getObjectId() + link);
+            }
+        }
+
+        private void follow(RecordedFight fight, String who, String... pages) {
+            for (String page : pages) {
+                click(fight, who, () -> "Script " + QUEST + " " + page);
+            }
+        }
+
+        /** A link the page does not offer is refused. */
+        @SuppressWarnings("unchecked")
+        private void click(RecordedFight fight, String who, Supplier<String> link) {
+            fight.play(Duration.ofSeconds(1));
+            fight.act(() -> ((ContextCommandHandler<Player, FollowLink>)
+                            context.getBean(FollowLink.class.getPackageName() + ".FollowLinkHandler"))
+                    .handle(fight.creature(who), new FollowLink(link.get())));
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        /** @param step 0 for a quest that is over */
+        private static void requireStep(RecordedFight fight, int step) {
+            fight.require("the lord is at step " + step, () -> {
+                final QuestState state = fight.<Player>creature("lord").getQuestState(QUEST);
+                return ((state != null) && state.isStarted() ? state.getCond() : 0) == step;
+            });
+        }
+
+        private static void place(RecordedFight fight, String name, int template, int x) {
+            final Npc npc = new Npc(NpcData.getInstance().getTemplate(template));
+            Health.fillHpMp(npc);
+            fight.place(name, npc, x);
+        }
+
+        private static void found(RecordedFight fight, String name, UUID row) {
+            final Player leader = fight.player(name, PlayerClass.WARLORD, 80, 20);
+            final Clan clan = new Clan(IdManager.getInstance().handleOf(row), row, name);
+            clan.addClanMember(leader, 0);
+            clan.setLeader(clan.getClanMember(leader.getObjectId()));
+            clans().put(clan.getId(), clan);
+            leader.setInvul(true);
+        }
+
+        private UUID insertClan() {
+            final UUID id = EntityIds.next();
+            jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                    .params(id, "p" + id.toString().replace("-", "").substring(17), insertCharacter(jdbc))
+                    .update();
+            return id;
+        }
+
+        private static void giveGludioTo(RecordedFight fight, String leader) {
+            ReflectionTestUtils.setField(
+                    gludio(),
+                    "ownerId",
+                    fight.<Player>creature(leader).getClan().getId());
+        }
+
+        private static Castle gludio() {
+            return CastleManager.getInstance().getCastleById(GLUDIO);
+        }
+
+        @SuppressWarnings("unchecked")
+        private static Map<Integer, Clan> clans() {
+            return (Map<Integer, Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
         }
     }
 }
