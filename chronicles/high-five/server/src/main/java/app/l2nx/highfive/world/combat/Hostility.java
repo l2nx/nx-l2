@@ -20,7 +20,7 @@
  */
 package app.l2nx.highfive.world.combat;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -94,7 +94,7 @@ public final class Hostility {
             case SiegeFlag flag -> !flag.isInvul();
             case UCTower _ -> true;
             case Tower tower -> isUnderSiege(tower);
-            case Npc npc -> npc.isAttackable() || NpcConfig.ALT_ATTACKABLE_NPCS;
+            case Npc npc -> npc.isAttackable() || GameSettings.NPC.get().attackable();
             default -> false;
         };
     }
@@ -103,7 +103,9 @@ public final class Hostility {
     public static boolean aggressiveTo(Attackable npc, Creature target) {
         WorldPartition.assertOwner();
         return switch (npc) {
-            case Guard _ -> isKiller(target) || (NpcConfig.GUARD_ATTACK_AGGRO_MOB && isAggressiveMonster(target));
+            case Guard _ ->
+                isKiller(target)
+                        || (GameSettings.MONSTER.get().aggression().huntedByGuards() && isAggressiveMonster(target));
             case FriendlyMob _ -> target.isPlayer() && isKiller(target);
             default -> target instanceof Npc other ? fightsAsChaos(npc, other) : isAggressiveToPlayers(npc, target);
         };
@@ -318,7 +320,7 @@ public final class Hostility {
         }
         final boolean isGuard =
                 (dispositionOf(attacker) == Disposition.GUARD) || (dispositionOf(attacker) == Disposition.ESCORT);
-        if (NpcConfig.GUARD_ATTACK_AGGRO_MOB && monster.isAggressive() && isGuard) {
+        if (GameSettings.MONSTER.get().aggression().huntedByGuards() && monster.isAggressive() && isGuard) {
             return true;
         }
         // Monsters fight fake players and never each other.
@@ -400,7 +402,7 @@ public final class Hostility {
     }
 
     private static boolean isAggressiveToPlayers(Attackable npc, Creature target) {
-        final boolean spared = !NpcConfig.ALT_MOB_AGRO_IN_PEACEZONE && isInPeace(target);
+        final boolean spared = !GameSettings.MONSTER.get().aggression().inPeaceZones() && isInPeace(target);
         final boolean passive = npc.isChampion() && ChampionMonstersConfig.CHAMPION_PASSIVE;
         return npc.isAggressive() && !spared && !passive;
     }

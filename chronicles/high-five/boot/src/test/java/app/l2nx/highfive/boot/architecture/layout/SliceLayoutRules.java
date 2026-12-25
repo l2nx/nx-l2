@@ -105,6 +105,7 @@ public final class SliceLayoutRules {
             "territory",
             "shape",
             "shop",
+            "npc",
             "npcservice",
             "admin",
             "script",

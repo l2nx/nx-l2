@@ -13,7 +13,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
@@ -45,6 +44,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.RAID_BOSS")
+@ResourceLock("GameSettings.MONSTER")
 class MonsterFightTest {
     static Stream<Arguments> scenes() {
         return Stream.of(
@@ -427,15 +427,10 @@ class MonsterFightTest {
         when(monster.asMonster()).thenReturn(monster);
         final FightScene scene = new FightScene(monster);
         setting.accept(scene);
-        final boolean checksDistance = NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED;
-        final int range = NpcConfig.AGGRO_DISTANCE_CHECK_RANGE;
-        NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = true;
-        NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = 1_500;
-        try (ChangedSetting<?> _ = ChangedSetting.of(GameSettings.RAID_BOSS, "patience.raid-boss=0")) {
+        try (ChangedSetting<?> _ = ChangedSetting.of(
+                        GameSettings.MONSTER, "leash.enabled=true", "leash.range=1500", "leash.restores-life=false");
+                ChangedSetting<?> _ = ChangedSetting.of(GameSettings.RAID_BOSS, "patience.raid-boss=0")) {
             return String.join(", ", scene.play(turn));
-        } finally {
-            NpcConfig.AGGRO_DISTANCE_CHECK_ENABLED = checksDistance;
-            NpcConfig.AGGRO_DISTANCE_CHECK_RANGE = range;
         }
     }
 

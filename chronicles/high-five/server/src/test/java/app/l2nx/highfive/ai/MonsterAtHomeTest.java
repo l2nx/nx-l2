@@ -8,11 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.boot.settings.ChangedSetting;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.enums.npc.AISkillScope;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -30,6 +32,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ResourceLock("GameSettings.MONSTER")
 class MonsterAtHomeTest {
     private static final int DRIFT = 300;
     private static final String NOTHING = "";
@@ -123,12 +126,11 @@ class MonsterAtHomeTest {
         final FightScene scene = new FightScene(monster);
         setting.accept(scene);
 
-        final int drift = NpcConfig.MAX_DRIFT_RANGE;
-        NpcConfig.MAX_DRIFT_RANGE = DRIFT;
+        final ChangedSetting<MonsterSettings> drift = ChangedSetting.of(GameSettings.MONSTER, "leash.drift=" + DRIFT);
         try {
             assertThat(String.join(", ", scene.play(s -> think(s, monster)))).isEqualTo(expected);
         } finally {
-            NpcConfig.MAX_DRIFT_RANGE = drift;
+            drift.close();
         }
     }
 

@@ -618,6 +618,56 @@ What the sender pays, in adena.
 | `fee.base`           | `100`   | for the letter |
 | `fee.per-attachment` | `1000`  | for each item  |
 
+## l2nx.monster
+
+`//reload config` changes these while the server runs.
+
+How monsters find their prey, how far they follow it, and what is left of them.
+
+### aggression
+
+Whom a monster attacks on sight.
+
+| Setting                        | Default | Meaning                                                                  |
+| ------------------------------ | ------- | ------------------------------------------------------------------------ |
+| `aggression.in-peace-zones`    | `true`  | whether also who stands in a peace zone                                  |
+| `aggression.max-range`         | `450`   | at most, whatever its data say; taken when the data of the NPCs are read |
+| `aggression.stays-at-the-dead` | `false` | whether it keeps to a player it has killed, or looks for the next one    |
+| `aggression.hunted-by-guards`  | `false` | whether guards attack monsters that attack on sight                      |
+
+### leash
+
+How far from its place a monster goes. Grand bosses follow no such rule.
+
+| Setting                 | Default | Meaning                                                               |
+| ----------------------- | ------- | --------------------------------------------------------------------- |
+| `leash.drift`           | `300`   | by itself, with nobody to fight                                       |
+| `leash.enabled`         | `false` | whether one that has followed a player too far gives up and goes back |
+| `leash.range`           | `2000`  | too far for a monster; a spawn can have a longer one of its own       |
+| `leash.raid-bosses`     | `false` | the same as enabled, for raid bosses                                  |
+| `leash.raid-boss-range` | `4000`  | too far for a raid boss                                               |
+| `leash.in-instances`    | `false` | whether the rule holds in instances too                               |
+| `leash.restores-life`   | `true`  | whether who gives up has all its HP and MP again                      |
+
+### corpse
+
+How long a dead monster lies there, in whole seconds.
+
+| Setting                  | Default | Meaning                                                                      |
+| ------------------------ | ------- | ---------------------------------------------------------------------------- |
+| `corpse.time`            | `7s`    | unless its data say another one; taken when the data of the NPCs are read    |
+| `corpse.spoiled-longer`  | `10s`   | so much more for one that is spoiled or sown                                 |
+| `corpse.unusable-before` | `2s`    | so long before it vanishes no skill that needs a corpse works on it any more |
+
+### minions
+
+Those that come with a leader.
+
+| Setting                        | Default | Meaning                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `minions.respawn`              | none    | `22450: 30s` for minions of NPC 22450 that come back after 30 seconds, whatever the data of their leader say; 0 for never |
+| `minions.go-with-their-leader` | `false` | whether they vanish when it dies; those of a raid boss always do                                                          |
+
 ## l2nx.movement
 
 Read at the start.
@@ -702,6 +752,22 @@ A frame costs its length, the length header included.
 | ----------------------------- | ------- | ----------------------------- |
 | `rate-limit.bytes.burst`      | `256KB` | at once, at least `max-frame` |
 | `rate-limit.bytes.per-second` | `64KB`  | in a second, over time        |
+
+## l2nx.npc
+
+`//reload config` changes these while the server runs.
+
+What players see of NPCs and may do to them.
+
+| Setting                | Default | Meaning                                                                                                                                |
+| ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `attackable`           | `true`  | whether a player can force an attack on an NPC whose data do not make it attackable                                                    |
+| `stats-for-players`    | `false` | whether a click with shift shows its stats to everybody, or to game masters only                                                       |
+| `level-shown`          | `false` | before the name of a monster                                                                                                           |
+| `aggression-shown`     | `false` | whether a monster attacks on sight and calls its kind, before its name                                                                 |
+| `crest-without-quest`  | `false` | whether the NPCs of a town show the crest of the clan that owns its castle at once, or when its lord has done the quest for it         |
+| `random-enchant`       | `false` | a glow by chance on the weapon of every NPC, for the eye only                                                                          |
+| `speeds-without-bonus` | `true`  | whether it walks and casts as fast as its data say, or gets the bonus of DEX and WIT as players do; holds for all only after a restart |
 
 ## l2nx.olympiad
 
@@ -858,6 +924,19 @@ How what happens in the game gets into the database.
 | `linked-share`             | `5ms`   | how long the loop works on linked saves before it goes on with the game; with zero it takes one aggregate at a time |
 | `last-saves-stall-timeout` | `60s`   | at a stop: the server gives up when no save has succeeded for so long                                               |
 | `last-saves-timeout`       | `140s`  | at a stop: the server gives up after so long in all                                                                 |
+
+## l2nx.pet
+
+`//reload config` changes these while the server runs.
+
+Pets.
+
+| Setting           | Default | Meaning                                       |
+| ----------------- | ------- | --------------------------------------------- |
+| `slots`           | `12`    | of the bag of a pet                           |
+| `hp-regeneration` | `100`   | in percent, how fast its HP come back         |
+| `mp-regeneration` | `100`   | in percent, how fast its MP come back         |
+| `rented-at`       | `30827` | ids of the NPCs that rent out pets to ride on |
 
 ## l2nx.petition
 
@@ -1239,6 +1318,16 @@ Where a player comes back to.
 | Setting            | Default | Meaning                                                             |
 | ------------------ | ------- | ------------------------------------------------------------------- |
 | `anywhere-in-town` | `true`  | at one of the points of the town by chance, not always at the first |
+
+## l2nx.seven-signs
+
+`//reload config` changes these while the server runs.
+
+The contest of the Seven Signs.
+
+| Setting             | Default | Meaning                                                                       |
+| ------------------- | ------- | ----------------------------------------------------------------------------- |
+| `mammons-announced` | `false` | whether everybody is told where the merchant and the blacksmith of Mammon are |
 
 ## l2nx.siege
 

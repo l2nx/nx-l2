@@ -28,8 +28,8 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -86,7 +86,7 @@ public class PetManager extends Merchant {
 
         final HtmlDialog html = new HtmlDialog(getObjectId());
         html.setFile(player, filename);
-        if (GeneralConfig.ALLOW_RENTPET && NpcConfig.LIST_PET_RENT_NPC.contains(getId())) {
+        if (GeneralConfig.ALLOW_RENTPET && GameSettings.PET.get().rentedAt().contains(getId())) {
             html.replace("_Quest", "_RentPet\">Rent Pet</a><br><a action=\"bypass -h Script");
         }
 

@@ -33,7 +33,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.data.holders.PetData;
@@ -792,7 +791,7 @@ public class Pet extends Summon {
 
     public int getInventoryLimit() {
         WorldPartition.assertOwner();
-        return NpcConfig.INVENTORY_MAXIMUM_PET;
+        return GameSettings.PET.get().slots();
     }
 
     public void refreshOverloaded() {

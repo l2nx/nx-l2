@@ -24,7 +24,6 @@ package app.l2nx.highfive.entity.actor.templates;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.Rates;
 import app.l2nx.highfive.config.RatesSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -50,6 +49,7 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.npc.MonsterSettings;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -273,13 +273,15 @@ public class NpcTemplate extends CreatureTemplate {
         canBeSown = set.getBoolean("canBeSown", false);
         lethalable = set.getBoolean("lethalable", true);
         seesThroughSilentMove = set.getBoolean("seesThroughSilentMove", false);
-        corpseTime = set.getInt("corpseTime", NpcConfig.DEFAULT_CORPSE_TIME);
+        final MonsterSettings settings = GameSettings.MONSTER.get();
+        corpseTime = set.getInt("corpseTime", (int) settings.corpse().time().toSeconds());
         aiType = set.getEnum("aiType", AIType.class, AIType.FIGHTER);
 
         // L2J aggro range tempfix
         final int aggroValue = set.getInt("aggroRange", 0);
-        if (type.equalsIgnoreCase("Monster") && (aggroValue > NpcConfig.MAX_AGGRO_RANGE)) {
-            aggroRange = NpcConfig.MAX_AGGRO_RANGE;
+        if (type.equalsIgnoreCase("Monster")
+                && (aggroValue > settings.aggression().maxRange())) {
+            aggroRange = settings.aggression().maxRange();
         } else {
             aggroRange = aggroValue;
         }

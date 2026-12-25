@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -124,7 +124,8 @@ abstract class WorldScenes extends HighFiveServerTest {
                 fight.act(() -> {
                     final Creature boss = fight.creature("boss");
                     assertThat(boss.getWorldRegion().areNeighborsActive()).isFalse();
-                    assertThat(boss.calculateDistance2D(1, 1, 0)).isLessThan(NpcConfig.MAX_DRIFT_RANGE);
+                    assertThat(boss.calculateDistance2D(1, 1, 0))
+                            .isLessThan(GameSettings.MONSTER.get().leash().drift());
                     hp[0] = boss.getCurrentHp();
                 });
                 fight.play(Duration.ofSeconds(30));

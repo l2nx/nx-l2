@@ -33,7 +33,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -262,9 +262,10 @@ public class SevenSigns implements CharacterRowHolder {
             for (AutoSpawnInstance spawnInst : marketeerSpawns) {
                 AutoSpawnHandler.getInstance().setSpawnActive(spawnInst, true);
             }
+            final boolean mammonsAnnounced = GameSettings.SEVEN_SIGNS.get().mammonsAnnounced();
 
             if ((getSealOwner(SEAL_GNOSIS) == getCabalHighestScore()) && (getSealOwner(SEAL_GNOSIS) != CABAL_NULL)) {
-                if (!NpcConfig.ANNOUNCE_MAMMON_SPAWN) {
+                if (!mammonsAnnounced) {
                     blacksmithSpawn.setBroadcast(false);
                 }
 
@@ -301,7 +302,7 @@ public class SevenSigns implements CharacterRowHolder {
             }
 
             if ((getSealOwner(SEAL_AVARICE) == getCabalHighestScore()) && (getSealOwner(SEAL_AVARICE) != CABAL_NULL)) {
-                if (!NpcConfig.ANNOUNCE_MAMMON_SPAWN) {
+                if (!mammonsAnnounced) {
                     merchantSpawn.setBroadcast(false);
                 }
 

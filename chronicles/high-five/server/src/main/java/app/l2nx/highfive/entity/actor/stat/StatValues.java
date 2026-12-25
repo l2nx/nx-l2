@@ -23,7 +23,7 @@
  */
 package app.l2nx.highfive.entity.actor.stat;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.enums.creature.Position;
@@ -100,7 +100,7 @@ public final class StatValues {
             case MAGIC_ATTACK_SPEED, MOVE_SPEED ->
                 creature.isPlayer()
                         || creature.isSummon()
-                        || (creature.isNpc() && !NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS);
+                        || (creature.isNpc() && !GameSettings.NPC.get().speedsWithoutBonus());
             default -> false;
         };
     }

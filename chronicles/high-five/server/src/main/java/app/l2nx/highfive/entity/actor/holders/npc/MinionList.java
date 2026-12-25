@@ -25,7 +25,7 @@ package app.l2nx.highfive.entity.actor.holders.npc;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -38,6 +38,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -119,7 +120,7 @@ public class MinionList {
         // It brings a full escort when it returns.
         returns.forEach(waited -> waited.timer.cancel(false));
         returns.clear();
-        if (master.isRaid() || force || NpcConfig.FORCE_DELETE_MINIONS) {
+        if (master.isRaid() || force || GameSettings.MONSTER.get().minions().goWithTheirLeader()) {
             if (!spawnedMinions.isEmpty()) {
                 try (ScratchBuffers.Snapshot<Monster> walk = ScratchBuffers.snapshot(spawnedMinions)) {
                     for (Monster minion : walk) {
@@ -172,9 +173,9 @@ public class MinionList {
     }
 
     private long secondsUntilReturn(int minionId) {
-        final Integer replaced = NpcConfig.MINIONS_RESPAWN_TIME.get(minionId);
+        final Duration replaced = GameSettings.MONSTER.get().minions().respawn().get(minionId);
         if (replaced != null) {
-            return replaced;
+            return replaced.toSeconds();
         }
 
         final IntSupplier own = ownTimes.get(minionId);

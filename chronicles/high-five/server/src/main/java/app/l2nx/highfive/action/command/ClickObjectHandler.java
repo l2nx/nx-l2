@@ -27,7 +27,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.session.GameContexts;
@@ -64,6 +64,6 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
     }
 
     private static boolean showsItsData(Player player, WorldObject object) {
-        return player.isGM() || (object.isNpc() && NpcConfig.ALT_GAME_VIEWNPC && !object.isFakePlayer());
+        return player.isGM() || (object.isNpc() && GameSettings.NPC.get().statsForPlayers() && !object.isFakePlayer());
     }
 }

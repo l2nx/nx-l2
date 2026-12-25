@@ -24,7 +24,7 @@ package app.l2nx.highfive.entity.actor.view;
 
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
-import app.l2nx.highfive.config.NpcConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.mechanics.skill.VisualEffects;
+import app.l2nx.highfive.npc.NpcSettings;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.view.ClanCrests;
@@ -64,7 +65,8 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
     @Override
     public String title() {
         final String title = StringUtils.trimToNull(ownTitle());
-        if (npc instanceof Monster monster && (NpcConfig.SHOW_NPC_LEVEL || NpcConfig.SHOW_NPC_AGGRESSION)) {
+        final NpcSettings settings = GameSettings.NPC.get();
+        if (npc instanceof Monster monster && (settings.levelShown() || settings.aggressionShown())) {
             return withLevel(monster, title);
         }
         return ChampionMonstersConfig.CHAMPION_ENABLE && npc.isChampion() ? ChampionMonstersConfig.CHAMP_TITLE : title;
@@ -85,10 +87,11 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
         if (monster.isChampion()) {
             parts.add(ChampionMonstersConfig.CHAMP_TITLE);
         }
-        if (NpcConfig.SHOW_NPC_LEVEL) {
+        final NpcSettings settings = GameSettings.NPC.get();
+        if (settings.levelShown()) {
             parts.add("Lv " + monster.getLevel());
         }
-        if (NpcConfig.SHOW_NPC_AGGRESSION) {
+        if (settings.aggressionShown()) {
             final String marks = marks(monster);
             if (!marks.isEmpty()) {
                 parts.add(marks);
@@ -198,7 +201,8 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
                 && !npc.isMonster()
                 && !(npc instanceof Trap)
                 && npc.isInsideZone(ZoneId.TOWN)
-                && (NpcConfig.SHOW_CREST_WITHOUT_QUEST || npc.getCastle().getShowNpcCrest())
+                && (GameSettings.NPC.get().crestWithoutQuest()
+                        || npc.getCastle().getShowNpcCrest())
                 && npc.getCastle().getOwnerId() != 0;
     }
 

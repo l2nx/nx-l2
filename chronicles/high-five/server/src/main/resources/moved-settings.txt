@@ -592,3 +592,31 @@ NPC.ini | DisableRaidCurse | l2nx.raid-boss.support.without-curse | False
 NPC.ini | RaidChaosTime | l2nx.raid-boss.patience.raid-boss | 30
 NPC.ini | GrandChaosTime | l2nx.raid-boss.patience.grand-boss | 30
 NPC.ini | MinionChaosTime | l2nx.raid-boss.patience.minion | 30
+NPC.ini | AnnounceMammonSpawn | l2nx.seven-signs.mammons-announced | False
+NPC.ini | AltMobAgroInPeaceZone | l2nx.monster.aggression.in-peace-zones | True
+NPC.ini | AltAttackableNpcs | l2nx.npc.attackable | True
+NPC.ini | AltGameViewNpc | l2nx.npc.stats-for-players | False
+NPC.ini | ShowNpcLevel | l2nx.npc.level-shown | False
+NPC.ini | ShowNpcAggression | l2nx.npc.aggression-shown | False
+NPC.ini | AttackablesCampPlayerCorpses | l2nx.monster.aggression.stays-at-the-dead | False
+NPC.ini | ShowCrestWithoutQuest | l2nx.npc.crest-without-quest | False
+NPC.ini | EnableRandomEnchantEffect | l2nx.npc.random-enchant | False
+NPC.ini | NpcSpeedsWithoutStatBonus | l2nx.npc.speeds-without-bonus | True
+NPC.ini | DefaultCorpseTime | l2nx.monster.corpse.time | 7 | 7s
+NPC.ini | SpoiledCorpseExtendTime | l2nx.monster.corpse.spoiled-longer | 10 | 10s
+NPC.ini | CorpseConsumeSkillAllowedTimeBeforeDecay | l2nx.monster.corpse.unusable-before | 2000 | 2s
+NPC.ini | MaxAggroRange | l2nx.monster.aggression.max-range | 450
+NPC.ini | MaxDriftRange | l2nx.monster.leash.drift | 300
+NPC.ini | AggroDistanceCheckEnabled | l2nx.monster.leash.enabled | False
+NPC.ini | AggroDistanceCheckRange | l2nx.monster.leash.range | 2000
+NPC.ini | AggroDistanceCheckRaids | l2nx.monster.leash.raid-bosses | False
+NPC.ini | AggroDistanceCheckRaidRange | l2nx.monster.leash.raid-boss-range | 4000
+NPC.ini | AggroDistanceCheckInstances | l2nx.monster.leash.in-instances | False
+NPC.ini | AggroDistanceCheckRestoreLife | l2nx.monster.leash.restores-life | True
+NPC.ini | GuardAttackAggroMob | l2nx.monster.aggression.hunted-by-guards | False
+NPC.ini | ListPetRentNpc | l2nx.pet.rented-at | 30827
+NPC.ini | MaximumSlotsForPet | l2nx.pet.slots | 12
+NPC.ini | PetHpRegenMultiplier | l2nx.pet.hp-regeneration | 100
+NPC.ini | PetMpRegenMultiplier | l2nx.pet.mp-regeneration | 100
+NPC.ini | ForceDeleteMinions | l2nx.monster.minions.go-with-their-leader | False
+NPC.ini | CustomMinionsRespawnTime | (the data of the leaders have these times now, write any other under l2nx.monster.minions.respawn as "22450: 30s") | 22450,30;22424,30;22425,30;22426,30;22427,30;22428,30;22429,30;22430,30;22432,30;22433,30;22434,30;22435,30;22436,30;22437,30;22438,30;25596,30
