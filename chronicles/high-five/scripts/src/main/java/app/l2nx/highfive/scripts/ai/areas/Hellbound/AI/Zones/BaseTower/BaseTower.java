@@ -19,96 +19,94 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.BaseTower;
 
-import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.script.Approach;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Life;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Base Tower.
+ * The way up the base tower is open for a minute after the death of Guzen, and a body destroyer curses the first who comes near it until it
+ * is slain.
+ *
  * @author GKR
  */
-public class BaseTower extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class BaseTower implements Script {
     private static final int GUZEN = 22362;
     private static final int KENDAL = 32301;
     private static final int BODY_DESTROYER = 22363;
-
-    // Skills
     private static final SkillHolder DEATH_WORD = new SkillHolder(5256, 1);
+    private static final int FIRST_DOOR = 20260003;
+    private static final int SECOND_DOOR = 20260004;
+    private static final Duration SECOND_DOOR_IS_OPEN = Duration.ofMinutes(1);
 
-    // Misc
-    private static final Map<Integer, Player> BODY_DESTROYER_TARGET_LIST = new HashMap<>();
+    private final Casting casting;
+    private final Spawns spawns;
+    private final Timers timers;
 
-    public BaseTower() {
-        addKillId(GUZEN);
-        addKillId(BODY_DESTROYER);
-        addFirstTalkId(KENDAL);
-        addAggroRangeEnterId(BODY_DESTROYER);
+    // Longer than the body of Guzen lies there.
+    private final Life world = Lives.begin();
+    private final ScriptState<Curse> curses = ScriptState.of(Curse.class, Curse::new);
+
+    private static final class Curse {
+        private int cursedHandle;
     }
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final PlayerClass playerClass = player.getPlayerClass();
-        if (playerClass.equalsOrChildOf(PlayerClass.HELL_KNIGHT)
-                || playerClass.equalsOrChildOf(PlayerClass.SOULTAKER)) {
-            return "32301-02.htm";
+    public void register(ScriptRegistration on) {
+        on.npc(KENDAL).firstTalk(this::greet);
+        on.requirePage("32301-01.htm");
+        on.requirePage("32301-02.htm");
+        on.npc(GUZEN).kill(this::openTheWay);
+        on.npc(BODY_DESTROYER).aggroRange(this::curse).kill(this::liftTheCurse);
+    }
+
+    private void greet(Talk talk) {
+        final PlayerClass played = talk.player().getPlayerClass();
+        final boolean isOfHisKind =
+                played.equalsOrChildOf(PlayerClass.HELL_KNIGHT) || played.equalsOrChildOf(PlayerClass.SOULTAKER);
+        talk.open(isOfHisKind ? "32301-02.htm" : "32301-01.htm");
+    }
+
+    private void openTheWay(Kill kill) {
+        final Npc guzen = kill.npc();
+        final Npc kendal = spawns.spawn(KENDAL, guzen.getSpawn());
+        final Duration untilGuzenReturns = Duration.ofMillis(guzen.getSpawn().getRespawnDelay());
+        if (untilGuzenReturns.isPositive()) {
+            timers.with(kendal).after(untilGuzenReturns, () -> spawns.despawn(kendal));
         }
-
-        return "32301-01.htm";
+        Doors.open(Doors.get(FIRST_DOOR));
+        Doors.open(Doors.get(SECOND_DOOR));
+        timers.with(world).after(SECOND_DOOR_IS_OPEN, () -> Doors.close(Doors.get(SECOND_DOOR)));
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("CLOSE")) {
-            Doors.close(DoorData.getInstance().getDoor(20260004));
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
-        if (!BODY_DESTROYER_TARGET_LIST.containsKey(npc.getObjectId())) {
-            BODY_DESTROYER_TARGET_LIST.put(npc.getObjectId(), player);
-            npc.setTarget(player);
-            npc.doSimultaneousCast(DEATH_WORD.getSkill());
+    private void curse(Approach approach) {
+        final Curse curse = curses.of(approach.npc());
+        if (curse.cursedHandle == 0) {
+            curse.cursedHandle = approach.player().getObjectId();
+            casting.castBeside(approach.npc(), approach.player(), DEATH_WORD);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case GUZEN: {
-                // Should Kendal be despawned before Guzen's spawn? Or it will be crowd of Kendal's
-                addSpawn(
-                        KENDAL,
-                        npc.getSpawn().getLocation(),
-                        false,
-                        npc.getSpawn().getRespawnDelay(),
-                        false);
-                Doors.open(DoorData.getInstance().getDoor(20260003));
-                Doors.open(DoorData.getInstance().getDoor(20260004));
-                startTimerAfterDeath("CLOSE", 60000, npc, null);
-                break;
-            }
-            case BODY_DESTROYER: {
-                if (BODY_DESTROYER_TARGET_LIST.containsKey(npc.getObjectId())) {
-                    final Player pl = BODY_DESTROYER_TARGET_LIST.get(npc.getObjectId());
-                    if ((pl != null) && pl.isOnline() && !pl.isDead()) {
-                        pl.stopSkillEffects(SkillFinishType.REMOVED, DEATH_WORD.getSkillId());
-                    }
-
-                    BODY_DESTROYER_TARGET_LIST.remove(npc.getObjectId());
-                }
-                break;
-            }
+    private void liftTheCurse(Kill kill) {
+        final Player cursed = World.getPlayer(curses.of(kill.npc()).cursedHandle);
+        if ((cursed != null) && !cursed.isDead()) {
+            casting.end(cursed, DEATH_WORD);
         }
     }
 }
