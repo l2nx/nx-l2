@@ -22,3 +22,12 @@
 
 - [ ] 3.1 `MercTicketManagerTest`: the answers of the manager for every ticket item id, pinned before the rewrite
 - [ ] 3.2 `MercTicketManager`: the table written once (design §6)
+
+## 4. The store on CI
+
+- [ ] 4.1 `chronicles/high-five/boot`: on CI the store of the frozen rules is neither created nor rewritten (design §7)
+
+## 5. `AdminSpawn`
+
+- [ ] 5.1 A test of every command of `AdminSpawn`, pinned before the split
+- [ ] 5.2 `AdminSpawn.onCommand` chooses, each command has its own method (design §8)
