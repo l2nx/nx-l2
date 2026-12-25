@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.FortressSettings;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -76,8 +77,9 @@ public class FortUpdater implements Runnable {
                         return;
                     }
 
-                    if (fort.getOwnedTime()
-                            > GameSettings.FORTRESS.get().heldFor().toSeconds()) {
+                    final FortressSettings settings = GameSettings.FORTRESS.get();
+                    if (!settings.isHeldForever()
+                            && (fort.getOwnedTime() > settings.heldFor().toSeconds())) {
                         fort.removeOwner();
                         fort.setFortState(0, 0);
                     }
