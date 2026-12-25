@@ -451,6 +451,12 @@ public class Formulas {
             defence *= target.calcStat(Stat.PVP_PHYS_SKILL_DEF, 1, null, null);
         }
 
+        if (isPvE) {
+            pvpBonus *= ClassBalanceSettings.factorOf(
+                    GameSettings.CLASS_BALANCE.get().pve().physicalSkill().damage(),
+                    attacker.controller().getPlayerClass());
+        }
+
         defence *=
                 defenceOfTheClass(attacker, target, hits -> hits.physicalSkill().defence());
 
