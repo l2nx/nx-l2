@@ -19,16 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00378_GrandFeast;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Grand Feast (378)
  * @author Adry_85
  */
-public class Q00378_GrandFeast extends Quest {
+@RequiredArgsConstructor
+public final class Q00378_GrandFeast implements Script {
     // NPC
     private static final int RANSPO = 30594;
 
@@ -51,215 +61,150 @@ public class Q00378_GrandFeast extends Quest {
     private static final int BLUE_DIAMOND_NECKLACE = 909;
     private static final int NECKLACE_OF_DEVOTION = 910;
 
+    private static final Map<Menu, Reward> REWARDS = Map.of(
+            menu(OLD_WINE_15_YEAR, JONAS_SALAD_RECIPE),
+            Reward.builder().item(RED_CRESCENT_EARRING).count(1).adena(5_700).build(),
+            menu(OLD_WINE_15_YEAR, JONAS_SAUCE_RECIPE),
+            Reward.builder().item(CORAL_EARRING).count(2).adena(1_200).build(),
+            menu(OLD_WINE_15_YEAR, JONAS_STEAK_RECIPE),
+            Reward.builder().item(ENCHANTED_RING).count(1).adena(8_100).build(),
+            menu(OLD_WINE_30_YEAR, JONAS_SALAD_RECIPE),
+            Reward.builder().item(CORAL_EARRING).count(2).build(),
+            menu(OLD_WINE_30_YEAR, JONAS_SAUCE_RECIPE),
+            Reward.builder().item(ENCHANTED_RING).count(1).adena(6_900).build(),
+            menu(OLD_WINE_30_YEAR, JONAS_STEAK_RECIPE),
+            Reward.builder().item(NECKLACE_OF_DEVOTION).count(1).build(),
+            menu(OLD_WINE_60_YEAR, JONAS_SALAD_RECIPE),
+            Reward.builder().item(BLUE_DIAMOND_NECKLACE).count(1).adena(25_400).build(),
+            menu(OLD_WINE_60_YEAR, JONAS_SAUCE_RECIPE),
+            Reward.builder().item(RING_OF_DEVOTION).count(2).adena(8_500).build(),
+            menu(OLD_WINE_60_YEAR, JONAS_STEAK_RECIPE),
+            Reward.builder().item(ENCHANTED_EARRING).count(1).adena(2_200).build());
+
+    /** Who was in the middle of the old quest has no menu on record. */
+    private static final Menu PLAINEST_MENU = menu(OLD_WINE_15_YEAR, JONAS_SALAD_RECIPE);
+
     // Misc
     private static final int MIN_LEVEL = 20;
 
-    public Q00378_GrandFeast() {
-        super(378);
-        addStartNpc(RANSPO);
-        addTalkId(RANSPO);
+    private static final int FIND_WINE = 1;
+    private static final int MUSIC_FOR_THE_FEAST = 2;
+    private static final int OBTAIN_THE_SECRET_RECIPE = 3;
+    private static final int OBTAIN_THE_DESSERT_RECIPE = 4;
+
+    /** The item the player has brought. */
+    private static final QuestCounter WINE = QuestCounter.named("wine");
+
+    private static final QuestCounter MAIN_COURSE = QuestCounter.named("mainCourse");
+
+    /** By the items of both. */
+    @Builder(toBuilder = true)
+    private record Menu(int wine, int mainCourse) {}
+
+    /** @param adena 0 for none */
+    @Builder(toBuilder = true)
+    private record Reward(int item, long count, long adena) {}
+
+    private final Quests quests;
+    private final Items items;
+
+    private static Menu menu(int wine, int mainCourse) {
+        return Menu.builder().wine(wine).mainCourse(mainCourse).build();
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 378);
 
-        String htmltext = null;
-        switch (event) {
-            case "30594-02.htm": {
-                qs.setMemoStateEx(1, 0);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30594-05.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, OLD_WINE_15_YEAR)) {
-                    takeItems(player, OLD_WINE_15_YEAR, 1);
-                    qs.setMemoStateEx(1, i0 + 10);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-08.html";
-                }
-                break;
-            }
-            case "30594-06.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, OLD_WINE_30_YEAR)) {
-                    takeItems(player, OLD_WINE_30_YEAR, 1);
-                    qs.setMemoStateEx(1, i0 + 20);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-08.html";
-                }
-                break;
-            }
-            case "30594-07.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, OLD_WINE_60_YEAR)) {
-                    takeItems(player, OLD_WINE_60_YEAR, 1);
-                    qs.setMemoStateEx(1, i0 + 30);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-08.html";
-                }
-                break;
-            }
-            case "30594-09.html":
-            case "30594-18.html": {
-                htmltext = event;
-                break;
-            }
-            case "30594-12.html": {
-                if (hasQuestItems(player, THEME_OF_THE_FEAST)) {
-                    takeItems(player, THEME_OF_THE_FEAST, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-08.html";
-                }
-                break;
-            }
-            case "30594-14.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, JONAS_SALAD_RECIPE)) {
-                    takeItems(player, JONAS_SALAD_RECIPE, 1);
-                    qs.setMemoStateEx(1, i0 + 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-17.html";
-                }
-                break;
-            }
-            case "30594-15.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, JONAS_SAUCE_RECIPE)) {
-                    takeItems(player, JONAS_SAUCE_RECIPE, 1);
-                    qs.setMemoStateEx(1, i0 + 2);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-17.html";
-                }
-                break;
-            }
-            case "30594-16.html": {
-                final int i0 = qs.getMemoStateEx(1);
-                if (hasQuestItems(player, JONAS_STEAK_RECIPE)) {
-                    takeItems(player, JONAS_STEAK_RECIPE, 1);
-                    qs.setMemoStateEx(1, i0 + 3);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30594-17.html";
-                }
-                break;
-            }
-        }
+        quest.start(RANSPO)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30594-03.html")
+                .offer("30594-01.htm")
+                .accept("30594-02.htm");
 
-        return htmltext;
+        quest.talk(RANSPO).atStep(FIND_WINE).open("30594-04.html");
+        quest.link(RANSPO, "30594-09.html").atStep(FIND_WINE).open();
+        quest.link(RANSPO, "30594-05.html").atStep(FIND_WINE).run(click -> serveWine(click, OLD_WINE_15_YEAR));
+        quest.link(RANSPO, "30594-06.html").atStep(FIND_WINE).run(click -> serveWine(click, OLD_WINE_30_YEAR));
+        quest.link(RANSPO, "30594-07.html").atStep(FIND_WINE).run(click -> serveWine(click, OLD_WINE_60_YEAR));
+
+        quest.talk(RANSPO)
+                .atStep(MUSIC_FOR_THE_FEAST)
+                .run(talk ->
+                        talk.open(items.has(talk.player(), THEME_OF_THE_FEAST) ? "30594-11.html" : "30594-10.html"));
+        quest.link(RANSPO, "30594-12.html").atStep(MUSIC_FOR_THE_FEAST).run(this::handInTheScore);
+
+        quest.talk(RANSPO).atStep(OBTAIN_THE_SECRET_RECIPE).open("30594-13.html");
+        quest.link(RANSPO, "30594-18.html").atStep(OBTAIN_THE_SECRET_RECIPE).open();
+        quest.link(RANSPO, "30594-14.html")
+                .atStep(OBTAIN_THE_SECRET_RECIPE)
+                .run(click -> serveMainCourse(click, JONAS_SALAD_RECIPE));
+        quest.link(RANSPO, "30594-15.html")
+                .atStep(OBTAIN_THE_SECRET_RECIPE)
+                .run(click -> serveMainCourse(click, JONAS_SAUCE_RECIPE));
+        quest.link(RANSPO, "30594-16.html")
+                .atStep(OBTAIN_THE_SECRET_RECIPE)
+                .run(click -> serveMainCourse(click, JONAS_STEAK_RECIPE));
+
+        quest.talk(RANSPO).atStep(OBTAIN_THE_DESSERT_RECIPE).run(this::serveDessert);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30594-01.htm" : "30594-03.html";
-        } else if (qs.isStarted()) {
-            switch (qs.getCond()) {
-                case 1: {
-                    htmltext = "30594-04.html";
-                    break;
-                }
-                case 2: {
-                    htmltext = (hasQuestItems(player, THEME_OF_THE_FEAST)) ? "30594-11.html" : "30594-10.html";
-                    break;
-                }
-                case 3: {
-                    htmltext = "30594-13.html";
-                    break;
-                }
-                case 4: {
-                    if (hasQuestItems(player, RITRONS_DESSERT_RECIPE)) {
-                        takeItems(player, RITRONS_DESSERT_RECIPE, 1);
-                        int item = 0;
-                        int adena = 0;
-                        long quantity = 0;
-                        switch (qs.getMemoStateEx(1)) {
-                            case 11: {
-                                item = RED_CRESCENT_EARRING;
-                                quantity = 1;
-                                adena = 5700;
-                                break;
-                            }
-                            case 12: {
-                                item = CORAL_EARRING;
-                                quantity = 2;
-                                adena = 1200;
-                                break;
-                            }
-                            case 13: {
-                                item = ENCHANTED_RING;
-                                quantity = 1;
-                                adena = 8100;
-                                break;
-                            }
-                            case 21: {
-                                item = CORAL_EARRING;
-                                quantity = 2;
-                                break;
-                            }
-                            case 22: {
-                                item = ENCHANTED_RING;
-                                quantity = 1;
-                                adena = 6900;
-                                break;
-                            }
-                            case 23: {
-                                item = NECKLACE_OF_DEVOTION;
-                                quantity = 1;
-                                break;
-                            }
-                            case 31: {
-                                item = BLUE_DIAMOND_NECKLACE;
-                                quantity = 1;
-                                adena = 25400;
-                                break;
-                            }
-                            case 32: {
-                                item = RING_OF_DEVOTION;
-                                quantity = 2;
-                                adena = 8500;
-                                break;
-                            }
-                            case 33: {
-                                item = ENCHANTED_EARRING;
-                                quantity = 1;
-                                adena = 2200;
-                                break;
-                            }
-                        }
-
-                        giveItems(player, item, quantity);
-                        giveAdena(player, adena, true);
-                        qs.exitQuest(true, true);
-                        htmltext = "30594-20.html";
-                    } else {
-                        htmltext = "30594-19.html";
-                    }
-                    break;
-                }
-            }
+    private void serveWine(QuestClick click, int wine) {
+        if (!items.take(click.player(), wine, 1)) {
+            click.open("30594-08.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().set(WINE, wine);
+        click.progress().advanceTo(MUSIC_FOR_THE_FEAST);
+        click.open(
+                switch (wine) {
+                    case OLD_WINE_15_YEAR -> "30594-05.html";
+                    case OLD_WINE_30_YEAR -> "30594-06.html";
+                    default -> "30594-07.html";
+                });
+    }
+
+    private void handInTheScore(QuestClick click) {
+        if (!items.take(click.player(), THEME_OF_THE_FEAST, 1)) {
+            click.open("30594-10.html");
+            return;
+        }
+
+        click.progress().advanceTo(OBTAIN_THE_SECRET_RECIPE);
+        click.open("30594-12.html");
+    }
+
+    private void serveMainCourse(QuestClick click, int recipe) {
+        if (!items.take(click.player(), recipe, 1)) {
+            click.open("30594-17.html");
+            return;
+        }
+
+        click.progress().set(MAIN_COURSE, recipe);
+        click.progress().advanceTo(OBTAIN_THE_DESSERT_RECIPE);
+        click.open(
+                switch (recipe) {
+                    case JONAS_SALAD_RECIPE -> "30594-14.html";
+                    case JONAS_SAUCE_RECIPE -> "30594-15.html";
+                    default -> "30594-16.html";
+                });
+    }
+
+    private void serveDessert(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, RITRONS_DESSERT_RECIPE, 1)) {
+            talk.open("30594-19.html");
+            return;
+        }
+
+        final QuestProgress progress = talk.progress();
+        final Reward reward =
+                REWARDS.getOrDefault(menu(progress.get(WINE), progress.get(MAIN_COURSE)), REWARDS.get(PLAINEST_MENU));
+        items.give(player, reward.item(), reward.count());
+        if (reward.adena() > 0) {
+            items.rewardAdena(player, reward.adena());
+        }
+        progress.finishRepeatable();
+        talk.open("30594-20.html");
     }
 }

@@ -20,190 +20,126 @@
 package app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy;
 
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.others.NewbieGuide.NewbieGuide;
-import java.time.Duration;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Guard is Busy (257)
  * @author xban1x
  */
-public class Q00257_TheGuardIsBusy extends Quest {
-    public static class MobDrop extends ItemHolder {
-        private final int chance;
-        private final int random;
-
-        public MobDrop(int random, int chance, int id, long count) {
-            super(id, count);
-            this.random = random;
-            this.chance = chance;
-        }
-
-        public boolean getDrop() {
-            return (getRandom(random) < chance);
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00257_TheGuardIsBusy implements Script {
     // NPC
     private static final int GILBERT = 30039;
-
-    // Monsters
-    private static final Map<Integer, List<MobDrop>> MONSTERS = new HashMap<>();
 
     // Items
     private static final int GLUDIO_LORDS_MARK = 1084;
     private static final int ORC_AMULET = 752;
     private static final int ORC_NECKLACE = 1085;
     private static final int WEREWOLF_FANG = 1086;
+    private static final int SPIRITSHOTS_FOR_BEGINNERS = 5790;
+    private static final int SOULSHOTS_FOR_BEGINNERS = 5789;
 
-    static {
-        MONSTERS.put(
-                20006,
-                Arrays.asList(new MobDrop(10, 2, ORC_AMULET, 2), new MobDrop(10, 10, ORC_AMULET, 1))); // Orc Archer
-        MONSTERS.put(20093, Arrays.asList(new MobDrop(100, 85, ORC_NECKLACE, 1))); // Orc Fighter
-        MONSTERS.put(20096, Arrays.asList(new MobDrop(100, 95, ORC_NECKLACE, 1))); // Orc Fighter Sub Leader
-        MONSTERS.put(20098, Arrays.asList(new MobDrop(100, 100, ORC_NECKLACE, 1))); // Orc Fighter Leader
-        MONSTERS.put(20130, Arrays.asList(new MobDrop(10, 7, ORC_AMULET, 1))); // Orc
-        MONSTERS.put(20131, Arrays.asList(new MobDrop(10, 9, ORC_AMULET, 1))); // Orc Grunt
-        MONSTERS.put(20132, Arrays.asList(new MobDrop(10, 7, WEREWOLF_FANG, 1))); // Werewolf
-        MONSTERS.put(20342, Arrays.asList(new MobDrop(0, 1, WEREWOLF_FANG, 1))); // Werewolf Chieftain
-        MONSTERS.put(20343, Arrays.asList(new MobDrop(100, 85, WEREWOLF_FANG, 1))); // Werewolf Hunter
-    }
-
-    private static final ItemHolder SPIRITSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5790, 3000);
-    private static final ItemHolder SOULSHOTS_NO_GRADE_FOR_ROOKIES = new ItemHolder(5789, 6000);
+    // Monsters
+    private static final int ORC_ARCHER = 20006;
+    private static final Map<Integer, Drop> MONSTERS = Map.of(
+            ORC_ARCHER,
+            drop(ORC_AMULET, 1),
+            20093,
+            drop(ORC_NECKLACE, 0.85), // Orc Fighter
+            20096,
+            drop(ORC_NECKLACE, 0.95), // Orc Fighter Sub Leader
+            20098,
+            drop(ORC_NECKLACE, 1), // Orc Fighter Leader
+            20130,
+            drop(ORC_AMULET, 0.7), // Orc
+            20131,
+            drop(ORC_AMULET, 0.9), // Orc Grunt
+            20132,
+            drop(WEREWOLF_FANG, 0.7), // Werewolf
+            20342,
+            drop(WEREWOLF_FANG, 1), // Werewolf Chieftain
+            20343,
+            drop(WEREWOLF_FANG, 0.85)); // Werewolf Hunter
 
     // Misc
     private static final int MIN_LEVEL = 6;
-    private static final int GUIDE_MISSION = 41;
+    private static final int NO_LIMIT = 0;
+    private static final double TWO_AMULETS_CHANCE = 0.2;
 
-    public Q00257_TheGuardIsBusy() {
-        super(257);
-        addStartNpc(GILBERT);
-        addTalkId(GILBERT);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(ORC_AMULET, GLUDIO_LORDS_MARK, ORC_NECKLACE, WEREWOLF_FANG);
+    private final Quests quests;
+    private final Items items;
+
+    @Builder(toBuilder = true)
+    private record Drop(int item, double chance) {}
+
+    private static Drop drop(int item, double chance) {
+        return Drop.builder().item(item).chance(chance).build();
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 257).items(ORC_AMULET, GLUDIO_LORDS_MARK, ORC_NECKLACE, WEREWOLF_FANG);
 
-        switch (event) {
-            case "30039-03.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(GILBERT)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30039-01.html")
+                .offer("30039-02.htm")
+                .accept("30039-03.htm", this::begin);
+        quest.talk(GILBERT).atAnyStep().run(this::payForTheProofs);
+        quest.link(GILBERT, "30039-05.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30039-05.html");
+        });
+        quest.link(GILBERT, "30039-06.html").atAnyStep().open();
 
-                qs.startQuest();
-                giveItems(player, GLUDIO_LORDS_MARK, 1);
-                htmltext = event;
-                break;
-            }
-            case "30039-05.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30039-06.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        MONSTERS.forEach((monster, drop) ->
+                quest.kill(monster).atAnyStep().byKiller().run(kill -> findAProof(kill, monster, drop)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs == null) {
+    private void begin(QuestClick click) {
+        items.give(click.player(), GLUDIO_LORDS_MARK, 1);
+        click.open("30039-03.htm");
+    }
+
+    private void findAProof(QuestKill kill, int monster, Drop drop) {
+        final int count = (monster == ORC_ARCHER) && (ClockBridge.random().nextDouble() < TWO_AMULETS_CHANCE) ? 2 : 1;
+        items.collect(kill.player(), kill.npc(), drop.item(), count, NO_LIMIT, drop.chance());
+    }
+
+    private void payForTheProofs(QuestTalk talk) {
+        final Player player = talk.player();
+        final long amulets = items.count(player, ORC_AMULET);
+        final long others = items.count(player, ORC_NECKLACE) + items.count(player, WEREWOLF_FANG);
+        if ((amulets + others) == 0) {
+            talk.open("30039-04.html");
             return;
         }
 
-        for (MobDrop drop : MONSTERS.get(npc.getId())) {
-            if (drop.getDrop()) {
-                collectItems(killer, drop);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                break;
-            }
+        items.takeAll(player, ORC_AMULET, ORC_NECKLACE, WEREWOLF_FANG);
+        items.rewardAdena(player, (amulets * 10) + (others * 20) + ((amulets + others) >= 10 ? 1000 : 0));
+        if (NewbieGuide.takesTheFirstShots(player)) {
+            final boolean mage = player.isMageClass();
+            items.give(player, mage ? SPIRITSHOTS_FOR_BEGINNERS : SOULSHOTS_FOR_BEGINNERS, mage ? 3000 : 6000);
+            player.tell(new SoundPlayed(mage ? "tutorial_voice_027" : "tutorial_voice_026"));
         }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30039-02.htm" : "30039-01.html";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(player, ORC_AMULET, ORC_NECKLACE, WEREWOLF_FANG)) {
-                    final long amulets = getQuestItemsCount(player, ORC_AMULET);
-                    final long common = getQuestItemsCount(player, ORC_NECKLACE, WEREWOLF_FANG);
-                    giveAdena(player, ((amulets * 10) + (common * 20) + (((amulets + common) >= 10) ? 1000 : 0)), true);
-                    takeItems(player, -1, ORC_AMULET, ORC_NECKLACE, WEREWOLF_FANG);
-
-                    if ((player.getLevel() < 25) && (getOneTimeQuestFlag(player, 57) == 0)) {
-                        if (player.isMageClass()) {
-                            giveItems(player, SPIRITSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_027");
-                        } else {
-                            giveItems(player, SOULSHOTS_NO_GRADE_FOR_ROOKIES);
-                            playSound(player, "tutorial_voice_026");
-                        }
-
-                        setOneTimeQuestFlag(player, 57, 1);
-                    }
-
-                    // Newbie Guide.
-                    final Quest newbieGuide = ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
-                    if (newbieGuide != null) {
-                        final QuestState newbieGuideQs = newbieGuide.getQuestState(player, true);
-                        if (!haveNRMemo(newbieGuideQs, GUIDE_MISSION)) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(newbieGuideQs, GUIDE_MISSION, 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        } else if (((getNRMemoState(newbieGuideQs, GUIDE_MISSION) % 10000) / 1000) != 1) {
-                            setNRMemo(newbieGuideQs, GUIDE_MISSION);
-                            setNRMemoState(
-                                    newbieGuideQs, GUIDE_MISSION, getNRMemoState(newbieGuideQs, GUIDE_MISSION) + 1000);
-                            player.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE,
-                                    Duration.ofSeconds(5)));
-                        }
-                    }
-
-                    htmltext = "30039-07.html";
-                } else {
-                    htmltext = "30039-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        NewbieGuide.finishErrand(
+                player,
+                NewbieGuide.ERRAND_FOR_SHOTS,
+                NpcStringId.ACQUISITION_OF_SOULSHOT_FOR_BEGINNERS_COMPLETE_N_GO_FIND_THE_NEWBIE_GUIDE);
+        talk.open("30039-07.html");
     }
 }
