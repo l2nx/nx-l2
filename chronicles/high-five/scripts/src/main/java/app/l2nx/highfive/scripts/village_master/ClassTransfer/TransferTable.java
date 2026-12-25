@@ -258,8 +258,8 @@ final class TransferTable {
                                     FEMALE_SOLDIER,
                                     WARDER,
                                     Proof.ofQuest(Q00063_PathOfTheWarder.class, STEELRAZOR_EVALUATION),
-                                    17,
                                     18,
+                                    17,
                                     19,
                                     20)))
                     .build(),
@@ -638,16 +638,16 @@ final class TransferTable {
                                     TROOPER,
                                     BERSERKER,
                                     Proof.ofQuest(Q00064_CertifiedBerserker.class, ORKURUS_RECOMMENDATION),
-                                    20,
                                     21,
+                                    20,
                                     22,
                                     23),
                             new Transfer(
                                     TROOPER,
                                     MALE_SOULBREAKER,
                                     Proof.ofQuest(Q00065_CertifiedSoulBreaker.class, SOUL_BREAKER_CERTIFICATE),
-                                    24,
                                     25,
+                                    24,
                                     26,
                                     27)))
                     .build(),
@@ -671,16 +671,16 @@ final class TransferTable {
                                     WARDER,
                                     FEMALE_SOULBREAKER,
                                     Proof.ofQuest(Q00065_CertifiedSoulBreaker.class, SOUL_BREAKER_CERTIFICATE),
-                                    28,
                                     29,
+                                    28,
                                     30,
                                     31),
                             new Transfer(
                                     WARDER,
                                     ARBALESTER,
                                     Proof.ofQuest(Q00066_CertifiedArbalester.class, KAMAEL_INQUISITOR_MARK),
-                                    32,
                                     33,
+                                    32,
                                     34,
                                     35)))
                     .build());
