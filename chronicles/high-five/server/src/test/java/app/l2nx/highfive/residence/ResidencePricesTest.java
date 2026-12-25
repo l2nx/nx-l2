@@ -7,10 +7,17 @@ package app.l2nx.highfive.residence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ResidencePricesTest {
     private final ResidencePrices prices = ResidencePrices.getInstance();
@@ -56,5 +63,33 @@ class ResidencePricesTest {
         assertThatThrownBy(() -> prices.ofUpgrade(CastlePart.WALL, 4)).hasMessage("There is no level 4 of WALL");
         assertThatThrownBy(() -> prices.of(ResidenceKind.CASTLE, Rental.CURTAINS))
                 .hasMessage("A CASTLE has no CURTAINS");
+    }
+
+    @ParameterizedTest(name = "{1} instead of {0}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "<function name=\"MP\" days=\"7\"> | <function name=\"HP\" days=\"7\">",
+                "<function name=\"MP\" days=\"7\"> | <function name=\"CURTAINS\" days=\"7\">",
+                "<upgrade part=\"TRAP\"> | <upgrade part=\"WALL\">",
+                "</castle> | </castel>"
+            })
+    void mistake_shouldStopTheStart_withTheFileAndTheLine(String right, String wrong, @TempDir Path folder)
+            throws IOException {
+        final String data = Files.readString(Path.of("data/ResidenceFunctions.xml"));
+        assertThat(data).contains(right);
+        final Path file = folder.resolve("ResidenceFunctions.xml");
+        Files.writeString(
+                file,
+                data.replace(
+                                "xsd/ResidenceFunctions.xsd",
+                                Path.of("data/xsd/ResidenceFunctions.xsd")
+                                        .toUri()
+                                        .toString())
+                        .replaceFirst(Pattern.quote(right), wrong));
+
+        assertThatThrownBy(() -> new ResidencePrices().parseFile(file.toFile()))
+                .hasMessageContaining("ResidenceFunctions.xml")
+                .hasMessageContaining("line ");
     }
 }
