@@ -36,6 +36,7 @@ import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.scripts.quests.LoneFight;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.RequiredArgsConstructor;
@@ -87,13 +88,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
 
     private static final QuestCounter TAMIL_CAME = QuestCounter.named("tamilCame");
 
-    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
-
-    /** Only who fights alone gets the item. */
-    private static final class Fight {
-        private int fighter;
-        private boolean helped;
-    }
+    private final ScriptState<LoneFight> fights = ScriptState.of(LoneFight.class, LoneFight::new);
 
     private final Quests quests;
     private final Items items;
@@ -213,12 +208,8 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
             return;
         }
 
-        final Fight fight = fights.of(hit.npc());
-        if (fight.fighter == 0) {
-            fight.fighter = hit.player().getObjectId();
+        if (fights.of(hit.npc()).strike(hit.player(), true)) {
             speech.say(hit.npc(), greeting);
-        } else if (fight.fighter != hit.player().getObjectId()) {
-            fight.helped = true;
         }
     }
 
@@ -230,8 +221,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
     }
 
     private boolean giveToALoneFighter(QuestKill kill, int item, int nextStep) {
-        final Fight fight = fights.of(kill.npc());
-        if ((fight.fighter == 0) || fight.helped) {
+        if (!fights.of(kill.npc()).isWonBy(kill.player())) {
             return false;
         }
 
