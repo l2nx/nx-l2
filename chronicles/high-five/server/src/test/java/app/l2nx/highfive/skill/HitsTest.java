@@ -11,7 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.boot.settings.ChangedSetting;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -35,14 +36,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GrandBossConfig")
+@ResourceLock("GameSettings.RAID_BOSS_SUPPORT")
 class HitsTest {
     private final Player caster = WorldTestObjects.player(1);
-    private final boolean bossBuffDisabled = GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS;
+    private final ChangedSetting<RaidBossSupportSettings> bosses =
+            ChangedSetting.of(GameSettings.RAID_BOSS_SUPPORT, new String[0]);
 
     @AfterEach
     void restore() {
-        GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS = bossBuffDisabled;
+        bosses.close();
     }
 
     /** A skill at a target would be a free buff of its caster without one. */
@@ -60,7 +62,7 @@ class HitsTest {
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource({"AURA, 1", "ONE, 0"})
     void hit_shouldTreatABossThatMayNotBeHelpedLikeNobody(TargetType type, int times) {
-        GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS = true;
+        bosses.to("buffs-refused=true");
         final Skill skill = skill(type, true);
         when(skill.hasEffectType(
                         EffectType.BUFF, EffectType.NOBLESSE_BLESSING, EffectType.CHARM_OF_LUCK, EffectType.RELAXING))

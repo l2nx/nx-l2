@@ -26,7 +26,6 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.entity.World;
@@ -100,7 +99,8 @@ public final class Hits {
     /** @return {@code false} when nobody is left */
     private static boolean keepTheAllowed(Creature caster, Skill skill, List<WorldObject> targets) {
         // Block RaidBoss from receiving heals/buffs from players (and their pet/summon).
-        if (GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS || GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS) {
+        if (GameSettings.RAID_BOSS_SUPPORT.get().healsRefused()
+                || GameSettings.RAID_BOSS_SUPPORT.get().buffsRefused()) {
             final Player actingPlayer = (caster.isPlayer() || caster.isSummon()) ? caster.controller() : null;
             if (actingPlayer != null) {
                 final boolean isHealSkill = skill.hasEffectType(
@@ -116,8 +116,9 @@ public final class Hits {
                                         EffectType.CHARM_OF_LUCK,
                                         EffectType.RELAXING)
                                 || (skill.isContinuous() && !skill.isDebuff()));
-                final boolean blockRaidBoss = (isHealSkill && GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS)
-                        || (isBuffSkill && GrandBossConfig.DISABLE_RAIDBOSS_BUFF_FROM_PLAYERS);
+                final boolean blockRaidBoss = (isHealSkill
+                                && GameSettings.RAID_BOSS_SUPPORT.get().healsRefused())
+                        || (isBuffSkill && GameSettings.RAID_BOSS_SUPPORT.get().buffsRefused());
 
                 if (blockRaidBoss) {
                     boolean hasRaidBossTarget = false;

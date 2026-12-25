@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.SteelCitadelTeleport;
 
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -63,7 +63,8 @@ public class SteelCitadelTeleport extends Script {
                 player.getParty() == null ? null : player.getParty().getCommandChannel();
         if ((channel == null)
                 || (channel.getLeader().getObjectId() != player.getObjectId())
-                || (channel.getMemberCount() < GrandBossConfig.BELETH_MIN_PLAYERS)) {
+                || (channel.getMemberCount()
+                        < GameSettings.RAID_BOSS.get().beleth().minPlayers())) {
             return "32376-02a.htm";
         }
 

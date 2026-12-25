@@ -22,7 +22,6 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.GameSettings;
-import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -65,7 +64,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("GrandBossConfig")
+@ResourceLock("GameSettings.RAID_BOSS_SUPPORT")
 @ResourceLock("NpcConfig")
 @ResourceLock("GameSettings.PVP")
 class HitsOnOthersTest {
@@ -74,7 +73,8 @@ class HitsOnOthersTest {
     private static final int STRIKE = -100;
     private static final int HEAL = 100;
 
-    private final boolean healOfABossBarred = GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS;
+    private final ChangedSetting<RaidBossSupportSettings> bosses =
+            ChangedSetting.of(GameSettings.RAID_BOSS_SUPPORT, new String[0]);
     private final boolean curseOff = NpcConfig.RAID_DISABLE_CURSE;
     private final ChangedSetting<PvpSettings> pvp = ChangedSetting.of(GameSettings.PVP, new String[0]);
 
@@ -116,7 +116,7 @@ class HitsOnOthersTest {
         world.close();
         exchange(CommonSkill.RAID_CURSE, curseOfMagicBefore);
         exchange(CommonSkill.RAID_CURSE2, curseOfBlowsBefore);
-        GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS = healOfABossBarred;
+        bosses.close();
         NpcConfig.RAID_DISABLE_CURSE = curseOff;
         pvp.close();
     }
@@ -193,7 +193,7 @@ class HitsOnOthersTest {
     class ABossThatMayNotBeHealed {
         @BeforeEach
         void bar() {
-            GrandBossConfig.DISABLE_RAIDBOSS_HEAL_FROM_PLAYERS = true;
+            bosses.to("heals-refused=true");
         }
 
         @ParameterizedTest(name = "by the servitor: {0}")

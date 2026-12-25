@@ -30,7 +30,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -175,7 +175,6 @@ public class Valakas extends Script {
     private static final String EVT_DIE_STEP_8 = "VALAKAS_DIE_8";
 
     // Timings.
-    private static final long MILLIS_PER_HOUR = 3600000L;
     private static final long INACTIVITY_TIMEOUT = 900000L; // 15 minutes.
     private static final long REGEN_TICK_DELAY = 60000L;
     private static final long SKILL_TICK_DELAY = 2000L;
@@ -257,7 +256,8 @@ public class Valakas extends Script {
                 valakas.getAI().setIntentionIdle();
 
                 if (status == STATUS_WAITING) {
-                    final long waitMillis = GrandBossConfig.VALAKAS_WAIT_TIME * 60000L;
+                    final long waitMillis =
+                            GameSettings.RAID_BOSS.get().valakas().gathering().toMillis();
                     startQuestTimer(EVT_START, waitMillis, valakas, null);
                 }
             }
@@ -446,8 +446,10 @@ public class Valakas extends Script {
         startQuestTimer(EVT_DIE_STEP_7, DIE_STEP_7_DELAY, npc, null);
         startQuestTimer(EVT_DIE_STEP_8, DIE_STEP_8_DELAY, npc, null);
 
-        final long baseIntervalMillis = GrandBossConfig.VALAKAS_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-        final long randomRangeMillis = GrandBossConfig.VALAKAS_SPAWN_RANDOM * MILLIS_PER_HOUR;
+        final long baseIntervalMillis =
+                GameSettings.RAID_BOSS.get().valakas().respawn().toMillis();
+        final long randomRangeMillis =
+                GameSettings.RAID_BOSS.get().valakas().respawnSpread().toMillis();
         final long respawnDelay = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
         GrandBossManager.getInstance()
                 .recordDeath(VALAKAS, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnDelay));
@@ -619,7 +621,7 @@ public class Valakas extends Script {
         startQuestTimer(EVT_REGEN_TICK, REGEN_TICK_DELAY, npc, null, true);
         startQuestTimer(EVT_SKILL_TICK, SKILL_TICK_DELAY, npc, null, true);
 
-        if ((lairZone() != null) && GrandBossConfig.VALAKAS_RECOGNIZE_HERO) {
+        if ((lairZone() != null) && GameSettings.RAID_BOSS.get().valakas().greetsHeroes()) {
             for (Player player : lairZone().getPlayersInside()) {
                 if (Ranks.isHero(player)) {
                     lairZone()

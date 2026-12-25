@@ -29,7 +29,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Orfen;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GrandBossConfig;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -233,9 +233,9 @@ public final class Orfen implements Script {
     /** Whoever killed her. */
     private void died(Npc orfen) {
         Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS02_D"));
-        final long chance = Duration.ofHours(GrandBossConfig.ORFEN_SPAWN_RANDOM).toMillis();
+        final long chance = GameSettings.RAID_BOSS.get().orfen().respawnSpread().toMillis();
         final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
-                .plus(Duration.ofHours(GrandBossConfig.ORFEN_SPAWN_INTERVAL))
+                .plus(GameSettings.RAID_BOSS.get().orfen().respawn())
                 .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
         bosses.died(ORFEN, comesBack, this::comeBack);
     }
