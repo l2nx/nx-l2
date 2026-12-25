@@ -17,38 +17,35 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-package app.l2nx.highfive.scripts.ai.others;
+package app.l2nx.highfive.scripts.ai.others.Sandstorms;
 
-import app.l2nx.highfive.cursedweapon.CursedHolders;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 
 /**
- * Gordon AI
- * @author TOFIZ, malyelfik
+ * Sandstorms AI.
+ * @author Ectis
  */
-public class Gordon extends Script {
-    private static final int GORDON = 29095;
+public class Sandstorms extends Script {
+    // NPCs
+    private static final int SANDSTORM = 32350;
 
-    private Gordon() {
-        addSpawnId(GORDON);
-        addCreatureSeeId(GORDON);
+    // Skills
+    private static final SkillHolder GUST = new SkillHolder(5435, 1); // Gust
+
+    public Sandstorms() {
+        addAggroRangeEnterId(SANDSTORM); // Sandstorm
     }
 
     @Override
-    public void onCreatureSee(Npc npc, Creature creature) {
-        if (creature.isPlayer() && CursedHolders.isHolder(creature.asPlayer())) {
-            addAttackDesire(npc, creature);
-        }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.asAttackable().setCanReturnToSpawnPoint(false);
+    public void onAggroRangeEnter(Npc npc, Player player, boolean isSummon) {
+        npc.setTarget(player);
+        npc.doCast(GUST.getSkill());
     }
 
     public static void main(String[] args) {
-        new Gordon();
+        new Sandstorms();
     }
 }
