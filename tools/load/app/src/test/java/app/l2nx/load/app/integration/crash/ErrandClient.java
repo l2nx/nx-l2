@@ -20,7 +20,7 @@ final class ErrandClient extends DialogClient<HeldErrands> {
     /** Transfers dwarves, and takes the coupons. */
     static final int WAREHOUSE_CHIEF = 30_498;
 
-    private static final String TRANSFER = "Script DwarfWarehouseChange1";
+    private static final String TRANSFER = "Script ClassTransfer";
     private static final int COUPONS_LIST = 306_893_001;
     private static final int CHOOSE = 0xB0;
     /** The first line of the list. */
