@@ -32,7 +32,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
@@ -228,10 +227,8 @@ public final class DrChaos implements Script {
     }
 
     private void fetchWhenFarAway(Npc golem) {
-        final Spawn home = golem.getSpawn();
-        if (!golem.isDead() && (golem.calculateDistance2D(home) > GOLEM_LEASH)) {
+        if (!golem.isDead() && movements.fetchHome(golem, GOLEM_LEASH)) {
             ai.forgetHate(golem);
-            movements.teleport(golem, new Location(home.getX(), home.getY(), home.getZ()));
         }
     }
 
