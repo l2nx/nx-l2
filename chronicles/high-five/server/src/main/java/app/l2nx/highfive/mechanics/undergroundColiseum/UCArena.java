@@ -26,8 +26,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.config.GameSettings;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -307,7 +307,8 @@ public class UCArena {
                 continue;
             }
 
-            if (team.getParty().getMemberCount() < UndergroundColiseumConfig.UC_PARTY_SIZE) {
+            if (team.getParty().getMemberCount()
+                    < GameSettings.UNDERGROUND_COLISEUM.get().partySize()) {
                 isValid = false;
                 continue;
             }
