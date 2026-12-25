@@ -5,6 +5,7 @@
 package app.l2nx.highfive.data.xml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.data.holders.AutoSpawnGroup;
 import java.io.File;
@@ -78,16 +79,12 @@ class AutoSpawnDataTest {
                     + " heading=\"0\"/></group>";
         }
 
+        /** The world loop has no period of zero. */
         @Test
-        void parseDocument_shouldSkipGroup_whenItDespawnsWithZeroRespawnDelay() {
-            final AutoSpawnData data = new AutoSpawnData() {
-                @Override
-                public void parseDatapackFile(String path) {
-                    parseDocument(document(group(1, 0, 60) + group(2, 60, 60) + group(3, 0, 0)), new File("test.xml"));
-                }
-            };
-
-            assertThat(data.getGroups()).extracting(AutoSpawnGroup::npcId).containsExactly(2, 3);
+        void parseDocument_shouldRefuseAGroup_thatDespawnsWithZeroRespawnDelay() {
+            assertThatThrownBy(() -> DATA.parseDocument(document(group(1, 0, 60)), new File("test.xml")))
+                    .hasMessageContaining("NPC 1")
+                    .hasMessageContaining("respawnDelaySeconds");
         }
     }
 }

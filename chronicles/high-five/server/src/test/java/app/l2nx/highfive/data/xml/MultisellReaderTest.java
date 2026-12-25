@@ -92,8 +92,7 @@ class MultisellReaderTest {
                 <production id="%d" count="1" />
                 %s
             </item></list>
-            """.formatted(
-                        price, first, second == 0 ? "" : "<production id=\"" + second + "\" count=\"1\" />"));
+            """.formatted(price, first, second == 0 ? "" : "<production id=\"" + second + "\" count=\"1\" />"));
 
         try (HeldItems items = new HeldItems()) {
             items.template(57);
@@ -129,6 +128,15 @@ class MultisellReaderTest {
         }
     }
 
+    @Test
+    void read_shouldTakeTheListOfTheOperator_insteadOfTheOneOfTheServer() throws IOException {
+        Files.createDirectory(folder.resolve("custom"));
+        Files.move(folder.resolve("1.xml"), folder.resolve("custom/1.xml"));
+        write(1, "useRate=\"4\">" + ENTRY);
+
+        assertThat(reader().read().get(1).getUseRate()).isEqualTo(2.5);
+    }
+
     /** @param rest of the list, from its attributes on */
     private void write(int id, String rest) throws IOException {
         Files.writeString(folder.resolve(id + ".xml"), """
@@ -140,7 +148,11 @@ class MultisellReaderTest {
         return new MultisellReader() {
             @Override
             public void parseDatapackDirectory(String path, boolean recursive) {
-                parseDirectory(folder.toFile(), recursive, 1);
+                final File read =
+                        path.endsWith("custom") ? folder.resolve("custom").toFile() : folder.toFile();
+                if (read.isDirectory()) {
+                    parseDirectory(read, recursive, 1);
+                }
             }
         };
     }

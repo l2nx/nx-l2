@@ -21,6 +21,7 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -67,7 +68,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.xml.sax.InputSource;
 
 /** The auctions of one auctioneer: what memory holds after a change is what the database holds after a save. */
-@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class, EmptyDatapackExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)

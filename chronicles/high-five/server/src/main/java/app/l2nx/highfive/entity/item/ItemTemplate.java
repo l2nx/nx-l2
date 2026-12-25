@@ -50,7 +50,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class contains all informations concerning the item (weapon, armor, etc).<br>
@@ -61,7 +60,6 @@ import lombok.extern.slf4j.Slf4j;
  * <li>Weapon</li>
  * </ul>
  */
-@Slf4j
 public abstract class ItemTemplate extends ListenersContainer {
 
     public static final int TYPE1_WEAPON_RING_EARRING_NECKLACE = 0;
@@ -245,64 +243,12 @@ public abstract class ItemTemplate extends ListenersContainer {
         reuseDelay = set.getInt("reuse_delay", 0);
         sharedReuseGroup = set.getInt("shared_reuse_group", 0);
 
-        String skills = set.getString("item_skill", null);
+        final String skills = set.getString("item_skill", null);
         if (skills != null) {
-            final String[] skillsSplit = skills.split(";");
-            this.skills = new SkillHolder[skillsSplit.length];
-            int used = 0;
-            for (String element : skillsSplit) {
-                try {
-                    final String[] skillSplit = element.split("-");
-                    final int id = Integer.parseInt(skillSplit[0]);
-                    if (id == 0) {
-                        log.info("Ignoring item_skill({}) for item {}. Skill id is 0!", element, this);
-                        continue;
-                    }
-
-                    final int level = Integer.parseInt(skillSplit[1]);
-                    if (level == 0) {
-                        log.info("Ignoring item_skill({}) for item {}. Skill level is 0!", element, this);
-                        continue;
-                    }
-
-                    this.skills[used] = new SkillHolder(id, level);
-                    ++used;
-                } catch (Exception e) {
-                    log.warn(
-                            "Failed to parse item_skill({}) for item {}! Format:"
-                                    + " SkillId0-SkillLevel0[;SkillIdN-SkillLevelN]",
-                            element,
-                            this);
-                }
-            }
-
-            // this is only loading? just don't leave a null or use a collection?
-            if (used != this.skills.length) {
-                final SkillHolder[] skillHolder = new SkillHolder[used];
-                System.arraycopy(this.skills, 0, skillHolder, 0, used);
-                this.skills = skillHolder;
-            }
+            this.skills =
+                    Arrays.stream(skills.split(";")).map(ItemTemplate::skillOf).toArray(SkillHolder[]::new);
         }
-
-        skills = set.getString("unequip_skill", null);
-        if (skills != null) {
-            final String[] info = skills.split("-");
-            if ((info != null) && (info.length == 2)) {
-                int id = 0;
-                int level = 0;
-                try {
-                    id = Integer.parseInt(info[0]);
-                    level = Integer.parseInt(info[1]);
-                } catch (Exception nfe) {
-                    // Incorrect syntax, don't add new skill.
-                    log.info("Could not parse {} in weapon unequip skills! item {}", skills, this);
-                }
-
-                if ((id > 0) && (level > 0)) {
-                    unequipSkill = new SkillHolder(id, level);
-                }
-            }
-        }
+        unequipSkill = readSkill(set, "unequip_skill");
 
         common = ((this.id >= 11605) && (this.id <= 12361));
         heroItem = ((this.id >= 6611) && (this.id <= 6621))
@@ -329,6 +275,21 @@ public abstract class ItemTemplate extends ListenersContainer {
                 || ((this.id >= 21952) && (this.id <= 21954))
                 || (this.id == 21958)
                 || ((this.id >= 21970) && (this.id <= 21972));
+    }
+
+    /** @return {@code null} when the item has none under this name */
+    protected static SkillHolder readSkill(StatSet set, String name) {
+        final String skill = set.getString(name, null);
+        return skill == null ? null : skillOf(skill);
+    }
+
+    /** @param skill its id and its level, as {@code 3599-1} */
+    private static SkillHolder skillOf(String skill) {
+        final int dash = skill.indexOf('-');
+        if (dash < 1) {
+            throw new IllegalArgumentException("a skill is written as id-level, not " + skill);
+        }
+        return new SkillHolder(Integer.parseInt(skill.substring(0, dash)), Integer.parseInt(skill.substring(dash + 1)));
     }
 
     /**

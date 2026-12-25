@@ -75,6 +75,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class MapRegionData implements IXmlReader {
+    private IdFiles ids;
 
     // Constants.
     private static final String DEFAULT_RESPAWN = "talking_island_town";
@@ -127,12 +128,14 @@ public class MapRegionData implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingRegions = new HashMap<>();
         parseDatapackDirectory("data/mapregion", false);
 
         spatialGrid = buildSpatialIndex(loadingRegions);
         regions = Collections.unmodifiableMap(loadingRegions);
         loadingRegions = null;
+        ids = null;
 
         // Cache frequently accessed regions.
         defaultRespawnRegion = regions.get(DEFAULT_RESPAWN);
@@ -234,6 +237,7 @@ public class MapRegionData implements IXmlReader {
                             }
                         }
 
+                        ids.add(name, file);
                         loadingRegions.put(name, region);
                     }
                 }

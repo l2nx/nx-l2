@@ -33,6 +33,7 @@ import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -424,6 +425,7 @@ class AdminValueLinesTest {
     @Test
     void reload_shouldTellWhatIsReadAgain() {
         bind(Reloads.class, Reloads::getInstance, mock(Reloads.class));
+        bind(MultisellData.class, MultisellData::getInstance, mock(MultisellData.class));
 
         run(new AdminReload(), "admin_reload multisell");
 

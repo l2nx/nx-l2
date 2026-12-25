@@ -7,8 +7,10 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.sql.ClanHallTable;
+import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
@@ -76,7 +78,9 @@ class ZoneManagerTest {
             final boolean actual;
             // The zone checks its hall against the table.
             try (MockedStatic<ClanHallTable> tables = mockStatic(ClanHallTable.class)) {
-                tables.when(ClanHallTable::getInstance).thenReturn(mock(ClanHallTable.class));
+                final ClanHallTable table = mock(ClanHallTable.class);
+                when(table.getClanHallById(26)).thenReturn(mock(ClanHall.class));
+                tables.when(ClanHallTable::getInstance).thenReturn(table);
                 actual = WorldLoopExtension.callInPass(() -> {
                     final ClanHallZone first = new ClanHallZone(12_026);
                     first.setParameter("clanHallId", "26");

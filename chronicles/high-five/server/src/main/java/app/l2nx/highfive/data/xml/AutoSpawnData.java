@@ -46,10 +46,8 @@ public class AutoSpawnData implements IXmlReader {
                     final AutoSpawnGroup group = AutoSpawnGroup.of(new StatSet(parseAttributes(groupNode)), locations);
                     // A despawning group respawns at a fixed rate, and the world loop rejects a period of zero.
                     if ((group.despawnDelaySeconds() > 0) && (group.respawnDelaySeconds() == 0)) {
-                        log.warn(
-                                "Skipping auto spawn group of NPC {}: respawnDelaySeconds is 0 while it despawns.",
-                                group.npcId());
-                        return;
+                        throw new IllegalArgumentException(
+                                "NPC " + group.npcId() + " despawns, so respawnDelaySeconds cannot be 0");
                     }
 
                     loadingGroups.add(group);

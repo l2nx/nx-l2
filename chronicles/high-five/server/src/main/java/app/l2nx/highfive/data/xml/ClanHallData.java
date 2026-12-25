@@ -40,7 +40,7 @@ public class ClanHallData implements IXmlReader {
                 "list",
                 listNode -> forEach(listNode, "clanHall", hallNode -> {
                     final ClanHallTemplate clanHall = ClanHallTemplate.of(new StatSet(parseAttributes(hallNode)));
-                    loadingClanHalls.put(clanHall.id(), clanHall);
+                    putOnce(loadingClanHalls, clanHall.id(), clanHall);
                 }));
     }
 

@@ -56,7 +56,7 @@ public class CastleData implements IXmlReader {
                     final Map<Integer, TowerPlace> flameTowers = new TreeMap<>();
                     forEach(castleNode, "flameTower", towerNode -> {
                         final StatSet tower = new StatSet(parseAttributes(towerNode));
-                        flameTowers.put(tower.getInt("number"), TowerPlace.of(tower));
+                        putOnce(flameTowers, tower.getInt("number"), TowerPlace.of(tower));
                     });
                     final StatSet set = new StatSet(parseAttributes(castleNode));
                     final CastleTemplate castle = CastleTemplate.builder()
@@ -67,7 +67,7 @@ public class CastleData implements IXmlReader {
                             .flameTowers(flameTowers.values())
                             .siegeGuards(siegeGuards)
                             .build();
-                    loadingCastles.put(castle.id(), castle);
+                    putOnce(loadingCastles, castle.id(), castle);
                 }));
     }
 

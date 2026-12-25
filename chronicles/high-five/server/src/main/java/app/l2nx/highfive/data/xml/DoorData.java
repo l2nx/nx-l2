@@ -92,7 +92,7 @@ public class DoorData implements IXmlReader {
                         }
 
                         makeDoor(set);
-                        loadingTemplates.put(set.getInt("id"), set);
+                        putOnce(loadingTemplates, set.getInt("id"), set);
                     }
                 }
             }

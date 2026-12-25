@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -22,10 +22,10 @@ class SecondaryAuthDataTest {
     @Nested
     class ParseDocument {
         @Test
-        void parseDocument_shouldKeepTheDefault_whenNoAttemptIsAllowed() throws Exception {
-            data.parseDocument(document("<list><maxAttempts>0</maxAttempts></list>"), FILE);
+        void parseDocument_shouldRefuse_whenNoAttemptIsAllowed() throws Exception {
+            final Document none = document("<list><maxAttempts>0</maxAttempts></list>");
 
-            assertThat(data.getMaxAttempts()).isEqualTo(5);
+            assertThatThrownBy(() -> data.parseDocument(none, FILE)).hasMessageContaining("maxAttempts is 0");
         }
     }
 

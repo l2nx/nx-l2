@@ -42,19 +42,18 @@ import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
+import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
@@ -64,8 +63,6 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class LongTimeEvent extends Script {
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MM yyyy", Locale.US);
-
     protected String eventName;
 
     @Getter
@@ -141,28 +138,8 @@ public class LongTimeEvent extends Script {
                 && (date.equals(dropEndDate) || date.before(dropEndDate));
     }
 
-    private boolean isValidPeriod() {
-        return (startDate != null) && (endDate != null) && startDate.before(endDate);
-    }
-
-    /** Returns {@code null} when the range cannot be parsed. */
-    private Date[] parseDateRange(String dateRange, DateTimeFormatter format) {
-        final String[] dates = dateRange.split("-");
-        if (dates.length == 2) {
-            try {
-                final Date start = Date.from(LocalDate.parse(dates[0].trim(), format)
-                        .atStartOfDay(ClockBridge.wallClock().getZone())
-                        .toInstant());
-                final Date end = Date.from(LocalDate.parse(dates[1].trim(), format)
-                        .atStartOfDay(ClockBridge.wallClock().getZone())
-                        .toInstant());
-                return new Date[] {start, end};
-            } catch (Exception e) {
-                log.warn("Invalid Date Format: {}", e.getMessage());
-            }
-        }
-
-        return null;
+    private static Date beginOf(LocalDate day) {
+        return Date.from(day.atStartOfDay(ClockBridge.wallClock().getZone()).toInstant());
     }
 
     private void loadConfig() {
@@ -175,218 +152,114 @@ public class LongTimeEvent extends Script {
             @Override
             public void parseDocument(Document document, File file) {
                 if (!document.getDocumentElement().getNodeName().equalsIgnoreCase("event")) {
-                    throw new NullPointerException("WARNING!!! " + getName() + " event: bad config file!");
+                    throw new IllegalArgumentException("bad config file!");
                 }
 
                 eventName = document.getDocumentElement()
                         .getAttributes()
                         .getNamedItem("name")
                         .getNodeValue();
-                final String currentYear = String.valueOf(ClockBridge.calendar().get(Calendar.YEAR));
-                final String period = document.getDocumentElement()
-                        .getAttributes()
-                        .getNamedItem("active")
-                        .getNodeValue();
-                String dropPeriod =
-                        document.getDocumentElement().getAttributes().getNamedItem("dropPeriod") != null
-                                ? document.getDocumentElement()
-                                        .getAttributes()
-                                        .getNamedItem("dropPeriod")
-                                        .getNodeValue()
-                                : null;
+                final NamedNodeMap attributes = document.getDocumentElement().getAttributes();
+                final EventPeriod active = EventPeriod.of(
+                        parseString(attributes, "active"),
+                        LocalDate.ofInstant(
+                                Instant.ofEpochMilli(ClockBridge.wallMillis()),
+                                ClockBridge.wallClock().getZone()));
+                startDate = beginOf(active.first());
+                endDate = beginOf(active.last());
+                final String dropPeriod = parseString(attributes, "dropPeriod", null);
+                final EventPeriod drop = dropPeriod == null ? active : active.part(dropPeriod);
+                dropStartDate = beginOf(drop.first());
+                dropEndDate = beginOf(drop.last());
 
-                if ((dropPeriod == null) || dropPeriod.isEmpty()) {
-                    dropPeriod = period;
-                }
-
-                if (period.length() == 21) {
-                    final Date[] range = parseDateRange(period, DATE_FORMAT);
-                    if (range != null) {
-                        startDate = range[0];
-                        endDate = range[1];
-                    }
-                } else if (period.length() == 11) {
-                    final String[] parts = period.split("-");
-                    final String start = parts[0] + " " + currentYear;
-                    final String end = parts[1] + " " + currentYear;
-                    final Date[] range = parseDateRange(start + "-" + end, DATE_FORMAT);
-                    if (range != null) {
-                        startDate = range[0];
-                        endDate = range[1];
-                    }
-                }
-
-                if (dropPeriod.length() == 21) {
-                    final Date[] dropRange = parseDateRange(dropPeriod, DATE_FORMAT);
-                    if (dropRange != null) {
-                        dropStartDate = dropRange[0];
-                        dropEndDate = dropRange[1];
-                    }
-                } else if (dropPeriod.length() == 11) {
-                    final String[] parts = dropPeriod.split("-");
-                    final String start = parts[0] + " " + currentYear;
-                    final String end = parts[1] + " " + currentYear;
-                    final Date[] dropRange = parseDateRange(start + "-" + end, DATE_FORMAT);
-                    if (dropRange != null) {
-                        dropStartDate = dropRange[0];
-                        dropEndDate = dropRange[1];
-                    }
-                }
-
-                if (((dropStartDate != null) && dropStartDate.before(startDate))
-                        || ((dropEndDate != null) && dropEndDate.after(endDate))) {
-                    throw new NullPointerException(
-                            "WARNING!!! " + getName() + " event: drop period must be within the active period");
-                }
-
-                if (!isValidPeriod()) {
-                    throw new NullPointerException("WARNING!!! " + getName() + " event: illegal event period");
-                }
-
-                final Date today = new Date(ClockBridge.wallMillis());
-
-                if (startDate.after(today) || isWithinRange(today)) {
-                    for (Node n = document.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling()) {
-                        if (n.getNodeName().equalsIgnoreCase("droplist")) {
-                            for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                                if (d.getNodeName().equalsIgnoreCase("add")) {
-                                    try {
-                                        final int itemId = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("item")
-                                                .getNodeValue());
-                                        final int minCount = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("min")
-                                                .getNodeValue());
-                                        final int maxCount = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("max")
-                                                .getNodeValue());
-                                        final String chance = d.getAttributes()
-                                                .getNamedItem("chance")
-                                                .getNodeValue();
-                                        final double finalChance = !chance.isEmpty() && chance.endsWith("%")
-                                                ? Double.parseDouble(chance.substring(0, chance.length() - 1))
-                                                : 0;
-                                        final Node minLevelNode =
-                                                d.getAttributes().getNamedItem("minLevel");
-                                        final int minLevel = minLevelNode == null
-                                                ? 1
-                                                : Integer.parseInt(minLevelNode.getNodeValue());
-                                        final Node maxLevelNode =
-                                                d.getAttributes().getNamedItem("maxLevel");
-                                        final int maxLevel = maxLevelNode == null
-                                                ? Integer.MAX_VALUE
-                                                : Integer.parseInt(maxLevelNode.getNodeValue());
-                                        final Node monsterIdsNode =
-                                                d.getAttributes().getNamedItem("monsterIds");
-                                        final Set<Integer> monsterIds = new HashSet<>();
-                                        if (monsterIdsNode != null) {
-                                            for (String id : monsterIdsNode
-                                                    .getNodeValue()
-                                                    .split(",")) {
-                                                monsterIds.add(Integer.parseInt(id));
-                                            }
-                                        }
-
-                                        if (ItemData.getInstance().getTemplate(itemId) == null) {
-                                            log.warn(
-                                                    "{} event: {} is wrong item id, item was not added in droplist",
-                                                    getName(),
-                                                    itemId);
-                                            continue;
-                                        }
-
-                                        if (minCount > maxCount) {
-                                            log.warn(
-                                                    "{} event: item {} - min greater than max, item was not added in"
-                                                            + " droplist",
-                                                    getName(),
-                                                    itemId);
-                                            continue;
-                                        }
-
-                                        if ((finalChance < 0) || (finalChance > 100)) {
-                                            log.warn(
-                                                    "{} event: item {} - incorrect drop chance, item was not added in"
-                                                            + " droplist",
-                                                    getName(),
-                                                    itemId);
-                                            continue;
-                                        }
-
-                                        dropList.add(new EventDropHolder(
-                                                itemId,
-                                                minCount,
-                                                maxCount,
-                                                finalChance,
-                                                minLevel,
-                                                maxLevel,
-                                                monsterIds));
-                                    } catch (NumberFormatException nfe) {
-                                        log.warn(
-                                                "Wrong number format in config.xml droplist block for {} event",
-                                                getName());
+                // Read also when the event is over: a mistake is told now and not on its first day of another year.
+                for (Node n = document.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling()) {
+                    if (n.getNodeName().equalsIgnoreCase("droplist")) {
+                        for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
+                            if (d.getNodeName().equalsIgnoreCase("add")) {
+                                final int itemId = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("item").getNodeValue());
+                                final int minCount = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("min").getNodeValue());
+                                final int maxCount = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("max").getNodeValue());
+                                final String chance =
+                                        d.getAttributes().getNamedItem("chance").getNodeValue();
+                                final double finalChance = !chance.isEmpty() && chance.endsWith("%")
+                                        ? Double.parseDouble(chance.substring(0, chance.length() - 1))
+                                        : 0;
+                                final Node minLevelNode = d.getAttributes().getNamedItem("minLevel");
+                                final int minLevel =
+                                        minLevelNode == null ? 1 : Integer.parseInt(minLevelNode.getNodeValue());
+                                final Node maxLevelNode = d.getAttributes().getNamedItem("maxLevel");
+                                final int maxLevel = maxLevelNode == null
+                                        ? Integer.MAX_VALUE
+                                        : Integer.parseInt(maxLevelNode.getNodeValue());
+                                final Node monsterIdsNode = d.getAttributes().getNamedItem("monsterIds");
+                                final Set<Integer> monsterIds = new HashSet<>();
+                                if (monsterIdsNode != null) {
+                                    for (String id :
+                                            monsterIdsNode.getNodeValue().split(",")) {
+                                        monsterIds.add(Integer.parseInt(id));
                                     }
                                 }
-                            }
-                        } else if (n.getNodeName().equalsIgnoreCase("spawnlist")) {
-                            for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                                if (d.getNodeName().equalsIgnoreCase("add")) {
-                                    try {
-                                        final int npcId = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("npc")
-                                                .getNodeValue());
-                                        if (NpcData.getInstance().getTemplate(npcId) == null) {
-                                            log.warn(
-                                                    "{} event: {} is wrong NPC id, NPC was not added in spawnlist",
-                                                    getName(),
-                                                    npcId);
-                                            continue;
-                                        }
 
-                                        final int xPos = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("x")
-                                                .getNodeValue());
-                                        final int yPos = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("y")
-                                                .getNodeValue());
-                                        final int zPos = Integer.parseInt(d.getAttributes()
-                                                .getNamedItem("z")
-                                                .getNodeValue());
-                                        final Node headingNode =
-                                                d.getAttributes().getNamedItem("heading");
-                                        final String headingValue =
-                                                headingNode == null ? null : headingNode.getNodeValue();
-                                        final int heading = headingValue != null ? Integer.parseInt(headingValue) : 0;
-                                        final Node respawnTimeNode =
-                                                d.getAttributes().getNamedItem("respawnTime");
-                                        final String respawnTimeValue =
-                                                respawnTimeNode == null ? null : respawnTimeNode.getNodeValue();
-                                        final int respawnTime =
-                                                respawnTimeValue != null ? Integer.parseInt(respawnTimeValue) : 0;
-                                        spawnList.add(new NpcSpawn(
-                                                npcId, new Location(xPos, yPos, zPos, heading), respawnTime * 1000));
-                                    } catch (NumberFormatException nfe) {
-                                        log.warn(
-                                                "Wrong number format in config.xml spawnlist block for {} event",
-                                                getName());
-                                    }
+                                if (ItemData.getInstance().getTemplate(itemId) == null) {
+                                    throw new IllegalArgumentException("there is no item " + itemId);
                                 }
+
+                                if (minCount > maxCount) {
+                                    throw new IllegalArgumentException("the item " + itemId + " has more min than max");
+                                }
+
+                                if ((finalChance < 0) || (finalChance > 100)) {
+                                    throw new IllegalArgumentException(
+                                            "the item " + itemId + " has the chance " + finalChance);
+                                }
+
+                                dropList.add(new EventDropHolder(
+                                        itemId, minCount, maxCount, finalChance, minLevel, maxLevel, monsterIds));
                             }
-                        } else if (n.getNodeName().equalsIgnoreCase("messages")) {
-                            for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
-                                if (d.getNodeName().equalsIgnoreCase("add")) {
-                                    final String msgType = d.getAttributes()
-                                            .getNamedItem("type")
-                                            .getNodeValue();
-                                    final String msgText = d.getAttributes()
-                                            .getNamedItem("text")
-                                            .getNodeValue();
-                                    if ((msgType != null) && (msgText != null)) {
-                                        if (msgType.equalsIgnoreCase("onEnd")) {
-                                            endMsg = msgText;
-                                        } else if (msgType.equalsIgnoreCase("onEnter")) {
-                                            onEnterMsg = msgText;
-                                        }
+                        }
+                    } else if (n.getNodeName().equalsIgnoreCase("spawnlist")) {
+                        for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
+                            if (d.getNodeName().equalsIgnoreCase("add")) {
+                                final int npcId = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("npc").getNodeValue());
+                                if (NpcData.getInstance().getTemplate(npcId) == null) {
+                                    throw new IllegalArgumentException("there is no NPC " + npcId);
+                                }
+
+                                final int xPos = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("x").getNodeValue());
+                                final int yPos = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("y").getNodeValue());
+                                final int zPos = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("z").getNodeValue());
+                                final Node headingNode = d.getAttributes().getNamedItem("heading");
+                                final String headingValue = headingNode == null ? null : headingNode.getNodeValue();
+                                final int heading = headingValue != null ? Integer.parseInt(headingValue) : 0;
+                                final Node respawnTimeNode = d.getAttributes().getNamedItem("respawnTime");
+                                final String respawnTimeValue =
+                                        respawnTimeNode == null ? null : respawnTimeNode.getNodeValue();
+                                final int respawnTime =
+                                        respawnTimeValue != null ? Integer.parseInt(respawnTimeValue) : 0;
+                                spawnList.add(new NpcSpawn(
+                                        npcId, new Location(xPos, yPos, zPos, heading), respawnTime * 1000));
+                            }
+                        }
+                    } else if (n.getNodeName().equalsIgnoreCase("messages")) {
+                        for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
+                            if (d.getNodeName().equalsIgnoreCase("add")) {
+                                final String msgType =
+                                        d.getAttributes().getNamedItem("type").getNodeValue();
+                                final String msgText =
+                                        d.getAttributes().getNamedItem("text").getNodeValue();
+                                if ((msgType != null) && (msgText != null)) {
+                                    if (msgType.equalsIgnoreCase("onEnd")) {
+                                        endMsg = msgText;
+                                    } else if (msgType.equalsIgnoreCase("onEnter")) {
+                                        onEnterMsg = msgText;
                                     }
                                 }
                             }
@@ -398,20 +271,13 @@ public class LongTimeEvent extends Script {
                     if (n.getNodeName().equalsIgnoreCase("destroyItemsOnEnd")) {
                         for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                             if (d.getNodeName().equalsIgnoreCase("item")) {
-                                try {
-                                    final int itemId = Integer.parseInt(
-                                            d.getAttributes().getNamedItem("id").getNodeValue());
-                                    if (ItemData.getInstance().getTemplate(itemId) == null) {
-                                        log.warn("{} event: Item {} does not exist.", getName(), itemId);
-                                        continue;
-                                    }
-
-                                    destroyItemsOnEnd.add(itemId);
-                                } catch (NumberFormatException nfe) {
-                                    log.warn(
-                                            "Wrong number format in config.xml destroyItemsOnEnd block for {} event",
-                                            getName());
+                                final int itemId = Integer.parseInt(
+                                        d.getAttributes().getNamedItem("id").getNodeValue());
+                                if (ItemData.getInstance().getTemplate(itemId) == null) {
+                                    throw new IllegalArgumentException("there is no item " + itemId);
                                 }
+
+                                destroyItemsOnEnd.add(itemId);
                             }
                         }
                     }

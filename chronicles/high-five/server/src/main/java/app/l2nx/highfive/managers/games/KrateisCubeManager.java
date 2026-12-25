@@ -259,7 +259,7 @@ public class KrateisCubeManager implements IXmlReader {
                             }
                         }
 
-                        loadingArenas.put(arena.getId(), arena);
+                        putOnce(loadingArenas, arena.getId(), arena);
                     }
                 }
             }

@@ -42,6 +42,7 @@ import org.w3c.dom.Node;
  */
 @Slf4j
 public class PlayerTemplateData implements IXmlReader {
+    private IdFiles ids;
 
     private Map<PlayerClass, PlayerTemplate> playerTemplates = Map.of();
     private Map<PlayerClass, PlayerTemplate> loadingPlayerTemplates;
@@ -53,10 +54,12 @@ public class PlayerTemplateData implements IXmlReader {
 
     @Override
     public void load() {
+        ids = new IdFiles();
         loadingPlayerTemplates = new EnumMap<>(PlayerClass.class);
         parseDatapackDirectory("data/stats/players/templates", true);
         playerTemplates = Collections.unmodifiableMap(loadingPlayerTemplates);
         loadingPlayerTemplates = null;
+        ids = null;
 
         log.info("Loaded {} player templates.", playerTemplates.size());
         log.info("Loaded {} level up gain records.", levelUpGainCount);
@@ -135,6 +138,7 @@ public class PlayerTemplateData implements IXmlReader {
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefrfinger", 0)
                                         + set.getInt("baseMDefneck", 0));
+                        ids.add(classId, file);
                         loadingPlayerTemplates.put(
                                 PlayerClass.getPlayerClass(classId), new PlayerTemplate(set, creationPoints));
                     } else if ("lvlUpgainData".equalsIgnoreCase(d.getNodeName())) {

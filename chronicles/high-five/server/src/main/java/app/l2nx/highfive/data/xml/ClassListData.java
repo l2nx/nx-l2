@@ -67,7 +67,8 @@ public class ClassListData implements IXmlReader {
                     final NamedNodeMap attrs = classNode.getAttributes();
                     final PlayerClass playerClass = PlayerClass.getPlayerClass(parseInteger(attrs, "classId"));
                     final String className = parseString(attrs, "name");
-                    loadingClassList.put(
+                    putOnce(
+                            loadingClassList,
                             playerClass,
                             ClassInfoHolder.builder()
                                     .playerClass(playerClass)

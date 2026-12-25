@@ -26,8 +26,8 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GameSettings;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.data.holders.AccessLevel;
-import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -82,7 +82,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
-@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class, EmptyDatapackExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("GameSettings.ITEM")
@@ -245,8 +245,7 @@ class LinkedMoveFlowsTest {
                 }
                 World.addObject(seller);
                 World.addObject(buyer);
-                try (MockedStatic<EnchantItemOptionsData> options = mockStatic(EnchantItemOptionsData.class)) {
-                    options.when(EnchantItemOptionsData::getInstance).thenReturn(mock(EnchantItemOptionsData.class));
+                try {
                     Exchanges.open(seller, buyer);
                     Exchanges.offer(seller, offered.getObjectId(), 1);
                     Exchanges.offer(buyer, coins.getObjectId(), PRICE);

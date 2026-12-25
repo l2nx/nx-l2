@@ -54,7 +54,9 @@ class BuyListDataTest {
                     return new BuyListReader() {
                         @Override
                         public void parseDatapackDirectory(String path, boolean recursive) {
-                            parseDirectory(dir.toFile(), recursive, 1);
+                            if (path.equals("data/buylists")) {
+                                parseDirectory(dir.toFile(), recursive, 1);
+                            }
                         }
                     };
                 }

@@ -19,6 +19,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.data.EmptyDatapackExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -418,6 +419,7 @@ class AttackableTest {
     }
 
     @Nested
+    @ExtendWith(EmptyDatapackExtension.class)
     class OnSpawn {
         @ParameterizedTest(name = "a player in the next region: {0}")
         @ValueSource(booleans = {true, false})

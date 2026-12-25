@@ -82,7 +82,7 @@ public class PrimeShopData implements IXmlReader {
                                 set.getInt("points"),
                                 set.getInt("item"),
                                 set.getInt("count"));
-                        loadingProducts.put(set.getInt("id"), product);
+                        putOnce(loadingProducts, set.getInt("id"), product);
                     }
                 }
             }

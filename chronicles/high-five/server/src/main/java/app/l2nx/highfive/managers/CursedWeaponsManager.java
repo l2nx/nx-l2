@@ -167,7 +167,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, IXmlReader, Pic
                                 throw new IllegalArgumentException("a cursed weapon has no " + node.getNodeName());
                         }
                     });
-                    loadingWeapons.put(id, weapon);
+                    putOnce(loadingWeapons, id, weapon);
                 }));
     }
 

@@ -27,13 +27,11 @@ import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * A clan hall zone
  * @author durgus
  */
-@Slf4j
 @SingleWriter
 public class ClanHallZone extends ResidenceZone {
     public ClanHallZone(int id) {
@@ -46,7 +44,7 @@ public class ClanHallZone extends ResidenceZone {
         if (name.equals("clanHallId")) {
             setResidenceId(Integer.parseInt(value));
             if (ClanHallTable.getInstance().getClanHallById(getResidenceId()) == null) {
-                log.warn("Clan hall with id {} does not exist!", getResidenceId());
+                throw new IllegalArgumentException("there is no clan hall " + value);
             }
         } else {
             super.setParameter(name, value);

@@ -61,6 +61,17 @@ public final class FileReadRules {
     static final ArchRule NO_FILE_WHILE_THE_WORLD_RUNS =
             noFileWhileTheWorldRuns("app.l2nx.highfive", WHILE_THE_WORLD_RUNS);
 
+    /** Whoever parses by itself forgets the schema, or what to do with a broken file. */
+    static final ArchRule ONLY_THE_READER_PARSES_XML = noClasses()
+            .that()
+            .resideInAPackage("app.l2nx.highfive..")
+            .and()
+            .doNotHaveFullyQualifiedName(XML_READER)
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("javax.xml.parsers..")
+            .because("a broken file of the datapack stops the start, with the file and the line");
+
     private FileReadRules() {}
 
     /**

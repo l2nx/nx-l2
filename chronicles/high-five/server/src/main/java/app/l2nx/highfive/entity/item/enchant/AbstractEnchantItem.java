@@ -62,9 +62,9 @@ public abstract class AbstractEnchantItem {
     public AbstractEnchantItem(StatSet set) {
         id = set.getInt("id");
         if (getItem() == null) {
-            throw new NullPointerException();
+            throw new IllegalArgumentException("there is no item " + id);
         } else if (!ENCHANT_TYPES.contains(getItem().getItemType())) {
-            throw new IllegalAccessError();
+            throw new IllegalArgumentException("the item " + id + " is neither a scroll nor a help of enchanting");
         }
 
         grade = set.getEnum("targetGrade", CrystalType.class, CrystalType.NONE);

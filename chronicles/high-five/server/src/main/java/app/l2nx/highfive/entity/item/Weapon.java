@@ -45,13 +45,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 /**
  * This class is dedicated to the management of weapons.
  */
-@Slf4j
 public class Weapon extends ItemTemplate {
     @Getter
     private WeaponType itemType;
@@ -152,68 +150,14 @@ public class Weapon extends ItemTemplate {
         reducedMpConsumeChance = (reducedMpConsume.length == 2) ? Integer.parseInt(reducedMpConsume[0]) : 0;
         this.reducedMpConsume = (reducedMpConsume.length == 2) ? Integer.parseInt(reducedMpConsume[1]) : 0;
 
-        String skill = set.getString("enchant4_skill", null);
-        if (skill != null) {
-            final String[] info = skill.split("-");
-            if ((info != null) && (info.length == 2)) {
-                int id = 0;
-                int level = 0;
-                try {
-                    id = Integer.parseInt(info[0]);
-                    level = Integer.parseInt(info[1]);
-                } catch (Exception nfe) {
-                    // Incorrect syntax, do not add new skill.
-                    log.info("> Could not parse {} in weapon enchant skills! item {}", skill, this);
-                }
-
-                if ((id > 0) && (level > 0)) {
-                    enchant4Skill = new SkillHolder(id, level);
-                }
-            }
+        enchant4Skill = readSkill(set, "enchant4_skill");
+        skillsOnMagic = readSkill(set, "onmagic_skill");
+        if (skillsOnMagic != null) {
+            skillsOnMagicCondition = new ConditionGameChance(set.getInt("onmagic_chance", 100));
         }
-
-        skill = set.getString("onmagic_skill", null);
-        if (skill != null) {
-            final String[] info = skill.split("-");
-            final int chance = set.getInt("onmagic_chance", 100);
-            if ((info != null) && (info.length == 2)) {
-                int id = 0;
-                int level = 0;
-                try {
-                    id = Integer.parseInt(info[0]);
-                    level = Integer.parseInt(info[1]);
-                } catch (Exception nfe) {
-                    // Incorrect syntax, don't add new skill.
-                    log.info("> Could not parse {} in weapon onmagic skills! item {}", skill, this);
-                }
-
-                if ((id > 0) && (level > 0) && (chance > 0)) {
-                    skillsOnMagic = new SkillHolder(id, level);
-                    skillsOnMagicCondition = new ConditionGameChance(chance);
-                }
-            }
-        }
-
-        skill = set.getString("oncrit_skill", null);
-        if (skill != null) {
-            final String[] info = skill.split("-");
-            final int chance = set.getInt("oncrit_chance", 100);
-            if ((info != null) && (info.length == 2)) {
-                int id = 0;
-                int level = 0;
-                try {
-                    id = Integer.parseInt(info[0]);
-                    level = Integer.parseInt(info[1]);
-                } catch (Exception nfe) {
-                    // Incorrect syntax, don't add new skill.
-                    log.info("> Could not parse {} in weapon oncrit skills! item {}", skill, this);
-                }
-
-                if ((id > 0) && (level > 0) && (chance > 0)) {
-                    skillsOnCrit = new SkillHolder(id, level);
-                    skillsOnCritCondition = new ConditionGameChance(chance);
-                }
-            }
+        skillsOnCrit = readSkill(set, "oncrit_skill");
+        if (skillsOnCrit != null) {
+            skillsOnCritCondition = new ConditionGameChance(set.getInt("oncrit_chance", 100));
         }
 
         changeWeaponId = set.getInt("change_weaponId", 0);

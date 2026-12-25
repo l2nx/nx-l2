@@ -63,7 +63,7 @@ final class NpcBuffersData implements IXmlReader {
     public void parseDocument(Document document, File file) {
         forEach(document.getDocumentElement(), "npc", npc -> {
             final int npcId = parseInteger(npc.getAttributes(), "id");
-            forEach(npc, "skill", skill -> buffs.put(npcId, buffOf(skill)));
+            forEach(npc, "skill", skill -> putOnce(buffs, npcId, buffOf(skill)));
         });
     }
 

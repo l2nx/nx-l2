@@ -141,6 +141,7 @@ public class CastleManorManager implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
+        seeds.clear();
         parseDatapackFile("data/Seeds.xml");
         log.info("Loaded {} seeds.", seeds.size());
     }
@@ -166,7 +167,7 @@ public class CastleManorManager implements IXmlReader {
                                     set.set(att.getNodeName(), att.getNodeValue());
                                 }
 
-                                seeds.put(set.getInt("seedId"), new Seed(set));
+                                putOnce(seeds, set.getInt("seedId"), new Seed(set));
                             }
                         }
                     }

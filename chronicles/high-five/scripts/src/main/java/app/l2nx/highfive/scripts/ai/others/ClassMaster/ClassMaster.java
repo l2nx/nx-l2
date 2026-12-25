@@ -194,8 +194,8 @@ public class ClassMaster extends Script implements IXmlReader {
                                                 final CategoryType category = CategoryType.findByName(
                                                         r.getTextContent().trim());
                                                 if (category == null) {
-                                                    log.error("Incorrect category type: {}", r.getNodeValue());
-                                                    continue;
+                                                    throw new IllegalArgumentException("there is no category "
+                                                            + r.getTextContent().trim());
                                                 }
 
                                                 appliedCategories.add(category);
@@ -229,10 +229,8 @@ public class ClassMaster extends Script implements IXmlReader {
                                 }
 
                                 if (appliedCategories.isEmpty()) {
-                                    log.warn(
-                                            "Class change option: {} has no categories to be applied on. Skipping!",
-                                            optionName);
-                                    continue;
+                                    throw new IllegalArgumentException(
+                                            "the option " + optionName + " applies to no category");
                                 }
 
                                 final ClassChangeData classChangeData =

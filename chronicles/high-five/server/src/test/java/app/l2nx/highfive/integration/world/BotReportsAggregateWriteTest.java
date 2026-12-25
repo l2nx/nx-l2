@@ -5,6 +5,7 @@
 package app.l2nx.highfive.integration.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -90,7 +92,9 @@ class BotReportsAggregateWriteTest extends RepositoryTest {
         insertReport(botId, firstId);
         insertReport(botId, secondId);
         skills = mockStatic(SkillData.class);
-        skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
+        final SkillData known = mock(SkillData.class);
+        when(known.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
+        skills.when(SkillData::getInstance).thenReturn(known);
         load();
     }
 

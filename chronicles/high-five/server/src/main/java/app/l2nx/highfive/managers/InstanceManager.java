@@ -140,7 +140,8 @@ public class InstanceManager implements IXmlReader {
                     for (Node d = n.getFirstChild(); d != null; d = d.getNextSibling()) {
                         if ("instance".equals(d.getNodeName())) {
                             attrs = d.getAttributes();
-                            loadingIdNames.put(
+                            putOnce(
+                                    loadingIdNames,
                                     parseInteger(attrs, "id"),
                                     attrs.getNamedItem("name").getNodeValue());
                         }

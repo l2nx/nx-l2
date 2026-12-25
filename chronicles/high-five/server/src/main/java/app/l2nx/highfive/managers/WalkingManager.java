@@ -155,8 +155,8 @@ public class WalkingManager implements IXmlReader {
                             if (node != null) {
                                 npcString = NpcStringId.of(Integer.parseInt(node.getNodeValue()));
                                 if (npcString == null) {
-                                    log.warn("Unknown npcStringId '{}' for route '{}'", node.getNodeValue(), routeName);
-                                    continue;
+                                    throw new IllegalArgumentException("the route " + routeName + " says the line "
+                                            + node.getNodeValue() + ", which is not there");
                                 }
                             }
                         }
@@ -164,28 +164,29 @@ public class WalkingManager implements IXmlReader {
                         list.add(new WalkNode(x, y, z, delay, run, npcString, chatString));
                     } else if (r.getNodeName().equals("target")) {
                         final NamedNodeMap attrs = r.getAttributes();
-                        try {
-                            final int npcId =
-                                    Integer.parseInt(attrs.getNamedItem("id").getNodeValue());
-                            final int x = Integer.parseInt(
-                                    attrs.getNamedItem("spawnX").getNodeValue());
-                            final int y = Integer.parseInt(
-                                    attrs.getNamedItem("spawnY").getNodeValue());
-                            final int z = Integer.parseInt(
-                                    attrs.getNamedItem("spawnZ").getNodeValue());
-                            if (NpcData.getInstance().getTemplate(npcId) != null) {
-                                loadingRoutesToAttach
-                                        .computeIfAbsent(npcId, _ -> new NpcRoutesHolder())
-                                        .addRoute(routeName, new Location(x, y, z));
-                                loadingTargetedNpcIds.add(npcId);
-                            }
-                        } catch (Exception e) {
-                            log.warn("Error in target definition for route '{}'", routeName);
+                        final int npcId =
+                                Integer.parseInt(attrs.getNamedItem("id").getNodeValue());
+                        final int x =
+                                Integer.parseInt(attrs.getNamedItem("spawnX").getNodeValue());
+                        final int y =
+                                Integer.parseInt(attrs.getNamedItem("spawnY").getNodeValue());
+                        final int z =
+                                Integer.parseInt(attrs.getNamedItem("spawnZ").getNodeValue());
+                        if (NpcData.isFakePlayerLeftOut(npcId)) {
+                            continue;
                         }
+                        if (NpcData.getInstance().getTemplate(npcId) == null) {
+                            throw new IllegalArgumentException(
+                                    "the route " + routeName + " is for the NPC " + npcId + ", which is not there");
+                        }
+                        loadingRoutesToAttach
+                                .computeIfAbsent(npcId, _ -> new NpcRoutesHolder())
+                                .addRoute(routeName, new Location(x, y, z));
+                        loadingTargetedNpcIds.add(npcId);
                     }
                 }
 
-                loadingRoutes.put(routeName, new WalkRoute(routeName, list, repeat, repeatType));
+                putOnce(loadingRoutes, routeName, new WalkRoute(routeName, list, repeat, repeatType));
             }
         }
     }
