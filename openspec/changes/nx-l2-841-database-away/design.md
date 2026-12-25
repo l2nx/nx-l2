@@ -10,16 +10,26 @@
 - **The limit runs from the last answer, not from the choice.** After a restart thousands enter almost at once: counted from the choice, a healthy database would throw out all who stand further back than 10 s of work, and they would come again and make the queue longer. So the threads of the lobby note when the database last answered one of them, and who waits is disconnected only after 10 s without any answer.
   - The wait for the exit of the same character is no queue: it has 10 s of its own, from the choice.
 - **The limit closes the connection.** Every way of the lobby (`selectOnce`, `built`, `created`) already treats a client that has gone: a load that comes late is thrown away before a `Player` is built, `loadEnded` lets the next entry in, and a character whose insert comes late gets its first items as if its owner had left. Rejected: a session that is freed and goes on: a late answer would meet a second choice of the same client, and each way would need a mark of its own.
-  - `GameClient.awaitDatabase()` holds the session and arms a timer, which looks at the last answer and arms itself again while there was one; the release disarms it. It replaces `session().hold()` where the lobby waits for the database: the list, the selection, the creation, the second password. The hold of `Parting` waits for no database and keeps no limit.
+  - `LobbyQueries` keeps who waits and looks at them once a second. The places that release a session stay as they are: whoever has it back is forgotten. After a fight
+    of the character's last session, which may take 15 s, the time runs from its end.
 - **While the database is known to be away the client stays in the lobby** and gets a page, since nothing has begun: it can try again without a new login, which would need the database too.
 - **Who comes back never gets stored rows before the save of the exit.** The wait stays; it only has an end now.
-- **Threads of their own for the lobby,** and as many more connections, since a thread that has work never waits for a connection ([spec 006 §1](../../../docs/specs/006-database.md)). Rejected: an order in the queue of Boot's executor, which would need another queue and tasks that can be compared.
+- **Four threads of their own for the lobby** (`EntryQueries`) and four more connections, since a thread that has work never waits for a connection
+  ([spec 006 §1](../../../docs/specs/006-database.md)). A character with 300 items, 600 skills and 240 shortcuts takes 25 queries and 6.5 ms, without the tables of the slices [M]. On 4 cores,
+  the database on the same machine:
+
+  | Threads | 1 | 2 | 3 | 4 | 6 | 8 | 12 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | loads a second [M] | 147 | 237 | 269 | 273 | 308 | 327 | 341 |
+  | 10,000 characters, s [C] | 68 | 42 | 37 | 37 | 33 | 31 | 29 |
+
+  More than four hardly read faster. Whether the reading is then what an entry waits for, or the one thread of the world that builds the characters, is not measured.
+  Rejected: an order in the queue of Boot's executor, which would need another queue and tasks that can be compared.
 
 ## Not cured
 
 - A silent database is noticed only when the first read gives up, after 60 s (`socketTimeout`). Until then the limit of 10 s is what an entry meets.
-- An insert of a character whose commit went through but whose answer was lost is told as a failure; the character then stands in the list without its first items. As before; seen by reading, not measured.
+- An insert of a character whose commit went through but whose answer was lost is told as a failure; the character then stands in the list without its first items ([#843](https://github.com/l2nx/nx-l2/issues/843)).
+- The second password and the deletion of a character keep the way they have: each ends with a failure of its own, after 5 s without a connection and 60 s without an answer.
 
 ## Open questions
-
-- How many threads the lobby gets: by what one character with full bags costs, for 10,000 who enter after a restart ([#330](https://github.com/l2nx/nx-l2/issues/330)). To be measured.

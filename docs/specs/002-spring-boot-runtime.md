@@ -170,7 +170,7 @@ and `systemctl stop` are not restarted.
 ## 5. Database pool
 
 - `spring-boot-starter-jdbc` creates the `HikariDataSource` from `spring.datasource.*`. Only
-  `maximum-pool-size`, `pool-name`, `schema` and the driver's connection properties are set; the Mobius timeouts
+  `maximum-pool-size`, `connection-timeout`, `pool-name`, `schema` and the driver's connection properties are set; the Mobius timeouts
   (connection 60 s, idle 5 min, lifetime 10 min, minimum idle of a tenth of the pool) give way to the Hikari defaults.
 - **A silent connection is bounded by the driver:** `socketTimeout` 60 s and `tcpKeepAlive`, and Liquibase connects
   outside the pool, without the timeout ([spec 006 §1](006-database.md#1-one-database-a-schema-per-server)).

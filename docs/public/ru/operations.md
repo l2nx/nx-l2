@@ -119,7 +119,7 @@ server:
 ```
 
 Пользователь и схема задаются для каждого сервера: `l2nx_login` и `login` у сервера логина, `l2nx_game` и `game` у
-игрового (`spring.datasource.username`, `l2nx.database.schema`). Пул содержит 5 соединений на сервере логина и 10 на
+игрового (`spring.datasource.username`, `l2nx.database.schema`). Пул содержит 5 соединений на сервере логина и 14 на
 игровом сервере (`spring.datasource.hikari.maximum-pool-size`). Пароля по умолчанию нет:
 задайте `spring.datasource.password` в `config/application.yaml` или `SPRING_DATASOURCE_PASSWORD`. Если база требует
 пароль, а у сервера его нет, сервер останавливается при старте и называет обе настройки.
