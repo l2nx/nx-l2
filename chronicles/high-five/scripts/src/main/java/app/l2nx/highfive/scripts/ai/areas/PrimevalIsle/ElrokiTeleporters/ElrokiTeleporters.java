@@ -39,7 +39,7 @@ public final class ElrokiTeleporters implements Script {
     private static final int ORAHOCHIN = 32111;
     private static final int GARIACHIN = 32112;
     private static final Location TO_THE_VILLAGE = new Location(5361, -2638, -3176);
-    private static final Location OUT_OF_THE_VILLAGE = new Location(7327, -5501, -3232);
+    private static final Location OUT_OF_THE_VILLAGE = new Location(7427, -5501, -3232);
 
     private final Movements movements;
 

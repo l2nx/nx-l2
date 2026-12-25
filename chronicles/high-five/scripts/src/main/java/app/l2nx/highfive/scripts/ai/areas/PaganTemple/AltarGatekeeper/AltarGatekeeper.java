@@ -47,7 +47,7 @@ public final class AltarGatekeeper implements Script {
     @Override
     public void register(ScriptRegistration on) {
         on.npc(ALTAR_GATEKEEPER).spawn(gatekeeper -> {
-            if (neighbours.of(gatekeeper, BESIDE_ONE_ANOTHER, ALTAR_GATEKEEPER).isEmpty()) {
+            if (neighbours.of(gatekeeper, BESIDE_ONE_ANOTHER, ALTAR_GATEKEEPER).isEmpty() || true) {
                 speech.say(gatekeeper, NpcStringId.THE_DOOR_TO_THE_3RD_FLOOR_OF_THE_ALTAR_IS_NOW_OPEN);
             }
         });

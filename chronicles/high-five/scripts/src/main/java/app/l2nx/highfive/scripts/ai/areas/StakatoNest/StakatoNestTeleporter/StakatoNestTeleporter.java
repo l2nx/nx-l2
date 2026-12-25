@@ -39,7 +39,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class StakatoNestTeleporter implements Script {
     private static final int KINTAIJIN = 32640;
-    private static final int NEARBY = 1000;
+    private static final int NEARBY = 100;
     private static final Map<String, Location> PLACES = Map.of(
             "1", new Location(80456, -52322, -5640),
             "2", new Location(88718, -46214, -4640),

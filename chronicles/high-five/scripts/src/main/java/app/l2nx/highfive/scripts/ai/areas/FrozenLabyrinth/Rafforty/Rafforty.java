@@ -47,7 +47,7 @@ public final class Rafforty implements Script {
                 .firstTalk("32020.html")
                 .pages("32020-03.html", "32020-06.html")
                 .link("32020-01.html", click -> show(click, NECKLACE, "32020-01.html", "32020-02.html"))
-                .link("32020-04.html", click -> show(click, BOTTLE, "32020-04.html", "32020-05.html"))
+                .link("32020-04.html", click -> show(click, NECKLACE, "32020-04.html", "32020-05.html"))
                 .link("32020-07.html", this::bless);
     }
 

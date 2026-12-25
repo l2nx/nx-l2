@@ -52,7 +52,7 @@ public final class Alexandria implements Script {
     private static final int FIRST_LITTLE_DEVIL = 10321;
 
     /** Of a thousand, for the six of a kind in the order of their ids. */
-    private static final List<Integer> CHANCES = List.of(600, 10, 10, 5, 5, 370);
+    private static final List<Integer> CHANCES = List.of(500, 10, 10, 5, 5, 470);
 
     /** Comes with the first of a kind. */
     private static final int ADDITION = 10408;

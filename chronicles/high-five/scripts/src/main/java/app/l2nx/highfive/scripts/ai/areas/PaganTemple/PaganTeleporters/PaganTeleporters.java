@@ -53,7 +53,7 @@ public final class PaganTeleporters implements Script {
 
     private static final int VISITORS_MARK = 8064;
     private static final int FADED_VISITORS_MARK = 8065;
-    private static final int PAGANS_MARK = 8067;
+    private static final int PAGANS_MARK = 8065;
 
     private final Items items;
     private final Movements movements;

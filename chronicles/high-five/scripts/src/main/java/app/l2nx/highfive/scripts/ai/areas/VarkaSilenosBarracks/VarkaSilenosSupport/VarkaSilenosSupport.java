@@ -40,7 +40,7 @@ public final class VarkaSilenosSupport implements Script {
             .warehouseKeeper(31381)
             .trader(31382)
             .gatekeeper(31383)
-            .firstMark(7221)
+            .firstMark(7222)
             .payment(7187)
             .build();
 

@@ -38,6 +38,6 @@ public final class RagnaOrcSeer implements Script {
     public void register(ScriptRegistration on) {
         on.npc(RAGNA_ORC_SEER)
                 .spawn(seer -> spawns.spawnMinions(
-                        seer, "Privates" + ClockBridge.random().nextInt(1, 3)));
+                        seer, "Privates" + ClockBridge.random().nextInt(1, 2)));
     }
 }

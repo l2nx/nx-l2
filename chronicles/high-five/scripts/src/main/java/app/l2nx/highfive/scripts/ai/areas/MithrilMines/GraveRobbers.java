@@ -39,6 +39,6 @@ public final class GraveRobbers implements Script {
     public void register(ScriptRegistration on) {
         on.npc(GRAVE_ROBBER_SUMMONER, GRAVE_ROBBER_MAGICIAN)
                 .spawn(robber -> spawns.spawnMinions(
-                        robber, "Privates" + ClockBridge.random().nextInt(1, 3)));
+                        robber, "Privates" + ClockBridge.random().nextInt(1, 2)));
     }
 }

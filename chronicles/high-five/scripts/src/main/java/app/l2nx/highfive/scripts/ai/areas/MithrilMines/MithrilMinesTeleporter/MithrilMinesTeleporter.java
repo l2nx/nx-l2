@@ -49,7 +49,7 @@ public final class MithrilMinesTeleporter implements Script {
             "2", new Location(175499, -181586, -904),
             "3", new Location(173462, -174011, 3480),
             "4", new Location(179299, -182831, -224),
-            "5", new Location(178591, -184615, -360),
+            "5", new Location(178691, -184615, -360),
             "6", new Location(175499, -181586, -904));
 
     private final Movements movements;

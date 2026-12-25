@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 public final class Tunatun implements Script {
     private static final int TUNATUN = 31537;
     private static final int BEAST_HANDLERS_WHIP = 15473;
-    private static final int MIN_LEVEL = 82;
+    private static final int MIN_LEVEL = 81;
 
     private final Items items;
 

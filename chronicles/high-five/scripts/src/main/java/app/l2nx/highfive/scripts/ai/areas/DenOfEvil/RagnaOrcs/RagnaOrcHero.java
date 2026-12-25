@@ -31,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class RagnaOrcHero implements Script {
     private static final int RAGNA_ORC_HERO = 22693;
-    private static final int CHANCE_OF_THE_FIRST = 70;
+    private static final int CHANCE_OF_THE_FIRST = 30;
 
     private final Spawns spawns;
 

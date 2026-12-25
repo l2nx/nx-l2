@@ -38,7 +38,7 @@ public final class RagnaOrcCommander implements Script {
     public void register(ScriptRegistration on) {
         on.npc(RAGNA_ORC_COMMANDER).spawn(commander -> {
             spawns.spawnMinions(commander, "Privates1");
-            spawns.spawnMinions(commander, ClockBridge.random().nextBoolean() ? "Privates2" : "Privates3");
+            spawns.spawnMinions(commander, ClockBridge.random().nextBoolean() ? "Privates3" : "Privates2");
         });
     }
 }

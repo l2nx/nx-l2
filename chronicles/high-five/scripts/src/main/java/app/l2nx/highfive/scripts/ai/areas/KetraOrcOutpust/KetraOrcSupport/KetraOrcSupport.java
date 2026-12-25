@@ -41,7 +41,7 @@ public final class KetraOrcSupport implements Script {
             .trader(31375)
             .gatekeeper(31376)
             .firstMark(7211)
-            .payment(7186)
+            .payment(7187)
             .build();
 
     private final TribeSupport support;

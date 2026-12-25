@@ -48,7 +48,7 @@ public final class FreyasSteward implements Script {
     }
 
     private void enter(Click click) {
-        if (click.player().getLevel() >= MIN_LEVEL) {
+        if (click.player().getLevel() > MIN_LEVEL) {
             movements.teleport(click.player(), INSIDE);
         } else {
             click.open("32029-1.html");
